@@ -181,6 +181,7 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
   'battery.low': 2 * 3600,
   'frames.dropping': 2 * 3600,
   'clouds.arriving': 2 * 3600,
+  'night.watchdog': 2 * 3600,
   'import.finished': 12 * 3600,
   'import.failed': 12 * 3600,
   'update.available': 24 * 3600,
@@ -191,6 +192,7 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
 const DEVICE_LINKS: Partial<Record<AlertEvent['type'], string>> = {
   'night.clear': 'nebulis://sky',
   'night.dew': 'nebulis://sky',
+  'night.watchdog': 'nebulis://library',
   'import.finished': 'nebulis://library',
   'import.failed': 'nebulis://settings',
   'update.available': 'nebulis://settings',

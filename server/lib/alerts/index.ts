@@ -18,6 +18,7 @@ import { startDewWarningScheduler } from './dewWarning.js';
 import { startImagingStalledScheduler } from './imagingStalled.js';
 import { startStorageLowScheduler } from './storageLow.js';
 import { startRunAlertScheduler } from './runAlerts.js';
+import { startNightWatchdogScheduler } from './nightWatchdog.js';
 import { emitAlert } from './delivery.js';
 import { getAlertState, setAlertState } from './store.js';
 
@@ -40,4 +41,5 @@ export function startAlerts(): void {
   startImagingStalledScheduler();
   startStorageLowScheduler();
   startRunAlertScheduler();
+  startNightWatchdogScheduler();
 }

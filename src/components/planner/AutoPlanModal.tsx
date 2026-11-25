@@ -29,6 +29,7 @@ import { BodyScrollLock } from '../ui/BodyScrollLock';
 import { choiceSelected, segment, segmentGroup } from '../filters/selection';
 import { buttonClass } from '../ui/buttonClass';
 import { Select } from '../ui/Select';
+import { setUiSetting } from '../../lib/uiSettings';
 
 interface AutoPlanModalProps {
   targets: PlannerTarget[];
@@ -546,7 +547,7 @@ export function AutoPlanModal({
                   checked={narrowband}
                   onChange={(e) => {
                     setNarrowband(e.target.checked);
-                    try { localStorage.setItem(NARROWBAND_KEY, e.target.checked ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
+                    try { setUiSetting(NARROWBAND_KEY, e.target.checked ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
                   }}
                   className={checkbox}
                 />

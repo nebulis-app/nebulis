@@ -14,6 +14,7 @@ import { getUpdateStatus } from '../lib/api/update';
 import { clearAuthToken, getAuthToken } from '../lib/api/client';
 import { logoutUser } from '../lib/api/auth';
 import { markSignedOut } from '../lib/signOutMark';
+import { flushUiSettings } from '../lib/uiSettings';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useRefreshLibraryOnImport } from '../hooks/useRefreshLibraryOnImport';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -326,6 +327,8 @@ export function Layout({ children }: LayoutProps) {
   }, [isCompactNav, navSignature]);
 
   async function handleLogout() {
+    // Send any setting changed in the last moment while the token is still valid.
+    await flushUiSettings();
     // Clear the httpOnly cookie on the server as well as the page's flag. If the server cannot be reached the cookie stays, so
     // the login screen is told not to use it.
     await logoutUser().catch(() => markSignedOut());

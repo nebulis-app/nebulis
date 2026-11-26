@@ -12,9 +12,12 @@ import { getCatalogEntry } from '../catalogLookup.js';
 import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
 import { getLibraryObjectNames } from '../library/objects.js';
 import { normalizeCatalogId, parseFilename } from '../telescopeFiles.js';
-import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type TargetSpec } from './measure.js';
+import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type FrameSky, type TargetSpec } from './measure.js';
 import { coerceMetrics } from './metricsRecord.js';
 import { bumpFrameAnalysisCache, forgetFrameRows, frameAnalysisGeneration } from './cache.js';
+import { getLibraryFileRow, sessionDateForRow } from '../library/libraryFiles.js';
+import { darkLevelFor } from './darkLevel.js';
+import { magnitudesBrighter, median as medianOf, skyFromDark } from './skyBackground.js';
 import { measureOffThread } from './measureOffThread.js';
 import { isDiscTarget } from '../discTargets.js';
 import { rankNight, isFrameKept, type FrameReference, type FrameVerdict, type NightFrame } from './ranking.js';
@@ -102,6 +105,17 @@ export function targetForFile(relPath: string): TargetSpec | null {
   return { ra, dec, radiusArcmin: entry.majorAxisArcmin / 2 };
 }
 
+/** The absolute sky background of a just-measured frame, from a matching dark. Null when it cannot be had. */
+async function skyFor(metrics: FrameMetrics, abs: string, relPath: string) {
+  if (!metrics.sensor?.exposureSec) return null;
+  try {
+    const dark = await darkLevelFor(abs, relPath.split('/').pop() ?? relPath);
+    return dark ? skyFromDark(metrics, dark.level, dark.bundle) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The measurement of one library file, from the store when the file is unchanged, otherwise read and stored.
  * The reading and the star search run on a worker thread; this thread only touches the database.
@@ -117,6 +131,7 @@ export async function measureLibraryFile(relPath: string, force = false): Promis
     let target: TargetSpec | null = null;
     try { target = targetForFile(relPath); } catch { /* no catalog place: measured without a target */ }
     metrics = await measureOffThread(file.abs, target);
+    metrics = { ...metrics, sky: await skyFor(metrics, file.abs, relPath) };
   } catch (err) {
     if (err instanceof FrameDecodeError) throw new FrameFileError('UNREADABLE', err.message);
     throw err;
@@ -236,6 +251,19 @@ export interface FrameAnalysisRow {
   kept: boolean;
 }
 
+/** The sky background of the night's main set, against the other nights of the same set (same filter, exposure, rig). */
+export interface NightSky {
+  /** Median ADU per second per pixel tonight; in electrons, and per square arcsecond, when they are known. */
+  aduPerSecond: number;
+  electronsPerSecond: number | null;
+  electronsPerSecondPerArcsec2: number | null;
+  frames: number;
+  /** The darkest other night of the same set, by its median ADU rate (same camera and settings, so comparable). */
+  darkest: { night: string; aduPerSecond: number } | null;
+  /** How much brighter tonight's sky is than that night's, in magnitudes (0 when tonight is the darkest). */
+  magnitudesBrighter: number | null;
+}
+
 export interface FrameAnalysisReport {
   objectId: string;
   /** The objects (the base and any variant asked for) that hold at least one frame this night, in the order asked.
@@ -244,6 +272,8 @@ export interface FrameAnalysisReport {
   date: string;
   frames: FrameAnalysisRow[];
   reference: FrameReference | null;
+  /** Null when no frame of the main set has an absolute sky value (no matching dark, or no EGAIN). */
+  sky: NightSky | null;
   measured: number;
   total: number;
   /** False for the Sun, Moon and planets: their frames are listed with no measurement and no verdict. */
@@ -251,7 +281,7 @@ export interface FrameAnalysisReport {
 }
 
 /** A measured frame from another night. `path` exists only so the cache can exclude a whole night. */
-type OtherNightFrame = NightFrame & { path: string };
+type OtherNightFrame = NightFrame & { path: string; night: string | null };
 
 /**
  * Short-lived caches. The object page opens every night of an object at once, and each of those
@@ -315,8 +345,10 @@ function readOtherNights(objectIds: string[]): OtherNightFrame[] {
       let metrics: FrameMetrics | null = null;
       try { metrics = coerceMetrics(JSON.parse(row.metricsJson)); } catch { metrics = null; }
       if (!metrics) continue;
-      // `path` rides along so a caller can exclude the night it is building; ranking ignores it.
-      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, path: row.relPath });
+      // `path` rides along so a caller can exclude the night it is building; ranking ignores it. `night` is the
+      // frame's night, when it has a library row, for the sky comparison.
+      const fileRow = getLibraryFileRow(row.relPath);
+      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, path: row.relPath, night: fileRow ? sessionDateForRow(fileRow) : null });
     }
   }
   return out;
@@ -327,6 +359,7 @@ interface ReportCore {
   objectIds: string[];
   frames: FrameAnalysisRow[];
   reference: FrameReference | null;
+  sky: NightSky | null;
   measured: number;
   total: number;
   graded: boolean;
@@ -356,7 +389,7 @@ export function buildSessionReport(objectIds: string[], date: string): FrameAnal
     const review = reviews.get(row.path) ?? null;
     return { ...row, review, kept: isFrameKept(review, row.verdict) };
   });
-  return { objectId: objectIds[0] ?? '', objectIds: core.objectIds, date, frames, reference: core.reference, measured: core.measured, total: core.total, graded: core.graded };
+  return { objectId: objectIds[0] ?? '', objectIds: core.objectIds, date, frames, reference: core.reference, sky: core.sky, measured: core.measured, total: core.total, graded: core.graded };
 }
 
 /** One frame as the object page's night list needs it: enough to count the queue and reject the bad ones. */
@@ -433,5 +466,39 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
   const ranked = rankNight(measuredRows.map(r => ({ filter: r.file.filter, exposure: r.file.exposure, metrics: r.metrics! })), otherNights);
   measuredRows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; });
   const reference: FrameReference | null = ranked.reference;
-  return { objectIds: holding, frames, reference, measured: measuredRows.length, total: frames.length, graded };
+  // The sky line describes the night's main set, against the other nights of that same set.
+  const main = ranked.mainSet;
+  const sky = main
+    ? nightSky(main.frames.flatMap(i => (measuredRows[i].metrics?.sky ? [measuredRows[i].metrics!.sky!] : [])), main.other.map(i => otherNights[i]))
+    : null;
+  return { objectIds: holding, frames, reference, sky, measured: measuredRows.length, total: frames.length, graded };
+}
+
+/** Tonight's sky, and how it compares with the darkest other night of the same set. */
+export function nightSky(tonight: FrameSky[], others: { night: string | null; metrics: Pick<FrameMetrics, 'sky'> }[]): NightSky | null {
+  const adu = medianOf(tonight.map(s => s.aduPerSecond));
+  if (adu === null) return null;
+  const electrons = medianOf(tonight.flatMap(s => (s.electronsPerSecond !== null ? [s.electronsPerSecond] : [])));
+  const perArcsec = medianOf(tonight.flatMap(s => (s.electronsPerSecondPerArcsec2 !== null ? [s.electronsPerSecondPerArcsec2] : [])));
+  const byNight = new Map<string, number[]>();
+  for (const o of others) {
+    if (!o.night || !o.metrics.sky) continue;
+    const list = byNight.get(o.night);
+    if (list) list.push(o.metrics.sky.aduPerSecond); else byNight.set(o.night, [o.metrics.sky.aduPerSecond]);
+  }
+  let darkest: NightSky['darkest'] = null;
+  for (const [night, values] of byNight) {
+    const m = medianOf(values);
+    if (m !== null && m > 0 && (!darkest || m < darkest.aduPerSecond)) darkest = { night, aduPerSecond: m };
+  }
+  // Tonight is the darkest when no other night is darker.
+  const brighter = darkest ? Math.max(0, magnitudesBrighter(adu, darkest.aduPerSecond) ?? 0) : null;
+  return {
+    aduPerSecond: adu,
+    electronsPerSecond: electrons,
+    electronsPerSecondPerArcsec2: perArcsec,
+    frames: tonight.length,
+    darkest,
+    magnitudesBrighter: brighter,
+  };
 }

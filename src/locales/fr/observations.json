@@ -630,6 +630,16 @@
         "spotsOtherNights_other": "{{count}} ombres rondes absentes des autres nuits : buée ou givre près du capteur. Des flats pris à un autre moment ne les corrigeront pas.",
         "spotsThisNight_one": "Une ombre ronde absente de la plupart des images de la nuit : buée ou givre près du capteur, apparus puis disparus.",
         "spotsThisNight_other": "{{count}} ombres rondes absentes de la plupart des images de la nuit : buée ou givre près du capteur, apparus puis disparus."
+      },
+      "nightSky": "Fond de ciel cette nuit : {{value}} e⁻/s par pixel",
+      "nightSkyArcsec": "({{value}} e⁻/s par arcsec²)",
+      "nightSkyBrighter": "{{mag}} mag plus clair que le {{night}}, la nuit la plus sombre avec ce filtre, cette pose et ce télescope.",
+      "nightSkyDarkest": "La nuit la plus sombre avec ce filtre, cette pose et ce télescope.",
+      "nightSkyAdu": "Fond de ciel cette nuit : {{value}} ADU/s par pixel au-dessus du dark (pas d'électrons : la profondeur du convertisseur de cette caméra n'est pas connue)",
+      "sky": {
+        "value": "{{value}} e⁻/s",
+        "adu": "{{value}} ADU/s",
+        "title": "Fond de ciel en électrons par seconde et par pixel, niveau de {{bundle}} retiré"
       }
     },
     "frameList": {

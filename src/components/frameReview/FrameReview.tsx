@@ -469,6 +469,7 @@ export function FrameReview({
       : t(`${BASE}.queue.some`, { count: summary.toDecide });
   const queueClear = fullyChecked && summary.toDecide === 0;
   const reference = data.reference;
+  const nightSky = data.sky ?? null;
 
   // The status as a short pill, for a heading that already names the night and its size.
   const pillText = !fullyChecked
@@ -694,6 +695,18 @@ export function FrameReview({
       {gap && (
         <p className={`-mt-1 text-xs ${muted}`}>
           {t(`${COLUMN}.longestGap`, { duration: formatDuration(gap.seconds), time: formatTimeAuto(gap.at, { hour: '2-digit', minute: '2-digit' }) })}
+        </p>
+      )}
+      {/* The sky's own brightness, from a matching dark: absent when the library has none for this camera. */}
+      {graded && nightSky && (
+        <p className={`-mt-1 text-xs ${muted}`} data-night-sky>
+          {nightSky.electronsPerSecond !== null
+            ? t(`${MODAL}.nightSky`, { value: formatNumber(nightSky.electronsPerSecond, { maximumFractionDigits: 2 }) })
+            : t(`${MODAL}.nightSkyAdu`, { value: formatNumber(nightSky.aduPerSecond, { maximumFractionDigits: 1 }) })}
+          {nightSky.electronsPerSecondPerArcsec2 !== null && ` ${t(`${MODAL}.nightSkyArcsec`, { value: formatNumber(nightSky.electronsPerSecondPerArcsec2, { maximumFractionDigits: 3 }) })}`}
+          {nightSky.darkest && nightSky.magnitudesBrighter !== null && ` ${nightSky.magnitudesBrighter > 0.05
+            ? t(`${MODAL}.nightSkyBrighter`, { mag: formatNumber(nightSky.magnitudesBrighter, { maximumFractionDigits: 1 }), night: nightSky.darkest.night })
+            : t(`${MODAL}.nightSkyDarkest`)}`}
         </p>
       )}
 
@@ -1083,7 +1096,15 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
         >
           {m?.target ? formatNumber(m.target.snr, { maximumFractionDigits: m.target.snr < 10 ? 1 : 0 }) : '–'}
         </Tip>
-        <span className={`text-right tabular-nums ${body}`}>{m ? n0(m.background) : '–'}</span>
+        {/* The column is the raw level, which sorts; the sky's own rate, when a matching dark gave one, is a hover away. */}
+        <Tip
+          text={m?.sky ? `${m.sky.electronsPerSecond !== null
+            ? t(`${MODAL}.sky.value`, { value: formatNumber(m.sky.electronsPerSecond, { maximumFractionDigits: 2 }) })
+            : t(`${MODAL}.sky.adu`, { value: formatNumber(m.sky.aduPerSecond, { maximumFractionDigits: 1 }) })}. ${t(`${MODAL}.sky.title`, { bundle: m.sky.darkBundle })}` : null}
+          className={`flex justify-end tabular-nums ${body}`}
+        >
+          {m ? n0(m.background) : '–'}
+        </Tip>
         </>}
         <span className="flex min-w-0 flex-wrap items-center gap-1 pl-2" title={v?.reasons.length ? flags.map(f => t(`${MODAL}.flags.${f}`)).join(', ') : undefined}>
           {flags.slice(0, 2).map(f => <FlagChip key={f} flag={f} tint={tint} bg={tintBg} label={t(`${MODAL}.flags.${f}`)} />)}

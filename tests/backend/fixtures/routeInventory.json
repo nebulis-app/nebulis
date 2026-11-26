@@ -3430,6 +3430,13 @@
   },
   {
     "method": "GET",
+    "path": "/telescopes/:id/night-rate",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/telescopes/:id/optical-configs",
     "guards": [
       "requireAdmin",

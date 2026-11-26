@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "files": {
     "clean.fits": {
       "sha256": "07b93c699e6aa996405af20272b2484c3f63111daad2e7c5c12dc0ecf8c27a42",
@@ -25,7 +25,8 @@
           "scale": null
         },
         "ra": null,
-        "dec": null
+        "dec": null,
+        "wcsSource": null
       }
     },
     "trailed.fits": {
@@ -52,7 +53,8 @@
           "scale": null
         },
         "ra": null,
-        "dec": null
+        "dec": null,
+        "wcsSource": null
       }
     },
     "streak.fits": {
@@ -82,7 +84,8 @@
           "scale": null
         },
         "ra": null,
-        "dec": null
+        "dec": null,
+        "wcsSource": null
       }
     },
     "sparse.fits": {
@@ -109,7 +112,8 @@
           "scale": null
         },
         "ra": null,
-        "dec": null
+        "dec": null,
+        "wcsSource": null
       }
     },
     "bayer-pointed.fits": {
@@ -136,7 +140,8 @@
           "scale": null
         },
         "ra": 83.82,
-        "dec": -5.39
+        "dec": -5.39,
+        "wcsSource": null
       }
     },
     "shadow.fits": {
@@ -170,7 +175,8 @@
           "scale": null
         },
         "ra": null,
-        "dec": null
+        "dec": null,
+        "wcsSource": null
       }
     },
     "target-solved.fits": {
@@ -208,7 +214,8 @@
           "scale": 2.4
         },
         "ra": null,
-        "dec": null
+        "dec": null,
+        "wcsSource": "header"
       }
     },
     "target-pointed.fits": {
@@ -246,7 +253,8 @@
           "scale": 2.393
         },
         "ra": 83.82,
-        "dec": -5.39
+        "dec": -5.39,
+        "wcsSource": null
       }
     },
     "target-pointed-of-date.fits": {
@@ -284,7 +292,8 @@
           "scale": 2.393
         },
         "ra": 84.15036,
-        "dec": -5.374321
+        "dec": -5.374321,
+        "wcsSource": null
       }
     }
   }

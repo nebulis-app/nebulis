@@ -10,6 +10,7 @@
  *   - a Seestar whose storage will be full within minutes while it images (storageLow.ts);
  *   - a low battery, a large share of frames dropped, or clouds on the forecast, while it images (runAlerts.ts);
  *   - ISS passes, each destination at its own lead time and minimum altitude (issPass.ts);
+ *   - ISS transits of the Moon and the Sun, a day and two hours ahead, within each destination's radius (issTransit.ts);
  *   - the update checker, through onUpdateAvailable (appUpdate/state.ts),
  *     announced once per version.
  */
@@ -20,6 +21,7 @@ import { startImagingStalledScheduler } from './imagingStalled.js';
 import { startStorageLowScheduler } from './storageLow.js';
 import { startRunAlertScheduler } from './runAlerts.js';
 import { startIssPassScheduler } from './issPass.js';
+import { startIssTransitScheduler } from './issTransit.js';
 import { emitAlert } from './delivery.js';
 import { getAlertState, setAlertState } from './store.js';
 
@@ -43,4 +45,5 @@ export function startAlerts(): void {
   startStorageLowScheduler();
   startRunAlertScheduler();
   startIssPassScheduler();
+  startIssTransitScheduler();
 }

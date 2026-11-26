@@ -1712,6 +1712,13 @@
           "help": "Une fois par nouvelle version de Nebulis."
         }
       },
+      "iss": {
+        "pass": {
+          "short": "Passage de l'ISS",
+          "label": "Passage de l'ISS",
+          "help": "Envoyé peu avant que la Station spatiale internationale traverse votre ciel après la tombée de la nuit, une fois par passage. Choisissez combien de temps avant, et à quelle hauteur un passage doit monter."
+        }
+      },
       "imaging": {
         "stalled": {
           "short": "Imagerie arrêtée",
@@ -1826,7 +1833,11 @@
       "leadHours_other": "{{count}} heures",
       "leadMinutes_one": "{{count}} minute",
       "leadMinutes_other": "{{count}} minutes",
-      "dewRow": "Alerte rosée : {{time}} avant la rosée"
+      "dewRow": "Alerte rosée : {{time}} avant la rosée",
+      "issLeadLabel": "Combien de temps avant un passage de l'ISS",
+      "issMinAltLabel": "Passages à partir de",
+      "issMinAlt": "{{deg}}° et plus",
+      "issRow": "Passage de l'ISS : {{time}} avant, {{deg}}° et plus"
     }
   },
   "search": {
@@ -3514,7 +3525,7 @@
   },
   "tleCatalog": {
     "title": "Catalogue de satellites",
-    "description": "Données orbitales des satellites (TLE), téléchargées depuis CelesTrak.",
+    "description": "Données orbitales des satellites (TLE), téléchargées depuis CelesTrak. Les passages de l'ISS récupèrent aussi les éléments de la station, au plus toutes les 4 heures.",
     "stale": "Obsolète",
     "current": "À jour",
     "notLoaded": "Non chargé",

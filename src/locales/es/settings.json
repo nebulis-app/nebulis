@@ -1712,6 +1712,13 @@
           "help": "Una vez por cada nueva versión de Nebulis."
         }
       },
+      "iss": {
+        "pass": {
+          "short": "Paso de la ISS",
+          "label": "Paso de la ISS",
+          "help": "Se envía poco antes de que la Estación Espacial Internacional cruce su cielo después del anochecer, una vez por paso. Elija con cuánta antelación y a qué altura debe llegar un paso."
+        }
+      },
       "imaging": {
         "stalled": {
           "short": "Captura detenida",
@@ -1826,7 +1833,11 @@
       "leadHours_other": "{{count}} horas",
       "leadMinutes_one": "{{count}} minuto",
       "leadMinutes_other": "{{count}} minutos",
-      "dewRow": "Aviso de rocío: {{time}} antes del rocío"
+      "dewRow": "Aviso de rocío: {{time}} antes del rocío",
+      "issLeadLabel": "Con cuánta antelación a un paso de la ISS",
+      "issMinAltLabel": "Pasos desde",
+      "issMinAlt": "{{deg}}° o más",
+      "issRow": "Paso de la ISS: {{time}} antes, desde {{deg}}°"
     }
   },
   "search": {
@@ -3514,7 +3525,7 @@
   },
   "tleCatalog": {
     "title": "Catálogo de satélites",
-    "description": "Datos orbitales de satélites (TLE), descargados de CelesTrak.",
+    "description": "Datos orbitales de satélites (TLE), descargados de CelesTrak. Los pasos de la ISS descargan además los elementos de la estación, como mucho cada 4 horas.",
     "stale": "Desactualizado",
     "current": "Actualizado",
     "notLoaded": "No cargado",

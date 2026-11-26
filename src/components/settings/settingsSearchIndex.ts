@@ -83,6 +83,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'alerts', labelKey: 'alerts.clearNight.maxCloud', keywords: 'clear night weather cloud cover percent' },
   { group: 'alerts', labelKey: 'alerts.language', keywords: 'notification language locale' },
   { group: 'alerts', labelKey: 'alerts.event.night.dew.label', keywords: 'dew heater' },
+  { group: 'alerts', labelKey: 'alerts.event.iss.pass.label', keywords: 'iss space station satellite pass visible' },
   { group: 'alerts', labelKey: 'alerts.event.imaging.stalled.label', keywords: 'seestar stopped capturing clouds tracking frames' },
   { group: 'alerts', labelKey: 'alerts.event.storage.low.label', keywords: 'seestar storage space full disk imaging stops saving' },
   { group: 'alerts', labelKey: 'alerts.event.battery.low.label', keywords: 'seestar battery power charging imaging' },

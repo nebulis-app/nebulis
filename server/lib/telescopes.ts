@@ -199,7 +199,8 @@ const appSettingsStmts = {
     autoMeasureFrames = ?,
     nightlyFrameAnalysis = ?,
     autofocusAfterGoto = ?,
-    scheduleTimeZone = ?
+    scheduleTimeZone = ?,
+    annotateSolarSystem = ?
     WHERE id = 1`),
   setApiKey: db.prepare('UPDATE appSettings SET apiKey = ? WHERE id = 1'),
 };
@@ -340,6 +341,7 @@ interface AppSettingsRow {
   autofocusAfterGoto: number;
   /** IANA zone every scheduler runs in; empty = not chosen (see scheduleTimeZone.ts). */
   scheduleTimeZone: string;
+  annotateSolarSystem: number;
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -416,6 +418,7 @@ function rowToSettings(row: AppSettingsRow): Record<string, unknown> {
     nightlyFrameAnalysis: Boolean(row.nightlyFrameAnalysis ?? 0),
     autofocusAfterGoto: Boolean(row.autofocusAfterGoto ?? 1),
     scheduleTimeZone: row.scheduleTimeZone ?? '',
+    annotateSolarSystem: Boolean(row.annotateSolarSystem ?? 0),
   };
 }
 
@@ -478,6 +481,7 @@ function saveSettingsRow(data: Record<string, unknown>): void {
     boolToInt(data.nightlyFrameAnalysis, 0),
     boolToInt(data.autofocusAfterGoto, 1),
     str(data.scheduleTimeZone, ''),
+    boolToInt(data.annotateSolarSystem, 0),
   );
   settingsCache = null;
 }

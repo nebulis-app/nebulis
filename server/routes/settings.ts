@@ -123,6 +123,7 @@ const SettingsUpdateBodySchema = z.object({
   scheduleTimeZone: z.string().max(64)
     .refine(v => v === '' || isValidTimeZone(v), 'Unknown time zone: use an IANA name such as Europe/Paris')
     .optional(),
+  annotateSolarSystem: z.boolean().optional(),
 });
 
 // The full Settings shape, as returned by GET/PUT. Derived (not hand-copied)
@@ -211,6 +212,7 @@ const SettingsSchema = z.object({
   nightlyFrameAnalysis: z.boolean(),
   autofocusAfterGoto: z.boolean(),
   scheduleTimeZone: z.string(),
+  annotateSolarSystem: z.boolean(),
 });
 
 type Settings = z.infer<typeof SettingsSchema>;
@@ -270,6 +272,7 @@ const defaultSettings: Settings = {
   nightlyFrameAnalysis: false,
   autofocusAfterGoto: true,
   scheduleTimeZone: '',
+  annotateSolarSystem: false,
 };
 
 // The persistable field list is the request schema's own key set, read off the

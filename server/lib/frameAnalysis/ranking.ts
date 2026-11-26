@@ -322,18 +322,37 @@ export interface NightFrame {
   filter: string | null;
   exposure: string | null;
   metrics: FrameMetrics;
+  /** The optical train recorded for the frame's night (see `sessionTrainKey` in sessionOptics.ts), or null/absent
+   *  when none is, and the train is then read from the headers. */
+  train?: string | null;
 }
 
 /**
- * Frames are compared only with frames taken the same way: the same filter and exposure, through the same camera at
- * the same focal length (a library can hold one object shot with several telescopes, or a smart telescope and a
- * rig), at the same frame size (binning, crop). FOCALLEN is often rounded or entered by hand, so focal lengths
- * within 5 % of the shortest one in their group count as the same train (see `focalGroups`).
+ * Frames are compared only with frames taken the same way: the same filter and exposure, through the same optical
+ * train (a library can hold one object shot with several telescopes, or one OTA with and without a reducer), at the
+ * same frame size (binning, crop).
+ *
+ * The train is the one recorded for the session (Settings → Telescopes → optical configurations, chosen per night or
+ * matched by focal length; see sessionOptics.ts) when there is one: two nights with and without the reducer then
+ * never mix, even when their headers look alike. Without one it is read from the headers, as before: the same camera
+ * at the same focal length, where FOCALLEN, often rounded or entered by hand, counts as the same within 5 % of the
+ * shortest one in its group (see `focalGroups`).
  */
+export function comparisonKey(
+  filter: string | null,
+  exposure: string | null,
+  m: Pick<FrameMetrics, 'rig' | 'width' | 'height'>,
+  focalOf: (focal: number) => number,
+  train: string | null = null,
+): string {
+  const how = train !== null
+    ? [`train:${train}`]
+    : [(m.rig.camera ?? '').toLowerCase(), m.rig.focal !== null ? focalOf(m.rig.focal) : ''];
+  return [(filter ?? '').trim().toLowerCase(), (exposure ?? '').trim(), ...how, `${m.width}x${m.height}`].join('|');
+}
+
 function setKey(f: NightFrame, focalOf: (focal: number) => number): string {
-  const m = f.metrics;
-  const focal = m.rig.focal !== null ? focalOf(m.rig.focal) : '';
-  return [(f.filter ?? '').trim().toLowerCase(), (f.exposure ?? '').trim(), (m.rig.camera ?? '').toLowerCase(), focal, `${m.width}x${m.height}`].join('|');
+  return comparisonKey(f.filter, f.exposure, f.metrics, focalOf, f.train ?? null);
 }
 
 /**

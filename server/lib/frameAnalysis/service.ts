@@ -11,6 +11,8 @@ import { isRecord } from '../typeGuards.js';
 import { getCatalogEntry } from '../catalogLookup.js';
 import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
 import { getLibraryObjectNames } from '../library/objects.js';
+import { getLibraryFileRow, sessionDateForRow } from '../library/libraryFiles.js';
+import { opticalConfigsByProfile, sessionTrainKey } from '../library/sessionOptics.js';
 import { normalizeCatalogId, parseFilename } from '../telescopeFiles.js';
 import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type TargetSpec } from './measure.js';
 import { coerceMetrics } from './metricsRecord.js';
@@ -279,6 +281,18 @@ function prune<T extends { at: number }>(cache: Map<string, T>, now: number): vo
 /** Re-exported so a caller that changes the measured set from outside this module has one door. */
 export { bumpFrameAnalysisCache } from './cache.js';
 
+/** The train of each (object, night) a report touches, looked up once. */
+function trainLookup(): (objectId: string, date: string | null) => string | null {
+  const configs = opticalConfigsByProfile();
+  const cache = new Map<string, string | null>();
+  return (objectId, date) => {
+    if (!date) return null;
+    const key = `${objectId}|${date}`;
+    if (!cache.has(key)) cache.set(key, sessionTrainKey(objectId, date, configs));
+    return cache.get(key) ?? null;
+  };
+}
+
 /**
  * The stored measurements of the objects' frames from other nights, read straight from the store (no file is
  * opened). A frame measured by an older analyzer is left out, as it would be re-measured.
@@ -301,6 +315,7 @@ function otherNightsMetrics(objectIds: string[], exclude: Set<string>): OtherNig
 
 /** The uncached read behind `otherNightsMetrics`. */
 function readOtherNights(objectIds: string[]): OtherNightFrame[] {
+  const trainOf = trainLookup();
   const out: OtherNightFrame[] = [];
   const folders = new Set<string>();
   const wanted = new Set(objectIds);
@@ -315,8 +330,11 @@ function readOtherNights(objectIds: string[]): OtherNightFrame[] {
       let metrics: FrameMetrics | null = null;
       try { metrics = coerceMetrics(JSON.parse(row.metricsJson)); } catch { metrics = null; }
       if (!metrics) continue;
-      // `path` rides along so a caller can exclude the night it is building; ranking ignores it.
-      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, path: row.relPath });
+      // `path` rides along so a caller can exclude the night it is building; ranking ignores it. The train is the
+      // one recorded for the frame's own night (null when there is none, or the frame has no library row).
+      const fileRow = getLibraryFileRow(row.relPath);
+      const train = fileRow ? trainOf(fileRow.objectId, sessionDateForRow(fileRow)) : null;
+      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, train, path: row.relPath });
     }
   }
   return out;
@@ -430,7 +448,14 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
 
   const measuredRows = frames.filter(r => r.metrics !== null);
   const otherNights = otherNightsMetrics(objectIds, new Set(frames.map(f => f.path)));
-  const ranked = rankNight(measuredRows.map(r => ({ filter: r.file.filter, exposure: r.file.exposure, metrics: r.metrics! })), otherNights);
+  const trainOf = trainLookup();
+  const objectOfPath = new Map(perObject.flatMap(o => o.files.map(f => [f.path, o.id] as const)));
+  const ranked = rankNight(measuredRows.map(r => ({
+    filter: r.file.filter,
+    exposure: r.file.exposure,
+    metrics: r.metrics!,
+    train: trainOf(objectOfPath.get(r.path) ?? objectIds[0] ?? '', date),
+  })), otherNights);
   measuredRows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; });
   const reference: FrameReference | null = ranked.reference;
   return { objectIds: holding, frames, reference, measured: measuredRows.length, total: frames.length, graded };

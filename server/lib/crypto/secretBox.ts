@@ -16,6 +16,16 @@ export function encrypt(plaintext: string): string {
   return `${nonce.toString('base64')}.${tag.toString('base64')}.${ct.toString('base64')}`;
 }
 
+/**
+ * Whether a value is in this module's sealed format (`a.b.c`), as opposed to a
+ * plaintext credential written before encryption was introduced. Callers used to
+ * match the error message text or re-count the dots in eight places; a format
+ * change broke all of them silently. Ask this instead.
+ */
+export function looksSealed(value: string): boolean {
+  return value.split('.').length === 3;
+}
+
 export function decrypt(blob: string): string {
   const parts = blob.split('.');
   if (parts.length !== 3) {

@@ -101,7 +101,7 @@ export default function LinkDevicePage() {
         </p>
         <Link
           to="/"
-          className="mt-8 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-accent-500 text-white hover:bg-accent-600 active:scale-[0.99] transition-all"
+          className="mt-8 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-action text-action-ink hover:bg-action-hover active:scale-[0.99] transition-all"
         >
           {t('linkDevicePage.backToLibrary')} <ArrowRight className="w-4 h-4" />
         </Link>
@@ -179,7 +179,7 @@ export default function LinkDevicePage() {
         disabled={!tvName || approve.isPending}
         className={`mt-2 w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold transition-all ${
           tvName
-            ? 'bg-accent-500 text-white hover:bg-accent-600 active:scale-[0.99]'
+            ? 'bg-action text-action-ink hover:bg-action-hover active:scale-[0.99]'
             : isDark
               ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
               : 'bg-slate-100 text-slate-400 cursor-not-allowed'

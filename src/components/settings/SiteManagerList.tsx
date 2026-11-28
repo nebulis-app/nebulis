@@ -13,17 +13,17 @@ import type { VisibleSkyMap } from '../../lib/visibilityCheck';
 /**
  * The observing-sites list: add/edit/delete/set-default, plus a per-row
  * "Set Visible Sky" action. Shared by the Settings page (inline) and
- * SiteManagerModal (as a popup reachable from Planner/Forecast), so there is
- * exactly one place this logic lives.
+ * SiteManagerModal (as a popup reachable from the top-nav location menu), so
+ * there is exactly one place this logic lives.
  *
  * Sky-mask editing is per-row rather than "whichever site is currently
  * active" — editing site B's mask must not require switching to site B
  * first.
  */
-export function SiteManagerList({ isDark, showMap = false }: { isDark: boolean; showMap?: boolean }) {
+export function SiteManagerList({ isDark, showMap = false, startAdding = false }: { isDark: boolean; showMap?: boolean; startAdding?: boolean }) {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(startAdding);
   const [editing, setEditing] = useState<ObservingSite | null>(null);
   const [editingSky, setEditingSky] = useState<ObservingSite | null>(null);
   const [deleting, setDeleting] = useState<ObservingSite | null>(null);
@@ -67,10 +67,10 @@ export function SiteManagerList({ isDark, showMap = false }: { isDark: boolean; 
   return (
     <div>
       {showAddModal && (
-        <SiteEditorModal isDark={isDark} onClose={() => setShowAddModal(false)} />
+        <SiteEditorModal isDark={isDark} stacked onClose={() => setShowAddModal(false)} />
       )}
       {editing && (
-        <SiteEditorModal isDark={isDark} existing={editing} onClose={() => setEditing(null)} />
+        <SiteEditorModal isDark={isDark} stacked existing={editing} onClose={() => setEditing(null)} />
       )}
       {editingSky && (
         <VisibleSkyEditor

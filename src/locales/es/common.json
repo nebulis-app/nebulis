@@ -1,4 +1,9 @@
 {
+  "notFoundPage": {
+    "title": "Página no encontrada",
+    "body": "No hay nada en esta dirección.",
+    "back": "Ir a la biblioteca"
+  },
   "settings": {
     "language": {
       "title": "Idioma",
@@ -12,6 +17,7 @@
     "observations": "Observaciones",
     "forecast": "Pronóstico",
     "planner": "Planificador",
+    "control": "Control",
     "explore": "Explorar",
     "catalogs": "Catálogos",
     "calibrations": "Calibraciones",
@@ -30,12 +36,25 @@
   "auth": {
     "title": "Iniciar sesión en Nebulis",
     "username": "Nombre de usuario",
+    "subtitle": "Inicia sesión en tu biblioteca",
     "usernamePlaceholder": "Tu usuario",
     "password": "Contraseña",
+    "passwordPlaceholder": "Tu contraseña",
     "signIn": "Iniciar sesión",
     "signingIn": "Iniciando sesión…",
     "forgotPassword": "¿Olvidaste tu contraseña?",
-    "loginFailed": "El usuario y la contraseña no coinciden. Inténtalo de nuevo."
+    "loginFailed": "El usuario y la contraseña no coinciden. Inténtalo de nuevo.",
+    "ssoDivider": "o",
+    "ssoButton": "Iniciar sesión con {{label}}",
+    "oidcError": {
+      "not_linked": "Este inicio de sesión no está vinculado a una cuenta de Nebulis. Tu cuenta de Nebulis necesita el mismo correo que tu cuenta del proveedor, o puedes iniciar sesión con tu contraseña y vincularla en Ajustes.",
+      "state_mismatch": "El inicio de sesión caducó. Inténtalo de nuevo.",
+      "provider_error": "Tu proveedor de inicio de sesión devolvió un error. Inténtalo de nuevo.",
+      "oidc_disabled": "El inicio de sesión único está desactivado en este servidor.",
+      "invalid_grant": "El inicio de sesión caducó. Inténtalo de nuevo.",
+      "already_linked": "Esa cuenta ya está vinculada a otro usuario de Nebulis.",
+      "wrong_address": "El inicio de sesión único está configurado para otra dirección. Abre Nebulis en esa dirección (Ajustes, Cuenta, Inicio de sesión único, URL pública) e inténtalo de nuevo."
+    }
   },
   "onboarding": {
     "usernameRequired": "El nombre de usuario es obligatorio",
@@ -214,6 +233,8 @@
     "switchSite": "Cambiar de sitio de observación",
     "manageSites": "Gestionar sitios de observación",
     "observingSites": "Sitios de observación",
+    "addLocation": "Añadir ubicación",
+    "chooseLocation": "Elegir ubicación",
     "manageLocations": "Gestionar ubicaciones..."
   },
   "altitudeChart": {
@@ -222,7 +243,20 @@
     "peakAtTime": "Máximo a las {{time}}",
     "currentAltitude": "Altitud actual",
     "moonLabel": "Luna",
-    "moonStripSpan": "Interferencia lunar de {{start}} a {{end}}"
+    "moonStripSpan": "Interferencia lunar de {{start}} a {{end}}",
+    "moonNotUp": "no sale mientras está oscuro",
+    "moonClosest": "Mínima distancia {{deg}}°",
+    "moonCaptionLabel": "Luna {{illum}}%",
+    "moonCaptionHours": "de {{start}} a {{end}}",
+    "moonCaption": {
+      "warning": "demasiado cerca para {{band}}",
+      "caution": "se acerca para {{band}}",
+      "ok": "visible, pero lejos del objetivo"
+    },
+    "band": {
+      "broadband": "banda ancha",
+      "narrowband": "banda estrecha"
+    }
   },
   "connectionError": {
     "title": "No se puede conectar con el servidor Nebulis",

@@ -1,6 +1,6 @@
 /**
  * The "name the objects" icon, shared look across web, iOS and macOS: a dashed ring (what the overlay draws round
- * each object) with a four-point sparkle inside. Takes the surrounding text colour like a lucide icon.
+ * each object) with a four-point sparkle inside. Takes the surrounding text color like a lucide icon.
  */
 export function AnnotateIcon({ className }: { className?: string }) {
   return (

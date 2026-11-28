@@ -176,7 +176,7 @@ describe('POST /planner/plan — useForecast', () => {
     });
   });
 
-  it('honours maxCloudCover and leaves the plan unchanged when useForecast is off', async () => {
+  it('honors maxCloudCover and leaves the plan unchanged when useForecast is off', async () => {
     seedForecast({ '2026-01-01T02:00:00Z': 95, '2026-01-01T03:00:00Z': 5 });
     expect((await plan({ useForecast: true, maxCloudCover: 100 })).data).toHaveLength(2);
     const off = await plan({});
@@ -236,5 +236,32 @@ describe('POST /planner/plan — favorGoals', () => {
     expect(body.data).toHaveLength(2);
     expect(body.data.every((b: Record<string, unknown>) => !('filter' in b))).toBe(true);
     expect(body.meta.goals).toEqual({ requested: false, complete: [] });
+  });
+});
+
+describe('GET /planner/curve/:objectId', () => {
+  // A telescope run names its target as the user picked it, so the Control page asks by common name.
+  it('resolves a common name as well as a catalog id', async () => {
+    const byName = await fetch(`${baseUrl}/planner/curve/${encodeURIComponent('Horsehead Nebula')}?lat=40&lon=-74`);
+    const byId = await fetch(`${baseUrl}/planner/curve/IC434?lat=40&lon=-74`);
+    expect(byName.status).toBe(200);
+    expect(byId.status).toBe(200);
+    const [a, b] = [await byName.json(), await byId.json()];
+    expect(a.data.entry.id).toBe('IC434');
+    expect(a.data.curve.length).toBe(b.data.curve.length);
+  });
+
+  // The curve spans sunset to sunrise; astronomical dark sits inside it, so a client can leave twilight out of "up tonight".
+  it('sends astronomical dark inside the sunset-to-sunrise window', async () => {
+    const res = await fetch(`${baseUrl}/planner/curve/IC434?lat=40&lon=-74`);
+    const { data } = await res.json();
+    const [nightStart, nightEnd, darkStart, darkEnd] = [data.nightStart, data.nightEnd, data.darkStart, data.darkEnd].map(Date.parse);
+    expect(darkStart).toBeGreaterThan(nightStart);
+    expect(darkEnd).toBeLessThan(nightEnd);
+  });
+
+  it('still answers 404 for something that is neither', async () => {
+    const res = await fetch(`${baseUrl}/planner/curve/${encodeURIComponent('Not An Object')}?lat=40&lon=-74`);
+    expect(res.status).toBe(404);
   });
 });

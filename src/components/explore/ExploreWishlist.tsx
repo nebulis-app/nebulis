@@ -14,17 +14,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient, skipToken } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Download, Ellipsis, Upload } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Check, Download, Ellipsis, Upload } from 'lucide-react';
 import { localDateKey } from '../../lib/nightWindow';
 import { formatNumber } from '../../lib/formatLocale';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useTheme } from '../../hooks/useTheme';
 import { useWishlist } from '../../hooks/useWishlist';
-import { getPlannerTargets, type PlannerTarget } from '../../lib/api/planner';
+import { getPlannerTargets, searchDsoCatalog, type PlannerTarget } from '../../lib/api/planner';
 import { listPlannedSessions, createPlannedSession } from '../../lib/api/plannedSessions';
 import { getSettings } from '../../lib/api/settings';
-import { bestSlotFor } from '../../lib/plannerNight';
-import { DEFAULT_BLOCK_MINUTES, MIN_BLOCK_MINUTES, clampTime, minutesBetween, snapToGrid } from '../planner/scheduleGeometry';
+import { formatHm } from '../../lib/timeFormat';
+import { blockMinutesFor, findDefaultBlock, remainingGoalSec } from '../planner/planSlot';
+import { useIntegrationProgress } from '../../hooks/useIntegrationProgress';
+import { PlanNightModal } from './PlanNightModal';
+import { usePlanObject, type PlanResult } from './usePlanObject';
 import { WishlistList } from '../planner/WishlistList';
 import { WISHLIST_PRIORITIES, type WishlistItem, type WishlistPriority } from '../../lib/api/wishlist';
 import { isOneOf, isRecord } from '../../lib/typeGuards';
@@ -82,6 +86,11 @@ export function ExploreWishlist() {
   const [addingAll, setAddingAll] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [scheduleWarning, setScheduleWarning] = useState<string | null>(null);
+  const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
+  const [planNightFor, setPlanNightFor] = useState<WishlistItem | null>(null);
+  const navigate = useNavigate();
+  const planObject = usePlanObject(null);
+  const progressFor = useIntegrationProgress();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -109,7 +118,30 @@ export function ExploreWishlist() {
       : skipToken,
   });
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
+  // How long a quick Plan tonight books for an object: what its goal still needs, else the default.
+  const nightMinutes = nightStart && nightEnd ? (new Date(nightEnd).getTime() - new Date(nightStart).getTime()) / 60_000 : 600;
+  const planMinutesFor = useCallback(
+    (objectId: string) => blockMinutesFor(remainingGoalSec(progressFor(objectId)), nightMinutes),
+    [progressFor, nightMinutes],
+  );
   const scheduledIds = useMemo(() => new Set(sessions.map(s => s.objectId)), [sessions]);
+  // When each scheduled object is on the night ("22:30–00:00", plus "+1" for a second block), so a card says where
+  // its block landed instead of only that one exists.
+  const scheduledTimes = useMemo(() => {
+    const byId = new Map<string, { start: number; end: number }[]>();
+    for (const s of sessions) {
+      const list = byId.get(s.objectId) ?? [];
+      list.push({ start: new Date(s.startTime).getTime(), end: new Date(s.endTime).getTime() });
+      byId.set(s.objectId, list);
+    }
+    const labels = new Map<string, string>();
+    for (const [id, list] of byId) {
+      list.sort((a, b) => a.start - b.start);
+      const range = `${formatHm(new Date(list[0].start), observerTimezone)}–${formatHm(new Date(list[0].end), observerTimezone)}`;
+      labels.set(id, list.length > 1 ? `${range} +${list.length - 1}` : range);
+    }
+    return labels;
+  }, [sessions, observerTimezone]);
 
   const targetsById = useMemo(() => {
     const map = new Map<string, PlannerTarget>();
@@ -135,46 +167,40 @@ export function ExploreWishlist() {
    *  automatically after a few seconds like the import-status line. */
   const scheduleTargets = useCallback(async (targets: PlannerTarget[]) => {
     setScheduleWarning(null);
+    setScheduleNotice(null);
     if (targets.length === 0) return;
     if (!nightStart || !nightEnd || observerLat == null || observerLon == null) {
       setScheduleWarning(t('wishlistPanel.scheduleFailedNoWindow'));
       return;
     }
-    const windowStart = new Date(nightStart);
-    const windowEnd = new Date(nightEnd);
-    const FIVE = 5 * 60_000;
-    const nowMs = Date.now();
-    const earliest = nowMs > windowStart.getTime() && nowMs < windowEnd.getTime()
-      ? new Date(Math.ceil(nowMs / FIVE) * FIVE)
-      : windowStart;
 
     const skipped: string[] = [];
+    const placed: { name: string; start: Date; end: Date }[] = [];
     const busy = sessions.map(s => ({ start: new Date(s.startTime).getTime(), end: new Date(s.endTime).getTime() }));
     for (const target of targets) {
-      const slot = bestSlotFor({
+      const label = target.commonNames[0] ?? target.name;
+      const block = findDefaultBlock({
         ra: target.ra,
         dec: target.dec,
         lat: observerLat,
         lon: observerLon,
-        windowStart: earliest,
-        windowEnd,
-        durationMinutes: DEFAULT_BLOCK_MINUTES,
+        nightStart,
+        nightEnd,
         busy,
         moonIllumination: planner?.moonIllumination,
+        durationMinutes: planMinutesFor(target.id),
       });
-      if (!slot) { skipped.push(target.commonNames[0] ?? target.name); continue; }
-      const start = clampTime(snapToGrid(slot.start), windowStart, windowEnd);
-      const end = clampTime(new Date(start.getTime() + DEFAULT_BLOCK_MINUTES * 60_000), windowStart, windowEnd);
-      if (minutesBetween(start, end) < MIN_BLOCK_MINUTES) { skipped.push(target.commonNames[0] ?? target.name); continue; }
+      if (!block) { skipped.push(label); continue; }
       await createPlannedSession({
         objectId: target.id,
         objectName: target.name,
         ra: target.ra,
         dec: target.dec,
-        startTime: start.toISOString(),
-        endTime: end.toISOString(),
+        startTime: block.start.toISOString(),
+        endTime: block.end.toISOString(),
       });
-      busy.push({ start: start.getTime(), end: end.getTime() });
+      busy.push({ start: block.start.getTime(), end: block.end.getTime() });
+      placed.push({ name: label, ...block });
     }
     await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
 
@@ -183,7 +209,17 @@ export function ExploreWishlist() {
     } else if (skipped.length > 0) {
       setScheduleWarning(t('wishlistPanel.scheduleFailedSomeNoRoom', { scheduled: targets.length - skipped.length, total: targets.length }));
     }
-  }, [nightStart, nightEnd, observerLat, observerLon, sessions, planner?.moonIllumination, queryClient, t]);
+    // Say where it went: the time of a single block, or how many for a bulk add.
+    if (placed.length === 1) {
+      setScheduleNotice(t('wishlistPanel.scheduledToast', {
+        name: placed[0].name,
+        start: formatHm(placed[0].start, observerTimezone),
+        end: formatHm(placed[0].end, observerTimezone),
+      }));
+    } else if (placed.length > 1) {
+      setScheduleNotice(t('wishlistPanel.scheduledToastMany', { count: placed.length }));
+    }
+  }, [nightStart, nightEnd, observerLat, observerLon, observerTimezone, sessions, planner?.moonIllumination, planMinutesFor, queryClient, t]);
 
   // Auto-clear the warning after a few seconds, same convention as importStatus.
   useEffect(() => {
@@ -191,6 +227,36 @@ export function ExploreWishlist() {
     const timer = setTimeout(() => setScheduleWarning(null), 8000);
     return () => clearTimeout(timer);
   }, [scheduleWarning]);
+
+  useEffect(() => {
+    if (!scheduleNotice) return;
+    const timer = setTimeout(() => setScheduleNotice(null), 8000);
+    return () => clearTimeout(timer);
+  }, [scheduleNotice]);
+
+  // Plan another night: coordinates come from tonight's target when it is up, otherwise a catalog lookup by id, since a
+  // wishlist row stores neither.
+  const planOnNight = useCallback(async (item: WishlistItem, date: string, minutes?: number): Promise<PlanResult> => {
+    const target = targetsById.get(item.objectId);
+    let ra = target?.ra;
+    let dec = target?.dec;
+    if (ra == null || dec == null) {
+      try {
+        const found = await searchDsoCatalog(item.objectId, 5);
+        const entry = found.results.find(r => r.id === item.objectId);
+        ra = entry?.ra;
+        dec = entry?.dec;
+      } catch {
+        return { ok: false, reason: 'failed' };
+      }
+    }
+    if (ra == null || dec == null) return { ok: false, reason: 'failed' };
+    return planObject({
+      objectId: item.objectId, name: item.name, ra, dec,
+      durationMinutes: minutes,
+      goalRemainingSec: remainingGoalSec(progressFor(item.objectId)),
+    }, date);
+  }, [targetsById, planObject, progressFor]);
 
   const handleQuickAdd = useCallback((target: PlannerTarget) => { void scheduleTargets([target]); }, [scheduleTargets]);
 
@@ -227,8 +293,12 @@ export function ExploreWishlist() {
 
   const subtle = isDark ? 'text-slate-400' : 'text-slate-500';
 
+  // Until tonight's targets arrive "0 visible" would be a guess, so the summary gives only the total.
+  const targetsPending = plannerQuery.isLoading;
   const summary = [
-    t('catalogs:explore.wishlist.summary', { count: stats.total, total: formatNumber(stats.total), visible: formatNumber(stats.visibleTonight) }),
+    targetsPending
+      ? t('catalogs:explore.wishlist.summaryPending', { count: stats.total, total: formatNumber(stats.total) })
+      : t('catalogs:explore.wishlist.summary', { count: stats.total, total: formatNumber(stats.total), visible: formatNumber(stats.visibleTonight) }),
     stats.highPriority > 0 ? t('catalogs:explore.wishlist.highPriority', { count: stats.highPriority, formatted: formatNumber(stats.highPriority) }) : null,
   ].filter(Boolean).join(' \u00b7 ');
 
@@ -310,11 +380,37 @@ export function ExploreWishlist() {
         </div>
       )}
 
+      {scheduleNotice && (
+        <div
+          role="status"
+          className={`mb-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
+            isDark ? 'border-slate-700 bg-slate-900 text-slate-200' : 'border-slate-200 bg-white text-slate-700'
+          }`}
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+            <span className="truncate">{scheduleNotice}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/planner')}
+            className={`shrink-0 text-xs font-medium underline-offset-2 hover:underline ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
+          >
+            {t('wishlistPanel.openPlanner')}
+          </button>
+        </div>
+      )}
+
       <WishlistList
         items={wishlist.items}
         layout="grid"
         targets={planner?.targets ?? []}
+        itemsPending={wishlist.isLoading}
+        targetsPending={targetsPending}
         scheduledIds={scheduledIds}
+        scheduledTimes={scheduledTimes}
+        onPlanAnotherNight={setPlanNightFor}
+        planMinutesFor={planMinutesFor}
         observerLat={observerLat}
         observerLon={observerLon}
         minAlt={minAlt}
@@ -331,6 +427,16 @@ export function ExploreWishlist() {
         addingAll={addingAll}
         toolbarEnd={moreMenu}
       />
+
+      {planNightFor && (
+        <PlanNightModal
+          row={{ id: planNightFor.objectId, name: planNightFor.name }}
+          siteId={null}
+          isDark={isDark}
+          plan={(date, minutes) => planOnNight(planNightFor, date, minutes)}
+          onClose={() => setPlanNightFor(null)}
+        />
+      )}
     </div>
   );
 }

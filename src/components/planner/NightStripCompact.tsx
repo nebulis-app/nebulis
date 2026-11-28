@@ -91,7 +91,7 @@ export function NightStripCompact({
               style={night.isToday ? ({ '--tw-ring-color': `${accent}66` } as React.CSSProperties) : undefined}
             >
               <span
-                className={`text-[0.5625rem] font-medium uppercase ${night.isToday ? 'tracking-tight' : 'tracking-wide text-white/45'}`}
+                className={`text-[0.625rem] font-medium uppercase ${night.isToday ? 'tracking-tight' : 'tracking-wide text-white/50'}`}
                 style={night.isToday ? { color: accent } : undefined}
               >
                 {night.isToday ? t('nightStrip.tonight') : label}

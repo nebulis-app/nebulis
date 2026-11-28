@@ -180,7 +180,7 @@ describe('golden import — commitFolderImport (wizard path)', () => {
     // The wizard equivalent of runImport's walkerBase: point at the Astronomy
     // tree the same way the live path roots itself there.
     const scanRoot = path.join(fx.root, 'Astronomy');
-    const scan = scanImportFolder(scanRoot, { importFits: true, importJpg: true, importThumbnails: true } as never);
+    const scan = await scanImportFolder(scanRoot, { importFits: true, importJpg: true, importThumbnails: true } as never);
 
     await commitFolderImport({
       rootPath: scanRoot,

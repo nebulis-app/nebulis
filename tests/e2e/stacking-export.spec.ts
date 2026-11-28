@@ -164,7 +164,7 @@ test.describe('Export for stacking: building the ZIP', () => {
     await page.getByRole('button', { name: 'Siril' }).click();
     await page.getByRole('button', { name: 'Download ZIP' }).click();
     await expect.poll(() => requests.find(r => r.path === 'export')?.body).toEqual({
-      dates: ['2024-02-10', '2024-03-15'], includeNotKept: false, layout: 'siril',
+      dates: ['2024-02-10', '2024-03-15'], includeNotKept: false, precalibrated: false, layout: 'siril',
     });
   });
 

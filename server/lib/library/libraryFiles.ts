@@ -49,6 +49,7 @@ import {
 import { isDwarfMasterStack } from './importFilter.js';
 import { isReservedLibraryDir } from './archiveFolders.js';
 import { isRecord, parseJsonRecord } from '../typeGuards.js';
+import { forgetFrameRows } from '../frameAnalysis/cache.js';
 
 /** What a file *is*, decided once at import instead of re-guessed per read.
  *
@@ -108,6 +109,9 @@ export interface RecordFileInput {
   sessionDateOverride?: string | null;
   telescopeId?: string | null;
   bytes?: number;
+  /** The file's modification time exactly as `stat` reports it, when the caller already has it. Left out, the next index pass
+   *  fills it in, and until then readers ask the disk. */
+  mtimeMs?: number | null;
   sourcePath?: string | null;
 }
 
@@ -137,7 +141,7 @@ export function roleForFile(
   // a sub-frame however it happens to be named. Mirrors classifyImportFile.
   // Except on extension: a sub-frame is FITS, so a JPG/PNG sitting in a `_sub`
   // folder is a preview of one, not one. parseFilename applies the same rule to
-  // the names it recognises; this covers the names it doesn't.
+  // the names it recognizes; this covers the names it doesn't.
   if ((opts.fromSubFolder === true || parsed.type === 'sub') && FITS_EXTENSIONS.has(ext)) return 'sub';
   if (parsed.type === 'stacked') return 'stacked';
   if (parsed.type === 'video') return 'video';
@@ -159,22 +163,18 @@ export function roleForFile(
  * to the object but to no particular night.
  */
 export function sessionDateForRow(
-  row: Pick<LibraryFileRow, 'captureDate' | 'captureTime' | 'sessionDateOverride'> & { sourceId?: string | null },
+  row: Pick<LibraryFileRow, 'fileName' | 'captureDate' | 'captureTime' | 'sessionDateOverride'>,
 ): string | null {
   if (row.sessionDateOverride) return row.sessionDateOverride;
   if (!row.captureDate) return null;
-  // A linked file's captureDate is already its observing night: the linker resolves the night once, when it
-  // reads the file (librarySources.ts buildLinkedInput), and keeps the raw time beside it. Rolling that date
-  // again moved every frame shot after midnight back a second night and invented a phantom session.
-  if (row.sourceId) return row.captureDate;
-  return observingNightDate(row.captureDate, row.captureTime);
+  return observingNightDate(row.captureDate, row.captureTime, row.fileName);
 }
 
 const insertFileStmt = db.prepare(
   `INSERT INTO libraryFiles
      (objectId, relPath, fileName, originalName, role, captureDate, captureTime,
-      sessionDateOverride, telescopeId, bytes, sourcePath, importedAt)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      sessionDateOverride, telescopeId, bytes, mtimeMs, sourcePath, importedAt)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
    ON CONFLICT(relPath) DO UPDATE SET
      objectId = excluded.objectId,
      fileName = excluded.fileName,
@@ -183,11 +183,15 @@ const insertFileStmt = db.prepare(
      captureTime = excluded.captureTime,
      telescopeId = COALESCE(libraryFiles.telescopeId, excluded.telescopeId),
      bytes = excluded.bytes,
+     -- A re-import may have rewritten the file, so a time the caller did not supply is forgotten, not kept:
+     -- the next index pass reads it again.
+     mtimeMs = excluded.mtimeMs,
      sourcePath = COALESCE(excluded.sourcePath, libraryFiles.sourcePath),
      -- originalName and sessionDateOverride are first-write-wins: a re-import
      -- must not forget what the source called the file, nor silently undo a
      -- date the user pinned by hand.
-     originalName = COALESCE(libraryFiles.originalName, excluded.originalName)`,
+     originalName = COALESCE(libraryFiles.originalName, excluded.originalName),
+     sessionDateOverride = COALESCE(libraryFiles.sessionDateOverride, excluded.sessionDateOverride)`,
 );
 
 function insertOneFileRow(input: RecordFileInput): void {
@@ -215,6 +219,7 @@ function insertOneFileRow(input: RecordFileInput): void {
     input.sessionDateOverride ?? null,
     input.telescopeId ?? null,
     input.bytes ?? 0,
+    input.mtimeMs ?? null,
     input.sourcePath ?? null,
     new Date().toISOString(),
   );
@@ -252,7 +257,7 @@ export function recordLibraryFile(input: RecordFileInput): void {
  * file's is — the two write shapes have too little in common to share one
  * input type without one side growing fields that are always ignored.
  *
- * Same upsert-by-relPath behaviour as the managed path: re-committing an
+ * Same upsert-by-relPath behavior as the managed path: re-committing an
  * unchanged file on rescan updates it in place rather than duplicating it,
  * and clears `missingSince` — a file a rescan finds again is no longer missing.
  */
@@ -351,6 +356,36 @@ const countByObjectStmt = db.prepare<[string], { n: number }>(
   'SELECT COUNT(*) as n FROM libraryFiles WHERE objectId = ?',
 );
 
+/**
+ * Which of these telescope files already have a copy in the library. A file counts as copied when a row carries the same name (the
+ * name the source gave it, or the name on disk) and the same byte count. Sub-frame names hold the target and a capture timestamp, so
+ * a name plus a size is specific enough without working out which object the source folder maps to. A file listed without a size
+ * is matched on its name alone. Returns the names that have a copy.
+ */
+export function copiedSourceFileNames(files: ReadonlyArray<{ name: string; size?: number }>): Set<string> {
+  const copied = new Set<string>();
+  const sizeByName = new Map(files.map(f => [f.name, f.size] as const));
+  const names = [...sizeByName.keys()];
+  const CHUNK = 400; // two bound names per file keeps this under SQLite's variable limit
+  for (let i = 0; i < names.length; i += CHUNK) {
+    const chunk = names.slice(i, i + CHUNK);
+    const marks = chunk.map(() => '?').join(',');
+    const rows = db
+      .prepare<string[], { fileName: string; originalName: string; bytes: number }>(
+        `SELECT fileName, originalName, bytes FROM libraryFiles WHERE originalName IN (${marks}) OR fileName IN (${marks})`,
+      )
+      .all(...chunk, ...chunk);
+    for (const row of rows) {
+      for (const name of [row.originalName, row.fileName]) {
+        if (!sizeByName.has(name)) continue;
+        const size = sizeByName.get(name);
+        if (size == null || size === row.bytes) copied.add(name);
+      }
+    }
+  }
+  return copied;
+}
+
 export function getLibraryFilesForObject(objectId: string): LibraryFileRow[] {
   return selectByObjectStmt.all(objectId);
 }
@@ -393,13 +428,24 @@ export function dominantTelescopeForSession(objectId: string, date: string): str
   return dominantTelescopeByDate(objectId).get(date) ?? null;
 }
 
-/** Every night of an object's per-file telescope attribution only changes
- *  when files are added or removed for that object, so this is memoized per
- *  objectId keyed by its current row count rather than rescanned on every
- *  observation-detail or session-list read. A file's `telescopeId` is set
- *  once at import and never mutated in place, so the count is a reliable
- *  proxy for "has this object's attribution data changed". */
+/** The per-date telescope attribution is memoized per objectId keyed by its current row count rather
+ *  than rescanned on every observation-detail or session-list read. Adding or removing files changes
+ *  that count, so it is a reliable proxy for "this object's attribution data changed" — EXCEPT for an
+ *  in-place change to a row's `telescopeId`, which keeps the count. The one path that does that
+ *  (`reassignSessionTelescope`, `reassignAllSessionsTelescope`) must drop the cache. */
 const dominantTelescopeCache = new Map<string, { count: number; map: Map<string, string> }>();
+
+/** Forget an object's cached per-date telescope map. Needed by any path that edits
+ *  `libraryFiles.telescopeId` in place: the cache is keyed on the row count, which does not move. */
+export function invalidateDominantTelescopeCache(objectId: string): void {
+  dominantTelescopeCache.delete(objectId);
+}
+
+/** Forget every object's cached per-date telescope map, for an edit of `libraryFiles.telescopeId`
+ *  across the whole library (reassigning every night of one telescope to another). */
+export function clearDominantTelescopeCache(): void {
+  dominantTelescopeCache.clear();
+}
 
 /** Same as {@link dominantTelescopeForSession} but for every night of an
  *  object in a single pass over its file rows — for list views that resolve
@@ -436,9 +482,14 @@ const deleteByObjectStmt = db.prepare('DELETE FROM libraryFiles WHERE objectId =
 
 export function deleteLibraryFileRow(relPath: string): void {
   deleteByRelPathStmt.run(relPath);
+  // Every delete path in the library ends here, so the frame analysis cascade lives here too: a
+  // measurement or a decision keyed by a path nothing can name again would outlive the file.
+  forgetFrameRows(relPath);
 }
 
 export function deleteLibraryFileRowsForObject(objectId: string): void {
+  // The paths have to be read before the rows go, so each file's frame analysis can be dropped with it.
+  for (const row of getLibraryFilesForObject(objectId)) forgetFrameRows(row.relPath);
   deleteByObjectStmt.run(objectId);
 }
 
@@ -447,7 +498,7 @@ export function deleteLibraryFileRowsForObject(objectId: string): void {
 export function deleteLibraryFileRowsForSession(objectId: string, date: string): number {
   const rows = getLibraryFilesForObject(objectId).filter(r => sessionDateForRow(r) === date);
   const tx = db.transaction((victims: LibraryFileRow[]) => {
-    for (const r of victims) deleteByRelPathStmt.run(r.relPath);
+    for (const r of victims) deleteLibraryFileRow(r.relPath);
   });
   tx(rows);
   return rows.length;
@@ -522,9 +573,15 @@ export function objectRelativePath(relPath: string): string {
   return slash >= 0 ? relPath.slice(slash + 1) : relPath;
 }
 
+/** The columns a resolver reads. A narrower select than the whole row: it runs once per object per request. */
+type ResolverRow = Pick<LibraryFileRow, 'relPath' | 'fileName' | 'role' | 'originalName' | 'captureDate' | 'captureTime' | 'sessionDateOverride' | 'sourceId'>;
+const resolverRowsStmt = db.prepare<[string], ResolverRow>(
+  'SELECT relPath, fileName, role, originalName, captureDate, captureTime, sessionDateOverride, sourceId FROM libraryFiles WHERE objectId = ?',
+);
+
 export function resolverFor(objectId: string): FileIdentityResolver {
-  const byPath = new Map<string, LibraryFileRow>();
-  for (const row of getLibraryFilesForObject(objectId)) {
+  const byPath = new Map<string, ResolverRow>();
+  for (const row of resolverRowsStmt.all(objectId)) {
     byPath.set(objectRelativePath(row.relPath), row);
   }
   // The historical fallback parses a *filename*, so a nested path has to be
@@ -709,6 +766,12 @@ export function rebuildFromManifests(): number {
   let restored = 0;
   for (const folderName of fs.readdirSync(libraryDir)) {
     if (isReservedLibraryDir(folderName)) continue;
+    // The database is asked first: only a gap needs the disk, and on a network library every read of a manifest
+    // that would be thrown away held up the whole server at each start (about 26 s measured).
+    const owner = db
+      .prepare<[string], { objectId: string }>('SELECT objectId FROM libraryObjects WHERE folderName = ? AND deleted = 0')
+      .get(folderName);
+    if (owner && hasRecordedFiles(owner.objectId)) continue;
     const manifestPath = path.join(libraryDir, folderName, MANIFEST_NAME);
     if (!fs.existsSync(manifestPath)) continue;
     let manifest: ManifestShape | null;
@@ -723,11 +786,8 @@ export function rebuildFromManifests(): number {
     // last written. The directory the manifest sits in is the ground truth, so
     // bind to whatever `libraryObjects` row owns that folder; only fall back to
     // the manifest's field when no row claims the folder.
-    const owner = db
-      .prepare<[string], { objectId: string }>('SELECT objectId FROM libraryObjects WHERE folderName = ? AND deleted = 0')
-      .get(folderName);
     const objectId = owner?.objectId ?? manifest.objectId;
-    if (hasRecordedFiles(objectId)) continue;
+    if (!owner && hasRecordedFiles(objectId)) continue;
     const tx = db.transaction(() => {
       for (const f of manifest.files) {
         // Skip rows whose file is no longer on disk — the manifest is a
@@ -736,7 +796,8 @@ export function rebuildFromManifests(): number {
         insertFileStmt.run(
           objectId, f.relPath, f.fileName, f.originalName, f.role,
           f.captureDate, f.captureTime, f.sessionDateOverride, f.telescopeId,
-          f.bytes, f.sourcePath, f.importedAt,
+          // No time in a manifest: the next index pass reads it from the file.
+          f.bytes, null, f.sourcePath, f.importedAt,
         );
         restored++;
       }
@@ -825,4 +886,79 @@ export function backfillLibraryFiles(): { objects: number; files: number } {
     objects++;
   }
   return { objects, files };
+}
+
+/**
+ * Give every linked row the same date convention as every other import path: `captureDate`/`captureTime`
+ * are the RAW instant, and `sessionDateForRow` derives the observing night on read.
+ *
+ * Linked folders used to store the resolved night instead, so their rows carried a different meaning
+ * from a managed row's, and readers had to guess between the two conventions (see sessionSubFrames.ts's
+ * history: the guess produced a phantom 24-hours-early instant that could land inside the previous
+ * night's session of the same object). This converts existing rows once:
+ *
+ *  - A name that carries a date recovers the raw date exactly — the linked scan itself derived its night
+ *    from the file name first, so re-parsing the stored name is how the raw value comes back. Idempotent:
+ *    a row already raw rewrites to the same value, and no write happens.
+ *  - A name with no date (a bare `stacked.jpg`, or a date that came from FITS/folder/mtime) cannot recover
+ *    its raw date without the source file. Its stored date is pinned in `sessionDateOverride`, which is
+ *    exactly the night the app showed before, so read-time rolling cannot move it again. Setting the
+ *    override is also the idempotency marker: those rows are skipped on every later boot.
+ *
+ * Runs at boot before any request reads the library. It touches only the database, so it does not need
+ * the library directory to be reachable.
+ */
+export function migrateLinkedCaptureDates(): { rows: number; objectIds: string[] } {
+  const rows = db.prepare<[], {
+    id: number; objectId: string; fileName: string;
+    captureDate: string | null; captureTime: string | null; sessionDateOverride: string | null;
+  }>(
+    `SELECT id, objectId, fileName, captureDate, captureTime, sessionDateOverride
+       FROM libraryFiles
+      WHERE sourceId IS NOT NULL AND captureDate IS NOT NULL AND sessionDateOverride IS NULL`,
+  ).all();
+  const updateRaw = db.prepare('UPDATE libraryFiles SET captureDate = ?, captureTime = ? WHERE id = ?');
+  const pinNight = db.prepare('UPDATE libraryFiles SET sessionDateOverride = ? WHERE id = ?');
+  const addSession = db.prepare('INSERT OR IGNORE INTO librarySessions (objectId, date) VALUES (?, ?)');
+  /** The nights this migration leaves behind, per object, so every one gets its session row. */
+  const nights = new Map<string, Set<string>>();
+  const noteNight = (objectId: string, date: string | null, time: string | null, fileName: string): void => {
+    if (!date) return;
+    const night = observingNightDate(date, time, fileName);
+    let set = nights.get(objectId);
+    if (!set) nights.set(objectId, set = new Set());
+    set.add(night);
+  };
+  let changed = 0;
+  db.transaction(() => {
+    for (const row of rows) {
+      const parsed = parseFilename(row.fileName);
+      if (parsed.date) {
+        const time = parsed.timestamp ? parsed.timestamp.slice(9, 15) : row.captureTime;
+        if (row.captureDate !== parsed.date || row.captureTime !== time) {
+          updateRaw.run(parsed.date, time, row.id);
+          changed++;
+          noteNight(row.objectId, parsed.date, time, row.fileName);
+        }
+      } else {
+        if (!row.captureDate) continue; // the query filters these out; keeps the type honest
+        // No date in the name: keep the night shown today, pinned so read-time rolling leaves it alone.
+        pinNight.run(row.captureDate, row.id);
+        changed++;
+        let set = nights.get(row.objectId);
+        if (!set) nights.set(row.objectId, set = new Set());
+        set.add(row.captureDate);
+      }
+    }
+    // Make sure every derived night still has its session row. Stale ones are pruned by the next rescan
+    // or heal; nothing is deleted here, because a night with no file may be a note-only session.
+    // A row whose object is gone (a source removed while the file row survived) is skipped: the session
+    // table's foreign key would reject it anyway.
+    const objectExists = db.prepare<[string], { one: number }>('SELECT 1 AS one FROM libraryObjects WHERE objectId = ?');
+    for (const [objectId, set] of nights) {
+      if (!objectExists.get(objectId)) continue;
+      for (const night of set) addSession.run(objectId, night);
+    }
+  })();
+  return { rows: changed, objectIds: [...nights.keys()] };
 }

@@ -42,6 +42,8 @@ import { getInputClass, getLabelClass, getHelperClass } from './SettingsUI';
 import { Modal } from '../ui/Modal';
 import { FileTypeToggle } from '../ui/FileTypeToggle';
 import { TelescopePhotoEditor } from './TelescopePhotoEditor';
+import { TAB_ACTIVE } from '../filters/selection';
+import { Select } from '../ui/Select';
 
 /** The generic folder layout drawn in the "Other telescope" help panel. Each
  *  line may carry an i18n key for the trailing `← comment`. */
@@ -195,7 +197,8 @@ export function AddTelescopeModal({
       // AP-mode IP: the placeholder hints at it, but the user must type it
       // themselves so a wrong/stale address is never silently submitted.
     }
-    setColor(DEFAULT_COLOR_BY_KIND[kindMemo]);
+    // Editing keeps the badge color the user already saved; only a new telescope follows its kind.
+    if (!isEdit) setColor(DEFAULT_COLOR_BY_KIND[kindMemo]);
     // Dwarf serves FTP over Wi-Fi and no SMB share; everything else is SMB.
     // Both keep USB as the alternative, which the user picks explicitly.
     if (!isEdit && isDwarfTelescopeKind(kindMemo)) {
@@ -468,8 +471,8 @@ export function AddTelescopeModal({
           isDark ? 'border-slate-800' : 'border-slate-200'
         }`}>
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-xl ${isDark ? 'bg-teal-500/10' : 'bg-teal-50'}`}>
-              <TelescopeIcon className="w-5 h-5 text-teal-500" />
+            <div className={`p-2 rounded-xl ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
+              <TelescopeIcon className="w-5 h-5 text-accent-500" />
             </div>
             <h3 className={`font-display font-semibold text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {isEdit ? (existing?.name ? t('addTelescopeModal.editTitle', { name: existing.name }) : t('addTelescopeModal.editTitleFallback')) : t('addTelescopeModal.addTitle')}
@@ -504,15 +507,15 @@ export function AddTelescopeModal({
           {/* Telescope kind */}
           <div>
             <label className={labelClass}>{t('addTelescopeModal.telescopeType')}</label>
-            <select
+            <Select
               value={kind}
               onChange={e => setKind(toTelescopeKind(e.target.value))}
-              className={inputClass}
+              isDark={isDark}
             >
               {TELESCOPE_KINDS.map(k => (
                 <option key={k} value={k}>{TELESCOPE_PRESETS[k].label}</option>
               ))}
-            </select>
+            </Select>
             <p className={helperClass}>{t('addTelescopeModal.telescopeTypeHelp')}</p>
           </div>
 
@@ -575,7 +578,7 @@ export function AddTelescopeModal({
                   onClick={() => setTransportMode(networkMode)}
                   className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
                     transportMode === networkMode
-                      ? (isDark ? 'bg-teal-500/15 border border-teal-500/50 text-teal-200' : 'bg-teal-50 border border-teal-300 text-teal-900')
+                      ? (isDark ? 'bg-accent-500/15 border border-accent-500/50 text-accent-200' : 'bg-accent-50 border border-accent-300 text-accent-700')
                       : (isDark ? 'border border-slate-800 text-slate-400 hover:border-slate-700' : 'border border-slate-200 text-slate-600 hover:border-slate-300')
                   }`}
                 >
@@ -587,7 +590,7 @@ export function AddTelescopeModal({
                   onClick={() => setTransportMode('local')}
                   className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
                     transportMode === 'local'
-                      ? (isDark ? 'bg-teal-500/15 border border-teal-500/50 text-teal-200' : 'bg-teal-50 border border-teal-300 text-teal-900')
+                      ? (isDark ? 'bg-accent-500/15 border border-accent-500/50 text-accent-200' : 'bg-accent-50 border border-accent-300 text-accent-700')
                       : (isDark ? 'border border-slate-800 text-slate-400 hover:border-slate-700' : 'border border-slate-200 text-slate-600 hover:border-slate-300')
                   }`}
                 >
@@ -794,7 +797,7 @@ export function AddTelescopeModal({
                     aria-checked={trackDeviceIdentity}
                     onClick={() => setTrackDeviceIdentity(v => !v)}
                     className={`mt-0.5 relative inline-flex h-5 w-9 items-center rounded-full transition shrink-0 ${
-                      trackDeviceIdentity ? 'bg-teal-500' : isDark ? 'bg-slate-700' : 'bg-slate-300'
+                      trackDeviceIdentity ? 'bg-accent-500' : isDark ? 'bg-slate-700' : 'bg-slate-300'
                     }`}
                   >
                     <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${
@@ -824,8 +827,8 @@ export function AddTelescopeModal({
               disabled={!canTest}
               className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition disabled:opacity-50 ${
                 isDark
-                  ? 'bg-teal-500/10 text-teal-400 hover:bg-teal-500/20 border border-teal-500/30'
-                  : 'bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200'
+                  ? 'bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 border border-accent-500/30'
+                  : 'bg-accent-50 text-accent-700 hover:bg-accent-100 border border-accent-200'
               }`}
             >
               {testStatus === 'testing' ? (
@@ -916,7 +919,7 @@ export function AddTelescopeModal({
               onClick={() => setAutoImportEnabled(v => !v)}
               className={`mt-1 relative inline-flex h-5 w-9 items-center rounded-full transition ${
                 autoImportEnabled
-                  ? 'bg-teal-500'
+                  ? 'bg-accent-500'
                   : isDark ? 'bg-slate-700' : 'bg-slate-300'
               }`}
             >
@@ -936,10 +939,10 @@ export function AddTelescopeModal({
                   <label className={`text-xs whitespace-nowrap ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                     {t('addTelescopeModal.checkEvery')}
                   </label>
-                  <select
+                  <Select
                     value={autoImportInterval}
                     onChange={e => setAutoImportInterval(Number(e.target.value))}
-                    className={`border rounded-lg px-2 py-1 text-xs outline-none transition ${inputClass}`}
+                    isDark={isDark} size="sm" className="w-auto"
                   >
                     <option value={5}>{t('addTelescopeModal.interval5')}</option>
                     <option value={15}>{t('addTelescopeModal.interval15')}</option>
@@ -947,7 +950,7 @@ export function AddTelescopeModal({
                     <option value={60}>{t('addTelescopeModal.interval60')}</option>
                     <option value={120}>{t('addTelescopeModal.interval120')}</option>
                     <option value={360}>{t('addTelescopeModal.interval360')}</option>
-                  </select>
+                  </Select>
                 </div>
               )}
             </div>
@@ -1135,7 +1138,7 @@ export function AddTelescopeModal({
               type="button"
               onClick={() => setStep(step === 1 ? 2 : 3)}
               disabled={step === 2 && !canSave}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t('addTelescopeModal.next')}
               <ArrowRight className="w-4 h-4" />
@@ -1144,7 +1147,7 @@ export function AddTelescopeModal({
             <button
               onClick={() => { if (isEdit) mutation.mutate(); else void handleAdd(); }}
               disabled={!canSave || probing}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {(saveBusy || probing) && <RotateCw className="w-4 h-4 animate-spin" />}
               {isEdit ? t('addTelescopeModal.saveChanges') : t('addTelescopeModal.addTelescopeButton')}
@@ -1182,7 +1185,7 @@ export function AddTelescopeModal({
                 )}
                 <button
                   onClick={() => attachToExistingMutation.mutate(mergeCandidate.profileId)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-accent-500 text-white hover:bg-accent-600"
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover"
                 >
                   {attachToExistingMutation.isPending && <RotateCw className="w-4 h-4 animate-spin" />}
                   {t('addTelescopeModal.mergeAddTo', { name: mergeCandidate.profileName })}
@@ -1226,7 +1229,7 @@ function EditTabs({ step, onChange, isDark, errorSteps }: {
 }) {
   const { t } = useTranslation('settings');
   return (
-    <div role="tablist" className={`flex p-1 rounded-xl gap-1 ${isDark ? 'bg-slate-800/60' : 'bg-slate-100'}`}>
+    <div role="tablist" className={`flex gap-1 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
       {STEP_KEYS.map((key, i) => {
         const n = (i + 1) as 1 | 2 | 3;
         const active = n === step;
@@ -1237,10 +1240,10 @@ function EditTabs({ step, onChange, isDark, errorSteps }: {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(n)}
-            className={`relative flex-1 px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+            className={`font-display relative -mb-px flex-1 border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors ${
               active
-                ? isDark ? 'bg-slate-700 text-white shadow-sm' : 'bg-white text-slate-900 shadow-sm'
-                : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
+                ? TAB_ACTIVE
+                : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
             }`}
           >
             {t(`addTelescopeModal.${key}`)}
@@ -1286,7 +1289,7 @@ function StepIndicator({ step, isDark }: { step: 1 | 2 | 3; isDark: boolean }) {
   );
 }
 
-/** Filter names offered as one-tap additions: the lines and colours the library already knows by name. */
+/** Filter names offered as one-tap additions: the lines and colors the library already knows by name. */
 const QUICK_FILTERS = ['Ha', 'OIII', 'SII', 'L', 'R', 'G', 'B'] as const;
 
 function splitFilterNames(text: string): string[] {
@@ -1296,7 +1299,7 @@ function splitFilterNames(text: string): string[] {
 /**
  * What a custom rig shoots with: the camera's sensor and the filters owned. It
  * only feeds the suggested integration goals, so the plan names filters that
- * exist. SeeStar and Dwarf never get this section, because they are colour
+ * exist. SeeStar and Dwarf never get this section, because they are color
  * cameras whose filter names are learned from their own frames. Own Save,
  * like the optical configurations beside it, because both attach to a saved
  * profile.
@@ -1345,7 +1348,7 @@ function RigSettingsEditor({
   return (
     <div className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-slate-50'}`}>
       <div className="flex items-center gap-2">
-        <Camera className="w-4 h-4 text-sky-500" />
+        <Camera className="w-4 h-4 text-slate-500" />
         <span className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
           {t('addTelescopeModal.rigTitle')} <span className="opacity-60 font-normal">{t('addTelescopeModal.optional')}</span>
         </span>
@@ -1413,7 +1416,7 @@ function RigSettingsEditor({
           type="button"
           onClick={() => mutation.mutate()}
           disabled={!dirty || mutation.isPending}
-          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+          className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
         >
           {t('addTelescopeModal.rigSave')}
         </button>
@@ -1547,7 +1550,7 @@ function OpticalConfigsEditor({
   return (
     <div className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-slate-50'}`}>
       <div className="flex items-center gap-2">
-        <Frame className="w-4 h-4 text-sky-500" />
+        <Frame className="w-4 h-4 text-slate-500" />
         <span className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
           {t('addTelescopeModal.opticalConfigsTitle')} <span className="opacity-60 font-normal">{t('addTelescopeModal.optional')}</span>
         </span>
@@ -1753,7 +1756,7 @@ function OpticalConfigForm({
           type="button"
           onClick={onSubmit}
           disabled={!canSubmit || submitting}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-3 py-1.5 rounded-xl text-xs font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {submitLabel}
         </button>

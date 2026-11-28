@@ -10,7 +10,7 @@
  *   - Excludes all Messier, Caldwell, and Popular-tier objects
  *   - Validated against the OpenNGC rows — all IDs are confirmed present
  *
- * Breakdown: 203 galaxies, 126 clusters (open + globular), 25 nebulae/PN
+ * Breakdown: 203 galaxies, 126 clusters (open + globular), 25 nebulas/PN
  *
  * IDs are normalized: uppercase, no whitespace — matching how the prefetch
  * job and `<ID>_master.jpg` filenames are formed.
@@ -18,7 +18,7 @@
  * 2026-08-10: added 69 objects (below, each marked "added") found missing
  * from this set despite meeting the selection criteria above — e.g. Centaurus
  * A, the Antennae Galaxies, the Double Cluster, and the Cat's Eye and Saturn
- * Nebulae. Without a tier entry these fell back to the live per-request DSS2
+ * Nebulas. Without a tier entry these fell back to the live per-request DSS2
  * cold-fetch path in the /:id/image route (no bundled Hubble image, and no
  * cached DSS2 plate until first viewed) instead of shipping pre-fetched in
  * the pack. NGC2527, NGC3190, and NGC3912 are "duplicate observation" NGC
@@ -368,7 +368,7 @@ export const EXTENDED_DSO_IDS: ReadonlySet<string> = new Set([
   'NGC7243',  // Lacerta (mag 6.4)
   'NGC7790',  // Cassiopeia (mag 8.5)
 
-  // ── Nebulae / Planetary nebulae / Other (16) ───────────────────────────
+  // ── Nebulas / Planetary nebulas / Other (16) ───────────────────────────
   'NGC1501',  // planetary — Camelopardalis (mag 11.5)
   'NGC1788',  // reflection nebula — Orion (mag 5.8)
   'NGC1999',  // reflection nebula — Orion (mag 9.5)

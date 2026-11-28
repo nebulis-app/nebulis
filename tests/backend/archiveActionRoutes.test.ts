@@ -286,7 +286,7 @@ describe('run', () => {
     }
   });
 
-  it('a run cancelled before its first file copies nothing and records nothing', async () => {
+  it('a run canceled before its first file copies nothing and records nothing', async () => {
     const dest = scratchDir();
     seedAndArchive(dest);
     configure(dest, { includeSubframes: true });

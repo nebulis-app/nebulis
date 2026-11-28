@@ -16,11 +16,9 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { getPixInsightRepoArtifacts, type PixInsightRepoArtifacts } from '../lib/pixinsightRepo.js';
 import { getSettingsData } from '../lib/telescopes.js';
+import { escapeHtml } from '../lib/escapeHtml.js';
 
 export const pixinsightRepoRouter = express.Router();
-
-const escapeHtml = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /** Repository base URL, e.g. `http://nebulis.local:8090/plugins/pixinsight/`. */
 function baseUrlFor(req: Request): string {

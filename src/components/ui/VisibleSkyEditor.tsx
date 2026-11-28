@@ -180,7 +180,7 @@ function VisibleSkyEditorBody({ initialMap, onSave, onClose }: VisibleSkyEditorP
       // z-[100]: must sit above the shared `Modal` primitive (z-[90]) now that
       // this can be opened from inside SiteManagerModal, not just directly
       // from the Planner toolbar.
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 outline-none"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 outline-none"
       onClick={onClose}
       onKeyDown={(e) => {
         // A React-tree handler, not a window listener: this can be nested
@@ -217,7 +217,7 @@ function VisibleSkyEditorBody({ initialMap, onSave, onClose }: VisibleSkyEditorP
           <div className="flex gap-2 flex-wrap justify-center">
             <button
               onClick={() => setMap(makeAllVisibleMap())}
-              className="px-3 py-1.5 text-xs rounded-lg bg-accent-500 hover:bg-accent-600 text-white"
+              className="px-3 py-1.5 text-xs rounded-xl bg-action hover:bg-action-hover text-action-ink"
             >
               {t('visibleSky.allVisible')}
             </button>
@@ -330,7 +330,7 @@ function VisibleSkyEditorBody({ initialMap, onSave, onClose }: VisibleSkyEditorP
           </button>
           <button
             onClick={() => onSave(map)}
-            className="px-4 py-2 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white"
+            className="px-4 py-2 text-sm rounded-xl bg-action hover:bg-action-hover text-action-ink"
           >
             {t('visibleSky.saveSkyMap')}
           </button>

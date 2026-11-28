@@ -26,6 +26,9 @@ import { mergeSkipped } from '../../lib/planWeather';
 import type { PlannerTarget } from '../../lib/api/planner';
 import type { VisibleSkyMap } from '../../lib/visibilityCheck';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
+import { choiceSelected, segment, segmentGroup } from '../filters/selection';
+import { buttonClass } from '../ui/buttonClass';
+import { Select } from '../ui/Select';
 
 interface AutoPlanModalProps {
   targets: PlannerTarget[];
@@ -76,7 +79,7 @@ function seeingKey(seeing: number): string {
 const FOCUS_OPTIONS: { value: AutoPlanFocus; labelKey: string }[] = [
   { value: 'all', labelKey: 'autoPlanModal.focusAnything' },
   { value: 'galaxies', labelKey: 'autoPlanModal.focusGalaxies' },
-  { value: 'nebulae', labelKey: 'autoPlanModal.focusNebulae' },
+  { value: 'nebulas', labelKey: 'autoPlanModal.focusNebulae' },
   { value: 'clusters', labelKey: 'autoPlanModal.focusClusters' },
 ];
 
@@ -103,6 +106,26 @@ function halfHourGrid(lo: number, hi: number): number[] {
   return out.length >= 2 ? out : [lo, hi];
 }
 
+/** The start/end selects' grid for a window: the dark window plus GRID_PAD of twilight on each side. */
+function nightGrid(scheduleStart: Date, scheduleHardEnd: Date): number[] {
+  return halfHourGrid(scheduleStart.getTime() - GRID_PAD, scheduleHardEnd.getTime() + GRID_PAD);
+}
+
+/**
+ * The default start and end, snapped onto the grid so each select shows its value. Opened after dawn, "now" is
+ * later than the window's end: an unsnapped start fell off the start list (the select showed its first option)
+ * and the end matched nothing (an empty select). Start is the last grid point at or before the wanted start that
+ * leaves room for one block; end the first grid point after start at or past the wanted end, else the last one.
+ */
+function defaultRange(grid: number[], scheduleStart: Date, scheduleHardEnd: Date): { start: number; end: number } {
+  const wantStart = alignCeil(scheduleStart.getTime());
+  const starts = grid.slice(0, -1);
+  const start = [...starts].reverse().find(t => t <= wantStart) ?? starts[0];
+  const wantEnd = Math.max(alignFloor(scheduleHardEnd.getTime()), start + HALF_HOUR);
+  const end = grid.find(t => t > start && t >= wantEnd) ?? grid[grid.length - 1];
+  return { start, end };
+}
+
 export function AutoPlanModal({
   targets,
   observerLat,
@@ -127,10 +150,9 @@ export function AutoPlanModal({
   // parsing. Default to the full available window.
   // Defaults sit on the actual dark window (dusk → dawn); the selects below let
   // the user pull each end up to 2 hours into twilight.
-  const [startMs, setStartMs] = useState(() => alignCeil(scheduleStart.getTime()));
-  const [endMs, setEndMs] = useState(() =>
-    Math.max(alignFloor(scheduleHardEnd.getTime()), alignCeil(scheduleStart.getTime()) + HALF_HOUR),
-  );
+  const [initialRange] = useState(() => defaultRange(nightGrid(scheduleStart, scheduleHardEnd), scheduleStart, scheduleHardEnd));
+  const [startMs, setStartMs] = useState(initialRange.start);
+  const [endMs, setEndMs] = useState(initialRange.end);
   const [splitMode, setSplitMode] = useState<SplitMode>('perObject');
   const [minutesPerObject, setMinutesPerObject] = useState(90);
   const [objectCount, setObjectCount] = useState(4);
@@ -151,7 +173,7 @@ export function AutoPlanModal({
   const [buildError, setBuildError] = useState<string | null>(null);
 
   // Integration goals ride along with each candidate, so the server can
-  // favour unfinished campaigns and leave finished ones out. The switch only
+  // favor unfinished campaigns and leave finished ones out. The switch only
   // shows when at least one candidate has goals.
   const progressFor = useIntegrationProgress();
   const targetsWithGoals = useMemo<PlanCandidate[]>(
@@ -279,7 +301,7 @@ export function AutoPlanModal({
   // :00 / :30 grid, labeled in the observer's local time, reaching 2 hours
   // before dusk and after dawn so twilight imaging can be scheduled.
   const timeOptions = useMemo(
-    () => halfHourGrid(scheduleStart.getTime() - GRID_PAD, scheduleHardEnd.getTime() + GRID_PAD).map(ms => ({ ms, label: fmtTime(new Date(ms)) })),
+    () => nightGrid(scheduleStart, scheduleHardEnd).map(ms => ({ ms, label: fmtTime(new Date(ms)) })),
     // fmtTime is pure given observerTimezone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scheduleStart, scheduleHardEnd, observerTimezone],
@@ -305,31 +327,37 @@ export function AutoPlanModal({
   const surface = isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900';
   const subtle = isDark ? 'text-slate-400' : 'text-slate-600';
   const chipIdle = isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200';
-  const selectCls = `w-full px-3 py-2 rounded-lg text-sm outline-none cursor-pointer ${
-    isDark ? 'bg-slate-800 text-slate-100 border border-slate-700 focus:border-accent-500' : 'bg-slate-100 text-slate-900 border border-slate-200 focus:border-accent-500'
-  }`;
+  // Choice chips (design reference section 6): full round, 4px 10px, 12px / 500.
+  const chip = 'px-2.5 py-1 text-xs font-medium rounded-full transition-colors';
+  const divider = isDark ? 'border-slate-800' : 'border-slate-200';
+  const sectionHeading = 'text-sm font-medium flex items-center gap-2';
+  const headingIcon = 'w-4 h-4 text-accent-400';
+  const checkbox = 'accent-accent-500';
+  const errorText = `text-xs ${isDark ? 'text-danger-500' : 'text-danger-600'}`;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
       <BodyScrollLock />
       <div
-        className={`relative rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden flex flex-col ${surface}`}
+        className={`relative rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden flex flex-col ${surface}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="relative px-6 py-5 border-b border-slate-700/40 bg-gradient-to-r from-accent-500/10 to-transparent">
+        <div className={`relative px-6 py-5 border-b ${divider}`}>
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-lg hover:bg-white/10 transition"
+            className={`absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${
+              isDark ? 'text-slate-300 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
             aria-label={t('autoPlanModal.close')}
           >
             <X className="w-5 h-5" />
           </button>
-          <h2 className="text-xl font-semibold flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-accent-500" />
+          <h2 className="font-display text-xl font-bold flex items-center gap-2 pr-12">
+            <Sparkles className="w-5 h-5 text-accent-400" />
             {t('autoPlanModal.title')}
           </h2>
           <p className={`text-sm mt-1 ${subtle}`}>
@@ -345,59 +373,66 @@ export function AutoPlanModal({
             <>
               {/* Start / end time */}
               <section className="space-y-2">
-                <div className="text-sm font-medium flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-accent-500" />
+                <div className={sectionHeading}>
+                  <Clock className={headingIcon} />
                   {t('autoPlanModal.whenToImage')}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <label className="space-y-1 block">
                     <span className={`text-xs ${subtle}`}>{t('autoPlanModal.start')}</span>
-                    <select
+                    <Select
+                      isDark={isDark}
                       value={startMs}
                       onChange={(e) => handleStartChange(Number(e.target.value))}
-                      className={selectCls}
                     >
                       {startOptions.map((o) => (
                         <option key={o.ms} value={o.ms}>{o.label}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <label className="space-y-1 block">
                     <span className={`text-xs ${subtle}`}>{t('autoPlanModal.end')}</span>
-                    <select
+                    <Select
+                      isDark={isDark}
                       value={endMs}
                       onChange={(e) => setEndMs(Number(e.target.value))}
-                      className={selectCls}
                     >
                       {endOptions.map((o) => (
                         <option key={o.ms} value={o.ms}>{o.label}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 </div>
-                <div className={`text-xs ${subtle}`}>
+                <div className={`text-xs tabular-nums ${subtle}`}>
                   {t('autoPlanModal.durationHint', { hours: durationHours.toFixed(1) })}
                 </div>
               </section>
 
               {/* Split mode */}
               <section className="space-y-3">
-                <div className="text-sm font-medium">{t('autoPlanModal.howToSplit')}</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <SplitButton
-                    active={splitMode === 'perObject'}
-                    icon={<Clock className="w-4 h-4" />}
-                    label={t('autoPlanModal.timePerObject')}
+                <div id="auto-plan-split" className={sectionHeading}>
+                  <Hourglass className={headingIcon} />
+                  {t('autoPlanModal.howToSplit')}
+                </div>
+                <div role="group" aria-labelledby="auto-plan-split" className={segmentGroup(isDark)}>
+                  <button
+                    type="button"
                     onClick={() => setSplitMode('perObject')}
-                    isDark={isDark}
-                  />
-                  <SplitButton
-                    active={splitMode === 'count'}
-                    icon={<Hash className="w-4 h-4" />}
-                    label={t('autoPlanModal.numberOfObjects')}
+                    aria-pressed={splitMode === 'perObject'}
+                    className={segment(isDark, splitMode === 'perObject')}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    {t('autoPlanModal.timePerObject')}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setSplitMode('count')}
-                    isDark={isDark}
-                  />
+                    aria-pressed={splitMode === 'count'}
+                    className={segment(isDark, splitMode === 'count')}
+                  >
+                    <Hash className="w-3.5 h-3.5" />
+                    {t('autoPlanModal.numberOfObjects')}
+                  </button>
                 </div>
 
                 {splitMode === 'perObject' ? (
@@ -406,8 +441,9 @@ export function AutoPlanModal({
                       <button
                         key={m}
                         onClick={() => setMinutesPerObject(m)}
-                        className={`px-3 py-1.5 text-xs rounded-full transition ${
-                          minutesPerObject === m ? 'bg-accent-500 text-white' : chipIdle
+                        aria-pressed={minutesPerObject === m}
+                        className={`${chip} ${
+                          minutesPerObject === m ? choiceSelected(isDark) : chipIdle
                         }`}
                       >
                         {t('autoPlanModal.minutesShort', { count: m })}
@@ -423,9 +459,10 @@ export function AutoPlanModal({
                       step={1}
                       value={objectCount}
                       onChange={(e) => setObjectCount(Number(e.target.value))}
-                      className="flex-1 accent-amber-500"
+                      aria-label={t('autoPlanModal.numberOfObjects')}
+                      className={`flex-1 ${checkbox}`}
                     />
-                    <span className="text-sm font-medium w-20 text-right">
+                    <span className="text-sm font-medium w-20 text-right tabular-nums">
                       {t('autoPlanModal.objectCount', { count: objectCount })}
                     </span>
                   </div>
@@ -434,8 +471,8 @@ export function AutoPlanModal({
 
               {/* Focus */}
               <section className="space-y-2">
-                <div className="text-sm font-medium flex items-center gap-2">
-                  <Telescope className="w-4 h-4 text-accent-500" />
+                <div className={sectionHeading}>
+                  <Telescope className={headingIcon} />
                   {t('autoPlanModal.focusPrompt')}
                 </div>
                 <div className="flex gap-1.5 flex-wrap">
@@ -443,8 +480,9 @@ export function AutoPlanModal({
                     <button
                       key={o.value}
                       onClick={() => setFocus(o.value)}
-                      className={`px-3 py-1.5 text-xs rounded-full transition ${
-                        focus === o.value ? 'bg-accent-500 text-white' : chipIdle
+                      aria-pressed={focus === o.value}
+                      className={`${chip} ${
+                        focus === o.value ? choiceSelected(isDark) : chipIdle
                       }`}
                     >
                       {t(o.labelKey)}
@@ -459,19 +497,19 @@ export function AutoPlanModal({
                   type="checkbox"
                   checked={unimagedOnly}
                   onChange={(e) => setUnimagedOnly(e.target.checked)}
-                  className="accent-amber-500"
+                  className={checkbox}
                 />
                 <span>{t('autoPlanModal.unimagedOnly')}</span>
               </label>
 
-              {/* Integration goals: favour unfinished campaigns. */}
+              {/* Integration goals: favor unfinished campaigns. */}
               {anyGoals && (
                 <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={favorGoals}
                     onChange={(e) => setFavorGoals(e.target.checked)}
-                    className="accent-amber-500"
+                    className={checkbox}
                   />
                   <span>{t('autoPlanModal.favorGoals')}</span>
                 </label>
@@ -484,23 +522,22 @@ export function AutoPlanModal({
                     type="checkbox"
                     checked={avoidClouds}
                     onChange={(e) => setAvoidClouds(e.target.checked)}
-                    className="accent-amber-500"
+                    className={checkbox}
                   />
                   <span>{t('autoPlanModal.avoidClouds')}</span>
                 </label>
                 {avoidClouds && (
-                  <select
+                  <Select
+                    isDark={isDark}
                     value={maxCloudCover}
                     onChange={(e) => setMaxCloudCover(Number(e.target.value))}
                     aria-label={t('autoPlanModal.cloudThresholdLabel')}
-                    className={`px-2 py-1 rounded-lg text-xs outline-none cursor-pointer ${
-                      isDark ? 'bg-slate-800 text-slate-100 border border-slate-700' : 'bg-slate-100 text-slate-900 border border-slate-200'
-                    }`}
+                    className="w-auto"
                   >
                     {CLOUD_THRESHOLDS.map(v => (
                       <option key={v} value={v}>{t('autoPlanModal.cloudThreshold', { pct: v })}</option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </div>
               <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
@@ -511,11 +548,11 @@ export function AutoPlanModal({
                     setNarrowband(e.target.checked);
                     try { localStorage.setItem(NARROWBAND_KEY, e.target.checked ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
                   }}
-                  className="accent-amber-500"
+                  className={checkbox}
                 />
                 <span>{t('autoPlanModal.narrowbandCapable')}</span>
               </label>
-              {buildError && <p className="text-xs text-red-500">{buildError}</p>}
+              {buildError && <p className={errorText}>{buildError}</p>}
             </>
           ) : (
             <>
@@ -593,7 +630,7 @@ export function AutoPlanModal({
                           </span>
                           {b.filterBand && (
                             <span
-                              className={`rounded px-1 font-semibold ${
+                              className={`rounded-lg px-1 font-semibold ${
                                 b.filterBand === 'narrowband'
                                   ? isDark ? 'bg-violet-500/15 text-violet-300' : 'bg-violet-50 text-violet-700'
                                   : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
@@ -652,7 +689,7 @@ export function AutoPlanModal({
                     type="checkbox"
                     checked={clearFirst}
                     onChange={(e) => setClearFirst(e.target.checked)}
-                    className="accent-amber-500"
+                    className={checkbox}
                   />
                   <span className={subtle}>
                     {t('autoPlanModal.replaceExisting', { count: existingPlanCount, nightLabel })}
@@ -664,23 +701,23 @@ export function AutoPlanModal({
         </div>
 
         {applyError && (
-          <p className="px-6 pb-2 -mt-1 text-xs text-red-500">{applyError}</p>
+          <p className={`px-6 pb-2 -mt-1 ${errorText}`}>{applyError}</p>
         )}
 
         {/* Footer */}
-        <div className={`px-6 py-4 border-t flex items-center gap-2 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+        <div className={`px-6 py-4 border-t flex items-center gap-2 ${divider}`}>
           {step === 'setup' ? (
             <>
               <button
                 onClick={onClose}
-                className={`px-4 py-2 rounded-lg text-sm font-medium ${chipIdle}`}
+                className={buttonClass('secondary', 'md', isDark)}
               >
                 {t('autoPlanModal.cancel')}
               </button>
               <button
                 onClick={handleBuild}
                 disabled={building}
-                className="ml-auto px-5 py-2 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white inline-flex items-center gap-2"
+                className={buttonClass('primary', 'md', isDark, 'ml-auto')}
               >
                 <Sparkles className="w-4 h-4" />
                 {building ? t('autoPlanModal.building') : t('autoPlanModal.buildMyPlan')}
@@ -690,7 +727,7 @@ export function AutoPlanModal({
             <>
               <button
                 onClick={() => setStep('setup')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium ${chipIdle}`}
+                className={buttonClass('secondary', 'md', isDark)}
               >
                 {t('autoPlanModal.back')}
               </button>
@@ -698,7 +735,7 @@ export function AutoPlanModal({
                 <button
                   onClick={handleShuffle}
                   disabled={building}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${chipIdle}`}
+                  className={buttonClass('secondary', 'md', isDark)}
                 >
                   <Shuffle className="w-4 h-4" />
                   {t('autoPlanModal.shuffle')}
@@ -707,7 +744,7 @@ export function AutoPlanModal({
               <button
                 onClick={handleApply}
                 disabled={blocks.length === 0 || applying || building}
-                className="ml-auto px-5 py-2 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white inline-flex items-center gap-2"
+                className={buttonClass('primary', 'md', isDark, 'ml-auto')}
               >
                 {applying ? t('autoPlanModal.adding') : t('autoPlanModal.addTo', { nightLabel })}
               </button>
@@ -730,32 +767,3 @@ export function AutoPlanModal({
   );
 }
 
-function SplitButton({
-  active,
-  icon,
-  label,
-  onClick,
-  isDark,
-}: {
-  active: boolean;
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  isDark: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium border transition ${
-        active
-          ? 'border-accent-500 bg-accent-500/15 text-accent-500'
-          : isDark
-            ? 'border-slate-800 bg-slate-800/40 text-slate-300 hover:bg-slate-800'
-            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}

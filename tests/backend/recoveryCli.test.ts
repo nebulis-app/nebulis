@@ -117,4 +117,28 @@ describe('recoveryCli', () => {
     expect(out).toContain('No database found');
     expect(fs.existsSync(dbFile)).toBe(false);
   });
+
+  it('--reset-password signs the account out everywhere and removes its other ways in', () => {
+    const db = new Database(dbFile);
+    db.exec(`ALTER TABLE users ADD COLUMN tokenVersion INTEGER NOT NULL DEFAULT 0;
+      CREATE TABLE connectedDevices (id TEXT PRIMARY KEY, userId TEXT, revokedAt INTEGER);
+      CREATE TABLE userApiKeys (id TEXT PRIMARY KEY, userId TEXT, revokedAt INTEGER);
+      CREATE TABLE userIdentities (id TEXT PRIMARY KEY, userId TEXT, issuer TEXT, subject TEXT);
+      CREATE TABLE userIdentityBlocks (issuer TEXT, subject TEXT, userId TEXT, createdAt INTEGER, PRIMARY KEY (issuer, subject));
+      INSERT INTO connectedDevices VALUES ('d1', 'u1', NULL);
+      INSERT INTO userApiKeys VALUES ('k1', 'u1', NULL);
+      INSERT INTO userIdentities VALUES ('i1', 'u1', 'https://idp', 'sub-1');`);
+    db.close();
+
+    const { code } = run('--reset-password', 'admin', 'a-new-password');
+
+    expect(code).toBe(0);
+    const after = new Database(dbFile, { readonly: true });
+    expect(after.prepare("SELECT tokenVersion FROM users WHERE id = 'u1'").get()).toEqual({ tokenVersion: 1 });
+    expect(after.prepare('SELECT COUNT(*) AS n FROM connectedDevices WHERE revokedAt IS NULL').get()).toEqual({ n: 0 });
+    expect(after.prepare('SELECT COUNT(*) AS n FROM userApiKeys WHERE revokedAt IS NULL').get()).toEqual({ n: 0 });
+    expect(after.prepare('SELECT COUNT(*) AS n FROM userIdentities').get()).toEqual({ n: 0 });
+    expect(after.prepare('SELECT subject FROM userIdentityBlocks').get()).toEqual({ subject: 'sub-1' });
+    after.close();
+  });
 });

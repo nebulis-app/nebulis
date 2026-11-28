@@ -91,97 +91,96 @@ test.describe('Image Gallery', () => {
     await expect(page.getByText('North America Nebula')).toBeVisible();
   });
 
-  // ─── Show: processed and favorites ────────────────────────────────────────
+  // ─── Toolbar chips: processed and favorites ────────────────────────────────
   //
   // Processed and Favorites are two ways into the same list, not two filters
   // that narrow each other: one on shows that kind, both on shows an image that
-  // is either. Each has a pill in the Filters popover, and Favorites also has
-  // its own toolbar button, so a bare `getByRole('Favorites')` is ambiguous
-  // whenever the popover is open.
+  // is either. Both are toggle chips in the toolbar (the Filters popover holds
+  // only the object type), each with its count over the whole gallery.
 
-  /** The "Show" section inside the Filters popover: the two pills and their hint. */
-  function showSection(page: Page) {
-    // Pill button -> its wrapping row -> the titled section.
-    return page.getByRole('button', { name: 'Processed', exact: true }).locator('xpath=../..');
+  function chip(page: Page, name: 'Processed' | 'Favorites') {
+    return page.getByRole('button', { name, exact: true });
   }
 
-  test('Show section offers the processed and favorites pills', async ({ page }) => {
-    await page.getByRole('button', { name: /^Filters/ }).click();
-    const show = showSection(page);
-    await expect(show.getByRole('button', { name: 'Processed', exact: true })).toBeVisible();
-    await expect(show.getByRole('button', { name: 'Favorites', exact: true })).toBeVisible();
-    await expect(show.getByText('Choose both to see images that are either one.')).toBeVisible();
+  test('processed and favorites chips carry their counts', async ({ page }) => {
+    // MOCK: one processed image (NGC7000), one favorite (M31).
+    await expect(chip(page, 'Processed')).toContainText('1');
+    await expect(chip(page, 'Favorites')).toContainText('1');
+    await expect(page.getByText('3 Images')).toBeVisible();
   });
 
   test('processed shows only the processed images', async ({ page }) => {
-    await page.getByRole('button', { name: /^Filters/ }).click();
-    await showSection(page).getByRole('button', { name: 'Processed', exact: true }).click();
+    await chip(page, 'Processed').click();
+    await expect(chip(page, 'Processed')).toHaveAttribute('aria-pressed', 'true');
     // Only the processed NGC7000 entry should remain.
     await expect(page.getByText('North America Nebula')).toBeVisible();
     await expect(page.getByText('Orion Nebula')).not.toBeVisible();
     await expect(page.getByText('Andromeda Galaxy')).not.toBeVisible();
+    await expect(page.getByText('1 of 3 images')).toBeVisible();
   });
 
-  test('favorites pill shows only the favorited images', async ({ page }) => {
-    await page.getByRole('button', { name: /^Filters/ }).click();
-    const favoritesPill = showSection(page).getByRole('button', { name: 'Favorites', exact: true });
-    await favoritesPill.click();
-    await expect(favoritesPill).toHaveAttribute('aria-pressed', 'true');
-    // Only M31 carries isFavorite.
-    await expect(page.getByText('Andromeda Galaxy')).toBeVisible();
-    await expect(page.getByText('Orion Nebula')).not.toBeVisible();
-    await expect(page.getByText('North America Nebula')).not.toBeVisible();
-  });
-
-  test('both pills on show an image that is either one', async ({ page }) => {
-    await page.getByRole('button', { name: /^Filters/ }).click();
-    const show = showSection(page);
-    await show.getByRole('button', { name: 'Processed', exact: true }).click();
-    await show.getByRole('button', { name: 'Favorites', exact: true }).click();
+  test('both chips on show an image that is either one', async ({ page }) => {
+    await chip(page, 'Processed').click();
+    await chip(page, 'Favorites').click();
     // M31 (favorite) and NGC7000 (processed) stay; raw, unfavorited M42 goes.
     await expect(page.getByText('Andromeda Galaxy')).toBeVisible();
     await expect(page.getByText('North America Nebula')).toBeVisible();
     await expect(page.getByText('Orion Nebula')).not.toBeVisible();
-    await expect(page.getByText(/Favorites or processed/)).toBeVisible();
+    await expect(page.getByText('Processed or Favorites')).toBeVisible();
   });
 
-  test('clearing processed and favorites restores every image', async ({ page }) => {
-    await page.getByRole('button', { name: /^Filters/ }).click();
-    const show = showSection(page);
-    const processedPill = show.getByRole('button', { name: 'Processed', exact: true });
-    const favoritesPill = show.getByRole('button', { name: 'Favorites', exact: true });
-    await processedPill.click();
-    await favoritesPill.click();
-    await processedPill.click(); // disable
-    await favoritesPill.click(); // disable
+  test('Clear filters turns both chips off and restores every image', async ({ page }) => {
+    await chip(page, 'Processed').click();
+    await chip(page, 'Favorites').click();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(chip(page, 'Processed')).toHaveAttribute('aria-pressed', 'false');
+    await expect(chip(page, 'Favorites')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText('Orion Nebula')).toBeVisible();
     await expect(page.getByText('Andromeda Galaxy')).toBeVisible();
     await expect(page.getByText('North America Nebula')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
   });
+
+  test('a type that hides every favorite says no matches, not no favorites', async ({ page }) => {
+    // The one favorite is a galaxy, so Nebula plus Favorites matches nothing.
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    await page.getByRole('button', { name: /^nebula\b/i }).click();
+    await chip(page, 'Favorites').click();
+
+    await expect(page.getByText('No images match your filters')).toBeVisible();
+    await expect(page.getByText('No favorited images yet')).toHaveCount(0);
+  });
+
+  for (const width of [320, 360, 390]) {
+    test(`toolbar fits on one row at ${width}px with a type filter on`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.getByRole('button', { name: /^Filters/ }).click();
+      await page.getByRole('button', { name: /^nebula\b/i }).click();
+      await page.keyboard.press('Escape');
+
+      const view = await page.getByRole('button', { name: 'View', exact: true }).boundingBox();
+      const processed = await chip(page, 'Processed').boundingBox();
+      expect(view!.x + view!.width).toBeLessThanOrEqual(width);
+      expect(Math.abs(view!.y - processed!.y)).toBeLessThan(4);
+    });
+  }
 
   // ─── Sort ─────────────────────────────────────────────────────────────────
 
-  test('sort control is present', async ({ page }) => {
-    await expect(
-      page.getByRole('button', { name: /sort|order/i })
-        .or(page.locator('select').filter({ hasText: /sort|name|date/i }))
-        .or(page.getByText(/newest first|name.*a.*z|oldest/i))
-    ).toBeVisible();
+  test('sort control is present in the View menu', async ({ page }) => {
+    await page.getByRole('button', { name: 'View', exact: true }).click();
+    await expect(page.getByText('Sort by', { exact: true })).toBeVisible();
   });
 
-  test('sort dropdown lists all four sort options when opened', async ({ page }) => {
-    // The sort trigger is labelled with the current choice; the default (no
-    // stored preference) is name-asc, i.e. "Name (A–Z)".
-    const sortBtn = page.getByRole('button', { name: 'Name (A–Z)', exact: true });
-    await expect(sortBtn).toBeVisible();
-    await sortBtn.click();
-    for (const label of ['Name (Z–A)', 'Newest first', 'Oldest first']) {
+  test('View menu lists all four sort options and both layouts', async ({ page }) => {
+    await page.getByRole('button', { name: 'View', exact: true }).click();
+    for (const label of ['Name (A–Z)', 'Name (Z–A)', 'Newest first', 'Oldest first', 'Grid', 'Mosaic']) {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
   });
 
   test('choosing "Newest first" orders cards by date descending', async ({ page }) => {
-    await page.getByRole('button', { name: 'Name (A–Z)', exact: true }).click();
+    await page.getByRole('button', { name: 'View', exact: true }).click();
     await page.getByRole('button', { name: 'Newest first', exact: true }).click();
     // Card titles are the object-detail links. Dates: M42 2024-03-15,
     // M31 2024-02-20, NGC7000 2024-01-10.
@@ -257,8 +256,101 @@ test.describe('Image Gallery', () => {
     const thumb = openButtonFor(page, 'Orion Nebula');
     await expect(thumb).toBeVisible();
     await thumb.click();
-    // ImageViewer renders a Modal: role="dialog" labelled by "Image viewer: {name}".
+    // ImageViewer renders a Modal: role="dialog" labeled by "Image viewer: {name}".
     await expect(page.getByRole('dialog', { name: 'Image viewer: Orion Nebula' })).toBeVisible();
+  });
+
+  test('zoom, thumbnails and position share one row, and the current tile is neutral, not amber', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openButtonFor(page, 'Orion Nebula').click();
+    const dialog = page.getByRole('dialog', { name: 'Image viewer: Orion Nebula' });
+    await expect(dialog).toBeVisible();
+
+    const current = dialog.locator('button[aria-current="true"]');
+    await expect(current).toHaveCount(1);
+    const zoom = (await dialog.getByRole('button', { name: 'Zoom options' }).boundingBox())!;
+    const tile = (await current.boundingBox())!;
+    // One baseline: the zoom readout is centered on the strip's own line, left of the tiles.
+    expect(Math.abs((zoom.y + zoom.height / 2) - (tile.y + tile.height / 2))).toBeLessThan(3);
+    expect(zoom.x + zoom.width).toBeLessThan(tile.x);
+
+    // Every tile is on screen, so the highlighted tile already says where you are: no "1 / 3" pill.
+    await expect(dialog.getByText(/^\d+\s*\/\s*\d+$/)).toHaveCount(0);
+
+    // design-reference 2.5: picking which picture to view is a choice, so the ring is white, never the accent.
+    const shadow = await current.evaluate(el => getComputedStyle(el).boxShadow);
+    expect(shadow).not.toMatch(/251,\s*191,\s*36|245,\s*158,\s*11/);
+  });
+
+  test('Details is in the toolbar and opens its panel on the right, under it', async ({ page }) => {
+    await openButtonFor(page, 'Orion Nebula').click();
+    const dialog = page.getByRole('dialog', { name: 'Image viewer: Orion Nebula' });
+    await expect(dialog).toBeVisible();
+
+    const details = dialog.getByRole('button', { name: 'Details', exact: true });
+    await expect(details).toHaveCount(1);
+    const title = (await dialog.getByRole('link', { name: 'Orion Nebula', exact: true }).boundingBox())!;
+    const button = (await details.boundingBox())!;
+    const more = (await dialog.getByRole('button', { name: 'More actions' }).boundingBox())!;
+    const close = (await dialog.getByRole('button', { name: 'Close viewer' }).boundingBox())!;
+    const box = (await dialog.boundingBox())!;
+    // With the other tools: after the title, level with "more", just before it, and Close is apart from them.
+    expect(button.x).toBeGreaterThanOrEqual(title.x + title.width);
+    expect(Math.abs(button.y - more.y)).toBeLessThan(2);
+    expect(button.x + button.width).toBeLessThanOrEqual(more.x + 1);
+    expect(close.x - (more.x + more.width)).toBeGreaterThanOrEqual(8);
+    expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(36);
+
+    await details.click();
+    const panel = dialog.getByRole('complementary', { name: 'Details' });
+    await expect(panel).toBeVisible();
+    const open = (await panel.boundingBox())!;
+    expect(open.x + open.width / 2).toBeGreaterThan(box.x + box.width / 2);
+    expect(open.y).toBeGreaterThan(button.y);
+  });
+
+  test('Details has a Copy file path button that copies the file\'s full path on disk', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const asked: string[] = [];
+    await page.route('**/api/library/file-location**', r => {
+      asked.push(new URL(r.request().url()).searchParams.get('path') ?? '');
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok({ path: '/Volumes/Nebulis/library/M42/Stacked_1.jpg' })) });
+    });
+    await openButtonFor(page, 'Orion Nebula').click();
+    const dialog = page.getByRole('dialog', { name: 'Image viewer: Orion Nebula' });
+    await dialog.getByRole('button', { name: 'Details', exact: true }).click();
+
+    const copy = dialog.getByRole('complementary', { name: 'Details' }).getByRole('button', { name: 'Copy file path' });
+    await expect(copy).toBeVisible();
+    await expect(copy).toHaveAttribute('title', 'Copy file path');
+    expect(Math.min(...Object.values(await copy.boundingBox() ?? { w: 0 }).slice(2) as number[])).toBeGreaterThanOrEqual(36);
+
+    await copy.click();
+    await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/Volumes/Nebulis/library/M42/Stacked_1.jpg');
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked[0]).not.toBe('');
+  });
+
+  test('Details leaves the copy button out when the server cannot resolve the path', async ({ page }) => {
+    await page.route('**/api/library/file-location**', r =>
+      r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false, data: null, error: { code: 'NOT_FOUND', message: 'File not found' } }) }));
+    await openButtonFor(page, 'Orion Nebula').click();
+    const dialog = page.getByRole('dialog', { name: 'Image viewer: Orion Nebula' });
+    await dialog.getByRole('button', { name: 'Details', exact: true }).click();
+    await expect(dialog.getByRole('complementary', { name: 'Details' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Copy file path' })).toHaveCount(0);
+  });
+
+  test('Escape closes Details and leaves the viewer open', async ({ page }) => {
+    await openButtonFor(page, 'Orion Nebula').click();
+    const dialog = page.getByRole('dialog', { name: 'Image viewer: Orion Nebula' });
+    await dialog.getByRole('button', { name: 'Details', exact: true }).click();
+    const panel = dialog.getByRole('complementary', { name: 'Details' });
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(dialog).toBeVisible();
   });
 
   test('viewer title links to the image\'s object', async ({ page }) => {

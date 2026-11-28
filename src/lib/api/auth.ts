@@ -5,12 +5,15 @@ interface AuthStatus {
   hasUsers: boolean;
   userCount: number;
   requiresSetup: boolean;
+  /** Absent on servers older than single sign-on. */
+  oidc?: { enabled: boolean; label: string };
 }
 export const getAuthStatus = () => fetchJSON<AuthStatus>('/auth/status');
 export const registerUser = (data: { username: string; password: string; displayName: string; email: string }) =>
   fetchJSON<{ token: string }>('/auth/register', { method: 'POST', body: JSON.stringify(data) });
 export const loginUser = (data: { username: string; password: string }) =>
   fetchJSON<{ token: string }>('/auth/login', { method: 'POST', body: JSON.stringify(data) });
+export const logoutUser = () => fetchJSON<{ ok: true }>('/auth/logout', { method: 'POST', body: JSON.stringify({}) });
 
 // User management
 export type UserRole = 'admin' | 'viewer';
@@ -93,6 +96,14 @@ export const getSupportAskSeen = () =>
 /** Record that the support ask was seen. The first call keeps its date. */
 export const setSupportAskSeen = () =>
   fetchJSON<{ seenAt: string }>('/preferences/support-ask', { method: 'PUT' });
+
+/** When this user dismissed the "About Control" popup (ISO instant), or null if they have not. */
+export const getControlIntroSeen = () =>
+  fetchJSON<{ seenAt: string | null }>('/preferences/control-intro');
+
+/** Record that the Control intro was seen. The first call keeps its date. */
+export const setControlIntroSeen = () =>
+  fetchJSON<{ seenAt: string }>('/preferences/control-intro', { method: 'PUT' });
 
 /** Mark `version` as acknowledged for this user. Called when they click
  *  "Got it" on the What's New popup. */

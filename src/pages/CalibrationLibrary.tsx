@@ -21,7 +21,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, AlertTriangle, Aperture, Check, ChevronDown, ChevronRight, Download, File, Link2, Loader2, Telescope, Trash2, X } from 'lucide-react';
+import { AlertCircle, Aperture, ChevronDown, ChevronRight, Download, File, Link2, Loader2, Telescope, Trash2, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import {
   getCalibrationLibrary,
@@ -82,23 +82,23 @@ function resolveRowType(group: CalibrationGroup, set: CalibrationSettingsGroup):
 const TYPE_ORDER: CalibrationFrameType[] = ['bias', 'dark', 'flat', 'flatDark', 'mixed'];
 
 function formatDateTime(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '–';
   return formatDate(new Date(iso), {
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   });
 }
 
 function formatExposure(v: number | null): string {
-  if (v === null) return '—';
+  if (v === null) return '–';
   return v < 1 ? `${Math.round(v * 1000)}ms` : `${v}s`;
 }
 
 function formatBinning(v: number | null): string {
-  return v === null ? '—' : `${v}×${v}`;
+  return v === null ? '–' : `${v}×${v}`;
 }
 
 function formatGain(v: number | null): string {
-  return v === null ? '—' : String(v);
+  return v === null ? '–' : String(v);
 }
 
 /** Rounded to the nearest whole degree for display: `set.sensorTempC` is a
@@ -107,7 +107,7 @@ function formatGain(v: number | null): string {
  *  place reads as more precise than it is. A per-file reading in the
  *  expanded row below stays exact — see frameInfoSummary. */
 function formatTemp(v: number | null): string {
-  return v === null ? '—' : `${Math.round(v)}°C`;
+  return v === null ? '–' : `${Math.round(v)}°C`;
 }
 
 /** `cam_0` -> `Cam 0` — Dwarf 3 only, see CalibrationSettingsGroup.camera. */
@@ -215,7 +215,7 @@ function SettingsGroupTable({
                       {formatExposure(set.exposureSec)}
                       {set.frameType !== null && (
                         <span
-                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[0.625rem] font-semibold uppercase tracking-wide ${
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold uppercase tracking-wide ${
                             isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
                           }`}
                         >
@@ -225,7 +225,7 @@ function SettingsGroupTable({
                       {set.camera !== null && (
                         <span
                           title={t('calibrations.table.cameraTitle')}
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] font-semibold uppercase tracking-wide ${
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold uppercase tracking-wide ${
                             isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
                           }`}
                         >
@@ -285,30 +285,31 @@ function SettingsGroupTable({
                       {!rowDeletable ? null : set.isExpired ? (
                         <span
                           title={t('calibrations.status.expiredTitle')}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-                            isDark ? 'bg-amber-500/10 text-amber-400' : 'bg-amber-50 text-amber-700'
+                          className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                            isDark ? 'text-amber-400' : 'text-amber-700'
                           }`}
                         >
-                          <AlertTriangle className="w-3 h-3" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
                           {t('calibrations.status.expired')}
                         </span>
                       ) : set.capturedAt ? (
                         <span
                           title={t('calibrations.status.validTitle')}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-                            isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-700'
+                          className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                            isDark ? 'text-emerald-400' : 'text-emerald-700'
                           }`}
                         >
-                          <Check className="w-3 h-3" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                           {t('calibrations.status.valid')}
                         </span>
                       ) : (
                         <span
                           title={t('calibrations.status.unknownTitle')}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-                            isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'
+                          className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                            isDark ? 'text-slate-500' : 'text-slate-400'
                           }`}
                         >
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-500" aria-hidden="true" />
                           {t('calibrations.status.unknown')}
                         </span>
                       )}
@@ -321,8 +322,10 @@ function SettingsGroupTable({
                         onClick={e => { e.stopPropagation(); onDownload(group, set); }}
                         disabled={isDownloading}
                         title={t('calibrations.actions.downloadZip')}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-50 ${
-                          isDark ? 'bg-accent-500/10 text-accent-400 hover:bg-accent-500/20' : 'bg-accent-50 text-accent-700 hover:bg-accent-100'
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
+                          isDark
+                            ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
                         }`}
                       >
                         {isDownloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
@@ -334,8 +337,10 @@ function SettingsGroupTable({
                           onClick={e => { e.stopPropagation(); onDeleteRequest(group, set); }}
                           disabled={isDeleting}
                           title={t('calibrations.actions.delete')}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-50 ${
-                            isDark ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'bg-red-50 text-red-700 hover:bg-red-100'
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
+                            isDark
+                              ? 'text-slate-500 hover:bg-red-500/10 hover:text-red-400'
+                              : 'text-slate-400 hover:bg-red-50 hover:text-red-700'
                           }`}
                         >
                           {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
@@ -353,7 +358,7 @@ function SettingsGroupTable({
                       </div>
                     </td>
                     <td className={`px-4 py-2 text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                      {frameInfoSummary(file.info) ?? '—'}
+                      {frameInfoSummary(file.info) ?? '–'}
                     </td>
                     <td className={`px-4 py-2 text-xs tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{formatBytes(file.size)}</td>
                     <td className={`px-4 py-2 text-xs whitespace-nowrap ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{formatDateTime(file.modifiedAt)}</td>
@@ -377,7 +382,8 @@ export function CalibrationLibrary() {
   // The hero sits on dark sky imagery in every theme, so it takes the bright
   // accent hex directly rather than the light-mode-darkened token, matching
   // the Library, Backup and Catalogs banners.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
+  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
+  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ['calibration-library'],
@@ -541,7 +547,7 @@ export function CalibrationLibrary() {
         value={activeScope}
         onChange={e => selectScope(e.target.value)}
         aria-label={t('calibrations.scope.filterLabel')}
-        className="cursor-pointer appearance-none rounded-full bg-white/10 py-2 pl-9 pr-8 text-xs text-white ring-1 ring-inset ring-white/15 transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40 [&>option]:bg-slate-900 [&>option]:text-white"
+        className="cursor-pointer appearance-none rounded-lg bg-white/10 py-2 pl-9 pr-8 text-xs text-white ring-1 ring-inset ring-white/15 transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40 [&>option]:bg-slate-900 [&>option]:text-white"
       >
         {scopeOptions.map(option => (
           <option key={option.value} value={option.value}>
@@ -551,13 +557,25 @@ export function CalibrationLibrary() {
       </select>
       <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-white/50" />
     </div>
+  ) : groups.length > 0 ? (
+    // One scope only: no filter to offer, but the page must still say which
+    // telescope these frames belong to. Frames are stored per telescope, and a
+    // household with several scopes would otherwise not know whose they are.
+    <div
+      className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3.5 py-2 text-xs text-white ring-1 ring-inset ring-white/15"
+      title={scopeName(groups[0].scope)}
+    >
+      <Telescope className="h-3.5 w-3.5 text-white/50" aria-hidden="true" />
+      <span>{scopeName(groups[0].scope)}</span>
+    </div>
   ) : undefined;
 
   return (
     <div className="space-y-8">
       <CalibrationHero
         accent={accent}
-        empty={!isLoading && !error && groups.length === 0}
+        // No stats to show: nothing archived, still loading, or failed. Zeros read as "0 frames" while loading.
+        empty={isLoading || !!error || groups.length === 0}
         totalFiles={totalFiles}
         totalBytes={totalBytes}
         frameTypeCount={groupsByType.size}

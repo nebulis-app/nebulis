@@ -5,8 +5,8 @@
  * gets the framing without knowing about it.
  *
  * The window keeps the source image's own aspect ratio, so it is described by
- * a centre point and a zoom alone: at zoom 2 the window is half the width and
- * half the height of the image. x/y are the centre as a 0..1 fraction of the
+ * a center point and a zoom alone: at zoom 2 the window is half the width and
+ * half the height of the image. x/y are the center as a 0..1 fraction of the
  * image. Pure functions only (no db), so objects.ts and gallery.ts can both
  * import it.
  */
@@ -34,10 +34,10 @@ export function baseWindow(aspect: number, rotated: boolean): { w: number; h: nu
 
 export const GALLERY_CROP_MAX_ZOOM = 8;
 
-/** Validate and normalise untrusted input (request body or a stored JSON
+/** Validate and normalize untrusted input (request body or a stored JSON
  *  string). Returns null for "no crop" — including a no-op crop (zoom ≈ 1) —
  *  and for anything malformed, so a bad row can never break a thumbnail. The
- *  centre is clamped so the window always lies inside the image. */
+ *  center is clamped so the window always lies inside the image. */
 export function parseGalleryCrop(raw: unknown): GalleryCrop | null {
   let v: unknown = raw;
   if (typeof raw === 'string') {

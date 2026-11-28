@@ -6,7 +6,7 @@
  * Nothing in it depends on where you stand. This module adds the part that does: is the event above the horizon in the
  * dark, how high, at what time is it best, and how much the Moon gets in the way.
  *
- * NebulisDesktop carries the same file and a Swift port of this judgement, so a change to a rule here belongs there too.
+ * NebulisDesktop carries the same file and a Swift port of this judgment, so a change to a rule here belongs there too.
  */
 import SunCalc from 'suncalc';
 import skyEventsJson from '../data/sky-events.json';
@@ -147,7 +147,7 @@ function nightFor(t: Date, s: SkySite): Night {
   return { key, window: getNightWindow(zonedDateTimeToUtc(key, { hour: 12 }, s.timezone), s.latitude, s.longitude) };
 }
 
-interface Judgement {
+interface Judgment {
   verdict: Verdict;
   reason: string;
   best?: Best;
@@ -177,7 +177,7 @@ function moonFreeHoursIn(from: Date, to: Date, s: SkySite): number {
   return round((n * STEP_MS) / HOUR, 1);
 }
 
-function judgeShower(e: RawSkyEvent, n: Night, s: SkySite): Judgement {
+function judgeShower(e: RawSkyEvent, n: Night, s: SkySite): Judgment {
   const radiant = e.positions[0];
   const span = darkSpan(n.window);
   if (!radiant || !span) return { verdict: 'unknown', reason: 'There is no dark sky at this latitude that night.' };
@@ -205,7 +205,7 @@ function judgeShower(e: RawSkyEvent, n: Night, s: SkySite): Judgement {
            reason: `${base}, but the ${moon.illumination}% Moon is in the sky then and will drown out the fainter meteors.`, best: any, interferenceAt: any.time, moonFreeHours };
 }
 
-function judgeBodiesInDark(e: RawSkyEvent, n: Night, s: SkySite, good: number, marginal: number): Judgement {
+function judgeBodiesInDark(e: RawSkyEvent, n: Night, s: SkySite, good: number, marginal: number): Judgment {
   const w = n.window;
   if (!w.sunset || !w.sunrise) return { verdict: 'unknown', reason: 'The Sun does not set and rise normally here that night.' };
   const best = bestWithin(w.sunset, w.sunrise, (t) =>
@@ -251,7 +251,7 @@ const SAME_SEPARATION_DEG = 0.25;
  * both are up, find how close they get, then of the moments within a quarter degree of that, take the one where they are
  * highest, and say how far apart they are then.
  */
-function judgeConjunction(e: RawSkyEvent, s: SkySite): Judgement {
+function judgeConjunction(e: RawSkyEvent, s: SkySite): Judgment {
   const [a, b] = e.positions;
   const peak = new Date(e.peak).getTime();
   const candidates: Array<{ time: Date; sep: number; alt: number }> = [];
@@ -279,7 +279,7 @@ function judgeConjunction(e: RawSkyEvent, s: SkySite): Judgement {
   return { verdict, reason, best: { time: best.time, altitude: best.alt }, nightOf: best.time };
 }
 
-function judgeLunarEclipse(e: RawSkyEvent, s: SkySite): Judgement {
+function judgeLunarEclipse(e: RawSkyEvent, s: SkySite): Judgment {
   const peak = new Date(e.peak);
   const from = new Date(e.start ?? e.peak), to = new Date(e.end ?? e.peak);
   const best = bestWithin(from, to, (t) => moonAlt(t, s));
@@ -296,7 +296,7 @@ function greatCircleKm(lat1: number, lon1: number, lat2: number, lon2: number): 
 }
 
 /** Without local circumstances this only says whether the Sun is up and how far the greatest eclipse is. */
-function judgeSolarEclipse(e: RawSkyEvent, s: SkySite): Judgement {
+function judgeSolarEclipse(e: RawSkyEvent, s: SkySite): Judgment {
   const peak = new Date(e.peak);
   const sun = sunAlt(peak, s);
   const lat = e.details.peakLatitude, lon = e.details.peakLongitude;
@@ -308,14 +308,14 @@ function judgeSolarEclipse(e: RawSkyEvent, s: SkySite): Judgement {
   return { verdict: 'poor', reason: `About ${km.toLocaleString('en-US')} km from the point of greatest eclipse, so probably out of reach from here.` };
 }
 
-function judgeSeason(e: RawSkyEvent, s: SkySite): Judgement {
+function judgeSeason(e: RawSkyEvent, s: SkySite): Judgment {
   const nw = getNightWindow(zonedDateTimeToUtc(nightKeyOf(new Date(e.peak), s.timezone), { hour: 12 }, s.timezone), s.latitude, s.longitude);
   if (!nw.sunset || !nw.sunrise) return { verdict: 'unknown', reason: 'The Sun does not set and rise normally here around then.' };
   const hours = (nw.sunrise.getTime() - nw.sunset.getTime()) / HOUR;
   return { verdict: 'unknown', reason: `The night is ${round(hours, 1)} hours long here, sunset to sunrise.` };
 }
 
-function judgeMoonPhase(e: RawSkyEvent): Judgement {
+function judgeMoonPhase(e: RawSkyEvent): Judgment {
   const phase = Number(e.details.phase);
   const reason = phase === 0 ? 'The darkest nights of the month are the few around this one.'
     : phase === 2 ? 'A bright Moon washes out faint targets all night.'
@@ -328,7 +328,7 @@ function isFaint(e: RawSkyEvent): boolean {
   return e.kind === 'opposition' && Number(e.details.magnitude) > 5;
 }
 
-function judge(e: RawSkyEvent, s: SkySite): { j: Judgement; night: Night } {
+function judge(e: RawSkyEvent, s: SkySite): { j: Judgment; night: Night } {
   const peak = new Date(e.peak);
   const night = nightFor(peak, s);
   switch (e.kind) {
@@ -378,7 +378,7 @@ const TIPS: Record<SkyEventKind, (e: RawSkyEvent, s: SkySite) => string[]> = {
   moonPhase: (e) => (Number(e.details.phase) === 0
     ? ['Plan deep-sky targets for the nights around now.']
     : Number(e.details.phase) === 2
-      ? ['Try the Moon itself, or a narrowband filter on bright nebulae.']
+      ? ['Try the Moon itself, or a narrowband filter on bright nebulas.']
       : []),
   season: (e, s) => {
     if (!/solstice/.test(e.title)) return [];

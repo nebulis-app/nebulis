@@ -125,7 +125,7 @@ export function FitsHeaderModal({ filePath, fileName, onClose }: FitsHeaderModal
 
                 return (
                   <div key={category}>
-                    <h4 className={`text-xs font-semibold uppercase tracking-wider mb-2 ${
+                    <h4 className={`text-xs font-semibold mb-2 ${
                       isDark ? 'text-slate-500' : 'text-slate-400'
                     }`}>
                       {CATEGORY_KEYS.has(category)

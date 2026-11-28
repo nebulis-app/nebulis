@@ -4,8 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Star, Trash2, Loader2, FileDown, Layers, Sparkles, ChevronRight, ChevronDown, ImagePlus, AlertTriangle } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { isRenderableProcessed, isFitsProcessed, processedFormatLabel, PROCESSED_UPLOAD_EXTENSIONS } from '../../lib/processedFormats';
-import { getAllProcessedImagesForObject, deleteObjectProcessedImage, setGalleryImage, uploadObjectProcessedImage } from '../../lib/api/library';
-import { GalleryModal, type GalleryItem } from '../GalleryModal';
+import { getAllProcessedImagesForObject, deleteObjectProcessedImage, setGalleryImage, uploadObjectProcessedImage, getLibraryFileThumbnailUrl, type LibraryImage } from '../../lib/api/library';
+import type { GalleryItem } from '../GalleryModal';
+import { ImageViewer } from '../gallery/ImageViewer';
 import { ObjectImageEditor } from './ObjectImageEditor';
 import { editRequestFor, type ObjectEditRequest } from './objectEditRequest';
 import { FitsThumbnail } from '../FitsThumbnail';
@@ -27,11 +28,16 @@ import type { ProcessedImage } from '../../types';
  */
 export function ObjectProcessedSection({
   objectId,
+  objectName,
+  objectType = null,
   isAdmin,
   openClassName = '',
   closedClassName = '',
 }: {
   objectId: string;
+  /** Display name for the viewer's title; falls back to the catalogue id. */
+  objectName?: string;
+  objectType?: string | null;
   isAdmin: boolean;
   /** Classes for the card when open (e.g. to fill its grid row); the
    *  collapsed card is styled by closedClassName. */
@@ -50,8 +56,7 @@ export function ObjectProcessedSection({
     enabled: !!objectId,
   });
 
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [galleryIndex, setGalleryIndex] = useState(0);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [settingGalleryId, setSettingGalleryId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   // Off by default and un-persisted (plain useState, no localStorage) — every
@@ -82,15 +87,31 @@ export function ObjectProcessedSection({
 
   const visibleItems = showFits ? images : imageItems;
 
-  const openGalleryAt = useCallback((img: ProcessedImage) => {
-    // Indexes into the full `images` list (see galleryItems below), not the
-    // tab-filtered one, so the lightbox's prev/next can still page through
-    // everything rather than getting stuck at the edge of one tab's items.
-    const index = images.findIndex(i => i.id === img.id);
-    if (index < 0) return;
-    setGalleryIndex(index);
-    setGalleryOpen(true);
-  }, [images]);
+  // The viewer is the same one the Gallery page uses. It only takes
+  // renderable pictures (FITS and other stored-only formats stay in the grid
+  // as file cards), so the list and the index are over `imageItems`.
+  const viewerImages = useMemo<LibraryImage[]>(() => imageItems.map(img => ({
+    name: img.originalName,
+    path: img.path,
+    date: img.date ?? 'unknown',
+    objectId,
+    objectName: objectName || objectId,
+    objectType,
+    distanceLy: null,
+    downloadUrl: img.url,
+    thumbUrl: img.thumbUrl ?? getLibraryFileThumbnailUrl(img.path, 160, 160),
+    previewUrl: img.previewUrl ?? img.url,
+    isFavorite: false,
+    isProcessed: true,
+    isEdited: !!img.hasHistory,
+    hasHistory: !!img.hasHistory,
+    recordId: img.id,
+  })), [imageItems, objectId, objectName, objectType]);
+
+  const openViewerAt = useCallback((img: ProcessedImage) => {
+    const index = imageItems.findIndex(i => i.id === img.id);
+    if (index >= 0) setViewerIndex(index);
+  }, [imageItems]);
 
   const handleSetAsGallery = useCallback(async (img: ProcessedImage) => {
     if (!objectId || settingGalleryId) return;
@@ -109,7 +130,6 @@ export function ObjectProcessedSection({
     try {
       await deleteObjectProcessedImage(objectId, id);
       await queryClient.invalidateQueries({ queryKey: ['processed-images-all', objectId] });
-      setGalleryOpen(false);
     } catch { /* best-effort */ }
     finally { setDeletingId(null); }
   }, [objectId, deletingId, queryClient]);
@@ -188,7 +208,7 @@ export function ObjectProcessedSection({
                     className={`group rounded-xl overflow-hidden border ${canRender ? 'cursor-pointer' : ''} ${
                       isDark ? 'border-slate-800 bg-slate-800' : 'border-slate-200 bg-slate-100'
                     }`}
-                    onClick={() => { if (canRender) openGalleryAt(img); }}
+                    onClick={() => { if (canRender) openViewerAt(img); }}
                   >
                     <div className="relative aspect-square">
                       {canRender ? (
@@ -241,7 +261,7 @@ export function ObjectProcessedSection({
                       </div>
 
                       {(canRender || isFits) && processedFormatLabel(img.originalName) && (
-                        <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[0.5625rem] font-bold tracking-wide bg-black/60 text-white/80 pointer-events-none">
+                        <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-bold tracking-wide bg-black/60 text-white/80 pointer-events-none">
                           {processedFormatLabel(img.originalName)}
                         </div>
                       )}
@@ -266,7 +286,7 @@ export function ObjectProcessedSection({
                         {img.runDates && img.runDates.length > 1 && (
                           <span
                             title={t('objectDetail.processedSection.combinesNights', { count: img.runDates.length, list: img.runDates.join(', ') })}
-                            className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[0.5625rem] font-medium ${
+                            className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg text-[0.625rem] font-medium ${
                               isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
                             }`}
                           >
@@ -290,24 +310,22 @@ export function ObjectProcessedSection({
         </>
       )}
 
-      <GalleryModal
-        isOpen={galleryOpen}
-        items={galleryItems}
-        defaultIndex={galleryIndex}
-        objectId={objectId}
-        // Every item here is kind:'processed' (see galleryItems above); GalleryModal
-        // only reads `date` for kind:'file' cache invalidation, so this placeholder
-        // is never actually consulted.
-        date=""
-        isAdmin={isAdmin}
-        onClose={() => setGalleryOpen(false)}
-        onEditImage={openEditor}
-        onHeaderFileClick={() => {}}
-        onSetAsGallery={handleSetAsGallery}
-        onDeleteProcessed={handleDelete}
-        settingGalleryId={settingGalleryId}
-        deletingProcessedId={deletingId}
-      />
+      {viewerIndex !== null && viewerImages.length > 0 && (
+        <ImageViewer
+          images={viewerImages}
+          initialIndex={viewerIndex}
+          isAdmin={isAdmin}
+          onClose={() => setViewerIndex(null)}
+          onEditImage={img => openEditor(img.downloadUrl, img.name, 'processed',
+            img.recordId ? { kind: 'processed', id: img.recordId } : undefined)}
+          onDeleteImage={async img => {
+            // Delete through the processed-image endpoint so its metadata row
+            // goes too, not just the file on disk.
+            const processed = images.find(p => p.path === img.path);
+            if (processed) await handleDelete(processed.id);
+          }}
+        />
+      )}
 
 
       {/* Keep the viewer open: the edited record comes back from the refetch with a new URL, and the viewer swaps in

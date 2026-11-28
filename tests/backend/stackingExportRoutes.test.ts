@@ -25,6 +25,7 @@ import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
 import { setFrameReview } from '../../server/lib/frameAnalysis/service';
 import { readLightSettings, rigFromHeader, isPrecalibrated } from '../../server/lib/library/stackingExport';
 import { updateSettingsData } from '../../server/lib/telescopes';
+import db from '../../server/lib/db';
 
 const N1 = '2026-09-05';
 const N2 = '2026-09-07';
@@ -338,6 +339,65 @@ describe('sub-frame download (shares the ZIP job)', () => {
     expect(await run({ keptOnly: true })).toBe(2);
   });
 
+  const LINKED_NAME = 'Light_NGC7635_180.0s_Bin1_H_gain200_20260905-221000_-10.0C_0001.fit';
+
+  /** NGC7635 as a linked-only object. Two source folders hold the same file name: both must reach a ZIP. */
+  function linkNgc7635(): string {
+    const source = fs.mkdtempSync(path.join(os.tmpdir(), 'nebulis-subframes-linked-'));
+    stmts.upsertObject.run('NGC7635', 'NGC7635', 0, new Date().toISOString(), 0, null, 'NGC7635', 'Bubble', null, null, null, null, null, null, null);
+    db.prepare('INSERT OR REPLACE INTO librarySources (id, label, rootPath, enabled, createdAt) VALUES (?, ?, ?, 1, ?)')
+      .run('src_sub', 'src_sub', source, new Date().toISOString());
+    for (const sourcePath of [`a/${LINKED_NAME}`, `b/${LINKED_NAME}`]) {
+      fs.mkdirSync(path.join(source, path.dirname(sourcePath)), { recursive: true });
+      fs.writeFileSync(path.join(source, sourcePath), light('H'));
+      db.prepare(
+        `INSERT OR REPLACE INTO libraryFiles (objectId, relPath, fileName, originalName, role, captureDate, captureTime, bytes, sourceId, sourcePath, importedAt)
+         VALUES ('NGC7635', ?, ?, ?, 'sub', ?, '221000', 100, 'src_sub', ?, ?)`,
+      ).run(`@src/src_sub/${sourcePath}`, LINKED_NAME, LINKED_NAME, N1, sourcePath, new Date().toISOString());
+    }
+    return source;
+  }
+
+  it('zips a linked-only object, which has no folder in the managed library', async () => {
+    const source = linkNgc7635();
+    try {
+      for (const sirilLayout of [false, true]) {
+        const start = await post('/download/objects/NGC7635/subframes', { dates: [N1], sirilLayout });
+        expect(start.status).toBe(200);
+        const { jobId } = (await start.json()).data;
+        let status: { status: string; token?: string } = { status: 'running' };
+        for (let i = 0; i < 100 && status.status === 'running'; i++) {
+          await new Promise(r => setTimeout(r, 30));
+          status = (await (await fetch(`${baseUrl}/download/status/${jobId}`)).json()).data;
+        }
+        expect(status.status).toBe('done');
+        const zip = Buffer.from(await (await fetch(`${baseUrl}/download/tmp/${status.token}`)).arrayBuffer());
+        const folder = sirilLayout ? 'NGC7635/lights' : 'NGC7635';
+        expect(zipNames(zip)).toEqual([`${folder}/${LINKED_NAME.replace('.fit', '-2.fit')}`, `${folder}/${LINKED_NAME}`]);
+      }
+    } finally {
+      fs.rmSync(source, { recursive: true, force: true });
+    }
+  });
+
+  it('names linked files by object folder in the direct download too, not by @src path', async () => {
+    const source = linkNgc7635();
+    try {
+      const res = await fetch(`${baseUrl}/download/objects/NGC7635`);
+      expect(res.status).toBe(200);
+      const zip = Buffer.from(await res.arrayBuffer());
+      expect(zipNames(zip)).toEqual([`NGC7635/${LINKED_NAME.replace('.fit', '-2.fit')}`, `NGC7635/${LINKED_NAME}`]);
+    } finally {
+      fs.rmSync(source, { recursive: true, force: true });
+    }
+  });
+
+  it('answers NOT_FOUND for an object the library does not have', async () => {
+    const res = await post('/download/objects/nope/subframes', { dates: [N1] });
+    expect(res.status).toBe(404);
+    expect((await res.json()).error.code).toBe('NOT_FOUND');
+  });
+
   it('still zips a night\'s subs, flattened for Siril', async () => {
     const start = await post('/download/objects/NGC6888/subframes', { dates: [N2], sirilLayout: true });
     expect(start.status).toBe(200);
@@ -353,5 +413,30 @@ describe('sub-frame download (shares the ZIP job)', () => {
       'NGC6888/lights/Light_NGC6888_180.0s_Bin1_H_gain200_20260907-221000_-10.0C_0001.fit',
       'NGC6888/lights/Light_NGC6888_180.0s_Bin1_H_gain200_20260907-222000_-10.0C_0002.fit',
     ]);
+  });
+});
+// On a network library each header read is a round trip. The plan used to make them one after another and
+// synchronously: 95 s for 288 frames, with the whole server frozen (2026-11-26).
+describe('the plan reads headers without blocking, and only once', () => {
+  const planOf = () => post('/objects/NGC6888/stacking-export/plan', { dates: [N1, N2] }).then(r => r.json());
+  const underLibrary = (calls: unknown[][]) => calls.map(c => String(c[0])).filter(p => p.startsWith(LIBRARY_DIR + path.sep) && /\.fit$/i.test(p));
+
+  it('opens no frame synchronously, and none at all the second time', async () => {
+    db.prepare('DELETE FROM fitsHeaderCache').run();
+    const sync = vi.spyOn(fs, 'openSync');
+    const asynchronous = vi.spyOn(fs.promises, 'open');
+    try {
+      const first = await planOf();
+      expect(underLibrary(sync.mock.calls)).toEqual([]);
+      expect(underLibrary(asynchronous.mock.calls).length).toBeGreaterThan(0);
+
+      asynchronous.mockClear();
+      const second = await planOf();
+      expect(underLibrary(asynchronous.mock.calls)).toEqual([]);
+      expect(second.data).toEqual(first.data);
+    } finally {
+      sync.mockRestore();
+      asynchronous.mockRestore();
+    }
   });
 });

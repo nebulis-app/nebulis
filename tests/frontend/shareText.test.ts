@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { buildPlanShareText, type PlanShareData, type PlanShareStrings } from '../../src/lib/planShare';
 import { buildListShareText, type ListShareData, type ListShareStrings, type ListShareRow } from '../../src/lib/listShare';
 import type { PlannedSession } from '../../src/types';
+import { runAs24HourBrowser } from './helpers/clock';
+
+runAs24HourBrowser();
 
 /** The plain-text export is what gets pasted into a public post, so its wording, order and truncation are pinned. */
 

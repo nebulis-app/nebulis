@@ -93,7 +93,7 @@ describe('useArchiveJob', () => {
     hook.unmount();
   });
 
-  it('a job cancelled on the server returns to idle without an error phase', async () => {
+  it('a job canceled on the server returns to idle without an error phase', async () => {
     api.getSubframesArchiveStatus.mockResolvedValue({ ...running, status: 'cancelled' });
     const hook = renderHook(() => useArchiveJob());
     await started(hook);
@@ -154,7 +154,7 @@ describe('useArchiveJob', () => {
     expect(api.getSubframesArchiveStatus).not.toHaveBeenCalled();
   });
 
-  it('a late status for a job that was cancelled is ignored', async () => {
+  it('a late status for a job that was canceled is ignored', async () => {
     let release!: (v: typeof running) => void;
     api.getSubframesArchiveStatus.mockImplementation(() => new Promise(r => { release = r; }));
     const hook = renderHook(() => useArchiveJob());

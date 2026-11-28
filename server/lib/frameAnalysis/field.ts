@@ -6,6 +6,7 @@
  * a block's median, so what is left is the sky and what lies on it.
  */
 import type { Grid } from './measure.js';
+import { precessFromJ2000 } from '../precession.js';
 
 /** Side of a block, in grid pixels. */
 export const BLOCK = 8;
@@ -44,7 +45,7 @@ export interface TargetSpec {
 }
 
 export interface FrameTarget {
-  /** Centre and radius searched, in grid pixels. */
+  /** Center and radius searched, in grid pixels. */
   x: number;
   y: number;
   radius: number;
@@ -55,7 +56,7 @@ export interface FrameTarget {
 }
 
 export interface FrameSpot {
-  /** Centre and width, in grid pixels. */
+  /** Center and width, in grid pixels. */
   x: number;
   y: number;
   diameter: number;
@@ -221,6 +222,11 @@ function separationArcsec(ra1: number, dec1: number, ra2: number, dec2: number):
  * the center when it is within a fifth of its radius of the pointing, or within 4 blocks of sky (about an arcminute
  * at 2 arcseconds per pixel) for a small object (the sensor's rotation is unknown, so a larger offset cannot be
  * placed).
+ *
+ * The catalog holds J2000 positions, but a Seestar writes its pointing in coordinates of the date (no EQUINOX card), which in 2026
+ * differ by about 24 arcminutes. A program that writes J2000 is just as common. The header does not say which, so the pointing is
+ * compared with the object both ways, the catalog position as it is and brought forward to the frame's `DATE-OBS`, and the nearer
+ * one counts. The two differ by far more than the allowed offset, so a pointing cannot match the wrong one by accident.
  */
 function placeTarget(g: Grid, spec: TargetSpec): { at: { x: number; y: number }; scale: number } | null {
   if (g.wcs) {
@@ -230,7 +236,11 @@ function placeTarget(g: Grid, spec: TargetSpec): { at: { x: number; y: number };
   }
   const scale = g.rig.scale;
   if (scale === null || !(scale > 0) || g.ra === null || g.dec === null) return null;
-  const offset = separationArcsec(g.ra, g.dec, spec.ra, spec.dec);
+  let offset = separationArcsec(g.ra, g.dec, spec.ra, spec.dec);
+  if (g.date !== null) {
+    const ofDate = precessFromJ2000({ ra: spec.ra / 15, dec: spec.dec }, new Date(g.date));
+    offset = Math.min(offset, separationArcsec(g.ra, g.dec, ofDate.ra * 15, ofDate.dec));
+  }
   if (offset > Math.max(spec.radiusArcmin * 60 * 0.2, 4 * scale * BLOCK)) return null;
   return { at: { x: g.width / 2, y: g.height / 2 }, scale };
 }

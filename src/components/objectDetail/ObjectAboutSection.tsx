@@ -14,10 +14,13 @@ type Props = ComponentProps<typeof ObjectPanel> & {
   /** Owned by the page, so the banner's "More" link can open this section. */
   open: boolean;
   onToggle: () => void;
+  /** The catalog figures (magnitude, distance, size) on the header while the section is closed, so they are
+   *  readable without opening it. They left the banner, which is for the imaging record. */
+  facts?: { label: string; value: string }[];
 };
 
 export const ObjectAboutSection = forwardRef<HTMLDivElement, Props>(function ObjectAboutSection(
-  { open, onToggle, ...panelProps },
+  { open, onToggle, facts = [], ...panelProps },
   ref,
 ) {
   const { isDark, isNight, isSpace } = useTheme();
@@ -39,9 +42,19 @@ export const ObjectAboutSection = forwardRef<HTMLDivElement, Props>(function Obj
       >
         <Chevron className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
         <Info className={`h-4 w-4 shrink-0 ${accentText}`} />
-        <span className={`font-display text-[0.9375rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+        <span className={`font-display text-[0.875rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
           {t('observationDetail.objectPanel.about', { name: panelProps.displayName })}
         </span>
+        {!open && facts.length > 0 && (
+          <span className={`ml-auto hidden min-w-0 items-center gap-x-4 text-xs sm:flex ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            {facts.map(f => (
+              <span key={f.label} className="truncate">
+                <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>{f.label}</span>{' '}
+                <span className={`tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{f.value}</span>
+              </span>
+            ))}
+          </span>
+        )}
       </button>
       {open && <div className="mt-2"><ObjectPanel {...panelProps} hideHeader /></div>}
     </div>

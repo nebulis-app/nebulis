@@ -128,7 +128,111 @@
     "saveObservation": "Guardar observación"
   },
   "observationDetail": {
+    "nightFacts": {"conditions": "Condiciones", "moon": "Luna", "location": "Ubicación", "cloud": "{{label}}, {{percent}} % de nubes", "humidity": "{{percent}} % de humedad", "wind": "Viento {{speed}}", "moonUp": "Luna iluminada al {{percent}} %, a {{degrees}}° del objetivo", "moonDown": "Luna iluminada al {{percent}} %, bajo el horizonte"},
+    "scopeLog": {"stacked_one": "{{formatted}} toma apilada", "stacked_other": "{{formatted}} tomas apiladas", "dropped_one": "{{formatted}} descartada", "dropped_other": "{{formatted}} descartadas", "openHistory": "Abrir en el historial de Control"},
+    "frameReview": {
+      "action": {
+        "label": "Acciones",
+        "keep": "Conservar",
+        "reject": "Descartar",
+        "followGrade": "Seguir la nota",
+        "delete": "Eliminar…",
+        "clear": "Quitar selección",
+        "selected_one": "1 imagen seleccionada",
+        "selected_other": "{{count}} imágenes seleccionadas",
+        "selectedHidden": "{{count}} seleccionadas ({{hidden}} ocultas)",
+        "saved_one": "1 imagen guardada",
+        "saved_other": "{{count}} imágenes guardadas",
+        "deleted_one": "1 imagen eliminada",
+        "deleted_other": "{{count}} imágenes eliminadas",
+        "deleteFailures": "{{removed}} eliminadas · {{count}} no se pudieron eliminar",
+        "markFailures": "No se pudieron marcar {{count}} de {{total}} fotogramas. Los fotogramas fallidos siguen seleccionados.",
+        "undoFailed": "No se pudo deshacer la última decisión.",
+        "retryFailed": "No se pudo volver a encolar esa imagen.",
+        "measureAllFailed": "No se pudo encolar el pendiente.",
+        "queued_one": "1 imagen en cola",
+        "queued_other": "{{count}} imágenes en cola",
+        "rejectedBad_one": "1 imagen mala rechazada",
+        "rejectedBad_other": "{{count}} imágenes malas rechazadas",
+        "rejectBadUndone_one": "1 imagen restaurada",
+        "rejectBadUndone_other": "{{count}} imágenes restauradas",
+        "undo": "Deshacer",
+        "csvFailed": "No se pudo descargar el CSV."
+      },
+      "select": {
+        "label": "Seleccionar",
+        "allShown": "Todas las visibles",
+        "byFlag": "Por marca",
+        "none": "Ninguna"
+      },
+      "delete": {
+        "title_one": "¿Eliminar 1 imagen?",
+        "title_other": "¿Eliminar {{count}} imágenes?",
+        "body_one": "Esto borra 1 archivo de {{folder}} en el disco. No se puede deshacer.",
+        "body_other": "Esto borra {{count}} archivos de {{folder}} en el disco. No se puede deshacer.",
+        "linked_one": "1 de ellas está en una carpeta vinculada. Su original también se borrará.",
+        "linked_other": "{{count}} de ellas están en carpetas vinculadas. Sus originales también se borrarán.",
+        "confirmLinked": "Entiendo que esos originales se borran",
+        "confirm_one": "Eliminar 1 imagen",
+        "confirm_other": "Eliminar {{count}} imágenes",
+        "cancel": "Cancelar"
+      },
+      "queue": {
+        "checking": "{{measured}} de {{total}} imágenes comprobadas",
+        "none_other": "Las {{count}} imágenes están decididas",
+        "none_one": "La única imagen está decidida",
+        "some_one": "1 imagen necesita una decisión",
+        "some_other": "{{count}} imágenes necesitan una decisión",
+        "pillSome_one": "1 por decidir",
+        "pillSome_other": "{{count}} por decidir",
+        "pillNone": "Todo decidido",
+        "pillChecking": "{{measured}} de {{total}} comprobadas"
+      },
+      "filter": {
+        "label": "Mostrar",
+        "toDecide": "Por decidir",
+        "bad": "Malas",
+        "flagged": "Marcadas",
+        "kept": "Conservadas",
+        "rejected": "Descartadas",
+        "all": "Todas"
+      },
+      "filterHint": {
+        "toDecide": "Imágenes marcadas que nadie ha conservado ni rechazado todavía. Es la cola que recorre Revisar.",
+        "bad": "Imágenes que el análisis calificó como malas (nubes, trazos fuertes, foco perdido), decididas o no.",
+        "flagged": "Toda imagen con un hallazgo: calificada como mala o con una marca como estrellas alargadas o manchas del sensor. Incluye las decididas.",
+        "kept": "Imágenes que marcaste como Conservar. Entran en el apilado aunque estén marcadas.",
+        "rejected": "Imágenes que marcaste como Rechazar. Siguen en el disco pero quedan fuera del apilado.",
+        "all": "Todas las imágenes de la noche."
+      },
+      "empty": {
+        "filtered": "No queda nada en este conjunto.",
+        "showAll": "Mostrar las {{count}} imágenes"
+      },
+      "unreadableRetry": "Reintentar",
+      "measureAllTitle": "Encolar las imágenes aún sin medir",
+      "measureAll": "Analizar el pendiente",
+      "review_one": "Revisar 1 imagen",
+      "review_other": "Revisar {{count}} imágenes",
+      "rejectBad_one": "Rechazar 1 imagen mala",
+      "rejectBad_other": "Rechazar {{count}} imágenes malas",
+      "rejectBadTitle": "Rechazar todas las imágenes malas que aún no tienen decisión",
+      "rejectBadConfirmTitle_one": "¿Rechazar 1 imagen mala?",
+      "rejectBadConfirmTitle_other": "¿Rechazar {{count}} imágenes malas?",
+      "rejectBadConfirmMessage": "Cada imagen calificada como Mala sin decisión se marca como rechazada. No se elimina nada. Puedes deshacerlo justo después o cambiar cualquier imagen más tarde.",
+      "more": "Más acciones de imágenes",
+      "notGraded": "Las tomas del Sol, la Luna y los planetas no se califican.",
+      "exportForStacking": "Exportar para apilar",
+      "keepBad": {
+        "title_one": "¿Conservar 1 imagen calificada como mala?",
+        "title_other": "¿Conservar {{count}} imágenes calificadas como malas?",
+        "message_one": "1 de las {{total}} imágenes seleccionadas está calificada como mala. Una imagen conservada entra en el apilado. Usa Rechazar o Seguir la calificación para dejarla fuera.",
+        "message_other": "{{count}} de las {{total}} imágenes seleccionadas están calificadas como malas. Las imágenes conservadas entran en el apilado. Usa Rechazar o Seguir la calificación para dejarlas fuera.",
+        "confirm": "Conservar de todos modos"
+      }
+    },
     "tabs": {
+      "telescopeLog": "Registro del telescopio",
       "sessionFiles": "Archivos de la sesión",
       "images": "Imágenes",
       "subframes": "Subtomas",
@@ -221,13 +325,13 @@
     },
     "observedFromPanel": {
       "fromImageData": "De los datos de la imagen",
+      "fromTelescopeGps": "Del GPS del telescopio",
+      "matchedFromFile": "GPS · a {{distance}} m",
       "default": "Predeterminado",
       "updateFailed": "No se pudo actualizar la ubicación.",
       "defaultSite": "Sitio predeterminado"
     },
     "subframesPanel": {
-      "scanTrails": "Escanear rastros",
-      "scanTrailsTitle": "Escanear todas las subtomas FITS en busca de rastros de satélites",
       "analyzeFrames": "Analizar fotogramas",
       "analyzeFramesTitle": "Medir cada fotograma en bruto de esta noche y marcar nubes, estelas, desenfoque, trazos y ruido",
       "telescopeOfflineTitle": "El telescopio está sin conexión. Conéctalo para descargar las subtomas.",
@@ -240,13 +344,24 @@
       "zipping": "Comprimiendo {{done}}/{{total}}…",
       "deleteAllTitle": "Eliminar todas las subtomas de esta sesión",
       "empty": "Aún no se han descargado subtomas. Conecta tu telescopio y usa Sincronizar subtomas para descargarlas.",
-      "forceSyncTitle": "Volver a descargar las subtomas"
+      "forceSyncTitle": "Volver a descargar las subtomas",
+      "forceSync": "Copiar de nuevo desde el telescopio",
+      "deleteAll": "Eliminar todos los subframes…",
+      "downloadKeptTitle": "Comprimir solo los subfotogramas conservados (ni rechazados ni calificados como malos), listos para apilar",
+      "deleteAllFailed_one": "No se pudieron eliminar los subfotogramas de 1 objeto. Inténtalo de nuevo.",
+      "deleteAllFailed_other": "No se pudieron eliminar los subfotogramas de {{count}} objetos. Inténtalo de nuevo.",
+      "downloadAll_one": "Descargar 1 subfotograma",
+      "downloadAll_other": "Descargar todos los subfotogramas ({{count}})",
+      "downloadKept_one": "Descargar para apilar ({{count}})",
+      "downloadKept_other": "Descargar para apilar ({{count}})",
+      "syncFromTelescope": "Sincronizar desde el telescopio"
     },
     "sessionFileGrid": {
       "exitCompareTitle": "Salir del modo de comparación",
       "compareTitle": "Comparar imágenes lado a lado",
       "exitCompare": "Salir de comparar",
       "compare": "Comparar",
+      "viewModeLabel": "Tipos de archivo",
       "viewModeAll": "Todo",
       "viewModeImage": "Imagen",
       "viewModeFits": "FITS",
@@ -285,6 +400,7 @@
       "breadcrumb": "Ruta de navegación",
       "observations": "Observaciones",
       "moreActions": "Más acciones",
+      "addProcessed": "Añadir imagen procesada",
       "showFileLocation": "Mostrar ubicación del archivo",
       "videoCaptureHint": "Captura de vídeo. Abre la pestaña Vídeos para reproducir o descargar.",
       "openFullScreen": "Abrir {{name}} a pantalla completa",
@@ -295,6 +411,7 @@
       "sessionNotes": "Notas de la sesión",
       "addNotes": "Añadir notas",
       "editSessionNotesTitle": "Editar notas de la sesión",
+      "exportNight": "Exportar esta noche",
       "addSessionNotesTitle": "Añadir notas de la sesión",
       "viewSessionNotesTitle": "Ver notas de la sesión",
       "move": "Mover a otro objeto",
@@ -472,45 +589,16 @@
       "keptOnlyHint": "Deja fuera las subtomas calificadas como malas o desmarcadas en la vista de calidad de la noche. Las noches aún sin medir van completas."
     },
     "frameAnalysisModal": {
-      "title": "Calidad de los fotogramas",
-      "measuring": "Midiendo {{done}} de {{total}}",
-      "framesMeasured_one": "{{count}} fotograma medido",
-      "framesMeasured_other": "{{count}} fotogramas medidos",
-      "stop": "Detener",
       "measureAgain": "Medir de nuevo",
       "measureAgainTitle": "Descartar las mediciones guardadas de esta noche y leer todos los fotogramas otra vez",
-      "close": "Cerrar",
       "loadFailed": "No se pudieron analizar los fotogramas",
       "noFrames": "No hay subfotogramas FITS en bruto para esta noche. Sincronízalos primero desde el telescopio.",
-      "noMatch": "Ningún fotograma coincide con este filtro.",
-      "waiting": "En espera",
-      "notMeasured": "Sin medir",
       "unreadable": "No se pudo leer: {{reason}}",
       "typicalFrame": "Un fotograma típico de esta noche: {{stars}} estrellas, estrellas de {{fwhm}} px de ancho, {{elongation}} veces más largas que anchas. Cada fotograma se juzga frente a eso.",
-      "filterLabel": "Mostrar",
-      "sortLabel": "Ordenar",
-      "filters": {
-        "all": "Todos",
-        "good": "Buenos",
-        "flagged": "Marcados",
-        "bad": "Malos"
-      },
-      "sorts": {
-        "score": "Puntuación",
-        "time": "Hora",
-        "stars": "Estrellas",
-        "sharpness": "Nitidez",
-        "roundness": "Redondez"
-      },
       "grades": {
         "good": "Bueno",
         "fair": "Regular",
         "bad": "Malo"
-      },
-      "gradeCount": {
-        "good": "{{count}} Buenos",
-        "fair": "{{count}} Regulares",
-        "bad": "{{count}} Malos"
       },
       "flags": {
         "clouds": "Nubes",
@@ -522,15 +610,7 @@
         "faint": "Débil",
         "spots": "Manchas en sensor"
       },
-      "stats": {
-        "stars": "Estrellas",
-        "width": "Ancho",
-        "round": "Redondez",
-        "noise": "Ruido",
-        "signal": "Señal",
-        "pixels": "{{value}} px",
-        "times": "{{value}}×"
-      },
+      "selectFrame": "Seleccionar {{name}}",
       "reasons": {
         "noStars": "Solo se encontraron {{stars}} estrellas, frente a unas {{typical}} en un fotograma típico de esta noche. El cielo estaba cubierto o la óptica empañada.",
         "clouds": "{{stars}} estrellas frente a unas {{typical}} en un fotograma típico ({{percent}}% menos).",
@@ -550,45 +630,12 @@
         "spotsOtherNights_other": "{{count}} sombras redondas que otras noches no tienen: rocío o escarcha cerca del sensor. Los flats tomados en otro momento no las corregirán.",
         "spotsThisNight_one": "Una sombra redonda que la mayoría de los fotogramas de esta noche no tienen: rocío o escarcha cerca del sensor, que apareció y se fue.",
         "spotsThisNight_other": "{{count}} sombras redondas que la mayoría de los fotogramas de esta noche no tienen: rocío o escarcha cerca del sensor, que apareció y se fue."
-      },
-      "selectHint": "Haz clic en los fotogramas para seleccionarlos.",
-      "selectedCount_one": "{{count}} fotograma seleccionado",
-      "selectedCount_other": "{{count}} fotogramas seleccionados",
-      "selectBad": "Seleccionar todos los malos",
-      "selectFlagged": "Seleccionar marcados",
-      "clear": "Borrar",
-      "discard": "Descartar…",
-      "keepFrames": "Conservar fotogramas",
-      "confirmDiscard_one": "¿Eliminar {{count}} fotograma de tu biblioteca para siempre?",
-      "confirmDiscard_other": "¿Eliminar {{count}} fotogramas de tu biblioteca para siempre?",
-      "confirmDiscardLinked_one": "¿Eliminar {{count}} fotograma para siempre? {{linked}} está en una carpeta vinculada, así que el original se borra del disco y Nebulis no tiene otra copia.",
-      "confirmDiscardLinked_other": "¿Eliminar {{count}} fotogramas para siempre? {{linked}} están en una carpeta vinculada, así que los originales se borran del disco y Nebulis no tiene otras copias.",
-      "discardFailures": "Descartados {{removed}}. No se pudieron eliminar {{count}}:\n{{details}}",
-      "nightLabel": "Noche",
-      "nightOption": "{{date}} ({{count}})",
-      "selectFrame": "Seleccionar {{name}}",
-      "markKeep": "Conservar",
-      "markReject": "Rechazar",
-      "followGrade": "Quitar marca",
-      "otherNights": "Comparado también con {{count}} fotogramas de este objeto de otras noches, con el mismo filtro, exposición y telescopio."
+      }
     },
     "frameList": {
-      "notMeasuredTitle": "Abre la noche para medir sus fotogramas.",
-      "measuredOfTitle": "El análisis de fotogramas sigue en curso o se interrumpió para esta noche.",
-      "allClearTitle": "Los {{count}} fotogramas están medidos. No se encontraron nubes, estelas ni rayas.",
-      "flaggedTitle": "Algunos fotogramas muestran nubes, estelas, rayas, falta de nitidez o ruido. Abre la noche para revisarlos.",
       "openFrame": "Abrir fotograma",
-      "allClearShort": "Se ve bien",
-      "measuredOf": "{{measured}} de {{total}} medidos",
-      "allClear": "No se encontraron nubes, estelas ni trazos",
-      "flagged": "{{flagged}} marcados",
-      "flaggedAndBad": "{{flagged}} marcados · {{bad}} malos",
-      "flaggedOnly": "Solo marcados",
       "previews": "Vistas previas",
       "notMeasured": "Sin medir",
-      "moreFlags": "+{{count}}",
-      "longestGap": "Pausa más larga {{duration}} a las {{time}}",
-      "timelineLabel": "Una marca por fotograma a lo largo de la noche, coloreada por nota",
       "column": {
         "time": "Hora",
         "score": "Puntuación",
@@ -601,19 +648,6 @@
         "target": "Objeto",
         "sky": "Cielo",
         "file": "Archivo"
-      },
-      "sortHint": {
-        "time": "Ordenar por hora de captura",
-        "score": "Ordenar por puntuación, peor primero",
-        "flags": "Ordenar por cuánto falla el fotograma",
-        "stars": "Ordenar por estrellas encontradas",
-        "fwhm": "Ordenar por ancho de estrella (FWHM) en píxeles, más nítida primero Las cámaras en color se miden a medio tamaño, así que un píxel aquí equivale a dos píxeles del archivo.",
-        "round": "Ordenar por elongación de las estrellas: 1,00 es redonda, más es alargada",
-        "noise": "Ordenar por ruido de fondo, el más bajo primero. Más bajo es más limpio.",
-        "snr": "Ordenar por señal: cuánto sobresalen las estrellas más brillantes del ruido (×). Más alto es mejor. La puntuación usa la luz total de las estrellas en lugar de este pico.",
-        "target": "Lo claramente que se ve el objeto fotografiado en este único fotograma: su parte más brillante frente al cielo que lo rodea, dividida por el ruido del cielo. Por debajo de 1 no se ve en un fotograma, de 1 a 3 apenas, de 3 a 10 con claridad, por encima de 10 muy nítido. Apilar N fotogramas lo multiplica por aproximadamente √N. Compárelo solo entre fotogramas y noches del mismo objeto. Vacío cuando no se pudo situar el objeto (sin astrometría y no centrado, o no está en el catálogo).",
-        "sky": "Ordenar por brillo del cielo (valores brutos). Un salto entre fotogramas puede indicar nubes, bruma o la Luna.",
-        "file": "Ordenar por nombre de archivo"
       },
       "targetLevel": {
         "none": "{{value}}: el objeto no destaca del cielo en este fotograma.",
@@ -633,43 +667,25 @@
       "review": {
         "keep": "Conservado",
         "reject": "Rechazado"
-      }
-    },
-    "satelliteTrailScanModal": {
-      "title": "Detección de estelas de satélites",
-      "etaUnderFive": "< 5 s",
-      "etaSeconds": "~{{count}} s",
-      "etaMinutes": "~{{count}} min",
-      "tapToExpand": "toca para expandir",
-      "scanningProgress": "Analizando {{completed}} / {{total}}",
-      "trailsDetected_one": "{{count}} estela detectada",
-      "trailsDetected_other": "{{count}} estelas detectadas",
-      "scanCompleteClean": "Análisis completo. Todo limpio.",
-      "scanReady": "Análisis de estelas listo",
-      "framesReady_one": "{{count}} imagen FITS lista para analizar",
-      "framesReady_other": "{{count}} imágenes FITS listas para analizar",
-      "scanningFile": "Analizando {{fileName}}",
-      "scanningFrames": "Analizando {{count}} imágenes…",
-      "framesAnalyzedClean": "{{count}} imágenes analizadas. No se detectaron estelas.",
-      "confidencePercent": "{{percent}}% de confianza",
-      "angleDegrees": "ángulo de {{angle}}°",
-      "lengthPixels": "{{length}}px",
-      "deleteFrameTitle": "Eliminar esta imagen",
-      "minimizeTitle": "Minimizar",
-      "errorsAbbrev": "{{count}} errores",
-      "scanningParenthetical": "(escaneando…)",
-      "scanSubframes_one": "Analizar {{count}} subcuadro en busca de estelas de satélites",
-      "scanSubframes_other": "Analizar {{count}} subcuadros en busca de estelas de satélites",
-      "navigateHint": "Las imágenes detectadas aparecen aquí. Usa ← → o haz clic en las miniaturas para navegar.",
-      "startScan": "Iniciar análisis",
-      "scanningHint": "Analizando. Las estelas detectadas aparecerán aquí a medida que se encuentren.",
-      "allClean": "Todas las imágenes están limpias",
-      "noTrailsDetected_one": "No se detectaron estelas de satélites en {{count}} subcuadro",
-      "noTrailsDetected_other": "No se detectaron estelas de satélites en {{count}} subcuadros",
-      "rescan": "Volver a analizar",
-      "arrowKeysHint": "Usa las teclas de flecha para navegar",
-      "closeConfirmMessage": "¿Detener el análisis y cerrar?",
-      "keepScanning": "Seguir analizando"
+      },
+      "moreFlags": "+{{count}}",
+      "longestGap": "Pausa más larga {{duration}} a las {{time}}",
+      "timelineLabel": "Una marca por fotograma a lo largo de la noche, coloreada por nota",
+      "sortHint": {
+        "time": "Ordenar por hora de captura",
+        "score": "Ordenar por puntuación, peor primero",
+        "flags": "Ordenar por cuánto falla el fotograma",
+        "stars": "Ordenar por estrellas encontradas",
+        "fwhm": "Ordenar por ancho de estrella (FWHM) en píxeles, más nítida primero Las cámaras en color se miden a medio tamaño, así que un píxel aquí equivale a dos píxeles del archivo.",
+        "round": "Ordenar por elongación de las estrellas: 1,00 es redonda, más es alargada",
+        "noise": "Ordenar por ruido de fondo, el más bajo primero. Más bajo es más limpio.",
+        "snr": "Ordenar por señal: cuánto sobresalen las estrellas más brillantes del ruido (×). Más alto es mejor. La puntuación usa la luz total de las estrellas en lugar de este pico.",
+        "target": "Lo claramente que se ve el objeto fotografiado en este único fotograma: su parte más brillante frente al cielo que lo rodea, dividida por el ruido del cielo. Por debajo de 1 no se ve en un fotograma, de 1 a 3 apenas, de 3 a 10 con claridad, por encima de 10 muy nítido. Apilar N fotogramas lo multiplica por aproximadamente √N. Compárelo solo entre fotogramas y noches del mismo objeto. Vacío cuando no se pudo situar el objeto (sin astrometría y no centrado, o no está en el catálogo).",
+        "sky": "Ordenar por brillo del cielo (valores brutos). Un salto entre fotogramas puede indicar nubes, bruma o la Luna.",
+        "file": "Ordenar por nombre de archivo"
+      },
+      "timelineHint": "Haz clic para ir a esa hora",
+      "targetEmpty": "Vacío: no se pudo situar el objeto en esta imagen. Hace falta una resolución astrométrica o un objetivo centrado que esté en el catálogo."
     }
   },
   "calendarShare": {
@@ -706,7 +722,9 @@
     "moreAtDate": "{{count}} más · {{date}}",
     "noPreview": "Sin vista previa",
     "fileCount_one": "{{count}} archivo",
-    "fileCount_other": "{{count}} archivos"
+    "fileCount_other": "{{count}} archivos",
+    "loadError": "No se pudieron cargar tus observaciones",
+    "loadErrorHint": "Comprueba que el servidor de Nebulis esté en marcha y recarga la página para volver a intentarlo."
   },
   "monthGrid": {
     "fileCount_one": "{{count}} archivo",
@@ -812,5 +830,9 @@
     "measure_one": "Medir {{count}} subtoma",
     "measure_other": "Medir {{count}} subtomas",
     "measuring": "Midiendo la calidad de las subtomas {{done}} / {{total}}"
+  },
+  "libraryIndexNotice": {
+    "indexing": "Indexando la biblioteca: {{done}} de {{total}} carpetas",
+    "unreachable": "Carpeta de la biblioteca no accesible. Se muestra el último contenido conocido."
   }
 }

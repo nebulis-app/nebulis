@@ -214,7 +214,7 @@ function ReviewStep({
         {groups.map(group => (
           <li key={group.id} className={`rounded-xl border px-4 py-3 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
             <div className="flex items-center justify-between gap-3">
-              <div className={`text-[0.625rem] font-semibold uppercase tracking-[0.1em] ${s.subText}`}>
+              <div className={`text-[0.625rem] font-semibold ${s.subText}`}>
                 {t(`archive.steps.${group.id}.name`)}
               </div>
               <button

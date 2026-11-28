@@ -4,9 +4,8 @@
  * `runImport` and `commitFolderImport` each carried a byte-identical
  * 17-positional-arg `stmts.insertHistory.run(...)` call plus a
  * `logSyncHistoryEvent(...)` call; the two sub-frame sync paths carried
- * neither, so a user who pulled 400 sub-frames saw nothing in Sync History
- * (CORE-PIPELINE-AUDIT High-1/High-4). This module owns both, and all four
- * import entry points call it.
+ * neither, so a user who pulled 400 sub-frames saw nothing in Sync History.
+ * This module owns both, and all four import entry points call it.
  */
 import { logEvent } from '../systemLog.js';
 import { emitAlert } from '../alerts/delivery.js';
@@ -45,7 +44,7 @@ function logSyncHistoryEvent(source: ImportHistorySource, status: ImportStatus, 
 
   let message: string;
   if (status.cancelled) {
-    message = `${trigger} sync from ${originLabel} was cancelled.`;
+    message = `${trigger} sync from ${originLabel} was canceled.`;
   } else if (status.error) {
     message = `${trigger} sync from ${originLabel} failed: ${status.error}`;
   } else {
@@ -128,7 +127,7 @@ export function writeImportHistory(status: ImportStatus, acc: ImportHistoryAccum
 
 /**
  * `import.finished` when a run brought new files, `import.failed` when it
- * ended on an error. A cancelled run, or a scheduled tick that found nothing,
+ * ended on an error. A canceled run, or a scheduled tick that found nothing,
  * sends nothing: alerts are for things worth a look.
  */
 function alertImport(acc: ImportHistoryAccumulators, status: ImportStatus, newFilesCount: number): void {

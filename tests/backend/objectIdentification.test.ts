@@ -8,7 +8,7 @@ import { matchCatalog } from '../../server/lib/library/folderScan';
  * folder. The cases are real naming conventions a user library can have.
  */
 describe('identifyObjectFromFolderName', () => {
-  describe('exact designation (pre-existing behaviour, must not change)', () => {
+  describe('exact designation (pre-existing behavior, must not change)', () => {
     it('resolves a bare designation, with or without a space', () => {
       expect(identifyObjectFromFolderName('M42')?.objectId).toBe('M42');
       expect(identifyObjectFromFolderName('M 42')?.objectId).toBe('M42');

@@ -11,7 +11,7 @@
  * lib/plannerNight) so they can never disagree.
  *
  * The "Set visible sky" polar editor captures which patches of sky the observer
- * can actually see (trees, neighbours, rooflines). Each scheduled block is
+ * can actually see (trees, neighbors, rooflines). Each scheduled block is
  * checked against that map and indicated with a green / amber / red stripe.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -28,13 +28,13 @@ import {
   type DragMoveEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { CalendarRange, CalendarPlus, Check, Copy, ListTree, Frame, Moon, Share2, Telescope } from 'lucide-react';
+import { CalendarRange, CalendarPlus, Check, Copy, Loader2, ListTree, Frame, Moon, Play, Share2, Sparkles, Telescope } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { getPlannerTargets, getForecastForSite, getBlockVerdicts, type ForecastHour, type PlannerTarget } from '../lib/api/planner';
-import { getSites, getActiveSite, setActiveSite, type ObservingSite } from '../lib/api/sites';
+import { useActiveSite } from '../hooks/useActiveSite';
 import { windowPrefsOf } from '../lib/imagingWindow';
-import { SitePicker } from '../components/SitePicker';
 import { listPlannedSessions, createPlannedSession, updatePlannedSession, deletePlannedSession, type PlannedSession, type PlannedSessionCreate } from '../lib/api/plannedSessions';
 import { getCatalogObjectInfo } from '../lib/api/catalog';
 import { getSettings } from '../lib/api/settings';
@@ -45,13 +45,12 @@ import { AltitudeChart } from '../components/AltitudeChart';
 import { SkyChart } from '../components/planner/SkyChart';
 import { computeAltitudeCurve, buildObservingWindow } from '../lib/altaz';
 import { LibraryPanel } from '../components/planner/LibraryPanel';
-import { ScheduleTimeline } from '../components/planner/ScheduleTimeline';
+import { ScheduleTimeline, type GapSuggestion } from '../components/planner/ScheduleTimeline';
 import { AltitudeBandChart } from '../components/planner/AltitudeBandChart';
 import { PlanCalendar } from '../components/planner/PlanCalendar';
 import { NightHero } from '../components/planner/NightHero';
 import { NightStrip, type StripNight } from '../components/planner/NightStrip';
 import { NightStripCompact } from '../components/planner/NightStripCompact';
-import { useCollapsedHero } from '../hooks/useCollapsedHero';
 import { PlannerActions } from '../components/planner/PlannerActions';
 import { WishlistPanel } from '../components/planner/WishlistPanel';
 import { useWishlist } from '../hooks/useWishlist';
@@ -59,7 +58,8 @@ import type { WishlistItem } from '../lib/api/wishlist';
 import { parsePlannerDragData } from '../components/planner/dragData';
 import { NightWeatherModal, type NightAstro } from '../components/planner/NightWeatherModal';
 import { LightPollutionPill } from '../components/forecast/LightPollutionPill';
-import { FramingModal, FRAMING_MOSAIC_ENABLED } from '../components/catalogs/FramingModal';
+import { FramingModal } from '../components/catalogs/FramingModal';
+import { FRAMING_MOSAIC_ENABLED } from '../lib/framingMosaic';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin } from '../lib/telescopeFov';
 import { FitBadge } from '../components/FitBadge';
@@ -103,18 +103,21 @@ import {
   type VisibleSkyMap,
 } from '../lib/visibilityCheck';
 import { checkMoonProximity, type FilterBand, type MoonProximityResult } from '../lib/moonProximity';
+import { arrangeNight } from '../lib/arrangeNight';
 import { nightFilterAdvice } from '../lib/nightFilterAdvice';
 import { suggestFilter } from '../lib/filterSuggestion';
 import { useIntegrationProgress } from '../hooks/useIntegrationProgress';
 import { FilterSuggestionPanel } from '../components/planner/FilterSuggestionPanel';
 import { AutoPlanModal } from '../components/planner/AutoPlanModal';
 import { PlanShareModal } from '../components/planner/PlanShareModal';
+import { RunPlanModal } from '../components/planner/RunPlanModal';
 import { TourAnchor } from '../components/tour/TourAnchor';
 import type { PlanBlock } from '../lib/planTypes';
 import { formatObjectName } from '../lib/utils';
 import { formatHm } from '../lib/timeFormat';
 import SunCalc from 'suncalc';
 import { BodyScrollLock } from '../components/ui/BodyScrollLock';
+import { choiceSelected } from '../components/filters/selection';
 
 const TIMELINE_BUFFER_MS = 30 * 60_000; // 30-min padding beyond sunset/sunrise
 // Monotonic source of optimistic-row ids. `-Date.now()` collided when two
@@ -130,13 +133,13 @@ const MIN_GAP_MINUTES = 40;
 export function PlannerPage() {
   const { t } = useTranslation('planner');
   const { isDark, isNight, isSpace } = useTheme();
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const { isAdmin } = useAuth();
   // The hero and the schedule canvas are night-side in every theme, so they
   // take the bright accent value rather than the light-mode-darkened token.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
+  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
+  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
   const queryClient = useQueryClient();
   const wishlist = useWishlist();
-  const [heroCollapsed, setHeroCollapsed] = useCollapsedHero('planner', true);
   const location = useLocation();
   const navigate = useNavigate();
   // Router state is untyped; each field is read with its own check.
@@ -149,34 +152,21 @@ export function PlannerPage() {
 
   // ── Observing site ───────────────────────────────────────────────────────
   // Every location/sky value below (coordinates, minAlt, horizon, visible-sky
-  // mask) comes from whichever site is selected. staleTime: 0 + a refetch
-  // interval so a site edited from another tab/device (or the sky map redrawn
-  // from the Planner there) shows up here without a manual reload.
-  const sitesQuery = useQuery({ queryKey: ['sites'], queryFn: getSites, staleTime: 0, refetchInterval: 60_000 });
-  const activeSiteQuery = useQuery({ queryKey: ['active-site'], queryFn: getActiveSite, staleTime: 0 });
-  const sites = sitesQuery.data ?? [];
-  // Local override for this tab, seeded null so the tab starts on whatever
-  // the server reports as active. Switching sites here also persists via
-  // setActiveSite, so other tabs/devices pick it up on their own next fetch.
-  const [pickedSiteId, setPickedSiteId] = useState<string | null>(null);
-  const effectiveSiteId = pickedSiteId ?? activeSiteQuery.data?.id ?? null;
-  const currentSite: ObservingSite | null =
-    sites.find(s => s.id === effectiveSiteId) ?? activeSiteQuery.data ?? null;
+  // mask) comes from the app's active site. The top-nav picker switches it; a
+  // fresh read plus an interval means an edit from another tab/device (or a
+  // sky map redrawn there) shows up here without a manual reload.
+  const {
+    site: currentSite,
+    siteId: effectiveSiteId,
+    ready: sitesReady,
+    loading: sitesLoading,
+  } = useActiveSite({ staleTime: 0, refetchInterval: 60_000 });
+
   // The viewed site's imaging window: what "dark" means on this page (src/lib/imagingWindow.ts).
   const windowPrefs = useMemo(
     () => windowPrefsOf(currentSite),
     [currentSite?.darkness, currentSite?.windowStartOffsetMin, currentSite?.windowEndOffsetMin], // eslint-disable-line react-hooks/exhaustive-deps -- `currentSite` changes identity on every refetch
   );
-
-  const setActiveSiteMut = useMutation({
-    mutationFn: (siteId: string) => setActiveSite(siteId),
-    onSuccess: (site) => {
-      setPickedSiteId(site.id);
-      queryClient.invalidateQueries({ queryKey: ['active-site'] });
-      queryClient.invalidateQueries({ queryKey: ['settings'] });
-      queryClient.invalidateQueries({ queryKey: ['planner-targets'] });
-    },
-  });
 
   const observerLat = currentSite?.latitude ?? null;
   const observerLon = currentSite?.longitude ?? null;
@@ -202,7 +192,7 @@ export function PlannerPage() {
       ...(isToday ? {} : { date: selectedDateKey }),
       ...(effectiveSiteId ? { siteId: effectiveSiteId } : {}),
     }),
-    enabled: sitesQuery.isSuccess && activeSiteQuery.isSuccess,
+    enabled: sitesReady,
     // Switching the selected night changes the query key (targets/altitudes
     // are night-specific), which would otherwise blank the whole page back to
     // the top-level loading screen below on every day click. Keep showing the
@@ -509,6 +499,14 @@ export function PlannerPage() {
   const [resizePreview, setResizePreview] = useState<Map<number, { edge: 'top' | 'bottom'; deltaMinutes: number }>>(new Map());
   const [copyingPrevNight, setCopyingPrevNight] = useState(false);
   const [copyPrevNightError, setCopyPrevNightError] = useState<string | null>(null);
+  const [addAllWishlistError, setAddAllWishlistError] = useState<string | null>(null);
+  // Optimize plan: its own busy flag, a line saying what happened, and the
+  // times to put back if the one-click re-time was not what the user wanted.
+  const [arrangingPlan, setArrangingPlan] = useState(false);
+  const [arrangeNotice, setArrangeNotice] = useState<string | null>(null);
+  const [arrangeUndo, setArrangeUndo] = useState<
+    { id: number; startTime: string; endTime: string }[] | null
+  >(null);
   // handleQuickAdd (the target list's "+" button, the only way to schedule on
   // a phone where drag-and-drop isn't available) used to fail several of its
   // checks in total silence: tap it with no free slot left tonight and
@@ -519,6 +517,7 @@ export function PlannerPage() {
   const [autoPlanOpen, setAutoPlanOpen] = useState(false);
   const [autoPlanRange, setAutoPlanRange] = useState<{ start: Date; end: Date; clearFirst: boolean } | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [runOpen, setRunOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [addingAllWishlist, setAddingAllWishlist] = useState(false);
   const [weatherOpen, setWeatherOpen] = useState(false);
@@ -615,7 +614,7 @@ export function PlannerPage() {
       let blockStart = startSnapped;
       let endSnapped = clampTime(new Date(startSnapped.getTime() + DEFAULT_BLOCK_MINUTES * 60000), tStart, tEnd);
       // Dropped into an empty stretch: fit the block to it rather than running
-      // over the neighbour. A gap shorter than a default block is filled
+      // over the neighbor. A gap shorter than a default block is filled
       // exactly; a longer one keeps a default block, slid to stay inside it.
       const dropMs = startSnapped.getTime();
       const gap = findGaps(sessions, tStart, tEnd, 1).find(g => dropMs >= g.start && dropMs < g.end);
@@ -761,7 +760,7 @@ export function PlannerPage() {
       return;
     }
     const illum = planner?.moonIllumination ?? 0;
-    let cancelled = false;
+    let canceled = false;
     const timer = setTimeout(() => {
       getBlockVerdicts(
         sessions.map(s => ({ id: String(s.id), ra: s.ra, dec: s.dec, start: new Date(s.startTime), end: new Date(s.endTime), band: s.filterBand ?? null })),
@@ -772,7 +771,7 @@ export function PlannerPage() {
         observerTimezone,
       )
         .then(results => {
-          if (cancelled) return;
+          if (canceled) return;
           const vis = new Map<number, BlockVisibilityResult>();
           const moon = new Map<number, MoonProximityResult>();
           for (const r of results) {
@@ -789,7 +788,7 @@ export function PlannerPage() {
         });
     }, 200);
     return () => {
-      cancelled = true;
+      canceled = true;
       clearTimeout(timer);
     };
   }, [sessions, observerLat, observerLon, visibleSkyMap, planner?.moonIllumination, observerTimezone]);
@@ -939,7 +938,7 @@ export function PlannerPage() {
    * touch screen, where dragging out of a scrolling list is not workable.
    */
   const handleQuickAdd = useCallback(
-    (target: PlannerTarget) => {
+    (target: PlannerTarget, within?: { start: number; end: number }) => {
       setQuickAddNotice(null);
       if (observerLat == null || observerLon == null || !timelineStartIso || !timelineEndIso) {
         setQuickAddNotice(t('plannerPage.quickAddNoWindow'));
@@ -961,13 +960,14 @@ export function PlannerPage() {
         start: new Date(s.startTime).getTime(),
         end: new Date(s.endTime).getTime(),
       }));
+      // From an empty stretch's suggestion, the block goes inside that stretch.
       const slot = bestSlotFor({
         ra: target.ra,
         dec: target.dec,
         lat: observerLat,
         lon: observerLon,
-        windowStart: earliest,
-        windowEnd,
+        windowStart: within ? new Date(Math.max(earliest.getTime(), within.start)) : earliest,
+        windowEnd: within ? new Date(Math.min(windowEnd.getTime(), within.end)) : windowEnd,
         durationMinutes: DEFAULT_BLOCK_MINUTES,
         busy,
         moonIllumination: planner?.moonIllumination ?? undefined,
@@ -1005,6 +1005,11 @@ export function PlannerPage() {
    * sees the ones already placed in this same batch instead of racing
    * against stale `sessions` state.
    */
+  // Pulled into locals so the callback's dependency list names exactly what it
+  // reads. Naming `planner?.targets` there makes the React Compiler infer the
+  // whole `planner` object and refuse to preserve the memoization.
+  const plannerTargets = planner?.targets;
+  const plannerMoonIllumination = planner?.moonIllumination;
   const handleAddAllWishlistToPlan = useCallback(async (wishlistTargets: WishlistItem[]) => {
     if (observerLat == null || observerLon == null || !timelineStartIso || !timelineEndIso) return;
     const tStart = new Date(timelineStartIso);
@@ -1020,10 +1025,11 @@ export function PlannerPage() {
 
     const busy = sessions.map(s => ({ start: new Date(s.startTime).getTime(), end: new Date(s.endTime).getTime() }));
     const candidates = wishlistTargets
-      .map(item => planner?.targets.find(t => t.id === item.objectId))
+      .map(item => plannerTargets?.find(t => t.id === item.objectId))
       .filter((t): t is PlannerTarget => !!t);
 
     setAddingAllWishlist(true);
+    setAddAllWishlistError(null);
     try {
       for (const target of candidates) {
         const slot = bestSlotFor({
@@ -1035,7 +1041,7 @@ export function PlannerPage() {
           windowEnd,
           durationMinutes: DEFAULT_BLOCK_MINUTES,
           busy,
-          moonIllumination: planner?.moonIllumination ?? undefined,
+          moonIllumination: plannerMoonIllumination ?? undefined,
         });
         if (!slot) continue;
         const start = clampTime(snapToGrid(slot.start), tStart, tEnd);
@@ -1052,10 +1058,32 @@ export function PlannerPage() {
         busy.push({ start: start.getTime(), end: end.getTime() });
       }
       await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
+    } catch (err) {
+      // Same trap as copying the previous night below: a batch that failed
+      // part-way must not look like a completed one. The blocks added before
+      // the failure stay, so the message says some may be missing. An empty
+      // string means "no message from the server", rendered as the generic one.
+      setAddAllWishlistError(err instanceof Error ? err.message : '');
+      await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
     } finally {
       setAddingAllWishlist(false);
     }
-  }, [observerLat, observerLon, timelineStartIso, timelineEndIso, darkStartIso, darkEndIso, sessions, planner?.targets, planner?.moonIllumination, queryClient]);
+  }, [observerLat, observerLon, timelineStartIso, timelineEndIso, darkStartIso, darkEndIso, sessions, plannerTargets, plannerMoonIllumination, queryClient]);
+
+  /** The best few targets not yet on the night, offered inside an empty stretch. */
+  const gapSuggestions = useMemo<GapSuggestion[]>(() => {
+    const rank = (x: PlannerTarget) => x.tonightRank ?? x.bestTonightScore ?? 0;
+    return (planner?.targets ?? [])
+      .filter(x => !scheduledIds.has(x.id))
+      .sort((a, b) => rank(b) - rank(a))
+      .slice(0, 6)
+      .map(x => ({ id: x.id, name: x.name, majorAxisArcmin: x.majorAxisArcmin, peakMs: x.maxAltTime ? Date.parse(x.maxAltTime) : null }));
+  }, [planner?.targets, scheduledIds]);
+
+  const handleAddSuggestion = useCallback((id: string, gap: NightGap) => {
+    const target = planner?.targets.find(x => x.id === id);
+    if (target) handleQuickAdd(target, { start: gap.start, end: gap.end });
+  }, [planner?.targets, handleQuickAdd]);
 
   /** Fill an empty stretch by running the auto-planner over just that window. */
   const handleFillGap = useCallback((gap: NightGap) => {
@@ -1083,7 +1111,7 @@ export function PlannerPage() {
       for (const b of blocks) {
         // An object with integration goals gets the filter with the most time
         // left that the Moon allows on this block: the plan's own pick when it
-        // was built favouring goals, else worked out here. Others keep the
+        // was built favoring goals, else worked out here. Others keep the
         // plan's band.
         const pick = b.filter !== undefined
           ? { filter: b.filter, band: b.filterBand }
@@ -1107,14 +1135,180 @@ export function PlannerPage() {
     [queryClient, timelineStartIso, timelineEndIso, integrationProgressFor, nightMoonIllumination],
   );
 
+  /**
+   * "Optimize plan": keep every block and its exact length, but reorder them
+   * into one back-to-back run through the best hours for altitude, the Moon,
+   * the visible sky and the forecast. Blocks that have already started stay
+   * where they are — a run in progress is not moved out from under the mount —
+   * and only what is still ahead tonight is rearranged.
+   */
+  const handleArrangeNight = useCallback(async () => {
+    if (arrangingPlan) return;
+    if (observerLat == null || observerLon == null || !timelineStartIso || !timelineEndIso) {
+      setArrangeNotice(t('plannerActions.optimizeNeedsTwo'));
+      return;
+    }
+    const nowMs = Date.now();
+    const tStart = new Date(timelineStartIso);
+    const tEnd = new Date(timelineEndIso);
+    const windowStart = darkStartIso ? new Date(darkStartIso) : tStart;
+    const windowEnd = darkEndIso ? new Date(darkEndIso) : tEnd;
+
+    const movable = sessions.filter(
+      s => s.id > 0 && new Date(s.startTime).getTime() > nowMs,
+    );
+    if (movable.length < 2) {
+      setArrangeNotice(t('plannerActions.optimizeNeedsTwo'));
+      return;
+    }
+
+    // A block already underway keeps its slot, and the pack cannot start
+    // before it ends.
+    const fixedEndMs = sessions.reduce((latest, s) => {
+      const start = new Date(s.startTime).getTime();
+      return s.id > 0 && start <= nowMs ? Math.max(latest, new Date(s.endTime).getTime()) : latest;
+    }, 0);
+    const earliest = new Date(Math.max(windowStart.getTime(), nowMs, fixedEndMs));
+
+    const result = arrangeNight({
+      blocks: movable.map(s => ({
+        id: s.id,
+        ra: s.ra,
+        dec: s.dec,
+        durationMinutes: Math.max(
+          1,
+          (new Date(s.endTime).getTime() - new Date(s.startTime).getTime()) / 60_000,
+        ),
+        filterBand: s.filterBand ?? null,
+        currentStartMs: new Date(s.startTime).getTime(),
+      })),
+      lat: observerLat,
+      lon: observerLon,
+      windowStart: earliest,
+      windowEnd,
+      moonIllumination: planner?.moonIllumination ?? null,
+      minAlt: currentSite?.minAlt ?? null,
+      visibleSkyMap,
+      forecast: nightForecastHours,
+    });
+
+    if (!result.ok) {
+      setArrangeNotice(
+        result.reason === 'too-long'
+          ? t('plannerActions.optimizeTooLong')
+          : t('plannerActions.optimizeNeedsTwo'),
+      );
+      return;
+    }
+
+    const previousById = new Map(movable.map(s => [s.id, s]));
+    const changes = result.blocks.filter(b => {
+      const s = previousById.get(b.id);
+      return s != null && (
+        s.startTime !== b.start.toISOString() || s.endTime !== b.end.toISOString()
+      );
+    });
+    if (changes.length === 0) {
+      setArrangeNotice(t('plannerActions.optimizeAlreadyTidy'));
+      return;
+    }
+
+    const undo = changes.flatMap(b => {
+      const s = previousById.get(b.id);
+      return s ? [{ id: s.id, startTime: s.startTime, endTime: s.endTime }] : [];
+    });
+
+    setArrangingPlan(true);
+    setArrangeNotice(null);
+    setArrangeUndo(null);
+
+    // Move every block in the cache at once so the timeline settles as one
+    // arrangement instead of jumping block by block.
+    const arrangedById = new Map(result.blocks.map(b => [b.id, b]));
+    queryClient.setQueriesData<PlannedSession[]>({ queryKey: ['planned-sessions'] }, old =>
+      old
+        ? old.map(s => {
+            const arranged = arrangedById.get(s.id);
+            return arranged
+              ? { ...s, startTime: arranged.start.toISOString(), endTime: arranged.end.toISOString() }
+              : s;
+          })
+        : old,
+    );
+
+    try {
+      for (const change of changes) {
+        await updatePlannedSession(change.id, {
+          startTime: change.start.toISOString(),
+          endTime: change.end.toISOString(),
+        });
+      }
+      const first = result.blocks[0];
+      const last = result.blocks[result.blocks.length - 1];
+      setArrangeNotice(
+        t('plannerActions.optimizeDone', {
+          duration: formatDuration((last.end.getTime() - first.start.getTime()) / 60_000),
+        }),
+      );
+      setArrangeUndo(undo);
+    } catch {
+      setArrangeNotice(t('plannerActions.optimizeFailed'));
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
+      setArrangingPlan(false);
+    }
+  }, [
+    observerLat,
+    observerLon,
+    timelineStartIso,
+    timelineEndIso,
+    darkStartIso,
+    darkEndIso,
+    sessions,
+    arrangingPlan,
+    planner?.moonIllumination,
+    currentSite?.minAlt,
+    visibleSkyMap,
+    nightForecastHours,
+    queryClient,
+    t,
+  ]);
+
+  const handleUndoArrange = useCallback(async () => {
+    if (!arrangeUndo) return;
+    const currentIds = new Set(sessions.map(s => s.id));
+    setArrangingPlan(true);
+    try {
+      for (const previous of arrangeUndo) {
+        if (!currentIds.has(previous.id)) continue;
+        await updatePlannedSession(previous.id, {
+          startTime: previous.startTime,
+          endTime: previous.endTime,
+        });
+      }
+      setArrangeUndo(null);
+      setArrangeNotice(null);
+    } catch {
+      setArrangeNotice(t('plannerActions.optimizeFailed'));
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
+      setArrangingPlan(false);
+    }
+  }, [arrangeUndo, sessions, queryClient, t]);
+
   const stepDate = useCallback((days: number) => {
     setDateTouched(true);
     setSelectedDate(d => addDays(d, days));
+    // The optimize result and its Undo belong to the night they were run on.
+    setArrangeNotice(null);
+    setArrangeUndo(null);
   }, []);
 
   const pickDate = useCallback((d: Date) => {
     setDateTouched(true);
     setSelectedDate(d);
+    setArrangeNotice(null);
+    setArrangeUndo(null);
   }, []);
 
   // Memoized so LibraryPanel's row-level React.memo (LibraryRow/UnobservableRow)
@@ -1165,8 +1359,18 @@ export function PlannerPage() {
   }, []);
 
   // ── Render ─────────────────────────────────────────────────────────────
-  if (sitesQuery.isLoading || activeSiteQuery.isLoading || plannerQuery.isLoading) {
+  if (sitesLoading || plannerQuery.isLoading) {
     return <div className={`p-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t('plannerPage.loading')}</div>;
+  }
+
+  // A failed query used to render the loaded page with empty targets, moon 0
+  // and no window: an empty plan that looks like a real answer. Say so instead.
+  if (plannerQuery.isError) {
+    return (
+      <div role="alert" className="m-6 rounded-xl border border-red-500/30 bg-red-500/15 px-4 py-3 text-sm text-red-400">
+        {t('plannerPage.loadFailed')}
+      </div>
+    );
   }
 
   if (planner && !planner.locationSet) {
@@ -1252,6 +1456,7 @@ export function PlannerPage() {
   );
 
   const canShareNight = sessions.length > 0 && hasWindow;
+  const canOptimize = hasWindow && sessions.length >= 2 && sessions.every(s => s.id > 0) && !arrangingPlan;
   const scheduleActions = (
     <>
       {prevNightCount > 0 && (
@@ -1260,7 +1465,7 @@ export function PlannerPage() {
           onClick={handleCopyFromPrevNight}
           disabled={copyingPrevNight}
           title={t('plannerActions.copyLastNightTitle')}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium text-white/60 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
         >
           <Copy className="h-3 w-3" />
           {copyingPrevNight ? t('plannerActions.copying') : t('plannerActions.copyLastNight')}
@@ -1268,11 +1473,39 @@ export function PlannerPage() {
       )}
       <button
         type="button"
+        onClick={handleArrangeNight}
+        disabled={!canOptimize}
+        aria-label={t('plannerActions.optimize')}
+        title={canOptimize ? t('plannerActions.optimizeTitle') : t('plannerActions.optimizeNeedsTwo')}
+        className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white/80"
+      >
+        {arrangingPlan ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Sparkles className="h-3.5 w-3.5" />
+        )}
+        <span className="hidden sm:inline">
+          {arrangingPlan ? t('plannerActions.optimizing') : t('plannerActions.optimize')}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setRunOpen(true)}
+        disabled={!canShareNight || !isAdmin}
+        aria-label={t('plannerActions.run')}
+        title={!isAdmin ? t('planRun.adminOnly') : canShareNight ? t('plannerActions.runTitle') : t('plannerActions.nothingToRun')}
+        className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-accent-300 transition hover:bg-white/10 hover:text-accent-200 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-accent-300"
+      >
+        <Play className="h-3.5 w-3.5" />
+        {t('plannerActions.run')}
+      </button>
+      <button
+        type="button"
         onClick={() => setShareOpen(true)}
         disabled={!canShareNight}
         aria-label={t('plannerActions.share')}
         title={canShareNight ? t('plannerActions.shareTitle') : t('plannerActions.nothingToShare')}
-        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-white/60 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white/60"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white/80"
       >
         <Share2 className="h-3.5 w-3.5" />
       </button>
@@ -1302,6 +1535,8 @@ export function PlannerPage() {
           moonIntervals={moonIntervals}
           gaps={gaps}
           onFillGap={canAutoPlan ? handleFillGap : undefined}
+          suggestions={gapSuggestions}
+          onAddSuggestion={hasWindow ? handleAddSuggestion : undefined}
           plannedMinutes={plannedMinutes}
           targetCount={sessions.length}
           bestWindow={conditions?.bestWindow ?? null}
@@ -1344,7 +1579,7 @@ export function PlannerPage() {
   // the banner and the night row leave, scrolling inside themselves. Below lg
   // the panes are tabs with a height of their own and the page scrolls.
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8rem-1px)] lg:min-h-[40rem]">
+    <div className="-mt-3 flex flex-col gap-4 lg:h-[calc(100dvh-7.25rem-1px)] lg:min-h-[40rem]">
       <TourAnchor id="planner" className="block shrink-0">
       <NightHero
         date={selectedDate}
@@ -1360,8 +1595,6 @@ export function PlannerPage() {
         canAutoPlan={canAutoPlan}
         onAutoPlan={openAutoPlan}
         onOpenWeather={canOpenWeather ? () => openWeather() : undefined}
-        collapsed={heroCollapsed}
-        onCollapsedChange={setHeroCollapsed}
         nightPicker={(verdict) => (
           <NightStripCompact
             nights={nights}
@@ -1378,25 +1611,16 @@ export function PlannerPage() {
             isPending={createMut.isPending || updateMut.isPending || deleteMut.isPending}
           />
         }
-        siteControl={observerLat != null && observerLon != null && (
-          <SitePicker
-            isDark={isDark}
-            accentText={accentText}
-            sites={sites}
-            currentSite={currentSite}
-            fallbackLabel={`${observerLat.toFixed(2)}, ${observerLon.toFixed(2)}`}
-            onSelect={(id) => setActiveSiteMut.mutate(id)}
-            isSwitching={setActiveSiteMut.isPending}
-          />
-        )}
       />
       </TourAnchor>
 
       {/* Pick a night, then read that night. The night picker only needs a
-          week of width, so the plan-level actions share its row. */}
+          week of width, so the plan-level actions share its row. On a phone the
+          row does not wrap: the night strip gives up width so the wishlist
+          button stays beside it instead of sitting alone on a second line. */}
       {/* Hidden from 1440px up while the banner is collapsed: the slim picker is
           in the banner then, which gives the targets and the schedule the row. */}
-      <div className={`flex shrink-0 flex-wrap items-center justify-between gap-3 ${heroCollapsed ? 'min-[1440px]:hidden' : ''}`}>
+      <div className={`flex shrink-0 items-center justify-between gap-3 sm:flex-wrap min-[1440px]:hidden`}>
         <NightStrip
           nights={nights}
           selectedKey={selectedDateKey}
@@ -1417,9 +1641,34 @@ export function PlannerPage() {
         </div>
       )}
 
+      {addAllWishlistError !== null && (
+        <div role="alert" className="shrink-0 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs text-red-400">
+          {addAllWishlistError || t('plannerPage.addAllWishlistFailed')}
+        </div>
+      )}
+
       {quickAddNotice && (
         <div className="shrink-0 rounded-xl border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-xs text-amber-400">
           {quickAddNotice}
+        </div>
+      )}
+
+      {arrangeNotice && (
+        <div
+          role="status"
+          className="flex shrink-0 items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-xs text-amber-400"
+        >
+          <span>{arrangeNotice}</span>
+          {arrangeUndo && (
+            <button
+              type="button"
+              onClick={handleUndoArrange}
+              disabled={arrangingPlan}
+              className="shrink-0 rounded-lg px-2 py-0.5 font-medium text-amber-300 underline-offset-2 transition hover:bg-amber-500/15 hover:underline disabled:opacity-50"
+            >
+              {t('plannerActions.undo')}
+            </button>
+          )}
         </div>
       )}
 
@@ -1488,6 +1737,10 @@ export function PlannerPage() {
         />
       )}
 
+      {runOpen && (
+        <RunPlanModal isDark={isDark} isAdmin={isAdmin} sessions={sessions} timeZone={observerTimezone} onClose={() => setRunOpen(false)} />
+      )}
+
       {shareOpen && timelineStart && timelineEnd && (
         <PlanShareModal
           data={{
@@ -1544,7 +1797,6 @@ export function PlannerPage() {
           timeZone={observerTimezone}
           tempUnit={tempUnit}
           windUnit={windUnit}
-          accent={accent}
           isDark={isDark}
           initialHourTime={weatherHourTime}
           onRefresh={refreshForecast}
@@ -1646,7 +1898,7 @@ function PaneTab({
       onClick={onClick}
       className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
         active
-          ? 'bg-accent-500 text-white'
+          ? choiceSelected(isDark)
           : isDark
             ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
             : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -1884,7 +2136,7 @@ function SessionDetailsModal({
   return (
     <>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
       <BodyScrollLock />
@@ -2051,7 +2303,7 @@ function SessionDetailsModal({
                   answer instead of requiring a mental read of the sky tracker
                   at every scrub position. */}
               {moonCheck && (() => {
-                // The card takes the colour of the block's own filter type, or
+                // The card takes the color of the block's own filter type, or
                 // of broadband when none is set (the stricter of the two).
                 const shown = moonCheck[filterBand ?? 'broadband'];
                 const line = (band: FilterBand) => {
@@ -2199,7 +2451,7 @@ function SessionDetailsModal({
             ) : onQuickAdd ? (
               <button
                 onClick={onQuickAdd}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-white bg-accent-500 hover:bg-accent-600"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition text-action-ink bg-action hover:bg-action-hover"
               >
                 <CalendarPlus className="w-4 h-4" />
                 {t('plannerPage.addToTonight')}

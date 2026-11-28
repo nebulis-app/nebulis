@@ -70,7 +70,7 @@ async function openViewer(page: Page, opts: { secondFrame?: boolean; slowSecondH
   }));
   await page.route('**/api/observations/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: detail }));
   await page.route('**/api/library/observations/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: detail }));
-  // The server's previews are squares with the frame centred on black.
+  // The server's previews are squares with the frame centered on black.
   const squareWithFrame = (side: number) => {
     const w = Math.round(side * W / H);
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}"><rect width="100%" height="100%" fill="#000"/><rect x="${(side - w) / 2}" width="${w}" height="${side}" fill="#234"/></svg>`;
@@ -152,7 +152,8 @@ test.describe('FITS viewer opens on the preview', () => {
   test('zooming in fetches the real frame, then swaps the preview for it', async ({ page }) => {
     const { dialog, counts } = await openViewer(page);
     await expect(dialog.locator('img[src*="size=preview"]')).toBeVisible();
-    await dialog.getByRole('button', { name: 'Zoom in' }).click();
+    await dialog.getByRole('button', { name: 'Zoom options' }).click();
+    await dialog.getByRole('menuitem', { name: 'Zoom in' }).click();
     await expect(dialog.locator('canvas')).toBeVisible();
     expect(counts.frame).toBe(1);
     await expect(dialog.locator('img[src*="size=preview"]')).toHaveCount(0);
@@ -164,5 +165,47 @@ test.describe('FITS viewer opens on the preview', () => {
     await dialog.getByRole('slider', { name: 'Stretch' }).fill('0.8');
     await expect(dialog.locator('canvas')).toBeVisible();
     expect(counts.frame).toBe(1);
+  });
+
+  test('wears the image viewer\'s compact chrome, at the foot of the picture', async ({ page }) => {
+    const { dialog } = await openViewer(page);
+    // Details sits beside the title, the file's actions (the FITS header among them) are in the menu,
+    // and zoom is one readout at the foot of the picture rather than four buttons in a toolbar.
+    await expect(dialog.getByRole('button', { name: 'Details' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'FITS Header' })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'More actions' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Zoom options' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'View fullscreen' })).toBeVisible();
+    await expect(dialog.getByRole('slider', { name: 'Stretch' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Download' })).toHaveCount(0);
+  });
+
+  test('the FITS header opens from the top of the menu', async ({ page }) => {
+    const { dialog } = await openViewer(page);
+    await dialog.getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menuitem').first()).toHaveText('FITS Header');
+    await page.getByRole('menuitem', { name: 'FITS Header' }).click();
+    await expect(page.getByText('FITS Header for Stacked_M42_2024-03-15.fit')).toBeVisible();
+  });
+
+  test('Details names the frame without leaving it', async ({ page }) => {
+    const { dialog } = await openViewer(page);
+    await dialog.getByRole('button', { name: 'Details' }).click();
+    const panel = dialog.getByRole('complementary', { name: 'Details' });
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Stacked_M42_2024-03-15.fit');
+    await expect(panel).toContainText(`${W} × ${H} px`);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+  });
+
+  test('fullscreen fills the window with the frame and keeps the viewer open', async ({ page }) => {
+    const { dialog } = await openViewer(page);
+    await dialog.getByRole('button', { name: 'View fullscreen' }).click();
+    await expect(dialog.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Zoom options' })).toBeHidden();
+    await expect(dialog.locator('img[src*="size=preview"]')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Exit fullscreen' }).click();
+    await expect(dialog.getByRole('button', { name: 'Zoom options' })).toBeVisible();
   });
 });

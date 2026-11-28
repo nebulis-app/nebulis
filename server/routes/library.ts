@@ -1,13 +1,16 @@
 /**
  * Local library API routes.
  *
- * Serves objects/sessions/files from the locally-imported copy of the
- * SeeStar image library, and provides endpoints to trigger imports.
+ * Serves objects/sessions/files from the locally-imported copy of the image
+ * library (any supported telescope), and provides endpoints to trigger imports.
  */
 import { markGeometryEdited } from '../lib/annotate/geometryEdits.js';
 import { geometryEditSchema } from '../lib/annotate/geometryEditSchema.js';
 import { editedVariantTarget } from '../lib/library/editedVariant.js';
 import { EDITOR_PREVIEW_MAX_PX, renderEditorPreview } from '../lib/library/imageEdit.js';
+
+/** The History panel's row previews: a 512 px long edge is plenty for a 56 px row. */
+const VERSION_THUMB_MAX_PX = 512;
 import { imageEditRequestSchema } from '../lib/library/imageEditSchema.js';
 import { ImageEditError, runImageEdit } from '../lib/library/imageEditService.js';
 import { carrySolutionThroughEdit, solutionBeforeEdit } from '../lib/annotate/annotateService.js';
@@ -16,6 +19,7 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { sessionsForObjectNight } from '../lib/seestar/sessionFigures.js';
 import { strictRateLimiter, burstyRateLimiter } from '../middleware/rateLimit.js';
 import fs from 'fs';
 import path from 'path';
@@ -39,14 +43,24 @@ import {
   MAX_GOAL_SEC,
   MAX_FILTER_NAME_LENGTH,
 } from '../lib/library/integration.js';
-import { replaceLibraryFile, ReplaceFileError, originalBackupFile, restoreOriginalBackup } from '../lib/library/replaceFile.js';
+import { replaceLibraryFile, ReplaceFileError, originalBackupFile, restoreOriginalBackup, restoreLibraryFileVersion } from '../lib/library/replaceFile.js';
+import {
+  deleteImageVersion,
+  imageVersionById,
+  imageVersionFile,
+  listImageVersions,
+  ownerKeyForLibraryFile,
+  ownerKeyForProcessedImage,
+} from '../lib/library/imageVersions.js';
 import { sendLibraryFile } from '../lib/library/serveFile.js';
-import { getObjectLayout, sessionFolderFor } from '../lib/library/libraryLayout.js';
+import { moveProcessedImageBackToNight } from '../lib/library/processedUnmark.js';
 import { runRender } from '../lib/renderQueue.js';
 import { getClusterItems } from '../lib/library/cluster.js';
-import { collectMediaItems, buildObjectMedia, MEDIA_KINDS, MEDIA_GROUP_BYS, MEDIA_SORTS } from '../lib/library/objectMedia.js';
+import { collectMediaItems, buildObjectMedia, nightRecords, MEDIA_KINDS, MEDIA_GROUP_BYS, MEDIA_SORTS } from '../lib/library/objectMedia.js';
 import { mintDownloadToken, DOWNLOAD_TOKEN_TTL_MS } from '../lib/downloadToken.js';
 import { isLibraryMigrating } from '../lib/libraryMaintenance.js';
+import { getLibraryIndexStatus, listMissingFiles, reconcileLibraryIndex } from '../lib/library/libraryIndex.js';
+import { healAllSessions } from '../lib/library/observations.js';
 import { acquireLibraryLock, libraryBusyRefusal, isLibraryBusy } from '../lib/libraryBusy.js';
 import { getSite } from '../lib/observingSites.js';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
@@ -56,8 +70,10 @@ import sharp from '../lib/sharp-optional.js';
 import { assertSafeRaster } from '../lib/imageSniff.js';
 import { linkedThumbnailPath } from '../lib/linkedDerivatives.js';
 import { generateFitsThumbnail, fitsThumbnailIsStale, fitsThumbnailPath, type FitsThumbnailTier } from '../lib/fitsThumbnail.js';
-import { buildSessionReport, measureLibraryFile, setFrameReview, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
+import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibraryFile, setFrameReview, setFrameReviews, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
+import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
+import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
 import { buildStackingPlan, buildExportEntries, exportFileName } from '../lib/library/stackingExport.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
 import { normalizeCatalogId, mimeTypeForExtension } from '../lib/telescopeFiles.js';
@@ -67,6 +83,7 @@ import {
   reassignSessionTelescope,
   reassignSessionSite,
   setSessionOptics,
+  getSessionOpticalConfig,
   backfillSingleSessionWeather,
   getImportStatus,
   cancelImport,
@@ -127,9 +144,8 @@ import {
   getAllProcessedImagesForObject,
   getProcessedImageRecord,
   addProcessedImage,
-  moveProcessedImageToLibrary,
-  refreshObjectFileCount,
   replaceProcessedImageFile,
+  restoreProcessedFileVersion,
   deleteProcessedImage,
   getProcessedImageFile,
   isRenderableProcessedName,
@@ -327,12 +343,12 @@ const SessionTelescopeBodySchema = z.object({
 
 const SessionOpticsBodySchema = z.object({
   /** A configuration of the session's telescope, or null to let the FITS
-   *  focal length decide again. */
-  opticalConfigId: z.string().min(1).nullable(),
+   *  focal length decide again. Omitted changes nothing (see the route). */
+  opticalConfigId: z.string().min(1).nullable().optional(),
 });
 
 const SessionSiteBodySchema = z.object({
-  siteId: z.string().nullable(),
+  siteId: z.string().nullable().optional().transform(v => v ?? null),
 });
 
 const ReclassifyBodySchema = z.object({
@@ -394,7 +410,7 @@ const SubframesBodySchema = z.object({
 });
 
 const GalleryCropBodySchema = z.object({
-  crop: z.object({ x: z.number(), y: z.number(), zoom: z.number(), rotated: z.boolean().optional() }).nullable(),
+  crop: z.object({ x: z.number(), y: z.number(), zoom: z.number(), rotated: z.boolean().optional() }).nullable().optional().transform(v => v ?? null),
 });
 
 const GalleryImageBodySchema = z.object({
@@ -422,6 +438,35 @@ const ImageFavoriteBodySchema = z.object({
 const AllImagesQuerySchema = z.object({
   limit: z.coerce.number().int().optional(),
   offset: z.coerce.number().int().optional(),
+});
+
+// ─── Library index ───────────────────────────────────────────────────────────
+
+/** How the library index stands: folders indexed, files and files missing, when each kind of pass last ran. */
+router.get('/index-status', (_req: Request, res: Response) => {
+  res.apiSuccess(getLibraryIndexStatus());
+});
+
+/** The files behind the status card's "Missing files" count, so a person can see which ones the index lost. */
+router.get('/missing-files', (req: Request, res: Response) => {
+  const limit = Number.parseInt(queryString(req.query.limit) ?? '', 10);
+  res.apiSuccess(listMissingFiles(Number.isFinite(limit) ? limit : undefined));
+});
+
+/**
+ * Rescan the library against the disk now: a full pass that ignores folder modification times, for a library on a
+ * network share or files changed behind the app's back. Returns at once; the pass runs in the background.
+ */
+router.post('/rescan', requireAdmin, (_req: Request, res: Response) => {
+  if (isLibraryBusy()) {
+    const refusal = libraryBusyRefusal('An import is running');
+    res.apiError(409, refusal.code, refusal.message);
+    return;
+  }
+  void reconcileLibraryIndex({ full: true, reason: 'rescan' })
+    .then(summary => { if (summary.result === 'ok') healAllSessions(); })
+    .catch(() => undefined);
+  res.apiSuccess({ started: true, status: { ...getLibraryIndexStatus(), running: true } });
 });
 
 // ─── Import ──────────────────────────────────────────────────────────────────
@@ -502,9 +547,17 @@ router.post('/import', requireAdmin, (req: Request, res: Response) => {
   });
 });
 
+/**
+ * The American spelling next to the British one that apps already installed read. Both carry the same value; delete `cancelled` once no
+ * installed app reads it.
+ */
+function withCanceled<T extends { cancelled: boolean }>(entry: T): T & { canceled: boolean } {
+  return { ...entry, canceled: entry.cancelled };
+}
+
 /** Get the current import status. */
 router.get('/import/status', (_req: Request, res: Response) => {
-  res.apiSuccess(getImportStatus());
+  res.apiSuccess(withCanceled(getImportStatus()));
 });
 
 const CancelImportBodySchema = z.object({
@@ -515,17 +568,23 @@ router.post('/import/cancel', requireAdmin, (req: Request, res: Response) => {
   // Body is optional — omitting runId keeps the generic "cancel whatever is
   // running" behavior for the main cancel button.
   const bodyParsed = CancelImportBodySchema.safeParse(req.body ?? {});
-  cancelImport(bodyParsed.success ? bodyParsed.data.runId : undefined);
-  res.apiSuccess({ cancelled: true });
+  // `cancelled` says whether a run was actually asked to stop. A runId that no longer matches (the
+  // run already ended, or another one took over) answers false instead of claiming success.
+  const matched = cancelImport(bodyParsed.success ? bodyParsed.data.runId : undefined);
+  res.apiSuccess({ cancelled: matched });
 });
 
 /** Get paginated sync history: runs that imported new files, failed, or were
  *  explicitly triggered by the user (even if they found nothing new). A
  *  routine scheduled tick that finds nothing new stays hidden. */
 router.get('/import/history', (req: Request, res: Response) => {
-  const limit = Math.min(Number(req.query.limit) || 10, 50);
-  const offset = Math.max(Number(req.query.offset) || 0, 0);
-  res.apiSuccess(getImportHistory(limit, offset));
+  // Whole numbers only: SQLite reads a negative LIMIT as "no limit" and rejects a fractional one.
+  const rawLimit = Math.floor(Number(req.query.limit));
+  const rawOffset = Math.floor(Number(req.query.offset));
+  const limit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(rawLimit, 50) : 10;
+  const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+  const history = getImportHistory(limit, offset);
+  res.apiSuccess({ ...history, entries: history.entries.map(withCanceled) });
 });
 
 /**
@@ -680,6 +739,8 @@ router.post('/objects/:objectId/reclassify', requireAdmin, (req: Request, res: R
     return;
   }
   const { targetCatalogId, remember } = bodyParsed.data;
+  // A merge moves folders and rekeys rows; an import holding a stale index snapshot would write the old object back.
+  if (refuseWhileLibraryBusy(res, 'reclassify this object')) return;
   try {
     const result = reclassifyObject(objectId, targetCatalogId, { remember, userId: req.userId ?? null });
     log.info(
@@ -725,6 +786,17 @@ router.put('/objects/:objectId/sessions/:date/optics', requireAdmin, (req: Reque
   const parsed = SessionOpticsBodySchema.safeParse(req.body);
   if (!parsed.success) {
     res.apiError(400, 'BAD_REQUEST', parsed.error.issues[0]?.message ?? 'opticalConfigId is required (or null)');
+    return;
+  }
+  // Omitted is not null: a client whose encoder drops a nil optional is not
+  // asking to clear the user's choice, so report what is set and change nothing.
+  if (parsed.data.opticalConfigId === undefined) {
+    const current = getSessionOpticalConfig(objectId, date);
+    if (current === undefined) {
+      res.apiError(404, 'NOT_FOUND', 'Session not found');
+      return;
+    }
+    res.apiSuccess({ updated: false, opticalConfigId: current });
     return;
   }
   const result = setSessionOptics(objectId, date, parsed.data.opticalConfigId);
@@ -806,7 +878,7 @@ router.post('/import/debug-event', requireAdmin, (req: Request, res: Response) =
   res.apiSuccess({ logged: true });
 });
 
-router.post('/import/scan', requireAdmin, (req: Request, res: Response) => {
+router.post('/import/scan', requireAdmin, async (req: Request, res: Response) => {
   const parsed = FolderScanBodySchema.safeParse(req.body);
   if (!parsed.success) {
     res.apiError(400, 'MISSING_PATH', parsed.error.issues[0]?.message ?? 'rootPath is required');
@@ -835,7 +907,7 @@ router.post('/import/scan', requireAdmin, (req: Request, res: Response) => {
       `JPG:${scanSettings.importJpg !== false} FITS:${scanSettings.importFits !== false} ` +
       `Thumbs:${scanSettings.importThumbnails !== false} Subs:${scanSettings.importSubFrames === true} ` +
       `Video:${scanSettings.importVideos === true} Archive-all:${scanSettings.archiveAllFiles === true}`);
-    const scanResult = scanImportFolder(rootPath, scanSettings, scanProfile?.kind, activeSiteTimeZone());
+    const scanResult = await scanImportFolder(rootPath, scanSettings, scanProfile?.kind, activeSiteTimeZone());
     debugLog('import:folder-scan',
       `Scan matched ${scanResult.totals.files} importable file(s) across ` +
       `${scanResult.totals.objects} object(s), ${scanResult.totals.sessions} session(s)` +
@@ -1102,10 +1174,6 @@ router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, n
     contentMb,
     contentLengthHeader,
     contentType: req.headers['content-type'],
-    // Temporary diagnostic (see X-Diag-File-Sizes in uploadFolderTemp): the
-    // sizes the client believed each File had right at xhr.send() time. Sent
-    // as a header so it survives even when the body itself arrives empty.
-    clientDiagFileSizes: req.headers['x-diag-file-sizes'],
   }, '[upload-temp] upload started');
   debugLog('upload', `upload started — Content-Length: ${contentMb} MB (${contentLengthHeader ?? 'unknown'} bytes)`);
   next();
@@ -1440,7 +1508,7 @@ router.get('/calibrations', (_req: Request, res: Response) => {
 // was captured for. See calibrationAttachments.ts for the full reasoning.
 
 const AttachBundleBodySchema = z.object({
-  scope: z.string().nullable(),
+  scope: z.string().nullable().optional().transform(v => v ?? null),
   folderName: z.string().min(1),
   key: z.string().min(1),
   objectId: z.string().min(1),
@@ -1457,7 +1525,7 @@ router.post('/calibrations/attach', requireAdmin, (req: Request, res: Response) 
 
   const found = findCalibrationBundle(scope, folderName, key);
   if (!found) {
-    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle — the archive may have changed since this page loaded');
+    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this page loaded');
     return;
   }
   const effectiveType = resolveFrameType(found.group.type, found.set.frameType);
@@ -1526,7 +1594,7 @@ router.get('/calibrations/attachments', (req: Request, res: Response) => {
  * built to give.
  */
 const DeleteBundleBodySchema = z.object({
-  scope: z.string().nullable(),
+  scope: z.string().nullable().optional().transform(v => v ?? null),
   folderName: z.string().min(1),
   key: z.string().min(1),
 });
@@ -1541,7 +1609,7 @@ router.delete('/calibrations/bundle', requireAdmin, (req: Request, res: Response
 
   const found = findCalibrationBundle(scope, folderName, key);
   if (!found) {
-    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle — the archive may have changed since this page loaded');
+    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this page loaded');
     return;
   }
   if (found.group.linked) {
@@ -1606,7 +1674,7 @@ function decodeCalibrationBundleId(id: string): CalibrationBundleSelector | null
 }
 
 const CalibrationBundleLinkBodySchema = z.object({
-  scope: z.string().nullable(),
+  scope: z.string().nullable().optional().transform(v => v ?? null),
   folderName: z.string().min(1),
   key: z.string().min(1),
 });
@@ -1620,7 +1688,7 @@ router.post('/calibrations/download/link', strictRateLimiter, (req: Request, res
   const { scope, folderName, key } = parsed.data;
   const found = findCalibrationBundle(scope, folderName, key);
   if (!found) {
-    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle — the archive may have changed since this page loaded');
+    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this page loaded');
     return;
   }
 
@@ -1644,7 +1712,7 @@ router.get('/calibrations/download/:id', strictRateLimiter, async (req: Request,
   }
   const found = findCalibrationBundle(decoded.scope, decoded.folderName, decoded.key);
   if (!found) {
-    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle — the archive may have changed since this link was created');
+    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this link was created');
     return;
   }
 
@@ -1818,6 +1886,10 @@ router.get('/objects/:objectId/thumbnail', async (req: Request, res: Response) =
     // (e.g. DATA_DIR=~/.nebulis/data), which blanked every thumbnail.
     res.sendFile(cachePath, { dotfiles: 'allow' });
   } catch (err) {
+    if (err instanceof TimeoutError) {
+      if (!res.headersSent) respondFsGuardError(res, err);
+      return;
+    }
     console.error('[thumbnail] failed to generate:', err);
     if (!res.headersSent) res.status(500).send('Failed to generate thumbnail');
   }
@@ -1898,7 +1970,10 @@ router.get('/objects/:objectId/location', async (req: Request, res: Response) =>
 
     let variants: Array<{ objectId: string; label: string; relPath: string; path: string; exists: boolean }> = [];
     if (!date) {
-      const grouped = groupByVariants(getLocalObjects(req.userId ?? ''));
+      // Only this object's variant family, not the whole library: building the
+      // full list is O(library size) and includes the per-object cover lookup,
+      // so at 100,000 objects this panel spent seconds working out three paths.
+      const grouped = groupByVariants(getLocalObjectFamily(objectId, req.userId ?? ''));
       const family = grouped.find(g => g.id === objectId || g.variants.some(v => v.objectId === objectId));
       if (family) {
         const ids = [family.id, ...family.variants.map(v => v.objectId)].filter(id => id !== objectId);
@@ -1918,6 +1993,24 @@ router.get('/objects/:objectId/location', async (req: Request, res: Response) =>
     const message = err instanceof Error ? err.message : 'Failed to resolve file location';
     res.apiError(500, 'LOCATION_FAILED', message);
   }
+});
+
+// The full path of one library file on the machine that runs the server, for the viewer's "Copy file path". It is NOT
+// under `/file/...`: that prefix is on the unauthenticated bypass list (it serves picture bytes to <img> tags), and a
+// full disk path is not something a bare URL should hand out. A linked file answers with its real path in the user's
+// own folder; a path that does not resolve (outside the library, an unknown `@src/` id) is a 404.
+router.get('/file-location', (req: Request, res: Response) => {
+  const filePath = queryString(req.query.path);
+  if (!filePath) {
+    res.apiError(400, 'MISSING_PATH', 'Missing path');
+    return;
+  }
+  const resolved = resolveLibraryFile(filePath);
+  if (!resolved) {
+    res.apiError(404, 'NOT_FOUND', 'File not found');
+    return;
+  }
+  res.apiSuccess({ path: resolved.abs });
 });
 
 // ─── Delete object / session (tombstone) ─────────────────────────────────────
@@ -1978,9 +2071,9 @@ router.delete('/objects/:objectId/sessions/:date', requireAdmin, (req: Request, 
   const date = String(req.params.date);
   try {
     if (queryString(req.query.deleteLinkedFiles) === '1') deleteLinkedFilesFromDisk(getLinkedFileRows(objectId, date));
-    deleteLocalSession(objectId, date);
+    const { failed } = deleteLocalSession(objectId, date);
     invalidateAllImagesCache();
-    res.apiSuccess({ deleted: true, objectId, date });
+    res.apiSuccess({ deleted: true, objectId, date, ...(failed.length > 0 ? { failed } : {}) });
   } catch (err) {
     if (err instanceof LinkedDeleteError) {
       res.apiError(err.code === 'LINKED_SOURCE_UNAVAILABLE' ? 409 : 500, err.code, err.message);
@@ -2107,14 +2200,14 @@ router.post('/objects/:objectId/stacking-export/plan', strictRateLimiter, async 
   const r = stackingRequest(req, res);
   if (!r) return;
   if (!(await requireLibraryReachable(res))) return;
-  res.apiSuccess(buildStackingPlan(r.objectId, r.dates, { includeNotKept: r.includeNotKept, precalibrated: r.precalibrated }).plan);
+  res.apiSuccess((await buildStackingPlan(r.objectId, r.dates, { includeNotKept: r.includeNotKept, precalibrated: r.precalibrated })).plan);
 });
 
 router.post('/objects/:objectId/stacking-export', strictRateLimiter, async (req: Request, res: Response) => {
   const r = stackingRequest(req, res);
   if (!r) return;
   if (!(await requireLibraryReachable(res))) return;
-  const data = buildStackingPlan(r.objectId, r.dates, { includeNotKept: r.includeNotKept, precalibrated: r.precalibrated });
+  const data = await buildStackingPlan(r.objectId, r.dates, { includeNotKept: r.includeNotKept, precalibrated: r.precalibrated });
   if (data.plan.totals.lights === 0) {
     res.apiError(404, 'NO_FILES', 'No light frames to export for the selected nights');
     return;
@@ -2131,6 +2224,12 @@ router.post('/objects/:objectId/stacking-export', strictRateLimiter, async (req:
   const layout = r.layout ?? 'wbpp';
   const base = exportFileName(r.objectId, data.plan.nights, layout);
   res.apiSuccess(startZipJob(`${base}.zip`, buildExportEntries(data, layout, base)));
+});
+
+// The Control sessions that imaged this object on this night, for the night page's Telescope log tab. Admin only, as
+// the History tab's own routes are.
+router.get('/objects/:objectId/sessions/:date/scope-log', requireAdmin, (req: Request, res: Response) => {
+  res.apiSuccess({ sessions: sessionsForObjectNight(String(req.params.objectId), String(req.params.date)) });
 });
 
 router.get('/objects/:objectId/sessions/:date/files', async (req: Request, res: Response) => {
@@ -2168,6 +2267,41 @@ router.get('/objects/:objectId/sessions/:date/frame-analysis', async (req: Reque
   }
 });
 
+const NIGHT_KEY = /^\d{4}-\d{2}-\d{2}$/;
+/** More nights than any object has, so a bad link cannot ask for an unbounded amount of work. */
+const MAX_QUEUE_NIGHTS = 500;
+
+/**
+ * The review queue of several nights of an object in one call: per night the counts and, per frame, only the path, the
+ * decision and the grade. The object page's night list reads this instead of one full report per night.
+ * Read-only; it never starts measuring.
+ */
+router.get('/objects/:objectId/frame-analysis/nights', async (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  const dates = [...new Set((queryString(req.query.dates) ?? '').split(',').map(d => d.trim()).filter(Boolean))];
+  if (dates.length === 0 || dates.length > MAX_QUEUE_NIGHTS || !dates.every(d => NIGHT_KEY.test(d))) {
+    res.apiError(400, 'INVALID_DATES', `dates must be 1 to ${MAX_QUEUE_NIGHTS} comma-separated YYYY-MM-DD nights`);
+    return;
+  }
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const ids = queryString(req.query.includeVariants) === '1' ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
+    // Each night on its own, so one night that cannot be read is reported on its row and the others still answer.
+    const nights = dates.map(date => {
+      try {
+        const [night] = buildNightQueues(ids, [date]);
+        return { ...night, ...queueStateFor(night.frames.map(f => f.path)) };
+      } catch (err) {
+        return { date, error: err instanceof Error ? err.message : 'Failed to analyze frames' };
+      }
+    });
+    res.apiSuccess({ objectId, nights });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to analyze frames';
+    res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);
+  }
+});
+
 const FrameMeasureBodySchema = z.object({
   path: z.string().min(1),
   force: z.boolean().optional(),
@@ -2183,9 +2317,13 @@ router.post('/frame-analysis/measure', requireAdmin, async (req: Request, res: R
   try {
     if (!(await requireLibraryReachable(res))) return;
     const { metrics, cached } = await measureLibraryFile(parsed.data.path, parsed.data.force === true);
+    // Measured, so it is not a frame that could not be read: without this the row kept its reason and
+    // the night never stopped looking incomplete.
+    clearFrameFailure(parsed.data.path);
     res.apiSuccess({ path: parsed.data.path, metrics, cached });
   } catch (err) {
     if (err instanceof FrameFileError) {
+      if (err.code === 'UNREADABLE') recordFrameFailure(parsed.data.path, err.message);
       const status = err.code === 'FORBIDDEN' ? 403 : err.code === 'NOT_FOUND' ? 404 : 422;
       res.apiError(status, err.code === 'UNREADABLE' ? 'FRAME_UNREADABLE' : err.code, err.message);
       return;
@@ -2198,7 +2336,38 @@ router.post('/frame-analysis/measure', requireAdmin, async (req: Request, res: R
 const FrameReviewBodySchema = z.object({
   path: z.string().min(1),
   /** true = keep this frame, false = reject it, null = follow the grade again. */
-  keep: z.boolean().nullable(),
+  keep: z.boolean().nullable().optional().transform(v => v ?? null),
+});
+
+const FrameReviewBatchBodySchema = z.object({
+  decisions: z.array(z.object({
+    path: z.string().min(1),
+    /** true = keep, false = reject, null = follow the grade again. */
+    keep: z.boolean().nullable().optional().transform(v => v ?? null),
+  })).min(1).max(500),
+});
+
+/**
+ * A whole selection's decisions in one request.
+ *
+ * The list used to send one PUT per marked frame, so marking 40 frames was 40 round trips that could
+ * half-fail in any order. The paths are checked first and the rest are written in one transaction; a
+ * path that is not in the library comes back in `failures` and does not take the others with it.
+ */
+router.post('/frame-analysis/review', requireAdmin, (req: Request, res: Response) => {
+  const parsed = FrameReviewBatchBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  try {
+    const entries = parsed.data.decisions.map(d => ({ path: d.path, review: d.keep === null ? null : d.keep ? 'keep' as const : 'reject' as const }));
+    const { updated, failures } = setFrameReviews(entries);
+    res.apiSuccess({ updated, failures, count: updated.length });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to save reviews';
+    res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);
+  }
 });
 
 /** The user's keep / reject call on one raw frame. It wins over the analyzer's grade in stacking exports. */
@@ -2264,6 +2433,71 @@ const FrameQueueBodySchema = z.object({
   force: z.boolean().optional(),
 });
 
+const FrameRetryBodySchema = z.object({ path: z.string().min(1) });
+
+/**
+ * Try a frame again after it could not be read.
+ *
+ * Without this the list offered a retry that changed nothing: the attempt count was in memory and the
+ * worker skipped the frame, so the button looked like it worked. Clearing the stored failure is what
+ * makes the next attempt real, and forcing re-measures a frame that has a stale measurement.
+ */
+router.post('/frame-analysis/retry', requireAdmin, (req: Request, res: Response) => {
+  const parsed = FrameRetryBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.apiError(400, 'MISSING_PATH', 'path is required');
+    return;
+  }
+  try {
+    const { path } = parsed.data;
+    // A path outside the library would fail in the worker and leave a failure row nothing can cascade.
+    if (!resolveLibraryFile(path)) {
+      res.apiError(404, 'NOT_FOUND', 'That file is not in the library');
+      return;
+    }
+    clearFrameFailure(path);
+    enqueueFrames([path], true);
+    res.apiSuccess({ path, queued: true });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to retry the frame';
+    res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);
+  }
+});
+
+/**
+ * The library's analysis in one read: how many frames are measured, how many are left, which ones have
+ * given up. Admin only, like the rest of this group.
+ */
+router.get('/frame-analysis/status', requireAdmin, (_req: Request, res: Response) => {
+  try {
+    res.apiSuccess(frameAnalysisStatus());
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to read the analysis status';
+    res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);
+  }
+});
+
+/**
+ * Queue everything still unmeasured. The background pass only ever looks at the newest 300 frames per
+ * tick, so a library imported in one go would take days; this puts the backlog in front of it, once, at
+ * one frame at a time.
+ */
+router.post('/frame-analysis/measure-all', requireAdmin, async (_req: Request, res: Response) => {
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    if (isLibraryBusy()) {
+      res.apiError(409, 'LIBRARY_BUSY', 'The library is busy; try again when the import finishes');
+      return;
+    }
+    const backlog = pendingFrames(1200);
+    const queued = enqueueFrames(backlog);
+    res.apiSuccess({ queued, pending: queueStateFor(backlog).pending, remaining: backlog.length - queued });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to queue the backlog';
+    res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);
+  }
+});
+
 /**
  * Queue every unmeasured raw frame of a night for the background worker, then return at once. The list polls the
  * night's report to watch it fill. Idempotent: frames already stored or waiting are skipped.
@@ -2281,7 +2515,11 @@ router.post('/objects/:objectId/sessions/:date/frame-analysis/measure', requireA
     const ids = parsed.data.includeVariants ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
     const report = buildSessionReport(ids, date);
     const force = parsed.data.force === true;
-    const todo = report.frames.filter(f => force || f.metrics === null).map(f => f.path);
+    // A frame that has used every attempt is left alone unless the person asked to force it: opening
+    // the night again must not restart a failure loop the background pass already gave up on.
+    const todo = report.frames
+      .filter(f => report.graded && f.metrics === null && (force || !failureBlocks(f.path)))
+      .map(f => f.path);
     const added = enqueueFrames(todo, force);
     res.apiSuccess({ queued: added, pending: queueStateFor(todo).pending, total: report.total });
   } catch (err) {
@@ -2336,7 +2574,7 @@ router.get('/objects/:objectId/media', async (req: Request, res: Response) => {
     const userId = req.userId ?? '';
     const ids = resolveVariantIds(objectId, userId);
     const items = collectMediaItems(ids, new Set(getImageFavorites(userId)));
-    res.apiSuccess(buildObjectMedia(items, { ...rest, favorites: favorites === '1' }));
+    res.apiSuccess(buildObjectMedia(items, { ...rest, favorites: favorites === '1' }, nightRecords(ids)));
   } catch (err) {
     res.apiError(500, 'LIST_FAILED', err instanceof Error ? err.message : 'Failed to list media');
   }
@@ -2737,7 +2975,7 @@ const FilterNameSchema = z.string().trim().min(1).max(MAX_FILTER_NAME_LENGTH);
 
 const IntegrationGoalsSchema = z.object({
   goals: z.array(z.object({
-    filter: FilterNameSchema.nullable(),
+    filter: FilterNameSchema.nullable().optional().transform(v => v ?? null),
     goalSec: z.number().int().min(0).max(MAX_GOAL_SEC),
   })).max(50),
 });
@@ -2753,7 +2991,9 @@ router.get('/objects/:objectId/integration/filters', async (req: Request, res: R
   const objectId = String(req.params.objectId);
   try {
     if (!(await requireLibraryReachable(res))) return;
-    res.apiSuccess(await getIntegrationBreakdownAsync(objectId));
+    // The object page covers an object's variants; other callers ask about the one object.
+    const ids = req.query.includeVariants === 'true' ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
+    res.apiSuccess(await getIntegrationBreakdownAsync(objectId, ids));
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to compute integration per filter';
     res.apiError(500, 'STATS_FAILED', message);
@@ -2879,6 +3119,29 @@ router.post('/download/objects/:objectId/link', strictRateLimiter, (req: Request
   });
 });
 
+/**
+ * Entry names for one ZIP of library files. A managed path is already
+ * `<folderName>/...` and is kept. A linked path is `@src/<sourceId>/...`, which
+ * means nothing to the user, so the file goes under its object's folder name.
+ * With `flatDir` every file goes straight into that folder. A name already
+ * taken gets `-2`, `-3`.
+ */
+function zipEntryNamer(flatDir: string | null = null) {
+  const used = new Set<string>();
+  return (libPath: string, objectId: string, linked: boolean): string => {
+    const base = path.basename(libPath);
+    let wanted = libPath;
+    if (flatDir) wanted = `${flatDir}/${base}`;
+    else if (linked) wanted = `${getObjectFolderName(objectId)}/${base}`;
+    const ext = path.extname(wanted);
+    const stem = ext ? wanted.slice(0, -ext.length) : wanted;
+    let name = wanted;
+    for (let n = 2; used.has(name); n++) name = `${stem}-${n}${ext}`;
+    used.add(name);
+    return name;
+  };
+}
+
 // Shared by the summary route (below) and the ZIP stream route, so "how many
 // files / how many bytes" can never drift from what actually gets zipped.
 function resolveObjectDownloadFiles(
@@ -2898,7 +3161,7 @@ function resolveObjectDownloadFiles(
     const family = grouped.find(g => g.id === objectId || g.variants.some(v => v.objectId === objectId));
     ids = family ? [family.id, ...family.variants.map(v => v.objectId)] : [objectId];
   }
-  let files = ids.flatMap(id => getLocalFiles(id, opts.sessionDate));
+  let files = ids.flatMap(id => getLocalFiles(id, opts.sessionDate).map(f => ({ ...f, objectId: id })));
   files = files.filter(f => !f.isThumbnail);
   if (opts.fileType && opts.fileType !== 'all') {
     files = files.filter(f => f.type === opts.fileType);
@@ -2952,16 +3215,13 @@ router.get('/download/objects/:objectId', strictRateLimiter, async (req: Request
     });
     archive.pipe(res);
 
+    const entryName = zipEntryNamer();
     for (const f of files) {
-      // Resolved through fileResolver.ts rather than joined onto LIBRARY_DIR
-      // directly: a linked (non-copied) file's relPath doesn't live under
-      // LIBRARY_DIR at all, so the old join silently produced a path
-      // fs.existsSync would never find — the file just vanished from the zip
-      // with no error. name: f.path is unchanged for a managed file; a linked
-      // file's zip-entry naming is a cosmetic follow-up, not a correctness one.
+      // Resolved through fileResolver.ts rather than joined onto LIBRARY_DIR:
+      // a linked file is not under it, and would silently drop out of the ZIP.
       const resolved = resolveLibraryFile(f.path);
       if (resolved && fs.existsSync(resolved.abs)) {
-        archive.file(resolved.abs, { name: f.path });
+        archive.file(resolved.abs, { name: entryName(f.path, f.objectId, resolved.sourceId !== null) });
       }
     }
 
@@ -3214,17 +3474,14 @@ router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Re
   // rather than a flat readdir, because a nested object stores files under
   // per-session subfolders that a flat listing never sees.
   const ids = includeVariants ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
-  const LIBRARY_DIR = getLibraryDir();
-  const anyObjectExists = ids.some(id => {
-    const objDir = path.resolve(LIBRARY_DIR, getObjectFolderName(id));
-    return objDir.startsWith(LIBRARY_DIR + path.sep) && fs.existsSync(objDir);
-  });
-  if (!anyObjectExists) {
+  // The database says whether an object exists. A managed folder cannot: a
+  // linked-only object has none, its files stay in the folder the user linked.
+  if (!ids.some(id => objectStmts.getObject.get(id))) {
     res.apiError(404, 'NOT_FOUND', 'Object not found in local library');
     return;
   }
 
-  const subFrames: { libPath: string }[] = [];
+  const subFrames: { id: string; libPath: string }[] = [];
   for (const id of ids) {
     for (const date of dates) {
       const notKept = keptOnly ? notKeptSubFrames(id, date) : null;
@@ -3232,7 +3489,7 @@ router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Re
         if (f.fileType !== 'sub') continue;
         if (filterSet !== null && (!f.filter || !filterSet.has(f.filter))) continue;
         if (notKept && notKept.has(f.path)) continue;
-        subFrames.push({ libPath: f.path });
+        subFrames.push({ id, libPath: f.path });
       }
     }
   }
@@ -3250,33 +3507,19 @@ router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Re
   const datePart = `${now.year}${pad2(now.month)}${pad2(now.day)}`;
   const timePart = `${pad2(now.hour)}${pad2(now.minute)}${pad2(now.second)}`;
   const filename = `${objectId}-${datePart}${timePart}.zip`;
-  // libPath is folderName-relative (may include a session subfolder for a
-  // nested object); by default keep that structure in the zip entry name too,
+  // By default a managed file keeps its folder structure (see zipEntryNamer),
   // both to avoid same-filename collisions across sessions and to stay
   // meaningful once extracted.
   //
   // With sirilLayout, flatten everything into `<objectFolder>/lights/` so the
   // archive extracts straight into a Siril working folder. Filenames are kept
-  // as-is (SeeStar and Dwarf sub-frame names already carry a per-frame
-  // timestamp), and any residual collision gets a `-2`, `-3` suffix.
-  const sirilFolder = sirilLayout ? getObjectFolderName(objectId) : null;
-  const usedNames = new Set<string>();
+  // as-is: SeeStar and Dwarf sub-frame names already carry a per-frame timestamp.
+  const entryName = zipEntryNamer(sirilLayout ? `${getObjectFolderName(objectId)}/lights` : null);
   const entries: ZipJobEntry[] = [];
-  for (const { libPath } of subFrames) {
-    let entryName = libPath;
-    if (sirilFolder) {
-      const base = path.basename(libPath);
-      entryName = `${sirilFolder}/lights/${base}`;
-      if (usedNames.has(entryName)) {
-        const ext = path.extname(base);
-        const stem = ext ? base.slice(0, -ext.length) : base;
-        let n = 2;
-        while (usedNames.has(`${sirilFolder}/lights/${stem}-${n}${ext}`)) n++;
-        entryName = `${sirilFolder}/lights/${stem}-${n}${ext}`;
-      }
-      usedNames.add(entryName);
-    }
-    entries.push({ name: entryName, abs: path.join(LIBRARY_DIR, libPath) });
+  for (const { id, libPath } of subFrames) {
+    // Never join libPath onto the library folder: a linked file is not in it.
+    const resolved = resolveLibraryFile(libPath);
+    if (resolved) entries.push({ name: entryName(libPath, id, resolved.sourceId !== null), abs: resolved.abs });
   }
 
   // Respond immediately so client can start polling
@@ -3362,6 +3605,9 @@ router.delete('/file', requireAdmin, (req: Request, res: Response) => {
     } else {
       deleteLocalFile(filePath);
     }
+    // The frame's measurement and its decision are keyed by this path, and nothing can ever name it
+    // again: leaving them behind grows the store with rows for files that no longer exist.
+    forgetFrameAnalysis(filePath);
     invalidateAllImagesCache();
     res.apiSuccess({ deleted: true });
   } catch (err) {
@@ -3864,23 +4110,11 @@ router.post('/objects/:objectId/sessions/:date/processed-images/:id/unmark', req
     return;
   }
   try {
-    // Nested objects keep one folder per session; reuse the one this night's
-    // files already sit in, or the canonical name when it has none yet.
-    let sessionFolder: string | null = null;
-    if (getObjectLayout(objectId) === 'nested') {
-      sessionFolder = getLocalFiles(objectId, date).find(f => f.sessionFolder)?.sessionFolder
-        ?? sessionFolderFor(null, date, null);
-    }
-    const newPath = moveProcessedImageToLibrary(id, {
-      sessionFolder,
-      telescopeId: getSessionTelescopeId(objectId, date),
-    });
+    const newPath = moveProcessedImageBackToNight(objectId, date, id);
     if (!newPath) {
       res.apiError(404, 'NOT_FOUND', 'Processed image not found');
       return;
     }
-    refreshObjectFileCount(objectId);
-    invalidateAllImagesCache();
     res.apiSuccess({ id, path: newPath });
   } catch (err) {
     res.apiError(500, 'UNMARK_FAILED', err instanceof Error ? err.message : 'Could not move the image back');
@@ -4044,7 +4278,12 @@ router.delete('/objects/:objectId/project-archives/:id', requireAdmin, (req: Req
     res.apiError(404, 'NOT_FOUND', 'Project archive not found');
     return;
   }
-  deleteProjectArchive(id);
+  try {
+    deleteProjectArchive(id);
+  } catch (err) {
+    res.apiError(500, 'DELETE_FAILED', `The file could not be removed, so the record was kept. ${err instanceof Error ? err.message : ''}`.trim());
+    return;
+  }
   res.apiSuccess({ deleted: true, id });
 });
 
@@ -4157,14 +4396,22 @@ router.post('/objects/:objectId/sessions/:date/library-files', requireAdmin, edi
     }
     // The solution is keyed to the file's current mtime, so read it before the write replaces the file.
     const carriedBase = overwriteRaw && geometryEdit ? await solutionBeforeEdit(overwriteRaw) : null;
-    try {
-      fs.renameSync(file.path, destPath);
-    } catch (renameErr) {
-      if (isErrnoException(renameErr) && renameErr.code === 'EXDEV') {
-        fs.copyFileSync(file.path, destPath);
-        fs.unlinkSync(file.path);
-      } else {
-        throw renameErr;
+    if (overwriteRaw) {
+      // One writer for every in-place overwrite: the version push that keeps what this
+      // write destroys, the atomic rename, the format check and the linked-folder
+      // confirmation all live in replaceLibraryFile, so this route can no longer be the
+      // one door that skipped them.
+      replaceLibraryFile(overwriteRaw, file.path, { confirmLinked: queryString(req.query.confirmLinked) === '1' });
+    } else {
+      try {
+        fs.renameSync(file.path, destPath);
+      } catch (renameErr) {
+        if (isErrnoException(renameErr) && renameErr.code === 'EXDEV') {
+          fs.copyFileSync(file.path, destPath);
+          fs.unlinkSync(file.path);
+        } else {
+          throw renameErr;
+        }
       }
     }
 
@@ -4175,12 +4422,16 @@ router.post('/objects/:objectId/sessions/:date/library-files', requireAdmin, edi
     res.apiSuccess({ objectId, date, filename });
   } catch (err) {
     try { fs.unlinkSync(file.path); } catch { /* ignore */ }
+    if (err instanceof ReplaceFileError) {
+      res.apiError(err.status, err.code, err.message);
+      return;
+    }
     res.apiError(500, 'SAVE_FAILED', err instanceof Error ? err.message : 'Save failed');
   }
 });
 
 // ─── Replace a picture in place (viewer Rotate / Edit) ────────────────────────
-// Rewrites the pixels of one existing JPEG/PNG. The first original is kept under DATA_DIR/original-backups.
+// Rewrites the pixels of one existing JPEG/PNG. What this destroys is kept as a version under DATA_DIR/image-versions.
 router.post('/file/replace', requireAdmin, editedImageUpload.single('image'), (req: Request, res: Response) => {
   const staged = req.file;
   const cleanup = () => { if (staged) { try { fs.unlinkSync(staged.path); } catch { /* ignore */ } } };
@@ -4253,9 +4504,10 @@ router.get('/image-edit/preview', async (req: Request, res: Response) => {
   }
 });
 
-// The first original of a picture that was rotated or edited. Kept under DATA_DIR/original-backups, never in the
-// library, so it is not scanned, stacked or counted. 404 NO_ORIGINAL when the picture was never replaced (HEAD works
-// as an existence check). Deliberately NOT under /file/…: that prefix is on the unauthenticated read bypass in
+// The first original of a picture that was rotated or edited. Kept as a version under
+// DATA_DIR/image-versions, never in the library, so it is not scanned, stacked or counted.
+// 404 NO_ORIGINAL when the picture was never replaced (HEAD works as an existence check).
+// Deliberately NOT under /file/…: that prefix is on the unauthenticated read bypass in
 // middleware/auth.ts (for <img> tags), and this must keep requiring a login.
 router.get('/file-original', (req: Request, res: Response) => {
   const filePath = queryString(req.query.path);
@@ -4264,10 +4516,15 @@ router.get('/file-original', (req: Request, res: Response) => {
   if (!backup) { res.apiError(404, 'NO_ORIGINAL', 'There is no saved original for this picture'); return; }
   res.set('Cache-Control', 'no-store');
   res.type(path.extname(backup));
-  res.sendFile(backup);
+  // `dotfiles: 'allow'` for the same reason the thumbnail routes read a buffer: the path is absolute
+  // and DATA_DIR may sit under a dot-prefixed folder (`~/.nebulis`, `~/.local/share/...`), which
+  // sendFile's default `dotfiles: 'ignore'` turns into a 404 for a file that is right there.
+  res.sendFile(backup, { dotfiles: 'allow' });
 });
 
-// Puts the kept original back over the picture and forgets the backup.
+// Puts the kept original back over the picture. The rest of the history stays, and the
+// edit this displaced becomes a version, so the restore is reversible (identical live
+// bytes answer 200 without touching anything).
 router.post('/file/restore-original', requireAdmin, (req: Request, res: Response) => {
   const filePath = queryString(req.query.path);
   if (!filePath) { res.apiError(400, 'MISSING_PATH', 'Query parameter "path" is required'); return; }
@@ -4281,6 +4538,89 @@ router.post('/file/restore-original', requireAdmin, (req: Request, res: Response
   }
 });
 
+// ─── Image version history ────────────────────────────────────────────────────
+// What every in-place overwrite kept: the untouched original plus each prior edited state,
+// under {DATA_DIR}/image-versions, never in the library, so walkers never list it and a
+// linked folder never gains a sibling Nebulis invented. Reads require a login for the same
+// reason /file-original does (a picture's history is not for a bare URL); restore and
+// delete are admin, like every write to a picture.
+router.get('/image-history', (req: Request, res: Response) => {
+  const kind = queryString(req.query.kind);
+  const key = queryString(req.query.key);
+  if ((kind !== 'telescope' && kind !== 'processed') || !key) {
+    res.apiError(400, 'INVALID_REQUEST', 'Query parameters "kind" (telescope or processed) and "key" are required');
+    return;
+  }
+  // The same kind+key pair the editor preview takes, so a viewer that can open a picture
+  // can name it here without a third addressing scheme.
+  const owner = kind === 'telescope' ? ownerKeyForLibraryFile(key) : ownerKeyForProcessedImage(key);
+  if (owner === null) { res.apiError(404, 'FILE_NOT_FOUND', 'That file is not in the library'); return; }
+  let liveAbs: string | undefined;
+  try {
+    liveAbs = kind === 'telescope' ? resolveLibraryFile(key)?.abs : getProcessedImageFile(key)?.abs;
+  } catch { /* a row whose folder no longer resolves still lists its history */ }
+  res.apiSuccess({ versions: listImageVersions(owner, liveAbs) });
+});
+
+// One version's bytes. Deliberately authenticated (never on the /file bypass) and
+// no-store, like /file-original: a superseded state is served by its id, not by a path
+// anything can guess.
+router.get('/image-history/:id/file', (req: Request, res: Response) => {
+  const file = imageVersionFile(String(req.params.id));
+  if (!file) { res.apiError(404, 'NOT_FOUND', 'That version is no longer stored'); return; }
+  res.set('Cache-Control', 'no-store');
+  res.type(path.extname(file.abs));
+  // `dotfiles: 'allow'` for the same reason /file-original reads one: DATA_DIR may sit
+  // under a dot-prefixed folder, which sendFile's default turns into a 404.
+  res.sendFile(file.abs, { dotfiles: 'allow' });
+});
+
+// A bounded JPEG of one version, the same render the editor preview uses. The History
+// panel's rows are thumbnail-sized; fetching each state's full bytes to show a 56 px
+// preview would pull tens of megabytes for a list.
+router.get('/image-history/:id/thumbnail', async (req: Request, res: Response) => {
+  const file = imageVersionFile(String(req.params.id));
+  if (!file) { res.apiError(404, 'NOT_FOUND', 'That version is no longer stored'); return; }
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.type('image/jpeg').send(await renderEditorPreview(file.abs, VERSION_THUMB_MAX_PX));
+  } catch (err) {
+    res.apiError(500, 'PREVIEW_FAILED', err instanceof Error ? err.message : 'Preview failed');
+  }
+});
+
+// Restore one version over its picture. The displaced current state is pushed into the
+// history first, so this is reversible; identical live bytes are a no-op. A linked
+// folder's file needs the same confirmLinked every rewrite of it does.
+router.post('/image-history/:id/restore', requireAdmin, (req: Request, res: Response) => {
+  const version = imageVersionById(String(req.params.id));
+  if (!version) { res.apiError(404, 'NOT_FOUND', 'That version is no longer stored'); return; }
+  try {
+    const result = version.ownerKey.startsWith('file:')
+      ? restoreLibraryFileVersion(version.id, { confirmLinked: queryString(req.query.confirmLinked) === '1' })
+      : restoreProcessedFileVersion(version.id);
+    invalidateAllImagesCache();
+    res.apiSuccess({ restored: result.restored, bytes: result.bytes });
+  } catch (err) {
+    if (err instanceof ReplaceFileError) { res.apiError(err.status, err.code, err.message); return; }
+    res.apiError(500, 'RESTORE_FAILED', err instanceof Error ? err.message : 'Restore failed');
+  }
+});
+
+// Drop one version. The Original is the safety net this store exists for: it answers
+// 409 and only a delete of the picture itself can take it.
+router.delete('/image-history/:id', requireAdmin, (req: Request, res: Response) => {
+  const version = imageVersionById(String(req.params.id));
+  if (!version) { res.apiError(404, 'NOT_FOUND', 'That version is no longer stored'); return; }
+  if (version.isOriginal === 1) {
+    res.apiError(409, 'ORIGINAL_VERSION', 'The untouched original is the safety net; delete the picture to remove it');
+    return;
+  }
+  const result = deleteImageVersion(version.id);
+  if (!result) { res.apiError(404, 'NOT_FOUND', 'That version is no longer stored'); return; }
+  res.apiSuccess({ deleted: true, ...result });
+});
+
 router.delete('/objects/:objectId/sessions/:date/processed-images/:id', requireAdmin, (req: Request, res: Response) => {
   const id = String(req.params.id);
   const record = getProcessedImageRecord(id);
@@ -4288,7 +4628,12 @@ router.delete('/objects/:objectId/sessions/:date/processed-images/:id', requireA
     res.apiError(404, 'NOT_FOUND', 'Processed image not found');
     return;
   }
-  deleteProcessedImage(id);
+  try {
+    deleteProcessedImage(id);
+  } catch (err) {
+    res.apiError(500, 'DELETE_FAILED', `The file could not be removed, so the record was kept. ${err instanceof Error ? err.message : ''}`.trim());
+    return;
+  }
   invalidateAllImagesCache();
   res.apiSuccess({ deleted: true, id });
 });
@@ -4303,7 +4648,12 @@ router.delete('/objects/:objectId/processed-images/:id', requireAdmin, (req: Req
     res.apiError(404, 'NOT_FOUND', 'Processed image not found');
     return;
   }
-  deleteProcessedImage(id);
+  try {
+    deleteProcessedImage(id);
+  } catch (err) {
+    res.apiError(500, 'DELETE_FAILED', `The file could not be removed, so the record was kept. ${err instanceof Error ? err.message : ''}`.trim());
+    return;
+  }
   invalidateAllImagesCache();
   res.apiSuccess({ deleted: true, id });
 });

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
  *
  * ── Zoom is in natural pixels, not container widths ──────────────────────────
  * The previous implementation sized the image with `width: zoom * 100%` of the
- * viewer pane and labelled that number as the zoom percentage. It is not one: a
+ * viewer pane and labeled that number as the zoom percentage. It is not one: a
  * 4000px stacked frame in a 1200px pane read "100%" while showing 30% of the
  * real pixels. For frame review, where the whole point is judging star shapes at
  * 1:1, that number has to mean what it says.
@@ -129,7 +129,7 @@ export function useZoomPan(
 
   /**
    * Keep the image inside the pane. When the scaled image is smaller than the
-   * pane on an axis it stays centred (max offset 0); when larger, panning is
+   * pane on an axis it stays centered (max offset 0); when larger, panning is
    * bounded by the overhang. Without this the image could be dragged entirely
    * off-screen with no way back except toggling Fit.
    */
@@ -148,16 +148,23 @@ export function useZoomPan(
 
   /**
    * Zoom to `next`, keeping the image point under `anchor` fixed on screen.
-   * `anchor` is in client coordinates; omitted means zoom about the pane centre.
+   * `anchor` is in client coordinates; omitted means zoom about the pane center.
    */
   const zoomTo = useCallback((next: number, anchor?: { clientX: number; clientY: number }) => {
-    const z = clamp(next, MIN_ZOOM, MAX_ZOOM);
+    // Never smaller than Fit: zooming out past it only shrinks the picture inside an empty stage.
+    // Reaching Fit hands control back to it, so the picture re-fits if the panel resizes.
+    const z = clamp(next, Math.max(MIN_ZOOM, fitZoom), MAX_ZOOM);
+    if (z <= fitZoom + 1e-6) {
+      setUserZoom(null);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
     setUserZoom(z);
     setPan(prev => {
       if (!node || !anchor) return clampPan(prev, z);
       const rect = node.getBoundingClientRect();
-      // Pointer position relative to the pane centre, which is where the
-      // untranslated image is centred.
+      // Pointer position relative to the pane center, which is where the
+      // untranslated image is centered.
       const px = anchor.clientX - rect.left - rect.width / 2;
       const py = anchor.clientY - rect.top - rect.height / 2;
       // The image-space point currently under the pointer, then the pan that
@@ -355,7 +362,7 @@ export function useZoomPan(
     /** Integer percent for display. Honest: 100 means one image pixel per CSS pixel. */
     zoomPercent: Math.round(zoom * 100),
     canZoomIn: zoom < MAX_ZOOM,
-    canZoomOut: zoom > MIN_ZOOM,
+    canZoomOut: zoom > fitZoom + 1e-6,
     setFit,
     setActualSize,
     zoomTo,

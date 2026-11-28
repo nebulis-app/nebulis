@@ -4,8 +4,8 @@ import { getAnnotationCatalog, getAnnotationEntry } from '../../server/lib/annot
 import { annotateFrame } from '../../server/lib/annotate/catalogQuery';
 import { approximateWcs } from '../../server/lib/annotate/wcs';
 
-describe('annotation ring centres', () => {
-  it('puts both Rosette patches at one centre, off the north-west edge where NGC 2238 sits', () => {
+describe('annotation ring centers', () => {
+  it('puts both Rosette patches at one center, off the north-west edge where NGC 2238 sits', () => {
     const a = getAnnotationEntry('NGC2238');
     const b = getAnnotationEntry('NGC2237');
     expect(a).toBeDefined();
@@ -26,7 +26,7 @@ describe('annotation ring centres', () => {
     expect(moved.sort()).toEqual(['NGC1499', 'NGC2237', 'NGC2238']);
   });
 
-  it('centres the California Nebula ring on the whole nebula, about 25 arcmin west of the catalog position', () => {
+  it('centers the California Nebula ring on the whole nebula, about 25 arcmin west of the catalog position', () => {
     const a = getAnnotationEntry('NGC1499')!;
     const raw = getById('NGC1499')!;
     const offsetArcmin = Math.hypot((a.ra - raw.ra) * 15 * Math.cos((raw.dec * Math.PI) / 180), a.dec - raw.dec) * 60;
@@ -35,7 +35,7 @@ describe('annotation ring centres', () => {
     expect(offsetArcmin).toBeLessThan(35);
   });
 
-  it('draws the Rosette ring on the nebula centre in a frame centred there', () => {
+  it('draws the Rosette ring on the nebula center in a frame centered there', () => {
     const c = getAnnotationEntry('NGC2238')!;
     const wcs = approximateWcs({ raDeg: c.ra * 15, decDeg: c.dec, width: 2048, height: 1152, longSideDeg: 3 });
     const ring = annotateFrame(wcs, { targetId: 'NGC2244' }).find(a => a.id === 'NGC2238');

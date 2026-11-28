@@ -20,26 +20,27 @@
 export const LB_GROUP =
   'flex items-center gap-0.5 rounded-full bg-white/[0.06] p-1 ring-1 ring-inset ring-white/10 backdrop-blur-md';
 
+/** One segment of the toolbar. Kept as a name of its own so the row's groups read the same in the frame. */
+export const LB_SEGMENT = LB_GROUP;
+
+/** Wraps the segments without a box of its own. */
+export const LB_BAR = 'contents';
+
 /** Icon-only button inside a group. */
 export const LB_ICON_BTN =
-  'inline-flex h-8 w-8 items-center justify-center rounded-full text-white/60 outline-none transition '
+  'inline-flex h-9 w-9 items-center justify-center rounded-full text-white/85 outline-none transition '
   + 'hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 '
   + 'disabled:pointer-events-none disabled:opacity-25';
 
 /** Text button inside a group, e.g. "Fit", "1:1", "FITS Header". */
 export const LB_TEXT_BTN =
-  'inline-flex h-8 items-center justify-center rounded-full px-2.5 text-[0.7188rem] font-medium '
+  'inline-flex h-9 items-center justify-center rounded-full px-3 text-[0.8125rem] font-medium '
   + 'whitespace-nowrap text-white/60 outline-none transition hover:bg-white/15 hover:text-white '
   + 'focus-visible:ring-2 focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-25';
 
 /** Appended to either button when the control it represents is the current state. */
-export const LB_ACTIVE = 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/20 hover:text-accent-400';
-
-/** Destructive action. Kept red rather than accent: it is not a brand moment. */
-export const LB_DANGER_BTN =
-  'inline-flex h-8 w-8 items-center justify-center rounded-full text-red-400 outline-none transition '
-  + 'hover:bg-red-500/15 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-white/60 '
-  + 'disabled:pointer-events-none disabled:opacity-25';
+export const LB_ACTIVE =
+  'bg-accent-500/20 text-accent-400 ring-1 ring-inset ring-accent-400/30 hover:bg-accent-500/25 hover:text-accent-400';
 
 /** Standalone glass button, used for Close. Sits outside every group so the one
  *  control that dismisses the viewer is never mistaken for a tool. */

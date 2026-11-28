@@ -128,7 +128,111 @@
     "saveObservation": "Beobachtung speichern"
   },
   "observationDetail": {
+    "nightFacts": {"conditions": "Bedingungen", "moon": "Mond", "location": "Standort", "cloud": "{{label}}, {{percent}} % Wolken", "humidity": "{{percent}} % Luftfeuchte", "wind": "Wind {{speed}}", "moonUp": "Mond zu {{percent}} % beleuchtet, {{degrees}}° vom Ziel", "moonDown": "Mond zu {{percent}} % beleuchtet, unter dem Horizont"},
+    "scopeLog": {"stacked_one": "{{formatted}} Bild gestapelt", "stacked_other": "{{formatted}} Bilder gestapelt", "dropped_one": "{{formatted}} verworfen", "dropped_other": "{{formatted}} verworfen", "openHistory": "Im Verlauf der Steuerung öffnen"},
+    "frameReview": {
+      "action": {
+        "label": "Aktionen",
+        "keep": "Behalten",
+        "reject": "Verwerfen",
+        "followGrade": "Note folgen",
+        "delete": "Löschen…",
+        "clear": "Auswahl aufheben",
+        "selected_one": "1 Bild ausgewählt",
+        "selected_other": "{{count}} Bilder ausgewählt",
+        "selectedHidden": "{{count}} ausgewählt ({{hidden}} ausgeblendet)",
+        "saved_one": "1 Bild gespeichert",
+        "saved_other": "{{count}} Bilder gespeichert",
+        "deleted_one": "1 Bild gelöscht",
+        "deleted_other": "{{count}} Bilder gelöscht",
+        "deleteFailures": "{{removed}} gelöscht · {{count}} konnten nicht gelöscht werden",
+        "markFailures": "{{count}} von {{total}} Frames konnten nicht markiert werden. Die fehlgeschlagenen Frames bleiben ausgewählt.",
+        "undoFailed": "Die letzte Entscheidung konnte nicht zurückgenommen werden.",
+        "retryFailed": "Dieses Bild konnte nicht erneut eingereiht werden.",
+        "measureAllFailed": "Der Rückstand konnte nicht eingereiht werden.",
+        "queued_one": "1 Bild eingereiht",
+        "queued_other": "{{count}} Bilder eingereiht",
+        "rejectedBad_one": "1 schlechtes Bild verworfen",
+        "rejectedBad_other": "{{count}} schlechte Bilder verworfen",
+        "rejectBadUndone_one": "1 Bild zurückgesetzt",
+        "rejectBadUndone_other": "{{count}} Bilder zurückgesetzt",
+        "undo": "Rückgängig",
+        "csvFailed": "Die CSV-Datei konnte nicht heruntergeladen werden."
+      },
+      "select": {
+        "label": "Auswählen",
+        "allShown": "Alle sichtbaren",
+        "byFlag": "Nach Befund",
+        "none": "Keine"
+      },
+      "delete": {
+        "title_one": "1 Bild löschen?",
+        "title_other": "{{count}} Bilder löschen?",
+        "body_one": "Damit wird 1 Datei aus {{folder}} von der Festplatte entfernt. Das lässt sich nicht rückgängig machen.",
+        "body_other": "Damit werden {{count}} Dateien aus {{folder}} von der Festplatte entfernt. Das lässt sich nicht rückgängig machen.",
+        "linked_one": "1 davon liegt in einem verknüpften Ordner. Das Original wird ebenfalls gelöscht.",
+        "linked_other": "{{count}} davon liegen in verknüpften Ordnern. Die Originale werden ebenfalls gelöscht.",
+        "confirmLinked": "Ich verstehe, dass diese Originale gelöscht werden",
+        "confirm_one": "1 Bild löschen",
+        "confirm_other": "{{count}} Bilder löschen",
+        "cancel": "Abbrechen"
+      },
+      "queue": {
+        "checking": "{{measured}} von {{total}} Bildern geprüft",
+        "none_other": "Alle {{count}} Bilder entschieden",
+        "none_one": "Das einzige Bild ist entschieden",
+        "some_one": "1 Bild braucht noch eine Entscheidung",
+        "some_other": "{{count}} Bilder brauchen noch eine Entscheidung",
+        "pillSome_one": "1 zu entscheiden",
+        "pillSome_other": "{{count}} zu entscheiden",
+        "pillNone": "Alles entschieden",
+        "pillChecking": "{{measured}} von {{total}} geprüft"
+      },
+      "filter": {
+        "label": "Anzeigen",
+        "toDecide": "Zu entscheiden",
+        "bad": "Schlecht",
+        "flagged": "Markiert",
+        "kept": "Behalten",
+        "rejected": "Verworfen",
+        "all": "Alle"
+      },
+      "filterHint": {
+        "toDecide": "Markierte Bilder, die noch niemand behalten oder verworfen hat. Das ist die Liste, die Prüfen durchgeht.",
+        "bad": "Bilder, die die Analyse als schlecht bewertet hat (Wolken, starke Strichspuren, Fokus verloren), entschieden oder nicht.",
+        "flagged": "Jedes Bild mit einem Befund: als schlecht bewertet oder mit einer Markierung wie gestreckte Sterne oder Sensorflecken. Auch entschiedene.",
+        "kept": "Bilder, die du behalten hast. Sie kommen ins Stacking, auch wenn sie markiert sind.",
+        "rejected": "Bilder, die du verworfen hast. Sie bleiben auf der Festplatte, kommen aber nicht ins Stacking.",
+        "all": "Alle Bilder der Nacht."
+      },
+      "empty": {
+        "filtered": "In dieser Auswahl ist nichts mehr.",
+        "showAll": "Alle {{count}} Bilder zeigen"
+      },
+      "unreadableRetry": "Erneut versuchen",
+      "measureAllTitle": "Die noch ungemessenen Bilder einreihen",
+      "measureAll": "Rückstand analysieren",
+      "review_one": "1 Bild prüfen",
+      "review_other": "{{count}} Bilder prüfen",
+      "rejectBad_one": "1 schlechtes Bild verwerfen",
+      "rejectBad_other": "{{count}} schlechte Bilder verwerfen",
+      "rejectBadTitle": "Alle schlechten Bilder ohne Entscheidung verwerfen",
+      "rejectBadConfirmTitle_one": "1 schlechtes Bild verwerfen?",
+      "rejectBadConfirmTitle_other": "{{count}} schlechte Bilder verwerfen?",
+      "rejectBadConfirmMessage": "Jedes als Schlecht bewertete Bild ohne Entscheidung wird als verworfen markiert. Nichts wird gelöscht. Du kannst das gleich danach rückgängig machen oder jedes Bild später ändern.",
+      "more": "Weitere Bildaktionen",
+      "notGraded": "Aufnahmen von Sonne, Mond und Planeten werden nicht bewertet.",
+      "exportForStacking": "Für Stacking exportieren",
+      "keepBad": {
+        "title_one": "1 als schlecht bewertetes Bild behalten?",
+        "title_other": "{{count}} als schlecht bewertete Bilder behalten?",
+        "message_one": "1 der {{total}} ausgewählten Bilder ist als schlecht bewertet. Ein behaltenes Bild kommt in den Stack. Mit Verwerfen oder Bewertung folgen bleibt es draußen.",
+        "message_other": "{{count}} der {{total}} ausgewählten Bilder sind als schlecht bewertet. Behaltene Bilder kommen in den Stack. Mit Verwerfen oder Bewertung folgen bleiben sie draußen.",
+        "confirm": "Trotzdem behalten"
+      }
+    },
     "tabs": {
+      "telescopeLog": "Teleskop-Protokoll",
       "sessionFiles": "Sitzungsdateien",
       "images": "Bilder",
       "subframes": "Subframes",
@@ -221,13 +325,13 @@
     },
     "observedFromPanel": {
       "fromImageData": "Aus Bilddaten",
+      "fromTelescopeGps": "Vom GPS des Teleskops",
+      "matchedFromFile": "GPS · {{distance}} m entfernt",
       "default": "Standard",
       "updateFailed": "Der Standort konnte nicht aktualisiert werden.",
       "defaultSite": "Standardort"
     },
     "subframesPanel": {
-      "scanTrails": "Spuren scannen",
-      "scanTrailsTitle": "Alle FITS-Subframes auf Satellitenspuren scannen",
       "analyzeFrames": "Bilder analysieren",
       "analyzeFramesTitle": "Jedes Rohbild dieser Nacht messen und Wolken, Sternspuren, Unschärfe, Streifen und Rauschen markieren",
       "telescopeOfflineTitle": "Teleskop ist offline. Verbinde dich, um Subs herunterzuladen.",
@@ -240,13 +344,24 @@
       "zipping": "Wird gezippt {{done}}/{{total}}…",
       "deleteAllTitle": "Alle Subframes dieser Sitzung löschen",
       "empty": "Noch keine Subframes heruntergeladen. Verbinde dein Teleskop und nutze \"Subs herunterladen\", um sie zu synchronisieren.",
-      "forceSyncTitle": "Subframes erneut herunterladen"
+      "forceSyncTitle": "Subframes erneut herunterladen",
+      "forceSync": "Erneut vom Teleskop kopieren",
+      "deleteAll": "Alle Einzelbilder löschen…",
+      "downloadKeptTitle": "Nur die behaltenen Einzelbilder zippen (nicht verworfen und nicht als schlecht bewertet), bereit zum Stacken",
+      "deleteAllFailed_one": "Die Einzelbilder von 1 Objekt konnten nicht gelöscht werden. Bitte erneut versuchen.",
+      "deleteAllFailed_other": "Die Einzelbilder von {{count}} Objekten konnten nicht gelöscht werden. Bitte erneut versuchen.",
+      "downloadAll_one": "1 Einzelbild laden",
+      "downloadAll_other": "Alle Einzelbilder laden ({{count}})",
+      "downloadKept_one": "Zum Stacken laden ({{count}})",
+      "downloadKept_other": "Zum Stacken laden ({{count}})",
+      "syncFromTelescope": "Vom Teleskop synchronisieren"
     },
     "sessionFileGrid": {
       "exitCompareTitle": "Vergleichsmodus verlassen",
       "compareTitle": "Bilder nebeneinander vergleichen",
       "exitCompare": "Vergleich beenden",
       "compare": "Vergleichen",
+      "viewModeLabel": "Dateitypen",
       "viewModeAll": "Alle",
       "viewModeImage": "Bild",
       "viewModeFits": "FITS",
@@ -285,6 +400,7 @@
       "breadcrumb": "Brotkrumen",
       "observations": "Beobachtungen",
       "moreActions": "Weitere Aktionen",
+      "addProcessed": "Bearbeitetes Bild hinzufügen",
       "showFileLocation": "Dateispeicherort anzeigen",
       "videoCaptureHint": "Videoaufnahme. Öffne den Tab \"Videos\", um sie abzuspielen oder herunterzuladen.",
       "openFullScreen": "{{name}} im Vollbild öffnen",
@@ -295,6 +411,7 @@
       "sessionNotes": "Sitzungsnotizen",
       "addNotes": "Notizen hinzufügen",
       "editSessionNotesTitle": "Sitzungsnotizen bearbeiten",
+      "exportNight": "Diese Nacht exportieren",
       "addSessionNotesTitle": "Sitzungsnotizen hinzufügen",
       "viewSessionNotesTitle": "Sitzungsnotizen ansehen",
       "move": "Zu anderem Objekt verschieben",
@@ -472,45 +589,16 @@
       "keptOnlyHint": "Lässt Einzelbilder weg, die als schlecht bewertet oder in der Qualitätsansicht der Nacht abgewählt wurden. Noch nicht gemessene Nächte gehen vollständig mit."
     },
     "frameAnalysisModal": {
-      "title": "Bildqualität",
-      "measuring": "Messe {{done}} von {{total}}",
-      "framesMeasured_one": "{{count}} Bild gemessen",
-      "framesMeasured_other": "{{count}} Bilder gemessen",
-      "stop": "Stopp",
       "measureAgain": "Erneut messen",
       "measureAgainTitle": "Gespeicherte Messungen dieser Nacht verwerfen und alle Bilder erneut einlesen",
-      "close": "Schließen",
       "loadFailed": "Die Bilder konnten nicht analysiert werden",
       "noFrames": "Keine FITS-Rohbilder für diese Nacht. Synchronisiere sie zuerst vom Teleskop.",
-      "noMatch": "Keine Bilder passen zu diesem Filter.",
-      "waiting": "Wartet",
-      "notMeasured": "Nicht gemessen",
       "unreadable": "Konnte nicht gelesen werden: {{reason}}",
       "typicalFrame": "Ein typisches Bild dieser Nacht: {{stars}} Sterne, Sterne {{fwhm}} px breit, {{elongation}}-mal länger als breit. Jedes Bild wird daran gemessen.",
-      "filterLabel": "Anzeigen",
-      "sortLabel": "Sortieren",
-      "filters": {
-        "all": "Alle",
-        "good": "Gut",
-        "flagged": "Markiert",
-        "bad": "Schlecht"
-      },
-      "sorts": {
-        "score": "Wertung",
-        "time": "Zeit",
-        "stars": "Sterne",
-        "sharpness": "Schärfe",
-        "roundness": "Rundheit"
-      },
       "grades": {
         "good": "Gut",
         "fair": "Mittel",
         "bad": "Schlecht"
-      },
-      "gradeCount": {
-        "good": "{{count}} Gut",
-        "fair": "{{count}} Mittel",
-        "bad": "{{count}} Schlecht"
       },
       "flags": {
         "clouds": "Wolken",
@@ -522,15 +610,7 @@
         "faint": "Schwach",
         "spots": "Sensorflecken"
       },
-      "stats": {
-        "stars": "Sterne",
-        "width": "Breite",
-        "round": "Rundheit",
-        "noise": "Rauschen",
-        "signal": "Signal",
-        "pixels": "{{value}} px",
-        "times": "{{value}}×"
-      },
+      "selectFrame": "{{name}} auswählen",
       "reasons": {
         "noStars": "Nur {{stars}} Sterne gefunden, gegenüber etwa {{typical}} in einem typischen Bild dieser Nacht. Der Himmel war bedeckt oder die Optik beschlagen.",
         "clouds": "{{stars}} Sterne gegenüber etwa {{typical}} in einem typischen Bild ({{percent}}% weniger).",
@@ -550,45 +630,12 @@
         "spotsOtherNights_other": "{{count}} runde Schatten, die andere Nächte nicht haben: Tau oder Reif nahe am Sensor. Zu anderer Zeit aufgenommene Flats korrigieren sie nicht.",
         "spotsThisNight_one": "Ein runder Schatten, den die meisten Aufnahmen dieser Nacht nicht haben: Tau oder Reif nahe am Sensor, der kam und ging.",
         "spotsThisNight_other": "{{count}} runde Schatten, die die meisten Aufnahmen dieser Nacht nicht haben: Tau oder Reif nahe am Sensor, der kam und ging."
-      },
-      "selectHint": "Klicke auf Bilder, um sie auszuwählen.",
-      "selectedCount_one": "{{count}} Bild ausgewählt",
-      "selectedCount_other": "{{count}} Bilder ausgewählt",
-      "selectBad": "Alle schlechten auswählen",
-      "selectFlagged": "Markierte auswählen",
-      "clear": "Leeren",
-      "discard": "Verwerfen…",
-      "keepFrames": "Bilder behalten",
-      "confirmDiscard_one": "{{count}} Bild endgültig aus der Bibliothek löschen?",
-      "confirmDiscard_other": "{{count}} Bilder endgültig aus der Bibliothek löschen?",
-      "confirmDiscardLinked_one": "{{count}} Bild endgültig löschen? {{linked}} davon liegt in einem verknüpften Ordner, daher wird das Original von der Festplatte gelöscht und Nebulis hat keine weitere Kopie.",
-      "confirmDiscardLinked_other": "{{count}} Bilder endgültig löschen? {{linked}} davon liegen in einem verknüpften Ordner, daher werden die Originale von der Festplatte gelöscht und Nebulis hat keine weiteren Kopien.",
-      "discardFailures": "{{removed}} verworfen. {{count}} konnten nicht entfernt werden:\n{{details}}",
-      "nightLabel": "Nacht",
-      "nightOption": "{{date}} ({{count}})",
-      "selectFrame": "{{name}} auswählen",
-      "markKeep": "Behalten",
-      "markReject": "Verwerfen",
-      "followGrade": "Markierung entfernen",
-      "otherNights": "Auch verglichen mit {{count}} Aufnahmen dieses Objekts aus anderen Nächten, mit gleichem Filter, gleicher Belichtung und gleichem Teleskop."
+      }
     },
     "frameList": {
-      "notMeasuredTitle": "Öffne die Nacht, um ihre Frames zu messen.",
-      "measuredOfTitle": "Die Frame-Analyse läuft noch oder wurde für diese Nacht abgebrochen.",
-      "allClearTitle": "Alle {{count}} Frames gemessen. Keine Wolken, Sternspuren oder Streifen gefunden.",
-      "flaggedTitle": "Einige Frames zeigen Wolken, Sternspuren, Streifen, weiche Schärfe oder Rauschen. Öffne die Nacht, um sie zu prüfen.",
       "openFrame": "Frame öffnen",
-      "allClearShort": "Sieht gut aus",
-      "measuredOf": "{{measured}} von {{total}} gemessen",
-      "allClear": "Keine Wolken, Sternspuren oder Streifen gefunden",
-      "flagged": "{{flagged}} markiert",
-      "flaggedAndBad": "{{flagged}} markiert · {{bad}} schlecht",
-      "flaggedOnly": "Nur markierte",
       "previews": "Vorschauen",
       "notMeasured": "Nicht gemessen",
-      "moreFlags": "+{{count}}",
-      "longestGap": "Längste Pause {{duration}} um {{time}}",
-      "timelineLabel": "Eine Markierung je Bild über die Nacht, nach Note gefärbt",
       "column": {
         "time": "Zeit",
         "score": "Wertung",
@@ -601,19 +648,6 @@
         "target": "Objekt",
         "sky": "Himmel",
         "file": "Datei"
-      },
-      "sortHint": {
-        "time": "Nach Aufnahmezeit sortieren",
-        "score": "Nach Wertung sortieren, schlechteste zuerst",
-        "flags": "Danach sortieren, wie viel am Bild nicht stimmt",
-        "stars": "Nach gefundenen Sternen sortieren",
-        "fwhm": "Nach Sternbreite (FWHM) in Pixeln sortieren, schärfste zuerst Farbkameras werden in halber Größe gemessen, ein Pixel hier entspricht also zwei Pixeln der Datei.",
-        "round": "Nach Sternstreckung sortieren: 1,00 ist rund, höher ist gezogen",
-        "noise": "Nach Hintergrundrauschen sortieren, leisestes zuerst. Niedriger ist sauberer.",
-        "snr": "Nach Signal sortieren: wie weit die hellsten Sterne über dem Rauschen liegen (×). Höher ist besser. Die Bewertung nutzt statt dieses Spitzenwerts das gesamte Licht der Sterne.",
-        "target": "Wie deutlich sich das fotografierte Objekt in dieser einzelnen Aufnahme zeigt: sein hellerer Teil gegenüber dem Himmel ringsum, geteilt durch das Himmelsrauschen. Unter 1 ist es in einer Aufnahme nicht zu sehen, 1–3 kaum, 3–10 deutlich, über 10 sehr deutlich. Das Stapeln von N Aufnahmen multipliziert den Wert mit etwa √N. Nur zwischen Aufnahmen und Nächten desselben Objekts vergleichen. Leer, wenn das Objekt nicht platziert werden konnte (keine Astrometrie und nicht zentriert, oder nicht im Katalog).",
-        "sky": "Nach Himmelshelligkeit sortieren (Rohwerte). Ein Sprung zwischen Bildern kann Wolken, Dunst oder den Mond bedeuten.",
-        "file": "Nach Dateiname sortieren"
       },
       "targetLevel": {
         "none": "{{value}}: Das Objekt hebt sich in dieser Aufnahme nicht vom Himmel ab.",
@@ -633,43 +667,25 @@
       "review": {
         "keep": "Behalten",
         "reject": "Verworfen"
-      }
-    },
-    "satelliteTrailScanModal": {
-      "title": "Satellitenspur-Erkennung",
-      "etaUnderFive": "< 5 s",
-      "etaSeconds": "~{{count}} s",
-      "etaMinutes": "~{{count}} Min.",
-      "tapToExpand": "zum Erweitern tippen",
-      "scanningProgress": "Scanne {{completed}} / {{total}}",
-      "trailsDetected_one": "{{count}} Spur erkannt",
-      "trailsDetected_other": "{{count}} Spuren erkannt",
-      "scanCompleteClean": "Scan abgeschlossen. Alles sauber.",
-      "scanReady": "Spurenscan bereit",
-      "framesReady_one": "{{count}} FITS-Bild bereit zum Scannen",
-      "framesReady_other": "{{count}} FITS-Bilder bereit zum Scannen",
-      "scanningFile": "Scanne {{fileName}}",
-      "scanningFrames": "Scanne {{count}} Bilder…",
-      "framesAnalyzedClean": "{{count}} Bilder analysiert. Keine Spuren erkannt.",
-      "confidencePercent": "{{percent}}% Konfidenz",
-      "angleDegrees": "{{angle}}° Winkel",
-      "lengthPixels": "{{length}}px",
-      "deleteFrameTitle": "Dieses Bild löschen",
-      "minimizeTitle": "Minimieren",
-      "errorsAbbrev": "{{count}} Fehler",
-      "scanningParenthetical": "(scannt…)",
-      "scanSubframes_one": "{{count}} Unterrahmen auf Satellitenspuren scannen",
-      "scanSubframes_other": "{{count}} Unterrahmen auf Satellitenspuren scannen",
-      "navigateHint": "Erkannte Bilder erscheinen hier. Mit ← → oder Klick auf die Vorschaubilder navigieren.",
-      "startScan": "Scan starten",
-      "scanningHint": "Scanne. Erkannte Spuren erscheinen hier, sobald sie gefunden werden.",
-      "allClean": "Alle Bilder sind sauber",
-      "noTrailsDetected_one": "Keine Satellitenspuren in {{count}} Unterrahmen erkannt",
-      "noTrailsDetected_other": "Keine Satellitenspuren in {{count}} Unterrahmen erkannt",
-      "rescan": "Erneut scannen",
-      "arrowKeysHint": "Mit den Pfeiltasten navigieren",
-      "closeConfirmMessage": "Scan stoppen und schließen?",
-      "keepScanning": "Weiter scannen"
+      },
+      "moreFlags": "+{{count}}",
+      "longestGap": "Längste Pause {{duration}} um {{time}}",
+      "timelineLabel": "Eine Markierung je Bild über die Nacht, nach Note gefärbt",
+      "sortHint": {
+        "time": "Nach Aufnahmezeit sortieren",
+        "score": "Nach Wertung sortieren, schlechteste zuerst",
+        "flags": "Danach sortieren, wie viel am Bild nicht stimmt",
+        "stars": "Nach gefundenen Sternen sortieren",
+        "fwhm": "Nach Sternbreite (FWHM) in Pixeln sortieren, schärfste zuerst Farbkameras werden in halber Größe gemessen, ein Pixel hier entspricht also zwei Pixeln der Datei.",
+        "round": "Nach Sternstreckung sortieren: 1,00 ist rund, höher ist gezogen",
+        "noise": "Nach Hintergrundrauschen sortieren, leisestes zuerst. Niedriger ist sauberer.",
+        "snr": "Nach Signal sortieren: wie weit die hellsten Sterne über dem Rauschen liegen (×). Höher ist besser. Die Bewertung nutzt statt dieses Spitzenwerts das gesamte Licht der Sterne.",
+        "target": "Wie deutlich sich das fotografierte Objekt in dieser einzelnen Aufnahme zeigt: sein hellerer Teil gegenüber dem Himmel ringsum, geteilt durch das Himmelsrauschen. Unter 1 ist es in einer Aufnahme nicht zu sehen, 1–3 kaum, 3–10 deutlich, über 10 sehr deutlich. Das Stapeln von N Aufnahmen multipliziert den Wert mit etwa √N. Nur zwischen Aufnahmen und Nächten desselben Objekts vergleichen. Leer, wenn das Objekt nicht platziert werden konnte (keine Astrometrie und nicht zentriert, oder nicht im Katalog).",
+        "sky": "Nach Himmelshelligkeit sortieren (Rohwerte). Ein Sprung zwischen Bildern kann Wolken, Dunst oder den Mond bedeuten.",
+        "file": "Nach Dateiname sortieren"
+      },
+      "timelineHint": "Klicken, um zu dieser Zeit zu springen",
+      "targetEmpty": "Leer: Das Objekt konnte in diesem Bild nicht verortet werden. Dafür braucht es eine Plate-Solve-Lösung oder ein zentriertes Ziel aus dem Katalog."
     }
   },
   "calendarShare": {
@@ -706,7 +722,9 @@
     "moreAtDate": "{{count}} weitere · {{date}}",
     "noPreview": "Keine Vorschau",
     "fileCount_one": "{{count}} Datei",
-    "fileCount_other": "{{count}} Dateien"
+    "fileCount_other": "{{count}} Dateien",
+    "loadError": "Beobachtungen konnten nicht geladen werden",
+    "loadErrorHint": "Prüfe, ob der Nebulis-Server läuft, und lade die Seite neu."
   },
   "monthGrid": {
     "fileCount_one": "{{count}} Datei",
@@ -812,5 +830,9 @@
     "measure_one": "{{count}} Einzelbild messen",
     "measure_other": "{{count}} Einzelbilder messen",
     "measuring": "Qualität der Einzelbilder wird gemessen {{done}} / {{total}}"
+  },
+  "libraryIndexNotice": {
+    "indexing": "Bibliothek wird indiziert: {{done}} von {{total}} Ordnern",
+    "unreachable": "Bibliotheksordner nicht erreichbar. Es wird der zuletzt bekannte Inhalt angezeigt."
   }
 }

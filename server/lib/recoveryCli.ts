@@ -114,9 +114,10 @@ function runRecovery(): void {
       ? provided
       : crypto.randomBytes(9).toString('base64url'); // ~12 readable chars
     const passwordHash = bcrypt.hashSync(newPassword, 12); // matches server/lib/auth.ts
-    db.prepare('UPDATE users SET passwordHash = ? WHERE id = ?').run(passwordHash, user.id);
+    lockOutAndSetPassword(db, user.id, passwordHash);
 
     console.log(`  Password reset for "${user.username}" (${user.role}).`);
+    console.log('  Signed out everywhere. Linked single sign-on accounts and API keys were removed.');
     if (provided) {
       console.log('  The password you supplied is now active.\n');
     } else {
@@ -126,6 +127,35 @@ function runRecovery(): void {
   } finally {
     db.close();
   }
+}
+
+/**
+ * The same lock-out as a reset from the web (lib/auth.ts updateUserPassword plus the device revoke in routes/auth.ts),
+ * written out here because this module cannot import db.ts. A database from before one of these tables simply lacks it. An
+ * account single sign-on created ('!oidc') is getting its first password, so it keeps its link and keys.
+ */
+function lockOutAndSetPassword(db: Database.Database, userId: string, passwordHash: string): void {
+  const has = (table: string): boolean =>
+    db.prepare<[string], { name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !== undefined;
+  const userColumns = db.prepare<[], { name: string }>('PRAGMA table_info(users)').all().map((c) => c.name);
+  const now = Date.now();
+
+  db.transaction(() => {
+    const before = db.prepare<[string], { passwordHash: string }>('SELECT passwordHash FROM users WHERE id = ?').get(userId);
+    db.prepare('UPDATE users SET passwordHash = ? WHERE id = ?').run(passwordHash, userId);
+    if (userColumns.includes('tokenVersion')) db.prepare('UPDATE users SET tokenVersion = tokenVersion + 1 WHERE id = ?').run(userId);
+    if (has('connectedDevices')) db.prepare('UPDATE connectedDevices SET revokedAt = ? WHERE userId = ? AND revokedAt IS NULL').run(now, userId);
+    if (before?.passwordHash === '!oidc') return;
+    if (has('userApiKeys')) db.prepare('UPDATE userApiKeys SET revokedAt = ? WHERE userId = ? AND revokedAt IS NULL').run(now, userId);
+    if (has('userIdentities')) {
+      if (has('userIdentityBlocks')) {
+        db.prepare(
+          'INSERT OR REPLACE INTO userIdentityBlocks (issuer, subject, userId, createdAt) SELECT issuer, subject, userId, ? FROM userIdentities WHERE userId = ?',
+        ).run(now, userId);
+      }
+      db.prepare('DELETE FROM userIdentities WHERE userId = ?').run(userId);
+    }
+  })();
 }
 
 function printUsers(db: Database.Database): void {

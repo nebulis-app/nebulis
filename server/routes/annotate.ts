@@ -66,7 +66,8 @@ annotateRouter.get('/', async (req: Request, res: Response) => {
   }
 });
 
-annotateRouter.post('/solve', async (req: Request, res: Response) => {
+// Admin only: a solve spawns ASTAP and writes WCS or failure rows for any library path.
+annotateRouter.post('/solve', requireAdmin, async (req: Request, res: Response) => {
   const filePath = queryString(req.query.path);
   if (!filePath) {
     res.apiError(400, 'MISSING_PATH', 'Query parameter "path" is required');

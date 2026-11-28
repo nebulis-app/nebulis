@@ -23,6 +23,7 @@ import {
 import { getInputClass, Sec } from './SettingsUI';
 import { renderLogEntry } from '../../lib/systemLogRender';
 import { formatDate, formatTimeAuto, formatNumber } from '../../lib/formatLocale';
+import { Select } from '../ui/Select';
 
 const PAGE_SIZE = 10;
 
@@ -131,7 +132,7 @@ export function SystemLogSection({ isDark }: { isDark: boolean }) {
               className={`${inputClass} !py-2 !pl-9 text-[0.8125rem]`}
             />
           </div>
-          <select
+          <Select
             value={category}
             onChange={e => {
               // '' is the "All categories" option, and anything the guard
@@ -139,26 +140,26 @@ export function SystemLogSection({ isDark }: { isDark: boolean }) {
               const v = e.target.value;
               updateFilter(() => setCategory(isSystemLogCategory(v) ? v : ''));
             }}
-            className={`${inputClass} !w-auto !py-2 text-[0.8125rem]`}
+            isDark={isDark} className="w-auto"
           >
             <option value="">{t('systemLog.allCategories')}</option>
             {SYSTEM_LOG_CATEGORIES.map(c => (
               <option key={c} value={c}>{t(`systemLog.category.${c}`)}</option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             value={level}
             onChange={e => {
               const v = e.target.value;
               updateFilter(() => setLevel(isSystemLogLevel(v) ? v : ''));
             }}
-            className={`${inputClass} !w-auto !py-2 text-[0.8125rem]`}
+            isDark={isDark} className="w-auto"
           >
             <option value="">{t('systemLog.allLevels')}</option>
             {SYSTEM_LOG_LEVELS.map(l => (
               <option key={l} value={l}>{t(`systemLog.level.${l}`)}</option>
             ))}
-          </select>
+          </Select>
 
           {data && data.total > 0 && (
             <span className={`ml-auto text-xs tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>

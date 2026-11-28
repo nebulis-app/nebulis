@@ -29,6 +29,7 @@ import { exploreCoreEntries } from './explore/core.js';
 import { DATA_DIR } from './paths.js';
 import { prefetchSkyImage, clearNegativeImageCache } from './skyImage.js';
 import { fetchWikipediaSummary } from './wikipedia.js';
+import { isMilkyWayName, milkyWayPicture, MILKY_WAY_DESCRIPTION, MILKY_WAY_WIKI_URL } from './milkyWayCuration.js';
 import { fetchCaldwellEntry } from './caldwellScraper.js';
 import { ngcToCaldwell, caldwellToNgcId } from './caldwellCatalog.js';
 import { resolveCanonicalId } from './catalogAliases.js';
@@ -192,7 +193,7 @@ function isPrefetchPhase(v: string): v is PrefetchPhase {
 
 // The subset of PREFETCH_PHASES that can be requested as a single standalone
 // phase (via ?phase= on the prefetch/start route) rather than being an
-// internal pipeline stage like 'pack', 'done', 'cancelled', or 'error'.
+// internal pipeline stage like 'pack', 'done', 'canceled', or 'error'.
 export const RUNNABLE_PREFETCH_PHASES = ['images', 'wikipedia', 'caldwell'] as const;
 export type RunnablePrefetchPhase = (typeof RUNNABLE_PREFETCH_PHASES)[number];
 
@@ -243,7 +244,7 @@ function saveStatus(s: PrefetchStatus): void {
 }
 
 // Server restart safety — if we see `running=1` at boot, the previous job was
-// killed mid-flight. Mark it as cancelled so the UI doesn't show an infinitely
+// killed mid-flight. Mark it as canceled so the UI doesn't show an infinitely
 // hanging job.
 {
   const s = getPrefetchStatus();
@@ -257,8 +258,10 @@ function saveStatus(s: PrefetchStatus): void {
 // Case-insensitive existence check: "Sh2-274" and "SH2-274" are the same object.
 // The pack build may store entries under "Sh2-N" while library objectIds are
 // "SH2-N" — COLLATE NOCASE bridges that gap without any data migration.
+/** How long a recorded Wikipedia miss is trusted before the bulk phase asks again. */
+const MISS_RETRY_MS = 30 * 24 * 60 * 60 * 1000;
 const getCacheStmt = db.prepare(
-  'SELECT objectId FROM catalogCache WHERE objectId = ? COLLATE NOCASE',
+  'SELECT objectId, status, fetchedAt FROM catalogCache WHERE objectId = ? COLLATE NOCASE',
 );
 const upsertCacheStmt = db.prepare(
   `INSERT INTO catalogCache (objectId, extract, wikiUrl, source, fetchedAt, status)
@@ -449,7 +452,7 @@ let currentController: AbortController | null = null;
 
 /**
  * Scale the requested DSS2 field-of-view to the object's size so small
- * planetary nebulae get tight crops while sprawling nebulae fit in frame.
+ * planetary nebulas get tight crops while sprawling nebulas fit in frame.
  * Capped at 3° — beyond that DSS2 resolution gets blotchy and the thumbnail
  * loses useful detail anyway.
  *
@@ -679,6 +682,9 @@ async function downloadWikipediaThumbnail(
 export async function prefetchObjectWiki(id: string, signal?: AbortSignal, force = false): Promise<boolean> {
   const cacheKey = resolveCanonicalId(id);
 
+  // "MilkyWay" is not an article title: Wikipedia redirects it to a manga. It never goes to Wikipedia.
+  if (isMilkyWayName(cacheKey)) return installMilkyWayCuration(cacheKey);
+
   if (!force) {
     try {
       const stat = fs.statSync(wikiImagePath(cacheKey));
@@ -741,6 +747,71 @@ export async function prefetchObjectWiki(id: string, signal?: AbortSignal, force
 }
 
 /**
+ * Give an object named "Milky Way" its description, link and picture from the app itself (see
+ * milkyWayCuration.ts) in place of whatever Wikipedia answered. Writes the cache row and the bundled picture as
+ * the `wiki` master, which is what the catalog image route and the library thumbnail route serve first, and drops
+ * the resized copies of any earlier picture. The user can still pin or upload another picture over it.
+ *
+ * Returns true when the picture file was written.
+ */
+export async function installMilkyWayCuration(id: string): Promise<boolean> {
+  const cacheKey = resolveCanonicalId(id);
+  upsertCacheStmt.run(cacheKey, MILKY_WAY_DESCRIPTION, MILKY_WAY_WIKI_URL, 'curated', Date.now(), 'ok');
+
+  const bytes = milkyWayPicture();
+  const dest = wikiImagePath(cacheKey);
+  try {
+    const stat = fs.statSync(dest);
+    if (stat.isFile() && stat.size === bytes.length) return false;
+  } catch { /* not present */ }
+
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, bytes);
+
+  // resizedImagePath names a copy `<ID>_wiki_<w>x<h>[_cover].jpg`; the old picture's copies would keep being served.
+  const resizedDir = path.join(DATA_DIR, 'sky-cache', 'resized');
+  const prefix = `${cacheKey.replace(/\s+/g, '').toUpperCase().replace(/[^A-Z0-9_.-]/g, '_')}_wiki_`;
+  try {
+    for (const name of fs.readdirSync(resizedDir)) {
+      if (name.startsWith(prefix)) {
+        try { fs.unlinkSync(path.join(resizedDir, name)); } catch { /* best-effort */ }
+      }
+    }
+  } catch { /* no resized folder yet */ }
+
+  await prewarmThumbnails(cacheKey, dest, 'wiki');
+  return true;
+}
+
+/**
+ * Boot repair for a library that already imported an object named "Milky Way" and was handed the manga
+ * article: replaces its stored description and link and installs the bundled picture. Cheap and safe to run
+ * every boot (a stat and a row compare once it is settled). Covers library rows and any catalog cache row
+ * (a planner or wishlist target is not in the library).
+ */
+export async function repairMilkyWayObjects(): Promise<number> {
+  const ids = new Set<string>();
+  for (const row of db.prepare<[], { objectId: string; objectName: string }>(
+    'SELECT objectId, objectName FROM libraryObjects WHERE deleted = 0',
+  ).all()) {
+    if (isMilkyWayName(row.objectId) || isMilkyWayName(row.objectName)) ids.add(row.objectId);
+  }
+  for (const row of db.prepare<[], { objectId: string }>('SELECT objectId FROM catalogCache').all()) {
+    if (isMilkyWayName(row.objectId)) ids.add(row.objectId);
+  }
+
+  const fixRow = db.prepare(
+    'UPDATE libraryObjects SET description = ?, wikiUrl = ? WHERE objectId = ? AND (wikiUrl IS NOT ? OR description IS NOT ?)',
+  );
+  let repaired = 0;
+  for (const id of ids) {
+    repaired += fixRow.run(MILKY_WAY_DESCRIPTION, MILKY_WAY_WIKI_URL, id, MILKY_WAY_WIKI_URL, MILKY_WAY_DESCRIPTION).changes;
+    await installMilkyWayCuration(id);
+  }
+  return repaired;
+}
+
+/**
  * Download the NASA Hubble image for a single Caldwell object if not already
  * cached. Non-Caldwell objects return false immediately.
  *
@@ -788,7 +859,10 @@ export async function prefetchObjectHubble(id: string, signal?: AbortSignal): Pr
     }
     return true;
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') return false;
+    // A miss is normal. Anything else is not, and used to vanish here.
+    if (!(err instanceof Error && err.name === 'AbortError')) {
+      console.warn('[catalogPrefetch] Hubble prefetch failed:', err);
+    }
     return false;
   }
 }
@@ -824,7 +898,7 @@ export interface StartOptions {
 /**
  * Kick off (or restart) the prefetch job. Returns immediately — the job
  * runs in the background. If a job is already running, this is a no-op
- * unless `force` is true, in which case the running job is cancelled first.
+ * unless `force` is true, in which case the running job is canceled first.
  */
 export function startPrefetch(opts: StartOptions = {}): { started: boolean; reason?: string } {
   const status = getPrefetchStatus();
@@ -903,7 +977,7 @@ async function runJob(
     );
     // The front of Explore (showpieces + top of each category), so those
     // pictures are on disk before the internet goes away. Includes curated
-    // objects OpenNGC does not carry (the Horsehead, Sharpless nebulae).
+    // objects OpenNGC does not carry (the Horsehead, Sharpless nebulas).
     const have = new Set(entries.map(e => e.id));
     for (const e of exploreCoreEntries()) {
       if (!have.has(e.id)) { entries.push(e); have.add(e.id); }
@@ -1024,8 +1098,15 @@ async function runJob(
     await runPool(entries, WIKI_CONCURRENCY, signal, async entry => {
       if (signal.aborted) return;
 
-      // Skip if already in cache — either a successful fetch or a previous 404.
-      if (getCacheStmt.get(entry.id)) {
+      // Skip when the entry is already answered: a successful fetch always, a
+      // recorded 404 when there is no better title to try or it is recent. An
+      // old miss is retried once (it may predate the common name), then waits
+      // out MISS_RETRY_MS, so a bulk run does not re-ask Wikipedia about every
+      // named miss each time.
+      const cached = getCacheStmt.get(entry.id) as { status?: string; fetchedAt?: number } | undefined;
+      const hasBetterTitle = !!entry.name && entry.name !== entry.id;
+      const missIsRecent = Date.now() - (cached?.fetchedAt ?? 0) < MISS_RETRY_MS;
+      if (cached && (cached.status === 'ok' || (cached.status === 'not_found' && (!hasBetterTitle || missIsRecent)))) {
         wikiProcessed++;
         if (wikiProcessed % 50 === 0) persistProgress('wikipedia', wikiProcessed, catalogTotal, wikiErrors);
         return;

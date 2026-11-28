@@ -2,15 +2,14 @@
  * One month of observing nights.
  *
  * Two things changed from the version this replaces. The grid always drew six
- * rows, so most months ended on a full row of greyed-out padding that was
+ * rows, so most months ended on a full row of grayed-out padding that was
  * taller than anything it contained; the trailing row is now dropped when it
  * holds no day of the month. And an entry is now the object's own thumbnail
- * next to its name, which is what makes a month scannable: you recognise a
+ * next to its name, which is what makes a month scannable: you recognize a
  * night by the picture you got, not by reading four short words.
  *
- * Year and month navigation lives in the hero (see YearActivity); the
- * month stepper and the way back to today live in the toolbar above the grid
- * (see ObservationsToolbar). This component just draws the month it is given.
+ * The month stepper, the month/year picker and the way back to today live in
+ * the toolbar above the grid (see ObservationsToolbar). This component just draws the month it is given.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -314,7 +313,7 @@ export function MonthGrid({
                   )}
                 </span>
                 {isToday && (
-                  <span className={`rounded-full px-1.5 py-px text-[0.5625rem] font-semibold uppercase tracking-wider ${
+                  <span className={`rounded-full px-1.5 py-px text-[0.625rem] font-semibold uppercase tracking-wider ${
                     isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
                   }`}>
                     {t('monthGrid.today')}
@@ -343,9 +342,9 @@ export function MonthGrid({
                               : 'bg-white hover:bg-slate-50 ring-1 ring-inset ring-slate-200'
                       }`}
                     >
-                      {/* The picture is the fastest way to recognise a night.
+                      {/* The picture is the fastest way to recognize a night.
                           A 404 hides the tile rather than the whole entry. */}
-                      <span className={`h-6 w-6 min-[1800px]:h-[22px] min-[1800px]:w-[22px] min-[2400px]:h-[26px] min-[2400px]:w-[26px] shrink-0 overflow-hidden rounded-md ${
+                      <span className={`h-6 w-6 min-[1800px]:h-[22px] min-[1800px]:w-[22px] min-[2400px]:h-[26px] min-[2400px]:w-[26px] shrink-0 overflow-hidden rounded-lg ${
                         isDark ? 'bg-slate-900' : 'bg-slate-100'
                       }`}>
                         {obs.thumbnailUrl && (
@@ -370,7 +369,7 @@ export function MonthGrid({
                               aria-hidden="true"
                             />
                           )}
-                          <span className={`block truncate text-[0.6875rem] min-[1800px]:text-[0.6562rem] min-[2400px]:text-[0.7188rem] font-medium ${
+                          <span className={`block truncate text-[0.6875rem] min-[1800px]:text-[0.6875rem] min-[2400px]:text-[0.75rem] font-medium ${
                             isDark ? 'text-slate-100' : 'text-slate-800'
                           }`}>
                             {obsName(obs)}
@@ -408,7 +407,7 @@ export function MonthGrid({
                       e.stopPropagation();
                       onExpandDay(day.date, e.currentTarget.getBoundingClientRect());
                     }}
-                    className={`w-full rounded-md px-2 py-0.5 text-left text-[0.625rem] font-medium transition ${
+                    className={`w-full rounded-lg px-2 py-0.5 text-left text-[0.625rem] font-medium transition ${
                       isDark ? 'text-slate-500 hover:bg-accent-500/10 hover:text-accent-400' : 'text-slate-400 hover:bg-accent-50 hover:text-accent-600'
                     }`}
                   >

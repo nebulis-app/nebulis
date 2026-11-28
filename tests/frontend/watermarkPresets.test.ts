@@ -65,7 +65,7 @@ describe('normalizePresetName / findPresetByName', () => {
     expect(normalizePresetName('x'.repeat(100))).toHaveLength(MAX_WATERMARK_NAME);
   });
 
-  it('matches names case-insensitively after normalising', () => {
+  it('matches names case-insensitively after normalizing', () => {
     const presets = [preset({ name: 'My  Mark' })];
     expect(findPresetByName(presets, ' my mark ')?.id).toBe('p1');
     expect(findPresetByName(presets, 'other')).toBeUndefined();

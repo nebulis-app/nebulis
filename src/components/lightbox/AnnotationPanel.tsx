@@ -13,8 +13,8 @@ const BADGE: Record<AnnotateQuality, string> = {
 };
 
 const BTN =
-  'inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[0.7188rem] font-medium '
-  + 'text-white/85 outline-none transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/60 '
+  'inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[0.75rem] font-medium '
+  + 'text-white/90 outline-none transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/60 '
   + 'disabled:pointer-events-none disabled:opacity-40';
 
 /**
@@ -45,7 +45,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
       onPointerDown={e => e.stopPropagation()}
       onDoubleClick={e => e.stopPropagation()}
       onWheel={e => e.stopPropagation()}
-      className="w-full cursor-default select-none rounded-xl bg-black/60 p-3
+      className="on-photo w-full cursor-default select-none rounded-xl bg-black/60 p-3
         text-xs text-white/80 ring-1 ring-inset ring-white/10 backdrop-blur-md"
     >
       <div className="flex items-center gap-2">
@@ -65,7 +65,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
       </div>
       {data && (
         <div className="mt-2 flex justify-center">
-          <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.6562rem] font-medium ${BADGE[data.quality]}`}>
+          <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium ${BADGE[data.quality]}`}>
             {t(`annotate.quality.${data.quality}`)}
           </span>
         </div>
@@ -83,14 +83,14 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
       {data && (
         <div className="mt-2 space-y-2 leading-snug">
           {data.quality === 'unavailable' && data.reason && (
-            <p className="text-white/65">{t(`annotate.reason.${data.reason}`)}</p>
+            <p className="text-white/70">{t(`annotate.reason.${data.reason}`)}</p>
           )}
-          {data.quality === 'approximate' && <p className="text-white/65">{t('annotate.approximateHelp')}</p>}
+          {data.quality === 'approximate' && <p className="text-white/70">{t('annotate.approximateHelp')}</p>}
           {data.quality === 'approximate' && zoomedPastEstimate && <p className="text-accent-300">{t('annotate.zoomedHint')}</p>}
           {data.quality !== 'unavailable' && (
             data.annotations.length > 0
-              ? <p className="text-white/55">{t('annotate.foundCount', { count: data.annotations.length })}</p>
-              : <p className="text-white/55">{t('annotate.none')}</p>
+              ? <p className="text-white/60">{t('annotate.foundCount', { count: data.annotations.length })}</p>
+              : <p className="text-white/60">{t('annotate.none')}</p>
           )}
           {data.quality !== 'unavailable' && data.annotations.length > 0 && (
             <div>
@@ -108,11 +108,11 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
                   const on = !hiddenIds.has(a.id);
                   return (
                     <li key={a.id} className="flex items-center gap-1">
-                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded px-1 py-0.5 hover:bg-white/5">
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-white/5">
                         <input type="checkbox" checked={on} onChange={e => setShown(a.id, e.target.checked)}
                           className="h-3.5 w-3.5 flex-shrink-0 accent-accent-400" />
                         <span className={`min-w-0 truncate ${on ? 'text-white/90' : 'text-white/40'}`}>{a.label}</span>
-                        {a.designation && <span className="flex-shrink-0 text-white/45">{a.designation}</span>}
+                        {a.designation && <span className="flex-shrink-0 text-white/50">{a.designation}</span>}
                         {a.isTarget && <span className="ml-auto flex-shrink-0 text-accent-300">{t('annotate.target')}</span>}
                       </label>
                       {/* The ring's own (i) is out of reach when zoomed past it, so every row can open its details too. */}
@@ -123,7 +123,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
                         title={t('annotate.info.open', { name: a.label })}
                         aria-label={t('annotate.info.open', { name: a.label })}
                         aria-pressed={selectedId === a.id}
-                        className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-white/55 outline-none transition
+                        className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-white/60 outline-none transition
                           hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-30
                           aria-pressed:bg-accent-500 aria-pressed:text-black"
                       >
@@ -145,7 +145,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
 
           {data.solve.state === 'failed' && (
             <div className="space-y-1.5">
-              <p className="text-white/65">{t('annotate.solveFailed')}</p>
+              <p className="text-white/70">{t('annotate.solveFailed')}</p>
               <button type="button" className={BTN} onClick={retrySolve}>
                 <RotateCw className="h-3 w-3" aria-hidden="true" />
                 {t('annotate.retry')}
@@ -175,7 +175,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
                 <Download className="h-3 w-3" aria-hidden="true" />
                 {t('annotate.install.cta')}
               </button>
-              <p className="text-[0.6875rem] text-white/45">{t('annotate.install.detail')}</p>
+              <p className="text-[0.6875rem] text-white/50">{t('annotate.install.detail')}</p>
             </div>
           )}
         </div>

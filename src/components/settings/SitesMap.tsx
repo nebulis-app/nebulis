@@ -6,7 +6,7 @@ import type { ObservingSite } from '../../lib/api/sites';
 
 /**
  * Small overview map of the observing sites: one dot per site that has
- * coordinates, the default one in the accent colour. Hovering or clicking a
+ * coordinates, the default one in the accent color. Hovering or clicking a
  * dot selects the matching list row (and vice versa), so the map and list
  * read as one control. Tiles are the same Esri gray set the Observations map
  * uses.

@@ -1,13 +1,13 @@
-import type { CatalogEntry } from '../lib/types/catalog.js';
+import type { CatalogEntry } from './catalogTypes.js';
 export type { CatalogEntry };
 import { SOLAR_SYSTEM_MAP } from './solar-system-catalog.js';
-import { isRecord } from '../lib/typeGuards.js';
+import { isRecord } from './isRecord.js';
 
 // ─── Catalog data ────────────────────────────────────────────────────
 // Every object is one record in server/data/dso-catalog.json, edited by hand
-// (see server/lib/dsoCatalogData.ts for the fields). This module reads two
+// (see server/data/dsoCatalogData.ts for the fields). This module reads two
 // views of it: the curated layer (descriptions) and the listed browse rows.
-import { CURATED_ROWS, LISTED_ROWS, recordFor, displayDesignation, designationRank } from '../lib/dsoCatalogData.js';
+import { CURATED_ROWS, LISTED_ROWS, recordFor, displayDesignation, designationRank } from './dsoCatalogData.js';
 
 /** Runtime validator matching CatalogEntry's required (non-optional) fields. */
 function isCatalogEntry(value: unknown): value is CatalogEntry {
@@ -48,9 +48,9 @@ for (const entry of catalog) {
 // Originally OpenNGC (https://github.com/mattiaverga/OpenNGC, CC BY-SA 4.0)
 // filtered to what a smart telescope can image.
 
-import { caldwellToNgcId } from '../lib/caldwellCatalog.js';
-import { expandSearchAliases, normalizeDesignation, resolveCanonicalId } from '../lib/catalogAliases.js';
-import { getSharplessEntry, sharplessToCatalogEntry } from '../lib/sharplessCatalog.js';
+import { caldwellToNgcId } from './caldwellCatalog.js';
+import { expandSearchAliases, normalizeDesignation, resolveCanonicalId } from './catalogAliases.js';
+import { getSharplessEntry, sharplessToCatalogEntry } from './sharplessCatalog.js';
 
 interface OpenNGCEntry {
   id: string;
@@ -216,7 +216,7 @@ export function getBaseCatalogEntry(id: string): CatalogEntry | undefined {
     };
   }
 
-  // 4. Sharpless catalog (Sh2-N emission nebulae)
+  // 4. Sharpless catalog (Sh2-N emission nebulas)
   const sharpless = getSharplessEntry(key);
   if (sharpless) return sharplessToCatalogEntry(sharpless, id);
 
@@ -293,7 +293,10 @@ export function searchCatalog(query: string): CatalogEntry[] {
 
   for (const ngc of openNgcData) {
     const messierStr = ngc.messier != null ? String(ngc.messier) : null;
-    const matchId = (messierStr ?? ngc.id).toUpperCase();
+    // The designation ("M45"), not the bare number: the curated rows are keyed "M45", so comparing "45" to them never saw a
+    // duplicate and listed every Messier object twice. A bare "45" is no designation a client could look up either.
+    const messierId = messierStr != null ? `M${messierStr}` : null;
+    const matchId = (messierId ?? ngc.id).toUpperCase();
     if (seen.has(matchId)) continue;
     const haystack = [ngc.id, messierStr, ngc.name, ngc.constellation, ngc.type, ...(ngc.commonNames ?? [])]
       .filter((v): v is string => Boolean(v))
@@ -307,8 +310,8 @@ export function searchCatalog(query: string): CatalogEntry[] {
     if (score > 0) {
       scored.push({
         entry: {
-          id: messierStr ?? ngc.id,
-          name: ngc.name ?? messierStr ?? ngc.id,
+          id: messierId ?? ngc.id,
+          name: ngc.name ?? messierId ?? ngc.id,
           type: ngc.type,
           constellation: ngc.constellation ?? '',
           magnitude: ngc.magnitude ?? undefined,

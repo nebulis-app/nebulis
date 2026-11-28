@@ -9,10 +9,26 @@
  * Then scaled down by `moonPenalty` (0-1, see tonightMoon.ts): the share of
  * the time the object is up that the Moon sits too close for the filter it
  * is shot through. Callers that pass none score exactly as before.
+ * An object under 5 arcminutes is also scaled down by `smallObjectFactor`, to a sixth of its score at 2 arcminutes and below.
  */
 
 /** Most the Moon can take off a score (at penalty 1 the score keeps 40%). */
 export const MAX_MOON_SCORE_CUT = 0.6;
+
+/**
+ * Objects too small to show as more than a speck in a smart telescope's frame (a single cloud inside another galaxy, a
+ * 1 arcminute planetary) sink far down the list. At or below `TINY_ARCMIN` a score keeps `TINY_SCORE_FLOOR` of itself,
+ * from `SMALL_FULL_ARCMIN` up it keeps all of it, and in between it climbs in a straight line. A size on no record is left alone.
+ */
+export const TINY_ARCMIN = 2;
+export const SMALL_FULL_ARCMIN = 5;
+export const TINY_SCORE_FLOOR = 0.15;
+
+export function smallObjectFactor(majorAxisArcmin: number | null | undefined): number {
+  if (majorAxisArcmin == null || !(majorAxisArcmin > 0)) return 1;
+  const fit = Math.max(0, Math.min(1, (majorAxisArcmin - TINY_ARCMIN) / (SMALL_FULL_ARCMIN - TINY_ARCMIN)));
+  return TINY_SCORE_FLOOR + (1 - TINY_SCORE_FLOOR) * fit;
+}
 
 export interface BestTonightScoreInput {
   maxAlt: number;
@@ -98,7 +114,7 @@ export function computeBestTonightScore(
   const moonPenalty = Math.max(0, Math.min(1, target.moonPenalty ?? 0));
   const conditions =
     altScore * 0.3 + durationScore * 0.3 + magScore * 0.2 + transitScore * 0.1 + sizeScore * 0.1;
-  const total = conditions * (1 - MAX_MOON_SCORE_CUT * moonPenalty);
+  const total = conditions * smallObjectFactor(size) * (1 - MAX_MOON_SCORE_CUT * moonPenalty);
 
   return { total, moonPenalty, altScore, durationHours, durationScore, magScore, transitScore, sizeScore };
 }

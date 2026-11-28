@@ -34,7 +34,7 @@ export function SyncHistoryPanel({ isDark }: { isDark: boolean }) {
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<ImportHistoryEntry | null>(null);
 
-  const { data } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['import-history', page],
     queryFn: () => getImportHistory(PAGE_SIZE, page * PAGE_SIZE),
     staleTime: 30_000,
@@ -91,7 +91,16 @@ export function SyncHistoryPanel({ isDark }: { isDark: boolean }) {
           )}
         </header>
 
-        {!data || data.total === 0 ? (
+        {isLoading ? (
+          <p className={`px-5 py-6 text-sm ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            {t('syncHistoryPanel.loading')}
+          </p>
+        ) : isError || !data ? (
+          <p role="alert" className="flex items-center gap-2 px-5 py-6 text-sm text-red-500">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            {t('syncHistoryPanel.loadFailed')}
+          </p>
+        ) : data.total === 0 ? (
           <p className={`px-5 py-6 text-sm ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {t('syncHistoryPanel.empty')}
           </p>
@@ -129,13 +138,13 @@ function HistoryRow({
   const body = (
     <>
       <span className={`shrink-0 rounded-lg p-1.5 ${
-        entry.cancelled
+        entry.canceled
           ? isDark ? 'bg-amber-500/10' : 'bg-amber-50'
           : entry.error
             ? isDark ? 'bg-red-500/10' : 'bg-red-50'
             : isDark ? 'bg-emerald-500/10' : 'bg-emerald-50'
       }`}>
-        {entry.cancelled ? <Ban className="h-3.5 w-3.5 text-amber-500" />
+        {entry.canceled ? <Ban className="h-3.5 w-3.5 text-amber-500" />
           : entry.error ? <AlertTriangle className="h-3.5 w-3.5 text-red-500" />
           : <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
       </span>
@@ -162,11 +171,11 @@ function HistoryRow({
               {entry.transportKind && (
                 // Amber marks the cable, sky marks the network. FTP is a network
                 // transport, so it groups with SMB rather than falling into the
-                // USB colour by being "not smb".
+                // USB color by being "not smb".
                 <span className={`ml-1 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.625rem] font-medium ${
                   entry.transportKind === 'local'
                     ? (isDark ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-amber-50 text-amber-700 border-amber-200')
-                    : (isDark ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-sky-50 text-sky-700 border-sky-200')
+                    : (isDark ? 'bg-slate-800/70 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200')
                 }`}>
                   {entry.transportKind === 'local' ? <Usb className="h-2.5 w-2.5" /> : <Network className="h-2.5 w-2.5" />}
                   {formatTransport(entry.transportKind)}
@@ -191,7 +200,7 @@ function HistoryRow({
             </span>
           )}
           {entry.error && (
-            <span className={`max-w-[240px] truncate ${entry.cancelled ? 'text-amber-500' : 'text-red-500'}`}>
+            <span className={`max-w-[240px] truncate ${entry.canceled ? 'text-amber-500' : 'text-red-500'}`}>
               {entry.error}
             </span>
           )}
@@ -212,7 +221,7 @@ function HistoryRow({
     <li>
       <button
         onClick={onOpen}
-        title={entry.cancelled ? t('syncHistoryPanel.viewCancellationDetails') : entry.error ? t('syncHistoryPanel.viewErrorDetails') : t('syncHistoryPanel.viewSyncDetails')}
+        title={entry.canceled ? t('syncHistoryPanel.viewCancellationDetails') : entry.error ? t('syncHistoryPanel.viewErrorDetails') : t('syncHistoryPanel.viewSyncDetails')}
         className={`flex w-full items-start gap-3 px-5 py-3 text-left transition-colors ${
           isDark ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50'
         }`}
@@ -304,24 +313,24 @@ function SyncDetailBody({
           full host/share can be copied into a bug report. */}
       {entry.error && (
         <div className={`rounded-xl border p-3 ${
-          entry.cancelled
+          entry.canceled
             ? (isDark ? 'bg-amber-500/10 border-amber-500/20' : 'bg-amber-50 border-amber-200')
             : (isDark ? 'bg-red-500/10 border-red-500/20' : 'bg-red-50 border-red-200')
         }`}>
           <div className="flex items-start gap-2">
-            {entry.cancelled
+            {entry.canceled
               ? <Ban className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
               : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
             <div className="min-w-0 space-y-1.5">
               <p className={`text-xs font-semibold ${
-                entry.cancelled
+                entry.canceled
                   ? (isDark ? 'text-amber-300' : 'text-amber-700')
                   : (isDark ? 'text-red-300' : 'text-red-700')
               }`}>
-                {entry.cancelled ? t('syncHistoryPanel.wasCancelled') : t('syncHistoryPanel.wasFailed')}
+                {entry.canceled ? t('syncHistoryPanel.wasCancelled') : t('syncHistoryPanel.wasFailed')}
               </p>
               <p className={`select-text break-words text-xs leading-relaxed ${
-                entry.cancelled
+                entry.canceled
                   ? (isDark ? 'text-amber-200/90' : 'text-amber-800')
                   : (isDark ? 'text-red-200/90' : 'text-red-800')
               }`}>
@@ -329,7 +338,7 @@ function SyncDetailBody({
               </p>
               {entry.telescopeName && (
                 <p className={`text-[0.6875rem] ${
-                  entry.cancelled
+                  entry.canceled
                     ? (isDark ? 'text-amber-300/60' : 'text-amber-600/80')
                     : (isDark ? 'text-red-300/60' : 'text-red-600/80')
                 }`}>
@@ -375,7 +384,7 @@ function SyncDetailBody({
         <div>
           <button
             onClick={() => setFilesExpanded(v => !v)}
-            className={`flex w-full items-center gap-1.5 rounded-lg px-1 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ${
+            className={`flex w-full items-center gap-1.5 rounded-lg px-1 py-1.5 text-xs font-semibold transition-colors ${
               isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'
             }`}
             aria-expanded={filesExpanded}
@@ -414,7 +423,7 @@ function TouchedSection({
 }) {
   return (
     <div>
-      <h4 className={`flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide ${
+      <h4 className={`flex items-center gap-1.5 px-1 text-xs font-semibold ${
         isDark ? 'text-slate-500' : 'text-slate-400'
       }`}>
         {icon}

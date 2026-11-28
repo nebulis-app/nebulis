@@ -47,6 +47,9 @@ export interface WallImage {
   aspect: number;
 }
 
+export const getCatalogCover = (catalog: string) =>
+  fetchJSON<{ image: WallImage | null }>(`/catalogs/${encodeURIComponent(catalog)}/cover`);
+
 export interface WallTile {
   id: string;
   number: number | null;

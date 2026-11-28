@@ -42,7 +42,7 @@ beforeEach(async () => {
 const CAP_A = 'STARTRAILS_DWARF_RAW_WIDE_EXP_10_GAIN_0_2026-04-05-00-22-28-967';
 const CAP_B = 'STARTRAILS_DWARF_RAW_WIDE_EXP_10_GAIN_0_2026-04-16-21-57-44-922';
 
-/** A Dwarf card as it comes off the device: two sessions of one uncatalogued comet, one catalogued
+/** A Dwarf card as it comes off the device: two sessions of one uncataloged comet, one cataloged
  *  target, Star Trails captures with a per-frame Thumbnail folder, and the folders that hold no
  *  observations. Every observation file carries its date in its own name, so both scanners have the same
  *  unambiguous signal to bucket by. */
@@ -79,7 +79,7 @@ const summarize = (rows: Array<{ id: string; fileCount: number; sessions: Array<
 describe('link and copy import read the same folder the same way', () => {
   it('find the same objects, the same file counts and the same session dates', async () => {
     const root = dwarfCard();
-    const copy = scanImportFolder(root, SETTINGS);
+    const copy = await scanImportFolder(root, SETTINGS);
     const link = await scanSource(root, SETTINGS);
 
     const copyRows = summarize(copy.objects.map(o => ({ id: o.targetObjectId ?? o.folderName, fileCount: o.fileCount, sessions: o.sessions })));
@@ -115,7 +115,7 @@ describe('link and copy import read the same folder the same way', () => {
     };
     stamp(root);
 
-    const copy = scanImportFolder(root, SETTINGS).objects.find(o => norm(o.targetObjectId ?? o.folderName) === 'dwarfstartrails');
+    const copy = (await scanImportFolder(root, SETTINGS)).objects.find(o => norm(o.targetObjectId ?? o.folderName) === 'dwarfstartrails');
     const link = (await scanSource(root, SETTINGS)).objects.find(o => o.objectId === getStartrailsObjectId());
     const dates = (xs: Array<{ date: string }> | undefined) => (xs ?? []).map(s => s.date).sort();
     expect(dates(copy?.sessions)).toEqual(['2026-04-04', '2026-04-16']);
@@ -124,7 +124,7 @@ describe('link and copy import read the same folder the same way', () => {
 
   it('name the same excluded folders and account for skipped files in the same words', async () => {
     const root = dwarfCard();
-    const copy = scanImportFolder(root, SETTINGS);
+    const copy = await scanImportFolder(root, SETTINGS);
     const link = await scanSource(root, SETTINGS);
     expect(link.excludedFolders).toEqual(copy.excludedFolders);
     expect(link.excludedFolders).toEqual(['CALI_FRAME', 'RESTACKED']);

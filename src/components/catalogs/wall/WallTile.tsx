@@ -20,7 +20,7 @@ interface Props {
   cols: number;
   rows: number;
   accent: string;
-  /** Focal point (0–1) for the image crop; centre when unset. */
+  /** Focal point (0–1) for the image crop; center when unset. */
   focus?: { x: number; y: number } | null;
   /** 1 = whole cover window; higher zooms in on `focus`. */
   zoom?: number | null;
@@ -56,7 +56,7 @@ export function WallTile({ tile, cols, rows, accent, focus, zoom, editing, onEmp
           className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           style={{ background: `radial-gradient(80% 80% at 50% 50%, ${accent}1f 0%, transparent 70%)` }}
         />
-        <span className="relative px-1 text-center font-display text-[0.8125rem] font-semibold leading-tight tracking-tight text-white/30 transition-colors group-hover:text-white/70 sm:text-sm">
+        <span className="relative px-1 text-center font-display text-[0.8125rem] font-semibold leading-tight tracking-tight text-white/45 transition-colors group-hover:text-white/80 sm:text-sm">
           {label}
         </span>
       </button>
@@ -103,13 +103,14 @@ export function WallTile({ tile, cols, rows, accent, focus, zoom, editing, onEmp
       )}
       {big && !editing && (
         <span
-          className="absolute right-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-wider text-white/85 opacity-0 ring-1 ring-inset ring-white/15 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100"
+          className="absolute right-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-white/90 opacity-0 ring-1 ring-inset ring-white/15 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100"
         >
           {tile.image.kind === 'processed' ? t('wall.processed') : t('wall.telescope')}
         </span>
       )}
-      {tile.inFrame && (
-        <span className="absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-wider text-white/80 ring-1 ring-inset ring-white/15 backdrop-blur-md">
+      {/* Hidden while editing: the edit buttons take the top of the tile, and on a small tile they cut the pill in half. */}
+      {tile.inFrame && !editing && (
+        <span className="absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-white/80 ring-1 ring-inset ring-white/15 backdrop-blur-md">
           {t('wall.inFrame')}
         </span>
       )}

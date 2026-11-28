@@ -136,7 +136,7 @@ Persisted in the `catalogPrefetchStatus` SQLite row. Survives server restarts: a
 
 OpenNGC doesn't cross-reference C-numbers to NGC ids (except `C9` and `C41` which are natively stored as such). All other Caldwell objects appear in the user's library as `C21`, `C42`, etc.
 
-[`caldwellToNgcId(id)`](../server/lib/caldwellCatalog.ts) returns the canonical NGC/IC equivalent or `null`:
+[`caldwellToNgcId(id)`](../server/data/caldwellCatalog.ts) returns the canonical NGC/IC equivalent or `null`:
 
 ```
 C21  → NGC4449
@@ -530,7 +530,7 @@ The next prefetch run rebuilds masters from scratch. Resized thumbnails get rege
 | `resizedImagePath(id, w, h)` | `server/lib/catalogPrefetch.ts` | Disk path for `resized/<ID>_<W>x<H>.jpg` |
 | `hasCachedCatalogImage(id)` | `server/lib/catalogPrefetch.ts` | True if any master exists (Hubble/Wikipedia/DSS2) |
 | `fovForEntry(arcmin)` | `server/lib/catalogPrefetch.ts` | Server-side FOV calculation (2.5× major axis, clamped) |
-| `caldwellToNgcId(id)` | `server/lib/caldwellCatalog.ts` | C-number → NGC/IC alias |
+| `caldwellToNgcId(id)` | `server/data/caldwellCatalog.ts` | C-number → NGC/IC alias |
 | `POPULAR_DSO_IDS` | `server/lib/popularDsoCatalog.ts` | `Set<string>` of ~100 curated NGC/IC IDs added to the curated prefetch scope |
 | `getCatalogThumbnailUrl(id, fov?)` | `src/lib/catalogImage.ts` | Web thumbnail URL builder |
 | `getCatalogMasterUrl(id)` | `src/lib/catalogImage.ts` | Web master URL builder |

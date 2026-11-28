@@ -131,6 +131,7 @@ __pycache__/
 
 # Help screenshot capture: saved browser session and unreviewed output.
 .help-shots/
+.whatsnew-shots/
 
 # Stellarium Web: mirrored CDN assets and generated entry files (thousands of
 # files, regenerated locally). Files already tracked stay tracked.
@@ -140,3 +141,11 @@ public/stellarium/nebulis-*.js
 # Local design/review scratch output (screenshots, capture scripts, tokens).
 .impeccable/tmp/
 .tmp/
+
+# Tray test project build output
+installers/windows/tray.Tests/bin/
+installers/windows/tray.Tests/obj/
+.test-tmp-iss-*/
+
+# Design-review critiques, local only.
+.impeccable/critique/

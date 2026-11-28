@@ -60,7 +60,7 @@ export interface ForecastCacheEntry {
   lon: number;
   /** Last time a `/forecast` request was served for (or forced) this site.
    *  The background refresh only keeps sites requested in the last 24 h warm,
-   *  so a one-off lookup for a place the user was travelling doesn't get
+   *  so a one-off lookup for a place the user was traveling doesn't get
    *  re-fetched hourly forever. */
   lastRequestedAt: number;
 }

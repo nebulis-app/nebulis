@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ALERT_EVENTS, DEW_LEAD_CHOICES, type AlertDetails, type AlertEventType } from '../../lib/api/alerts';
-import { getInputClass } from './SettingsUI';
 import { leadLabel } from './alertLead';
+import { Select } from '../ui/Select';
 
 const DETAILS = ['plan', 'dew'] as const;
 
@@ -39,23 +39,23 @@ export function AlertEventChoices({
               />
               <span>
                 <span className={`block text-[0.8125rem] ${strong}`}>{t(`alerts.event.${e}.label`)}</span>
-                <span className={`block text-[0.7188rem] ${faint}`}>{t(`alerts.event.${e}.help`)}</span>
+                <span className={`block text-[0.75rem] ${faint}`}>{t(`alerts.event.${e}.help`)}</span>
               </span>
             </label>
             {e === 'night.dew' && events.includes('night.dew') && (
               <label className="mt-2 ml-6 flex flex-wrap items-center gap-2.5 border-l pl-3.5 border-slate-700/50">
-                <span className={`text-[0.7812rem] ${strong}`}>{t('alerts.detail.leadLabel')}</span>
-                <select
+                <span className={`text-[0.8125rem] ${strong}`}>{t('alerts.detail.leadLabel')}</span>
+                <Select
                   value={details.dewLeadMinutes}
                   disabled={disabled}
                   onChange={ev => onChange({ events, details: { ...details, dewLeadMinutes: Number(ev.target.value) } })}
-                  className={`${getInputClass(isDark)} !w-auto !py-1 !px-2.5 !text-[0.7812rem]`}
+                  isDark={isDark} size="sm" className="w-auto"
                   aria-label={t('alerts.detail.leadLabel')}
                 >
                   {[...new Set<number>([...DEW_LEAD_CHOICES, details.dewLeadMinutes])].sort((x, y) => x - y).map(m => (
                     <option key={m} value={m}>{t('alerts.detail.lead', { time: leadLabel(m, t) })}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             {e === 'night.clear' && events.includes('night.clear') && (
@@ -70,8 +70,8 @@ export function AlertEventChoices({
                       className="mt-0.5 accent-amber-500"
                     />
                     <span>
-                      <span className={`block text-[0.7812rem] ${strong}`}>{t(`alerts.detail.${d}.label`)}</span>
-                      <span className={`block text-[0.7188rem] ${faint}`}>{t(`alerts.detail.${d}.help`)}</span>
+                      <span className={`block text-[0.8125rem] ${strong}`}>{t(`alerts.detail.${d}.label`)}</span>
+                      <span className={`block text-[0.75rem] ${faint}`}>{t(`alerts.detail.${d}.help`)}</span>
                     </span>
                   </label>
                 ))}

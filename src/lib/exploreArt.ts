@@ -3,7 +3,7 @@
  *
  * Tiles used to show a representative object's picture through the normal
  * catalog image route, which meant a server with no internet and a cold cache
- * rendered plain coloured boxes. These are fixed, fingerprinted assets that
+ * rendered plain colored boxes. These are fixed, fingerprinted assets that
  * ship in the build, so the front page of Explore looks the same offline and
  * after a cache wipe.
  *

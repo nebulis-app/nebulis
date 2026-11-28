@@ -30,6 +30,8 @@ import { Modal } from '../ui/Modal';
 import { Row, Sec, Toggle, getInputClass } from './SettingsUI';
 import { AlertPhoneRows } from './AlertPhones';
 import { AlertEventChoices } from './AlertEventChoices';
+import { choiceSelected } from '../filters/selection';
+import { Select } from '../ui/Select';
 
 /** The add/edit dialog's working copy. `url` / `secret` empty on an edit
  *  means "keep what is stored" (the server never sends them back). */
@@ -191,7 +193,7 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
         description={t('alerts.description')}
         isDark={isDark}
         actions={(
-          <button onClick={openAdd} className={`${btn} bg-accent-500 text-white hover:bg-accent-600`}>
+          <button onClick={openAdd} className={`${btn} bg-action text-action-ink hover:bg-action-hover`}>
             <Plus className="w-4 h-4" /> {t('alerts.add')}
           </button>
         )}
@@ -231,21 +233,21 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
                         <p className={`mt-0.5 text-[0.6875rem] font-mono break-all ${faint}`}>{c.urlPreview}</p>
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {c.events.length === 0 ? (
-                            <span className={`text-[0.7188rem] ${subtle}`}>{t('alerts.noEvents')}</span>
+                            <span className={`text-[0.75rem] ${subtle}`}>{t('alerts.noEvents')}</span>
                           ) : ALERT_EVENTS.filter(e => c.events.includes(e)).map(e => (
                             <span
                               key={e}
-                              className={`rounded-full px-2 py-0.5 text-[0.6562rem] font-medium ${isDark ? 'bg-accent-500/10 text-accent-300' : 'bg-accent-50 text-accent-700'}`}
+                              className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${isDark ? 'bg-accent-500/10 text-accent-300' : 'bg-accent-50 text-accent-700'}`}
                             >
                               {t(`alerts.event.${e}.short`)}
                             </span>
                           ))}
                         </div>
                         {c.events.includes('night.dew') && (
-                          <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.detail.dewRow', { time: leadLabel(c.details?.dewLeadMinutes ?? 60, t) })}</p>
+                          <p className={`mt-1.5 text-[0.75rem] ${subtle}`}>{t('alerts.detail.dewRow', { time: leadLabel(c.details?.dewLeadMinutes ?? 60, t) })}</p>
                         )}
                         {c.lastSentAt && (
-                          <p className={`mt-1.5 inline-flex items-center gap-1.5 text-[0.7188rem] ${
+                          <p className={`mt-1.5 inline-flex items-center gap-1.5 text-[0.75rem] ${
                             c.lastStatus === 'error' ? (isDark ? 'text-amber-300' : 'text-amber-700') : subtle
                           }`}>
                             {c.lastStatus === 'error'
@@ -328,38 +330,38 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
             />
           </Row>
           <Row label={t('alerts.clearNight.minClearHours')} description={t('alerts.clearNight.minClearHoursHelp')} isDark={isDark}>
-            <select
+            <Select
               value={cfg.clearNight.minClearHours}
               onChange={e => config.mutate({ clearNight: { minClearHours: Number(e.target.value) } })}
-              className={selectCls}
+              isDark={isDark} className="w-auto"
               aria-label={t('alerts.clearNight.minClearHours')}
             >
               {[...new Set([...MIN_CLEAR_CHOICES, cfg.clearNight.minClearHours])].sort((a, b) => a - b).map(h => (
                 <option key={h} value={h}>{t('alerts.clearNight.hours', { count: h })}</option>
               ))}
-            </select>
+            </Select>
           </Row>
           <Row label={t('alerts.clearNight.maxCloud')} description={t('alerts.clearNight.maxCloudHelp')} isDark={isDark}>
-            <select
+            <Select
               value={cfg.clearNight.maxCloudCover}
               onChange={e => config.mutate({ clearNight: { maxCloudCover: Number(e.target.value) } })}
-              className={selectCls}
+              isDark={isDark} className="w-auto"
               aria-label={t('alerts.clearNight.maxCloud')}
             >
               {[...new Set([...CLOUD_CHOICES, cfg.clearNight.maxCloudCover])].sort((a, b) => a - b).map(p => (
                 <option key={p} value={p}>{t('alerts.clearNight.cloudPct', { pct: p })}</option>
               ))}
-            </select>
+            </Select>
           </Row>
           <Row label={t('alerts.language')} description={t('alerts.languageHelp')} isDark={isDark}>
-            <select
+            <Select
               value={cfg.language}
               onChange={e => config.mutate({ language: e.target.value as AlertConfig['language'] })}
-              className={selectCls}
+              isDark={isDark} className="w-auto"
               aria-label={t('alerts.language')}
             >
               {ALERT_LANGUAGES.map(l => <option key={l} value={l}>{LANGUAGE_NAMES[l]}</option>)}
-            </select>
+            </Select>
           </Row>
           <div className="px-5 py-4 space-y-2">
             <div className="flex flex-wrap items-center gap-3">
@@ -393,29 +395,29 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
             {phoneSample && (
               <div className="space-y-1" role="status">
                 {phoneSample.check.result === null ? (
-                  <p className={`text-[0.7812rem] ${strong}`}>{t(`alerts.clearNight.reason.${phoneSample.check.reason}`)}</p>
+                  <p className={`text-[0.8125rem] ${strong}`}>{t(`alerts.clearNight.reason.${phoneSample.check.reason}`)}</p>
                 ) : phoneSample.sent > 0 && (
-                  <p className="text-[0.7812rem] text-emerald-500">{t('alerts.clearNight.sentToPhones', { count: phoneSample.sent })}</p>
+                  <p className="text-[0.8125rem] text-emerald-500">{t('alerts.clearNight.sentToPhones', { count: phoneSample.sent })}</p>
                 )}
                 {phoneSample.sent > 0 && devices.filter(d => d.enabled).every(d => !d.details?.plan && !d.details?.dew) && (
                   <p className={`text-[0.75rem] ${subtle}`}>{t('alerts.clearNight.phoneNoExtras')}</p>
                 )}
                 {phoneSample.failed.map(f => (
-                  <p key={f.name} className="text-[0.7812rem] text-red-500">{t('alerts.clearNight.phoneFailed', { name: f.name, error: f.error })}</p>
+                  <p key={f.name} className="text-[0.8125rem] text-red-500">{t('alerts.clearNight.phoneFailed', { name: f.name, error: f.error })}</p>
                 ))}
               </div>
             )}
             {dewSample && (
               <div className="space-y-1" role="status">
-                {dewSample.sent > 0 && <p className="text-[0.7812rem] text-emerald-500">{t('alerts.clearNight.sentDew', { count: dewSample.sent })}</p>}
+                {dewSample.sent > 0 && <p className="text-[0.8125rem] text-emerald-500">{t('alerts.clearNight.sentDew', { count: dewSample.sent })}</p>}
                 {dewSample.sent > 0 && dewSample.sample && <p className={`text-[0.75rem] ${subtle}`}>{t('alerts.clearNight.dewSample')}</p>}
                 {dewSample.failed.map(f => (
-                  <p key={f.name} className="text-[0.7812rem] text-red-500">{t('alerts.clearNight.phoneFailed', { name: f.name, error: f.error })}</p>
+                  <p key={f.name} className="text-[0.8125rem] text-red-500">{t('alerts.clearNight.phoneFailed', { name: f.name, error: f.error })}</p>
                 ))}
               </div>
             )}
             {preview && (
-              <p className={`text-[0.7812rem] ${strong}`}>{t('alerts.clearNight.tonight')} {describeCheck(preview)}</p>
+              <p className={`text-[0.8125rem] ${strong}`}>{t('alerts.clearNight.tonight')} {describeCheck(preview)}</p>
             )}
             {data?.lastClearNightCheck && (
               <p className={`text-[0.75rem] ${subtle}`}>
@@ -451,9 +453,9 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
                     type="button"
                     onClick={() => setDraft({ ...draft, kind: k, error: null })}
                     disabled={save.isPending}
-                    className={`px-3 py-2 rounded-lg text-[0.7812rem] font-medium border transition-colors ${
+                    className={`px-3 py-2 rounded-lg text-[0.8125rem] font-medium border transition-colors ${
                       draft.kind === k
-                        ? 'bg-accent-500 text-white border-accent-500'
+                        ? `${choiceSelected(isDark)} border-transparent`
                         : isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -486,9 +488,9 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
                 placeholder={draft.id ? draft.urlPreview : t(`alerts.urlPlaceholder.${draft.kind}`)}
                 disabled={save.isPending}
                 onChange={e => setDraft({ ...draft, url: e.target.value, error: null })}
-                className={`${getInputClass(isDark)} w-full mt-1 font-mono !text-[0.7812rem]`}
+                className={`${getInputClass(isDark)} w-full mt-1 font-mono !text-[0.8125rem]`}
               />
-              {draft.id && <span className={`mt-1 block text-[0.7188rem] ${faint}`}>{t('alerts.urlKeep')}</span>}
+              {draft.id && <span className={`mt-1 block text-[0.75rem] ${faint}`}>{t('alerts.urlKeep')}</span>}
             </label>
 
             {draft.kind === 'webhook' && (
@@ -503,7 +505,7 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
                   onChange={e => setDraft({ ...draft, secret: e.target.value, error: null })}
                   className={`${getInputClass(isDark)} w-full mt-1`}
                 />
-                <span className={`mt-1 block text-[0.7188rem] ${faint}`}>{t('alerts.secretHelp')}</span>
+                <span className={`mt-1 block text-[0.75rem] ${faint}`}>{t('alerts.secretHelp')}</span>
                 {draft.hasSecret && (
                   <label className={`mt-1.5 flex items-center gap-2 text-[0.75rem] ${subtle}`}>
                     <input
@@ -536,7 +538,7 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
               <button
                 onClick={() => save.mutate(draft)}
                 disabled={save.isPending || draft.name.trim().length === 0 || (draft.id === null && draft.url.trim().length === 0)}
-                className={`${btn} bg-accent-500 text-white hover:bg-accent-600`}
+                className={`${btn} bg-action text-action-ink hover:bg-action-hover`}
               >
                 {t('alerts.save')}
               </button>

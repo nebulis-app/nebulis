@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   ChevronDown,
@@ -20,17 +21,19 @@ import {
   HardDrive,
   UserCog,
   Link2,
+  KeyRound,
   Archive as ArchiveIcon,
   Bell,
   ScanSearch,
   Activity,
   Hourglass,
+  Gauge,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useTour } from '../components/tour/TourProvider';
-import { CollapsibleHero } from '../components/ui/CollapsibleHero';
-import { PAGE_HERO } from '../lib/heroImagery';
+import { HelpHeader } from '../components/help/HelpHeader';
 import settingsTelescopesShot from '../assets/help/getting-started/settings-telescopes.webp';
 import addTelescopeModalShot from '../assets/help/getting-started/add-telescope-modal.webp';
 import settingsSkyShot from '../assets/help/getting-started/settings-sky.webp';
@@ -105,6 +108,9 @@ import linkedChooseFolderShot from '../assets/help/linked-folders/choose-folder.
 import linkedReviewShot from '../assets/help/linked-folders/review.webp';
 import linkedKeepUpdatedShot from '../assets/help/linked-folders/keep-updated.webp';
 import linkedSettingsShot from '../assets/help/linked-folders/settings.webp';
+import ssoLoginShot from '../assets/help/sso/login.webp';
+import ssoSettingsShot from '../assets/help/sso/settings.webp';
+import ssoLinkShot from '../assets/help/sso/your-sign-in.webp';
 import archiveChooseDiskShot from '../assets/help/archive/choose-disk.webp';
 import archiveWhatToCopyShot from '../assets/help/archive/what-to-copy.webp';
 import { ProseText } from '../components/ui/HelpBlockText';
@@ -113,6 +119,7 @@ import archiveCleanupShot from '../assets/help/archive/cleanup.webp';
 import archiveOverviewShot from '../assets/help/archive/overview.webp';
 import archiveBrowseShot from '../assets/help/archive/browse.webp';
 import archiveRestoreShot from '../assets/help/archive/restore.webp';
+import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
  * Help: a hero banner, a left rail, and one guide shown at a time.
@@ -141,6 +148,8 @@ type SectionId =
   | 'frames'
   | 'integration'
   | 'annotate'
+  | 'control'
+  | 'control-setup'
   | 'telescopes'
   | 'custom-smb'
   | 'importing'
@@ -149,12 +158,14 @@ type SectionId =
   | 'linked-folders'
   | 'archive'
   | 'mobile-devices'
+  | 'single-sign-on'
   | 'alerts'
   | 'pixinsight'
   | 'troubleshooting';
 
-const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boolean })[] = [
-  { id: 'what-is-nebulis', labelKey: 'nav.whatIsNebulis', icon: Info },
+/** `groupKey` puts a small group label above the item. */
+const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boolean; groupKey?: string })[] = [
+  { id: 'what-is-nebulis', labelKey: 'nav.whatIsNebulis', icon: Info, groupKey: 'page.startHeading' },
   { id: 'quick-answers', labelKey: 'nav.quickAnswers', icon: HelpCircle },
   { id: 'getting-started', labelKey: 'nav.gettingStarted', icon: Rocket },
   { id: 'tour', labelKey: 'nav.tour', icon: Compass },
@@ -167,17 +178,20 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'tour-explore', labelKey: 'nav.tourExplore', indent: true },
   { id: 'tour-catalogs', labelKey: 'nav.tourCatalogs', indent: true },
   { id: 'tour-settings', labelKey: 'nav.tourSettings', indent: true },
+  { id: 'control', labelKey: 'nav.control', icon: Gauge, groupKey: 'page.usingHeading' },
+  { id: 'control-setup', labelKey: 'nav.controlSetup', icon: Wrench },
   { id: 'frames', labelKey: 'nav.frames', icon: Activity },
   { id: 'integration', labelKey: 'nav.integration', icon: Hourglass },
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
-  { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope },
+  { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
   { id: 'uploading', labelKey: 'nav.uploading', icon: Upload },
   { id: 'manual-import', labelKey: 'nav.manualImport', icon: HardDrive },
   { id: 'linked-folders', labelKey: 'nav.linkedFolders', icon: Link2 },
   { id: 'archive', labelKey: 'nav.archive', icon: ArchiveIcon },
-  { id: 'mobile-devices', labelKey: 'nav.mobileDevices', icon: Smartphone },
+  { id: 'mobile-devices', labelKey: 'nav.mobileDevices', icon: Smartphone, groupKey: 'page.moreHeading' },
+  { id: 'single-sign-on', labelKey: 'nav.sso', icon: KeyRound },
   { id: 'alerts', labelKey: 'nav.alerts', icon: Bell },
   { id: 'pixinsight', labelKey: 'nav.pixinsight', icon: Puzzle },
   { id: 'troubleshooting', labelKey: 'nav.troubleshooting', icon: AlertTriangle },
@@ -185,19 +199,41 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
 
 export function HelpPage() {
   const { t } = useTranslation('help');
-  const { isDark, isNight, isSpace } = useTheme();
-  const [activeId, setActiveId] = useState<SectionId>('what-is-nebulis');
+  const { isDark } = useTheme();
+  // The open guide lives in the URL (?section=) so links, reloads and the Back button all work.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('section');
+  const activeId: SectionId = NAV.find(n => n.id === requested)?.id ?? 'what-is-nebulis';
+  // Which group heading above the active page should read as current. The
+  // heading sits on the first entry of each group, so walk the list once and
+  // remember the last group key seen.
+  const activeGroupKey = (() => {
+    let key: string | undefined;
+    for (const n of NAV) {
+      if (n.groupKey) key = n.groupKey;
+      if (n.id === activeId) return key;
+    }
+    return undefined;
+  })();
+  const bodyRef = useRef<HTMLDivElement>(null);
   const { start: startTour } = useTour();
 
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
-
   function select(id: SectionId) {
-    setActiveId(id);
+    setSearchParams({ section: id });
   }
+
+  // Long guides leave the page scrolled mid-way; bring a newly picked guide's top back into view.
+  // Only when it is above the viewport, so a click near the top doesn't jump the page, and not on first load.
+  const shownBefore = useRef(false);
+  useEffect(() => {
+    if (!shownBefore.current) { shownBefore.current = true; return; }
+    const el = bodyRef.current;
+    if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: 'start' });
+  }, [activeId]);
 
   return (
     <div className="space-y-8" data-screen-label="Help">
-      <HelpHero accent={accent} onStartTour={startTour} t={t} />
+      <HelpHeader isDark={isDark} onStartTour={startTour} />
 
       {/* ── Mobile section picker (chip strip) ─────────────────────── */}
       <div className={`lg:hidden sticky top-16 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 border-b ${
@@ -208,7 +244,7 @@ export function HelpPage() {
             <button
               key={n.id}
               onClick={() => select(n.id)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+              className={`shrink-0 px-3 py-2 rounded-full text-xs font-medium transition-colors ${
                 activeId === n.id
                   ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-100 text-accent-700'
                   : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
@@ -220,26 +256,40 @@ export function HelpPage() {
         </div>
       </div>
 
-      {/* ── Body: left rail + one section ──────────────────────────── */}
-      <div className="lg:flex lg:gap-10 lg:items-start">
+      {/* ── Body: left rail anchored under the title, wider reading card ── */}
+      <div ref={bodyRef} className="lg:flex lg:gap-10 lg:items-start">
         {/* The rail is as tall as the guide list, which is taller than a laptop screen,
             so it scrolls inside its own box (hidden scrollbar, and overscroll-contain
             so reaching the end doesn't hand the wheel to the page). */}
-        <nav className="hidden lg:block sticky top-24 w-60 shrink-0 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain no-scrollbar">
-          <p className={`px-2.5 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            {t('page.guidesHeading')}
-          </p>
+        <nav className="hidden lg:block sticky top-24 w-60 shrink-0 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain thin-scrollbar">
           <ul className="space-y-0.5">
-            {NAV.map(n => {
+            {NAV.filter(n => !n.indent).map(n => {
               const Icon = n.icon;
               const isActive = n.id === activeId;
+              const isTour = n.id === 'tour';
+              const tourOpen = activeId === 'tour' || activeId.startsWith('tour-');
               return (
-                <li key={n.id}>
+                <li
+                  key={n.id}
+                  className={
+                    n.groupKey && n.id !== NAV[0].id
+                      ? `border-t pt-3.5 ${isDark ? 'border-slate-800' : 'border-slate-200'}`
+                      : undefined
+                  }
+                >
+                  {n.groupKey && (
+                    <p className={`px-2.5 pb-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] ${
+                      n.groupKey === activeGroupKey
+                        ? isDark ? 'text-slate-300' : 'text-slate-700'
+                        : 'text-slate-500'
+                    }`}>
+                      {t(n.groupKey)}
+                    </p>
+                  )}
                   <button
                     onClick={() => select(n.id)}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[0.8125rem] font-medium transition-colors ${
-                      n.indent ? 'pl-9' : ''
-                    } ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[0.8125rem] font-medium transition-colors ${
                       isActive
                         ? isDark ? 'bg-slate-800 text-accent-400' : 'bg-accent-100 text-accent-700'
                         : isDark ? 'text-slate-400 hover:bg-slate-900 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
@@ -248,64 +298,126 @@ export function HelpPage() {
                     {Icon && <Icon className="w-4 h-4 shrink-0" />}
                     {t(n.labelKey)}
                   </button>
+                  {isTour && tourOpen && (
+                    <ul className={`mt-0.5 ml-[1.125rem] space-y-0.5 border-l pl-3.5 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                      {NAV.filter(c => c.indent).map(c => {
+                        const childActive = c.id === activeId;
+                        return (
+                          <li key={c.id}>
+                            <button
+                              onClick={() => select(c.id)}
+                              aria-current={childActive ? 'page' : undefined}
+                              className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-[0.8125rem] font-medium transition-colors ${
+                                childActive
+                                  ? isDark ? 'text-accent-400' : 'text-accent-700'
+                                  : isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-500 hover:text-slate-800'
+                              }`}
+                            >
+                              {t(c.labelKey)}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </li>
               );
             })}
           </ul>
         </nav>
 
-        <div className="min-w-0 flex-1">{renderSection(activeId, isDark, select, t)}</div>
+        <div className="min-w-0 flex-1 max-w-[56rem]">{renderSection(activeId, isDark, select, t)}</div>
+
+        <HelpRail isDark={isDark} activeId={activeId} onSelect={select} onStartTour={startTour} t={t} />
       </div>
     </div>
   );
 }
 
-/* ────────────────────────────────────────────────────────────────────────── */
-/* Hero banner, matching the Library / Settings / Backup shell.                 */
-/* ────────────────────────────────────────────────────────────────────────── */
-
-function HelpHero({ accent, onStartTour, t }: { accent: string; onStartTour: () => void; t: TFunc }) {
-  const tourButton = (
-      <button
-        onClick={onStartTour}
-        className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white bg-accent-500 hover:bg-accent-600 transition-all duration-150 hover:scale-[1.02] active:scale-[0.99] shadow-sm shadow-accent-500/20"
-      >
-        <Compass className="h-4 w-4" />
-        {t('page.startTour')}
-      </button>
-  );
+/** Right-hand rail on very wide displays: popular guides, then a way back into
+ *  the tour. The left rail is the full index; this is the short list for
+ *  someone who has already scrolled into a guide and no longer sees the header. */
+function HelpRail({
+  isDark,
+  activeId,
+  onSelect,
+  onStartTour,
+  t,
+}: {
+  isDark: boolean;
+  activeId: SectionId;
+  onSelect: (id: SectionId) => void;
+  onStartTour: () => void;
+  t: TFunc;
+}) {
+  const popular = ['control', 'getting-started', 'telescopes', 'importing', 'troubleshooting']
+    .map(id => NAV.find(n => n.id === id))
+    .filter((n): n is NonNullable<typeof n> => Boolean(n));
 
   return (
-    <CollapsibleHero
-      page="help"
-      image={PAGE_HERO.help}
-      accent={accent}
-      icon={<HelpCircle className="h-5 w-5 sm:h-7 sm:w-7" style={{ color: accent }} />}
-      title={t('page.title')}
-      summary={t('page.subtitle')}
-      actions={tourButton}
-      contentClassName="flex hero-min-h flex-col justify-center p-4 sm:p-6"
-    >
-        <div className="flex flex-wrap items-center gap-5">
-          <div className="min-w-0 lg:max-w-[56%]">
-            <h1 className="font-display flex items-center gap-2.5 text-xl font-bold tracking-tight text-white sm:text-4xl">
-              <HelpCircle className="h-5 w-5 sm:h-7 sm:w-7" style={{ color: accent }} />
-              {t('page.title')}
-            </h1>
-            <p className="mt-2 hidden text-[0.8125rem] text-white/55 sm:block">
-              {t('page.subtitle')}
-            </p>
-          </div>
+    <aside className="hidden w-56 shrink-0 xl:block">
+      <div className="sticky top-24 space-y-4">
+        <section className={`rounded-2xl border p-4 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
+          <h2 className={`text-xs font-semibold ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+            {t('rail.popular')}
+          </h2>
+          <ul className="mt-2 space-y-0.5">
+            {popular.map(({ id, labelKey, icon: Icon }) => {
+              const isActive = activeId === id;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] transition-colors ${
+                      isActive
+                        ? isDark ? 'bg-slate-800 text-accent-400' : 'bg-accent-100 text-accent-700'
+                        : isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                    }`}
+                  >
+                    {Icon && <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />}
+                    <span className="leading-snug">{t(labelKey)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-          {tourButton}
-        </div>
-    </CollapsibleHero>
+        <section className={`rounded-2xl border p-4 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
+          <h2 className={`text-xs font-semibold ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+            {t('rail.needHelp')}
+          </h2>
+          <p className={`mt-1.5 text-[0.8125rem] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            {t('rail.needHelpBody')}
+          </p>
+          <button
+            type="button"
+            onClick={onStartTour}
+            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-accent-400 px-3 text-[0.8125rem] font-semibold text-slate-950 transition-colors hover:bg-accent-500"
+          >
+            <Compass className="h-3.5 w-3.5" aria-hidden />
+            {t('page.startTour')}
+          </button>
+        </section>
+      </div>
+    </aside>
   );
 }
 
 /* ────────────────────────────────────────────────────────────────────────── */
 /* Section bodies                                                               */
 /* ────────────────────────────────────────────────────────────────────────── */
+
+/** Issuer URL shapes are literal text, so they stay out of the translation files. */
+const SSO_PROVIDERS = [
+  { name: 'Authentik', issuer: 'https://auth.example.com/application/o/<slug>/', noteKey: 'sso.authentikNote' },
+  { name: 'Authelia', issuer: 'https://auth.example.com', noteKey: 'sso.autheliaNote' },
+  { name: 'Keycloak', issuer: 'https://kc.example.com/realms/<realm>', noteKey: 'sso.keycloakNote' },
+  { name: 'Pocket ID', issuer: 'https://id.example.com', noteKey: 'sso.pocketIdNote' },
+  { name: 'Google', issuer: 'https://accounts.google.com', noteKey: 'sso.googleNote' },
+];
 
 function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId) => void, t: TFunc): ReactNode {
   switch (id) {
@@ -359,7 +471,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'tour':
       return (
         <GuideCard icon={Compass} title={t('tour.title')} lead={t('tour.lead')} isDark={isDark}>
-          <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <p className={`text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             {t('tour.body')}
           </p>
         </GuideCard>
@@ -623,7 +735,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             ]}
           />
           <div className="mt-8">
-            <p className={`px-1 pb-3 text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            <p className={`px-1 pb-3 text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {t('tourPlanner.rankingIntro')}
             </p>
             <Terms
@@ -637,10 +749,10 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                 { t: t('tourPlanner.rankSizeTerm'), d: t('tourPlanner.rankSizeBody') },
               ]}
             />
-            <p className={`px-1 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <p className={`px-1 pb-2 text-[0.625rem] font-semibold ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('tourPlanner.moonLabel')}
             </p>
-            <p className={`px-1 text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            <p className={`px-1 text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {t('tourPlanner.moonBody')}
             </p>
           </div>
@@ -800,6 +912,59 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         </GuideCard>
       );
 
+    case 'control':
+      return (
+        <GuideCard icon={Gauge} title={t('control.title')} lead={t('control.lead')} isDark={isDark}>
+          {/* Beta first: a reader who leaves after one line must know the limits. */}
+          <div className="mb-5">
+            <Note isDark={isDark}>{t('control.beta')}</Note>
+          </div>
+          <Steps
+            isDark={isDark}
+            steps={[
+              { title: t('control.step1Title'), body: t('control.step1Body') },
+              { title: t('control.step2Title'), body: t('control.step2Body') },
+              { title: t('control.step3Title'), body: t('control.step3Body') },
+              { title: t('control.step4Title'), body: t('control.step4Body') },
+              { title: t('control.step5Title'), body: t('control.step5Body') },
+              { title: t('control.step6Title'), body: t('control.step6Body') },
+              { title: t('control.step7Title'), body: t('control.step7Body') },
+              { title: t('control.step8Title'), body: t('control.step8Body') },
+              { title: t('control.step9Title'), body: t('control.step9Body') },
+              { title: t('control.step10Title'), body: t('control.step10Body') },
+              { title: t('control.step11Title'), body: t('control.step11Body') },
+            ]}
+          />
+          <Note isDark={isDark}>{t('control.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'control-setup':
+      return (
+        <GuideCard icon={Wrench} title={t('controlSetup.title')} lead={t('controlSetup.lead')} isDark={isDark}>
+          <div className="mb-5">
+            <Note isDark={isDark}>{t('controlSetup.beta')}</Note>
+          </div>
+          <Steps
+            isDark={isDark}
+            steps={[
+              { title: t('controlSetup.step1Title'), body: t('controlSetup.step1Body') },
+              { title: t('controlSetup.step2Title'), body: t('controlSetup.step2Body') },
+              { title: t('controlSetup.step3Title'), body: t('controlSetup.step3Body') },
+              { title: t('controlSetup.step4Title'), body: t('controlSetup.step4Body') },
+              { title: t('controlSetup.step5Title'), body: t('controlSetup.step5Body') },
+              { title: t('controlSetup.step6Title'), body: t('controlSetup.step6Body') },
+              { title: t('controlSetup.step7Title'), body: t('controlSetup.step7Body') },
+              { title: t('controlSetup.step8Title'), body: t('controlSetup.step8Body') },
+              { title: t('controlSetup.step9Title'), body: t('controlSetup.step9Body') },
+              { title: t('controlSetup.step10Title'), body: t('controlSetup.step10Body') },
+              { title: t('controlSetup.step11Title'), body: t('controlSetup.step11Body') },
+            ]}
+          />
+          <Note isDark={isDark}>{t('controlSetup.note')}</Note>
+        </GuideCard>
+      );
+
     case 'telescopes':
       return (
         <GuideCard icon={Telescope} title={t('telescopes.title')} lead={t('telescopes.lead')} isDark={isDark}>
@@ -832,7 +997,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               },
             ]}
           />
-          <p className={`px-1 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          <p className={`px-1 pb-2 text-[0.625rem] font-semibold ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {t('telescopes.addItLabel')}
           </p>
           <Steps
@@ -888,7 +1053,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
           lead={t('customSmb.lead')}
           isDark={isDark}
         >
-          <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <p className={`text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             {t('customSmb.introBefore')}{' '}
             <Code isDark={isDark}>{t('customSmb.introCode')}</Code>. {t('customSmb.introAfter')}
           </p>
@@ -1405,6 +1570,58 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         </GuideCard>
       );
 
+    case 'single-sign-on':
+      return (
+        <div className="space-y-6">
+          <GuideCard icon={KeyRound} title={t('sso.title')} lead={t('sso.lead')} isDark={isDark}>
+            <Steps
+              isDark={isDark}
+              steps={[1, 2, 3, 4, 5].map(n => ({
+                title: t(`sso.step${n}Title`),
+                body: t(`sso.step${n}Body`),
+                extra:
+                  n === 1 ? <Screenshot src={ssoLoginShot} alt={t('sso.shotLoginAlt')} caption={t('sso.shotLoginCaption')} isDark={isDark} width="max-w-xs" />
+                  : n === 3 ? <Screenshot src={ssoLinkShot} alt={t('sso.shotLinkAlt')} caption={t('sso.shotLinkCaption')} isDark={isDark} width="max-w-2xl" />
+                  : null,
+              }))}
+            />
+            <Note isDark={isDark}>{t('sso.note')}</Note>
+          </GuideCard>
+
+          <GuideCard icon={Wrench} title={t('sso.setupTitle')} lead={t('sso.setupLead')} isDark={isDark}>
+            <Steps
+              isDark={isDark}
+              steps={[1, 2, 3, 4].map(n => ({
+                title: t(`sso.setup${n}Title`),
+                body: t(`sso.setup${n}Body`),
+                extra: n === 3 ? <Screenshot src={ssoSettingsShot} alt={t('sso.shotSettingsAlt')} caption={t('sso.shotSettingsCaption')} isDark={isDark} width="max-w-2xl" /> : null,
+              }))}
+            />
+            <Terms
+              isDark={isDark}
+              label={t('sso.providersLabel')}
+              items={SSO_PROVIDERS.map(({ name, issuer, noteKey }) => ({
+                t: name,
+                d: (
+                  <>
+                    <span className="break-all"><Code isDark={isDark}>{issuer}</Code></span>
+                    <span className="mt-1 block break-words">{t(noteKey)}</span>
+                  </>
+                ),
+              }))}
+            />
+            <Terms
+              isDark={isDark}
+              items={['email', 'autoCreate', 'address', 'http'].map(k => ({
+                t: t(`sso.${k}Term`),
+                d: <span className="break-words">{t(`sso.${k}Def`)}</span>,
+              }))}
+            />
+            <Note isDark={isDark}>{t('sso.setupNote')}</Note>
+          </GuideCard>
+        </div>
+      );
+
     case 'alerts':
       return (
         <GuideCard icon={Bell} title={t('alerts.title')} lead={t('alerts.lead')} isDark={isDark}>
@@ -1455,24 +1672,24 @@ function GuideCard({
   children: ReactNode;
 }) {
   return (
-    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
       <div className={`flex items-center gap-3 px-5 pt-4 pb-3 border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
         <span className={`inline-flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-100 text-accent-700'}`}>
           <Icon className="w-4.5 h-4.5" />
         </span>
         <div className="min-w-0">
-          <h2 className={`font-display text-lg font-bold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</h2>
+          <h2 className={`font-display text-lg font-semibold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</h2>
         </div>
       </div>
       <div className="px-5 py-4">
-        {lead && <p className={`text-sm leading-relaxed mb-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{lead}</p>}
+        {lead && <p className={`text-[0.9375rem] leading-relaxed mb-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{lead}</p>}
         {children}
       </div>
     </div>
   );
 }
 
-function Steps({ steps, isDark }: { steps: { title: string; body?: ReactNode }[]; isDark: boolean }) {
+function Steps({ steps, isDark }: { steps: { title: string; body?: ReactNode; extra?: ReactNode }[]; isDark: boolean }) {
   const heading = isDark ? 'text-slate-100' : 'text-slate-800';
   const body = isDark ? 'text-slate-300' : 'text-slate-600';
   return (
@@ -1480,7 +1697,7 @@ function Steps({ steps, isDark }: { steps: { title: string; body?: ReactNode }[]
       {steps.map((step, i) => (
         <li key={i} className="flex gap-4">
           <div className="flex flex-col items-center">
-            <div className="w-7 h-7 rounded-full bg-accent-500 text-slate-950 text-xs font-bold flex items-center justify-center shrink-0">
+            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ring-1 ring-inset ring-accent-500/30 bg-accent-500/15 ${isDark ? 'text-accent-400' : 'text-accent-700'}`}>
               {i + 1}
             </div>
             {i < steps.length - 1 && (
@@ -1488,12 +1705,13 @@ function Steps({ steps, isDark }: { steps: { title: string; body?: ReactNode }[]
             )}
           </div>
           <div className="pb-7 pt-0.5 flex-1 min-w-0">
-            <p className={`text-sm font-semibold ${heading}`}>{step.title}</p>
+            <p className={`text-[0.9375rem] font-semibold ${heading}`}>{step.title}</p>
             {step.body && (
-              <div className={`text-sm mt-1 leading-relaxed ${body}`}>
+              <div className={`text-[0.9375rem] mt-1 leading-relaxed ${body}`}>
                 {typeof step.body === 'string' ? <ProseText text={step.body} leadClassName={heading} /> : step.body}
               </div>
             )}
+            {step.extra}
           </div>
         </li>
       ))}
@@ -1520,30 +1738,15 @@ function TourSteps({
   steps: { title: string; body: string; img?: string; alt: string; caption: string }[];
   isDark: boolean;
 }) {
-  const heading = isDark ? 'text-slate-100' : 'text-slate-800';
-  const body = isDark ? 'text-slate-300' : 'text-slate-600';
   return (
-    <ol className="flex flex-col gap-0">
-      {steps.map((step, i) => (
-        <li key={i} className="flex gap-4">
-          <div className="flex flex-col items-center">
-            <div className="w-8 h-8 rounded-full bg-accent-500 text-slate-950 text-sm font-bold flex items-center justify-center shrink-0">
-              {i + 1}
-            </div>
-            {i < steps.length - 1 && (
-              <div className={`w-px flex-1 my-2 ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`} />
-            )}
-          </div>
-          <div className="pb-8 pt-0.5 flex-1 min-w-0">
-            <p className={`text-sm font-semibold ${heading}`}>{step.title}</p>
-            <div className={`text-sm mt-1.5 leading-relaxed ${body}`}>
-              <ProseText text={step.body} leadClassName={heading} />
-            </div>
-            {step.img && <Screenshot src={step.img} alt={step.alt} caption={step.caption} isDark={isDark} />}
-          </div>
-        </li>
-      ))}
-    </ol>
+    <Steps
+      isDark={isDark}
+      steps={steps.map(step => ({
+        title: step.title,
+        body: step.body,
+        extra: step.img ? <Screenshot src={step.img} alt={step.alt} caption={step.caption} isDark={isDark} /> : null,
+      }))}
+    />
   );
 }
 
@@ -1554,7 +1757,7 @@ function Bullets({ items, isDark }: { items: ReactNode[]; isDark: boolean }) {
       {items.map((item, i) => (
         <li key={i} className="flex gap-3">
           <span className="mt-2 w-1.5 h-1.5 rounded-full shrink-0 bg-accent-500" />
-          <span className={`text-sm leading-relaxed ${body}`}>{item}</span>
+          <span className={`text-[0.9375rem] leading-relaxed ${body}`}>{item}</span>
         </li>
       ))}
     </ul>
@@ -1567,11 +1770,11 @@ function Terms({ items, label, isDark }: { items: { t: string; d: ReactNode }[];
   return (
     <div className="mb-8">
       {label && (
-        <p className={`px-1 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+        <p className={`px-1 pb-2 text-[0.6875rem] font-semibold ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
           {label}
         </p>
       )}
-      <div className={`rounded-xl border overflow-hidden ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-slate-50/60'}`}>
+      <div className={`rounded-2xl border overflow-hidden ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
         {items.map((item, i) => (
           <div
             key={item.t}
@@ -1579,8 +1782,8 @@ function Terms({ items, label, isDark }: { items: { t: string; d: ReactNode }[];
               i < items.length - 1 ? (isDark ? 'border-b border-slate-800' : 'border-b border-slate-100') : ''
             }`}
           >
-            <span className={`text-sm font-semibold ${term}`}>{item.t}</span>
-            <span className={`text-sm leading-relaxed ${def}`}>{item.d}</span>
+            <span className={`text-[0.9375rem] font-semibold ${term}`}>{item.t}</span>
+            <span className={`text-[0.9375rem] leading-relaxed ${def}`}>{item.d}</span>
           </div>
         ))}
       </div>
@@ -1591,29 +1794,62 @@ function Terms({ items, label, isDark }: { items: { t: string; d: ReactNode }[];
 function Note({ children, isDark }: { children: ReactNode; isDark: boolean }) {
   return (
     <div
-      className={`mt-5 flex gap-3 p-3.5 rounded-lg border text-sm leading-relaxed ${
-        isDark ? 'bg-accent-500/10 border-accent-500/30 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-800'
+      className={`mt-5 flex gap-3 rounded-xl border p-3.5 text-[0.9375rem] leading-relaxed ${
+        isDark ? 'border-slate-700 bg-slate-800/50 text-slate-300' : 'border-slate-200 bg-slate-100 text-slate-700'
       }`}
     >
-      {children}
+      <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-500" aria-hidden="true" />
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
 
-/** The traffic-light-dots title bar shared by Screenshot frames. */
+/** The caption bar shared by Screenshot frames. */
 function ChromeBar({ caption, isDark }: { caption: string; isDark: boolean }) {
   return (
     <div
-      className={`flex items-center gap-2 px-3 py-2 border-b text-[0.6875rem] font-medium tracking-wide ${
-        isDark ? 'border-slate-700 bg-slate-800 text-slate-400' : 'border-slate-200 bg-slate-100 text-slate-500'
+      className={`border-b px-3 py-2 text-[0.6875rem] font-medium tracking-wide ${
+        isDark ? 'border-slate-800 bg-slate-800/60 text-slate-400' : 'border-slate-200 bg-slate-100 text-slate-500'
       }`}
     >
-      <span className="flex gap-1 shrink-0">
-        <span className="w-2 h-2 rounded-full bg-red-400/70" />
-        <span className="w-2 h-2 rounded-full bg-amber-400/70" />
-        <span className="w-2 h-2 rounded-full bg-emerald-400/70" />
-      </span>
       {caption}
+    </div>
+  );
+}
+
+/** Underline tabs, the same pattern as Catalogs and Explore. */
+function UnderlineTabs<Id extends string>({
+  tabs, active, onChange, isDark, label,
+}: {
+  tabs: { id: Id; label: string; icon?: LucideIcon }[];
+  active: Id;
+  onChange: (id: Id) => void;
+  isDark: boolean;
+  label?: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className={`flex items-center gap-1 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+      {tabs.map(tab => {
+        const isActive = tab.id === active;
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onChange(tab.id)}
+            className={`font-display -mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[0.9375rem] font-medium transition-colors ${
+              isActive
+                ? TAB_ACTIVE
+                : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
+            }`}
+          >
+            {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
+            {tab.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -1629,31 +1865,16 @@ function ConnectionMethodTabs({ isDark, t }: { isDark: boolean; t: TFunc }) {
 
   return (
     <div>
-      <div className={`inline-flex p-1 rounded-xl gap-1 ${isDark ? 'bg-slate-950/60' : 'bg-slate-100'}`}>
-        {tabs.map(tab => {
-          const Icon = tab.icon;
-          const isActive = tab.id === active;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActive(tab.id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                isActive
-                  ? isDark ? 'bg-accent-500 text-slate-950' : 'bg-white text-accent-700 shadow-sm'
-                  : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {t(tab.labelKey)}
-            </button>
-          );
-        })}
-      </div>
+      <UnderlineTabs
+        tabs={tabs.map(tab => ({ id: tab.id, label: t(tab.labelKey), icon: tab.icon }))}
+        active={active}
+        onChange={setActive}
+        isDark={isDark}
+      />
 
       {active === 'wifi' && (
         <div className="mt-3">
-          <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <p className={`text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             <Trans
               i18nKey="connectionMethodTabs.wifiBody"
               ns="help"
@@ -1672,7 +1893,7 @@ function ConnectionMethodTabs({ isDark, t }: { isDark: boolean; t: TFunc }) {
 
       {active === 'usb' && (
         <div className="mt-3">
-          <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <p className={`text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             {t('connectionMethodTabs.usbBody')}
           </p>
           <Screenshot
@@ -1687,7 +1908,7 @@ function ConnectionMethodTabs({ isDark, t }: { isDark: boolean; t: TFunc }) {
 
       {active === 'network' && (
         <div className="mt-3">
-          <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <p className={`text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             <Trans
               i18nKey="connectionMethodTabs.networkBody"
               ns="help"
@@ -1719,29 +1940,16 @@ function ServiceAccountTabs({ isDark, t }: { isDark: boolean; t: TFunc }) {
 
   return (
     <div>
-      <div className={`inline-flex p-1 rounded-xl gap-1 ${isDark ? 'bg-slate-950/60' : 'bg-slate-100'}`}>
-        {tabs.map(tab => {
-          const isActive = tab.id === active;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActive(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                isActive
-                  ? isDark ? 'bg-accent-500 text-slate-950' : 'bg-white text-accent-700 shadow-sm'
-                  : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              {t(tab.labelKey)}
-            </button>
-          );
-        })}
-      </div>
+      <UnderlineTabs
+        tabs={tabs.map(tab => ({ id: tab.id, label: t(tab.labelKey) }))}
+        active={active}
+        onChange={setActive}
+        isDark={isDark}
+      />
 
       {active === 'windows' && (
         <div className="mt-4">
-          <p className={`text-sm leading-relaxed ${body}`}>
+          <p className={`text-[0.9375rem] leading-relaxed ${body}`}>
             <Trans i18nKey="serviceAccountTabs.winIntro" ns="help" components={{ 1: code }} />
           </p>
           <div className="mt-4">
@@ -1783,7 +1991,7 @@ function ServiceAccountTabs({ isDark, t }: { isDark: boolean; t: TFunc }) {
 
       {active === 'macos' && (
         <div className="mt-4">
-          <p className={`text-sm leading-relaxed ${body}`}>
+          <p className={`text-[0.9375rem] leading-relaxed ${body}`}>
             {t('serviceAccountTabs.macIntro')}
           </p>
           <div className="mt-4">
@@ -1831,14 +2039,9 @@ function Screenshot({
 }) {
   return (
     <div
-      className={`mt-3 w-full ${width} overflow-hidden rounded-xl border ${
-        isDark ? 'border-slate-600 bg-slate-800' : 'border-slate-300 bg-white'
+      className={`mt-3 w-full ${width} overflow-hidden rounded-2xl border ${
+        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
       }`}
-      style={{
-        boxShadow: isDark
-          ? '0 0 0 1px rgba(0,0,0,0.4), 0 16px 32px -14px rgba(0,0,0,0.75)'
-          : '0 12px 28px -16px rgba(15,23,42,0.3)',
-      }}
     >
       <ChromeBar caption={caption} isDark={isDark} />
       <div className={isDark ? 'bg-slate-950' : 'bg-slate-50'}>
@@ -1857,7 +2060,7 @@ function ScreenshotPair({ children }: { children: ReactNode }) {
  *  matched text is injected as children at runtime, not at the JSX site. */
 function Code({ children, isDark }: { children?: ReactNode; isDark: boolean }) {
   return (
-    <code className={`px-1.5 py-0.5 rounded text-xs font-mono ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-700'}`}>
+    <code className={`px-1.5 py-0.5 rounded-lg text-xs font-mono ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-700'}`}>
       {children}
     </code>
   );
@@ -1872,7 +2075,7 @@ function WhatIsNebulis({ isDark, t }: { isDark: boolean; t: TFunc }) {
       lead={t('whatIsNebulis.lead')}
       isDark={isDark}
     >
-      <div className={`flex flex-col gap-4 text-sm leading-relaxed ${body}`}>
+      <div className={`flex flex-col gap-4 text-[0.9375rem] leading-relaxed ${body}`}>
         <p>
           <ProseText text={t('whatIsNebulis.p1')} leadClassName={isDark ? 'text-slate-100' : 'text-slate-800'} />
         </p>
@@ -1945,13 +2148,13 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
   ];
 
   return (
-    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
       <div className={`flex items-center gap-3 px-5 pt-4 pb-3 border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
         <span className={`inline-flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-100 text-accent-700'}`}>
           <HelpCircle className="w-4.5 h-4.5" />
         </span>
         <div className="min-w-0">
-          <h2 className={`font-display text-lg font-bold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t('quickAnswers.title')}</h2>
+          <h2 className={`font-display text-lg font-semibold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t('quickAnswers.title')}</h2>
           <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{t('quickAnswers.subtitle')}</p>
         </div>
       </div>
@@ -1965,11 +2168,11 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
                 aria-expanded={isOpen}
                 className={`w-full flex items-center justify-between gap-4 px-3 py-3 text-left rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'}`}
               >
-                <span className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{qa.q}</span>
+                <span className={`text-[0.9375rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{qa.q}</span>
                 <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
               </button>
               {isOpen && (
-                <div className={`px-3 pb-3 -mt-1 text-sm leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <div className={`px-3 pb-3 -mt-1 text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {typeof qa.a === 'string' ? <ProseText text={qa.a} leadClassName={isDark ? 'text-slate-200' : 'text-slate-700'} /> : qa.a}
                 </div>
               )}

@@ -19,7 +19,7 @@ import { getLocalObservationDetail, getObservationLocations } from '../../server
 import { sessionLocation } from '../../server/lib/library/sessionLocation';
 import { setObjectLayout } from '../../server/lib/library/libraryLayout';
 import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
-import { createSite, deleteSite } from '../../server/lib/observingSites';
+import { createSite, deleteSite, setActiveSite } from '../../server/lib/observingSites';
 
 /** The observing site recorded in the FITS header: Destin, FL. */
 const FITS_LAT = 30.3774;
@@ -180,6 +180,22 @@ describe('sessionLocation precedence', () => {
   });
 
   it('uses the default site for a session that does not exist', () => {
+    expect(sessionLocation('M999', '1999-01-01')).toMatchObject({
+      lat: SITE_LAT, lon: SITE_LON, source: 'site',
+    });
+  });
+
+  it('never reads the active site for a recorded session', () => {
+    const away = createSite({ name: 'Away this week', latitude: 40, longitude: -80 });
+    setActiveSite(away.id);
+
+    // The files still say where the capture happened.
+    expect(sessionLocation(OBJECT_ID, DATE)).toMatchObject({
+      lat: FITS_LAT, lon: FITS_LON, source: 'fits',
+    });
+
+    // A session with neither a tag nor file coordinates falls back to the
+    // default site, not to wherever the observer is tonight.
     expect(sessionLocation('M999', '1999-01-01')).toMatchObject({
       lat: SITE_LAT, lon: SITE_LON, source: 'site',
     });

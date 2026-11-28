@@ -141,7 +141,7 @@ describe('score band helpers', () => {
 });
 
 describe('smoothHours', () => {
-  it('averages each hour with its neighbours and rounds', () => {
+  it('averages each hour with its neighbors and rounds', () => {
     const out = smoothHours([hour({ cloudCover: 0 }), hour({ cloudCover: 100 }), hour({ cloudCover: 50 })]);
     expect(out.map(h => h.cloudCover)).toEqual([50, 50, 75]);
   });

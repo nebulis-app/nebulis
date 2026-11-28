@@ -146,26 +146,22 @@ export async function smbGetFile(path: string, maxBytes?: number, profile?: AnyP
   }, buf => `${buf.length} bytes`);
 }
 
-/** Copy a file straight to `destPath` without staging it in memory. Supported
- *  on the local (USB) transport, which is already a filesystem, and on FTP,
- *  where basic-ftp can stream the data socket to a file. Callers must check
- *  `supportsStreamedCopy(profile)` first — the SMB backends go through a
- *  native client that has no such path and must use smbGetFile instead. */
-export async function smbCopyFileTo(path: string, destPath: string, profile?: AnyProfile): Promise<void> {
+/** Copy a file straight to `destPath` without staging it in memory, on every transport: the local
+ *  (USB) transport is already a filesystem, FTP streams its data socket to the file, smbclient (Linux
+ *  and Docker) gets straight to the path, and on macOS and Windows the share is a mounted or UNC path
+ *  that is copied with the operating system's own file copy. `expectedBytes` sizes smbclient's timeout. */
+export async function smbCopyFileTo(path: string, destPath: string, profile?: AnyProfile, expectedBytes?: number): Promise<void> {
   if (isFtp(profile)) {
     return withDebugLog('copyFileTo', path, profile, () => ftp.ftpCopyFileTo(path, destPath, profile));
   }
-  if (!isLocal(profile)) {
-    throw new Error('smbCopyFileTo is only supported for local (USB) and FTP transports.');
+  if (isLocal(profile)) {
+    return withDebugLog('copyFileTo', path, profile, () => local.localCopyFileTo(path, destPath, profile));
   }
-  return withDebugLog('copyFileTo', path, profile, () => local.localCopyFileTo(path, destPath, profile));
-}
-
-/** True when smbCopyFileTo can stream this transport straight to disk. The
- *  import pipeline branches on this to avoid buffering multi-hundred-MB FITS
- *  and video files in memory. */
-export function supportsStreamedCopy(profile?: AnyProfile): boolean {
-  return isLocal(profile) || isFtp(profile);
+  return withDebugLog('copyFileTo', path, profile, async () => {
+    await preflight(profile);
+    await smbImpl.smbCopyFileTo(path, destPath, profile, expectedBytes);
+    recordSmbOpResult(loadSettings(profile).hostname, true);
+  });
 }
 
 export async function smbPutFile(path: string, data: Buffer, profile?: AnyProfile): Promise<void> {
@@ -192,3 +188,14 @@ export async function smbDelete(path: string, profile?: AnyProfile): Promise<voi
     return smbImpl.smbDelete(path, profile);
   });
 }
+
+/** Removes an empty folder on the device. Only the SMB and USB paths do this; FTP (Dwarf) has no use for it here. */
+export async function smbRemoveDir(path: string, profile?: AnyProfile): Promise<void> {
+  return withDebugLog('rmdir', path, profile, async () => {
+    if (isLocal(profile)) return local.localRemoveDir(path, profile);
+    if (isFtp(profile)) throw new Error('Removing folders is not supported over FTP.');
+    await preflight(profile);
+    return smbImpl.smbRemoveDir(path, profile);
+  });
+}
+

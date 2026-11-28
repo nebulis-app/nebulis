@@ -23,7 +23,7 @@ test.describe('Planner Page', () => {
 
   test('shows the search box and filter controls', async ({ page }) => {
     await expect(page.getByPlaceholder(/search/i)).toBeVisible();
-    for (const label of ['All', 'Galaxies', 'Nebulae', 'Clusters']) {
+    for (const label of ['All', 'Galaxies', 'Nebulas', 'Clusters']) {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
     // Hide blocked, the sort order and the scope (wishlist / not imaged) live in the View menu.
@@ -35,15 +35,19 @@ test.describe('Planner Page', () => {
 
   test('search narrows the library to matching targets', async ({ page }) => {
     await page.getByPlaceholder(/search/i).fill('Pleiades');
-    await expect(page.getByText('Pleiades').first()).toBeVisible();
-    await expect(page.getByText('Orion Nebula')).not.toBeVisible();
-    await expect(page.getByText('Whirlpool Galaxy')).not.toBeVisible();
+    // The target list only: the empty night offers suggestions of its own, which do not follow the list's search.
+    const rows = page.locator('[aria-roledescription="draggable"]');
+    await expect(rows.filter({ hasText: 'Pleiades' })).toBeVisible();
+    await expect(rows.filter({ hasText: 'Orion Nebula' })).toHaveCount(0);
+    await expect(rows.filter({ hasText: 'Whirlpool Galaxy' })).toHaveCount(0);
   });
 
   test('galaxies filter shows only galaxies', async ({ page }) => {
     await page.getByRole('button', { name: 'Galaxies', exact: true }).click();
-    await expect(page.getByText('Whirlpool Galaxy').first()).toBeVisible();
-    await expect(page.getByText('Orion Nebula')).not.toBeVisible();
+    // The target list only: the empty night offers suggestions of its own, which do not follow the list's filter.
+    const rows = page.locator('[aria-roledescription="draggable"]');
+    await expect(rows.filter({ hasText: 'Whirlpool Galaxy' })).toBeVisible();
+    await expect(rows.filter({ hasText: 'Orion Nebula' })).toHaveCount(0);
   });
 
   test('observable targets are draggable onto the timeline', async ({ page }) => {
@@ -60,6 +64,54 @@ test.describe('Planner Page', () => {
     // WishlistObjectModal/CatalogObjectModal), so match it by accessible name.
     await expect(page.getByRole('img', { name: /reference image/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /close details/i })).toBeVisible();
+  });
+
+  test('optimizes two blocks into one back-to-back run, and undoes it', async ({ page }) => {
+    const now = Date.now();
+    const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
+    let sessions = [
+      {
+        id: 1, objectId: 'M42', objectName: 'Orion Nebula', ra: 5.59, dec: -5.39,
+        startTime: at(1), endTime: at(2.5), notes: '', framingSetup: null,
+        createdAt: at(0), updatedAt: at(0),
+      },
+      {
+        id: 2, objectId: 'M31', objectName: 'Andromeda Galaxy', ra: 0.71, dec: 41.27,
+        startTime: at(4), endTime: at(5.5), notes: '', framingSetup: null,
+        createdAt: at(0), updatedAt: at(0),
+      },
+    ];
+    const patches: { id: number; startTime?: string; endTime?: string }[] = [];
+
+    await page.route('**/api/planned-sessions**', async route => {
+      const request = route.request();
+      if (request.method() === 'GET') {
+        await route.fulfill(json(ok(sessions)));
+        return;
+      }
+      const id = Number(new URL(request.url()).pathname.split('/').pop());
+      const patch = request.postDataJSON() as { startTime?: string; endTime?: string };
+      patches.push({ id, ...patch });
+      sessions = sessions.map(s => (s.id === id ? { ...s, ...patch } : s));
+      await route.fulfill(json(ok(sessions.find(s => s.id === id))));
+    });
+    await page.reload();
+
+    // Before anything is optimized the two blocks leave a gap between them.
+    const optimize = page.getByRole('button', { name: 'Optimize plan' });
+    await expect(optimize).toBeEnabled();
+    await optimize.click();
+    await expect(page.getByText(/Packed into/)).toBeVisible();
+
+    const moved = [...patches].sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+    expect(moved).toHaveLength(2);
+    expect(moved[1].startTime).toBe(moved[0].endTime);
+
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByText(/Packed into/)).toBeHidden();
+    const restored = patches.slice(2);
+    expect(restored).toHaveLength(2);
+    expect(restored.find(p => p.id === 1)?.startTime).toBe(at(1));
   });
 
   // The chevron on a library row expands a condensed altitude chart inline,
@@ -122,7 +174,7 @@ test.describe('Planner Page', () => {
 
     // The caption did switch to the scrubbed wording ("Shown at 03:00 · drag…";
     // the default variant reads "Shown at 03:00 (highest tonight) · drag…")...
-    await expect(page.getByText(/Shown at \d{2}:\d{2} · drag the chart/)).toBeVisible();
+    await expect(page.getByText(/Shown at \d{1,2}:\d{2}( ?[AP]M)? · drag the chart/)).toBeVisible();
 
     // ...and the modal's box is unchanged.
     const scrubbed = await panel.boundingBox();
@@ -131,16 +183,9 @@ test.describe('Planner Page', () => {
   });
 
   test('shows the moon summary, and no visible-sky button on the page', async ({ page }) => {
-    // The banner starts collapsed, where the Moon is a small picture with its
-    // illumination beside the verdict.
+    // The Moon is a small picture with its illumination beside the verdict.
     // (The wide-screen night picker holds a second copy, hidden at this width.)
     await expect(page.getByText(/42% lit/i).locator('visible=true')).toBeVisible();
-    // Expanded, the Moon has a block of its own. The illumination no longer
-    // repeats the word "Moon": the block is already labelled, and the line has
-    // to leave room for the rise/set times.
-    await page.getByRole('button', { name: 'Expand header', exact: true }).click();
-    await expect(page.getByText('Moon', { exact: true })).toBeVisible();
-    await expect(page.getByText(/42% lit/i)).toBeVisible();
     // The visible-sky mask is a property of the observing site, so it is edited
     // in Settings, Sites, and not from the planner.
     await expect(page.getByRole('button', { name: /visible sky/i })).toHaveCount(0);
@@ -202,20 +247,11 @@ test.describe('Planner Page', () => {
     });
   });
 
-  test('the hero starts collapsed to one row, and keeps the choice after a reload', async ({ page }) => {
-    // Collapsed is the working layout, so it is where the page starts.
-    await expect(page.getByRole('button', { name: 'Expand header', exact: true })).toBeVisible();
+  test('the night bar is one row with no expand control', async ({ page }) => {
     // The title stays for screen readers and the verdict is on the row.
     await expect(page.getByRole('heading', { name: 'Planner', level: 1 })).toBeAttached();
-
-    await page.getByRole('button', { name: 'Expand header', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Collapse header', exact: true })).toBeVisible();
-
-    await page.reload();
-    await expect(page.getByRole('button', { name: 'Collapse header', exact: true })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Collapse header', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Expand header', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Expand header', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Collapse header', exact: true })).toHaveCount(0);
   });
 
   test('an empty night has no start-up row, and sharing waits for a plan', async ({ page }) => {
@@ -269,5 +305,23 @@ test.describe('Planner Page', () => {
       }));
     await page.goto('/planner');
     await expect(page.getByText(/location not set/i)).toBeVisible();
+  });
+});
+
+test.describe('Planner: an empty night offers targets', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/planner');
+  });
+
+  test('suggests targets inside the empty stretch and adds one in a click', async ({ page }) => {
+    const chip = page.getByRole('button', { name: /^Add M42 - Orion Nebula to the plan$/ });
+    await expect(chip).toBeVisible();
+    await expect(page.getByText('Suggested')).toBeVisible();
+
+    const created = page.waitForRequest(r => r.url().includes('/api/planned-sessions') && r.method() === 'POST');
+    await chip.click();
+    const body = (await created).postDataJSON() as { objectId: string };
+    expect(body.objectId).toBe('M42');
   });
 });

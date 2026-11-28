@@ -5,8 +5,7 @@
  * each grew their own copy of: containment guard → already-present skip (plus a
  * partial-file heal) → `<dest>.tmp` → size check → `rename` → thumbnail enqueue,
  * with the streamed-vs-buffered transport branch duplicated in every one. Every
- * behavioural fix had to be hand-ported 2-3x, and several ports never happened
- * (CORE-PIPELINE-AUDIT High-2/High-3).
+ * behavioral fix had to be hand-ported 2-3x, and several ports never happened.
  *
  * This module owns the write. It deliberately does NOT touch `importStatus`,
  * `importNewFiles`, or the database — the caller owns all run-level bookkeeping
@@ -14,7 +13,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { smbGetFile, smbCopyFileTo, supportsStreamedCopy } from '../smb.js';
+import { smbCopyFileTo } from '../smb.js';
 import type { TelescopeProfile } from '../telescopes.js';
 
 const FITS_RE = /\.f(?:it|its|ts)$/i;
@@ -22,24 +21,22 @@ const FITS_RE = /\.f(?:it|its|ts)$/i;
 /**
  * Copy one file's bytes straight to `destPath`.
  *
- * A `local` USB mount is already a filesystem and FTP can stream its data
- * socket to disk, so `smbCopyFileTo` avoids buffering the whole file in RAM
- * (a real OOM risk for SeeStar video / master FITS and for a whole-object
- * Dwarf sub-frame sync). Everything else reads into a Buffer once. Writes
- * directly to `destPath`; the caller adds `.tmp`+rename when it needs atomicity.
+ * Every transport streams to disk: a `local` USB mount is already a filesystem, FTP streams its data
+ * socket, smbclient (Linux, Docker) gets straight to a path, and on macOS and Windows the mounted
+ * share or UNC path is copied with the operating system's file copy. None of them holds the file in
+ * RAM, which matters for SeeStar video and master FITS (a real OOM risk) and for a whole-object Dwarf
+ * sub-frame sync, and Node refuses to read a file over 2 GiB into a Buffer at all. `expectedSize`
+ * sizes the smbclient timeout. Writes directly to `destPath`; the caller adds `.tmp`+rename when it
+ * needs atomicity.
  */
 export async function copyTransportFile(
   source: string,
   destPath: string,
   profile: TelescopeProfile,
+  expectedSize?: number,
 ): Promise<number> {
-  if (supportsStreamedCopy(profile)) {
-    await smbCopyFileTo(source, destPath, profile);
-    return (await fs.promises.stat(destPath)).size;
-  }
-  const data = await smbGetFile(source, undefined, profile);
-  await fs.promises.writeFile(destPath, data);
-  return data.length;
+  await smbCopyFileTo(source, destPath, profile, expectedSize);
+  return (await fs.promises.stat(destPath)).size;
 }
 
 export interface LibraryWriteCandidate {
@@ -52,6 +49,11 @@ export interface LibraryWriteCandidate {
   /** Size the discovery step reported, if known. Drives the size-mismatch guard
    *  (transport only) and the partial-file heal. */
   expectedSize?: number;
+  /** The byte count `libraryFiles` holds for this path, if a row exists. A local
+   *  file whose size matches the row (and not the scope) was written by us, not
+   *  left behind half-copied, so an edit made in Nebulis is not overwritten by
+   *  the next sync. Omitted when there is no row: the old heal applies. */
+  knownLocalBytes?: number;
   sourceKind: 'transport' | 'localCopy';
 }
 
@@ -104,7 +106,10 @@ export async function writeFileIntoLibrary(
       try { onDiskBytes = fs.statSync(localPath).size; } catch { /* treat as truncated */ }
       const truncated = candidate.expectedSize != null
         && candidate.expectedSize > 0
-        && onDiskBytes !== candidate.expectedSize;
+        && onDiskBytes !== candidate.expectedSize
+        // Unless the size is exactly what we recorded writing: a replacement (rotate/Edit)
+        // updates the row, so a file that matches its row is not a half-copied file.
+        && !(candidate.knownLocalBytes != null && onDiskBytes === candidate.knownLocalBytes);
       if (!truncated && !ctx.force) {
         return { status: 'exists', bytes: onDiskBytes || candidate.expectedSize || 0, localPath };
       }
@@ -119,7 +124,7 @@ export async function writeFileIntoLibrary(
       bytes = (await fs.promises.stat(tmpPath)).size;
     } else {
       if (!ctx.profile) throw new Error('writeFileIntoLibrary: a transport candidate needs ctx.profile');
-      bytes = await copyTransportFile(candidate.source, tmpPath, ctx.profile);
+      bytes = await copyTransportFile(candidate.source, tmpPath, ctx.profile, candidate.expectedSize);
       if (candidate.expectedSize != null && bytes !== candidate.expectedSize) {
         throw new Error(`Size mismatch: expected ${candidate.expectedSize}, got ${bytes} bytes`);
       }

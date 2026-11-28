@@ -8,7 +8,7 @@ import express from 'express';
 // NOTE: a dot-free temp root on purpose. Express's res.sendFile goes through
 // the `send` module, which applies its dotfile rule to the WHOLE path, so a
 // DATA_DIR under the repo's `.test-tmp/` makes every sendFile answer 404
-// regardless of whether the file exists. That artefact, not the route, is why
+// regardless of whether the file exists. That artifact, not the route, is why
 // the thumbnail happy path has no coverage today.
 const TEST_DATA_DIR = vi.hoisted(() => {
   const _fs = require('fs') as typeof import('fs');

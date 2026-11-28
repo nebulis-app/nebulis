@@ -1,5 +1,5 @@
 /**
- * Cloud cover, coloured as a verdict. Less is better, so this runs the opposite
+ * Cloud cover, colored as a verdict. Less is better, so this runs the opposite
  * way to most bars: clear is the good end. The three steps are the same
  * traffic-light the planner uses for a scheduled block.
  */

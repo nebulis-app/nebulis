@@ -13,6 +13,7 @@ interface UpdateStatus {
   notesUrl: string | null;
   staged: boolean;
   applyRequested: boolean;
+  applyUnanswered: boolean;
   lastCheckedAt: number | null;
   lastError: string | null;
 }

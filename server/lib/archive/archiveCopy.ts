@@ -97,7 +97,7 @@ export interface CopyOutcome {
   error?: string;
   /** The verified digest of the source, for the record. Set on every success. */
   sha256?: string;
-  /** The copy was abandoned because the run was cancelled; no `.part` is left. */
+  /** The copy was abandoned because the run was canceled; no `.part` is left. */
   cancelled?: boolean;
   /** The archive disk was no longer the one the run started on. Whatever this call had written since the
    *  last good check has been taken away again. */
@@ -312,7 +312,7 @@ export async function copyFileVerified(
     }
     await fsp.copyFile(sourcePath, partPath);
 
-    // A cancel that arrived during a large copy is honoured here, before the file
+    // A cancel that arrived during a large copy is honored here, before the file
     // takes its final name, so an abandoned copy is never left wearing one.
     if (signal?.aborted) {
       await removePartFile(partPath);

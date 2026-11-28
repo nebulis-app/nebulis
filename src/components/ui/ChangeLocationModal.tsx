@@ -14,6 +14,7 @@ import { getInputClass } from './formClasses';
 import { looksLikeShareAddress, parseShareAddress } from '../../lib/uncInput';
 import { formatBytes } from '../../lib/utils';
 import { Modal } from './Modal';
+import { segment, segmentGroup } from '../filters/selection';
 
 // Join a server-side path with a folder name using that path's own separator
 // (so Windows D:\ and macOS /Volumes both render correctly). The server
@@ -104,26 +105,20 @@ export function ChangeLocationModal({
             {t('changeLocationModal.subtitle')}
           </p>
           {showTabs && (
-            <div className={`flex gap-1 mt-3 p-1 rounded-lg w-fit ${isDark ? 'bg-slate-800/60' : 'bg-slate-100'}`}>
+            <div className={`${segmentGroup(isDark)} mt-3 w-fit`}>
               <button
                 type="button"
                 onClick={() => { setTab('drive'); setError(''); }}
-                className={`text-xs font-medium px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 ${
-                  tab === 'drive'
-                    ? isDark ? 'bg-slate-700 text-white' : 'bg-white text-slate-800 shadow-sm'
-                    : sub
-                }`}
+                aria-pressed={tab === 'drive'}
+                className={segment(isDark, tab === 'drive')}
               >
                 <HardDrive className="w-3.5 h-3.5" /> {t('changeLocationModal.driveTab')}
               </button>
               <button
                 type="button"
                 onClick={() => { setTab('network'); setError(''); }}
-                className={`text-xs font-medium px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 ${
-                  tab === 'network'
-                    ? isDark ? 'bg-slate-700 text-white' : 'bg-white text-slate-800 shadow-sm'
-                    : sub
-                }`}
+                aria-pressed={tab === 'network'}
+                className={segment(isDark, tab === 'network')}
               >
                 <Server className="w-3.5 h-3.5" /> {t('changeLocationModal.networkTab')}
               </button>
@@ -161,7 +156,7 @@ export function ChangeLocationModal({
           {/* Volumes */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className={`text-xs font-medium uppercase tracking-wide ${sub}`}>{t('changeLocationModal.drivesHeading')}</span>
+              <span className={`text-xs font-medium ${sub}`}>{t('changeLocationModal.drivesHeading')}</span>
               <button
                 type="button"
                 onClick={() => refetchVolumes()}
@@ -202,7 +197,7 @@ export function ChangeLocationModal({
           {/* Location + folder name */}
           {volume && (
             <div>
-              <span className={`text-xs font-medium uppercase tracking-wide ${sub}`}>{t('changeLocationModal.locationHeading')}</span>
+              <span className={`text-xs font-medium ${sub}`}>{t('changeLocationModal.locationHeading')}</span>
               <div className="flex items-center gap-2 mt-2 mb-2">
                 <button
                   type="button"
@@ -237,7 +232,7 @@ export function ChangeLocationModal({
                 )}
               </div>
 
-              <label className={`block text-xs font-medium uppercase tracking-wide mt-3 mb-1.5 ${sub}`}>
+              <label className={`block text-xs font-medium mt-3 mb-1.5 ${sub}`}>
                 {t('changeLocationModal.folderName')}
               </label>
               <input
@@ -291,7 +286,7 @@ export function ChangeLocationModal({
               className={`text-sm font-medium px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 ${
                 !targetPath || starting
                   ? 'opacity-50 cursor-not-allowed bg-slate-500/10 text-slate-400'
-                  : 'bg-accent-500 text-white hover:bg-accent-600'
+                  : 'bg-action text-action-ink hover:bg-action-hover'
               }`}
             >
               {starting && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -399,7 +394,7 @@ function NetworkShareForm({
       <div className="px-5 py-4 overflow-y-auto space-y-3.5">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={`block text-xs font-medium uppercase tracking-wide mb-1.5 ${sub}`}>{t('changeLocationModal.network.serverAddress')}</label>
+            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.serverAddress')}</label>
             <input
               value={cfg.host}
               onChange={e => updateServer(e.target.value)}
@@ -408,7 +403,7 @@ function NetworkShareForm({
             />
           </div>
           <div>
-            <label className={`block text-xs font-medium uppercase tracking-wide mb-1.5 ${sub}`}>{t('changeLocationModal.network.shareName')}</label>
+            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.shareName')}</label>
             <input
               value={cfg.share}
               onChange={e => update('share', e.target.value)}
@@ -419,7 +414,7 @@ function NetworkShareForm({
         </div>
 
         <div>
-          <label className={`block text-xs font-medium uppercase tracking-wide mb-1.5 ${sub}`}>{t('changeLocationModal.network.folderOnShare')}</label>
+          <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.folderOnShare')}</label>
           <input
             value={cfg.subpath}
             onChange={e => update('subpath', e.target.value)}
@@ -431,7 +426,7 @@ function NetworkShareForm({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={`block text-xs font-medium uppercase tracking-wide mb-1.5 ${sub}`}>{t('changeLocationModal.network.username')}</label>
+            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.username')}</label>
             <input
               value={cfg.username}
               onChange={e => update('username', e.target.value)}
@@ -440,7 +435,7 @@ function NetworkShareForm({
             />
           </div>
           <div>
-            <label className={`block text-xs font-medium uppercase tracking-wide mb-1.5 ${sub}`}>{t('changeLocationModal.network.password')}</label>
+            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.password')}</label>
             <input
               type="password"
               value={cfg.password}
@@ -452,7 +447,7 @@ function NetworkShareForm({
 
         {showDomain ? (
           <div>
-            <label className={`block text-xs font-medium uppercase tracking-wide mb-1.5 ${sub}`}>{t('changeLocationModal.network.domainOptional')}</label>
+            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.domainOptional')}</label>
             <input
               value={cfg.domain}
               onChange={e => update('domain', e.target.value)}
@@ -524,7 +519,7 @@ function NetworkShareForm({
             className={`text-sm font-medium px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 ${
               !canSubmit || starting
                 ? 'opacity-50 cursor-not-allowed bg-slate-500/10 text-slate-400'
-                : 'bg-accent-500 text-white hover:bg-accent-600'
+                : 'bg-action text-action-ink hover:bg-action-hover'
             }`}
           >
             {starting && <Loader2 className="w-4 h-4 animate-spin" />}

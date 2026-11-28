@@ -31,7 +31,8 @@
     "sites": "Observing sites",
     "sectionEquipment": "Equipment",
     "sectionSystem": "System",
-    "sectionAdvanced": "Advanced"
+    "sectionAdvanced": "Advanced",
+    "sso": "Single sign-on"
   },
   "page": {
     "viewOnlyBanner": "View-only mode. Contact an admin to make changes.",
@@ -48,7 +49,7 @@
     "users_one": "User",
     "users_other": "Users",
     "telescopesOnline": "Telescopes online",
-    "librarySize": "Library Size",
+    "appData": "App Data",
     "diskFree": "Disk Free",
     "lastSync": "Last sync",
     "build": "Build {{number}}"
@@ -83,7 +84,7 @@
     },
     "compactBanners": {
       "label": "Compact page banners",
-      "description": "Fold the banner at the top of every page to one slim row with the page's key figures. The arrow on a banner still opens it. Turning this on or off resets each page to match."
+      "description": "Fold the banner on the Calibrations and Backup Status pages to one slim row with the page's key figures. The arrow on a banner still opens it. Turning this on or off resets both pages to match."
     }
   },
   "navigation": {
@@ -211,7 +212,15 @@
       "forecast": {
         "label": "Conditions ready on open",
         "description": "Refreshes the weather and seeing cache."
+      },
+      "libraryIndex": {
+        "label": "Library index check",
+        "description": "Compares your library folders with the index. A full scan runs weekly."
       }
+    },
+    "frameAnalysis": {
+      "label": "Analyze unmeasured frames overnight",
+      "description": "After the other nightly tasks, measures every raw frame in the library that still has no measurement, oldest import first, one at a time. It stops at its own time budget, never runs beside an import, and a frame it cannot read is tried again on later nights, up to five times. Runs only while nightly maintenance itself is on."
     }
   },
   "about": {
@@ -331,7 +340,7 @@
       },
       "autoMeasure": {
         "label": "Analyze frames after import",
-        "description": "Scores every new raw frame in the background once an import has finished, so the Subframes list is already filled in when you open a night. It reads each FITS file, so it is off by default. Opening a night still analyzes it on demand either way."
+        "description": "Scores every new raw frame in the background once an import has finished, so the Sub-frames list is already filled in when you open a night. It reads each FITS file, so it is off by default. Opening a night still analyzes it on demand either way."
       }
     },
     "calibration": {
@@ -379,6 +388,8 @@
     "installing": "Installing…",
     "starting": "Starting…",
     "installNow": "Install now",
+    "installUnansweredWindows": "The Nebulis tray app did not respond. Make sure it is running on the server PC, then try again.",
+    "installUnansweredMac": "The Nebulis menu bar app did not respond. Make sure it is running on the server Mac, then try again.",
     "upToDate_stable": "You're on the latest stable version",
     "upToDate_beta": "You're on the latest beta version",
     "lastCheckFailed": "Last check could not complete: {{error}}",
@@ -386,7 +397,8 @@
     "updateStartFailed": "Could not start the update. Check the server log, then try again.",
     "autoUpdate": {
       "label": "Check for updates automatically",
-      "description": "Updates download in the background so they install faster."
+      "description": "Updates download in the background so they install faster.",
+      "descriptionMac": "Nebulis checks in the background and asks before it downloads or installs."
     },
     "channel": {
       "label": "Update channel",
@@ -488,15 +500,14 @@
       "astronomyDatabases": "Astronomy Databases",
       "skyImages": "Sky Images",
       "weatherForecasting": "Weather & Forecasting",
-      "satelliteTracking": "Satellite Tracking",
       "maps": "Maps",
       "lightPollution": "Light pollution",
       "nebulisServers": "Nebulis servers"
     },
     "cache": {
       "bundledWithApp": "Bundled with app",
-      "cachedToDisk": "Cached to disk",
-      "cached24h": "Cached 24 hours"
+      "cached24h": "Cached for 24 hours",
+      "cachedToDisk": "Cached to disk"
     },
     "descriptions": {
       "openngc": "Names, positions, magnitudes, and types for about 12,000 deep sky objects",
@@ -509,7 +520,6 @@
       "openMeteo": "Forecast and past weather for your sites, plus place search",
       "sevenTimer": "Seeing and transparency forecasts for imaging nights",
       "sunCalc": "Moon phase, twilight, and sun and moon positions for your sites",
-      "celestrak": "Orbital elements for active satellites, used in trail checks",
       "esri": "Map tiles for the observation location viewer",
       "darkskysites": "Returns your site's Bortle class from the monthly VIIRS satellite composite. Nebulis sends the coordinates of the observing site you have selected, and caches the answer for 24 hours.",
       "sdss": "Backup sky pictures when the DSS2 survey cannot be reached. Covers only part of the sky.",
@@ -600,33 +610,6 @@
       }
     }
   },
-  "tleCatalog": {
-    "title": "Satellite catalog",
-    "description": "Orbital elements for satellite trail identification, fetched from CelesTrak.",
-    "stale": "Stale",
-    "current": "Current",
-    "notLoaded": "Not loaded",
-    "satelliteCount": "{{count}} satellites from CelesTrak, refreshed every 24 hours.",
-    "lastDownload": "Last download: {{date}}",
-    "archiveRange_one": "Historical archive: {{oldest}} – {{newest}} ({{count}} daily snapshot)",
-    "archiveRange_other": "Historical archive: {{oldest}} – {{newest}} ({{count}} daily snapshots)",
-    "noArchiveYet": "No historical archive yet. Snapshots are saved daily after each download.",
-    "usingSeed": "No download has succeeded on this server yet. Using the bundled snapshot from {{date}}.",
-    "downloadFailed": "Last download failed. {{error}}",
-    "retryInMinutes": "Next automatic attempt in about {{time}}. Trail identification keeps working from the cached catalog.",
-    "retryMinutesUnit": "{{count}} min",
-    "retryHoursUnit": "{{count}} h",
-    "rateLimitHint": "A 403 or repeated timeouts usually means CelesTrak has rate-limited this server's IP address. Fetch less often, or contact CelesTrak to have the IP reviewed.",
-    "refreshNowTitle": "Fetch the latest orbital elements from CelesTrak now",
-    "refreshing": "Refreshing…",
-    "refreshNow": "Refresh now",
-    "clearing": "Clearing…",
-    "clearDetectionCache": "Clear detection cache",
-    "catalogRefreshed": "Catalog refreshed",
-    "refreshFailed": "Failed to refresh",
-    "cacheCleared": "Cache cleared",
-    "clearFailed": "Failed to clear"
-  },
   "libraryLocation": {
     "title": "Library location",
     "description": "Where your imported images and sub-frames are stored.",
@@ -689,7 +672,7 @@
   },
   "storageDashboard": {
     "title": "Storage",
-    "subtitle": "Disk usage for your local server and SeeStar telescope",
+    "subtitle": "Disk usage for your server and telescopes",
     "loadingTitle": "Storage Dashboard",
     "loadFailed": "Failed to load storage data",
     "unexpectedError": "An unexpected error occurred",
@@ -751,6 +734,10 @@
   "connectionSection": {
     "title": "Telescopes",
     "description": "Each telescope imports independently. Click a card to edit its connection, color, or auto-import setting.",
+    "autofocus": {
+      "label": "Autofocus after going to a target",
+      "description": "The telescope focuses itself after every go to a target, whether it is sent from this page or from an app. Turn it off to choose each time. A Moon, Sun or planet view is never focused automatically."
+    },
     "confirmTitle": "Confirm",
     "confirmLabel": "Confirm",
     "updateFailed": "Failed to update telescope. Try again.",
@@ -794,7 +781,8 @@
     "pillOffline": "{{detail}}: configured, but this {{noun}} is not reachable right now",
     "pillPinned": "{{detail}}: manually pinned as the transport to use",
     "pillActive": "{{detail}}: active transport for this {{noun}} right now",
-    "pillInactive": "{{detail}}: configured but not the active transport right now"
+    "pillInactive": "{{detail}}: configured but not the active transport right now",
+    "controlTelescope": "Control this telescope"
   },
   "addTelescopeModal": {
     "editTitle": "Edit {{name}}",
@@ -1013,7 +1001,8 @@
     "libraryGallery": "What the Gallery page shows when it opens.",
     "librarySlideshow": "How the slideshow plays and what it shows.",
     "maintenance": "Tasks the server runs on its own each night.",
-    "catalogs": "Offline imagery and satellite data kept on this server."
+    "catalogs": "Offline imagery and satellite data kept on this server.",
+    "sso": "Let people sign in through your identity provider (OIDC)"
   },
   "transportEditor": {
     "kindLabel": {
@@ -1161,7 +1150,10 @@
     "resetPasswordButton": "Reset password",
     "saveFailed": "Could not save your changes. Your edits are still in this form. Try again.",
     "resetPasswordConfirmTitle": "Reset password?",
-    "resetPasswordConfirmMessage": "{{name}}'s connected devices, including any paired Apple TV or phone, will be signed out and need to be paired again."
+    "resetPasswordConfirmMessage": "{{name}} will be signed out everywhere. Paired devices, linked single sign-on accounts and API keys are removed, so set them up again afterwards. An account that never had a password keeps its single sign-on link and keys.",
+    "linkedSignIns": "Single sign-on",
+    "unlinkAccount": "Unlink {{account}}",
+    "unlinkFailed": "Could not unlink. Try again."
   },
   "linkDevicePage": {
     "signInFirst": "Sign in to your Nebulis account, then return here to link your TV.",
@@ -1198,8 +1190,8 @@
       "offline": "This share is not connected. Check that the server is on and the share is available."
     },
     "includeSubframes": {
-      "label": "Include subframes",
-      "description": "Subframes are the individual raw exposures. They are most of the size and most of the value of a backup."
+      "label": "Include sub-frames",
+      "description": "Sub-frames are the individual raw exposures. They are most of the size and most of the value of a backup."
     },
     "minAge": {
       "label": "Wait before archiving",
@@ -1232,23 +1224,23 @@
       "modeLabel": "What to delete",
       "mode": {
         "everything": "Whole objects",
-        "subframes": "Subframes only"
+        "subframes": "Sub-frames only"
       }
     },
     "removeLocal": {
-      "label": "Remove local subframes after archiving",
-      "description": "Frees space on this machine once the archived copy is verified. Subframes are deleted from this local Nebulis library, not from the archive disk copy.",
-      "warning": "This deletes subframes from your library permanently: from this local Nebulis instance, not from the archive disk. A subframe is only removed after its archived copy is verified by size and checksum, but if the archive disk is lost those frames are gone."
+      "label": "Remove local sub-frames after archiving",
+      "description": "Frees space on this machine once the archived copy is verified. Sub-frames are deleted from this local Nebulis library, not from the archive disk copy.",
+      "warning": "This deletes sub-frames from your library permanently: from this local Nebulis instance, not from the archive disk. A sub-frame is only removed after its archived copy is verified by size and checksum, but if the archive disk is lost those frames are gone."
     },
-    "removeLocalConfirm": "Turn on permanent deletion of local subframes? They will be removed from this machine once their archived copy is verified.",
+    "removeLocalConfirm": "Turn on permanent deletion of local sub-frames? They will be removed from this machine once their archived copy is verified.",
     "summary": {
       "noDestination": "No archive disk is chosen yet, so nothing can be copied.",
       "destination": "Copies every object in your library to {{path}}.",
       "destinationSelected_one": "Copies the 1 object you selected to {{path}}.",
       "destinationSelected_other": "Copies the {{count}} objects you selected to {{path}}.",
       "nothingSelected": "Copies only the objects you selected, and none are selected yet, so nothing would be copied. Destination: {{path}}.",
-      "withSubframes": "Subframes are included in the copy.",
-      "withoutSubframes": "Subframes are left out, so only finished images are copied.",
+      "withSubframes": "Sub-frames are included in the copy.",
+      "withoutSubframes": "Sub-frames are left out, so only finished images are copied.",
       "minAge_one": "Only files at least {{count}} day old are archived; newer captures wait.",
       "minAge_other": "Only files at least {{count}} days old are archived; newer captures wait.",
       "minAgeOff": "New captures are archived as soon as a run finds them.",
@@ -1261,9 +1253,9 @@
       "retentionOff": "Nothing is deleted from the archive.",
       "retentionEverything_one": "Objects are deleted from the archive 1 day after they were last archived. Files your library no longer has are kept.",
       "retentionEverything_other": "Objects are deleted from the archive {{count}} days after they were last archived. Files your library no longer has are kept.",
-      "retentionSubframes_one": "Subframes are deleted from the archive 1 day after they were last archived. Finished images, and files your library no longer has, are kept.",
-      "retentionSubframes_other": "Subframes are deleted from the archive {{count}} days after they were last archived. Finished images, and files your library no longer has, are kept.",
-      "removeLocal": "Subframes are also deleted from this local Nebulis instance once their archived copy is verified."
+      "retentionSubframes_one": "Sub-frames are deleted from the archive 1 day after they were last archived. Finished images, and files your library no longer has, are kept.",
+      "retentionSubframes_other": "Sub-frames are deleted from the archive {{count}} days after they were last archived. Finished images, and files your library no longer has, are kept.",
+      "removeLocal": "Sub-frames are also deleted from this local Nebulis instance once their archived copy is verified."
     },
     "save": "Save",
     "saved": "Saved.",
@@ -1366,7 +1358,7 @@
     "createdCount_one": "{{count}} object added back",
     "createdCount_other": "{{count}} objects added back",
     "missingLocally": "{{count}} missing locally",
-    "subframe": "subframe",
+    "subframe": "sub-frame",
     "presentLocally": "present locally",
     "missing": "missing locally",
     "restoreFailed": "The restore did not work. Try again.",
@@ -1375,8 +1367,8 @@
     "done": "Done",
     "objectFiles_one": "{{count}} file",
     "objectFiles_other": "{{count}} files",
-    "objectSubframes_one": "{{count}} subframe",
-    "objectSubframes_other": "{{count}} subframes",
+    "objectSubframes_one": "{{count}} sub-frame",
+    "objectSubframes_other": "{{count}} sub-frames",
     "restoreSelected_one": "Restore {{count}} file",
     "restoreSelected_other": "Restore {{count}} files",
     "restoredCount_one": "{{count}} file restored",
@@ -1693,6 +1685,41 @@
           "label": "Update available",
           "help": "Once per new Nebulis version."
         }
+      },
+      "imaging": {
+        "stalled": {
+          "short": "Imaging stopped",
+          "label": "Imaging stopped",
+          "help": "Sent when a Seestar that was capturing stops writing frames for about five minutes (clouds, lost tracking, or its app closed), once per stop. Not sent when the telescope is parked."
+        }
+      },
+      "storage": {
+        "low": {
+          "short": "Storage nearly full",
+          "label": "Storage nearly full",
+          "help": "Sent while a Seestar is imaging and the room left on it will last about ten more minutes, once per fill. Imaging stops saving frames when it is full."
+        }
+      },
+      "battery": {
+        "low": {
+          "short": "Low battery",
+          "label": "Low battery",
+          "help": "Sent once while a Seestar is imaging and its battery is at 20% or less and not charging."
+        }
+      },
+      "frames": {
+        "dropping": {
+          "short": "Frames dropped",
+          "label": "Many frames dropped",
+          "help": "Sent once per run when 40% or more of at least 30 frames have been thrown away, for example from trailing stars or cloud."
+        }
+      },
+      "clouds": {
+        "arriving": {
+          "short": "Clouds arriving",
+          "label": "Clouds arriving",
+          "help": "Sent once while a Seestar is imaging when the forecast for the next hour is 70% cloud or more and the current hour is clearer."
+        }
       }
     },
     "language": "Message language",
@@ -1781,5 +1808,1704 @@
     "placeholder": "Search settings…",
     "clear": "Clear search",
     "noResults": "No matching settings"
+  },
+  "telescopeControl": {
+    "intro": {
+      "title": "About Control",
+      "beta": "BETA",
+      "close": "Close",
+      "gotIt": "Got it",
+      "verified": "Verified on a Seestar S50 Pro. It should work on any Seestar model with firmware 7.18 or later.",
+      "canTitle": "What you can do",
+      "canImage": "Pick an object. The telescope goes to it, centers it and starts stacking.",
+      "canPlan": "Send tonight's plan from the Planner to the telescope.",
+      "canWatch": "Watch the stack live, with optional auto refocus and auto dew heater.",
+      "beforeTitle": "Before you start",
+      "before": "Nebulis needs the connection key from your Seestar app file. You import it once.",
+      "whyTitle": "Why it works this way",
+      "why": "There were several ways to build this. Nebulis uses the Seestar's own native controls because that approach had the fewest drawbacks. More features are coming, and the design may change.",
+      "bugs": "Found a bug? Email"
+    },
+    "notFound": "Telescope not found.",
+    "notSeestar": "Live control is only available for Seestar telescopes.",
+    "viewOnly": "View only. Sign in as an admin to control the telescope.",
+    "unreachableHelp": "Nebulis cannot reach the telescope at {{host}}. Check that it is on and on the same network.",
+    "connect": "Connect",
+    "connecting": "Connecting...",
+    "disconnect": "Disconnect",
+    "stop": "Stop",
+    "slewing": {
+      "title": "Slewing the telescope",
+      "to": "Moving to {{target}}…",
+      "theTarget": "the target"
+    },
+    "tonight": {
+      "title": "Tonight",
+      "plan_one": "{{count}} block planned, first {{name}} at {{time}}",
+      "plan_other": "{{count}} blocks planned, first {{name}} at {{time}}",
+      "noPlan": "Nothing planned for tonight.",
+      "best": "Best right now"
+    },
+    "startCheck": {
+      "title": "Before you start",
+      "intro": "Nebulis noticed a few things. You can still start.",
+      "batteryShort": "The battery should last about {{minutes}} min, which is {{shortMinutes}} min short of the end of this run (the target sets, or dawn).",
+      "targetLow": "{{name}} is at {{alt}}° now, below your {{minAlt}}° limit.",
+      "targetSetting": "{{name}} drops below {{minAlt}}° in about {{minutes}} min.",
+      "cloudy": "About {{percent}}% cloud is forecast for the next two hours.",
+      "dewLikely": "Dew is likely and the dew heater is off.",
+      "polarOff": "Polar alignment is off by {{degrees}}°, so stars may trail.",
+      "proceed": "Start anyway",
+      "cancel": "Cancel"
+    },
+    "storagePrompt": {
+      "title": "Not much room on the telescope",
+      "bodyLow": "About {{minutes}} minutes of imaging fit on the telescope ({{free}} GB free). When it is full, frames stop being saved.",
+      "bodyFull": "The telescope has {{free}} GB free and stops saving frames below 1 GB. Free up space before imaging.",
+      "freeUp": "Free up space",
+      "startAnyway": "Start anyway",
+      "cancel": "Cancel"
+    },
+    "imagePrompt": {
+      "title": "Stop the current run?",
+      "body": "The telescope is imaging {{current}}. Stop it and image {{next}} instead?",
+      "theTarget": "the target",
+      "keep": "Keep imaging",
+      "stopAndImage": "Stop and image",
+      "stopping": "Stopping..."
+    },
+    "goToPrompt": {
+      "title": "Stop the current run?",
+      "body": "The telescope is imaging {{target}}. Stop it and go to the new field?",
+      "theTarget": "the current target",
+      "keep": "Keep imaging",
+      "stopAndGo": "Stop and go",
+      "stopping": "Stopping..."
+    },
+    "sky": {
+      "title": "Browse the sky",
+      "frameTitle": "Stellarium Web",
+      "openInBrowser": "Open in browser",
+      "close": "Close",
+      "centeredOn": "centered on {{name}}",
+      "atTelescope": "at the telescope's pointing",
+      "noSite": "Set an observing site first.",
+      "reading": "Reading the sky…",
+      "field": "Frame",
+      "view": "View",
+      "hint": "Drag the orange grip to put the frame over your target. If the frame is off screen, press Center frame to bring it to the middle of the view. Then press Go to: the target goes into the aim form, where you pick an exposure and press Image. The telescope does not move until then.",
+      "goTo": "Go to",
+      "goToHint": "Sends this frame to the aim form and closes the sky view. The telescope does not move yet.",
+      "centerFrame": "Center frame",
+      "centerFrameHint": "Moves the frame to the middle of what you are looking at. The telescope does not move.",
+      "selected": "Selected {{name}}",
+      "useObject": "Use {{name}}",
+      "useObjectHint": "Fills the aim form with {{name}} at its own position. The telescope does not move yet.",
+      "useObjectNoPosition": "The sky page could not read this object's position. Move it to the middle of the view and press Go to."
+    },
+    "status": {
+      "checking": "Checking...",
+      "unreachable": "Unreachable",
+      "disconnected": "Not connected",
+      "connected": "Connected",
+      "unverifiedHint": "Reads are verified on this telescope. Its moving commands (go to, park, plan, stack) have not yet been through the hardware checklist."
+    },
+    "mount": {
+      "title": "Mount",
+      "ra": "Right ascension",
+      "dec": "Declination",
+      "tracking": "Tracking",
+      "notTracking": "Not tracking",
+      "raShort": "RA",
+      "decShort": "Dec",
+      "slewing": "Moving",
+      "focusing": "Autofocusing",
+      "solving": "Plate solving",
+      "darks": "Taking darks",
+      "lockedHint": "Stop imaging first. The telescope refuses this while it images.",
+      "openArmFirst": "Open the arm first.",
+      "armClosed": "Arm closed",
+      "openArm": "Open arm",
+      "closeArm": "Close arm",
+      "openArmHint": "Raises the arm so the telescope can move.",
+      "closeArmHint": "Folds the arm down. The telescope cannot move until it is opened again.",
+      "altShort": "Alt",
+      "azShort": "Az"
+    },
+    "goto": {
+      "title": "Go to",
+      "searchPlaceholder": "Search M31, NGC 7000...",
+      "searchLabel": "Search for an object",
+      "clearPick": "Clear selection",
+      "noResults": "No matching objects.",
+      "solar": {
+        "moon": "Moon",
+        "sun": "Sun",
+        "planet": "Planet",
+        "magnitude": "mag {{value}}",
+        "up": "{{altitude}}° up",
+        "down": "Below the horizon"
+      },
+      "invalid": "Enter RA as hours (05h 35m 16s) and Dec as degrees (-05° 23′ 23″).",
+      "go": "Go to",
+      "imageOnlyHint": "Pick a target, then press Image. The telescope goes to it, centers, focuses and starts stacking.",
+      "unparkFirst": "Open the arm first: the telescope folds its arm when parked, and it cannot slew from there.",
+      "enterCoordinates": "Enter coordinates",
+      "goOnly": "Go to only, without imaging"
+    },
+    "nudge": {
+      "title": "Manual move",
+      "speed": "Speed",
+      "duration": "Duration",
+      "slow": "Slow",
+      "medium": "Medium",
+      "fast": "Fast",
+      "seconds": "{{value}} s",
+      "up": "Move up",
+      "down": "Move down",
+      "left": "Move left",
+      "right": "Move right",
+      "unavailable": "The mount did not report its speeds, so manual moves are off."
+    },
+    "focus": {
+      "title": "Focus",
+      "moving": "Moving",
+      "target": "Position",
+      "go": "Move",
+      "unknownRange": "The focuser range is unknown, so focus moves are off."
+    },
+    "camera": {
+      "title": "Camera",
+      "temperature": "Sensor temperature",
+      "state": "State",
+      "states": {
+        "idle": "Idle",
+        "waiting": "Waiting",
+        "exposing": "Exposing",
+        "reading": "Reading out",
+        "download": "Downloading",
+        "error": "Error"
+      },
+      "fan": "Fan speed",
+      "dewHeater": "Dew heater",
+      "on": "On",
+      "off": "Off",
+      "gain": "Gain ({{min}} to {{max}})",
+      "setGain": "Set gain"
+    },
+    "filter": {
+      "title": "Filter wheel"
+    },
+    "liveStack": {
+      "title": "Live stack",
+      "intro": "Shows the stack your Seestar is building, as its own app builds it. When it is not stacking, it shows the frame the telescope is looking at. It starts when you open this page and refreshes every 20 seconds.",
+      "error": "Could not get the telescope's stack: {{message}}",
+      "newTarget": "Moving to {{target}}. The picture returns with its first new frame.",
+      "waitingForScope": "Waiting for the telescope's picture. It sends one once its camera is running or its own app is stacking.",
+      "waitingForWide": "Waiting for the wide-angle camera. Some telescopes and firmware versions do not send its picture over the network, and then this stays empty.",
+      "noWidePicture": "The telescope says its wide-angle camera has no picture right now. It sends one only while that camera is running. This clears up by itself once the camera is on.",
+      "wideIntro": "The telescope's wide-angle camera, which frames the sky and helps with aiming. It refreshes every few seconds. Some telescopes and firmware versions do not share this camera over the network, so this may stay empty.",
+      "liveIntro": "The telescope's live view: the frame its camera is taking right now, with no stacking. It refreshes every few seconds and shows what a single exposure sees, so it is dim and noisy on faint objects.",
+      "waitingForLive": "Waiting for the live frame. The telescope sends one while its camera is running.",
+      "previewStart": "Start preview",
+      "previewStop": "Stop preview",
+      "previewHint": "Starts the telescope's camera where it points, with no stacking and nothing saved, so the live view has frames. It stops when you start imaging, send a plan, press Stop or leave this page.",
+      "updated": "Telescope's stack last changed at {{time}}",
+      "imageAlt": "The stack the telescope is building",
+      "source": {
+        "label": "Picture source",
+        "scope": "Telescope's stack",
+        "wide": "Wide-angle camera",
+        "live": "Live view",
+        "capture": "Nebulis capture",
+        "centring": "Centering"
+      },
+      "waitingForCapture": "Taking the first frame. The stack appears here once it has stars to line up.",
+      "captureIntro": "This is the stack Nebulis is building from the frames it takes. It updates after every frame.",
+      "waitingForCentring": "Taking the first picture. It appears here as soon as it is taken.",
+      "centringIntro": "The picture centering just took. The cross is the middle of the frame, where the telescope points. Once it is solved, the ring shows where the target is, or an arrow at the edge points toward it.",
+      "centringSlewing": "Round {{round}} of {{max}}: moving the telescope. This is the last picture taken.",
+      "centringUnsolved": "This picture could not be solved. It may have too few stars, or be too far from the target.",
+      "centringSolving": "Round {{round}}: solving this picture.",
+      "centringOutside": "Solved. The target is outside this frame. The arrow points toward it.",
+      "centringSolved": "Round {{round}}: solved. The ring marks the target.",
+      "chip": {
+        "label": "Imaging readout",
+        "frames": "{{stacked}}/{{wanted}} frames",
+        "integration": "{{time}} integration",
+        "exposure": "{{seconds}} s each",
+        "rejected": "{{n}} left out",
+        "stars": "Stars {{n}}",
+        "fwhm": "Star size {{size}} px"
+      },
+      "hideMarks": "Hide marks",
+      "showMarks": "Show marks",
+      "progress": {
+        "label": "Go to and center progress",
+        "step": {
+          "slew": "Slewing",
+          "expose": "Taking picture",
+          "solve": "Solving",
+          "adjust": "Adjusting",
+          "done": "Centered"
+        },
+        "slewing": "Slewing to the target.",
+        "exposing": "Taking a picture (round {{round}} of {{max}}).",
+        "solving": "Solving the picture to find where the telescope points (round {{round}}).",
+        "adjusting": "{{offset}} off target. Adjusting the aim (round {{round}} of {{max}}).",
+        "measured": "The frame center is {{offset}} from the target.",
+        "centered": "Centered on the target, within {{offset}}.",
+        "offTarget": "Stopped {{offset}} off target after {{max}} rounds.",
+        "failed": "Centering failed: {{message}}",
+        "canceled": "Centering was canceled.",
+        "solvingNative": "Solving to check where the telescope points.",
+        "adjustingNative": "Adjusting the aim (correction {{n}}).",
+        "centeredNative": "Centered on the target."
+      },
+      "state": {
+        "live": "Live",
+        "stale": "No new frame since {{time}}"
+      },
+      "parked": {
+        "title": "The telescope is parked",
+        "hint": "Not pointing at the sky. Open the arm to see a live picture."
+      },
+      "cover": {
+        "finding": "Finding {{target}}",
+        "focusing": "Autofocusing",
+        "darks": "Taking dark frames",
+        "arm": "Opening the arm"
+      },
+      "banner": {
+        "slewing": "Moving to {{target}}",
+        "toGo": "{{degrees}}° to go",
+        "solving": "Plate solving",
+        "solved": "Matched {{stars}} stars",
+        "focusing": "Autofocusing",
+        "focuserAt": "Focuser at {{position}} of {{max}}",
+        "refocus": "Refocusing: stars grew {{percent}}%",
+        "darks": "Taking dark frames",
+        "arm": "Opening the arm",
+        "frame": "Frame {{count}}",
+        "next": "next in {{seconds}} s",
+        "dropped": "Frame dropped",
+        "stepsLabel": "Steps of the start",
+        "steps": {
+          "arm": "Arm",
+          "goto": "Go to",
+          "solve": "Solve",
+          "focus": "Focus",
+          "stack": "Stack"
+        }
+      },
+      "adminStart": "An admin can start the live view. You can watch once it is running."
+    },
+    "target": {
+      "figures": {
+        "dropped": "Dropped",
+        "droppedValue": "{{dropped}} of {{total}} ({{percent}}%)",
+        "droppedHint": "Frames the telescope threw away, for example when stars trailed or clouds passed.",
+        "battery": "Battery",
+        "batteryCharging": "Charging",
+        "batteryLasts": "Lasts the run",
+        "batteryShort": "Out at {{time}}",
+        "batteryShortHint": "The battery runs out about {{minutes}} min before the run has to end (the target sets or dawn comes).",
+        "goal": "Goal",
+        "goalValue": "{{done}} of {{goal}}"
+      },
+      "imagingNow": "Imaging now",
+      "pointingAt": "Pointing at",
+      "pointingHint": "The catalog object nearest the middle of where the mount points. The telescope is not writing frames right now.",
+      "starTrails": "Star Trails",
+      "wideCapturing": "Capturing",
+      "wideCamera": "Wide camera",
+      "wideFact": "Wide camera · {{time}}",
+      "frames": "Frames tonight",
+      "integration": "Integration",
+      "exposure": "Exposure",
+      "filter": "Filter",
+      "lastFrame": "Last frame",
+      "magnitude": "mag {{value}}",
+      "offset": "The mount is {{distance}} from {{name}}'s catalog position.",
+      "offsetShort": "{{distance}} off target",
+      "aboutObject": "About {{name}}",
+      "title": "Session",
+      "shareUnavailable": "The telescope's share is not readable, so tonight's frames cannot be counted."
+    },
+    "state": {
+      "unreachable": "Unreachable",
+      "disconnected": "Not connected",
+      "slewing": "Slewing",
+      "solving": "Locating",
+      "focusing": "Focusing",
+      "darks": "Taking darks",
+      "parked": "Parked",
+      "capturing": "Capturing {{target}}",
+      "exposing": "Exposing",
+      "tracking": "Tracking",
+      "idle": "Idle",
+      "plan": "Plan {{index}} of {{total}}: {{target}}"
+    },
+    "health": {
+      "title": "Session health",
+      "ended": "How {{name}} went",
+      "status": {
+        "good": "Looking good",
+        "watch": "Watch",
+        "poor": "Poor",
+        "unknown": "Measuring"
+      },
+      "measuring": "Measuring frames: {{count}} so far. A trend needs about six.",
+      "waiting": "Measuring star size and star count. The first frames take a minute or two to come off the telescope.",
+      "steady": "Star size and star count are steady since the start of the night.",
+      "starSize": "Star size",
+      "stars": "Stars",
+      "px": "{{value}} px",
+      "legend": "One dot per measured frame: green good, amber fair, red poor. The dashed line is where the night started.",
+      "pending": "{{count}} more to measure.",
+      "reasons": {
+        "focus": "Stars are {{percent}}% larger than at the start of the night while their number holds. The focus may have drifted, so consider refocusing.",
+        "clouds": "{{percent}}% fewer stars than at the start of the night. Cloud or haze is likely.",
+        "trails": "Stars are stretched (ratio {{value}}). Check for wind, tracking or the mount's level.",
+        "noStars": "The latest frames show almost no stars."
+      }
+    },
+    "conditions": {
+      "seeingNote": "A rough estimate from 7Timer's weather model. Treat it as a guide, not a measurement.",
+      "title": "Sky now",
+      "clouds": "Clouds",
+      "dew": "Dew",
+      "dewRisk": {
+        "none": "None",
+        "possible": "Possible",
+        "likely": "Likely"
+      },
+      "dewMargin": "{{margin}} above dew point, {{humidity}}% humidity",
+      "wind": "Wind",
+      "seeing": "Seeing (est.)",
+      "seeingLevels": {
+        "1": "Excellent",
+        "2": "Good",
+        "3": "Average",
+        "4": "Poor",
+        "5": "Bad"
+      },
+      "moon": "Moon",
+      "moonUp": "{{illum}}% lit, {{alt}}° up",
+      "moonDown": "{{illum}}% lit, down",
+      "moonSeparation": "{{sep}}° from the target. {{verdict}}.",
+      "verdict": {
+        "ok": "Clear of it",
+        "caution": "Close to it",
+        "warning": "Too close"
+      }
+    },
+    "stalled": "No new frame for {{minutes}} minutes. The telescope may have stopped capturing: clouds, lost tracking, or its own app was closed.",
+    "capture": {
+      "title": "Imaging session",
+      "intro": "Images a target with the telescope's camera: optionally centers, focuses and sets the gain first, then takes exposures and stacks them as they arrive. The telescope's own app cannot be imaging at the same time.",
+      "exposure": "Exposure",
+      "frames": "Frames",
+      "untilStopped": "Until stopped",
+      "seconds": "{{count}} s",
+      "start": "Start imaging",
+      "stop": "Stop",
+      "progress": "Capture progress",
+      "needsConnection": "Connect the telescope first.",
+      "willName": "Files are named for {{name}}.",
+      "savedTo": "Saved on the server in:",
+      "phase": {
+        "exposing": "Exposing frame {{number}}",
+        "processing": "Saving and stacking the frame",
+        "finishing": "Finishing the current frame, then stopping",
+        "done_one": "Done. {{count}} frame saved.",
+        "done_other": "Done. {{count}} frames saved.",
+        "stopped_one": "Stopped. {{count}} frame saved.",
+        "stopped_other": "Stopped. {{count}} frames saved.",
+        "failed": "It stopped: {{message}}",
+        "centring": "Centering on the target",
+        "focusing": "Focusing",
+        "gain": "Setting the gain"
+      },
+      "stat": {
+        "taken": "Taken",
+        "stacked": "Stacked",
+        "integration": "Integration",
+        "stars": "Stars",
+        "rejected": "Left out",
+        "fwhm": "Star size",
+        "elapsed": "Elapsed",
+        "left": "Time left"
+      },
+      "rejected_one": "{{count}} frame was saved but left out of the stack.",
+      "rejected_other": "{{count}} frames were saved but left out of the stack.",
+      "rejection": {
+        "noStars": "{{n}} had too few stars (cloud, or out of focus).",
+        "noAlignment": "{{n}} did not match the first frame's stars.",
+        "poorFit": "{{n}} lined up too loosely to stack.",
+        "size": "{{n}} was a different size."
+      },
+      "option": {
+        "centre": "Center on the target",
+        "centreOn": "Center on {{name}}",
+        "thePosition": "the position in Go to",
+        "centreHint": "Enter a position under Go to first.",
+        "autofocus": "Autofocus first",
+        "autoGain": "Set the gain automatically",
+        "subframes": "Also save every frame as a FITS file",
+        "subframesHint": "About 17 MB per frame. The combined stack is always saved."
+      },
+      "step": {
+        "centre": {
+          "title": "Center on the target",
+          "centred": "Centered, {{distance}} from the target.",
+          "close": "Got within {{distance}} of the target.",
+          "slewedOnly": "Moved to the target. The plate solver is not installed, so it was not centered."
+        },
+        "autofocus": {
+          "title": "Autofocus",
+          "focused": "Star size {{before}} to {{after}} px. Focus {{from}} to {{to}} in {{seconds}} s.",
+          "unchanged": "Already in focus. Left at {{position}}.",
+          "no-stars": "No stars to focus on. Focus was left where it was.",
+          "no-minimum": "Could not find a sharpest point. Focus was left where it was."
+        }
+      },
+      "combined": "Combined stack: {{file}}",
+      "subframesIn": "Each frame is in the {{folder}} folder.",
+      "downloadJpg": "Download JPG",
+      "downloadFits": "Download FITS"
+    },
+    "autofocus": {
+      "start": "Autofocus",
+      "cancel": "Stop",
+      "hint": "Finds the sharpest focus from star size in a few short exposures. Needs stars in view.",
+      "running": "Sampling focus, {{count}} so far.",
+      "cancelled": "Stopped. Focus was put back.",
+      "curve": "Star size at each focus position tried",
+      "nativeDone": "Focus {{from}} → {{to}} in {{seconds}} s."
+    },
+    "history": {
+      "freeSubs": {
+        "present": "The telescope still holds {{size}} of this target's sub-frames ({{count}} files).",
+        "notCopied": "{{count}} of those files have no copy in your library yet.",
+        "button": "Free up {{size}}",
+        "confirm": "Delete these sub-frames from the telescope? This cannot be undone.",
+        "delete": "Delete {{size}}",
+        "keep": "Keep",
+        "done": "Freed {{size}} on the telescope."
+      },
+      "page": {
+        "title": "Sessions",
+        "empty": "No finished sessions yet. A session appears here when the telescope finishes imaging a target.",
+        "frames": "{{stacked}} stacked, {{dropped}} dropped",
+        "parts_one": "{{count}} part",
+        "parts_other": "{{count}} parts",
+        "nightOf": "Night of {{date}}",
+        "targets_one": "{{count}} target",
+        "targets_other": "{{count}} targets",
+        "storageFull_one": "Storage full in {{count}} session",
+        "storageFull_other": "Storage full in {{count}} sessions",
+        "showEarlier": "Show earlier nights ({{count}})",
+        "handRecording": "Hand recording",
+        "noTarget": "Session with no target",
+        "libraryFrames_one": "{{count}} sub-frame in your library",
+        "libraryFrames_other": "{{count}} sub-frames in your library",
+        "whenCol": "When",
+        "filter": "Filter {{name}}",
+        "mosaic": "Nebulis mosaic",
+        "mosaicPanels_one": "{{count}} panel",
+        "mosaicPanels_other": "{{count}} panels",
+        "reason": {
+          "manual": "By hand",
+          "plan": "Plan",
+          "capture": "Capture"
+        },
+        "integrated": "Integrated",
+        "framesCol": "Stacked / dropped",
+        "imaging": "{{time}} imaging",
+        "emptyHidden_one": "Show {{count}} more with nothing stacked",
+        "emptyHidden_other": "Show {{count}} more with nothing stacked"
+      },
+      "last": {
+        "line": "Last session: {{target}}, {{date}}",
+        "view": "View history"
+      },
+      "title": "Tonight's sessions",
+      "readings": "Session readings",
+      "close": "Close",
+      "listLabel": "Finished sessions",
+      "complete": "Complete",
+      "integration": "{{time}} integrated",
+      "syncing": "Syncing",
+      "inLibrary": "In library",
+      "syncedToLibrary": "Synced to library",
+      "syncAgain": "Sync again",
+      "syncFailed": "Sync failed: {{message}}",
+      "pictureAlt": "Last stack of {{name}}",
+      "noPicture": "No picture kept. The stack was not on screen during this session.",
+      "when": "Night of {{night}}, {{start}} to {{end}}",
+      "notMeasured": "Star size was not measured. It is only measured while the control page is open during the session.",
+      "includeSubFrames": "Include sub-frames",
+      "sync": "Sync {{name}} to library",
+      "openInLibrary": "Open in library",
+      "csv": "Download CSV",
+      "outOfSpaceShort": "Telescope storage full",
+      "outOfSpace": "The telescope's storage was almost full ({{free}} MB free). It stops saving frames when that happens, so this run likely ended early, about {{time}}. Free up space before the next plan.",
+      "syncHelp": "Copies this object from the telescope through the standard sync: every night of it, photos and videos included. Files already in the library are skipped.",
+      "progress": "Syncing {{done}} of {{total}}",
+      "pluggedIn": "Plugged in, {{percent}}%",
+      "figures": {
+        "battery": "Battery",
+        "filter": "Filter",
+        "temperature": "Peak scope temperature",
+        "wifi": "Weakest Wi-Fi",
+        "integration": "Integration",
+        "frames": "Stacked / dropped",
+        "libraryFrames": "Sub-frames in library",
+        "exposure": "Exposure",
+        "duration": "Duration",
+        "starSize": "Star size",
+        "stars": "Stars",
+        "roundness": "Roundness",
+        "verdict": "Frame quality"
+      },
+      "verdict": {
+        "unknown": "Too few to judge",
+        "good": "Looking good",
+        "watch": "Worth a look",
+        "poor": "Poor"
+      },
+      "partsTitle": "Parts",
+      "panelsTitle": "Panels",
+      "syncShort": "Sync",
+      "deleteSession": "Delete session",
+      "confirmDeleteSession": "Press again to delete",
+      "deleteNote": "Removes this session and its readings from History. Pictures in your library are not touched."
+    },
+    "scope": {
+      "title": "Scope tools",
+      "key": {
+        "title": "Seestar connection key",
+        "landing": {
+          "title": "Get connected to your Seestar",
+          "lead": "Nebulis needs a key from ZWO’s Seestar app before it can control your telescope. Two steps, and you only do it once.",
+          "downloadTitle": "Download",
+          "stepLabel": "Step {{n}}",
+          "downloadBody": "Get the Seestar app file from ZWO.",
+          "downloadHint": "On ZWO’s page, under Seestar, choose <b>Google Drive Download</b>, not Google Play, and save the file.",
+          "whyLabel": "Why is a key needed?",
+          "whyText": "Your Seestar only accepts some commands, like moving the arm or polar alignment, when they are signed with a key. ZWO builds that key into its Seestar app, so Nebulis reads it from the app file. Only the key is kept, nothing else from the app.",
+          "downloadButton": "Open ZWO’s download page",
+          "uploadTitle": "Upload",
+          "uploadBody": "Choose the file you saved. Nebulis keeps only the key."
+        },
+        "explain": "Connectivity to the Seestar requires a key that ZWO builds into its Seestar app. Download the app below and import it. After it is imported, you can delete the file you downloaded.",
+        "steps": {
+          "download": "Download the Seestar app file",
+          "upload": "Upload it here",
+          "uploadBody": "Choose the .apk or .xapk file you saved. Nebulis keeps only the key.",
+          "done": "Done",
+          "pending": "The arm, battery and polar alignment unlock once the key is read."
+        },
+        "ready": "Connection key ready:",
+        "choose": "Choose the Seestar app file",
+        "reading": "Reading the file",
+        "replace": "Use a different file",
+        "remove": "Remove key",
+        "getLink": "Open ZWO's download page",
+        "getHelp": "Under Seestar, use the Android download marked Google Drive Download, not the Google Play link, and save the file."
+      },
+      "battery": "Power and arm",
+      "charge": "Battery",
+      "charging": "Charging",
+      "arm": {
+        "label": "Arm",
+        "open": "Open",
+        "closed": "Closed",
+        "openButton": "Open arm",
+        "closeButton": "Close arm",
+        "eqPark": "Close for a wedge (EQ mode)"
+      },
+      "mode": {
+        "label": "Mount mode",
+        "eq": "EQ (on a wedge)",
+        "altAz": "Alt-Az"
+      },
+      "heater": {
+        "label": "Dew heater",
+        "offOnArmClose": "Turn dew heater off when the arm closes"
+      },
+      "polar": {
+        "title": "Polar alignment",
+        "needEq": "Polar alignment needs the telescope in EQ mode on a wedge. Close the arm with the EQ box ticked first.",
+        "band": "Measure in",
+        "bands": {
+          "2": "30° south of overhead",
+          "3": "Overhead",
+          "4": "30° north of overhead"
+        },
+        "start": "Start",
+        "again": "Measure again",
+        "stop": "Stop",
+        "steps": {
+          "starting": "Starting",
+          "moving-first": "Moving to the first point",
+          "solving-first": "Solving the first point",
+          "moving-second": "Rotating to the second point",
+          "solving-second": "Solving the second point",
+          "solving-third": "Solving the third point",
+          "measuring": "Measuring the error"
+        },
+        "result": "Azimuth {{az}}°, altitude {{alt}}°.",
+        "advice": "Move the wedge by the same amount the other way, then press Measure again."
+      },
+      "power": {
+        "reboot": "Reboot",
+        "confirmReboot": "Confirm reboot",
+        "shutdown": "Shut down",
+        "confirmShutdown": "Confirm shut down"
+      },
+      "dark": {
+        "label": "Dark library",
+        "building": "Building…",
+        "build": "Build darks",
+        "stop": "Stop darks",
+        "warning": "Building darks blocks imaging until it finishes.",
+        "idle": "Not building"
+      }
+    },
+    "ops": {
+      "level": {
+        "ok": "OK",
+        "warn": "Check",
+        "fail": "Problem",
+        "info": "Note"
+      },
+      "tabs": {
+        "label": "Control center sections",
+        "history": "History",
+        "operate": "Operate",
+        "instruments": "Instruments",
+        "setup": "Setup"
+      },
+      "strip": {
+        "short": {
+          "battery": "Battery",
+          "temperature": "Scope temp",
+          "wifi": "Wi-Fi",
+          "storage": "Storage",
+          "readiness": "Ready",
+          "toCheck": "to check"
+        },
+        "label": "Telescope gauges",
+        "battery": "Battery",
+        "temperature": "Temperature",
+        "wifi": "Wi-Fi",
+        "storage": "Storage",
+        "mount": "Mount",
+        "readiness": "Readiness",
+        "full": "Full",
+        "onBattery": "On battery",
+        "left": "about {{time}} left",
+        "batteryTemp": "Battery {{value}}",
+        "band": "{{band}} GHz",
+        "freeOf": "free of {{total}}",
+        "storageNone": "Full",
+        "storageLeftTip": "About {{time}} of imaging left before the telescope stops saving (it needs 1 GB free).",
+        "storageRate": "{{rate}} MB per minute, from this telescope's last {{count}} sessions.",
+        "storageRateEstimate": "About {{rate}} MB per minute, estimated from the size of one frame.",
+        "tracking": "Tracking",
+        "notTracking": "Not tracking",
+        "working": "Working: {{jobs}}",
+        "allClear": "All clear",
+        "batteryTrend": "Battery level since this page opened",
+        "temperatureTrend": "Temperature since this page opened",
+        "wifiTrend": "Wi-Fi signal since this page opened",
+        "trend": "From {{minutes}} min of readings."
+      },
+      "signal": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "fair": "Fair",
+        "weak": "Weak"
+      },
+      "verdict": {
+        "ready": "Ready to image",
+        "check": "{{count}} to check",
+        "blocked": "Not ready",
+        "unknown": "Checking"
+      },
+      "readiness": {
+        "title": "Readiness",
+        "hide": "Hide passing checks",
+        "show": "Show {{count}} passing checks",
+        "allPass": "All {{count}} checks pass",
+        "openSetup": "Open Setup",
+        "checks": {
+          "link": {
+            "title": "Connection to the telescope",
+            "hint": "Nebulis cannot reach the telescope, or it is not connected. Press Connect above."
+          },
+          "control": {
+            "title": "Control channel",
+            "hint": "Needed for the arm, battery, polar alignment and the readings on this page. Import the Seestar app file in Setup."
+          },
+          "battery": {
+            "title": "Battery",
+            "hint": "The battery is low. Plug the telescope in before a long run."
+          },
+          "storage": {
+            "title": "Free space on the telescope",
+            "hint": "Space is running low. Copy pictures off the telescope and free some up."
+          },
+          "wifi": {
+            "title": "Wi-Fi signal",
+            "hint": "A weak signal drops frames and commands. Move the telescope or the router closer."
+          },
+          "arm": {
+            "title": "Arm",
+            "hint": "The arm is folded down. Open it before imaging."
+          },
+          "polar": {
+            "title": "Polar alignment",
+            "hint": "Run or repeat polar alignment in Setup for sharp long exposures."
+          },
+          "filter": {
+            "title": "Filter wheel",
+            "hint": "The wheel is on Dark, so pictures would be black. Choose IR or LP."
+          },
+          "clock": {
+            "title": "Telescope clock",
+            "hint": "The clock is off, which upsets go to and tracking. Sync it from the Seestar app."
+          },
+          "thermal": {
+            "title": "Temperature",
+            "hint": "The telescope is running hot. Let it cool in the shade."
+          },
+          "busy": {
+            "title": "Telescope activity",
+            "hint": "The telescope is busy with its own job. Wait for it to finish, or stop it first."
+          },
+          "location": {
+            "title": "Telescope position",
+            "hint": "The telescope thinks it is somewhere other than your observing site. Fix its location in the Seestar app."
+          }
+        }
+      },
+      "compass": {
+        "n": "N",
+        "e": "E",
+        "s": "S",
+        "w": "W"
+      },
+      "horizon": "horizon",
+      "pointing": {
+        "title": "Pointing",
+        "azimuth": "Azimuth",
+        "altitude": "Altitude",
+        "ra": "Right ascension",
+        "dec": "Declination",
+        "moving": "Moving",
+        "tilt": "Tilt sensor angle",
+        "gravity": "Gravity (x, y, z)"
+      },
+      "optics": {
+        "title": "Optics and field of view",
+        "fieldLabel": "The telescope's field of view drawn to scale next to the Full Moon",
+        "moon": "Moon",
+        "configured": "Configured focal length",
+        "measured": "Measured by plate solving",
+        "plateScale": "Plate scale per pixel",
+        "field": "Field of view",
+        "lastSolve": "Last plate solve",
+        "noSolve": "The telescope has not plate solved yet.",
+        "where": "Looked at",
+        "stars": "Stars matched",
+        "rotation": "Rotation",
+        "lastSolveAt": "Last seen",
+        "solveNow": "Solve now",
+        "solving": "Solving…",
+        "solveHint": "Ask the telescope to plate-solve the frame it is looking at. This command is not yet verified on hardware."
+      },
+      "hardware": {
+        "title": "Hardware",
+        "sensor": "Sensor (pixels)",
+        "pixel": "Pixel size",
+        "focal": "Focal length",
+        "ratio": "Focal ratio",
+        "pattern": "Color pattern",
+        "gain": "Gain",
+        "hotPixels": "Hot pixels mapped",
+        "model": "Model",
+        "firmware": "Firmware",
+        "system": "App build",
+        "mainCamera": "Main camera",
+        "wideCamera": "Wide camera",
+        "focusers": "Focusers",
+        "mainFocuser": "Main focuser",
+        "wideFocuser": "Wide focuser",
+        "wheel": "Filter wheel",
+        "testExposure": "{{seconds}} s test",
+        "testExposureTitle": "The exposure the telescope uses for test frames with this filter",
+        "features": "Features of this model"
+      },
+      "system": {
+        "title": "Vital signs",
+        "window": "last {{minutes}} min",
+        "range": "{{low}} to {{high}}",
+        "power": "Power and thermal",
+        "battery": "Battery",
+        "charger": "Charger",
+        "cpuTemp": "Telescope temperature",
+        "batteryTemp": "Battery temperature",
+        "batteryTrend": "Battery level trend",
+        "tempTrend": "Temperature trend",
+        "network": "Network",
+        "signal": "Signal",
+        "quality": "Quality",
+        "band": "Band",
+        "frequency": "Frequency",
+        "signalTrend": "Wi-Fi signal trend",
+        "storage": "Storage",
+        "freeOf": "free of {{total}}",
+        "used": "{{percent}}% used",
+        "savingHere": "pictures save here",
+        "usb": "A USB drive is connected.",
+        "clock": "Clock and position",
+        "scopeTime": "Telescope clock",
+        "zone": "Time zone",
+        "drift": "Clock",
+        "inSync": "In sync",
+        "off": "Off by {{seconds}} s",
+        "position": "Telescope position",
+        "site": "Observing site",
+        "matchesSite": "Matches {{site}}",
+        "apartFromSite": "{{degrees}}° from {{site}}",
+        "syncClock": "Sync clock",
+        "syncingClock": "Setting the clock…",
+        "clockSynced": "Clock set.",
+        "sendLocation": "Send site location",
+        "sendingLocation": "Sending location…",
+        "locationSent": "Location sent."
+      },
+      "cleanup": {
+        "button": "Free up space",
+        "buttonTip": "Find and delete the raw sub-frames stored on the telescope",
+        "title": "Free up space on the Seestar",
+        "intro": "This scans the telescope for its sub-frame folders, the ones ending in _sub. They hold the raw frames kept beside each target's stacked pictures and are usually most of what fills its storage. You can delete one folder or all of them.",
+        "permanent": "Deleting removes the files from the Seestar. It cannot be undone.",
+        "notSyncing": "Nebulis is not copying sub-frames from this telescope (Import sub-frames is off), so anything deleted here is gone for good.",
+        "enableSubs": "Turn on sub-frame import",
+        "enablingSubs": "Turning on...",
+        "enableCost": "This copies about {{size}} to Nebulis on the next sync, and keeps copying new sub-frames on every sync after.",
+        "enabledNote": "Sub-frame import is on. Sync first now copies the sub-frames to Nebulis.",
+        "openSettings": "Open settings",
+        "syncFirst": "Sync first",
+        "syncing": "Syncing...",
+        "syncFirstHint": "Copy this telescope's files to Nebulis before deleting anything.",
+        "syncDone": "Sync finished. The list below is up to date.",
+        "scanning": "Scanning the telescope...",
+        "scanFailed": "Could not read the telescope's storage: {{message}}",
+        "rescan": "Scan again",
+        "none": "No sub-frame folders on the telescope. Nothing to clear.",
+        "total": "Folders: {{count}}, {{size}}",
+        "files": "Files: {{count}}",
+        "delete": "Delete",
+        "hasFolders": "Holds other folders, so it is left alone.",
+        "confirmTitle": "Delete from the Seestar?",
+        "confirmOne": "This permanently deletes {{name}} from the Seestar: {{size}} in {{files}} files. It cannot be undone.",
+        "confirmAll": "This permanently deletes {{count}} folders from the Seestar: {{size}} in {{files}} files. It cannot be undone.",
+        "confirmButton": "Delete {{size}}",
+        "freed": "Freed {{size}} on the Seestar.",
+        "failedFolder": "{{name}}: {{error}}",
+        "notFound": "was not found on the telescope",
+        "busyImport": "A sync is running. Delete is available when it finishes.",
+        "close": "Close",
+        "allCopied_one": "This file is in your library.",
+        "allCopied_other": "All {{count}} files are in your library.",
+        "someNotCopied_one": "{{count}} file ({{size}}) is not in your library. Deleting it removes the only copy.",
+        "someNotCopied_other": "{{count}} files ({{size}}) are not in your library. Deleting them removes the only copies.",
+        "select": "Select {{name}}",
+        "deleteSelected": "Delete selected ({{count}})",
+        "untickedHint": "Folders with files that are not in your library start unticked. You can still select and delete them.",
+        "confirmUncopied_one": "{{count}} of these files is not in your library ({{size}}). Deleting it removes the only copy.",
+        "confirmUncopied_other": "{{count}} of these files are not in your library ({{size}}). Deleting them removes the only copies.",
+        "confirmAnyway": "Delete anyway ({{size}})"
+      },
+      "events": {
+        "title": "Telescope events",
+        "empty": "Nothing since Nebulis connected to the telescope. Its jobs show here as it works; earlier ones are in History.",
+        "routineOnly": "Only routine frame updates so far."
+      },
+      "jump": {
+        "label": "Sections on this page"
+      },
+      "armPower": {
+        "title": "Arm and mode"
+      },
+      "powerStrip": {
+        "text": "Restart or switch off the telescope. Each needs a second press to go through."
+      },
+      "setup": {
+        "sections": {
+          "telescope": "Telescope",
+          "alignment": "Alignment and focus",
+          "storage": "Storage and settings",
+          "power": "Power"
+        },
+        "locked": "Locked while capturing"
+      },
+      "on": "On",
+      "off": "Off",
+      "polar": {
+        "targetLabel": "Polar alignment target: the dot is where the mount's axis points and the center is the pole",
+        "total": "Total error",
+        "azimuth": "Azimuth error",
+        "altitude": "Altitude error",
+        "noResult": "No polar alignment on record.",
+        "lastSeen": "Last aligned {{time}}"
+      },
+      "settings": {
+        "title": "Telescope settings",
+        "expand": "Show",
+        "collapse": "Hide",
+        "readOnly": "Read only here. Change these in the Seestar app.",
+        "none": "The telescope did not report any settings.",
+        "sections": {
+          "goto": "Go to and focus",
+          "saving": "Stacking and saving",
+          "telescope": "Telescope"
+        },
+        "groups": {
+          "preview": "Preview",
+          "stack": "Stacking",
+          "timelapse": "Time-lapse",
+          "motion_monitor": "Motion monitor",
+          "mosaic": "Mosaic",
+          "sequence": "Plan sequence",
+          "other": "Other"
+        },
+        "labels": {
+          "auto_af": "Autofocus after a go to",
+          "stack_after_goto": "Stack after a go to",
+          "plan_target_af": "Autofocus for each plan target",
+          "viewplan_gohome": "Return home after a plan",
+          "heater_enable": "Dew heater",
+          "auto_power_off": "Auto power off",
+          "stack_save_discrete_frame": "Save every frame",
+          "stack_save_discrete_ok_frame": "Save frames that pass",
+          "stack_dbe": "Background extraction",
+          "stack_drizzle2x": "Drizzle 2x",
+          "auto_master_dark": "Automatic master dark",
+          "enable_dark_library": "Dark library",
+          "beep_volume": "Beep volume",
+          "light_brightness": "Status light brightness",
+          "expert_mode": "Expert mode",
+          "connect_lock": "Connect lock",
+          "guest_mode": "Guest mode",
+          "preview_image_transfer_mode": "Image transfer"
+        },
+        "editable": "Switches and boxes change the telescope. Everything else is read only.",
+        "saving": "Saving…"
+      },
+      "storage": {
+        "title": "Storage",
+        "intro": "Copy what you image from the telescope to your library without pressing Sync. Each switch applies to this telescope only.",
+        "viewOnly": "Only an admin can change these.",
+        "switches": {
+          "syncAfterPlanTarget": {
+            "label": "Sync when a plan target finishes",
+            "hint": "Syncs a target once the telescope finishes it. A target stopped for a refocus is not finished, so it syncs when it completes."
+          },
+          "syncAfterManualRun": {
+            "label": "Sync when I stop a manual run",
+            "hint": "Syncs when you press Stop, or when the telescope ends the stack. Not when a run fails."
+          },
+          "syncSubFrames": {
+            "label": "Also sync sub-frames",
+            "hint": "Also copies the sub-frame files, for both syncs above. They are large. This does not depend on the telescope's own sub-frame setting."
+          }
+        }
+      },
+      "dewHeater": {
+        "title": "Dew heater",
+        "summary": "Heats within {{on}} of the dew point, stops at {{off}}",
+        "adjust": "Adjust",
+        "hide": "Hide",
+        "intro": "Heats the optics when they get close to the dew point. Switch it on from the mission card or the Run plan dialog.",
+        "viewOnly": "Only an admin can change these.",
+        "loading": "Loading",
+        "reset": "Back to defaults",
+        "default": "Default: {{value}} {{unit}}.",
+        "sections": {
+          "trigger": "When to heat",
+          "limits": "Limits"
+        },
+        "fields": {
+          "onMarginC": {
+            "label": "Heat when this close to dew",
+            "unit": "°C",
+            "hint": "The heater goes on when the optics are this many degrees or less above the dew point. The optics are estimated to sit a few degrees below the air on a clear, calm night."
+          },
+          "offMarginC": {
+            "label": "Stop when this far from dew",
+            "unit": "°C",
+            "hint": "The heater goes off only when the optics are at least this far above the dew point. It stays above the first number so the heater does not flap."
+          },
+          "lookAheadMin": {
+            "label": "Look ahead",
+            "unit": "min",
+            "hint": "The forecast this many minutes ahead is also checked, so the heater is warm before the dew arrives. 0 turns it off."
+          },
+          "minOnMin": {
+            "label": "Least time on",
+            "unit": "min",
+            "hint": "Once the guard turns the heater on, it stays on at least this long."
+          },
+          "batteryFloorPercent": {
+            "label": "Battery floor",
+            "unit": "%",
+            "hint": "Below this battery level, and not charging, the heater stays off. 0 turns it off."
+          }
+        }
+      },
+      "focusGuard": {
+        "title": "Auto refocus",
+        "intro": "Refocuses during a run when the stars soften. Switch it on from the mission card when you start imaging.",
+        "viewOnly": "Only an admin can change these.",
+        "loading": "Loading",
+        "reset": "Back to defaults",
+        "default": "Default: {{value}} {{unit}}.",
+        "sections": {
+          "trigger": "When to refocus",
+          "retry": "If the focus fails",
+          "limits": "Limits"
+        },
+        "fields": {
+          "softerPercent": {
+            "label": "Stars this much bigger",
+            "unit": "%",
+            "hint": "Refocus when the stars are this much larger than at the start of the run. Stars also swell in cloud, so a drop in the number of stars never triggers a refocus."
+          },
+          "confirmFrames": {
+            "label": "Frames compared",
+            "unit": "frames",
+            "hint": "How many of the newest frames are read together. More frames means fewer false alarms and a slower reaction."
+          },
+          "cooldownMin": {
+            "label": "Wait between refocuses",
+            "unit": "min",
+            "hint": "The least time between two refocuses."
+          },
+          "retries": {
+            "label": "Retries",
+            "unit": "",
+            "hint": "Extra tries when the focus fails, usually because cloud hides the stars."
+          },
+          "retryWaitMin": {
+            "label": "First wait before a retry",
+            "unit": "min",
+            "hint": "Each next wait is twice as long, up to 15 minutes."
+          },
+          "maxRecoveryMin": {
+            "label": "Give up after",
+            "unit": "min",
+            "hint": "The whole recovery, retries included. If it cannot focus in this time it stops and leaves the telescope stopped."
+          },
+          "maxRefocuses": {
+            "label": "Most refocuses per run",
+            "unit": "",
+            "hint": "After this many the guard stops watching and says so, since something other than focus is probably wrong."
+          }
+        },
+        "summary": "Refocus when stars grow {{percent}}%, at most {{max}} times a run",
+        "adjust": "Adjust",
+        "hide": "Hide"
+      },
+      "keyBanner": "Some features need the Seestar connection key.",
+      "keyBannerButton": "Open Setup",
+      "needKey": "Import the Seestar app file in Setup to see what the telescope reports.",
+      "noTelemetry": "The telescope has not answered on its control channel yet.",
+      "log": {
+        "title": "Session log",
+        "recording": "Recording",
+        "explain": "While Nebulis captures or runs a plan, it logs the telescope's battery, temperature, Wi-Fi signal, free space and pointing every 15 seconds, and notes where it was at the start. Switch recording on by hand for a night imaged with the Seestar app.",
+        "settingsIntro": "While Nebulis captures or runs a plan, it logs the telescope's battery, temperature, Wi-Fi signal, free space and pointing every 15 seconds, and notes where it was at the start. Each session's readings are in its details on the History tab.",
+        "recordNow": "Record now",
+        "showAll": "Show all ({{count}})",
+        "showFewer": "Show fewer",
+        "events": "Events ({{count}})",
+        "polarStart": "Polar alignment at start: {{total}} (measured {{when}})",
+        "keep": {
+          "label": "Keep logs for",
+          "d30": "1 month",
+          "d90": "3 months",
+          "d180": "6 months",
+          "d365": "1 year",
+          "d0": "Forever",
+          "note": "Older finished sessions are deleted automatically."
+        },
+        "stopRecording": "Stop recording",
+        "loading": "Loading the readings",
+        "trends": {
+          "battery": "Battery",
+          "temperature": "Telescope temperature",
+          "signal": "Wi-Fi signal",
+          "free": "Free space",
+          "stacked": "Frames stacked",
+          "altitude": "Altitude",
+          "focuser": "Focuser position",
+          "tilt": "Tilt",
+          "cloud": "Cloud cover (forecast)",
+          "dewpoint": "Dew point (forecast)",
+          "wind": "Wind (forecast)"
+        },
+        "chart": {
+          "label": "Session readings over time. Hover for the figures at a moment.",
+          "legend": "Show on chart",
+          "tooFew": "Not enough readings yet to draw a chart."
+        },
+        "frames": "{{stacked}} of {{taken}} frames stacked"
+      }
+    },
+    "center": {
+      "sideBySide": "Side by side",
+      "sideBySideTest": "Side by side (same telescope, test)",
+      "singleView": "Single view",
+      "switcher": "Telescopes",
+      "online": "Online",
+      "offline": "Offline",
+      "checking": "Checking",
+      "manage": "Manage telescopes",
+      "emptyTitle": "No Seestar set up yet",
+      "emptyBody": "The control center works with a Seestar on your network. Add one in Settings, then come back here.",
+      "emptyButton": "Open Settings"
+    },
+    "stage": {
+      "tools": "Manual controls",
+      "close": "Close",
+      "move": "Move",
+      "focus": "Focus",
+      "camera": "Camera",
+      "sky": "Sky",
+      "enlarge": "Enlarge picture",
+      "resetZoom": "Reset zoom",
+      "enlargedTitle": "Live picture, enlarged",
+      "planetBar": "Planet controls",
+      "planetTune": "Focus and gain",
+      "planetCenter": "Center",
+      "planetAdjust": "Adjust",
+      "planetPhoto": "Photo",
+      "planetVideo": "Video",
+      "planetStop": "Stop",
+      "closeEnlarged": "Close enlarged picture",
+      "framesStacked": "Frames stacked",
+      "dropped": "{{count}} dropped",
+      "stats": "Capture numbers",
+      "sizeTrend": "Star size over the run",
+      "title": "Live picture"
+    },
+    "quick": {
+      "title": "Right now",
+      "filter": "Filter",
+      "heater": "Dew heater",
+      "focus": "Focus",
+      "focusing": "Focusing…",
+      "autofocus": "Autofocus",
+      "autofocusBusy": "Autofocus is off while a run is stacking. Stop the run to focus.",
+      "gain": "Gain",
+      "cancelAutofocus": "Cancel autofocus",
+      "filterLocked": "The telescope refuses a filter change while it images. Stop imaging first."
+    },
+    "mission": {
+      "title": "Imaging mission",
+      "mode": {
+        "label": "Mode",
+        "target": "One target",
+        "plan": "Tonight's plan",
+        "best": "Best right now",
+        "sky": "Sky",
+        "short": {
+          "target": "Target",
+          "best": "Best now",
+          "plan": "Plan"
+        }
+      },
+      "aim": {
+        "title": "Aim",
+        "empty": "Pick a target or enter a position"
+      },
+      "prep": {
+        "title": "Prep",
+        "none": "Nothing before the first frame",
+        "centre": "Center",
+        "focus": "Autofocus",
+        "gain": "Auto gain"
+      },
+      "shoot": {
+        "title": "Shoot",
+        "stopAfter": "Stop after",
+        "frames": "{{count}} frames"
+      },
+      "start": "Start imaging {{name}}",
+      "flow": {
+        "centre": "Center",
+        "focus": "Focus",
+        "gain": "Gain",
+        "capture": "Capture",
+        "save": "Save"
+      },
+      "plan": {
+        "noneTitle": "No plan running",
+        "noneBody": "Tonight's plan is started from the Planner. Once it runs, each target shows here with its start time and what the telescope is doing.",
+        "openPlanner": "Open the Planner",
+        "running": "Running tonight's plan",
+        "range": "{{from}} to {{to}}",
+        "progress": "Target {{current}} of {{total}}",
+        "nextUp": "Next: {{name}} at {{time}}",
+        "nextUpNoTime": "Next: {{name}}",
+        "readyTitle": "Tonight's plan",
+        "readyBody_one": "{{count}} block is ready to send to the telescope.",
+        "readyBody_other": "{{count}} blocks are ready to send to the telescope.",
+        "send": "Send to telescope",
+        "telescopeRunning": "Plan on the telescope",
+        "count_one": "{{count}} target",
+        "count_other": "{{count}} targets",
+        "status": {
+          "done": "Done",
+          "now": "Imaging now",
+          "next": "Up next",
+          "skipped": "Skipped"
+        },
+        "frames": "{{count}} frames",
+        "lpFilter": "LP filter",
+        "belowHorizon": "Below the horizon",
+        "altitudeRising": "{{alt}}° and rising",
+        "altitudeSetting": "{{alt}}° and setting"
+      },
+      "native": {
+        "prep": {
+          "focus": "Autofocus",
+          "lp": "LP filter",
+          "focusLabel": "Autofocus after the go to",
+          "focusHint": "The telescope focuses itself once it is on target.",
+          "focusAlwaysHint": "Always on. Change it in Settings, Telescopes.",
+          "lpLabel": "Use the light pollution filter",
+          "lpRecommended": "Recommended"
+        },
+        "shoot": {
+          "note": "The telescope stacks until you stop it and saves its own files. Nebulis picks them up on the next import."
+        },
+        "flow": {
+          "aim": "Go to › Solve › Focus › Stack",
+          "here": "Stack where it already points"
+        },
+        "phase": {
+          "idle": "Ready",
+          "arm": "Raising the arm",
+          "aiming": "Going to {{target}} and solving",
+          "stacking": "Stacking {{target}}",
+          "live": "Watching {{target}}",
+          "stopped": "Stopped",
+          "failed": "Could not start",
+          "ended": "Stack stopped at {{time}}",
+          "stackingPlain": "Stacking"
+        },
+        "running": "The telescope is doing this itself. The live picture is its own stack.",
+        "again": "Image something else",
+        "solar": {
+          "leave": "Choose another target",
+          "moon": "Moon",
+          "sun": "Sun",
+          "mercury": "Mercury",
+          "venus": "Venus",
+          "mars": "Mars",
+          "jupiter": "Jupiter",
+          "saturn": "Saturn",
+          "uranus": "Uranus",
+          "neptune": "Neptune",
+          "planetHint": "The telescope shows the planet live. Its first aim looks for stars to match, and a planet frame has none, so a failed solve at the start is normal.",
+          "hint": "The telescope points at it and shows its camera live. Stop ends it.",
+          "sunHint": "Only with a solar filter fitted. Never look through the telescope at the Sun.",
+          "confirm": "I have fitted the solar filter over the telescope."
+        },
+        "camera": {
+          "label": "Camera",
+          "main": "Main",
+          "wide": "Wide field",
+          "hint": "Switches between the main camera and the wide field camera, as the camera button in the Seestar app does."
+        },
+        "planet": {
+          "autofocus": "Autofocus",
+          "autofocusStop": "Stop focusing",
+          "autofocusHint": "Runs the telescope's autofocus. It measures star size, so it needs stars in view.",
+          "center": "Center on target",
+          "centered": "Centered on target",
+          "centerHint": "The telescope keeps correcting its pointing to hold the target in the middle of the frame.",
+          "zoom": "Zoom",
+          "zoomHint": "How much of the live view the stream shows. Higher is closer.",
+          "zoomStep": "{{scale}}x",
+          "photo": "Save picture",
+          "recordVideo": "Record video",
+          "recordRaw": "Record raw",
+          "recordRawHint": "Saves the raw frames instead of an mp4.",
+          "view": "View",
+          "capture": "Capture",
+          "scanConfirm": "Is the {{name}} in the frame?",
+          "scanConfirmYes": "Yes, track it",
+          "scanConfirmHint": "The telescope is finding it. When you see it in the picture, say so and it will start tracking.",
+          "stopRecording": "Stop recording",
+          "stopRecordingRaw": "Stop raw recording",
+          "saved": "Saved on the telescope: {{path}}"
+        },
+        "next": "Next",
+        "busy": "Nebulis imaging is running. Stop it first.",
+        "image": "Image {{name}}",
+        "watch": {
+          "moved": "The mount points {{offset}} from the target.",
+          "dropping": "The stack is dropping frames and not adding any. The telescope may have been bumped, or clouds are passing.",
+          "stackEnded": "The telescope's stack is no longer running.",
+          "trackingRestored": "Tracking had stopped. It was turned back on."
+        },
+        "exposureLocked": "Set before a run starts. The telescope will not change it while it stacks, so stop imaging to change it.",
+        "stack": {
+          "label": "Stacked / dropped",
+          "value": "{{stacked}} / {{dropped}}"
+        },
+        "stopStacking": "Stop stacking, keep the view",
+        "mosaic": {
+          "label": "Mosaic",
+          "off": "Single frame",
+          "scale": "{{scale}}×",
+          "rotation": "Rotation",
+          "hint": "The telescope lays out and overlaps the panels itself; it takes longer than one frame."
+        },
+        "dewHeater": {
+          "label": "Auto dew heater",
+          "hint": "Turns the dew heater on and off by itself from the site forecast while the run goes. The limits are in Setup.",
+          "status": {
+            "heating": {
+              "margin": "Heater on at {{power}}%: the optics are {{margin}} °C above the dew point.",
+              "humidity": "Heater on at {{power}}%: the air is very humid.",
+              "lookAhead": "Heater on at {{power}}%: the dew point is closing in within the hour.",
+              "hold": "Heater on at {{power}}%. Keeping it on for the minimum time."
+            },
+            "off": "Dew heater guard is on. The optics are {{margin}} °C above the dew point, so no heat yet.",
+            "manual": "You switched the heater yourself, so the dew heater guard has stopped.",
+            "alreadyOn": "The heater was already on when the run started, so the guard leaves it alone."
+          },
+          "warning": {
+            "noWeather": "No forecast for the observing site, so the guard cannot decide. Check the site position in Settings.",
+            "commandFailed": "The telescope did not accept the heater command. Trying again at the next check.",
+            "batteryLow": "The battery is low and not charging, so the heater stays off."
+          }
+        },
+        "focusGuard": {
+          "label": "Auto refocus",
+          "hint": "Watches the star size while it stacks. If the focus drifts, it stops, focuses again and starts again. The limits are in Setup.",
+          "status": {
+            "collecting": "Auto refocus is learning the star size ({{have}} of {{need}} frames).",
+            "watching": "Auto refocus is on. Stars are {{recent}} px; the sharpest so far was {{baseline}} px.",
+            "cloudy": "Auto refocus is on and holding off: fewer stars, probably cloud.",
+            "refocusing": "Stopped to refocus. Try {{attempt}}.",
+            "waiting": "No stars to focus on. Trying again at {{time}}.",
+            "seeing": "Stars are bigger ({{recent}} px against {{baseline}} px), but the telescope has not changed temperature, so it is probably the air or the target's height, not the focus.",
+            "trails": "Stars are stretched, probably wind or tracking, so the guard is not refocusing."
+          },
+          "stopped": {
+            "maxRefocuses_one": "Auto refocus stopped watching after {{count}} refocus. Imaging goes on; check the focus.",
+            "maxRefocuses_other": "Auto refocus stopped watching after {{count}} refocuses. Imaging goes on; check the focus.",
+            "noStars": "Could not refocus: no stars found, probably cloud. Imaging is stopped.",
+            "focusFailed": "Could not refocus. Imaging is stopped.",
+            "timeout": "Gave up refocusing at the time limit. Imaging is stopped.",
+            "stopFailed": "Could not stop the stack to refocus. Check the telescope.",
+            "restartFailed": "Refocused, but imaging did not start again. Start it from here.",
+            "noRequest": "Auto refocus cannot restart this run, so it is off."
+          },
+          "refocused_one": "Refocused {{count}} time. Last at {{time}}, stars were {{percent}}% bigger.",
+          "refocused_other": "Refocused {{count}} times. Last at {{time}}, stars were {{percent}}% bigger.",
+          "warning": {
+            "noFrames": "Auto refocus cannot see any frames. Check that the telescope saves sub-frames (the Seestar's setting for saving each frame), or it cannot watch the focus.",
+            "stalled": "No new frames for a while, so the auto refocus has nothing to judge. Check the telescope.",
+            "shareUnreadable": "Auto refocus cannot read the telescope's files. Check its network share."
+          },
+          "resumed": {
+            "noStars": "Could not refocus: no stars found, probably cloud. Imaging started again on the old focus, and the guard is off for this run.",
+            "focusFailed": "Could not refocus. Imaging started again on the old focus, and the guard is off for this run.",
+            "timeout": "Gave up refocusing at the time limit. Imaging started again on the old focus, and the guard is off for this run."
+          },
+          "notHelped": "The last refocus did not make the stars smaller. Check the focus yourself.",
+          "planStopped": {
+            "restartFailed": "Refocused, but the plan did not start again. Send it again from the Planner.",
+            "stopFailed": "Could not stop the plan to refocus. Check the telescope."
+          }
+        },
+        "stopImaging": "Stop imaging"
+      },
+      "method": {
+        "label": "Imaging",
+        "nebulis": "Nebulis",
+        "telescope": "Telescope",
+        "nebulisHelp": "Nebulis focuses, stacks and saves the files itself, so you get the frame stats and any exposure length.",
+        "telescopeHelp": "The telescope goes to the target, focuses, stacks and saves its own files. Nebulis only watches.",
+        "needsKey": "Needs the Seestar app key. Import it in Setup."
+      }
+    },
+    "best": {
+      "loading": "Loading.",
+      "noLocation": "Set your observing location to see what is worth shooting right now.",
+      "failed": "Could not load the list. Try again in a moment.",
+      "none": "Nothing worth shooting is above the horizon limit right now.",
+      "imaged": "Imaged",
+      "details": "Show details",
+      "close": "Close",
+      "noDescription": "No description available.",
+      "tonight": "Now {{now}}°. Rises {{riseTime}}, highest {{peak}}° around {{peakTime}}, sets {{setTime}}.",
+      "filters": "Filter the list",
+      "hideImaged": "Not imaged yet",
+      "noneFiltered": "Nothing up right now matches these filters.",
+      "kind": {
+        "galaxy": "Galaxies",
+        "nebula": "Nebulas",
+        "cluster": "Clusters"
+      },
+      "altitudeLabel": "Altitude {{now}} degrees now, highest tonight {{peak}} degrees",
+      "phase": {
+        "rising": "Still rising. Peaks at {{peak}}° around {{peakTime}}.",
+        "setting": "Past its peak, setting at {{setTime}}.",
+        "peaking": "At its peak, {{peak}}° around {{peakTime}}."
+      },
+      "imageHint": "Goes to it, centers, focuses and starts stacking",
+      "goHint": "Goes to it with the mount",
+      "image": "Image",
+      "imageTarget": "Image {{name}}",
+      "goTo": "Go to",
+      "notReady": "Connect the telescope and open its arm to use these.",
+      "parked": "The arm is closed. Open it to image.",
+      "busy": "The telescope is already imaging. Stop that run first to image something else.",
+      "imageNow": "Image now"
+    },
+    "bar": {
+      "label": "What the telescope is doing",
+      "stopAll": "Stop all",
+      "stopHint": "Stops everything the telescope is doing: moving, focusing, imaging and any plan.",
+      "storageLow": "The telescope has about {{minutes}} min of storage left. Free up space, or it stops saving frames.",
+      "dismiss": "Dismiss",
+      "showMessages": "Show messages ({{count}})",
+      "ended": "The telescope's stack stopped at {{time}}. It was not stopped from here, so check for clouds, tracking or the telescope's own app.",
+      "short": {
+        "command": "Command failed",
+        "telemetry": "No readings",
+        "stalled": "No frames for {{minutes}} min",
+        "storage": "Storage: {{minutes}} min left",
+        "ended": "Stack stopped {{time}}"
+      }
+    },
+    "insights": {
+      "tonight": {
+        "title": "{{name}} tonight",
+        "chart": "{{name}}'s height through the night",
+        "peak": "Peak {{alt}}°",
+        "drops": "Too low",
+        "rises": "High enough",
+        "highestAtDawn": "Highest at dawn",
+        "highestAtDusk": "Highest at dusk",
+        "above": "Above {{alt}}°",
+        "restOfNight": "Rest of night",
+        "notTonight": "Not tonight",
+        "inTime": "in {{time}}",
+        "nightEnds": "Night ends",
+        "limitHint": "Below {{alt}}° the air is thick and the horizon is often in the way.",
+        "now": "{{alt}}° now"
+      },
+      "lasts": {
+        "title": "Will it last?",
+        "battery": "Battery",
+        "storage": "Storage",
+        "fine": "Past the end of the night",
+        "short": "Out at {{time}}, {{minutes}} min early",
+        "measuring": "Measuring",
+        "charging": "Charging"
+      },
+      "sky": {
+        "title": "Cloud cover tonight",
+        "average": "Cloud: {{percent}}% average",
+        "chart": "Cloud cover by hour",
+        "hour": "{{time}}: {{percent}}% cloud",
+        "skyTitle": "Weather",
+        "clearUntil": "Clear until {{time}}"
+      },
+      "next": {
+        "title": "Other good targets now",
+        "inPlan": "Next in the plan: {{name}}",
+        "pickHint": "Puts it in the target form for your next run. The telescope does not move."
+      },
+      "activity": {
+        "title": "Recent activity",
+        "frames_one": "{{count}} frame added",
+        "frames_other": "{{count}} frames added",
+        "line": "{{subject}}: {{state}}",
+        "subject": {
+          "stack": "Stack",
+          "view": "Imaging view",
+          "wide": "Wide camera",
+          "autofocus": "Autofocus",
+          "goto": "Go to",
+          "solve": "Plate solve",
+          "save": "Saving a picture",
+          "darks": "Dark frames",
+          "exposure": "Exposure"
+        },
+        "state": {
+          "started": "started",
+          "finished": "finished",
+          "canceled": "canceled",
+          "failed": "failed"
+        }
+      }
+    },
+    "link": {
+      "checking": "Checking…",
+      "live": "Connected",
+      "stale": "Last heard {{age}} ago",
+      "offline": "Not responding",
+      "offlineSince": "Not responding · last heard {{age}} ago",
+      "hint": {
+        "checking": "Asking the telescope for its first reading.",
+        "live": "The server read the telescope a moment ago. Everything below is from that reading.",
+        "stale": "The telescope has not answered the last few checks. What is below is the last thing it reported, so it may be out of date.",
+        "offline": "The telescope is not answering. The cards below are waiting for it."
+      }
+    },
+    "placeholder": {
+      "session": {
+        "title": "Session",
+        "hint": "What the telescope is imaging, when it answers."
+      },
+      "controls": {
+        "title": "Filter, focus and gain",
+        "hint": "Appears when the telescope connects."
+      },
+      "mount": {
+        "title": "Mount",
+        "hint": "Position, tracking and park, when it answers."
+      }
+    },
+    "disconnectHint": "Stops reading and showing the telescope. A run it is already doing keeps going; its own progress check continues every 30 seconds.",
+    "skyLauncher": {
+      "title": "Browse the sky",
+      "intro": "Opens Stellarium Web in a window over this page, centered on where your telescope points. Pan and zoom to find a target.",
+      "use": "Drag the frame over a target and press Go to. That fills the aim form with the target. The telescope does not move until you act in the aim form.",
+      "data": "Sky data loads as you browse. The first time you look at an area, your Nebulis server downloads it from Stellarium's servers, so it needs an internet connection. After that it is cached.",
+      "credit": "Stellarium Web is made by the Stellarium team and is free, open source software. Nebulis serves its own copy of it.",
+      "ack": "Got it",
+      "launch": "Launch sky view",
+      "howItWorks": "How this works",
+      "powered": "Powered by Stellarium Web"
+    }
+  },
+  "libraryIndex": {
+    "title": "Library index",
+    "description": "Nebulis keeps a list of every file in your library so pages open fast, however large it grows. Rescan if you changed files outside the app.",
+    "foldersIndexed": "Folders indexed",
+    "foldersValue": "{{done}} of {{total}}",
+    "filesIndexed": "Files indexed",
+    "filesMissing": "Missing files",
+    "lastCheck": "Last check {{time}}",
+    "neverChecked": "Not checked yet",
+    "lastFull": "Last full scan {{time}}",
+    "indexing": "Indexing library: {{done}} of {{total}} folders",
+    "unreachable": "The library folder could not be read, so nothing was changed. Files stay listed as they were.",
+    "missingNote": "Missing files are left out of counts and lists. They come back if the files do.",
+    "rescan": "Rescan library",
+    "rescanning": "Scanning...",
+    "started": "Scan started. It runs in the background.",
+    "failed": "Could not start the scan.",
+    "missing": {
+      "view": "See which files are missing",
+      "modalTitle": "Missing files",
+      "modalIntro": "The index lists these files, but the last scan did not find them on disk. They stay out of counts and lists until they are back. Run a rescan once the drive is connected or an import has finished.",
+      "loading": "Loading the list...",
+      "loadFailed": "Could not load the list.",
+      "empty": "No files are missing.",
+      "showing": "Showing {{shown}} of {{total}}",
+      "since": "Missing since {{time}}",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "copyPath": "Copy path",
+      "close": "Close"
+    }
+  },
+  "sso": {
+    "title": "Single sign-on (OIDC)",
+    "description": "Passwords keep working. Sign-in through your provider is added next to them.",
+    "enabled": "Turn on single sign-on",
+    "issuerUrl": "Issuer URL",
+    "issuerUrlHelp": "The provider's address, for example https://auth.example.com/application/o/nebulis/",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "clientSecretSaved": "Saved. Leave blank to keep it.",
+    "publicBaseUrl": "Public URL of this server",
+    "publicBaseUrlHelp": "The address people open Nebulis on. Your provider sends them back here.",
+    "buttonLabel": "Button label",
+    "scopes": "Scopes",
+    "autoCreate": "Create accounts for new sign-ins (as Viewer)",
+    "autoCreateHelp": "When off, only people already linked to a Nebulis account can sign in this way. When on, anyone who can sign in at this provider gets an account, so leave it off for public providers like Google.",
+    "redirectUri": "Redirect URI",
+    "redirectUriHelp": "Register this with your provider.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "testOk": "Found the provider at {{issuer}}. The client ID, secret and redirect URI are checked at the first sign-in.",
+    "testFailed": "Could not reach the provider: {{message}}",
+    "insecure": "This provider uses plain http. Use https unless it's only reachable on your home network.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "matchByEmail": "Sign in by matching email",
+    "matchByEmailHelp": "Signs in the account whose email is the same as the email your provider reports, when the provider says it is verified, and links the two. This includes administrator accounts. Only turn it on if your provider checks that people own the email they register with: a provider with open sign-up and no email check lets anyone claim an address, including an administrator's. Each email can belong to only one Nebulis account, and your own account needs an email before you can turn this on.",
+    "noEmailNote_one": "{{count}} account has no email and can't sign in this way until one is set under Account, Users.",
+    "noEmailNote_other": "{{count}} accounts have no email and can't sign in this way until one is set under Account, Users.",
+    "matchByEmailWarning": "Only leave this on if your provider checks that people own their email. Otherwise someone could register another person's address, an administrator's included, and be signed in as them.",
+    "matchByEmailHttp": "Email matching is not used with a plain http provider. Use https, or link accounts by hand.",
+    "lockoutNote_one": "{{count}} account has no password and can't sign in after this change until an administrator sets one.",
+    "lockoutNote_other": "{{count}} accounts have no password and can't sign in after this change until an administrator sets one."
+  },
+  "signIn": {
+    "title": "Your sign-in",
+    "description": "Link your account at {{label}} to sign in without a password.",
+    "link": "Link {{label}} account",
+    "unlink": "Unlink",
+    "none": "No linked accounts yet.",
+    "lastUsed": "Last used {{when}}",
+    "never": "Not used yet",
+    "linked": "Account linked.",
+    "off": "Single sign-on is not turned on for this server.",
+    "linkedAccount": "Linked {{account}}.",
+    "lastSignIn": "This is the only way into your account. Ask an admin to set a password before unlinking it."
+  },
+  "tleCatalog": {
+    "title": "Satellite catalog",
+    "description": "Satellite orbit data (TLE), downloaded from CelesTrak.",
+    "stale": "Stale",
+    "current": "Current",
+    "notLoaded": "Not loaded",
+    "satelliteCount": "{{count}} satellites from CelesTrak, refreshed every 24 hours.",
+    "lastDownload": "Last download: {{date}}",
+    "archiveRange_one": "Historical archive: {{oldest}} – {{newest}} ({{count}} daily snapshot)",
+    "archiveRange_other": "Historical archive: {{oldest}} – {{newest}} ({{count}} daily snapshots)",
+    "noArchiveYet": "No historical archive yet. Snapshots are saved daily after each download.",
+    "usingSeed": "No download has succeeded on this server yet. Using the bundled snapshot from {{date}}.",
+    "downloadFailed": "Last download failed. {{error}}",
+    "retryInMinutes": "Next automatic attempt in about {{time}}. The cached catalog stays available.",
+    "retryMinutesUnit": "{{count}} min",
+    "retryHoursUnit": "{{count}} h",
+    "rateLimitHint": "A 403 or repeated timeouts usually means CelesTrak has rate-limited this server's IP address. Fetch less often, or contact CelesTrak to have the IP reviewed.",
+    "refreshNowTitle": "Fetch the latest orbital elements from CelesTrak now",
+    "refreshing": "Refreshing…",
+    "refreshNow": "Refresh now",
+    "catalogRefreshed": "Catalog refreshed",
+    "refreshFailed": "Failed to refresh"
   }
 }

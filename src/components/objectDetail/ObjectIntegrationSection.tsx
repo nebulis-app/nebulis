@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePanelHalfOpen } from './usePanelHalfOpen';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,6 +52,9 @@ export function ObjectIntegrationSection({
   isAdmin,
   suggestionTarget = null,
   bare = false,
+  autoEdit = false,
+  fallbackIntegrationSec = null,
+  compact = false,
 }: {
   objectId: string;
   isAdmin: boolean;
@@ -60,6 +63,13 @@ export function ObjectIntegrationSection({
   /** Drop the card's own border and surface, for a section that sits inside
    *  ObjectProjectPanel's shared card. */
   bare?: boolean;
+  /** Open straight into goal editing once the data is in, for "Set goal" from a card. */
+  autoEdit?: boolean;
+  /** Integration known without sub-frames (the device sidecar or the stacked files' names): shown in the summary so
+   *  an object with eight stacks and no synced subs does not read "None yet". */
+  fallbackIntegrationSec?: number | null;
+  /** For a narrow column: tighter padding, and the summary drops under the heading instead of being cut off. */
+  compact?: boolean;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('library');
@@ -109,6 +119,17 @@ export function ObjectIntegrationSection({
       isNew: false,
     })));
   };
+
+  // Render-phase, once: the editor needs the loaded filters, so it opens when they arrive rather than on mount.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [autoStarted, setAutoStarted] = useState(false);
+  if (autoEdit && isAdmin && !isLoading && !autoStarted && !editing) {
+    setAutoStarted(true);
+    startEditing();
+  }
+  useEffect(() => {
+    if (autoEdit && editing) rootRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [autoEdit, editing]);
 
   const addDraft = () => {
     setDrafts(d => [...(d ?? []), { key: `new-${Date.now()}`, filter: '', hours: '', isNew: true }]);
@@ -178,23 +199,26 @@ export function ObjectIntegrationSection({
     isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
   }`;
 
+  const hasGoals = filters.some(f => f.goalSec);
   const summary = data && data.totalFrames > 0
     ? t('objectDetail.integrationSection.summary', {
       total: formatDuration(data.totalExposureSec),
       count: filters.filter(f => f.frames > 0).length,
     })
-    : t('objectDetail.integrationSection.noneYet');
+    : fallbackIntegrationSec
+      ? t('objectDetail.integrationSection.summaryFromStacks', { total: formatDuration(fallbackIntegrationSec) })
+      : t('objectDetail.integrationSection.notMeasured');
 
   return (
-    <div className={bare
+    <div ref={rootRef} className={bare
       ? 'min-w-0'
       : `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`}>
-      <div className={`flex items-center gap-2 p-4 min-h-[68px] ${isOpen ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
+      <div className={`flex items-center gap-2 ${compact ? 'p-3.5' : 'p-4 min-h-[68px]'} ${isOpen ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
         <button
           type="button"
           onClick={() => setManualOpen(!isOpen)}
           aria-expanded={isOpen}
-          className="flex items-center gap-2 flex-1 min-w-0 text-left"
+          className={`flex items-center gap-x-2 flex-1 min-w-0 text-left ${compact ? 'flex-wrap' : ''}`}
         >
           {isOpen
             ? <ChevronDown className={`w-4 h-4 shrink-0 ${muted}`} />
@@ -203,12 +227,12 @@ export function ObjectIntegrationSection({
           <span className={`text-sm font-semibold ${strong}`}>
             {t('objectDetail.integrationSection.heading')}
           </span>
-          <span className={`text-xs truncate ${muted}`}>{isLoading ? '…' : summary}</span>
+          <span className={`text-xs ${muted} ${compact ? 'basis-full pl-[2.25rem]' : 'truncate'}`}>{isLoading ? '…' : summary}</span>
         </button>
         {isAdmin && !editing && (
           <button type="button" onClick={startEditing} className={buttonCls}>
             <Pencil className="w-3.5 h-3.5" />
-            {t('objectDetail.integrationSection.editGoals')}
+            {hasGoals ? t('objectDetail.integrationSection.editGoals') : t('objectDetail.integrationSection.setGoal')}
           </button>
         )}
       </div>
@@ -228,6 +252,7 @@ export function ObjectIntegrationSection({
                   row={f}
                   label={filterLabel(f.filter)}
                   isDark={isDark}
+                  compact={compact}
                   open={expanded === rowKey(f.filter)}
                   onToggle={() => setExpanded(e => (e === rowKey(f.filter) ? null : rowKey(f.filter)))}
                 />
@@ -314,7 +339,7 @@ export function ObjectIntegrationSection({
               type="button"
               onClick={() => void save()}
               disabled={saving}
-              className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+              className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {t('objectDetail.integrationSection.save')}
@@ -330,12 +355,14 @@ function FilterRow({
   row,
   label,
   isDark,
+  compact,
   open,
   onToggle,
 }: {
   row: FilterIntegration;
   label: string;
   isDark: boolean;
+  compact: boolean;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -346,7 +373,7 @@ function FilterRow({
   const hasNights = row.nights.length > 0;
 
   return (
-    <div className="px-4 py-3">
+    <div className={compact ? 'px-3.5 py-2.5' : 'px-4 py-3'}>
       <button
         type="button"
         onClick={hasNights ? onToggle : undefined}

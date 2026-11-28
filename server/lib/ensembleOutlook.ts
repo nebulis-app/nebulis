@@ -126,7 +126,7 @@ const KEY = /^cloud_cover(?:_member(\d+))?(?:_([a-z0-9_]+))?$/;
 /**
  * Members from an Open-Meteo ensemble response, whichever way it names them:
  * with one model the keys carry no model suffix, with several each key ends
- * in the model id. Keys this does not recognise are ignored.
+ * in the model id. Keys this does not recognize are ignored.
  */
 export function parseEnsemble(json: unknown, singleModel: string = ENSEMBLE_MODELS[0].id): EnsembleData {
   const hourly = (json as { hourly?: Record<string, unknown> } | null)?.hourly;

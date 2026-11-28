@@ -13,7 +13,7 @@ import { formatDuration } from '../../lib/captureMetrics';
  *     next night), keeping the original as history;
  *   - "Mark skipped" / "Unmark" so a deliberate skip stops reading as missed.
  *
- * Rendered on the dark timeline block, so colours follow its own chips.
+ * Rendered on the dark timeline block, so colors follow its own chips.
  */
 const DAY_MS = 86_400_000;
 
@@ -46,7 +46,7 @@ export function PlanOutcomeChip({ outcome }: { outcome: PlanOutcome | null | und
         ? 'bg-amber-500/15 text-amber-200 ring-amber-300/25'
         : outcome.status === 'missed'
           ? 'bg-red-500/15 text-red-200 ring-red-300/25'
-          : 'bg-white/[0.07] text-white/55 ring-white/10';
+          : 'bg-white/[0.07] text-white/60 ring-white/10';
 
   const text = outcome.status === 'skipped' || outcome.status === 'awaiting_import'
     ? t(`planOutcome.status.${outcome.status}`)

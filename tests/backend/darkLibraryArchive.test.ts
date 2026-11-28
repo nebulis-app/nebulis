@@ -68,7 +68,7 @@ describe('SeeStar darklibrary folder name', () => {
   });
 
   it('does not claim a folder that merely contains the word', () => {
-    expect(isCalibrationFolderName('Dark Library Nebulae')).toBe(false);
+    expect(isCalibrationFolderName('Dark Library Nebulas')).toBe(false);
   });
 });
 

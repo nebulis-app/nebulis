@@ -28,8 +28,8 @@ function tmpDir(prefix: string): string {
 
 /** Mimic the wizard's scan -> review -> plan transform: the reviewed target id
  *  is exactly what the scan's catalogMatch proposed. */
-function planFromScan(rootPath: string) {
-  const scan = scanImportFolder(rootPath, { importJpg: true, importFits: true });
+async function planFromScan(rootPath: string) {
+  const scan = await scanImportFolder(rootPath, { importJpg: true, importFits: true });
   const objects = scan.objects.map(o => {
     const sessionMap: Record<string, string | null> = {};
     for (const s of o.sessions) sessionMap[s.date] = s.date;
@@ -64,7 +64,7 @@ describe('folder import object identification', () => {
     // to answer for (a target-encoding filename already renames the object).
     fs.writeFileSync(path.join(root, 'M42 - Orion Nebula', '2024-01-15_light.jpg'), 'jpg');
 
-    const { scan, plan } = planFromScan(root);
+    const { scan, plan } = await planFromScan(root);
 
     // The scan proposes the catalog object, not the folder name...
     expect(scan.objects).toHaveLength(1);
@@ -86,7 +86,7 @@ describe('folder import object identification', () => {
     fs.mkdirSync(path.join(root, 'Seestar_M31'));
     fs.writeFileSync(path.join(root, 'Seestar_M31', '2024-01-15_light.jpg'), 'jpg');
 
-    const { scan, plan } = planFromScan(root);
+    const { scan, plan } = await planFromScan(root);
     expect(scan.objects[0].folderName).toBe('Seestar_M31');
     expect(scan.objects[0].catalogMatch?.objectId).toBe('M31');
 
@@ -100,7 +100,7 @@ describe('folder import object identification', () => {
     fs.mkdirSync(path.join(root, 'My Custom Target'));
     fs.writeFileSync(path.join(root, 'My Custom Target', '2024-01-15_light.jpg'), 'jpg');
 
-    const { scan, plan } = planFromScan(root);
+    const { scan, plan } = await planFromScan(root);
     expect(scan.objects[0].catalogMatch).toBeNull();
 
     await commitFolderImport(plan);

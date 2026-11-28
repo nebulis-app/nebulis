@@ -37,6 +37,7 @@ import {
 } from '../lib/debugLogger.js';
 import { getCurrentVersion } from '../lib/appUpdate/platform.js';
 import { logEvent } from '../lib/systemLog.js';
+import { healAllSessions } from '../lib/library/observations.js';
 import { SettingsApiKeyCreateBodySchema, SettingsResetDatabaseBodySchema } from '../lib/settingsSchemas.js';
 
 const router = Router();
@@ -110,6 +111,12 @@ const SettingsUpdateBodySchema = z.object({
   objectPageLayout: z.enum(OBJECT_PAGE_LAYOUTS).optional(),
   annotateAutoSolve: z.boolean().optional(),
   autoMeasureFrames: z.boolean().optional(),
+  // Settings → Maintenance → "Analyze unmeasured frames overnight": the nightly pass measures every
+  // frame the library still has unmeasured, not only what the import tick reached.
+  nightlyFrameAnalysis: z.boolean().optional(),
+  // Settings → Telescopes → "Autofocus after going to a target". Optional, so a client that does not know it (an older
+  // app, or one whose encoder omits it) leaves the stored value alone.
+  autofocusAfterGoto: z.boolean().optional(),
 });
 
 // The full Settings shape, as returned by GET/PUT. Derived (not hand-copied)
@@ -158,14 +165,14 @@ const SettingsSchema = z.object({
   galleryImageSource: z.enum(GALLERY_IMAGE_SOURCES),
   slideshowRotateCCW: z.boolean(),
   // Initial state of the "Processed only" filter/toggle on the Image Gallery
-  // page and in Planetarium mode. Both stay user-adjustable per session once
+  // page and in Slideshow. Both stay user-adjustable per session once
   // opened; this only seeds where they start.
   galleryProcessedOnlyDefault: z.boolean(),
   galleryFavoritesDefault: z.boolean(),
   planetariumProcessedOnlyDefault: z.boolean(),
   // Which catalog nomenclature to prefer for new object folder names when an
   // object has both an NGC/IC and a Caldwell designation. See
-  // server/lib/catalogAliases.ts for the resolution priority this overrides.
+  // server/data/catalogAliases.ts for the resolution priority this overrides.
   preferredCatalog: z.enum(PREFERRED_CATALOGS),
   // Whether a session crossing local midnight groups as one observing night
   // or splits into two calendar-date sessions the old way. See
@@ -195,6 +202,8 @@ const SettingsSchema = z.object({
   objectPageLayout: z.enum(OBJECT_PAGE_LAYOUTS),
   annotateAutoSolve: z.boolean(),
   autoMeasureFrames: z.boolean(),
+  nightlyFrameAnalysis: z.boolean(),
+  autofocusAfterGoto: z.boolean(),
 });
 
 type Settings = z.infer<typeof SettingsSchema>;
@@ -251,6 +260,8 @@ const defaultSettings: Settings = {
   objectPageLayout: 'media',
   annotateAutoSolve: true,
   autoMeasureFrames: false,
+  nightlyFrameAnalysis: false,
+  autofocusAfterGoto: true,
 };
 
 // The persistable field list is the request schema's own key set, read off the
@@ -378,6 +389,11 @@ router.put('/', requireAdmin, async (req: Request, res: Response) => {
 
   if (Object.keys(filtered).length > 0) {
     updateSettingsData(filtered);
+    // Where a night starts moved, so session rows written under the other setting are re-bucketed now. A read no
+    // longer does this for an indexed library (it would list every folder); it works from the index and the rows.
+    if ('groupObservingNights' in filtered && filtered.groupObservingNights !== current.groupObservingNights) {
+      try { healAllSessions(); } catch (err) { console.warn('[settings] re-bucketing sessions failed:', err instanceof Error ? err.message : err); }
+    }
     // Field names only, never values — several of these (apiKey, network
     // credentials) are secrets and don't belong in an audit trail.
     logEvent({
@@ -496,10 +512,8 @@ function requireSignedInSession(req: Request, res: Response): string | null {
 }
 
 router.get('/api-keys', (req: Request, res: Response) => {
-  if (!req.userId) {
-    res.apiError(401, 'UNAUTHORIZED', 'Sign in to manage API keys');
-    return;
-  }
+  const userId = requireSignedInSession(req, res);
+  if (userId === null) return;
   if (req.query.scope === 'all') {
     if (req.userRole !== 'admin') {
       res.apiError(403, 'FORBIDDEN', 'Only admins can list every key');
@@ -508,7 +522,7 @@ router.get('/api-keys', (req: Request, res: Response) => {
     res.apiSuccess({ keys: getAllApiKeys(), max: MAX_API_KEYS_PER_USER });
     return;
   }
-  res.apiSuccess({ keys: getUserApiKeys(req.userId), max: MAX_API_KEYS_PER_USER });
+  res.apiSuccess({ keys: getUserApiKeys(userId), max: MAX_API_KEYS_PER_USER });
 });
 
 router.post('/api-keys', strictRateLimiter, (req: Request, res: Response) => {
@@ -575,7 +589,7 @@ router.post('/generate-api-key', requireAdmin, (req: Request, res: Response) => 
   // Return the full key once — it won't be shown again
   res.apiSuccess({
     apiKey: newKey,
-    message: 'Save this key — it will not be shown again. Use it in X-API-Key header or Authorization: Bearer header.',
+    message: 'Save this key. It will not be shown again. Use it in X-API-Key header or Authorization: Bearer header.',
   });
 });
 
@@ -634,16 +648,26 @@ router.delete('/reset-database', requireAdmin, strictRateLimiter, async (req: Re
     // relocated external drive that is no longer mounted), skip deletion to
     // avoid recursively removing an unrelated path.
     let libraryRemoved = false;
+    // Why the image folder was not removed, so the answer can say so instead of a bare "reset".
+    let libraryKept: string | null = null;
+    let libraryRemoveError: string | null = null;
     if (await isLibraryAvailable()) {
       const removable = canRemoveLibraryTree(libraryDir);
       if (removable.ok) {
         try {
-          fs.rmSync(libraryDir, { recursive: true });
+          // force: a folder that is already gone is fine; any other failure is reported below.
+          fs.rmSync(libraryDir, { recursive: true, force: true });
           libraryRemoved = true;
-        } catch { /* directory may not exist */ }
+        } catch (rmErr) {
+          libraryRemoveError = rmErr instanceof Error ? rmErr.message : String(rmErr);
+          console.error(`[reset-database] could not fully remove ${libraryDir}: ${libraryRemoveError}`);
+        }
       } else {
+        libraryKept = removable.reason;
         console.warn(`[reset-database] left ${libraryDir} in place: ${removable.reason}`);
       }
+    } else {
+      libraryKept = 'The image folder is not available (a drive may be disconnected).';
     }
     // The dirs below are always under DATA_DIR which the server controls.
     const serverDirsToRemove = [
@@ -671,7 +695,7 @@ router.delete('/reset-database', requireAdmin, strictRateLimiter, async (req: Re
     } catch { /* may not exist */ }
 
     // 4. Recreate the thumbnails cache directory so image generation works
-    //    immediately without a server restart. The server initialises
+    //    immediately without a server restart. The server initializes
     //    THUMBNAILS_DIR with mkdirSync at startup; rmSync above deletes it,
     //    leaving requests broken until the directory is restored.
     try {
@@ -689,8 +713,17 @@ router.delete('/reset-database', requireAdmin, strictRateLimiter, async (req: Re
       } catch { /* best effort — drive may have been removed between purge and here */ }
     }
 
+    if (libraryRemoveError !== null) {
+      res.apiError(
+        500,
+        'RESET_PARTIAL',
+        `The database was reset, but the image folder could not be fully removed. Some files may remain at ${libraryDir}. ${libraryRemoveError}`,
+      );
+      return;
+    }
+
     console.log('[settings] Database reset completed — all data purged, settings preserved');
-    res.apiSuccess({ reset: true });
+    res.apiSuccess({ reset: true, ...(libraryKept !== null ? { libraryKept } : {}) });
   } catch (err) {
     console.error('[settings] Database reset failed:', err);
     res.apiError(500, 'RESET_FAILED', 'Failed to reset database');

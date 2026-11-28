@@ -29,9 +29,11 @@ test.describe('Combined object page: editing a picture', () => {
 
   test('the viewer offers Edit, and it opens the editor for that picture', async ({ page }) => {
     await page.getByRole('button', { name: 'Telescope image, Mar 15, 2024' }).click();
-    await page.getByRole('button', { name: 'Edit image' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Edit image' }).click();
     await expect(page.getByText('Edit Image', { exact: true })).toBeVisible();
-    await expect(page.getByText('- Stacked_M42.jpg')).toBeVisible();
+    // The editor names the picture it is working on.
+    await expect(page.locator('[data-image-editor]').getByText('Stacked_M42.jpg')).toBeVisible();
   });
 
   /**
@@ -41,15 +43,15 @@ test.describe('Combined object page: editing a picture', () => {
    * brings back the same item with its newly mtime-stamped URLs.
    */
   test('saving keeps the viewer open and shows the refreshed picture', async ({ page }) => {
-    const grey = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 100, g: 100, b: 100 } } })
+    const gray = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 100, g: 100, b: 100 } } })
       .jpeg().toBuffer();
     await page.route('**/api/library/file?path=**', r =>
-      r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
+      r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
     await page.route('**/api/library/file/thumbnail**', r =>
-      r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
+      r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
     // The editor works on a screen-sized preview and the server does the edit, so no picture is uploaded.
     await page.route('**/api/library/image-edit/preview**', r =>
-      r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
+      r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
     let mediaRequests = 0;
     let latestPreviewUrl = '';
     await page.route('**/api/library/objects/*/media**', r => {
@@ -76,7 +78,8 @@ test.describe('Combined object page: editing a picture', () => {
     });
 
     await page.getByRole('button', { name: 'Telescope image, Mar 15, 2024' }).click();
-    await page.getByRole('button', { name: 'Edit image' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Edit image' }).click();
     await expect(page.getByText('Edit Image', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -87,23 +90,38 @@ test.describe('Combined object page: editing a picture', () => {
     expect(saveBody.length).toBeLessThan(4000);
 
     await expect(page.getByText('Edit Image', { exact: true })).toBeHidden();
-    // Still on the picture: the viewer's own Edit button, not the object page's grid.
-    await expect(page.getByRole('button', { name: 'Edit image' })).toBeVisible();
+    // Still on the picture: the viewer's chrome, not the object page's grid.
+    await expect(dialog.getByRole('button', { name: 'Edit image' })).toBeVisible();
     // The refetched item's new URL is what the viewer is showing, not the snapshot it opened with.
     await expect.poll(() => mediaRequests).toBeGreaterThan(1);
     await expect(page.locator('img[src*="w=2048"]').first()).toHaveAttribute('src', latestPreviewUrl);
+  });
+
+  test('the shortcuts card lists Edit, and E opens the editor', async ({ page }) => {
+    await page.getByRole('button', { name: 'Telescope image, Mar 15, 2024' }).click();
+
+    await page.keyboard.press('?');
+    const card = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await expect(card).toBeVisible();
+    await expect(card.getByText('Edit image')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+
+    await page.keyboard.press('e');
+    await expect(page.getByText('Edit Image', { exact: true })).toBeVisible();
   });
 
   /**
    * A file in a linked folder is not one Nebulis made, so the server refuses to rewrite it until told it may. The
    * editor asks, and only a yes sends the save again with the confirmation.
    */
-  test('asks before replacing a file in a linked folder, and cancelling saves nothing', async ({ page }) => {
-    const grey = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 100, g: 100, b: 100 } } })
+  test('asks before replacing a file in a linked folder, and canceling saves nothing', async ({ page }) => {
+    const gray = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 100, g: 100, b: 100 } } })
       .jpeg().toBuffer();
-    await page.route('**/api/library/file?path=**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
-    await page.route('**/api/library/file/thumbnail**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
-    await page.route('**/api/library/image-edit/preview**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
+    await page.route('**/api/library/file?path=**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
+    await page.route('**/api/library/file/thumbnail**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
+    await page.route('**/api/library/image-edit/preview**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
     const bodies: string[] = [];
     await page.route('**/api/library/image-edit', r => {
       const body = r.request().postData() ?? '';
@@ -118,7 +136,8 @@ test.describe('Combined object page: editing a picture', () => {
     });
 
     await page.getByRole('button', { name: 'Telescope image, Mar 15, 2024' }).click();
-    await page.getByRole('button', { name: 'Edit image' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Edit image' }).click();
     await expect(page.getByText('Edit Image', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();

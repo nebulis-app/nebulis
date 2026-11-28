@@ -15,7 +15,7 @@ import db from '../db.js';
 import { writeImportHistory } from './importHistory.js';
 import { runPostImport, waitUpTo } from './postImport.js';
 
-// Re-exported for the tests that pin its behaviour.
+// Re-exported for the tests that pin its behavior.
 export { waitUpTo };
 import {
   getProfileById,
@@ -25,40 +25,26 @@ import {
 } from '../telescopes.js';
 import { getOpticalConfigsForProfile } from '../telescopeOpticalConfigs.js';
 import { setSessionOpticalConfig } from './sessionOptics.js';
-import { smbListDir, smbGetFile, type SmbEntry } from '../smb.js';
-import { markTransportSeen, type TransportKind } from '../telescopeTransports.js';
+import { smbListDir, smbGetFile } from '../smb.js';
+import { markTransportSeen } from '../telescopeTransports.js';
 import { prepareActiveTransport, judgeStorageIdentity } from '../driveBindings.js';
 import { writeIdentityIfMissing } from '../deviceIdentity.js';
 import {
   getWalkerConfig,
-  buildObjectFilePath,
   isDwarfKind,
   discoverDwarfObjects,
-  listDwarfObjectFiles,
-  buildDwarfFilePath,
-  listDwarfVideoFiles,
-  buildDwarfVideoFilePath,
   VIDEOS_FOLDER,
-  VIDEOS_TARGET_NAME,
   extractDateFromSessionFolder,
-  extractTargetFromSessionFolder,
-  extractTimestampFromSessionFolder,
   isDwarfSessionFolder,
   isDwarfMosaicFolder,
   isDwarfMosaicPanelFolder,
   discoverGenericObjects,
-  listGenericObjectFiles,
-  buildGenericFilePath,
   discoverAsiairObjects,
-  listAsiairObjectFiles,
-  buildAsiairFilePath,
-  asiairLocalName,
   resolveAsiairRoot,
   ASIAIR_CALIBRATION_PATHS,
   ASIAIR_CALIBRATION_WALK,
   type WalkerConfig,
   type GenericDiscoveredObject,
-  type AsiairDiscoveredObject,
 } from '../walkers/index.js';
 import { isAsiairKind, isSeestarKind } from '../types/telescopeKind.js';
 import {
@@ -67,17 +53,14 @@ import {
   isSubFolder,
   getObjectFromSubFolder,
   normalizeObjectId,
-  isRealFile,
-  sessionNightFor,
   observingNightDate,
-  clampToNightSafeTime,
 } from '../telescopeFiles.js';
 import { resolveCanonicalId, applyCatalogPreference } from '../catalogAliases.js';
 import { getDesignationRedirect } from './designationRedirects.js';
-import { resolveImportObjectId } from './importObjectId.js';
+import { resolveImportObjectId, createImportObjectIdResolver, existingSpelling } from './importObjectId.js';
 import { getByName as getCatalogEntryByName } from '../dsoCatalog.js';
 import { findCatalogEntryByExactName } from '../../data/catalog.js';
-import { exifDateFromFile } from '../exifDate.js';
+import { exifDateTimeFromFile } from '../exifDate.js';
 import {
   stmts,
   ensureLibraryDir,
@@ -89,17 +72,17 @@ import {
 } from './objects.js';
 import { invalidateAllImagesCache } from './gallery.js';
 import { writeFileIntoLibrary, copyTransportFile } from './importWrite.js';
-import { recordLibraryFiles, roleForFile, resolverFor, writeObjectManifest, getLibraryFileRow, getLibraryFilesForObject, type RecordFileInput } from './libraryFiles.js';
+import { recordLibraryFiles, roleForFile, resolverFor, writeObjectManifest, getLibraryFileRow, getLibraryFilesForObject, type RecordFileInput, type LibraryFileRow } from './libraryFiles.js';
 import { classifyExistingCopy } from './existingCopy.js';
 import { isCaptureInfoSidecar, ingestCaptureInfoFile } from './captureInfo.js';
 import { getStartrailsObjectId, patchStartrailsObjectMeta } from './dwarfStartrails.js';
+import { wideCaptureForFolder, wideCaptureForObjectId, patchWideCaptureObjectMeta } from './seestarWideCapture.js';
 import { getVideosObjectId, patchVideosObjectMeta } from './dwarfVideos.js';
 import { collectRemoteArchiveCandidates, downloadToArchive } from './remoteArchive.js';
 import { RESTACKED_FOLDER, isRestackedFolder, resolveRestackTargetId, mimeTypeForExtension, SHOTS_INFO_FILENAME, targetFromShotsInfo, isDwarfThumbnailPreviewName } from './dwarfRestack.js';
 import { addProcessedImage, hasRestackedImage, isRenderableProcessedName, isStoredOnlyProcessedName } from './processed.js';
 import {
   sessionFolderFor,
-  canonicalSessionFolder,
   layoutForImport,
   layoutForNewObject,
   getObjectLayout,
@@ -108,22 +91,15 @@ import {
   sanitizeSessionFolder,
   type LibraryLayout,
 } from './libraryLayout.js';
-import { getSessionTelescopeId } from './observations.js';
+import { getSessionTelescopeId, deletedFileKeys } from './observations.js';
 import {
-  classifyImportFile,
-  isDwarfMasterStack,
   countSkip,
   summarizeSkips,
-  isImportSkipReason,
-  type ImportSkipReason,
-  type ImportSkipSummary,
   type SkipTally,
 } from './importFilter.js';
-import { isRecord } from '../typeGuards.js';
 import { isContainerFolder, groupByTarget, stripCaptureModeSuffix } from './objectDiscovery.js';
 import { isCalibrationFolderName, SEESTAR_DARK_LIBRARY_FOLDER } from './calibrationFolders.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
-import { localParts } from '../timezone.js';
 import {
   collectObjectSources,
   walkObjectFiles,
@@ -149,11 +125,28 @@ import {
   copyToArchive,
   type ArchiveCandidate,
 } from './archiveFolders.js';
-import { deviceNoun, isGenericShare, offlineAdvice } from '../deviceWording.js';
 import { canonicalImportName } from './importNaming.js';
+import {
+  listObjectImportFiles,
+  listSubFrameCandidates,
+  isNoSubFramesForNight,
+  type ImportFile,
+  type ObjectToImport,
+  type SubFrameCandidate,
+} from './importListing.js';
+import { planObjectImport, deletedFileKey, type RecordedFile } from './importPlan.js';
+import { shouldSweepDevice, markDeviceSwept } from './deviceSweep.js';
 import { debugLog } from '../debugLogger.js';
 import { log } from '../logger.js';
 import { acquireLibraryLock } from '../libraryBusy.js';
+
+// Moved out of this file; re-exported so every existing importer keeps working.
+export { friendlyImportError } from './importErrors.js';
+export { dwarfLocalName, type DwarfNameResult } from './dwarfNaming.js';
+export { createManualObservation } from './manualObservation.js';
+export { getImportHistory, type ImportHistoryEntry } from './importHistoryRead.js';
+import { friendlyImportError } from './importErrors.js';
+import { safeObjectDir } from './importPaths.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -175,11 +168,11 @@ export interface RunImportOptions {
    *  the user had asked for it. */
   manual?: boolean;
   /** Sub-frame sync only: when `syncObjectSubFrames` drives one night at a
-   *  time, each `syncSessionSubFrames` call runs with `rollup: true` so it
-   *  neither resets the shared run accumulators nor writes its own Sync
+   *  time, each `syncSessionSubFrames` call runs with `rollup` set so it adds to
+   *  the caller's accumulators and does not write its own Sync
    *  History row — the whole-object caller owns both, and "sync all
    *  sub-frames" lands as a single history entry. */
-  rollup?: boolean;
+  rollup?: RollupAccumulators;
   /** Sub-frame sync only: re-fetch every candidate even when the destination already holds a
    *  complete-looking file. A frame whose bytes are wrong (a copy the telescope returned from the
    *  wrong session, a file replaced by hand) has the right name and the right size, so nothing that
@@ -187,89 +180,140 @@ export interface RunImportOptions {
   forceRedownload?: boolean;
 }
 
-export interface ImportHistoryEntry {
-  id: number;
-  startedAt: string;
-  finishedAt: string;
-  objectsTotal: number;
-  filesTotal: number;
-  newFiles: number;
-  bytesTotal: number;
-  bytesNew: number;
-  error: string | null;
-  /** True when `error` describes a user-requested cancellation rather than a
-   *  genuine failure. False (including for rows written before this column
-   *  existed) otherwise. */
-  cancelled: boolean;
-  files: string[] | null; // parsed from JSON
-  /** Telescope these files came from (null for folder/upload imports). */
-  telescopeId: string | null;
-  /** Name snapshotted at the moment of the run so a profile rename later
-   *  doesn't rewrite history. */
-  telescopeName: string | null;
-  /** 'smb' | 'local' | 'ftp' | null — which transport ran the import. */
-  transportKind: TransportKind | null;
-  /** What the run left behind and why. Null for rows written before this was
-   *  recorded, and for runs that skipped nothing. */
-  skipped: ImportSkipSummary[] | null;
-  /** True when the user explicitly triggered this run. False (including for
-   *  rows written before this column existed) for a scheduled auto-import tick. */
-  manual: boolean;
-  /** Catalog objects that received at least one new file this run, deduped,
-   *  each flagged for whether the object itself was brand-new. Null for rows
-   *  written before this was tracked, and for runs that added no files. */
-  objectsTouched: TouchedObject[] | null;
-  /** Observation nights (object + date) that received at least one new file
-   *  this run, deduped, each flagged for whether the night itself was new.
-   *  Null under the same conditions as `objectsTouched`. */
-  sessionsTouched: TouchedSession[] | null;
-}
-
 // ─── State ──────────────────────────────────────────────────────────────────
 
-let importStatus: ImportStatus = {
-  running: false,
-  runId: null,
-  currentObject: null,
-  telescopeId: null,
-  telescopeName: null,
-  transportKind: null,
-  objectsTotal: 0,
-  objectsDone: 0,
-  filesTotal: 0,
-  filesDone: 0,
-  currentObjectFilesTotal: 0,
-  currentObjectFilesDone: 0,
-  bytesTotal: 0,
-  bytesDone: 0,
-  skippedFiles: 0,
-  skipped: [],
-  lastRun: null,
-  error: null,
-  cancelled: false,
-  startedAt: null,
-  warmingThumbnails: null,
-  manual: false,
-};
+/**
+ * Everything one run knows. A new one is created by every claim of the import lock and each run
+ * function keeps its own (`const run = current`), so a run the watchdog gave up on keeps writing into
+ * its own object and can no longer touch the status, counters or file list of the run that replaced it.
+ * Module-level state used to be shared by every run, which made that unsafe.
+ */
+interface ImportRun {
+  status: ImportStatus;
+  cancelRequested: boolean;
+  /** Skip tally for the run. `status.skipped` is the summarized view, refreshed once per object so the
+   *  polling UI stays current without re-sorting on every file. */
+  skips: SkipTally;
+  walker: WalkerConfig;
+  /** New files downloaded in this run. */
+  newFiles: Array<{ name: string; size: number }>;
+  bytesNew: number;
+  /** Deduped per-run summaries, keyed by objectId / `${objectId}|${date}`, so the Sync History detail
+   *  view can show what changed (objects created vs. added to, nights created vs. added to) without
+   *  re-deriving it from the flat file list. */
+  objectsTouched: Map<string, TouchedObject>;
+  sessionsTouched: Map<string, TouchedSession>;
+}
 
-let importCancelRequested = false;
+/** What "sync all sub-frames" carries across its nights. Each night is its own run (its own claim of
+ *  the lock), so the whole-object caller owns the totals and the single Sync History row. */
+export interface RollupAccumulators {
+  newFiles: Array<{ name: string; size: number }>;
+  bytesNew: number;
+  objectsTouched: Map<string, TouchedObject>;
+  sessionsTouched: Map<string, TouchedSession>;
+  skips: SkipTally;
+  /** The status the last night finished with, copied when it ended. */
+  lastStatus: ImportStatus | null;
+  /** Device listings shared by the nights of one sweep (see cachedListing). */
+  listings: Map<string, Promise<unknown>>;
+}
 
-/** Skip tally for the active run. `importStatus.skipped` is the summarized
- *  view, refreshed once per object so the polling UI stays current without
- *  re-sorting on every file. */
-let importSkips: SkipTally = new Map();
+/**
+ * Load a device listing once per "sync all sub-frames" sweep. Every night used to discover the whole
+ * device and list the same `_sub` folder again (thousands of entries over SMB or FTP), 25 times for a
+ * 25-night object. A failure is not kept, so the next night tries again. Without a sweep (a single
+ * night) it just loads.
+ */
+function cachedListing<T>(rollup: RollupAccumulators | undefined, key: string, load: () => Promise<T>): Promise<T> {
+  if (!rollup) return load();
+  const hit = rollup.listings.get(key) as Promise<T> | undefined;
+  if (hit) return hit;
+  const pending = load();
+  rollup.listings.set(key, pending);
+  pending.catch(() => { rollup.listings.delete(key); });
+  return pending;
+}
 
-let currentImportWalker: WalkerConfig = { basePath: 'MyWorks' };
+function lastNightStatus(acc: RollupAccumulators): ImportStatus | null {
+  return acc.lastStatus;
+}
 
-// Transient tracking of new files downloaded in the current import run
-let importNewFiles: Array<{ name: string; size: number }> = [];
-let importBytesNew = 0;
-// Deduped per-run summaries, keyed by objectId / `${objectId}|${date}`. Built
-// alongside importNewFiles so the Sync History detail view can show "what
-// changed" (objects created vs. added to, observations created vs. added to)
-// without re-deriving it from the flat file list.
-let importObjectsTouched: Map<string, TouchedObject> = new Map();
-let importSessionsTouched: Map<string, TouchedSession> = new Map();
+export function newRollupAccumulators(): RollupAccumulators {
+  return { newFiles: [], bytesNew: 0, objectsTouched: new Map(), sessionsTouched: new Map(), skips: new Map(), lastStatus: null, listings: new Map() };
+}
+
+function newRun(runId: string | null, lastRun: string | null): ImportRun {
+  return {
+    status: {
+      running: false,
+      runId,
+      currentObject: null,
+      telescopeId: null,
+      telescopeName: null,
+      transportKind: null,
+      objectsTotal: 0,
+      objectsDone: 0,
+      filesTotal: 0,
+      filesDone: 0,
+      currentObjectFilesTotal: 0,
+      currentObjectFilesDone: 0,
+      bytesTotal: 0,
+      bytesDone: 0,
+      skippedFiles: 0,
+      skipped: [],
+      lastRun,
+      error: null,
+      cancelled: false,
+      startedAt: null,
+      warmingThumbnails: null,
+      manual: false,
+    },
+    cancelRequested: false,
+    skips: new Map(),
+    walker: { basePath: 'MyWorks' },
+    newFiles: [],
+    bytesNew: 0,
+    objectsTouched: new Map(),
+    sessionsTouched: new Map(),
+  };
+}
+
+/** The status of a run that has just started: every counter at zero, `fields` on top. */
+function startedStatus(run: ImportRun, fields: Partial<ImportStatus> & Pick<ImportStatus, 'runId' | 'manual'>): ImportStatus {
+  return { ...newRun(null, null).status, ...fields, running: true, lastRun: run.status.lastRun, startedAt: new Date().toISOString() };
+}
+
+/** Clear the database's "an import is running" flag, which is what a restart reads to report an interrupted run. */
+function clearRunningFlag(): void {
+  try { stmts.setImportRunning.run(0, null); } catch (err) {
+    log.warn({ err: err instanceof Error ? err.message : String(err) }, '[import] setImportRunning failed');
+  }
+}
+
+/**
+ * End a run that could not start: say why, name the telescope it was for, and clear the running flag.
+ * The lock itself is released by the run function's outer `finally`.
+ */
+function abortRun(run: ImportRun, error: string, telescope: { id: string; name: string } | null): void {
+  run.status.error = error;
+  run.status.running = false;
+  run.status.telescopeId = telescope?.id ?? null;
+  run.status.telescopeName = telescope?.name ?? null;
+  clearRunningFlag();
+}
+
+/** The common end of a run: no longer running, nothing current, no telescope named. */
+function finishRun(run: ImportRun): void {
+  run.status.running = false;
+  run.status.currentObject = null;
+  run.status.telescopeId = null;
+  run.status.telescopeName = null;
+  clearRunningFlag();
+}
+
+/** The run that holds the lock now, or the last one to finish. Replaced by every claim. */
+let current: ImportRun = newRun(null, null);
 
 /**
  * Request cancellation of the active import. When `runId` is given, only
@@ -279,9 +323,18 @@ let importSessionsTouched: Map<string, TouchedSession> = new Map();
  * after the caller's own run finished. Omit `runId` to keep the generic
  * "cancel whatever is running" behavior (the main cancel button).
  */
-export function cancelImport(runId?: string): void {
-  if (runId && runId !== importStatus.runId) return;
-  importCancelRequested = true;
+export function cancelImport(runId?: string): boolean {
+  if (runId && runId !== current.status.runId) return false;
+  current.cancelRequested = true;
+  // Without an id this is the generic "cancel whatever is running": only a real run counts.
+  return runId ? true : current.status.running;
+}
+
+/** True once a cancel was requested for the current or last run. A run whose cancel arrived
+ *  during its final file finishes normally and never sets `status.cancelled`, so a loop over
+ *  several telescopes must ask for the request itself. Reset when the next run starts. */
+export function wasCancelRequested(): boolean {
+  return current.cancelRequested || current.status.cancelled;
 }
 
 /**
@@ -334,9 +387,13 @@ export function createWorkerQueue<T>(concurrency: number, process: (item: T) => 
  * key is always identical to what the route will look up. Runs up to 4
  * objects concurrently to saturate the sharp/libvips thread pool.
  */
-/** Object ids that received at least one new file in this run. */
-function newFileObjectIds(files: ReadonlyArray<{ name: string }>): Set<string> {
-  return new Set(files.map(f => resolveImportObjectId(f.name.split('/')[0])));
+/** Object ids that received at least one new file in this run. `resolve` is the run's own memo (see
+ *  createImportObjectIdResolver); the default keeps the plain resolver for callers without one. */
+function newFileObjectIds(
+  files: ReadonlyArray<{ name: string }>,
+  resolve: (rawName: string) => string = resolveImportObjectId,
+): Set<string> {
+  return new Set(files.map(f => resolve(f.name.split('/')[0])));
 }
 
 // If a previous run left importRunning = 1 in the DB, the server crashed mid-import.
@@ -344,122 +401,15 @@ function newFileObjectIds(files: ReadonlyArray<{ name: string }>): Set<string> {
 {
   const prevMeta = stmts.getImportMeta.get();
   if (prevMeta?.importRunning) {
-    importStatus.error = 'The previous import was interrupted when the server restarted. Run the import again to finish it.';
+    current.status.error = 'The previous import was interrupted when the server restarted. Run the import again to finish it.';
     stmts.setImportRunning.run(0, null);
-    console.warn('[library] Previous import was interrupted by a server restart');
+    log.warn('[library] Previous import was interrupted by a server restart');
   }
   const latest = stmts.getLatestHistory.get();
-  if (latest) importStatus.lastRun = latest.finishedAt;
-}
-
-/**
- * Rewrite raw transport/network errors into something a user can act on.
- * Keeps the underlying message visible at the end so support can still see
- * the original signal, but leads with what went wrong and what to try next.
- *
- * Exported for tests: the wording differs per device kind and is the whole
- * point of the function, so it is worth pinning. Production callers reach it
- * through the import pipeline below.
- */
-export function friendlyImportError(err: unknown, profile: TelescopeProfile | null): string {
-  const raw = err instanceof Error ? err.message : 'Import failed.';
-  // A custom SMB share is a NAS or a PC, not a telescope. Advice about power,
-  // Wi-Fi, and booting is wrong for it, so the wording follows the kind.
-  const generic = isGenericShare(profile?.kind);
-  const name = profile?.name ?? `the ${deviceNoun(profile?.kind)}`;
-  const host = profile?.hostname || profile?.localPath || '';
-  const lower = raw.toLowerCase();
-  if (lower.includes('econnrefused') || lower.includes('connection refused')) {
-    return `${name} refused the connection${host ? ` at ${host}` : ''}. `
-      + (generic
-        ? 'Check that it is on, that SMB sharing is enabled, and that nothing is blocking port 445.'
-        : 'Check that the telescope is powered on, on the same network, and that file sharing is enabled.');
-  }
-  if (lower.includes('etimedout') || lower.includes('timed out') || lower.includes('timeout')) {
-    return `${name} did not respond${host ? ` at ${host}` : ''}. `
-      + (generic
-        ? 'Check the address is right and that the server is on.'
-        : 'Confirm it is powered on and connected to your network, then try again.');
-  }
-  if (lower.includes('enotfound') || lower.includes('eai_again') || lower.includes('getaddrinfo') || lower.includes('host not found')) {
-    return `Could not find ${name}${host ? ` at ${host}` : ''}. Check the hostname or IP address in Settings, Hardware.`;
-  }
-  if (lower.includes('smbclient is not installed')) {
-    return 'The server is missing the smbclient program it needs to read SMB shares. '
-      + 'Install the samba client package on the host (the official Docker image already includes it).';
-  }
-  if (lower.includes('ehostunreach') || lower.includes('enetunreach') || lower.includes('host is down')) {
-    return `${name} is not reachable on the network. ${offlineAdvice(profile?.kind)}`;
-  }
-  if (
-    lower.includes('nt_status_logon_failure') || lower.includes('logon_failure')
-    || lower.includes('access denied') || lower.includes('nt_status_access_denied')
-    || lower.includes('authentication failed') || lower.includes('session setup failed')
-    || lower.includes('bad password') || lower.includes('wrong password')
-  ) {
-    return `${name} refused the login. Open Settings, Hardware, ${name}, and check the SMB username and password. `
-      + 'A share that only allows guests needs the username and password fields left blank.';
-  }
-  if (lower.includes('smb protocol negotiation failed') || lower.includes('nt_status_connection_reset')) {
-    return `${name} answered but would not agree on an SMB protocol version. `
-      + 'The share may require SMB1, or a minimum of SMB2/SMB3 that the other end does not offer. Check its SMB settings.';
-  }
-  if (lower.includes('nt_status_bad_network_name') || lower.includes('bad_network_name')) {
-    return generic
-      ? `${name} has no share by that name. Open Settings, Hardware, ${name}, and check the SMB share name.`
-      : `${name} does not expose the expected file share. Make sure the telescope is fully booted and SMB sharing is on.`;
-  }
-  if (lower.includes('failed to connect to smb') || lower.includes('smb connection')) {
-    // The raw reason was too generic for smbclient to classify (it lands here
-    // as "SMB connection failed: Connection failed"). The host answered enough
-    // for smbclient to run, so this is a share/credential/protocol problem, not
-    // a power or network one. Keep the raw tail so support can still see it.
-    return `${name}${host ? ` at ${host}` : ''} answered but the SMB share could not be opened. `
-      + `Check the SMB share name, username, and password in Settings, Hardware. (${raw})`;
-  }
-  if (lower.includes('enoent') || lower.includes('no such file') || lower.includes('not a directory')) {
-    return `Could not read from ${name}. The expected folder is missing. If this is a USB-mounted Dwarf, make sure the drive is connected.`;
-  }
-  return raw;
+  if (latest) current.status.lastRun = latest.finishedAt;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-
-/** Local-disk filename to use for a Dwarf file pulled from a session folder.
- *
- *  Subframes and Dwarf II final stacks already encode `<target>_YYYY-MM-DD_...`
- *  in their basename, and Dwarf 3 RAW TELE / Dwarf II USB subframes already
- *  parse via parseFilename's dwarfRawTeleMatch branch — leave those alone. The
- *  Dwarf 3 rolling stacks
- *  (`stacked-NNNN.fits`) carry no session marker, which means:
- *    (a) two sessions for the same target would each write a file called
- *        `stacked-0001.fits` into the same library object folder and clobber
- *        each other;
- *    (b) `parseFilename` can't pull a date out, so the file becomes invisible
- *        to any session-date filtered listing.
- *
- *  For those files, prefix the basename with `DWARF3_<target>_<timestamp>_`
- *  using the data encoded in the source session folder name. The result
- *  parses cleanly through the Dwarf branch in `parseFilename` and is unique
- *  per (target, session). Returns the basename unchanged when the session
- *  folder can't be decoded — better an ugly local name than no file at all.
- */
-/** Resolve a library object directory from an objectName (which is sourced
- *  from SMB listings and therefore caller-controlled). Strips characters that
- *  would let a malicious path escape LIBRARY_DIR. Returns null when the result
- *  is empty or escapes the root — callers should skip that object. */
-function safeObjectDir(objectName: string): string | null {
-  // Normalized root, and the root itself is refused: comparing against a
-  // configured path that ends in a separator ('/mnt/lib/') used to build the
-  // boundary '...//', which never matches, so this returned null for EVERY
-  // object and a trailing-separator library path silently imported nothing.
-  const root = path.resolve(getLibraryDir());
-  const safe = objectName.replace(/[\/\\<>:"|?*\x00-\x1f]/g, '_').trim();
-  if (!safe || safe === '.' || safe === '..') return null;
-  const resolved = path.resolve(root, safe);
-  if (resolved === root || !resolved.startsWith(root + path.sep)) return null;
-  return resolved;
-}
 
 /**
  * Registers a bare library object for a RESTACKED target that doesn't exist
@@ -544,141 +494,6 @@ const hasManagedFilesStmt = db.prepare<[string], { one: number }>(
   'SELECT 1 AS one FROM libraryFiles WHERE objectId = ? AND sourceId IS NULL LIMIT 1',
 );
 
-/** True when a filename from a remote (SMB) directory listing is safe to use
- *  as a `path.join(objLocalDir, name)` local filename. A hostile or buggy
- *  SMB server returning an entry like "../../etc/passwd" as a plain file
- *  name would otherwise let a download escape the object folder — path.join
- *  normalizes ".." segments through, it doesn't sandbox them. SeeStar file
- *  listings are always flat (no separators expected in a real file name);
- *  Dwarf listings intentionally encode "<sessionFolder>/<basename>" and are
- *  parsed separately, so this guard is not used there. */
-function isSafeRemoteFileName(name: string): boolean {
-  if (name.length === 0 || name.includes('/') || name.includes('\\')) return false;
-  // No separator needed to escape objLocalDir via path.join when the whole
-  // name is a traversal token itself (a malicious server reporting a "file"
-  // literally named ".." would resolve to the parent directory).
-  if (name === '.' || name === '..') return false;
-  return true;
-}
-
-function sanitizeDwarfSubPath(rawParts: string[]): string | null {
-  const safeParts: string[] = [];
-  for (const part of rawParts) {
-    const safe = sanitizeSessionFolder(part);
-    if (!safe) return null;
-    safeParts.push(safe);
-  }
-  return safeParts.join('/');
-}
-
-/** What the Dwarf naming step decided about one remote file: the name to save
- *  it as, or the reason it cannot be imported. The reason is carried rather
- *  than a bare null so the caller can report the drop to the user in the same
- *  words the folder-import wizard uses, instead of only to the debug log. */
-export type DwarfNameResult =
-  | { name: string }
-  | { name: null; reason: ImportSkipReason };
-
-export function dwarfLocalName(basename: string, sessionFolder: string): DwarfNameResult {
-  const keep = (name: string): DwarfNameResult => ({ name });
-  const skip = (reason: ImportSkipReason): DwarfNameResult => ({ name: null, reason });
-
-  // Dwarf 3 session folders start with DWARF3_RAW_; everything else (Dwarf II,
-  // Dwarf Mini) starts with DWARF_RAW_. Use the matching prefix in renamed
-  // files so the model is identifiable from the filename.
-  const prefix = sessionFolder.startsWith('DWARF3_RAW_') ? 'DWARF3_' : 'DWARF_';
-
-  // Dwarf 3 subframes already carry an ISO-format date (_YYYY-MM-DD_HH-MM-SS).
-  if (/_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/.test(basename)) return keep(basename);
-  // Dwarf 3 RAW TELE / Dwarf II USB subframes
-  // (<object>_<exp>s<gain>_<mode>_<YYYYMMDD>-<HHMMSS>[mmm]_<temp>C.<ext>) already
-  // round-trip through parseFilename's dwarfRawTeleMatch branch, so leave them
-  // as-is: reformatting would discard exposure, gain, and temperature, which are
-  // real metadata the original name encodes and a reformat can't recover
-  // ("IC 1396_60s60_Duo-Band_20260705-232743713_31C.fits" reported as more useful
-  // than the renamed form).
-  const parsed = parseFilename(basename);
-  if (parsed.type === 'sub' && parsed.date) return keep(basename);
-  // Dwarf II / Mini USB subframes embed the timestamp as YYYYMMDDs-HHMMSSmmm
-  // (no ISO separators). Reformat to <prefix><target>_<YYYY-MM-DD>_<HH-MM-SS>-<ms>[_<mode>]_sub.<ext>
-  // so parseFilename can extract the date and filter for session/filter queries.
-  // Use [A-Za-z0-9-]+ for the mode token (not \w+) so Duo-Band is captured correctly.
-  // (Kept as a fallback for any subframe shape the check above doesn't recognize.)
-  const dwarfIISubMatch = basename.match(
-    /^.+?_\d+\.?\d*s\d+_([A-Za-z0-9-]+)_(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})(\d{1,3})_\d+C\.(fits?)$/i,
-  );
-  if (dwarfIISubMatch) {
-    const subTarget = extractTargetFromSessionFolder(sessionFolder);
-    if (!subTarget) return skip('undecodable-session-folder');
-    const [, mode, y, mo, d, hh, mm, ss, ms, ext] = dwarfIISubMatch;
-    const targetSlug = subTarget.replace(/[\s/\\<>:"|?*\x00-\x1f]/g, '_');
-    // Include mode token so parseFilename can recover the filter type later.
-    // _sub suffix tells parseFilename this is a raw individual exposure.
-    return keep(`${prefix}${targetSlug}_${y}-${mo}-${d}_${hh}-${mm}-${ss}-${ms}_${mode}_sub.${ext}`);
-  }
-  const target = extractTargetFromSessionFolder(sessionFolder);
-  const timestamp = extractTimestampFromSessionFolder(sessionFolder);
-  // When we can't decode the session folder, returning the bare basename
-  // lets two sessions on the same target overwrite each other (every
-  // `stacked-0001.fits` lands at the same path). Refusing the file lets the
-  // caller skip and report it rather than silently collide.
-  if (!target || !timestamp) return skip('undecodable-session-folder');
-  const extMatch = basename.match(/\.(fits?|jpe?g|png|tiff?|json|txt)$/i);
-  if (!extMatch) return skip('unsupported-type');
-  const stem = basename.slice(0, -extMatch[0].length);
-  // Sanitize target — Dwarf folder names can contain arbitrary SMB-legal
-  // characters; we must never let those out into a filesystem path.
-  const targetSlug = target.replace(/[\s/\\<>:"|?*\x00-\x1f]/g, '_');
-
-  // Rolling stacks: `stacked-16_HD 279230_...` → use only the counter as suffix
-  // so parseFilename can round-trip the date and type from the local filename.
-  // Using the full original stem produces names that parseFilename can't match,
-  // which causes the file to have no parsed date and be invisible to all session
-  // queries even after it is imported to disk.
-  const rollingStackMatch = stem.match(/^stacked-(\d+)/i);
-  if (rollingStackMatch) {
-    return keep(`${prefix}${targetSlug}_${timestamp}_stacked-${rollingStackMatch[1]}${extMatch[0]}`);
-  }
-
-  // Plain preview (`stacked.jpg`): no numeric counter, no suffix needed — single
-  // instance per session+extension so no collision risk.
-  if (/^stacked$/i.test(stem)) {
-    return keep(`${prefix}${targetSlug}_${timestamp}${extMatch[0]}`);
-  }
-
-  // Thumbnail (`stacked_thumbnail.jpg`): rename to the `_thn` convention so
-  // parseFilename recognises isThumbnail and classifyImportFile gates it behind
-  // the importThumbnails setting (default: off).
-  if (/^stacked_thumbnail$/i.test(stem)) {
-    return keep(`${prefix}${targetSlug}_${timestamp}_thn${extMatch[0]}`);
-  }
-
-  // Internal Dwarf processing artifacts (reference frame, stacking counter)
-  // start with img_ and are not science outputs. `img_stacked_all` is the one
-  // exception — it is the master integration — so it falls through to the
-  // generic rename below and lands as `<prefix><target>_<ts>_img_stacked_all.tif`.
-  // classifyImportFile draws the same line; this runs first, so it has to agree.
-  if (/^img_/i.test(stem) && !isDwarfMasterStack(basename)) return skip('processing-artifact');
-
-  // Everything else: sanitize the stem and keep it so different same-session
-  // files don't collide.
-  const safeStem = stem.replace(/[\s/\\<>:"|?*\x00-\x1f]/g, '_');
-  return keep(`${prefix}${targetSlug}_${timestamp}_${safeStem}${extMatch[0]}`);
-}
-
-/** Observing-night date for a Dwarf session folder, using the folder's own
- *  start time (extractTimestampFromSessionFolder) so a session whose folder
- *  was created just after local midnight still groups with the prior
- *  evening. Returns null when the folder name doesn't parse. */
-function dwarfFolderNightDate(sessionFolder: string): string | null {
-  const date = extractDateFromSessionFolder(sessionFolder);
-  if (!date) return null;
-  const ts = extractTimestampFromSessionFolder(sessionFolder);
-  const hmsMatch = ts?.match(/(\d{2})-(\d{2})-(\d{2})(?:-\d+)?$/);
-  const hms = hmsMatch ? `${hmsMatch[1]}${hmsMatch[2]}${hmsMatch[3]}` : null;
-  return observingNightDate(date, hms);
-}
-
 // ─── SMB import ─────────────────────────────────────────────────────────────
 
 // TODO(perf backlog, not this pass): the import loops below still call
@@ -701,14 +516,15 @@ export async function runImport(
   targetDate?: string,
   options?: RunImportOptions,
 ): Promise<void> {
-  // Set once this run mints its own importStatus below (with a fresh runId).
+  // Set once this run mints its own run.status below (with a fresh runId).
   // Passed to releaseImportLock() so a watchdog-force-released run that later
   // wakes up from a hung await can't clobber a newer run that has since
-  // claimed the lock and replaced `importStatus` with its own object.
+  // claimed the lock and replaced `run.status` with its own object.
+  const run = current;
   let myRunId: string | null = null;
   // Outer try/finally: callers claim the lock via claimImportLock() before
   // invoking, expecting it to always be released. Everything below this
-  // point used to run unguarded until the inner try (line ~534) — a throw
+  // point used to run unguarded until the inner try below: a throw
   // from selectActiveTransport, writeIdentityIfMissing, or markTransportSeen
   // would propagate to the route's .catch(console.error) with nobody
   // releasing, permanently 409-ing every future import. releaseImportLock()
@@ -719,20 +535,14 @@ export async function runImport(
   // claimImportLock() mints it, so this is always the current owner's id; if a
   // throw below skipped the status reset further down, `finally` would
   // otherwise call releaseImportLock(null), which is a *conditional* release
-  // and therefore a no-op against the stale non-null id still on importStatus,
+  // and therefore a no-op against the stale non-null id still on run.status,
   // wedging every later import on 409 until the watchdog fired.
-  myRunId = importStatus.runId;
+  myRunId = run.status.runId;
   // Resolve aliases so "C30" and "NGC7331" always land on the same objectId.
   if (targetObjectId) targetObjectId = resolveCanonicalId(targetObjectId);
   const baseProfile = options?.telescopeId ? getProfileById(options.telescopeId) : null;
   if (!baseProfile) {
-    importStatus.error = 'No telescope was selected for this import. Open Settings, Hardware, and pick the telescope you want to pull from.';
-    importStatus.running = false;
-    importStatus.telescopeId = null;
-    importStatus.telescopeName = null;
-    try { stmts.setImportRunning.run(0, null); } catch (err) {
-      console.warn('[import] setImportRunning failed:', err instanceof Error ? err.message : err);
-    }
+    abortRun(run, 'No telescope was selected for this import. Open Settings, Hardware, and pick the telescope you want to pull from.', null);
     return;
   }
   // Resolve which transport (SMB vs USB) to use for this run. Local mount
@@ -743,13 +553,7 @@ export async function runImport(
   // to a different telescope rather than importing its files under this one.
   const prepared = await prepareActiveTransport(baseProfile);
   if (prepared.error) {
-    importStatus.error = prepared.error;
-    importStatus.running = false;
-    importStatus.telescopeId = baseProfile.id;
-    importStatus.telescopeName = baseProfile.name;
-    try { stmts.setImportRunning.run(0, null); } catch (err) {
-      console.warn('[import] setImportRunning failed:', err instanceof Error ? err.message : err);
-    }
+    abortRun(run, prepared.error, baseProfile);
     return;
   }
   const activeTransport = prepared.transport;
@@ -767,19 +571,13 @@ export async function runImport(
   // Local-fs profiles (Dwarf USB) have no hostname; require a localPath instead.
   const transportAddress = profile.connectionType === 'local' ? profile.localPath : profile.hostname;
   if (!transportAddress) {
-    importStatus.error = profile.connectionType === 'local'
+    abortRun(run, profile.connectionType === 'local'
       ? `"${profile.name}" is set to USB mode but no local path is configured. Open Settings, Hardware, ${profile.name}, and set the path to your telescope's storage.`
-      : `"${profile.name}" has no hostname configured. Open Settings, Hardware, ${profile.name}, and enter the telescope's IP address or hostname.`;
-    importStatus.running = false;
-    importStatus.telescopeId = profile.id;
-    importStatus.telescopeName = profile.name;
-    try { stmts.setImportRunning.run(0, null); } catch (err) {
-      console.warn('[import] setImportRunning failed:', err instanceof Error ? err.message : err);
-    }
+      : `"${profile.name}" has no hostname configured. Open Settings, Hardware, ${profile.name}, and enter the telescope's IP address or hostname.`, profile);
     return;
   }
-  currentImportWalker = getWalkerConfig(profile.kind);
-  const walkerBase = currentImportWalker.basePath;
+  run.walker = getWalkerConfig(profile.kind);
+  const walkerBase = run.walker.basePath;
 
   log.info(
     {
@@ -800,38 +598,22 @@ export async function runImport(
   debugLog('import:start', `Telescope: "${profile.name}" (${profile.kind}) | Address: ${transportAddress} | Connection: ${profile.connectionType ?? 'smb'} | Walker base: ${walkerBase}`);
   if (targetObjectId) debugLog('import:start', `Target object: ${targetObjectId}${targetDate ? ` | Date: ${targetDate}` : ''}`);
 
-  // Lock is managed by claimImportLock() — callers must acquire it first
-  importCancelRequested = false;
-  importStatus = {
-    running: true,
-    runId: randomUUID(),
-    currentObject: null,
+  // Lock is managed by claimImportLock() — callers must acquire it first. The run keeps the id the
+  // claim minted, and the cancel flag was reset by that claim: resetting it here would erase a cancel
+  // that arrived while the transport was being prepared above.
+  run.status = startedStatus(run, {
+    runId: myRunId ?? randomUUID(),
     telescopeId: profile.id,
     telescopeName: profile.name,
     transportKind: activeTransport ? activeTransport.kind : profile.connectionType,
-    objectsTotal: 0,
-    objectsDone: 0,
-    filesTotal: 0,
-    filesDone: 0,
-    currentObjectFilesTotal: 0,
-    currentObjectFilesDone: 0,
-    bytesTotal: 0,
-    bytesDone: 0,
-    skippedFiles: 0,
-    skipped: [],
-    lastRun: importStatus.lastRun,
-    error: null,
-    cancelled: false,
-    startedAt: new Date().toISOString(),
-    warmingThumbnails: null,
     manual: options?.manual ?? false,
-  };
-  myRunId = importStatus.runId;
-  importNewFiles = [];
-  importBytesNew = 0;
-  importObjectsTouched = new Map();
-  importSessionsTouched = new Map();
-  importSkips = new Map();
+  });
+  myRunId = run.status.runId;
+  run.newFiles = [];
+  run.bytesNew = 0;
+  run.objectsTouched = new Map();
+  run.sessionsTouched = new Map();
+  run.skips = new Map();
 
   // Stamp this run's deviceId from `.nebulis.dat` if the user has tracking
   // enabled (default) and we can read or write it. Used to key
@@ -891,25 +673,9 @@ export async function runImport(
   debugLog('import:settings', `JPG: ${settings.importJpg !== false}, FITS: ${settings.importFits !== false}, Thumbnails: ${settings.importThumbnails !== false}, Sub-frames: ${settings.importSubFrames === true}, Videos: ${settings.importVideos === true}, Archive-all: ${settings.archiveAllFiles === true}`)
   const preferCaldwell = rawSettings.preferredCatalog === 'caldwell';
   const index = loadIndex();
-
-  // Per-file shape after vendor-specific discovery. `localName` is what we
-  // save the file as on disk; `remotePath` is what we pass to smbGetFile.
-  // `date` is the session date (Dwarf reads it from the session folder name;
-  // SeeStar reads it from the filename's timestamp).
-  interface ImportFile {
-    localName: string;
-    /** Session directory to place this file in, for a nested object. null puts
-     *  it at object level, which is what every flat object does. */
-    sessionFolder: string | null;
-    /** The name the device gave the file, before any rename on the way in.
-     *  Recorded in libraryFiles so the original is never lost even while
-     *  dwarfLocalName still rewrites the handful of names that carry no date. */
-    originalName: string;
-    remotePath: string;
-    size?: number;
-    fromSub: boolean;
-    date: string | null;
-  }
+  // One resolution per folder name for the whole run: discovery asks the same
+  // question several times (target filter, tombstone filter, then the object loop).
+  const objectIdOf = createImportObjectIdResolver();
 
   const isDwarf = isDwarfKind(profile.kind);
   // 'other' also supports the documented "Generic SMB Layout" (nested
@@ -924,28 +690,6 @@ export async function runImport(
   const isAsiair = isAsiairKind(profile.kind);
 
   // Vendor-specific object discovery.
-    interface ObjectToImport {
-      objectName: string;
-      subFolderName: string | null;
-      // Only set for Dwarf: the real session folders under Astronomy/.
-      dwarfSessionFolders: string[];
-      // Only set for the synthetic Star Trails object: base path
-      // dwarfSessionFolders are joined against (Astronomy/STARTRAILS rather
-      // than Astronomy/ directly).
-      dwarfSessionBase?: string;
-      // Only set for a generic ('other') object using the documented
-      // Generic SMB Layout: the <YYYY-MM-DD>_<HHMM> session folders found
-      // under it, each already verified to hold a non-empty lights/.
-      genericSessionFolders: string[];
-      // Only set for ASIAIR: where this target's files were found, since one
-      // target can appear under Autorun, Plan and Live at once.
-      asiairObject?: AsiairDiscoveredObject;
-      // Set when this entry was expanded from a container folder (e.g. Planetary_Photo).
-      // Used as the SMB path for file listing; objectName becomes the library destination.
-      remoteFolderName?: string;
-      // When set, only filenames in this set are imported (used with remoteFolderName).
-      fileNameFilter?: Set<string>;
-    }
     let toImport: ObjectToImport[];
     if (isDwarf) {
       debugLog('import:discover', `Dwarf: scanning ${transportAddress} for objects`);
@@ -953,8 +697,8 @@ export async function runImport(
       debugLog('import:discover', `Dwarf: found ${discovered.length} object(s) total`);
       if (discovered.length > 0) debugLog('import:discover', `Objects: ${discovered.map(o => o.folderName).join(', ')}`);
       toImport = discovered
-        .filter(o => !targetObjectId || resolveImportObjectId(o.folderName) === targetObjectId)
-        .filter(o => !index.objects[resolveImportObjectId(o.folderName)]?.deleted)
+        .filter(o => !targetObjectId || objectIdOf(o.folderName) === targetObjectId)
+        .filter(o => !index.objects[objectIdOf(o.folderName)]?.deleted)
         .map(o => ({
           objectName: o.folderName,
           subFolderName: null,
@@ -968,8 +712,8 @@ export async function runImport(
       debugLog('import:discover', `ASIAIR: found ${discovered.length} object(s) total`);
       if (discovered.length > 0) debugLog('import:discover', `Objects: ${discovered.map(o => o.folderName).join(', ')}`);
       toImport = discovered
-        .filter(o => !targetObjectId || resolveImportObjectId(o.folderName) === targetObjectId)
-        .filter(o => !index.objects[resolveImportObjectId(o.folderName)]?.deleted)
+        .filter(o => !targetObjectId || objectIdOf(o.folderName) === targetObjectId)
+        .filter(o => !index.objects[objectIdOf(o.folderName)]?.deleted)
         .map(o => ({
           objectName: o.folderName,
           subFolderName: null,
@@ -1005,7 +749,9 @@ export async function runImport(
         log.warn({ err: err instanceof Error ? err.message : String(err), walkerBase }, '[import] root listing failed, retrying once');
         entries = await smbListDir(walkerBase, profile);
       }
-      const objectFolders = entries.filter(e => e.type === 'dir' && isObjectFolder(e.name) && !genericObjectNames.has(e.name));
+      const objectFolders = entries.filter(e => e.type === 'dir' && isObjectFolder(e.name) && !genericObjectNames.has(e.name) && !wideCaptureForFolder(e.name));
+      // The wide camera's Star Trails, Milky Way and meteor folders name no target; each family is one shared object.
+      const wideFolders = entries.filter(e => e.type === 'dir' && !genericObjectNames.has(e.name) && wideCaptureForFolder(e.name)?.import === true);
       const subFolders = entries.filter(e => e.type === 'dir' && isSubFolder(e.name));
       debugLog('import:discover', `SeeStar: found ${objectFolders.length} object folder(s), ${subFolders.length} sub folder(s)`);
       if (objectFolders.length > 0) debugLog('import:discover', `Objects: ${objectFolders.map(e => e.name).join(', ')}`);
@@ -1055,8 +801,8 @@ export async function runImport(
 
       toImport = [
         ...genericObjects
-          .filter(o => !targetObjectId || resolveImportObjectId(o.folderName) === targetObjectId)
-          .filter(o => !index.objects[resolveImportObjectId(o.folderName)]?.deleted)
+          .filter(o => !targetObjectId || objectIdOf(o.folderName) === targetObjectId)
+          .filter(o => !index.objects[objectIdOf(o.folderName)]?.deleted)
           .map(o => ({
             objectName: o.folderName,
             subFolderName: null,
@@ -1064,10 +810,10 @@ export async function runImport(
             genericSessionFolders: o._genericSessionFolders ?? [],
           })),
         ...(targetObjectId
-          ? normalFolders.filter(e => resolveImportObjectId(stripCaptureModeSuffix(e.name)) === targetObjectId)
+          ? normalFolders.filter(e => objectIdOf(stripCaptureModeSuffix(e.name)) === targetObjectId)
           : normalFolders
         )
-          .filter(e => !index.objects[resolveImportObjectId(stripCaptureModeSuffix(e.name))]?.deleted)
+          .filter(e => !index.objects[objectIdOf(stripCaptureModeSuffix(e.name))]?.deleted)
           .map(objEntry => {
             // `Lunar_video` and `Lunar` are one object; the suffix is a SeeStar
             // capture mode, not part of the target name. The `_sub` lookup still
@@ -1085,13 +831,27 @@ export async function runImport(
               genericSessionFolders: [],
             };
           }),
+        ...wideFolders
+          .map(e => ({ folder: e.name, capture: wideCaptureForFolder(e.name)!.capture }))
+          .filter(w => !targetObjectId || objectIdOf(w.capture.objectName) === targetObjectId)
+          .filter(w => !index.objects[objectIdOf(w.capture.objectName)]?.deleted)
+          .map(w => ({
+            objectName: w.capture.objectName,
+            remoteFolderName: w.folder,
+            subFolderName: null,
+            dwarfSessionFolders: [],
+            genericSessionFolders: [],
+          })),
         ...expandedEntries
-          .filter(e => !targetObjectId || resolveImportObjectId(e.objectName) === targetObjectId)
-          .filter(e => !index.objects[resolveImportObjectId(e.objectName)]?.deleted),
+          .filter(e => !targetObjectId || objectIdOf(e.objectName) === targetObjectId)
+          .filter(e => !index.objects[objectIdOf(e.objectName)]?.deleted),
       ];
     }
 
-    importStatus.objectsTotal = toImport.length;
+    if (targetObjectId && toImport.length === 0) {
+      log.warn({ telescopeId: profile.id, targetObjectId }, '[import] no folder on the telescope matches the requested object; nothing to copy');
+    }
+    run.status.objectsTotal = toImport.length;
     debugLog('import:queue', `${toImport.length} object(s) queued for import`);
 
     // Enrichment (Wikipedia/SIMBAD) and weather backfill are both external
@@ -1101,9 +861,9 @@ export async function runImport(
     const touchedObjectIds = new Set<string>();
 
     for (const obj of toImport) {
-      if (importCancelRequested) { importStatus.error = 'Import cancelled. Files already downloaded were kept; the rest will be picked up on the next run.'; importStatus.cancelled = true; break; }
+      if (run.cancelRequested) { run.status.error = 'Import canceled. Files already downloaded were kept; the rest will be picked up on the next run.'; run.status.cancelled = true; break; }
       const { objectName } = obj;
-      importStatus.currentObject = objectName;
+      run.status.currentObject = objectName;
       debugLog('import:object', `Processing: ${objectName}`);
 
       // Decide the on-disk shape before enumerating files, because it changes
@@ -1111,395 +871,105 @@ export async function runImport(
       // that already exists keeps whatever shape it has — mixing both inside
       // one folder would put some of a session beside the folder holding the
       // rest, which no read path could explain.
-      const objIdForLayout = resolveImportObjectId(objectName);
+      const objIdForLayout = objectIdOf(objectName);
       const objectLayout = layoutForImport(objIdForLayout, !!index.objects[objIdForLayout]);
 
-      // Vendor-specific file enumeration → unified ImportFile[].
-      let allFiles: ImportFile[] = [];
-      // The synthetic Videos object has no real session folders to list (see
-      // listDwarfVideoFiles) — checked once here rather than inside every
-      // downstream branch that would otherwise need to re-derive it.
-      const isDwarfVideosObject = isDwarf && objectName === VIDEOS_TARGET_NAME;
-      if (isDwarf) {
-        // One unreadable Dwarf session folder (corrupt directory entry, a
-        // transient USB read error) must not abort every remaining object —
-        // the SeeStar branch below already isolates per-folder listing
-        // failures the same way.
-        let files: Array<{ name: string; size?: number; mtime?: string }>;
-        let subFiles: Array<{ name: string; size?: number; mtime?: string }>;
-        try {
-          ({ files, subFiles } = isDwarfVideosObject
-            ? await listDwarfVideoFiles(profile, { includeThumbnails: settings.importVideos === true })
-            : await listDwarfObjectFiles(
-                profile,
-                {
-                  folderName: objectName,
-                  subFolderName: null,
-                  _dwarfSessionFolders: obj.dwarfSessionFolders,
-                  _dwarfSessionBase: obj.dwarfSessionBase,
-                },
-                // Archive mode means everything, including the per-frame previews
-                // the device keeps in a session sub-directory.
-                { includeSubDirs: settings.archiveAllFiles === true },
-              ));
-        } catch (err) {
-          const reason = err instanceof Error ? err.message : String(err);
-          debugLog('import:error', `Failed to list Dwarf session files for "${objectName}" — ${reason}`);
-          console.error('[import] Failed to list Dwarf session files for', objectName, reason);
-          const msg = `Could not read session files for "${objectName}" (${reason}).`;
-          importStatus.error = importStatus.error ? `${importStatus.error}; ${msg}` : msg;
-          importStatus.objectsDone++;
-          continue;
-        }
-        const toImportFile = (e: { name: string; size?: number; mtime?: string }, fromSub: boolean): ImportFile | null => {
-          // listDwarfObjectFiles tags entries as `<sessionFolder>/<basename>`, or
-          // `<sessionFolder>/<subDir>/<basename>` for a file inside a session
-          // sub-directory (archive mode only). The sub-directory is preserved on
-          // disk so the copy mirrors the device instead of flattening it.
-          const parts = e.name.split('/');
-          const sessionFolder = parts.length > 1 ? parts[0] : '';
-          const subPath = sanitizeDwarfSubPath(parts.slice(1, -1));
-          const basename = parts[parts.length - 1];
-          // The synthetic Star Trails object's capture folders carry no
-          // target and may carry no parseable timestamp either (unverified
-          // real layout) — fall back to the file's own mtime rather than
-          // leaving the capture undated when a perfectly good date is
-          // sitting right there. A *file's* mtime, not the folder's: local
-          // directory listings never populate mtime for directory entries
-          // (only files), so a folder-level fallback would silently never
-          // fire on local/USB transports.
-          const night = dwarfFolderNightDate(sessionFolder)
-            ?? (e.mtime ? e.mtime.slice(0, 10) : null);
-
-          // Nested: mirror the device's own session directory and keep the file
-          // name exactly as the Dwarf wrote it. dwarfLocalName is not consulted
-          // at all — everything it was stamping into the name (target, session
-          // timestamp, uniqueness across sessions) is now carried by the path.
-          // A session folder we cannot decode is no longer a reason to refuse
-          // the file either: the folder is copied verbatim, so the files land
-          // intact and simply carry no date until something better turns up.
-          if (objectLayout === 'nested') {
-            if (!isSafeRemoteFileName(basename) || subPath === null) {
-              debugLog('import:dwarf', `Skipping Dwarf file (unsafe path): ${e.name}`);
-              countSkip(importSkips, 'unsupported-type', 1, 0, [basename]);
-              return null;
-            }
-            const sessionDir = sessionFolderFor(sessionFolder || null, night, null);
-            const dir = sessionDir && subPath ? `${sessionDir}/${subPath}` : sessionDir;
-            if (!dir) {
-              debugLog('import:dwarf', `Skipping Dwarf file (unusable session folder): ${e.name}`);
-              countSkip(importSkips, 'undecodable-session-folder', 1, 0, [basename]);
-              return null;
-            }
-            return {
-              localName: basename,
-              sessionFolder: dir,
-              originalName: basename,
-              remotePath: isDwarfVideosObject ? buildDwarfVideoFilePath(e.name) : buildDwarfFilePath(e.name, obj.dwarfSessionBase),
-              size: e.size,
-              fromSub,
-              date: night,
-            };
-          }
-
-          const named = dwarfLocalName(basename, sessionFolder);
-          if (named.name === null) {
-            debugLog('import:dwarf', `Skipping Dwarf file (${named.reason}): ${e.name}`);
-            countSkip(importSkips, named.reason, 1, 0, [basename]);
-            return null;
-          }
-          return {
-            localName: named.name,
-            sessionFolder: null,
-            originalName: basename,
-            remotePath: isDwarfVideosObject ? buildDwarfVideoFilePath(e.name) : buildDwarfFilePath(e.name, obj.dwarfSessionBase),
-            size: e.size,
-            fromSub,
-            date: night,
-          };
-        };
-        const isImportFile = (f: ImportFile | null): f is ImportFile => f !== null;
-        // Sub-frames are dropped here rather than fed through the filter below
-        // so we never pay to name thousands of files we already know we are not
-        // importing. They are still counted: this listing is already in hand, so
-        // reporting the exact number is free.
-        // Archive mode keeps everything, so sub-frames must not be dropped here
-        // before classifyImportFile is ever consulted.
-        const wantSubFrames = settings.importSubFrames === true || settings.archiveAllFiles === true;
-        if (!wantSubFrames) {
-          countSkip(importSkips, 'sub-frames-disabled', subFiles.length,
-            subFiles.reduce((sum, f) => sum + (f.size ?? 0), 0),
-            subFiles.map(f => f.name));
-        }
-        allFiles = [
-          ...files.map(f => toImportFile(f, false)).filter(isImportFile),
-          ...(wantSubFrames ? subFiles.map(f => toImportFile(f, true)).filter(isImportFile) : []),
-        ];
-      } else if (isGeneric && obj.genericSessionFolders.length > 0) {
-        // The documented Generic SMB Layout: one unreadable session folder
-        // must not abort every remaining object, matching the isolation the
-        // Dwarf and SeeStar branches already give their own per-folder reads.
-        let files: SmbEntry[];
-        let subFiles: SmbEntry[];
-        try {
-          ({ files, subFiles } = await listGenericObjectFiles(profile, {
-            folderName: objectName,
-            subFolderName: null,
-            _genericSessionFolders: obj.genericSessionFolders,
-          }));
-        } catch (err) {
-          const reason = err instanceof Error ? err.message : String(err);
-          debugLog('import:error', `Failed to list generic session files for "${objectName}" — ${reason}`);
-          console.error('[import] Failed to list generic session files for', objectName, reason);
-          const msg = `Could not read session files for "${objectName}" (${reason}).`;
-          importStatus.error = importStatus.error ? `${importStatus.error}; ${msg}` : msg;
-          importStatus.objectsDone++;
-          continue;
-        }
-        const toImportFile = (e: { name: string; size?: number }, fromSub: boolean): ImportFile | null => {
-          // listGenericObjectFiles tags entries as `<session>/<basename>`
-          // (meta.json and any other loose file in the session folder) or
-          // `<session>/lights|subframes/<basename>`.
-          const parts = e.name.split('/');
-          const session = parts[0];
-          const basename = parts[parts.length - 1];
-          if (!isSafeRemoteFileName(basename)) {
-            debugLog('import:generic', `Skipping generic file (unsafe name): ${e.name}`);
-            countSkip(importSkips, 'unsupported-type', 1, 0, [basename]);
-            return null;
-          }
-          // Session folder is <YYYY-MM-DD>_<HHMM> by construction (discoverGenericObjects
-          // only keeps folders matching that pattern), so the date is always its first 10 chars.
-          const date = session.slice(0, 10);
-
-          if (objectLayout === 'nested') {
-            return {
-              localName: basename,
-              sessionFolder: sessionFolderFor(session, date, null),
-              originalName: basename,
-              remotePath: buildGenericFilePath({ folderName: objectName }, e.name),
-              size: e.size,
-              fromSub,
-              date,
-            };
-          }
-
-          // Flat layout (an existing object created before this feature, or
-          // before it had any nested session): prefix the session folder onto
-          // the basename so files from different sessions never collide
-          // inside the one flat directory a flat object stores everything in.
-          return {
-            localName: `${session}_${basename}`,
-            sessionFolder: null,
-            originalName: basename,
-            remotePath: buildGenericFilePath({ folderName: objectName }, e.name),
-            size: e.size,
-            fromSub,
-            date,
-          };
-        };
-        const isImportFile = (f: ImportFile | null): f is ImportFile => f !== null;
-        const wantSubFrames = settings.importSubFrames === true || settings.archiveAllFiles === true;
-        if (!wantSubFrames) {
-          countSkip(importSkips, 'sub-frames-disabled', subFiles.length,
-            subFiles.reduce((sum, f) => sum + (f.size ?? 0), 0),
-            subFiles.map(f => f.name));
-        }
-        allFiles = [
-          ...files.map(f => toImportFile(f, false)).filter(isImportFile),
-          ...(wantSubFrames ? subFiles.map(f => toImportFile(f, true)).filter(isImportFile) : []),
-        ];
-      } else if (isAsiair && obj.asiairObject) {
-        // ASIAIR: Autorun/Plan light frames are sub-frames, Live/ output is the
-        // finished image. One unreadable source directory must not abort the
-        // remaining objects, matching the isolation the branches above give
-        // their own per-folder reads.
-        let files: SmbEntry[];
-        let subFiles: SmbEntry[];
-        try {
-          ({ files, subFiles } = await listAsiairObjectFiles(profile, obj.asiairObject));
-        } catch (err) {
-          const reason = err instanceof Error ? err.message : String(err);
-          debugLog('import:error', `Failed to list ASIAIR files for "${objectName}" — ${reason}`);
-          console.error('[import] Failed to list ASIAIR files for', objectName, reason);
-          const msg = `Could not read files for "${objectName}" (${reason}).`;
-          importStatus.error = importStatus.error ? `${importStatus.error}; ${msg}` : msg;
-          importStatus.objectsDone++;
-          continue;
-        }
-        const toImportFile = (e: { name: string; size?: number }, fromSub: boolean): ImportFile | null => {
-          // listAsiairObjectFiles tags entries with the full source directory
-          // (`Autorun/Light/M42/<basename>`), which is already the remote path.
-          const basename = asiairLocalName(e.name);
-          if (!isSafeRemoteFileName(basename)) {
-            debugLog('import:asiair', `Skipping ASIAIR file (unsafe name): ${e.name}`);
-            countSkip(importSkips, 'unsupported-type', 1, 0, [basename]);
-            return null;
-          }
-          const night = sessionNightFor(parseFilename(basename));
-          return {
-            // ASIAIR names carry the target and a full timestamp, so they are
-            // unique across capture modes and nights and need no rewriting.
-            // The file keeps the name the device gave it: the importer
-            // catalogs files, it never renames them.
-            localName: basename,
-            // Like SeeStar, ASIAIR has no session directory of its own: frames
-            // from many nights sit flat in one target folder. A nested object
-            // gets a canonical session folder built from the frame's own
-            // observing night.
-            sessionFolder: objectLayout === 'nested' ? sessionFolderFor(null, night, null) : null,
-            originalName: basename,
-            remotePath: buildAsiairFilePath(e.name),
-            size: e.size,
-            fromSub,
-            date: night,
-          };
-        };
-        const isImportFile = (f: ImportFile | null): f is ImportFile => f !== null;
-        const wantSubFrames = settings.importSubFrames === true || settings.archiveAllFiles === true;
-        if (!wantSubFrames) {
-          // Worth counting loudly here: for ASIAIR this is not a slice of the
-          // run, it is almost all of it. New ASIAIR profiles are created with
-          // importSubFrames on for exactly this reason (telescopes.ts), so a
-          // user seeing this number has turned it off deliberately.
-          countSkip(importSkips, 'sub-frames-disabled', subFiles.length,
-            subFiles.reduce((sum, f) => sum + (f.size ?? 0), 0),
-            subFiles.map(f => f.name));
-        }
-        allFiles = [
-          ...files.map(f => toImportFile(f, false)).filter(isImportFile),
-          ...(wantSubFrames ? subFiles.map(f => toImportFile(f, true)).filter(isImportFile) : []),
-        ];
-      } else {
-        // For entries expanded from a container folder (e.g. Planetary_Photo/Jupiter),
-        // the remote SMB folder differs from the local object name.
-        const remoteFolderName = obj.remoteFolderName ?? objectName;
-        const smbObjectPath = walkerBase ? `${walkerBase}/${remoteFolderName}` : remoteFolderName;
-        debugLog('import:discover', `SeeStar: listing ${smbObjectPath} for object "${objectName}"`);
-        let files: Array<{ name: string; size?: number }> = [];
-        try {
-          const entries = await smbListDir(smbObjectPath, profile);
-          files = entries
-            .filter(e => e.type === 'file')
-            .filter(e => isSafeRemoteFileName(e.name))
-            .filter(e => !obj.fileNameFilter || obj.fileNameFilter.has(e.name));
-          debugLog('import:discover', `SeeStar: ${files.length} file(s) in ${smbObjectPath}`);
-        } catch {
-          debugLog('import:error', `Failed to list ${smbObjectPath} for "${objectName}"`);
-          importStatus.objectsDone++;
-          continue;
-        }
-        let subFiles: Array<{ name: string; size?: number }> = [];
-        // Unlike the Dwarf branch above, a disabled sub-frame setting is not
-        // reported with a count here: the `_sub` folder is never listed, and
-        // listing one per object on every run purely to report a number the
-        // user's own setting explains would add an SMB round trip per object to
-        // every auto-import.
-        // Archive mode wants the `_sub` companion listed too, so it is not gated
-        // on importSubFrames alone.
-        if ((settings.importSubFrames === true || settings.archiveAllFiles === true) && obj.subFolderName) {
-          const smbSubPath = walkerBase ? `${walkerBase}/${obj.subFolderName}` : obj.subFolderName;
-          try {
-            debugLog('import:discover', `SeeStar: listing sub-frames from ${smbSubPath}`);
-            const subEntries = await smbListDir(smbSubPath, profile);
-            subFiles = subEntries.filter(e => e.type === 'file' && isSafeRemoteFileName(e.name));
-            debugLog('import:discover', `SeeStar: ${subFiles.length} sub-file(s) in ${smbSubPath}`);
-          } catch (err) {
-            log.warn({ err: err instanceof Error ? err.message : String(err), objectName, smbSubPath }, '[import] sub-frame listing failed; continuing without sub-frames for this object');
-          }
-        }
-        const toImportFile = (e: { name: string; size?: number }, fromSub: boolean): ImportFile => ({
-          localName: e.name,
-          // SeeStar has no session directory of its own — files sit flat in the
-          // target folder — so a nested object gets a canonical one built from
-          // the file's own observing night. sessionFolderFor falls back to that
-          // form whenever there is no source folder to mirror.
-          sessionFolder: objectLayout === 'nested'
-            ? sessionFolderFor(null, sessionNightFor(parseFilename(e.name)), null)
-            : null,
-          // SeeStar names already parse, so this path never renames — original
-          // and local are the same string by construction.
-          originalName: e.name,
-          remotePath: buildObjectFilePath(
-            currentImportWalker,
-            { folderName: remoteFolderName, subFolderName: obj.subFolderName },
-            e.name,
-            fromSub,
-          ),
-          size: e.size,
-          fromSub,
-          date: sessionNightFor(parseFilename(e.name)),
-        });
-        allFiles = [
-          ...files.map(f => toImportFile(f, false)),
-          ...subFiles.map(f => toImportFile(f, true)),
-        ];
+      // What the device holds for this object, as the unified per-file shape. The per-device
+      // listing and naming rules live in importListing.ts.
+      const listing = await listObjectImportFiles({
+        profile,
+        obj,
+        objectName,
+        objectLayout,
+        settings,
+        walker: run.walker,
+        skips: run.skips,
+      });
+      if (listing.files === null) {
+        if (listing.error) run.status.error = run.status.error ? `${run.status.error}; ${listing.error}` : listing.error;
+        run.status.objectsDone++;
+        continue;
       }
-
       // Computed before the tombstone filter below: the index (and its
       // deletedSessions) is keyed by canonical id, not the raw telescope
       // folder name, so an aliased folder ("NGC 7089", "C63", "Lunar") must
       // resolve to the same id used to look up deletedSessions or a deleted
       // session silently re-imports on the next run.
-      const objIdNormalized = resolveImportObjectId(objectName);
+      const objIdNormalized = objIdForLayout;
 
-      let filteredType = 0; let filteredTombstone = 0; let filteredDate = 0;
-      allFiles = allFiles.filter(f => {
-        // `fromSubFolder` makes the directory the authority over the filename,
-        // matching the folder-import wizard: a JPG preview the firmware dropped
-        // into a `_sub` folder must not ride in under the JPG setting.
-        const decision = classifyImportFile(f.localName, settings, { fromSubFolder: f.fromSub });
-        if (!decision.import) { filteredType++; countSkip(importSkips, decision.reason, 1, f.size ?? 0, [f.originalName ?? f.localName]); return false; }
-        // Never re-import tombstoned sessions (strict policy)
-        if (f.date && index.objects[objIdNormalized]?.deletedSessions?.includes(f.date)) {
-          filteredTombstone++;
-          countSkip(importSkips, 'deleted-session');
-          return false;
-        }
-        // Deliberately not tallied: a per-session sync asks for exactly one
-        // date, so every other file is out by the user's own request. Counting
-        // it would report the whole telescope as "left behind" on every
-        // single-session sync.
-        if (targetDate) { if (f.date !== targetDate) { filteredDate++; return false; } }
-        return true;
-      });
-      importStatus.skipped = summarizeSkips(importSkips);
-      if (filteredType > 0) debugLog('import:object', `${objectName}: ${filteredType} file(s) filtered by type settings`);
-      if (filteredTombstone > 0) debugLog('import:object', `${objectName}: ${filteredTombstone} file(s) filtered by tombstoned session`);
-      if (filteredDate > 0) debugLog('import:object', `${objectName}: ${filteredDate} file(s) filtered by non-matching date`);
-      debugLog('import:object', `${objectName}: ${allFiles.length} file(s) to consider (after filtering)`);
-
-      // Skip empty SeeStar folders. SeeStar sometimes creates an object
-      // directory (e.g. M42) before any frames are captured, or leaves a
-      // husk after a failed session. Don't create a library object for a
-      // folder with no importable .fit/.jpg/sub files and no prior import
-      // record — otherwise the gallery fills with placeholder entries that
-      // have zero sessions.
+      // The wide camera's folders hold only the pictures themselves (the trails, the Milky Way frames, the meteor hits), so the JPG setting,
+      // which exists to skip a stack's duplicate previews, does not apply to them.
+      const classifySettings = wideCaptureForObjectId(objIdNormalized) ? { ...settings, importJpg: true } : settings;
       const hasPriorImport = !!index.objects[objIdNormalized];
-      // Snapshotted now, before this object's own index entry is overwritten
-      // further down: it's the "did this night already have a session"
-      // signal for the touched-sessions summary below, sourced for free from
-      // the index already loaded rather than an extra DB query.
+      // Snapshotted now, before this object's own index entry is overwritten further down: it's the
+      // "did this night already have a session" signal for the touched-sessions summary below, sourced
+      // for free from the index already loaded rather than an extra DB query.
       const priorSessionDates = new Set(index.objects[objIdNormalized]?.sessions ?? []);
-      debugLog('import:object', `${objectName}: ${allFiles.length} file(s) to process${hasPriorImport ? ' (prior import exists)' : ' (new object)'}`);
-      if (allFiles.length === 0 && !hasPriorImport) {
-        console.log('[import] Skipping empty folder:', objectName);
-        importStatus.objectsDone++;
-        continue;
-      }
 
-      // Reuse the object's stored folder name if it already exists in the
-      // library. Otherwise this always lands on the canonical id, which
-      // diverges from a folder a prior import (e.g. via the folder wizard)
-      // created under the literal source name — orphaning those files even
-      // though both designations resolve to the same object (e.g. importing
-      // "C63" from the telescope when files already live under "NGC7293").
+      // Reuse the object's stored folder name if it already exists in the library. Otherwise this
+      // always lands on the canonical id, which diverges from a folder a prior import (e.g. via the
+      // folder wizard) created under the literal source name, orphaning those files even though both
+      // designations resolve to the same object (e.g. importing "C63" from the telescope when files
+      // already live under "NGC7293").
       const existingSmbFolderName = index.objects[objIdNormalized]?.folderName;
       const newObjectFolderName = applyCatalogPreference(objIdNormalized, preferCaldwell);
       const objLocalDir = safeObjectDir(existingSmbFolderName || newObjectFolderName);
+
+      // This object's recorded file rows, read at most once per object. The plan's up-to-date check
+      // and the heldElsewhere map below both want the same list; scanning it twice used to make a
+      // big object's row read the dominant cost of a tick with nothing new to pull.
+      let objectRowsCache: LibraryFileRow[] | null = null;
+      const objectRows = (): LibraryFileRow[] => (objectRowsCache ??= getLibraryFilesForObject(objIdNormalized));
+
+      // Decide what to do with this object before touching anything (importPlan.ts is pure). Run
+      // applies the plan below: tally the skips, then move on or download.
+      const plan = planObjectImport({
+        files: listing.files,
+        settings: classifySettings,
+        tombstonedDates: new Set(index.objects[objIdNormalized]?.deletedSessions ?? []),
+        tombstonedFiles: deletedFileKeys(objIdNormalized),
+        targetDate,
+        hasPriorImport,
+        priorSessionDates,
+        localFolder: objLocalDir ? path.basename(objLocalDir) : null,
+        recordedFiles: () => {
+          const recorded = new Map<string, RecordedFile>();
+          for (const row of objectRows()) {
+            if (!row.sourceId) recorded.set(row.relPath, { bytes: row.bytes, missing: row.missingSince !== null });
+          }
+          return recorded;
+        },
+      });
+      for (const skip of plan.skips) countSkip(run.skips, skip.reason, 1, skip.size, skip.name ? [skip.name] : undefined);
+      run.status.skipped = summarizeSkips(run.skips);
+      if (plan.removed.byType > 0) debugLog('import:object', `${objectName}: ${plan.removed.byType} file(s) filtered by type settings`);
+      if (plan.removed.byTombstone > 0) debugLog('import:object', `${objectName}: ${plan.removed.byTombstone} file(s) filtered by tombstoned session`);
+      if (plan.removed.byDate > 0) debugLog('import:object', `${objectName}: ${plan.removed.byDate} file(s) filtered by non-matching date`);
+      const allFiles = plan.files;
+      debugLog('import:object', `${objectName}: ${allFiles.length} file(s) to consider (after filtering)${hasPriorImport ? ' (prior import exists)' : ' (new object)'}`);
+
+      if (plan.action === 'skip-empty') {
+        log.info({ objectName }, '[import] Skipping empty folder');
+        run.status.objectsDone++;
+        continue;
+      }
       if (!objLocalDir) {
-        console.warn('[import] Skipping object with unsafe name:', objectName);
-        importStatus.objectsDone++;
+        log.warn({ objectName }, '[import] Skipping object with unsafe name');
+        run.status.objectsDone++;
+        continue;
+      }
+      if (plan.action === 'up-to-date') {
+        const bytes = allFiles.reduce((sum, f) => sum + (f.size ?? 0), 0);
+        debugLog('import:object', `${objectName}: all ${allFiles.length} file(s) already recorded; nothing to do`);
+        run.status.filesTotal += allFiles.length;
+        run.status.filesDone += allFiles.length;
+        run.status.skippedFiles += allFiles.length;
+        run.status.bytesTotal += bytes;
+        run.status.bytesDone += bytes;
+        // Still handed to the post-import pipeline, as before: enrichment retries for an object that
+        // never got its description, and it has its own cooldown.
+        touchedObjectIds.add(objIdNormalized);
+        run.status.objectsDone++;
         continue;
       }
       if (!fs.existsSync(objLocalDir)) {
@@ -1507,16 +977,17 @@ export async function runImport(
         debugLog('import:object', `Created library directory: ${objLocalDir}`);
       }
 
-      importStatus.filesTotal += allFiles.length;
-      importStatus.bytesTotal += allFiles.reduce((sum, f) => sum + (f.size || 0), 0);
-      importStatus.currentObjectFilesTotal = allFiles.length;
-      importStatus.currentObjectFilesDone = 0;
+      run.status.filesTotal += allFiles.length;
+      run.status.bytesTotal += allFiles.reduce((sum, f) => sum + (f.size || 0), 0);
+      run.status.currentObjectFilesTotal = allFiles.length;
+      run.status.currentObjectFilesDone = 0;
 
       const sessionSet = new Set<string>();
       let fileCount = 0;
       let downloadErrors = 0;
+      let newForObject = 0;
       let firstDownloadError: string | null = null;
-      let downloadsCancelled = false;
+      let downloadsCanceled = false;
       // Accumulated per object, flushed in one transaction after the download
       // pool — one fsync for the whole object instead of one per file.
       const pendingFileRows: RecordFileInput[] = [];
@@ -1527,7 +998,7 @@ export async function runImport(
       // overlapping it.
       const thumbnailQueue = createWorkerQueue<string>(4, async localPath => {
         await generateFitsThumbnail(localPath).catch(err =>
-          console.warn(`[thumb] ${path.basename(localPath)}:`, err instanceof Error ? err.message : err),
+          log.warn({ file: path.basename(localPath), err: err instanceof Error ? err.message : String(err) }, '[thumb] thumbnail failed'),
         );
       });
 
@@ -1539,16 +1010,16 @@ export async function runImport(
        *  isNew flag) — called only when a file actually lands, so an object
        *  with nothing new to pull never appears. */
       const recordTouchedObject = (): void => {
-        if (!importObjectsTouched.has(objIdNormalized)) {
-          importObjectsTouched.set(objIdNormalized, { objectId: objIdNormalized, name: objectName, isNew: !hasPriorImport });
+        if (!run.objectsTouched.has(objIdNormalized)) {
+          run.objectsTouched.set(objIdNormalized, { objectId: objIdNormalized, name: objectName, isNew: !hasPriorImport });
         }
       };
       /** Same idea for the observing night: isNew reflects whether this
        *  object+date combination existed before this run started. */
       const recordTouchedSession = (date: string): void => {
         const sessionKey = `${objIdNormalized}|${date}`;
-        if (!importSessionsTouched.has(sessionKey)) {
-          importSessionsTouched.set(sessionKey, {
+        if (!run.sessionsTouched.has(sessionKey)) {
+          run.sessionsTouched.set(sessionKey, {
             objectId: objIdNormalized,
             objectName,
             date,
@@ -1561,8 +1032,13 @@ export async function runImport(
        *  an override when the filename itself yields no date to derive from —
        *  passing a rolled night in as captureDate would roll it a second time
        *  on every read. Same rule the backfill uses. */
-      const recordFile = (file: ImportFile, bytes: number): void => {
+      const recordFile = (file: ImportFile, bytes: number, localPath: string): void => {
         const parsed = parseFilename(file.localName);
+        // An undated JPEG (a phone or DSLR picture) joins the session its EXIF date names, so its row must carry that
+        // night too, or the session list claims it while the night opens without it.
+        const sessionDate = parsed.date
+          ? null
+          : file.date ?? (/\.jpe?g$/i.test(file.localName) ? exifNight(localPath) : null);
         pendingFileRows.push({
           objectId: objIdNormalized,
           folderName: objFolderName,
@@ -1572,7 +1048,7 @@ export async function runImport(
           role: roleForFile(file.localName, { fromSubFolder: file.fromSub }),
           captureDate: parsed.date ?? null,
           captureTime: parsed.timestamp ? parsed.timestamp.slice(-6) : null,
-          sessionDateOverride: parsed.date ? null : file.date,
+          sessionDateOverride: sessionDate,
           telescopeId: profile.id,
           bytes,
           sourcePath: file.remotePath,
@@ -1584,20 +1060,21 @@ export async function runImport(
       // original name + size. Without this the path-only "exists" check in
       // writeFileIntoLibrary misses them and a device-named copy of every
       // file lands beside the migrated one.
-      const heldElsewhere = new Set<string>();
+      // Keyed by original name and size, so the lookup per file is one map read; scanning every
+      // entry per file was quadratic for an object with tens of thousands of sub-frames.
+      const heldElsewhere = new Map<string, string[]>();
       if (objectLayout === 'nested') {
-        for (const row of getLibraryFilesForObject(objIdNormalized)) {
+        for (const row of objectRows()) {
           if (row.sourceId || row.missingSince || !row.bytes) continue;
-          heldElsewhere.add(`${row.originalName}|${row.bytes}|${row.relPath}`);
+          const key = `${row.originalName}|${row.bytes}`;
+          const paths = heldElsewhere.get(key);
+          if (paths) paths.push(row.relPath); else heldElsewhere.set(key, [row.relPath]);
         }
       }
       const alreadyHeldElsewhere = (file: ImportFile, destRel: string): boolean => {
         if (heldElsewhere.size === 0 || !file.size || !file.sessionFolder) return false;
-        const prefix = `${file.originalName}|${file.size}|`;
         const destPath = `${objFolderName}/${destRel}`;
-        for (const key of heldElsewhere) {
-          if (!key.startsWith(prefix)) continue;
-          const relPath = key.slice(prefix.length);
+        for (const relPath of heldElsewhere.get(`${file.originalName}|${file.size}`) ?? []) {
           if (relPath !== destPath && fs.existsSync(path.join(getLibraryDir(), relPath))) return true;
         }
         return false;
@@ -1607,17 +1084,26 @@ export async function runImport(
         const destRel = destRelFor(file);
         if (alreadyHeldElsewhere(file, destRel)) {
           debugLog('import:file', `Skip (held in another session folder): ${objectName}/${destRel}`);
-          importStatus.filesDone++;
-          importStatus.currentObjectFilesDone++;
-          importStatus.skippedFiles++;
-          importStatus.bytesDone += file.size || 0;
+          run.status.filesDone++;
+          run.status.currentObjectFilesDone++;
+          run.status.skippedFiles++;
+          run.status.bytesDone += file.size || 0;
           fileCount++;
           if (file.date) sessionSet.add(file.date);
           return;
         }
         debugLog('import:file', `Downloading: ${objectName}/${destRel}${file.size != null ? ` (${(file.size / 1024).toFixed(0)} KB)` : ''}`);
         const outcome = await writeFileIntoLibrary(
-          { source: file.remotePath, destRel, expectedSize: file.size, sourceKind: 'transport' },
+          {
+            source: file.remotePath,
+            destRel,
+            expectedSize: file.size,
+            // The row's byte count is what the last write here produced. When it matches the file on
+            // disk while the scope reports another size, the difference is an edit made here (rotate,
+            // Edit), and pulling the scope's copy back would silently throw that edit away.
+            knownLocalBytes: getLibraryFileRow(`${objFolderName}/${destRel}`)?.bytes,
+            sourceKind: 'transport',
+          },
           { profile, objectDir: objLocalDir, thumbnailQueue },
         );
 
@@ -1625,27 +1111,27 @@ export async function runImport(
           downloadErrors++;
           if (!firstDownloadError) firstDownloadError = outcome.reason;
           debugLog('import:error', `Download failed: ${objectName}/${file.localName} — ${outcome.reason}`);
-          console.error('Download failed:', file.localName, outcome.reason);
-          importStatus.filesDone++;
-          importStatus.currentObjectFilesDone++;
-          importStatus.bytesDone += file.size || 0;
+          log.error({ file: file.localName, reason: outcome.reason }, '[import] Download failed');
+          run.status.filesDone++;
+          run.status.currentObjectFilesDone++;
+          run.status.bytesDone += file.size || 0;
           return;
         }
 
         if (outcome.status === 'exists') {
           debugLog('import:file', `Skip (exists): ${objectName}/${destRel}`);
-          importStatus.filesDone++;
-          importStatus.currentObjectFilesDone++;
-          importStatus.skippedFiles++;
-          importStatus.bytesDone += file.size || 0;
+          run.status.filesDone++;
+          run.status.currentObjectFilesDone++;
+          run.status.skippedFiles++;
+          run.status.bytesDone += file.size || 0;
           fileCount++;
           // Still record it: a re-run is how files imported before this table
           // existed acquire a row without waiting for the boot backfill.
-          recordFile(file, outcome.bytes);
+          recordFile(file, outcome.bytes, outcome.localPath);
           if (file.date) {
             sessionSet.add(file.date);
           } else if (/\.jpe?g$/i.test(file.localName)) {
-            const d = exifDateFromFile(outcome.localPath);
+            const d = exifNight(outcome.localPath);
             if (d) sessionSet.add(d);
           }
           return;
@@ -1655,13 +1141,14 @@ export async function runImport(
         const { localPath, bytes } = outcome;
         debugLog('import:file', `Saved: ${objectName}/${destRel} (${(bytes / 1024).toFixed(0)} KB)`);
         fileCount++;
-        importStatus.filesDone++;
-        importStatus.currentObjectFilesDone++;
-        importStatus.bytesDone += bytes;
-        importNewFiles.push({ name: `${objectName}/${destRel}`, size: bytes });
-        importBytesNew += bytes;
+        run.status.filesDone++;
+        run.status.currentObjectFilesDone++;
+        run.status.bytesDone += bytes;
+        run.newFiles.push({ name: `${objectName}/${destRel}`, size: bytes });
+        newForObject++;
+        run.bytesNew += bytes;
         recordTouchedObject();
-        recordFile(file, bytes);
+        recordFile(file, bytes, localPath);
         // A device sidecar carries the authoritative record of the run that
         // produced these frames. Parsed here, once the file is on disk.
         if (isCaptureInfoSidecar(file.localName)) {
@@ -1679,7 +1166,7 @@ export async function runImport(
         } else if (/\.jpe?g$/i.test(file.localName)) {
           // Streamed copies never held the bytes in memory — read the EXIF
           // date back off disk instead of a Buffer we don't have.
-          const d = exifDateFromFile(localPath);
+          const d = exifNight(localPath);
           if (d) { sessionSet.add(d); recordTouchedSession(d); }
         }
       };
@@ -1696,7 +1183,7 @@ export async function runImport(
       const downloadQueue = allFiles.slice();
       await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, async () => {
         while (downloadQueue.length > 0) {
-          if (importCancelRequested) { downloadsCancelled = true; break; }
+          if (run.cancelRequested) { downloadsCanceled = true; break; }
           const file = downloadQueue.shift();
           if (!file) break;
           await downloadOne(file);
@@ -1705,15 +1192,16 @@ export async function runImport(
       thumbnailQueue.close();
       await thumbnailQueue.drain();
 
-      // One transaction for every file row this object produced (new + skipped),
-      // written before the object/session rows below so a crash can't leave the
-      // object pointing at files with no row — the same order as before, just
-      // batched.
+      // One transaction for every file row this object produced (new + skipped), written before the
+      // object/session rows below so a crash can't leave the object pointing at files with no row.
+      // It must also stay ahead of the session reconcile further down: resolverFor() reads these rows,
+      // and a file whose name carries no date takes its night from the row's pinned date. Moving this
+      // into the object's own transaction would drop those nights from the session list.
       recordLibraryFiles(pendingFileRows);
 
-      if (downloadsCancelled) {
-        importStatus.error = 'Import cancelled. Files already downloaded were kept; the rest will be picked up on the next run.';
-        importStatus.cancelled = true;
+      if (downloadsCanceled) {
+        run.status.error = 'Import canceled. Files already downloaded were kept; the rest will be picked up on the next run.';
+        run.status.cancelled = true;
       }
 
       if (downloadErrors > 0) {
@@ -1721,7 +1209,7 @@ export async function runImport(
         // "is it reachable" line, which masks protocol-level failures.
         const detail = firstDownloadError ? ` (${firstDownloadError})` : '';
         const msg = `${downloadErrors} file(s) failed to download for ${objectName}${detail}.`;
-        importStatus.error = importStatus.error ? `${importStatus.error}; ${msg}` : msg;
+        run.status.error = run.status.error ? `${run.status.error}; ${msg}` : msg;
       }
 
       // Also count existing local files not in SMB allFiles list
@@ -1737,7 +1225,7 @@ export async function runImport(
           if (night) {
             sessionSet.add(night);
           } else if (/\.jpe?g$/i.test(entry.fileName)) {
-            const d = exifDateFromFile(path.join(objLocalDir, entry.relPath));
+            const d = exifNight(path.join(objLocalDir, entry.relPath));
             if (d) sessionSet.add(d);
           }
         }
@@ -1747,10 +1235,15 @@ export async function runImport(
       }
 
       index.objects[objIdNormalized] = {
-        folderName: existingSmbFolderName || newObjectFolderName,
+        // The directory the files actually went to (sanitised), not the raw name: every read rebuilds the path from this.
+        folderName: objFolderName,
         sessions: Array.from(sessionSet).sort(),
         fileCount,
         lastImport: new Date().toISOString(),
+        // Carried over: the tombstone check above reads this same entry, so two folders that
+        // resolve to one object (Lunar and Lunar_video, an alias pair) must still see the
+        // tombstones when the second one is processed.
+        deletedSessions: index.objects[objIdNormalized]?.deletedSessions,
       };
 
       // Gallery image intentionally left null — the library card falls back
@@ -1784,6 +1277,7 @@ export async function runImport(
           } else if (objId === getVideosObjectId()) {
             patchVideosObjectMeta(objId);
           }
+          if (wideCaptureForObjectId(objId)) patchWideCaptureObjectMeta(objId);
           // First-to-import-wins on the per-object color/attribution. A later
           // import from a different profile won't overwrite this — the user
           // can use Settings → Telescope → Move to consciously transfer
@@ -1805,7 +1299,7 @@ export async function runImport(
           }
         })();
       } catch (saveErr) {
-        console.error('[import] Failed to save index for', objectName, saveErr instanceof Error ? saveErr.message : saveErr);
+        log.error({ objectName, err: saveErr instanceof Error ? saveErr.message : String(saveErr) }, '[import] Failed to save index');
       }
 
       // Audit trail: one row per object per import run that actually did
@@ -1817,7 +1311,6 @@ export async function runImport(
       // `imported` and `failed` outcomes are recorded now.
       try {
         const remotePath = walkerBase ? `${walkerBase}/${objectName}` : objectName;
-        const newForObject = importNewFiles.filter(f => f.name.startsWith(`${objectName}/`)).length;
         const outcome = downloadErrors > 0 ? 'failed' : (newForObject > 0 ? 'imported' : 'skipped');
         const message = downloadErrors > 0
           ? `${downloadErrors} file(s) failed`
@@ -1840,8 +1333,17 @@ export async function runImport(
       // without the database. Best-effort by design (see writeObjectManifest).
       writeObjectManifest(objId, objFolderName);
 
-      importStatus.objectsDone++;
+      run.status.objectsDone++;
     }
+
+    // The device-wide side folders below are walked on a manual sync, when this run copied something,
+    // or when they were last walked long ago (see deviceSweep.ts). Most hourly ticks find nothing and
+    // skip them, which is most of a Dwarf's run over FTP.
+    const sweepDevice = shouldSweepDevice({
+      profileId: profile.id,
+      manual: run.status.manual,
+      foundNewFiles: run.newFiles.length > 0,
+    });
 
     // RESTACKED: DWARFLAB's cloud-combined MegaStack (or a Siril/PixInsight
     // restack synced back down) of an existing target — tied to an object,
@@ -1860,12 +1362,12 @@ export async function runImport(
     // archived just because nothing imported that target yet. See
     // ensureRestackObject's own doc for why "existing object required" was
     // dropped as a gate.
-    if (isDwarf && !importCancelRequested) {
-      importStatus.currentObject = 'RESTACKED (MegaStack)';
+    if (isDwarf && sweepDevice && !run.cancelRequested) {
+      run.status.currentObject = 'RESTACKED (MegaStack)';
       try {
         await migrateRestackedToSharedRootOnce();
         const restackedPath = path.posix.join(walkerBase, RESTACKED_FOLDER);
-        const allCandidates = await collectRemoteArchiveCandidates(profile, walkerBase, [RESTACKED_FOLDER], { shouldCancel: () => importCancelRequested });
+        const allCandidates = await collectRemoteArchiveCandidates(profile, walkerBase, [RESTACKED_FOLDER], { shouldCancel: () => run.cancelRequested });
         const matchedRelPaths = new Set<string>();
         // Derive the subfolder set and each subfolder's file list from
         // allCandidates: collectRemoteArchiveCandidates already walked the
@@ -1950,7 +1452,7 @@ export async function runImport(
           // getRestackArchiveDir() — that would double up the RESTACKED
           // segment. getRestackArchiveDir() is for callers that just want
           // the resolved path (e.g. import status reporting).
-          await downloadToArchive(profile, toArchive, getLibraryDir(), { shouldCancel: () => importCancelRequested });
+          await downloadToArchive(profile, toArchive, getLibraryDir(), { shouldCancel: () => run.cancelRequested });
         }
         debugLog('import:dwarf', `RESTACKED: ${matched} file(s) matched to an object, ${toArchive.length} file(s) archived (no matching object)`);
       } catch {
@@ -1979,8 +1481,8 @@ export async function runImport(
     // All three honor the profile's "sync calibration frames" switch, which
     // defaults on.
     const isSeestar = isSeestarKind(profile.kind);
-    if ((isDwarf || isAsiair || isSeestar) && profile.syncCalibrationFrames !== false && !importCancelRequested) {
-      importStatus.currentObject = 'Calibration frames';
+    if ((isDwarf || isAsiair || isSeestar) && sweepDevice && profile.syncCalibrationFrames !== false && !run.cancelRequested) {
+      run.status.currentObject = 'Calibration frames';
       try {
         // ASIAIR keeps its calibration under the capture-mode folders
         // (Autorun/Dark, Plan/Flat, ...) with no target of their own, which is
@@ -1998,12 +1500,12 @@ export async function runImport(
         // Only the ASIAIR sweep gets the phantom-tree limits: Dwarf's CALI_FRAME
         // and DWARF_DARK are ordinary folders that need the default walk.
         const candidates = await collectRemoteArchiveCandidates(profile, archiveBase, archiveFolders, {
-          shouldCancel: () => importCancelRequested,
+          shouldCancel: () => run.cancelRequested,
           ...(isAsiair ? ASIAIR_CALIBRATION_WALK : {}),
         });
         if (candidates.length > 0) {
           const archived = await downloadToArchive(profile, candidates, getArchiveDir(profile.id), {
-            shouldCancel: () => importCancelRequested,
+            shouldCancel: () => run.cancelRequested,
             replaceChanged: isSeestar,
           });
           debugLog('import:dwarf', `Calibration archive: ${archived.copied} new (${archived.replaced} replaced), ${archived.alreadyPresent} already archived, ${archived.failed} failed`);
@@ -2028,8 +1530,8 @@ export async function runImport(
     // pass above (listDwarfVideoFiles), which keeps every clip and its
     // matched preview as real session files; archiving it here too would
     // silently double its storage for no benefit.
-    if (isDwarf && !importCancelRequested) {
-      importStatus.currentObject = 'Other device folders';
+    if (isDwarf && sweepDevice && !run.cancelRequested) {
+      run.status.currentObject = 'Other device folders';
       try {
         const rootEntries = await smbListDir('', profile);
         const claimed = new Set([walkerBase, 'CALI_FRAME', 'DWARF_DARK', VIDEOS_FOLDER]);
@@ -2054,10 +1556,10 @@ export async function runImport(
           })
           .map(e => e.name);
         if (otherFolders.length > 0) {
-          const candidates = await collectRemoteArchiveCandidates(profile, '', otherFolders, { shouldCancel: () => importCancelRequested });
+          const candidates = await collectRemoteArchiveCandidates(profile, '', otherFolders, { shouldCancel: () => run.cancelRequested });
           if (candidates.length > 0) {
             const archived = await downloadToArchive(profile, candidates, getArchiveDir(profile.id), {
-              shouldCancel: () => importCancelRequested,
+              shouldCancel: () => run.cancelRequested,
             });
             debugLog('import:dwarf', `Other device folders archive: ${archived.copied} new, ${archived.alreadyPresent} already archived, ${archived.failed} failed`);
           }
@@ -2066,6 +1568,9 @@ export async function runImport(
         log.warn({ err: err instanceof Error ? err.message : String(err) }, '[import] other-device-folders archive pass failed; continuing');
       }
     }
+
+    // A run that hit an error does not count as a walk, so the next tick tries again.
+    if (sweepDevice && !run.cancelRequested && !run.status.error) markDeviceSwept(profile.id);
 
     // Each object was already saved to DB inside the per-object transaction
     // above. Only the meta timestamp remains. Calling saveIndex(index, ...) here
@@ -2077,9 +1582,9 @@ export async function runImport(
     try {
       stmts.updateMetaLastImport.run(lastImportTs);
     } catch (err) {
-      console.warn('[import] updateMetaLastImport failed:', err instanceof Error ? err.message : err);
+      log.warn({ err: err instanceof Error ? err.message : String(err) }, '[import] updateMetaLastImport failed');
     }
-    importStatus.lastRun = lastImportTs;
+    run.status.lastRun = lastImportTs;
 
     // Everything that follows an import (catalog enrichment, weather, gallery and
     // session thumbnails, sub-frame headers) is one shared pipeline: see
@@ -2087,14 +1592,14 @@ export async function runImport(
     await runPostImport({
       reason: 'telescope-import',
       touched: touchedObjectIds,
-      withNewFiles: newFileObjectIds(importNewFiles),
-      onThumbnailProgress: p => { importStatus.warmingThumbnails = p; },
+      withNewFiles: newFileObjectIds(run.newFiles, objectIdOf),
+      onThumbnailProgress: p => { run.status.warmingThumbnails = p; },
     }).foreground;
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     debugLog('import:error', `Fatal: ${reason}`);
     // Also log at normal level: previously a fatal import failure was only
-    // captured via debugLog (off by default) and importStatus.error, so a user
+    // captured via debugLog (off by default) and run.status.error, so a user
     // whose import silently pulled nothing saw no error in the log at all until
     // they enabled debug logging.
     log.error(
@@ -2107,40 +1612,34 @@ export async function runImport(
       },
       '[import] Import from %s failed: %s', profile.name, reason,
     );
-    importStatus.error = friendlyImportError(err, profile);
+    run.status.error = friendlyImportError(err, profile);
   } finally {
-    importStatus.skipped = summarizeSkips(importSkips);
-    debugLog('import:done', `Finished — objects: ${importStatus.objectsDone}/${importStatus.objectsTotal}, new files: ${importNewFiles.length}, bytes: ${importBytesNew}${importStatus.error ? ` | error: ${importStatus.error}` : ''}`);
+    run.status.skipped = summarizeSkips(run.skips);
+    debugLog('import:done', `Finished — objects: ${run.status.objectsDone}/${run.status.objectsTotal}, new files: ${run.newFiles.length}, bytes: ${run.bytesNew}${run.status.error ? ` | error: ${run.status.error}` : ''}`);
     // Logged at info level, not just debug: "the import pulled fewer files than
     // are on my telescope" is the single most common confusion, and the answer
     // should be in the normal log rather than behind a debug flag.
-    if (importStatus.skipped.length > 0) {
-      const total = importStatus.skipped.reduce((n, s) => n + s.count, 0);
+    if (run.status.skipped.length > 0) {
+      const total = run.status.skipped.reduce((n, s) => n + s.count, 0);
       log.info(
-        { telescopeId: importStatus.telescopeId, telescopeName: importStatus.telescopeName, skipped: importStatus.skipped },
+        { telescopeId: run.status.telescopeId, telescopeName: run.status.telescopeName, skipped: run.status.skipped },
         '[import] Left out %d file(s): %s',
         total,
-        importStatus.skipped.map(s => `${s.count} ${s.label}`).join('; '),
+        run.status.skipped.map(s => `${s.count} ${s.label}`).join('; '),
       );
     }
     // Save history record + system-log summary (one writer for all four paths).
-    writeImportHistory(importStatus, {
-      newFiles: importNewFiles,
-      bytesNew: importBytesNew,
-      objectsTouched: importObjectsTouched,
-      sessionsTouched: importSessionsTouched,
+    writeImportHistory(run.status, {
+      newFiles: run.newFiles,
+      bytesNew: run.bytesNew,
+      objectsTouched: run.objectsTouched,
+      sessionsTouched: run.sessionsTouched,
       source: 'telescope',
     });
     // New images may have landed; drop the gallery walk cache so they appear
     // on the next /all-images call instead of waiting out the TTL.
-    if (importNewFiles.length > 0) invalidateAllImagesCache();
-    importStatus.running = false;
-    importStatus.currentObject = null;
-    importStatus.telescopeId = null;
-    importStatus.telescopeName = null;
-    try { stmts.setImportRunning.run(0, null); } catch (err) {
-      console.warn('[import] setImportRunning failed:', err instanceof Error ? err.message : err);
-    }
+    if (run.newFiles.length > 0) invalidateAllImagesCache();
+    finishRun(run);
   }
   } finally {
     releaseImportLock(myRunId);
@@ -2159,6 +1658,8 @@ export async function syncSessionSubFrames(
 ): Promise<void> {
   // See runImport's matching declaration for why this is captured and passed
   // to releaseImportLock().
+  const run = current;
+  const rollup = options?.rollup;
   let myRunId: string | null = null;
   // Outer try/finally: same reasoning as runImport's — resolveCanonicalId,
   // getProfileById, and selectActiveTransport below all ran unguarded before
@@ -2167,12 +1668,12 @@ export async function syncSessionSubFrames(
   // release paths below rather than replacing them.
   try {
   // See runImport's matching capture.
-  myRunId = importStatus.runId;
+  myRunId = run.status.runId;
   // Resolve aliases so "C63" and "NGC7293" always land on the same objectId,
-  // matching runImport (import.ts:421). Also strip spaces so the id matches
+  // matching runImport. Also strip spaces so the id matches
   // the DB primary key convention (normalizeObjectId) before any lookup below.
   targetObjectId = resolveCanonicalId(normalizeObjectId(targetObjectId));
-  // Look up the telescope first so we can stamp its name onto importStatus
+  // Look up the telescope first so we can stamp its name onto run.status
   // even on the early-return error paths below.
   const baseProfile = options?.telescopeId ? getProfileById(options.telescopeId) : null;
 
@@ -2192,80 +1693,55 @@ export async function syncSessionSubFrames(
       }
     : baseProfile;
 
-  // Lock is managed by claimImportLock() — callers must acquire it first
-  importCancelRequested = false;
-  importStatus = {
-    running: true,
-    runId: randomUUID(),
+  // Lock is managed by claimImportLock() — callers must acquire it first. The run keeps the id the
+  // claim minted, and the cancel flag was reset by that claim: resetting it here would erase a cancel
+  // that arrived while the transport was being prepared above.
+  run.status = startedStatus(run, {
+    runId: myRunId ?? randomUUID(),
     currentObject: targetObjectId,
     telescopeId: profile?.id ?? null,
     telescopeName: profile?.name ?? null,
     transportKind: activeTransport ? activeTransport.kind : (profile?.connectionType ?? null),
     objectsTotal: 1,
-    objectsDone: 0,
-    filesTotal: 0,
-    filesDone: 0,
-    currentObjectFilesTotal: 0,
-    currentObjectFilesDone: 0,
-    bytesTotal: 0,
-    bytesDone: 0,
-    skippedFiles: 0,
     filesErrored: 0,
-    // A sub-frame sync asks for one session's raw frames by date. Everything it
-    // passes over is out because the caller narrowed the request, not because a
-    // filter dropped it, so there is nothing here to explain.
-    skipped: [],
-    lastRun: importStatus.lastRun,
-    error: null,
-    cancelled: false,
-    startedAt: new Date().toISOString(),
-    warmingThumbnails: null,
-    // Always explicit: a sub-frame sync is only ever fired from a
-    // user-initiated route, never the scheduler.
+    // A sub-frame sync asks for one session's raw frames by date. Everything it passes over is out
+    // because the caller narrowed the request, not because a filter dropped it, so `skipped` stays
+    // empty: there is nothing here to explain.
+    // Always explicit: a sub-frame sync is only ever fired from a user-initiated route, never the scheduler.
     manual: true,
-  };
-  myRunId = importStatus.runId;
+  });
+  myRunId = run.status.runId;
 
   // Own the shared run accumulators unless this call is one night of a
   // whole-object roll-up (syncObjectSubFrames resets once and writes the
   // single history row itself).
-  if (!options?.rollup) {
-    importNewFiles = [];
-    importBytesNew = 0;
-    importObjectsTouched = new Map();
-    importSessionsTouched = new Map();
-    importSkips = new Map();
+  if (rollup) {
+    // Shared by reference: every night adds to the caller's lists and maps. Only the byte count
+    // is a plain number, so it is added back when the night ends (see the outer finally).
+    run.newFiles = rollup.newFiles;
+    run.objectsTouched = rollup.objectsTouched;
+    run.sessionsTouched = rollup.sessionsTouched;
+    run.skips = rollup.skips;
   }
 
   // A USB drive that belongs to a different telescope: say so rather than sync from it.
   if (prepared.error) {
-    importStatus.error = prepared.error;
-    importStatus.running = false;
-    importStatus.telescopeId = baseProfile?.id ?? null;
-    importStatus.telescopeName = baseProfile?.name ?? null;
-    try { stmts.setImportRunning.run(0, null); } catch { /* best-effort */ }
+    abortRun(run, prepared.error, baseProfile);
     return;
   }
 
   // Local-fs profiles (Dwarf USB) have no hostname; require localPath instead.
   const transportAddress = profile?.connectionType === 'local' ? profile.localPath : profile?.hostname;
   if (!profile || !transportAddress) {
-    importStatus.error = profile
+    abortRun(run, profile
       ? (profile.connectionType === 'local'
         ? `"${profile.name}" is set to USB mode but no local path is configured. Open Settings, Hardware, ${profile.name}, and set the path to your telescope's storage.`
         : `"${profile.name}" has no hostname configured. Open Settings, Hardware, ${profile.name}, and enter the telescope's IP address or hostname.`)
-      : 'No telescope was selected for this sync. Open Settings, Hardware, and pick the telescope you want to pull from.';
-    importStatus.running = false;
-    importStatus.telescopeId = profile?.id ?? null;
-    importStatus.telescopeName = profile?.name ?? null;
-    try { stmts.setImportRunning.run(0, null); } catch { /* best-effort */ }
+      : 'No telescope was selected for this sync. Open Settings, Hardware, and pick the telescope you want to pull from.', profile);
     return;
   }
-  currentImportWalker = getWalkerConfig(profile.kind);
-  const walkerBase = currentImportWalker.basePath;
-  const isDwarf = isDwarfKind(profile.kind);
-  const isGeneric = profile.kind === 'other';
-  const isAsiair = isAsiairKind(profile.kind);
+  run.walker = getWalkerConfig(profile.kind);
+  const walkerBase = run.walker.basePath;
   // Existing objects keep whatever shape they were imported with (see
   // libraryLayout.ts) — this sync must land files in the same shape runImport
   // would have used, or a nested object ends up with sub-frames scattered at
@@ -2293,271 +1769,34 @@ export async function syncSessionSubFrames(
   const index = loadIndex();
 
     // Never re-import tombstoned sessions (strict policy) — matches runImport's
-    // deletedSessions check (import.ts:1078). Without this, syncing sub-frames
+    // deleted-session check (planObjectImport). Without this, syncing sub-frames
     // for a deleted session silently resurrects it.
     if (index.objects[targetObjectId]?.deletedSessions?.includes(targetDate)) {
-      importStatus.error = `The ${targetDate} session for "${targetObjectId}" was deleted and cannot be re-synced. Delete it again after syncing if this was unintentional.`;
+      run.status.error = `The ${targetDate} session for "${targetObjectId}" was deleted and cannot be re-synced. Delete it again after syncing if this was unintentional.`;
       return;
     }
 
-    // Vendor-specific candidate discovery → unified { remotePath, localName, size }.
-    interface SubFrameCandidate {
-      remotePath: string;
-      localName: string;
-      originalName: string;
-      size?: number;
-      /** Session directory inside the object folder, for a nested object.
-       *  null puts the file at object level, matching a flat object. */
-      sessionFolder: string | null;
+    // What the telescope holds for this object and night: the per-device rules live in importListing.ts.
+    const found = await listSubFrameCandidates({
+      profile,
+      targetObjectId,
+      targetDate,
+      objectLayout,
+      walkerBase,
+      cached: (key, load) => cachedListing(rollup, key, load),
+    });
+    if (found.candidates === null) {
+      run.status.error = found.error;
+      return;
     }
-    let candidates: SubFrameCandidate[] = [];
-
-    // Generic SMB Layout: tried first (for kind 'other' only) so a matching
-    // nested session takes priority, but a source with no matching nested
-    // session — including the pre-existing "any SMB share" flat layout,
-    // which has no session folders at all — falls through to the flat
-    // SeeStar-style `_sub` lookup below instead of erroring here.
-    let genericMatch: { obj: GenericDiscoveredObject; sessions: string[] } | null = null;
-    if (isGeneric) {
-      debugLog('subframe-sync:discover', `Generic: scanning for sub-frames of "${targetObjectId}" on ${targetDate}`);
-      const discovered = await discoverGenericObjects(profile);
-      const obj = discovered.find(o => resolveImportObjectId(o.folderName) === targetObjectId);
-      // Session folders are <YYYY-MM-DD>_<HHMM> by construction, so the date
-      // is always the first 10 characters — same rule runImport applies.
-      const sessions = (obj?._genericSessionFolders ?? []).filter(s => s.slice(0, 10) === targetDate);
-      if (obj && sessions.length > 0) {
-        genericMatch = { obj, sessions };
-      } else {
-        debugLog('subframe-sync:discover', `Generic: no session folder found for "${targetObjectId}" on ${targetDate} — falling back to flat layout`);
-      }
-    }
-
-    if (isAsiair) {
-      // ASIAIR has no _sub companion folder and no session folders: the light
-      // frames under Autorun|Plan/Light/<Target> are the sub-frames, and the
-      // night comes from each filename's own timestamp.
-      debugLog('subframe-sync:discover', `ASIAIR: scanning for sub-frames of "${targetObjectId}" on ${targetDate}`);
-      const discovered = await discoverAsiairObjects(profile);
-      // Resolve aliases the same way the branches below do: the device's folder
-      // name is a raw target string that may differ from the canonical id once
-      // catalog aliasing is applied.
-      const obj = discovered.find(o => resolveImportObjectId(o.folderName) === targetObjectId);
-      if (!obj) {
-        debugLog('subframe-sync:discover', `ASIAIR: no target folder found for "${targetObjectId}"`);
-        importStatus.error = `${profile.name} has no ASIAIR frames for "${targetObjectId}". Capture the object first, then sync.`;
-        return;
-      }
-      const { subFiles } = await listAsiairObjectFiles(profile, obj);
-      debugLog('subframe-sync:discover', `ASIAIR: ${subFiles.length} frame(s) found for "${targetObjectId}"`);
-      candidates = subFiles
-        .filter(e => /\.f(?:it|its|ts)$/i.test(e.name))
-        .map((e): SubFrameCandidate | null => {
-          const basename = asiairLocalName(e.name);
-          if (!isSafeRemoteFileName(basename)) return null;
-          const night = sessionNightFor(parseFilename(basename));
-          if (night !== targetDate) return null;
-          return {
-            remotePath: buildAsiairFilePath(e.name),
-            // Names are unique across capture modes and nights on their own, so
-            // nothing is prefixed here even for a flat object. Mirrors
-            // runImport's ASIAIR branch, which does not rename either.
-            localName: basename,
-            originalName: basename,
-            size: e.size,
-            sessionFolder: objectLayout === 'nested' ? sessionFolderFor(null, night, null) : null,
-          };
-        })
-        .filter((c): c is SubFrameCandidate => c !== null);
-      debugLog('subframe-sync:discover', `ASIAIR: ${candidates.length} sub-frame candidate(s) matching date ${targetDate}`);
-    } else if (isDwarf) {
-      // Dwarf has no _sub companion folder. Subframes are the numbered files
-      // (001-..., 002-...) sitting next to the rolling stack inside each
-      // session folder. Match session folders by target name and by the
-      // session date encoded in the folder name.
-      debugLog('subframe-sync:discover', `Dwarf: scanning for sub-frames of "${targetObjectId}" on ${targetDate}`);
-      const discovered = await discoverDwarfObjects(profile);
-      // Resolve aliases the same way runImport does (import.ts's toImport
-      // filter): the device's own folder name is a raw target string (e.g.
-      // "C 5"), which may differ from the canonical id this sync was asked
-      // for (e.g. "IC342") once catalog aliasing is applied. Without this,
-      // sub-frame sync for any object whose canonical id differs from its
-      // device folder name silently found no match and synced nothing.
-      const obj = discovered.find(o => resolveImportObjectId(o.folderName) === targetObjectId);
-      if (!obj) {
-        debugLog('subframe-sync:discover', `Dwarf: no session folder found for "${targetObjectId}"`);
-        importStatus.error = `${profile.name} has no Dwarf session folders for "${targetObjectId}". Capture the object on the telescope first, then sync.`;
-        return;
-      }
-      // Audit 1.44: include folders whose own encoded date matches targetDate
-      // PLUS any folder containing files whose own timestamp matches
-      // targetDate. Multi-night sessions that span UTC midnight live inside a
-      // folder named for night N-1 but emit files timestamped N — filtering by
-      // folder name alone misses them. We do a broader scan and then re-filter
-      // each candidate file by its own parsed date.
-      const allFolders = obj._dwarfSessionFolders ?? [];
-      debugLog('subframe-sync:discover', `Dwarf: ${allFolders.length} total session folder(s) for "${targetObjectId}", filtering for date ±1 day of ${targetDate}`);
-      // Heuristic: keep folders dated targetDate, plus folders dated targetDate
-      // minus or plus one day (sessions spanning UTC midnight). Falling back
-      // to "all folders for this object" would scale badly on heavy users.
-      const targetMs = Date.parse(targetDate + 'T00:00:00Z');
-      const folderCandidates = allFolders.filter(name => {
-        const fd = extractDateFromSessionFolder(name);
-        if (!fd) return false;
-        if (fd === targetDate) return true;
-        const folderMs = Date.parse(fd + 'T00:00:00Z');
-        if (Number.isNaN(folderMs) || Number.isNaN(targetMs)) return false;
-        const dayDiff = Math.abs(folderMs - targetMs) / 86_400_000;
-        return dayDiff <= 1;
-      });
-      debugLog('subframe-sync:discover', `Dwarf: ${folderCandidates.length} candidate folder(s) matching date range: ${folderCandidates.join(', ')}`);
-      if (folderCandidates.length === 0) {
-        importStatus.error = `${profile.name} has no Dwarf session folder for "${targetObjectId}" on ${targetDate}. Confirm the date matches one of the captured sessions.`;
-        return;
-      }
-      const { subFiles } = await listDwarfObjectFiles(profile, {
-        folderName: obj.folderName,
-        subFolderName: null,
-        _dwarfSessionFolders: folderCandidates,
-        _dwarfSessionBase: obj._dwarfSessionBase,
-      });
-      debugLog('subframe-sync:discover', `Dwarf: ${subFiles.length} sub-file(s) found across candidate folders`);
-      const mapped: Array<SubFrameCandidate | null> = subFiles
-        .filter(e => /\.f(?:it|its|ts)$/i.test(e.name))
-        .map(e => {
-          // Tagged as `<sessionFolder>/<basename>`, or
-          // `<sessionFolder>/<panel>/<basename>` for a mosaic panel.
-          const parts = e.name.split('/');
-          const sessionFolder = parts[0] ?? '';
-          const subPath = sanitizeDwarfSubPath(parts.slice(1, -1));
-          const basename = parts[parts.length - 1];
-
-          if (objectLayout === 'nested') {
-            // Mirror runImport's nested-Dwarf branch (import.ts, toImportFile
-            // above): keep the device's own basename and mirror its session
-            // folder instead of renaming through dwarfLocalName, which is a
-            // flat-layout naming scheme. Using the renamed form here would
-            // save a second, differently-named copy of the same frame at the
-            // object root instead of inside the session folder the rest of
-            // this object's files already live in.
-            if (!isSafeRemoteFileName(basename) || subPath === null) return null;
-            // No per-file date re-derivation here, matching runImport's own
-            // nested-Dwarf branch: the renamed, parse-friendly name that
-            // would let sessionNightFor look at the file's own embedded time
-            // only exists on the flat-layout path below.
-            const night = dwarfFolderNightDate(sessionFolder);
-            if (night !== targetDate) return null;
-            const sessionDir = sessionFolderFor(sessionFolder || null, night, null);
-            const dir = sessionDir && subPath ? `${sessionDir}/${subPath}` : sessionDir;
-            if (!dir) return null;
-            return {
-              remotePath: buildDwarfFilePath(e.name, obj._dwarfSessionBase),
-              localName: basename,
-              originalName: basename,
-              size: e.size,
-              sessionFolder: dir,
-            };
-          }
-
-          // After dwarfLocalName, the file parses cleanly. Filter by the file's
-          // own embedded date rolled to its observing night, not the folder's
-          // raw date, so cross-midnight captures are assigned to the night
-          // they were actually exposed.
-          const named = dwarfLocalName(basename, sessionFolder);
-          // No skip tally here: this path syncs one session's raw frames on
-          // explicit request, so anything it cannot name is reported through the
-          // sync modal's own error/empty state rather than a run-wide summary.
-          if (named.name === null) return null;
-          const night = sessionNightFor(parseFilename(named.name));
-          if (night !== targetDate) return null;
-          return {
-            remotePath: buildDwarfFilePath(e.name, obj._dwarfSessionBase),
-            localName: named.name,
-            originalName: basename,
-            size: e.size,
-            sessionFolder: null,
-          };
-        });
-      candidates = mapped.filter((c): c is SubFrameCandidate => c !== null);
-      debugLog('subframe-sync:discover', `Dwarf: ${candidates.length} sub-frame candidate(s) after date filtering`);
-    } else if (genericMatch) {
-      const { obj, sessions } = genericMatch;
-      const { subFiles } = await listGenericObjectFiles(profile, {
-        folderName: obj.folderName,
-        subFolderName: null,
-        _genericSessionFolders: sessions,
-      });
-      debugLog('subframe-sync:discover', `Generic: ${subFiles.length} sub-file(s) found for ${targetDate}`);
-      candidates = subFiles
-        .map((e): SubFrameCandidate | null => {
-          const parts = e.name.split('/');
-          const session = parts[0];
-          const basename = parts[parts.length - 1];
-          if (!isSafeRemoteFileName(basename)) return null;
-          // Flat layout: prefix the session so files from different sessions
-          // never collide in the one flat directory, matching runImport's
-          // own generic-flat naming.
-          return {
-            remotePath: buildGenericFilePath(obj, e.name),
-            localName: objectLayout === 'nested' ? basename : `${session}_${basename}`,
-            originalName: basename,
-            size: e.size,
-            sessionFolder: objectLayout === 'nested' ? sessionFolderFor(session, session.slice(0, 10), null) : null,
-          };
-        })
-        .filter((c): c is SubFrameCandidate => c !== null);
-      debugLog('subframe-sync:discover', `Generic: ${candidates.length} sub-frame candidate(s) after filtering`);
-    } else {
-      debugLog('subframe-sync:discover', `SeeStar: listing ${walkerBase} for sub-frame folders`);
-      const entries = await smbListDir(walkerBase, profile);
-      const subFolders = entries.filter(e => e.type === 'dir' && isSubFolder(e.name));
-      debugLog('subframe-sync:discover', `SeeStar: ${subFolders.length} sub-folder(s) found`);
-      // Resolve aliases the same way the Dwarf/Generic branches above (and
-      // runImport's toImport filter) do: the device's `_sub` folder is named
-      // for the raw target string (e.g. "C 30"), which may differ from the
-      // canonical id this sync was asked for (e.g. "NGC7331") once catalog
-      // aliasing is applied. Without resolveCanonicalId here, sub-frame sync
-      // for any alias-folded object silently found no match and synced nothing.
-      // A reclassify redirect (see designationRedirects.ts) applies too: the
-      // device's folder still carries the old, wrong designation, so a plain
-      // resolveCanonicalId would never match the object it was reclassified
-      // into.
-      const subFolder = subFolders.find(s => {
-        return resolveImportObjectId(getObjectFromSubFolder(s.name)) === targetObjectId;
-      });
-      if (!subFolder) {
-        debugLog('subframe-sync:discover', `SeeStar: no sub-frame folder for "${targetObjectId}"`);
-        importStatus.error = `${profile.name} has no sub-frame folder for "${targetObjectId}". The telescope only keeps sub-frames for sessions where you enabled that option.`;
-        return;
-      }
-      const smbSubPath = walkerBase ? `${walkerBase}/${subFolder.name}` : subFolder.name;
-      debugLog('subframe-sync:discover', `SeeStar: listing sub-frames from ${smbSubPath}`);
-      const subEntries = await smbListDir(smbSubPath, profile);
-      const rawSubFiles = subEntries.filter(e => e.type === 'file' && isSafeRemoteFileName(e.name));
-      debugLog('subframe-sync:discover', `SeeStar: ${rawSubFiles.length} file(s) in ${subFolder.name}`);
-      candidates = rawSubFiles
-        .filter(e => {
-          if (e.type !== 'file') return false;
-          if (!/\.f(?:it|its|ts)$/i.test(e.name)) return false;
-          return sessionNightFor(parseFilename(e.name)) === targetDate;
-        })
-        .map(e => ({
-          remotePath: `${smbSubPath}/${e.name}`,
-          localName: e.name,
-          originalName: e.name,
-          size: e.size,
-          // SeeStar has no session directory of its own — mirrors runImport's
-          // SeeStar branch, which synthesizes one from the file's own
-          // observing night for a nested object.
-          sessionFolder: objectLayout === 'nested'
-            ? sessionFolderFor(null, sessionNightFor(parseFilename(e.name)), null)
-            : null,
-        }));
-      debugLog('subframe-sync:discover', `SeeStar: ${candidates.length} sub-frame candidate(s) matching date ${targetDate}`);
-    }
+    const deletedFiles = deletedFileKeys(targetObjectId);
+    const candidates: SubFrameCandidate[] = found.candidates.filter(
+      f => f.size == null || !deletedFiles.has(deletedFileKey(f.localName, f.size)),
+    );
 
     const objLocalDir = safeObjectDir(getFolderName(targetObjectId));
     if (!objLocalDir) {
-      importStatus.error = `Cannot sync sub-frames for "${targetObjectId}": the object's folder name is unsafe.`;
+      run.status.error = `Cannot sync sub-frames for "${targetObjectId}": the object's folder name is unsafe.`;
       return;
     }
     if (!fs.existsSync(objLocalDir)) {
@@ -2588,23 +1827,22 @@ export async function syncSessionSubFrames(
       }
       return f.size != null && f.size > 0 ? onDisk !== f.size : false;
     });
-    importStatus.filesTotal = toDownload.length;
-    importStatus.skippedFiles = candidates.length - toDownload.length;
-    debugLog('subframe-sync:files', `${toDownload.length} file(s) to download, ${importStatus.skippedFiles} already present`);
+    run.status.filesTotal = toDownload.length;
+    run.status.skippedFiles = candidates.length - toDownload.length;
+    debugLog('subframe-sync:files', `${toDownload.length} file(s) to download, ${run.status.skippedFiles} already present`);
 
     let downloadErrors = 0;
     const objFolderName = path.basename(objLocalDir);
     // A sub-frame sync only ever touches an object + night that already exist,
     // so `isNew` is always false. Populated so the run lands in Sync History
-    // (High-4) with the same touched-objects/sessions detail every other path
-    // records.
+    // with the same touched-objects/sessions detail every other path records.
     const noteTouched = (): void => {
-      if (!importObjectsTouched.has(targetObjectId)) {
-        importObjectsTouched.set(targetObjectId, { objectId: targetObjectId, name: objFolderName, isNew: false });
+      if (!run.objectsTouched.has(targetObjectId)) {
+        run.objectsTouched.set(targetObjectId, { objectId: targetObjectId, name: objFolderName, isNew: false });
       }
       const sessionKey = `${targetObjectId}|${targetDate}`;
-      if (!importSessionsTouched.has(sessionKey)) {
-        importSessionsTouched.set(sessionKey, { objectId: targetObjectId, objectName: objFolderName, date: targetDate, isNew: false });
+      if (!run.sessionsTouched.has(sessionKey)) {
+        run.sessionsTouched.set(sessionKey, { objectId: targetObjectId, objectName: objFolderName, date: targetDate, isNew: false });
       }
     };
 
@@ -2612,10 +1850,10 @@ export async function syncSessionSubFrames(
     // This path used to download one frame at a time and then thumbnail them all
     // one at a time, which for the hundreds of raw frames it exists to move made
     // it the slowest path in the app — and the one users watch a progress bar
-    // for (CORE-PIPELINE-AUDIT High-3).
+    // for.
     const thumbnailQueue = createWorkerQueue<string>(4, async localPath => {
       await generateFitsThumbnail(localPath).catch(err =>
-        console.warn(`[thumb] ${path.basename(localPath)}:`, err instanceof Error ? err.message : err),
+        log.warn({ file: path.basename(localPath), err: err instanceof Error ? err.message : String(err) }, '[thumb] thumbnail failed'),
       );
     });
 
@@ -2623,44 +1861,51 @@ export async function syncSessionSubFrames(
     const downloadQueue = toDownload.slice();
     await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, async () => {
       while (downloadQueue.length > 0) {
-        if (importCancelRequested) break;
+        if (run.cancelRequested) break;
         const file = downloadQueue.shift();
         if (!file) break;
         const destRel = destRelFor(file);
         debugLog('subframe-sync:file', `Downloading: ${file.localName}${file.size != null ? ` (${(file.size / 1024).toFixed(0)} KB)` : ''}`);
         const outcome = await writeFileIntoLibrary(
-          { source: file.remotePath, destRel, expectedSize: file.size, sourceKind: 'transport' },
+          {
+            source: file.remotePath,
+            destRel,
+            expectedSize: file.size,
+            // Deliberately no knownLocalBytes here: a sub-frame row now records the size on disk,
+            // so passing it would make an interrupted copy look like an edit and stop the heal.
+            sourceKind: 'transport',
+          },
           { profile, objectDir: objLocalDir, thumbnailQueue, force: options?.forceRedownload === true },
         );
         if (outcome.status === 'error') {
           downloadErrors++;
-          importStatus.filesErrored = (importStatus.filesErrored ?? 0) + 1;
+          run.status.filesErrored = (run.status.filesErrored ?? 0) + 1;
           debugLog('subframe-sync:error', `Download failed: ${file.localName} — ${outcome.reason}`);
-          console.error('Sub-frame download failed: %s:', file.localName, outcome.reason);
+          log.error({ file: file.localName, reason: outcome.reason }, '[subframe-sync] Sub-frame download failed');
         } else {
           debugLog('subframe-sync:file', `Saved: ${file.localName} (${(outcome.bytes / 1024).toFixed(0)} KB)`);
           if (outcome.status === 'new') {
-            importNewFiles.push({ name: `${objFolderName}/${destRel}`, size: outcome.bytes });
-            importBytesNew += outcome.bytes;
+            run.newFiles.push({ name: `${objFolderName}/${destRel}`, size: outcome.bytes });
+            run.bytesNew += outcome.bytes;
             noteTouched();
           }
         }
         // Counts every attempt, success or fail, so the progress bar reaches
         // 100%. syncObjectSubFrames subtracts filesErrored for its real total.
-        importStatus.filesDone++;
+        run.status.filesDone++;
       }
     }));
     thumbnailQueue.close();
     await thumbnailQueue.drain();
 
-    if (importCancelRequested) {
-      importStatus.error = 'Sub-frame sync cancelled. Files already downloaded were kept; the rest will be picked up on the next run.';
-      importStatus.cancelled = true;
-      return;
-    }
-
-    if (downloadErrors > 0) {
-      importStatus.error = `${downloadErrors} of ${toDownload.length} sub-frame downloads failed. Check that ${profile.name} stayed reachable and try the sync again.`;
+    // A cancel does not end the run here: the frames that did land still need their file rows, the
+    // session and object update, a history row and the post-import stages below. Returning at this
+    // point left them on disk with no row until the nightly index pass found them.
+    if (run.cancelRequested) {
+      run.status.error = 'Sub-frame sync canceled. Files already downloaded were kept; the rest will be picked up on the next run.';
+      run.status.cancelled = true;
+    } else if (downloadErrors > 0) {
+      run.status.error = `${downloadErrors} of ${toDownload.length} sub-frame downloads failed. Check that ${profile.name} stayed reachable and try the sync again.`;
     }
 
     // Record every candidate that is on disk, not just the ones downloaded on
@@ -2671,11 +1916,11 @@ export async function syncSessionSubFrames(
       const subFrameRows: RecordFileInput[] = [];
       for (const file of candidates) {
         const localPath = path.join(objLocalDir, destRelFor(file));
-        let bytes = file.size ?? 0;
-        if (!fs.existsSync(localPath)) continue;
-        if (!bytes) {
-          try { bytes = fs.statSync(localPath).size; } catch { /* best effort */ }
-        }
+        // The row describes the bytes that are actually here. Recording the device's size instead
+        // would let a half-copied sub-frame pass for a complete one later, and Free up space has to
+        // trust these counts to decide what is safe to delete from the scope.
+        let bytes: number;
+        try { bytes = fs.statSync(localPath).size; } catch { continue; } // not on disk (download failed)
         const parsed = parseFilename(file.localName);
         subFrameRows.push({
           objectId: targetObjectId,
@@ -2714,7 +1959,7 @@ export async function syncSessionSubFrames(
       };
     } catch { /* ignore */ }
 
-    // Per-object write only — mirrors runImport (import.ts:940-960). Calling
+    // Per-object write only — mirrors runImport's per-object save. Calling
     // saveIndex(index, ...) here would persist the FULL snapshot loaded at run
     // start for every object in the library, not just this one: it stamps
     // every untagged session library-wide with this telescope, claims
@@ -2742,56 +1987,43 @@ export async function syncSessionSubFrames(
           }
         })();
       } catch (saveErr) {
-        console.error('[subframe-sync] Failed to save index for', targetObjectId, saveErr instanceof Error ? saveErr.message : saveErr);
+        log.error({ objectId: targetObjectId, err: saveErr instanceof Error ? saveErr.message : String(saveErr) }, '[subframe-sync] Failed to save index');
       }
     }
     const lastImportTs = new Date().toISOString();
     try { stmts.updateMetaLastImport.run(lastImportTs); } catch { /* best-effort */ }
-    importStatus.lastRun = lastImportTs;
+    run.status.lastRun = lastImportTs;
 
-    // Land in Sync History like every other import path (High-4). Suppressed
+    // Land in Sync History like every other import path. Suppressed
     // for a night driven by syncObjectSubFrames, which writes one roll-up row.
-    if (!options?.rollup) {
-      importStatus.skipped = summarizeSkips(importSkips);
-      writeImportHistory(importStatus, {
-        newFiles: importNewFiles,
-        bytesNew: importBytesNew,
-        objectsTouched: importObjectsTouched,
-        sessionsTouched: importSessionsTouched,
+    if (!rollup) {
+      run.status.skipped = summarizeSkips(run.skips);
+      writeImportHistory(run.status, {
+        newFiles: run.newFiles,
+        bytesNew: run.bytesNew,
+        objectsTouched: run.objectsTouched,
+        sessionsTouched: run.sessionsTouched,
         source: 'subframe',
       });
       void runPostImport({
         reason: 'subframe-sync',
-        touched: importObjectsTouched.keys(),
-        withNewFiles: newFileObjectIds(importNewFiles),
+        touched: run.objectsTouched.keys(),
+        withNewFiles: newFileObjectIds(run.newFiles),
       });
     }
   } catch (err) {
-    importStatus.error = friendlyImportError(err, profile);
+    run.status.error = friendlyImportError(err, profile);
   } finally {
-    importStatus.running = false;
-    importStatus.currentObject = null;
-    importStatus.telescopeId = null;
-    importStatus.telescopeName = null;
-    importStatus.objectsDone = 1;
-    try { stmts.setImportRunning.run(0, null); } catch { /* best-effort */ }
+    finishRun(run);
+    run.status.objectsDone = 1;
   }
   } finally {
+    if (rollup) {
+      rollup.bytesNew += run.bytesNew;
+      rollup.lastStatus = { ...run.status };
+    }
     releaseImportLock(myRunId);
   }
-}
-
-/**
- * syncSessionSubFrames reports "this night has no _sub companion folder / no
- * device session folder for this date" by setting importStatus.error (see
- * import.ts ~2225 / ~2251 / ~2358). For a whole-object sweep that is not a
- * failure: the telescope just was not saving sub-frames that night. Matched on
- * stable fragments of those messages so such nights are counted as skipped
- * rather than surfaced as an error.
- */
-function isNoSubFramesForNight(message: string): boolean {
-  return message.includes('has no sub-frame folder for')
-    || message.includes('has no Dwarf session folder');
 }
 
 /**
@@ -2808,7 +2040,7 @@ function isNoSubFramesForNight(message: string): boolean {
  * (getSessionTelescopeId), so an object shot across two rigs still pulls each
  * night's sub-frames from the right device.
  *
- * While the run is active importStatus reflects the night currently syncing
+ * While the run is active the status reflects the night currently syncing
  * (its counters reset to 0 per night, same as a single-session sync). Once the
  * loop finishes it is overwritten once with the run total so a client's
  * end-of-run check (filesDone === 0 → "nothing new") sees real numbers.
@@ -2818,6 +2050,8 @@ export async function syncObjectSubFrames(
   options?: RunImportOptions,
 ): Promise<void> {
   const canonicalId = resolveCanonicalId(normalizeObjectId(targetObjectId));
+  // The route claimed the lock for the first night; this is that claim's run.
+  const run = current;
 
   let dates: string[];
   try {
@@ -2825,19 +2059,19 @@ export async function syncObjectSubFrames(
     const deleted = new Set(meta?.deletedSessions ?? []);
     dates = [...new Set(meta?.sessions ?? [])].filter(d => !deleted.has(d)).sort();
   } catch (err) {
-    console.error('[subframe-sync] Failed to read library index:', err instanceof Error ? err.message : err);
-    importStatus.error = "Could not read the library to find this object's nights. Check the server logs and try again.";
-    importStatus.running = false;
-    try { stmts.setImportRunning.run(0, null); } catch { /* best-effort */ }
-    releaseImportLock();
+    log.error({ err: err instanceof Error ? err.message : String(err) }, '[subframe-sync] Failed to read library index');
+    run.status.error = "Could not read the library to find this object's nights. Check the server logs and try again.";
+    run.status.running = false;
+    clearRunningFlag();
+    releaseImportLock(run.status.runId);
     return;
   }
 
   if (dates.length === 0) {
     // Present a finished, empty run so the client's modal resolves cleanly
     // instead of hanging on "connecting".
-    importStatus = {
-      ...importStatus,
+    run.status = {
+      ...run.status,
       running: false,
       runId: randomUUID(),
       currentObject: null,
@@ -2862,35 +2096,40 @@ export async function syncObjectSubFrames(
 
   log.info({ objectId: canonicalId, nights: dates.length }, '[subframe-sync] Syncing sub-frames for all %d nights of %s', dates.length, canonicalId);
 
-  // Own the shared accumulators for the whole sweep: each night runs with
-  // `rollup: true` so it adds to these without resetting, and this writes the
-  // single Sync History row at the end.
+  // The route claimed the lock for the first night. Every later night re-claims with this same id, so
+  // the id a client saw first still cancels the whole operation.
+  const operationRunId = run.status.runId ?? undefined;
+
+  // Each night is its own run with its own claim, so this sweep owns the totals: every night adds to
+  // `acc`, and this writes the single Sync History row at the end.
   const runStartedAt = new Date().toISOString();
-  importNewFiles = [];
-  importBytesNew = 0;
-  importObjectsTouched = new Map();
-  importSessionsTouched = new Map();
-  importSkips = new Map();
+  const acc = newRollupAccumulators();
 
   let totalDownloaded = 0;
   let totalSkipped = 0;
   let nightsWithoutSubs = 0;
   let cancelled = false;
+  // Set when another run took the lock between two nights. What was synced so far is still recorded.
+  let lostLockBeforeNight: number | null = null;
   const errors: string[] = [];
 
   for (let i = 0; i < dates.length; i++) {
     // The lock is held (by the route) on the first pass; syncSessionSubFrames
     // released it in its finally on every pass after that, so re-claim.
-    if (i > 0 && !claimImportLock()) {
-      appendImportStatusError(
-        `Sub-frame sync stopped after ${i} of ${dates.length} nights: another import claimed the lock. Run it again to finish ${dates.slice(i).join(', ')}.`,
-      );
-      return;
+    if (i > 0 && !claimImportLock(operationRunId)) {
+      lostLockBeforeNight = i;
+      break;
     }
 
-    const telescopeId = options?.telescopeId ?? getSessionTelescopeId(canonicalId, dates[i]) ?? undefined;
+    // Each night is pulled from the telescope that captured it (getSessionTelescopeId); the caller's
+    // telescope is only the fallback for a night the library has no attribution for. The session-driven
+    // "sync after imaging" passes its own telescope here, and letting that win made it ask the whole
+    // sweep of one rig — reporting every foreign night as "no sub-frames on this telescope" instead of
+    // fetching it from its own scope.
+    const telescopeId = getSessionTelescopeId(canonicalId, dates[i]) ?? options?.telescopeId ?? undefined;
+    acc.lastStatus = null;
     try {
-      await syncSessionSubFrames(canonicalId, dates[i], { ...(options ?? {}), telescopeId, rollup: true });
+      await syncSessionSubFrames(canonicalId, dates[i], { ...(options ?? {}), telescopeId, rollup: acc });
     } catch (err) {
       errors.push(`${dates[i]}: ${err instanceof Error ? err.message : String(err)}`);
       continue;
@@ -2898,10 +2137,14 @@ export async function syncObjectSubFrames(
 
     // filesDone counts every attempt this night; subtract the failures so a
     // night where every frame 404s contributes 0, not "downloaded N files".
-    totalDownloaded += Math.max(0, importStatus.filesDone - (importStatus.filesErrored ?? 0));
-    totalSkipped += importStatus.skippedFiles;
-    if (importStatus.cancelled) { cancelled = true; break; }
-    const nightError = importStatus.error;
+    // Read through a function: the night wrote it, which the compiler cannot see from here.
+    const night = lastNightStatus(acc);
+    if (night) {
+      totalDownloaded += Math.max(0, night.filesDone - (night.filesErrored ?? 0));
+      totalSkipped += night.skippedFiles;
+    }
+    if (wasCancelRequested()) { cancelled = true; break; }
+    const nightError = night?.error;
     if (nightError) {
       // A night with no sub-frames on the telescope is skipped, not an error.
       if (isNoSubFramesForNight(nightError)) nightsWithoutSubs++;
@@ -2909,20 +2152,30 @@ export async function syncObjectSubFrames(
     }
   }
 
-  // syncSessionSubFrames released the lock in its own finally on the last pass.
-  // Re-claim just long enough to publish the run total so a client polling
-  // right now sees consistent final numbers and the DB row is left clean.
-  const reclaimed = claimImportLock();
+  if (lostLockBeforeNight !== null) {
+    errors.push(
+      `Sub-frame sync stopped after ${lostLockBeforeNight} of ${dates.length} nights: another import claimed the lock. ` +
+      `Run it again to finish ${dates.slice(lostLockBeforeNight).join(', ')}.`,
+    );
+    log.warn({ objectId: canonicalId }, '[import] %s', errors[errors.length - 1]);
+  }
+
+  // syncSessionSubFrames released the lock in its own finally on the last pass. Re-claim just long
+  // enough to publish the run total so a client polling right now sees consistent final numbers. Not
+  // when another run holds it: its status is not ours to overwrite.
+  const reclaimed = lostLockBeforeNight === null && claimImportLock(operationRunId);
   const noneHadSubs = totalDownloaded === 0 && totalSkipped === 0 && errors.length === 0 && !cancelled;
-  importStatus = {
-    ...importStatus,
+  const nightsHandled = lostLockBeforeNight ?? dates.length;
+  const finalStatus: ImportStatus = {
+    ...(lastNightStatus(acc) ?? run.status),
     running: false,
+    runId: operationRunId ?? run.status.runId,
     currentObject: null,
     telescopeId: null,
     telescopeName: null,
     transportKind: null,
     objectsTotal: dates.length,
-    objectsDone: dates.length,
+    objectsDone: nightsHandled,
     filesTotal: totalDownloaded,
     filesDone: totalDownloaded,
     // When nothing was downloaded and nothing was already present, leave both
@@ -2933,12 +2186,14 @@ export async function syncObjectSubFrames(
     error: errors.length > 0
       ? [...new Set(errors)].join('; ')
       : cancelled
-        ? 'Sub-frame sync cancelled. Nights already synced were kept; the rest will be picked up next time.'
+        ? 'Sub-frame sync canceled. Nights already synced were kept; the rest will be picked up next time.'
         : null,
     cancelled,
     startedAt: runStartedAt,
     lastRun: new Date().toISOString(),
+    manual: true,
   };
+  if (reclaimed) current.status = finalStatus;
   if (nightsWithoutSubs > 0 && !noneHadSubs) {
     log.info(
       { objectId: canonicalId, nightsWithoutSubs, downloaded: totalDownloaded },
@@ -2947,22 +2202,22 @@ export async function syncObjectSubFrames(
     );
   }
 
-  // One Sync History entry for the whole "sync all sub-frames" run.
-  writeImportHistory(importStatus, {
-    newFiles: importNewFiles,
-    bytesNew: importBytesNew,
-    objectsTouched: importObjectsTouched,
-    sessionsTouched: importSessionsTouched,
+  // One Sync History entry for the whole "sync all sub-frames" run, whether it finished, was canceled
+  // or lost the lock: the nights that did sync still have files that need their post-import work.
+  writeImportHistory(finalStatus, {
+    newFiles: acc.newFiles,
+    bytesNew: acc.bytesNew,
+    objectsTouched: acc.objectsTouched,
+    sessionsTouched: acc.sessionsTouched,
     source: 'subframe',
   });
   void runPostImport({
     reason: 'subframe-sync',
-    touched: importObjectsTouched.keys(),
-    withNewFiles: newFileObjectIds(importNewFiles),
+    touched: acc.objectsTouched.keys(),
+    withNewFiles: newFileObjectIds(acc.newFiles),
   });
 
-  if (reclaimed) releaseImportLock();
-  else { try { stmts.setImportRunning.run(0, null); } catch { /* best-effort */ } }
+  if (reclaimed) releaseImportLock(operationRunId);
 }
 
 /**
@@ -2991,26 +2246,27 @@ export async function runAllTelescopesImport(): Promise<void> {
   try {
     profiles = getManualImportProfiles();
   } catch (err) {
-    console.error('[import] getManualImportProfiles failed:', err instanceof Error ? err.message : err);
-    importStatus.error = 'Failed to load telescope profiles. Check the server logs and try again.';
+    log.error({ err: err instanceof Error ? err.message : String(err) }, '[import] getManualImportProfiles failed');
+    current.status.error = 'Failed to load telescope profiles. Check the server logs and try again.';
     releaseImportLock();
     return;
   }
   if (profiles.length === 0) {
-    importStatus.error = 'No telescopes are configured yet. Add one in Settings, Hardware.';
+    current.status.error = 'No telescopes are configured yet. Add one in Settings, Hardware.';
     // Caller (route handler / scheduler) already claimed the lock — release
     // it here so subsequent imports aren't permanently blocked. Without this
     // the lock leaks and every future import returns 409 IMPORT_RUNNING.
-    importStatus.telescopeId = null;
-    importStatus.telescopeName = null;
+    current.status.telescopeId = null;
+    current.status.telescopeName = null;
     releaseImportLock();
     return;
   }
   // Caller has already claimed the lock for the first profile. Each runImport
   // releases it in its finally, so re-claim before starting the next telescope.
+  const sweepRunId = current.status.runId ?? undefined;
   for (let i = 0; i < profiles.length; i++) {
     const profile = profiles[i];
-    if (i > 0 && !claimImportLock()) {
+    if (i > 0 && !claimImportLock(sweepRunId)) {
       const skipped = profiles.slice(i).map(p => p.name).join(', ');
       appendImportStatusError(
         `Import lock was claimed by another run before ${skipped} could be synced. They'll be picked up on the next scheduled or manual import.`,
@@ -3025,110 +2281,18 @@ export async function runAllTelescopesImport(): Promise<void> {
         '[import] Manual import completed',
       );
     } catch (err) {
-      console.error(`[import] runImport failed for ${profile.name}:`, err instanceof Error ? err.message : err);
+      log.error({ telescope: profile.name, err: err instanceof Error ? err.message : String(err) }, '[import] runImport failed');
     }
+    // Cancel means the whole sweep: the next runImport resets the flag, so without this the
+    // remaining telescopes would start as if nothing had been asked.
+    if (wasCancelRequested()) return;
   }
 }
 
 // ─── Status / history ────────────────────────────────────────────────────────
 
 export function getImportStatus(): ImportStatus {
-  return { ...importStatus };
-}
-
-export function getImportHistory(limit = 10, offset = 0): { entries: ImportHistoryEntry[]; total: number } {
-  const rows = stmts.getHistory.all(limit, offset);
-  const count = stmts.getHistoryCount.get()?.count ?? 0;
-  // `r.files` is a JSON-serialized string[] (we wrote it via JSON.stringify).
-  // Narrow it back to string[] at this boundary instead of casting via `any`.
-  const parseFiles = (raw: string | null): string[] | null => {
-    if (raw === null) return null;
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return null;
-      return parsed.filter((s): s is string => typeof s === 'string');
-    } catch {
-      return null;
-    }
-  };
-  // Same narrowing as parseFiles: the column holds what a past version of this
-  // code serialized, so validate the shape rather than trusting it. `label` is
-  // re-read from SKIP_LABELS instead of the stored copy so a reworded label
-  // applies to old rows too, and a reason code we no longer recognise (a
-  // downgrade, a hand-edited DB) is dropped rather than rendered blank.
-  const parseSkipped = (raw: string | null): ImportSkipSummary[] | null => {
-    if (raw === null) return null;
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return null;
-      const tally: SkipTally = new Map();
-      for (const entry of parsed) {
-        if (!isRecord(entry)) continue;
-        const { reason, count, bytes, samples } = entry;
-        if (typeof reason !== 'string' || typeof count !== 'number') continue;
-        if (!isImportSkipReason(reason)) continue;
-        // History rows written before sizes were tallied have no `bytes`; 0 reads
-        // as "not measured" and the UI omits the size rather than showing "0 B".
-        // `samples` is absent on rows written before this field existed.
-        const sampleNames = Array.isArray(samples)
-          ? samples.filter((s): s is string => typeof s === 'string')
-          : undefined;
-        countSkip(tally, reason, count, typeof bytes === 'number' ? bytes : 0, sampleNames);
-      }
-      const summary = summarizeSkips(tally);
-      return summary.length > 0 ? summary : null;
-    } catch {
-      return null;
-    }
-  };
-  // Same narrowing pattern: validate shape field-by-field instead of trusting
-  // what a past version of this code (or a hand-edited DB) put in the column.
-  const parseObjectsTouched = (raw: string | null): TouchedObject[] | null => {
-    if (raw === null) return null;
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return null;
-      const result: TouchedObject[] = [];
-      for (const entry of parsed) {
-        if (!isRecord(entry)) continue;
-        const { objectId, name, isNew } = entry;
-        if (typeof objectId !== 'string' || typeof name !== 'string' || typeof isNew !== 'boolean') continue;
-        result.push({ objectId, name, isNew });
-      }
-      return result.length > 0 ? result : null;
-    } catch {
-      return null;
-    }
-  };
-  const parseSessionsTouched = (raw: string | null): TouchedSession[] | null => {
-    if (raw === null) return null;
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return null;
-      const result: TouchedSession[] = [];
-      for (const entry of parsed) {
-        if (!isRecord(entry)) continue;
-        const { objectId, objectName, date, isNew } = entry;
-        if (typeof objectId !== 'string' || typeof objectName !== 'string' || typeof date !== 'string' || typeof isNew !== 'boolean') continue;
-        result.push({ objectId, objectName, date, isNew });
-      }
-      return result.length > 0 ? result : null;
-    } catch {
-      return null;
-    }
-  };
-  return {
-    entries: rows.map(r => ({
-      ...r,
-      files: parseFiles(r.files),
-      skipped: parseSkipped(r.skipped),
-      manual: r.manual === 1,
-      cancelled: r.cancelled === 1,
-      objectsTouched: parseObjectsTouched(r.objectsTouched),
-      sessionsTouched: parseSessionsTouched(r.sessionsTouched),
-    })),
-    total: count,
-  };
+  return { ...current.status };
 }
 
 /** Releases the shared library lock taken by the current import claim. */
@@ -3140,21 +2304,23 @@ let releaseLibraryLock: (() => void) | null = null;
  * runImport / syncSessionSubFrames to prevent the TOCTOU race where two
  * requests both see running===false.
  */
-export function claimImportLock(): boolean {
-  if (importStatus.running) return false;
+export function claimImportLock(runId?: string): boolean {
+  if (current.status.running) return false;
   // Shared with the archive, linked scans and repairs: an import must not start
   // while any of them is mid-run, and none of them may start while this holds.
   const release = acquireLibraryLock('import');
   if (release === null) return false;
   releaseLibraryLock = release;
-  importStatus.running = true;
-  // Mint the owning run's id HERE, not later when a run function replaces
-  // importStatus. `releaseImportLock(runId)` is a conditional release, so the
-  // owner id has to exist from the moment the lock is held: otherwise a run
-  // that threw before its own status reset released with `null`, mismatched the
-  // previous run's id still sitting on importStatus, and the lock stayed held
-  // (every later import 409s) until the stale-lock watchdog fired.
-  importStatus.runId = randomUUID();
+  // Every claim starts a new run: its own status, counters, file list and cancel flag, so nothing a
+  // previous run does later can reach it. The id is minted HERE, not when a run function starts:
+  // `releaseImportLock(runId)` is a conditional release, so the owner id has to exist from the
+  // moment the lock is held, or a run that threw before its own status reset would release with an
+  // id that matches nothing and leave the lock held until the watchdog fired.
+  // `runId` lets a multi-step operation (every night of "sync all sub-frames", every telescope of a
+  // sweep) keep ONE id across its claims, so the id a client saw first still cancels the whole thing.
+  const run = newRun(runId ?? randomUUID(), current.status.lastRun);
+  run.status.running = true;
+  current = run;
   try { stmts.setImportRunning.run(1, new Date().toISOString()); } catch { /* best-effort */ }
   return true;
 }
@@ -3165,11 +2331,11 @@ export function claimImportLock(): boolean {
  * rather than an async import function that releases in its own finally block.
  *
  * `runId`, when passed, must match the run currently holding the lock
- * (`importStatus.runId`) or this is a no-op. Without it, a run that was
+ * (`current.status.runId`) or this is a no-op. Without it, a run that was
  * force-released as stale by the watchdog (see forceReleaseStaleLock) but is
  * still executing a hung await can wake up later, reach its own finally
  * block, and release a *different*, newer run's lock out from under it —
- * `importStatus` is a single shared mutable object, so by then it may belong
+ * `current.status` is a single shared mutable object, so by then it may belong
  * entirely to that newer run. Callers that never mint their own runId (e.g.
  * the pre-loop early-return paths in runAllTelescopesImport, or a synchronous
  * claim/release pair with no intervening await) omit the argument and keep
@@ -3177,8 +2343,8 @@ export function claimImportLock(): boolean {
  * to guard against.
  */
 export function releaseImportLock(runId?: string | null): void {
-  if (runId !== undefined && importStatus.runId !== runId) return;
-  importStatus.running = false;
+  if (runId !== undefined && current.status.runId !== runId) return;
+  current.status.running = false;
   releaseLibraryLock?.();
   releaseLibraryLock = null;
   try { stmts.setImportRunning.run(0, null); } catch { /* best-effort */ }
@@ -3193,15 +2359,15 @@ export function releaseImportLock(runId?: string | null): void {
  * looks at the import status understands why their in-progress run vanished.
  */
 export function forceReleaseStaleLock(reason: string): void {
-  console.error(`[import] ${reason}`);
-  importStatus.error = reason;
+  log.error('[import] %s', reason);
+  current.status.error = reason;
   releaseImportLock();
 }
 
 /**
  * When the lock was claimed, per the DB row claimImportLock() writes
  * atomically alongside importRunning. Used by the stale-lock watchdog
- * instead of importStatus.startedAt: the in-memory field isn't set until a
+ * instead of current.status.startedAt: the in-memory field isn't set until a
  * run function does its full status reset partway through (after profile/
  * transport validation), so a hang before that point would leave it holding
  * a stale value from whatever run completed previously.
@@ -3214,17 +2380,23 @@ export function getImportLockStartedAt(): string | null {
   }
 }
 
+/** The observing night an undated photo's EXIF stamp puts it on. */
+function exifNight(filePath: string): string | null {
+  const taken = exifDateTimeFromFile(filePath);
+  return taken && observingNightDate(taken.date, taken.time);
+}
+
 /**
- * Append a message to importStatus.error without clearing existing progress
+ * Append a message to current.status.error without clearing existing progress
  * state. Used when a multi-telescope sweep (runAllTelescopesImport,
  * housekeeping's runDueTelescopesImport) has to give up on the remaining
  * telescopes because a between-telescopes lock re-claim lost a race —
  * earlier telescopes in the same sweep may have already completed
- * successfully, so a full overwrite of importStatus would erase their result.
+ * successfully, so a full overwrite of current.status would erase their result.
  */
 export function appendImportStatusError(message: string): void {
-  console.warn(`[import] ${message}`);
-  importStatus.error = importStatus.error ? `${importStatus.error}; ${message}` : message;
+  log.warn('[import] %s', message);
+  current.status.error = current.status.error ? `${current.status.error}; ${message}` : message;
 }
 
 // ─── Folder-import wizard: commit (phase 2) ──────────────────────────────────
@@ -3237,8 +2409,9 @@ function resolveTargetDate(
   sessionMap: Record<string, string | null>,
   derivedDate: string | null,
   derivedTime: string | null,
+  fileName: string,
 ): string | null {
-  const night = derivedDate ? observingNightDate(derivedDate, derivedTime) : null;
+  const night = derivedDate ? observingNightDate(derivedDate, derivedTime, fileName) : null;
   const key = night ?? UNSORTED_KEY;
   if (Object.prototype.hasOwnProperty.call(sessionMap, key)) {
     return sessionMap[key];
@@ -3262,9 +2435,11 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  * Callers must claim the import lock first (the route does).
  */
 export async function commitFolderImport(plan: CommitPlan): Promise<void> {
-  if (!importStatus.running) {
+  if (!current.status.running) {
     if (!claimImportLock()) return;
   }
+  // The claim above (or the caller's) made this the run that holds the lock.
+  const run = current;
 
   // See runImport's matching declaration for why this is captured and passed
   // to releaseImportLock().
@@ -3274,26 +2449,26 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
   // hold the lock unconditionally for the rest of this call. Everything
   // below — including ensureLibraryDir/loadSettings/loadIndex, which ran
   // unguarded before the inner try — used to leak the lock on a throw, and
-  // the inner finally below only ever reset importStatus.running in memory,
+  // the inner finally below only ever reset run.status.running in memory,
   // never persisting the release via setImportRunning, so a restart right
   // after a normal commit would wrongly report an interrupted import.
   // releaseImportLock() is idempotent, so this layers over (and fixes) the
   // existing release paths rather than conflicting with them.
   try {
   // See runImport's matching capture.
-  myRunId = importStatus.runId;
+  myRunId = run.status.runId;
   const rootPath = plan.rootPath;
   if (!fs.existsSync(rootPath) || !fs.statSync(rootPath).isDirectory()) {
-    importStatus.running = false;
-    try { stmts.setImportRunning.run(0, null); } catch { /* best-effort */ }
+    run.status.running = false;
+    clearRunningFlag();
     throw new Error(`The path "${rootPath}" is not a folder the server can read.`);
   }
   // Never treat the upload staging area itself as an import source. It is our
   // scratch space, and `stagedSource` below would delete it on completion,
   // taking every other in-flight upload session with it.
   if (isImportStagingBase(rootPath)) {
-    importStatus.running = false;
-    try { stmts.setImportRunning.run(0, null); } catch { /* best-effort */ }
+    run.status.running = false;
+    clearRunningFlag();
     throw new Error('That folder is Nebulis\'s own upload staging area. Choose the folder that holds your images.');
   }
 
@@ -3304,7 +2479,6 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
   // import must obviously never touch its source.
   const stagedSource = isStagedPath(plan.rootPath);
 
-  const prevLastRun = importStatus.lastRun;
   const commitProfile = plan.telescopeId ? getProfileById(plan.telescopeId) : null;
   // Only a configuration of the chosen telescope is stamped; anything else
   // is ignored rather than failing the import.
@@ -3312,39 +2486,20 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     && getOpticalConfigsForProfile(commitProfile.id).some(c => c.id === plan.opticalConfigId)
     ? plan.opticalConfigId
     : null;
-  importCancelRequested = false;
-  importStatus = {
-    running: true,
-    runId: randomUUID(),
-    currentObject: null,
+  // Same id as the claim, and the cancel flag was reset by it (see runImport).
+  run.status = startedStatus(run, {
+    runId: myRunId ?? randomUUID(),
     telescopeId: commitProfile?.id ?? null,
     telescopeName: commitProfile?.name ?? null,
-    transportKind: null,
-    objectsTotal: 0,
-    objectsDone: 0,
-    filesTotal: 0,
-    filesDone: 0,
-    currentObjectFilesTotal: 0,
-    currentObjectFilesDone: 0,
-    bytesTotal: 0,
-    bytesDone: 0,
-    skippedFiles: 0,
-    skipped: [],
-    lastRun: prevLastRun,
-    error: null,
-    cancelled: false,
-    startedAt: new Date().toISOString(),
-    warmingThumbnails: null,
-    // Always explicit: a folder import is only ever fired from the
-    // user-driven commit wizard, never the scheduler.
+    // Always explicit: a folder import is only ever fired from the user-driven commit wizard, never the scheduler.
     manual: true,
-  };
-  myRunId = importStatus.runId;
-  importNewFiles = [];
-  importBytesNew = 0;
-  importObjectsTouched = new Map();
-  importSessionsTouched = new Map();
-  importSkips = new Map();
+  });
+  myRunId = run.status.runId;
+  run.newFiles = [];
+  run.bytesNew = 0;
+  run.objectsTouched = new Map();
+  run.sessionsTouched = new Map();
+  run.skips = new Map();
 
   ensureLibraryDir();
   const baseSettings = loadSettings();
@@ -3426,7 +2581,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       const p = planByFolder.get(s.folderName);
       if (p && !p.skip) active.push({ source: s, objPlan: p });
     }
-    importStatus.objectsTotal = active.length;
+    run.status.objectsTotal = active.length;
 
     // When two source folders map to the same library object, they must land
     // in the same on-disk folder. First mapping wins the folder name.
@@ -3443,6 +2598,57 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
      *  the row exists) silently no-ops and leaves a nested folder read as flat. */
     const layoutByObjectId = new Map<string, LibraryLayout>();
 
+    /** Write one object's row, layout and sessions. Called at the end of each object's turn, and
+     *  safe to call again for the same object (two source folders mapping to it): every statement
+     *  is an upsert. Per-object writes, not saveIndex(index, ...): the session set reconciled from
+     *  disk includes every date already on disk, not just what this run copied, so only dates in
+     *  importedDatesByObjectId (files this run copied) are stamped with the selected telescope;
+     *  every other date, including untagged sessions from earlier imports, gets a plain addSession. */
+    const persistCommittedObject = (objectId: string): void => {
+      const meta = index.objects[objectId];
+      if (!meta) return;
+      const stampedDates = importedDatesByObjectId.get(objectId) ?? null;
+      try {
+        db.transaction(() => {
+          const cat = resolveCatalogMeta(objectId);
+          stmts.upsertObject.run(
+            objectId, meta.folderName, meta.fileCount, meta.lastImport,
+            meta.deleted ? 1 : 0, meta.deletedAt || null,
+            cat.catalogId, cat.objectName, cat.objectType, cat.constellation,
+            cat.description, cat.magnitude, cat.ra, cat.dec, cat.distanceLy
+          );
+          // Same self-heal as the live-sync path: fixed constants for a reserved id, safe to
+          // re-apply on every import.
+          if (objectId === getStartrailsObjectId()) {
+            patchStartrailsObjectMeta(objectId);
+          } else if (objectId === getVideosObjectId()) {
+            patchVideosObjectMeta(objectId);
+          }
+          if (commitProfile) stmts.setObjectPrimaryTelescopeIfNull.run(commitProfile.id, objectId);
+          const chosenLayout = layoutByObjectId.get(objectId);
+          if (chosenLayout) setObjectLayout(objectId, chosenLayout);
+          for (const date of meta.sessions) {
+            if (commitProfile && stampedDates?.has(date)) {
+              // Force, not addSessionStamped: this date is confirmed to have received new files
+              // from commitProfile in this run, so it must win attribution even if an earlier
+              // import from a different telescope already claimed this (objectId, date) session.
+              stmts.addSessionStampedForce.run(objectId, date, commitProfile.id);
+              if (commitOpticalConfigId) setSessionOpticalConfig(objectId, date, commitOpticalConfigId);
+            } else {
+              stmts.addSession.run(objectId, date);
+            }
+          }
+          if (meta.deletedSessions) {
+            for (const date of meta.deletedSessions) {
+              stmts.addSessionTombstone.run(objectId, date, new Date().toISOString());
+            }
+          }
+        })();
+      } catch (saveErr) {
+        log.error({ objectId, err: saveErr instanceof Error ? saveErr.message : String(saveErr) }, '[folder-import] Failed to save index');
+      }
+    };
+
     // Pre-walk every selected source before copying anything. This is the same
     // total work as walking inside the loop below (one walk per source), moved
     // earlier so the import knows its full size up front. Two things need
@@ -3450,7 +2656,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     // rather than discovering ENOSPC halfway through; and the progress bar,
     // which used to watch filesTotal climb as objects were reached.
     //
-    // The walk's own tally is carried through to importStatus rather than
+    // The walk's own tally is carried through to run.status rather than
     // discarded: the scan reported the same counts before the user confirmed,
     // but the commit runs with the plan's per-import importFits /
     // importSubFrames overrides, so the two can legitimately differ and the
@@ -3471,11 +2677,11 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     const truncatedFolders: string[] = [];
     const siteTimeZone = activeSiteTimeZone();
     for (const { source, objPlan } of active) {
-      const { files, skipped: walkSkips, truncated: sourceTruncated } = walkObjectFiles(source, settings, siteTimeZone);
-      for (const [reason, v] of walkSkips) countSkip(importSkips, reason, v.count, v.bytes, v.samples);
+      const { files, skipped: walkSkips, truncated: sourceTruncated } = await walkObjectFiles(source, settings, siteTimeZone);
+      for (const [reason, v] of walkSkips) countSkip(run.skips, reason, v.count, v.bytes, v.samples);
       if (sourceTruncated) truncatedFolders.push(source.folderName);
       walked.push({ source, objPlan, files });
-      importStatus.filesTotal += files.length;
+      run.status.filesTotal += files.length;
       for (const f of files) {
         plannedBytes += f.size;
         if (f.size > largestFileBytes) largestFileBytes = f.size;
@@ -3486,15 +2692,15 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     // volume and leaving them out of the total would under-reserve exactly the
     // case where the user asked for the most data.
     for (const candidate of archiveCandidates) {
-      importStatus.filesTotal++;
+      run.status.filesTotal++;
       plannedBytes += candidate.size;
       if (candidate.size > largestFileBytes) largestFileBytes = candidate.size;
     }
 
-    importStatus.bytesTotal = plannedBytes;
+    run.status.bytesTotal = plannedBytes;
     if (truncatedFolders.length > 0) {
       const msg = `Hit the per-object file limit for ${truncatedFolders.join(', ')} — only the first files found were imported. Split large folders and import them separately to get the rest.`;
-      importStatus.error = importStatus.error ? `${importStatus.error}; ${msg}` : msg;
+      run.status.error = run.status.error ? `${run.status.error}; ${msg}` : msg;
     }
 
     // Free-space preflight. When the source is the upload staging area on the
@@ -3524,12 +2730,14 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     }
 
     for (const { source, objPlan, files } of walked) {
-      if (importCancelRequested) {
-        importStatus.error = 'Import cancelled. Files already copied were kept; the rest will be picked up on the next run.';
-        importStatus.cancelled = true;
+      if (run.cancelRequested) {
+        run.status.error = stagedSource
+          ? 'Import canceled. Files already copied were kept. The rest of your uploaded copy is kept for up to six hours; start the import again to finish it.'
+          : 'Import canceled. Files already copied were kept; the rest will be picked up on the next run.';
+        run.status.cancelled = true;
         break;
       }
-      importStatus.currentObject = source.folderName;
+      run.status.currentObject = source.folderName;
 
       const rawTargetInput = (objPlan.targetObjectId || source.folderName).trim();
       const normalizedTarget = normalizeObjectId(rawTargetInput);
@@ -3548,10 +2756,10 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       // library. Checked both pre- and post-alias so a redirect set from an
       // already-alias-folded object still applies.
       targetObjectId =
-        getDesignationRedirect(normalizedTarget) ?? getDesignationRedirect(targetObjectId) ?? targetObjectId;
+        getDesignationRedirect(normalizedTarget) ?? getDesignationRedirect(targetObjectId) ?? existingSpelling(targetObjectId);
       if (!targetObjectId) {
-        console.warn(`[folder-import] Skipping "${source.folderName}": empty target id`);
-        importStatus.objectsDone++;
+        log.warn({ folder: source.folderName }, '[folder-import] Skipping folder: empty target id');
+        run.status.objectsDone++;
         continue;
       }
 
@@ -3569,8 +2777,8 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
           : (objPlan.targetFolderName || source.folderName).trim();
         objLocalDir = safeObjectDir(requestedFolder);
         if (!objLocalDir) {
-          console.warn(`[folder-import] Skipping "${source.folderName}": unsafe folder name`);
-          importStatus.objectsDone++;
+          log.warn({ folder: source.folderName }, '[folder-import] Skipping folder: unsafe folder name');
+          run.status.objectsDone++;
           continue;
         }
         if (!fs.existsSync(objLocalDir)) fs.mkdirSync(objLocalDir, { recursive: true });
@@ -3596,14 +2804,14 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       const priorSessionDates = new Set(index.objects[targetObjectId]?.sessions ?? []);
       const touchedObjectName = path.basename(objLocalDir);
       const recordTouchedObject = (): void => {
-        if (!importObjectsTouched.has(targetObjectId)) {
-          importObjectsTouched.set(targetObjectId, { objectId: targetObjectId, name: touchedObjectName, isNew: !hasPriorImport });
+        if (!run.objectsTouched.has(targetObjectId)) {
+          run.objectsTouched.set(targetObjectId, { objectId: targetObjectId, name: touchedObjectName, isNew: !hasPriorImport });
         }
       };
       const recordTouchedSession = (date: string): void => {
         const sessionKey = `${targetObjectId}|${date}`;
-        if (!importSessionsTouched.has(sessionKey)) {
-          importSessionsTouched.set(sessionKey, {
+        if (!run.sessionsTouched.has(sessionKey)) {
+          run.sessionsTouched.set(sessionKey, {
             objectId: targetObjectId,
             objectName: touchedObjectName,
             date,
@@ -3676,28 +2884,29 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
         if (row.sourcePath && !row.sourceId && !row.missingSince) priorBySource.set(row.sourcePath, row);
       }
 
-      let cancelledMidObject = false;
+      let canceledMidObject = false;
       const folderFileRows: RecordFileInput[] = [];
       for (const file of files) {
-        if (importCancelRequested) { cancelledMidObject = true; break; }
-        const target = resolveTargetDate(objPlan.sessionMap, file.derived.date, file.derived.time);
+        if (run.cancelRequested) { canceledMidObject = true; break; }
+        const target = resolveTargetDate(objPlan.sessionMap, file.derived.date, file.derived.time, file.name);
         if (!target || !ISO_DATE.test(target)) {
           log.info({ file: file.name, derivedDate: file.derived.date ?? null, reason: 'date-dropped' }, '[folder-import] skip');
           // Not counted in skippedFiles: that number is rendered as "already
           // synced", which these files are not. They were dropped.
-          countSkip(importSkips, 'date-dropped', 1, 0, [file.name]);
-          importStatus.filesDone++;
+          countSkip(run.skips, 'date-dropped', 1, 0, [file.name]);
+          run.status.filesDone++;
           continue;
         }
 
         // Never re-import tombstoned sessions (strict policy) — matches
-        // runImport's deletedSessions check (import.ts:1078). Without this, a
+        // runImport's deleted-session check (planObjectImport). Without this, a
         // user who deletes a session and re-runs the wizard against a source
         // folder that still has those files silently resurrects it.
-        if (index.objects[targetObjectId]?.deletedSessions?.includes(target)) {
+        if (index.objects[targetObjectId]?.deletedSessions?.includes(target)
+          || deletedFileKeys(targetObjectId).has(deletedFileKey(file.name, file.size))) {
           log.info({ file: file.name, objectId: targetObjectId, date: target, reason: 'deleted-session' }, '[folder-import] skip');
-          countSkip(importSkips, 'deleted-session');
-          importStatus.filesDone++;
+          countSkip(run.skips, 'deleted-session');
+          run.status.filesDone++;
           continue;
         }
 
@@ -3712,8 +2921,8 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
           catch { same = false; }
           if (same) {
             log.info({ file: prior.relPath, objectId: targetObjectId }, '[folder-import] exists (same source file)');
-            importStatus.skippedFiles++;
-            importStatus.filesDone++;
+            run.status.skippedFiles++;
+            run.status.filesDone++;
             continue;
           }
         }
@@ -3742,8 +2951,8 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
 
           if (verdict === 'identical') {
             log.info({ file: naturalName, objectId: targetObjectId }, '[folder-import] exists');
-            importStatus.skippedFiles++;
-            importStatus.filesDone++;
+            run.status.skippedFiles++;
+            run.status.filesDone++;
             used.add(naturalName);
             continue;
           }
@@ -3790,9 +2999,9 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
           if (stagedSource) {
             try { await fs.promises.unlink(file.absPath); } catch { /* swept later */ }
           }
-          importNewFiles.push({ name: `${path.basename(objLocalDir)}/${destRel}`, size });
-          importBytesNew += size;
-          importStatus.filesDone++;
+          run.newFiles.push({ name: `${path.basename(objLocalDir)}/${destRel}`, size });
+          run.bytesNew += size;
+          run.status.filesDone++;
           recordTouchedObject();
           recordTouchedSession(target);
           insertImportLogSafe(rootPath, file.relPath, targetObjectId, target, 'imported', null);
@@ -3806,7 +3015,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
           // so the row keeps the user's decision instead of relying on the
           // timestamp canonicalImportName clamped into the name to reproduce it.
           const derivedNight = file.derived.date
-            ? observingNightDate(file.derived.date, file.derived.time)
+            ? observingNightDate(file.derived.date, file.derived.time, file.name)
             : null;
           folderFileRows.push({
             objectId: targetObjectId,
@@ -3832,23 +3041,27 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
           }
         } catch (err) {
           try { await fs.promises.unlink(tmpDestPath); } catch { /* not created, or already gone */ }
-          importStatus.filesDone++;
+          run.status.filesDone++;
           const message = err instanceof Error ? err.message : 'copy failed';
           insertImportLogSafe(rootPath, file.relPath, targetObjectId, target, 'error', message);
           log.warn({ file: file.name, objectId: targetObjectId, err: message }, '[folder-import] copy-error');
         }
       }
 
+      // Before the session reconcile below, which reads these rows (see runImport's matching call): a
+      // night the user assigned to undated files lives only in the row's pinned date.
       recordLibraryFiles(folderFileRows);
 
-      if (cancelledMidObject) {
-        importStatus.error = 'Import cancelled. Files already copied were kept; the rest will be picked up on the next run.';
-        importStatus.cancelled = true;
+      if (canceledMidObject) {
+        run.status.error = stagedSource
+          ? 'Import canceled. Files already copied were kept. The rest of your uploaded copy is kept for up to six hours; start the import again to finish it.'
+          : 'Import canceled. Files already copied were kept; the rest will be picked up on the next run.';
+        run.status.cancelled = true;
       }
 
       // Refreshed once per object, same cadence as the telescope path, so the
       // polling UI can show the running total without re-sorting per file.
-      importStatus.skipped = summarizeSkips(importSkips);
+      run.status.skipped = summarizeSkips(run.skips);
 
       // Reconcile sessions + file count from disk so merges and the read-path
       // grouping (parseFilename + sessionNightFor per file) are reflected exactly.
@@ -3876,7 +3089,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       if (fileCount === 0 && !index.objects[targetObjectId]) {
         try { fs.rmdirSync(objLocalDir); } catch { /* not empty / in use — leave it */ }
         dirByObjectId.delete(targetObjectId);
-        importStatus.objectsDone++;
+        run.status.objectsDone++;
         continue;
       }
 
@@ -3885,11 +3098,18 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
         sessions: Array.from(sessionSet).sort(),
         fileCount,
         lastImport: new Date().toISOString(),
+        // Carried over so a second source folder for this object still sees its tombstones.
+        deletedSessions: index.objects[targetObjectId]?.deletedSessions,
       };
+
+      // Saved now, with this object's files, not after the archive passes: a failure or a restart
+      // later in the run must not leave copied files (and, for an upload, a deleted source) behind
+      // an object the library does not know about.
+      persistCommittedObject(targetObjectId);
 
       writeObjectManifest(targetObjectId, path.basename(objLocalDir));
 
-      importStatus.objectsDone++;
+      run.status.objectsDone++;
     }
 
     // RESTACKED: match each subfolder to a library object by name (same as
@@ -3906,9 +3126,12 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     // but a subfolder that resolves to a target id (however it resolves) no
     // longer needs a pre-existing object to match; see ensureRestackObject.
     let restackArchiveCandidates: ArchiveCandidate[] = [];
-    if (restackedFolderName && !importCancelRequested) {
-      importStatus.currentObject = 'RESTACKED (MegaStack)';
-      await migrateRestackedToSharedRootOnce();
+    if (restackedFolderName && !run.cancelRequested) {
+      run.status.currentObject = 'RESTACKED (MegaStack)';
+      // A failed one-time migration must not take the run down: the objects are already saved.
+      try { await migrateRestackedToSharedRootOnce(); } catch (err) {
+        log.warn({ err: err instanceof Error ? err.message : String(err) }, '[folder-import] RESTACKED migration failed; continuing');
+      }
       const allRestackedCandidates = collectArchiveCandidates(resolvedRoot, [restackedFolderName]);
       const matchedRelPaths = new Set<string>();
       const restackedDir = path.join(resolvedRoot, restackedFolderName);
@@ -3987,12 +3210,12 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       // matching. The archive pass below ticks filesDone once per file, so they
       // join the total here; without this the bar read "319 of 312".
       for (const c of restackArchiveCandidates) {
-        importStatus.filesTotal++;
-        importStatus.bytesTotal += c.size;
+        run.status.filesTotal++;
+        run.status.bytesTotal += c.size;
       }
     }
 
-    // Archive pass. Runs after the objects so a cancelled or failed run has
+    // Archive pass. Runs after the objects so a canceled or failed run has
     // already saved the observations, which are the data the user came for.
     // Nothing here writes a DB row: these files are bytes in the library, not
     // objects, which is the whole point (see archiveFolders.ts).
@@ -4003,105 +3226,51 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     // library root — see getRestackArchiveDir's doc. Their relPaths were
     // already remapped to the canonical RESTACKED_ROOT_DIR_NAME where they
     // were collected above.
-    if (archiveCandidates.length > 0 && !importCancelRequested) {
-      importStatus.currentObject = 'Archived folders';
+    if (archiveCandidates.length > 0 && !run.cancelRequested) {
+      run.status.currentObject = 'Archived folders';
       const archived = await copyToArchive(archiveCandidates, getArchiveDir(commitProfile?.id ?? null), {
-        shouldCancel: () => importCancelRequested,
-        onFile: () => { importStatus.filesDone++; },
+        shouldCancel: () => run.cancelRequested,
+        onFile: () => { run.status.filesDone++; },
         deleteSourceAfterCopy: stagedSource,
       });
-      importStatus.archivedFiles = archived.copied + archived.alreadyPresent;
-      importStatus.archivePath = getArchiveDir(commitProfile?.id ?? null);
-      importBytesNew += archived.bytesCopied;
+      run.status.archivedFiles = archived.copied + archived.alreadyPresent;
+      run.status.archivePath = getArchiveDir(commitProfile?.id ?? null);
+      run.bytesNew += archived.bytesCopied;
       log.info(
-        { folders: excludedFolders, ...archived, dest: importStatus.archivePath },
+        { folders: excludedFolders, ...archived, dest: run.status.archivePath },
         '[folder-import] archived non-observation folders',
       );
     }
-    if (restackArchiveCandidates.length > 0 && !importCancelRequested) {
-      importStatus.currentObject = 'Archived folders';
+    if (restackArchiveCandidates.length > 0 && !run.cancelRequested) {
+      run.status.currentObject = 'Archived folders';
       const archived = await copyToArchive(restackArchiveCandidates, getLibraryDir(), {
-        shouldCancel: () => importCancelRequested,
-        onFile: () => { importStatus.filesDone++; },
+        shouldCancel: () => run.cancelRequested,
+        onFile: () => { run.status.filesDone++; },
         deleteSourceAfterCopy: stagedSource,
       });
-      importStatus.restackArchivedFiles = archived.copied + archived.alreadyPresent;
-      importStatus.restackArchivePath = getRestackArchiveDir();
-      importBytesNew += archived.bytesCopied;
+      run.status.restackArchivedFiles = archived.copied + archived.alreadyPresent;
+      run.status.restackArchivePath = getRestackArchiveDir();
+      run.bytesNew += archived.bytesCopied;
       log.info(
-        { ...archived, dest: importStatus.restackArchivePath },
+        { ...archived, dest: run.status.restackArchivePath },
         '[folder-import] archived unmatched RESTACKED files',
       );
     }
 
-    // Only persist the objects this run actually processed. The full index was
-    // loaded at import start and its snapshot of untouched objects may be stale:
-    // resaving them could resurrect sessions the user deleted while the import
-    // was running, or overwrite folderNames changed by concurrent moves.
-    const touchedIds = new Set(dirByObjectId.keys());
-    for (const id of Object.keys(index.objects)) {
-      if (!touchedIds.has(id)) delete index.objects[id];
-    }
+    // Every touched object was already saved at the end of its own turn (persistCommittedObject
+    // above). Only the meta timestamp remains. The index snapshot of untouched objects may be
+    // stale, so nothing here re-saves it: that could resurrect sessions the user deleted while the
+    // import ran, or overwrite folderNames changed by concurrent moves.
     index.lastImport = new Date().toISOString();
-    // Per-object writes, not saveIndex(index, ...): the session set reconciled
-    // from disk above includes every date already on disk for the object, not
-    // just what this run copied. Only stamp dates in importedDatesByObjectId
-    // (files this run actually copied) with the selected telescope; every
-    // other date — including pre-existing untagged sessions from earlier
-    // imports — gets a plain, unattributed addSession so users can still tag
-    // observations under an object independently of import.
-    for (const [objectId, meta] of Object.entries(index.objects)) {
-      const stampedDates = importedDatesByObjectId.get(objectId) ?? null;
-      try {
-        db.transaction(() => {
-          const cat = resolveCatalogMeta(objectId);
-          stmts.upsertObject.run(
-            objectId, meta.folderName, meta.fileCount, meta.lastImport,
-            meta.deleted ? 1 : 0, meta.deletedAt || null,
-            cat.catalogId, cat.objectName, cat.objectType, cat.constellation,
-            cat.description, cat.magnitude, cat.ra, cat.dec, cat.distanceLy
-          );
-          // Same self-heal as the live-sync path above: fixed constants for a
-          // reserved id, safe to re-apply on every import.
-          if (objectId === getStartrailsObjectId()) {
-            patchStartrailsObjectMeta(objectId);
-          } else if (objectId === getVideosObjectId()) {
-            patchVideosObjectMeta(objectId);
-          }
-          if (commitProfile) stmts.setObjectPrimaryTelescopeIfNull.run(commitProfile.id, objectId);
-          const chosenLayout = layoutByObjectId.get(objectId);
-          if (chosenLayout) setObjectLayout(objectId, chosenLayout);
-          for (const date of meta.sessions) {
-            if (commitProfile && stampedDates?.has(date)) {
-              // Force, not addSessionStamped: this date is confirmed to have
-              // received new files from commitProfile in this run, so it must
-              // win attribution even if an earlier import from a different
-              // telescope already claimed this (objectId, date) session.
-              stmts.addSessionStampedForce.run(objectId, date, commitProfile.id);
-              if (commitOpticalConfigId) setSessionOpticalConfig(objectId, date, commitOpticalConfigId);
-            } else {
-              stmts.addSession.run(objectId, date);
-            }
-          }
-          if (meta.deletedSessions) {
-            for (const date of meta.deletedSessions) {
-              stmts.addSessionTombstone.run(objectId, date, new Date().toISOString());
-            }
-          }
-        })();
-      } catch (saveErr) {
-        console.error(`[folder-import] Failed to save index for ${objectId}:`, saveErr instanceof Error ? saveErr.message : saveErr);
-      }
-    }
     stmts.updateMetaLastImport.run(index.lastImport);
-    importStatus.lastRun = index.lastImport;
+    run.status.lastRun = index.lastImport;
 
     // Rows exist now (saveIndex above), so enrichment has something to update.
     await runPostImport({
       reason: 'folder-import',
       touched: dirByObjectId.keys(),
-      withNewFiles: newFileObjectIds(importNewFiles),
-      onThumbnailProgress: p => { importStatus.warmingThumbnails = p; },
+      withNewFiles: newFileObjectIds(run.newFiles),
+      onThumbnailProgress: p => { run.status.warmingThumbnails = p; },
     }).foreground;
   } catch (err) {
     const raw = err instanceof Error ? err.message : 'Folder import failed.';
@@ -4110,7 +3279,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       // The preflight above catches this before any copying starts, so
       // reaching here means the disk filled from something else while the
       // import ran. Say so plainly instead of surfacing a raw errno.
-      importStatus.error = stagedSource
+      run.status.error = stagedSource
         ? `The disk ran out of space during the import, so it stopped partway. Files ` +
           `that had already been imported are kept, but the rest of the upload could ` +
           `not be saved. Free up space, then upload the remaining folders again.`
@@ -4118,34 +3287,34 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
           `space and run the import again: already-imported files are kept, so it will ` +
           `pick up where it left off.`;
     } else if (lower.includes('eacces') || lower.includes('eperm') || lower.includes('permission denied')) {
-      importStatus.error = `The server cannot read "${rootPath}". Check the folder's permissions.`;
+      run.status.error = `The server cannot read "${rootPath}". Check the folder's permissions.`;
     } else if (lower.includes('enoent') || lower.includes('no such file')) {
-      importStatus.error = `The folder "${rootPath}" disappeared during the import. Reconnect the drive and try again.`;
+      run.status.error = `The folder "${rootPath}" disappeared during the import. Reconnect the drive and try again.`;
     } else {
-      importStatus.error = raw;
+      run.status.error = raw;
     }
   } finally {
-    importStatus.skipped = summarizeSkips(importSkips);
-    writeImportHistory(importStatus, {
-      newFiles: importNewFiles,
-      bytesNew: importBytesNew,
-      objectsTouched: importObjectsTouched,
-      sessionsTouched: importSessionsTouched,
+    run.status.skipped = summarizeSkips(run.skips);
+    writeImportHistory(run.status, {
+      newFiles: run.newFiles,
+      bytesNew: run.bytesNew,
+      objectsTouched: run.objectsTouched,
+      sessionsTouched: run.sessionsTouched,
       source: 'folder',
     });
     log.info(
       {
-        objects: importStatus.objectsDone,
-        newFiles: importNewFiles.length,
-        alreadyPresent: importStatus.skippedFiles,
-        skipped: importStatus.skipped,
-        error: importStatus.error ?? null,
+        objects: run.status.objectsDone,
+        newFiles: run.newFiles.length,
+        alreadyPresent: run.status.skippedFiles,
+        skipped: run.status.skipped,
+        error: run.status.error ?? null,
       },
       '[folder-import] done',
     );
-    if (importNewFiles.length > 0) invalidateAllImagesCache();
-    importStatus.running = false;
-    importStatus.currentObject = null;
+    if (run.newFiles.length > 0) invalidateAllImagesCache();
+    run.status.running = false;
+    run.status.currentObject = null;
 
     // Auto-cleanup the temp dir created by /import/upload-temp once the commit
     // completes (success or error). The copy loop already unlinked each staged
@@ -4153,7 +3322,9 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     // anything that was skipped or failed. isStagedPath resolves before
     // comparing, so a client-supplied rootPath can never point this at an
     // arbitrary directory.
-    if (stagedSource) {
+    // A cancel keeps what was not copied yet: the message says the rest can be finished, and the staged copy is the
+    // only one the browser uploaded. The hourly purge reclaims it if the person never comes back.
+    if (stagedSource && !run.status.cancelled) {
       try { fs.rmSync(path.resolve(rootPath), { recursive: true, force: true }); } catch (err) {
         // A leftover staged dir isn't fatal (the hourly sweep in
         // housekeeping.ts reclaims it eventually) but silently failing here
@@ -4195,126 +3366,3 @@ function insertImportLogSafe(
   } catch { /* best-effort */ }
 }
 
-// ─── Manual observation creation ─────────────────────────────────────────────
-
-/** Extensions createManualObservation will write to disk. Mirrors the
- *  fileFilter on the /manual-observations multer route, but enforced again
- *  here since this function is the actual write boundary and must not trust
- *  a route-level check to always stay in sync. */
-const MANUAL_OBSERVATION_IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png']);
-
-export function createManualObservation(
-  objectName: string,
-  date: string,        // YYYY-MM-DD
-  imageBuffer: Buffer | null,
-  imageExt: string | null,  // 'jpg', 'png', etc. (without dot)
-  telescopeId: string | null = null,
-): { objectId: string; date: string } {
-  const trimmedName = objectName.trim();
-  const safeName = normalizeObjectId(trimmedName.replace(/[/\\<>:"|?*]/g, ''));
-  if (!safeName) throw new Error('The object name is empty or contains only characters that cannot be used in a folder. Use letters, digits, spaces, or dashes.');
-
-  // Resolve to canonical catalog ID when the user typed a common name instead
-  // of selecting from the dropdown (e.g. "CALIFORNIA NEBULA" → "NGC1499").
-  const byName = getCatalogEntryByName(trimmedName) ?? findCatalogEntryByExactName(trimmedName);
-  const objectId = byName
-    ? resolveCanonicalId(byName.id)
-    : resolveCanonicalId(safeName);
-  // Use the resolved ID as the on-disk folder name so the observation lands in
-  // the right place when a catalog match was found. Reuse an already-existing
-  // object's stored folder name (don't rename it out from under it); only a
-  // brand-new object gets the catalog-preference treatment.
-  const existingRow = stmts.getObject.get(objectId);
-  const preferCaldwell = loadSettings().preferredCatalog === 'caldwell';
-  const folderName = existingRow?.folderName || applyCatalogPreference(objectId, preferCaldwell);
-
-  const dateMatch = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!dateMatch) throw new Error('The date is not in the expected YYYY-MM-DD format. Pick a date from the date picker and try again.');
-
-  // Every other import path resolves its destination through safeObjectDir,
-  // which rejects a folder name that escapes LIBRARY_DIR (e.g. "..", or a
-  // catalog alias that somehow round-tripped to one). This function used to
-  // path.join the raw folderName directly, so objectName: ".." wrote the
-  // uploaded image straight into DATA_DIR next to the database and secrets.
-  const objDir = safeObjectDir(folderName);
-  if (!objDir) throw new Error(`Cannot create an observation for "${objectName}": the resolved folder name is unsafe.`);
-
-  // A brand-new object is nested like every other new object; one that already
-  // exists keeps its shape. Writing this file at the object root of a new object
-  // would register it as flat, and the "your library needs a one-time update"
-  // prompt would then fire on a library that has never been in the old layout.
-  const layout = layoutForImport(objectId, !!existingRow && !existingRow.deleted);
-
-  ensureLibraryDir();
-  if (!fs.existsSync(objDir)) {
-    fs.mkdirSync(objDir, { recursive: true });
-  }
-
-  // Save image with timestamp-based filename so parseFilename detects the date.
-  // The user picked `date` explicitly (it's not derived from a real capture
-  // time), so the embedded time-of-day must be clamped into the rollover-safe
-  // zone — otherwise entering this at, say, 2am would embed an early hour next
-  // to the chosen date and sessionNightFor would roll it back a day on read.
-  if (imageBuffer && imageExt) {
-    const ext = imageExt.replace(/^\./, '').toLowerCase();
-    if (!MANUAL_OBSERVATION_IMAGE_EXTENSIONS.has(ext)) {
-      throw new Error(`Unsupported image type "${imageExt}". Use JPG or PNG.`);
-    }
-    const now = localParts(new Date(), activeSiteTimeZone());
-    const rawHms = `${String(now.hour).padStart(2, '0')}${
-      String(now.minute).padStart(2, '0')}${
-      String(now.second).padStart(2, '0')}`;
-    const ts = `${dateMatch[1]}${dateMatch[2]}${dateMatch[3]}-${clampToNightSafeTime(rawHms)}`;
-    const filename = `${objectId}_${ts}.${ext}`;
-    let writeDir = objDir;
-    if (layout === 'nested') {
-      writeDir = path.join(objDir, canonicalSessionFolder(date, clampToNightSafeTime(rawHms)));
-      fs.mkdirSync(writeDir, { recursive: true });
-    }
-    fs.writeFileSync(path.join(writeDir, filename), imageBuffer);
-  }
-
-  // Update library DB: ensure object + date are tracked. Capture each
-  // existing session's telescopeId first: clearSessions below wipes every
-  // row for this object, so re-adding without restoring these would silently
-  // un-tag every prior session, not just the new one.
-  const existingSessions = stmts.getSessions.all(objectId).filter(r => r.date !== 'unknown');
-  const telescopeIdByDate = new Map(existingSessions.map(r => [r.date, r.telescopeId]));
-  const sessionSet = new Set<string>();
-  for (const r of existingSessions) sessionSet.add(r.date);
-  sessionSet.add(date);
-
-  let fileCount = 0;
-  try {
-    const allLocal = listObjectFiles(objDir, layout).filter(e => {
-      const night = sessionNightFor(parseFilename(e.fileName));
-      if (night) sessionSet.add(night);
-      return isRealFile(e.fileName);
-    });
-    fileCount = allLocal.length;
-  } catch {
-    fileCount = imageBuffer ? 1 : 0;
-  }
-
-  const now = new Date().toISOString();
-  const cat = resolveCatalogMeta(objectId);
-  stmts.upsertObject.run(objectId, folderName, fileCount, now, 0, null,
-    cat.catalogId, cat.objectName, cat.objectType, cat.constellation,
-    cat.description, cat.magnitude, cat.ra, cat.dec, cat.distanceLy);
-  // After the upsert: setObjectLayout is an UPDATE and needs the row to exist.
-  if (layout === 'nested') setObjectLayout(objectId, layout);
-  stmts.clearSessions.run(objectId);
-  for (const d of sessionSet) {
-    const stampId = (d === date ? telescopeId : null) ?? telescopeIdByDate.get(d) ?? null;
-    if (stampId) stmts.addSessionStamped.run(objectId, d, stampId);
-    else stmts.addSession.run(objectId, d);
-  }
-
-  void runPostImport({
-    reason: 'manual-observation',
-    touched: [objectId],
-    withNewFiles: imageBuffer && imageExt ? [objectId] : [],
-  });
-
-  return { objectId, date };
-}

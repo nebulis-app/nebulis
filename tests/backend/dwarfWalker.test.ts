@@ -85,13 +85,13 @@ describe('mosaic folder detection', () => {
   const panel = 'DWARF_RAW_TELE_IC 1805(1)_EXP_10_GAIN_200_2026-11-05-20-40-32-347';
   const ordinary = 'DWARF_RAW_TELE_IC 1396_EXP_60_GAIN_60_2026-07-05-23-25-49-658';
 
-  it('recognises only the parent as a mosaic capture', () => {
+  it('recognizes only the parent as a mosaic capture', () => {
     expect(isDwarfMosaicFolder(parent)).toBe(true);
     expect(isDwarfMosaicFolder(panel)).toBe(false);
     expect(isDwarfMosaicFolder(ordinary)).toBe(false);
   });
 
-  it('recognises only the panel folders as mosaic panels', () => {
+  it('recognizes only the panel folders as mosaic panels', () => {
     expect(isDwarfMosaicPanelFolder(panel)).toBe(true);
     expect(isDwarfMosaicPanelFolder(parent)).toBe(false);
     expect(isDwarfMosaicPanelFolder(ordinary)).toBe(false);
@@ -121,8 +121,8 @@ describe('extractTimestampFromSessionFolder', () => {
     )).toBe('2024-10-15_21-05-30-345');
   });
 
-  it('extracts and normalises timestamp from a Dwarf II USB folder', () => {
-    // All-dash format is normalised to YYYY-MM-DD_HH-MM-SS-mmm so it matches
+  it('extracts and normalizes timestamp from a Dwarf II USB folder', () => {
+    // All-dash format is normalized to YYYY-MM-DD_HH-MM-SS-mmm so it matches
     // the DWARF3_ filename pattern that parseFilename expects.
     expect(extractTimestampFromSessionFolder(
       'DWARF_RAW_TELE_HD 279230_EXP_15_GAIN_60_2026-04-03-22-17-07-163',

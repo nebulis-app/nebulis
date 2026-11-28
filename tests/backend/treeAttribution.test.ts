@@ -110,7 +110,7 @@ describe('attributeFiles', () => {
     expect(result.containers.has('MyWorks')).toBe(true);
   });
 
-  it('mints a distinct custom object per folder for genuinely uncatalogued collections, even when basenames collide', () => {
+  it('mints a distinct custom object per folder for genuinely uncataloged collections, even when basenames collide', () => {
     const tree = [
       'Comet A3/photo1.jpg',
       'Comet A3/photo2.jpg',
@@ -169,7 +169,7 @@ describe('attributeFiles', () => {
   });
 });
 
-describe('attributeFiles: _sub companions of uncatalogued objects', () => {
+describe('attributeFiles: _sub companions of uncataloged objects', () => {
   it('folds a _sub folder into its object folder instead of minting a second object', () => {
     const result = attributeFiles([
       '6. Comets/C2025 A6 - Comet Lemmon/Stacked_30_C2025 A6_10.0s_IRCUT_20251020-210000.fit',
@@ -189,7 +189,7 @@ describe('attributeFiles: Dwarf session folders', () => {
   const FILE_15 = `${SESSION_15}/C2025R3PANSTARRS_15s60_Astro_20260415-063816385_26C.fits`;
   const FILE_30 = `${SESSION_30}/C2025R3PANSTARRS_30s60_Astro_20260416-062117383_26C.fits`;
 
-  it('folds every session of one uncatalogued Dwarf target into a single object named for the target', () => {
+  it('folds every session of one uncataloged Dwarf target into a single object named for the target', () => {
     const result = attributeFiles([FILE_15, FILE_30]);
     const a = find(result, FILE_15);
     const b = find(result, FILE_30);
@@ -221,7 +221,7 @@ describe('attributeFiles: Dwarf session folders', () => {
     expect(find(result, nested).objectId).toBe('C2025R3PANSTARRS');
   });
 
-  it('resolves a catalogued Dwarf target through the catalog and learns the target, not the folder name, as its label', () => {
+  it('resolves a cataloged Dwarf target through the catalog and learns the target, not the folder name, as its label', () => {
     const tree = 'DWARF_RAW_TELE_NGC 1647_EXP_15_GAIN_60_2026-03-18-20-13-22-000/NGC 1647_15s60_Astro_20260318-201554115_26C.fits';
     const result = attributeFiles([tree]);
     expect(find(result, tree).objectId).toBe('NGC1647');

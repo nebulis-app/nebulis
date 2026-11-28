@@ -12,7 +12,7 @@
  *   - `prepareActiveTransport` is what an import calls: it refreshes, selects, and refuses with a plain-language
  *     message instead of importing from the wrong drive.
  *   - `bindProfileToDrive` runs when a person picks a drive for a telescope: it marks the drive (writing the
- *     telescope's ID on it) so every later plug-in is recognised.
+ *     telescope's ID on it) so every later plug-in is recognized.
  *
  * A drive Nebulis cannot read an ID from (never marked, or read-only) is trusted at its saved path, as it always was.
  * Opting out of identity tracking on a telescope (`trackDeviceIdentity`) opts out of all of this.
@@ -204,7 +204,7 @@ export function judgeStorageIdentity(profile: TelescopeProfile, storageId: strin
 export type BindResult =
   /** The drive carries this telescope's ID. `wrote` is true when this call put it there. */
   | { status: 'paired'; deviceId: string; wrote: boolean }
-  /** The drive could not be marked, so it stays recognised by its path alone, as before. */
+  /** The drive could not be marked, so it stays recognized by its path alone, as before. */
   | { status: 'unmarked'; reason: 'read-only' | 'tracking-off' | 'missing' }
   /** The drive belongs to someone else, or this telescope is already paired with another drive. */
   | { status: 'conflict'; reason: 'other-telescope' | 'different-drive' | 'telescope-paired-elsewhere'; ownerName: string | null; otherPath: string | null };
@@ -219,7 +219,7 @@ function localProbe(profileId: string, localPath: string): TelescopeTransport {
 /**
  * Pair the telescope with the drive at `localPath`. Called when someone picks a USB drive for a telescope: the drive
  * gets the telescope's ID (or the telescope takes the drive's, if it has none yet), and from then on the two are
- * recognised wherever the drive mounts.
+ * recognized wherever the drive mounts.
  *
  * Never silently re-pairs: a drive that already belongs to another telescope, or a telescope already paired with a
  * different drive, comes back as a conflict. `replace` is the person saying they have swapped the drive.

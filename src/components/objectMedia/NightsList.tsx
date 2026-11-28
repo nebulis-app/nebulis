@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, ChevronDown, ImageOff } from 'lucide-react';
@@ -8,9 +8,16 @@ import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import type { MediaGroup, MediaItem } from '../../lib/api/library';
 import { NightQuality } from './SubframeNights';
+import type { NightsLayout } from './MediaToolbar';
 
-/** Thumbnail, night, pictures, frames, integration, quality and the way in. Below `md` the figures fold into one line. */
-const COLUMNS = 'md:grid-cols-[3.5rem_minmax(13rem,2.2fr)_minmax(4rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_minmax(8rem,1.3fr)_auto]';
+/** Thumbnail, night, pictures, frames, integration, quality and the way in. Below `md` the figures fold into one line.
+ *  Quality has a column only when a night has sub-frames to measure; without any, a column of dashes said "broken"
+ *  for every Seestar library. */
+const COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_minmax(8rem,1.3fr)_2rem]';
+const COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_2rem]';
+
+const NO_INTEGRATION_COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_2rem]';
+const NO_INTEGRATION_COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_2rem]';
 
 /** The picture that stands for a night: a finished one, else the telescope's own, never a raw frame. */
 function coverFor(items: MediaItem[]): MediaItem | undefined {
@@ -24,6 +31,11 @@ const hasExposure = (g: MediaGroup): boolean => !g.key.endsWith('|');
 /** The exposure a group is for, read from its key: `group.exposure` is only set when the group holds sub-frames, and a
  *  setting made of stacked pictures alone has none. */
 const exposureOf = (g: MediaGroup): string => g.key.slice(g.key.indexOf('|') + 1);
+
+/** One way of writing a night on this page: the tile corners use the same short month. */
+function nightTitle(date: string): string {
+  return formatDate(new Date(`${date}T12:00:00`), { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+}
 
 interface Night {
   date: string;
@@ -48,11 +60,23 @@ function nightsOf(groups: MediaGroup[]): Night[] {
 
 const sum = (groups: MediaGroup[], pick: (g: MediaGroup) => number): number => groups.reduce((n, g) => n + pick(g), 0);
 
+/** What a night adds up to, from its observation groups and the loaded items. */
+function totalsOf(groups: MediaGroup[], items: MediaItem[]) {
+  const subCount = sum(groups, g => g.subCount);
+  const pictures = sum(groups, g => g.count) - subCount;
+  const processed = items.filter(i => i.kind === 'processed').length;
+  const frames = sum(groups, g => g.frames);
+  const integrationSec = sum(groups, g => g.integrationSec ?? 0);
+  const fromStacks = subCount === 0 && groups.some(g => g.integrationSource === 'stacks');
+  return { subCount, pictures, processed, frames, integrationSec, fromStacks };
+}
+
 /**
  * The Nights tab: one row per night the object was shot, each opening that night's observation page. A night shot at
- * more than one exposure setting can be opened into one row per setting, so 30 s and 15 s frames are not run together.
+ * more than one exposure setting opens into one row per setting, so 30 s and 15 s frames are not run together. As a
+ * grid, the same nights as cards led by their picture.
  */
-export function NightsList({ objectId, observations, items, solar = false }: {
+export function NightsList({ objectId, observations, items, solar = false, layout = 'list', showIntegration = true }: {
   /** The object's own id, used for a night none of the loaded items can place. */
   objectId: string;
   /** The media groups with `group=observation`: a night at one exposure each. */
@@ -60,6 +84,9 @@ export function NightsList({ objectId, observations, items, solar = false }: {
   items: MediaItem[];
   /** The Sun: columns and links say day, not night. */
   solar?: boolean;
+  layout?: NightsLayout;
+  /** False for the Sun, Moon and planets, which have no integration time to report. */
+  showIntegration?: boolean;
 }) {
   const { t } = useTranslation('library');
   const { isDark, isNight } = useTheme();
@@ -69,153 +96,251 @@ export function NightsList({ objectId, observations, items, solar = false }: {
   const strong = isDark ? 'text-slate-200' : 'text-slate-700';
 
   // A night can sit under one of the object's variants (a mosaic, a filter), so the link goes to whichever object
-  // the night's own files live under, and the telescope's colour comes from the same file.
-  // Derived once per data change, not on every expand or collapse.
-  const { byNight, nights } = useMemo(() => {
-    const dateOfKey = new Map(observations.flatMap(g => (g.date ? [[g.key, g.date] as const] : [])));
-    const grouped = new Map<string, MediaItem[]>();
-    for (const i of items) {
-      if (i.kind === 'project') continue;
-      const date = dateOfKey.get(i.groupKey);
-      if (!date) continue;
-      const list = grouped.get(date);
-      if (list) list.push(i); else grouped.set(date, [i]);
-    }
-    return { byNight: grouped, nights: nightsOf(observations) };
-  }, [observations, items]);
-  const header = `px-4 pb-2 pt-3 text-[0.6875rem] font-medium uppercase tracking-wide ${muted}`;
+  // the night's own files live under, and the telescope's color comes from the same file.
+  const dateOfKey = new Map(observations.flatMap(g => (g.date ? [[g.key, g.date] as const] : [])));
+  const byNight = new Map<string, MediaItem[]>();
+  for (const i of items) {
+    if (i.kind === 'project') continue;
+    const date = dateOfKey.get(i.groupKey);
+    if (!date) continue;
+    const list = byNight.get(date);
+    if (list) list.push(i); else byNight.set(date, [i]);
+  }
+  // Left out at the source, so no row, card or total can show one.
+  const nights = nightsOf(showIntegration ? observations : observations.map(g => ({ ...g, integrationSec: null })));
+  const anySubs = nights.some(n => n.groups.some(g => g.subCount > 0));
+  const columns = showIntegration
+    ? anySubs ? COLUMNS_WITH_QUALITY : COLUMNS
+    : anySubs ? NO_INTEGRATION_COLUMNS_WITH_QUALITY : NO_INTEGRATION_COLUMNS;
+  const header = `px-4 pb-2 pt-3 text-[0.6875rem] font-medium ${muted}`;
   const toggle = (date: string) => setOpen(prev => {
     const next = new Set(prev);
     if (!next.delete(date)) next.add(date);
     return next;
   });
 
-  const cell = (value: string | null) => (
-    <span className={`hidden text-sm tabular-nums md:block ${value ? strong : faint}`}>{value ?? '–'}</span>
+  const cell = (value: React.ReactNode, title?: string, quiet = false) => (
+    <span className={`hidden text-sm tabular-nums md:block ${value ? (quiet ? muted : strong) : faint}`} title={title}>{value ?? '–'}</span>
   );
   const framesText = (frames: number, exposure: string | null): string =>
     exposure ? t('objectMedia.group.framesExposure', { count: frames, exposure }) : t('objectMedia.group.frames', { count: frames });
-  const linkClass = `grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2.5 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 ${COLUMNS} ${
+  const fromStacksTitle = t('objectMedia.nights.fromStacks');
+  // The whole row is the link (the date carries it and stretches over the row); the settings chevron sits above it.
+  const rowClass = `group relative grid grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2.5 transition ${columns} ${
     isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
   }`;
-  const openLabel = (
-    <span className={`inline-flex w-24 shrink-0 items-center justify-end gap-1 text-xs font-medium ${isDark ? 'text-accent-400' : 'text-accent-600'}`}>
-      {t(solar ? 'objectMedia.nights.openDay' : 'objectMedia.nights.open')}
-      <ArrowRight className="h-3.5 w-3.5" />
-    </span>
+  const stretchedLink = `after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent-500`;
+  const openLabel = t(solar ? 'objectMedia.nights.openDay' : 'objectMedia.nights.open');
+
+  const all = nights.map(n => {
+    const nightItems = byNight.get(n.date) ?? [];
+    return { n, nightItems, totals: totalsOf(n.groups, nightItems) };
+  });
+  const grand = {
+    pictures: all.reduce((s, x) => s + x.totals.pictures, 0),
+    frames: all.reduce((s, x) => s + x.totals.frames, 0),
+    integrationSec: all.reduce((s, x) => s + x.totals.integrationSec, 0),
+  };
+
+  const qualityHint = !anySubs && nights.length > 0 && (
+    <p className={`mb-2 text-xs ${muted}`}>{t('objectMedia.nights.qualityNeedsSubs')}</p>
   );
 
-  return (
-    <div className={`overflow-hidden rounded-xl border ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-      <div className={`hidden gap-x-4 border-b md:grid ${COLUMNS} ${header} ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-        <span />
-        <span>{t(solar ? 'objectMedia.nights.col.day' : 'objectMedia.nights.col.night')}</span>
-        <span>{t('objectMedia.nights.col.pictures')}</span>
-        <span>{t('objectMedia.nights.col.frames')}</span>
-        <span>{t('objectMedia.nights.col.integration')}</span>
-        <span>{t('objectMedia.nights.col.quality')}</span>
-        <span className="w-24" />
-      </div>
-      <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-200'}`}>
-        {nights.map(n => {
-          const nightItems = byNight.get(n.date) ?? [];
-          const home = nightItems.find(i => i.kind !== 'processed')?.objectId ?? objectId;
-          const telescope = nightItems.find(i => i.telescope)?.telescope ?? null;
-          const cover = coverFor(nightItems);
-          const subCount = sum(n.groups, g => g.subCount);
-          const pictures = sum(n.groups, g => g.count) - subCount;
-          const exposures = new Set(n.settings.map(exposureOf));
-          const frameTotal = sum(n.groups, g => g.frames);
-          const frames = subCount > 0 ? framesText(frameTotal, exposures.size === 1 ? [...exposures][0] : null) : null;
-          const integrationSec = sum(n.groups, g => g.integrationSec ?? 0);
-          const integration = integrationSec > 0 ? formatDuration(integrationSec) : null;
-          const summary = [
-            pictures > 0 ? t('objectMedia.nights.pictures', { count: pictures }) : null,
-            frames,
-            integration ? t('objectMedia.group.integration', { time: integration }) : null,
-          ].filter(Boolean).join(' · ');
-          const expandable = n.settings.length > 1;
-          const expanded = expandable && open.has(n.date);
-          const nightHref = `/observations/${encodeURIComponent(home)}/${encodeURIComponent(n.date)}`;
-          return (
-            <li key={n.date}>
-              <Link to={nightHref} className={linkClass}>
-                <span className={`flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
-                  {cover?.thumbUrl
-                    ? <img src={cover.thumbUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
-                    : <ImageOff className={`h-4 w-4 ${faint}`} aria-hidden="true" />}
-                </span>
-                <span className="min-w-0">
-                  <span className={`block truncate text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-                    {formatDate(new Date(`${n.date}T12:00:00`), { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
-                  </span>
-                  <span className={`flex items-center gap-1.5 truncate text-xs ${muted}`}>
-                    {telescope && (
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(telescope.color, isNight) }} />
-                    )}
-                    <span className="truncate">
-                      {telescope?.name}
-                      <span className="md:hidden">{telescope && summary ? ' · ' : ''}{summary}</span>
-                    </span>
-                  </span>
-                </span>
-                {cell(pictures > 0 ? String(pictures) : null)}
-                {cell(frames)}
-                {cell(integration)}
-                <span className="hidden md:block">
-                  {subCount > 0 ? <NightQuality objectId={home} date={n.date} /> : <span className={`text-sm ${faint}`}>–</span>}
-                </span>
-                {openLabel}
-              </Link>
-
-              {expandable && (
-                <button
-                  type="button"
-                  onClick={() => toggle(n.date)}
-                  aria-expanded={expanded}
-                  className={`flex w-full items-center gap-1.5 px-4 pb-2 pl-[5.25rem] text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 ${
-                    isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-600 hover:text-accent-700'
+  if (layout === 'grid') {
+    return (
+      <div>
+        {qualityHint}
+        <ul className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+          {all.map(({ n, nightItems, totals }) => {
+            const home = nightItems.find(i => i.kind !== 'processed')?.objectId ?? objectId;
+            const telescope = nightItems.find(i => i.telescope)?.telescope ?? null;
+            const cover = coverFor(nightItems);
+            const summary = [
+              totals.pictures > 0 ? t('objectMedia.nights.pictures', { count: totals.pictures }) : null,
+              totals.frames > 0 ? t('objectMedia.group.frames', { count: totals.frames }) : null,
+              totals.integrationSec > 0 ? formatDuration(totals.integrationSec) : null,
+            ].filter(Boolean).join(' · ');
+            return (
+              <li key={n.date}>
+                <Link
+                  to={`/observations/${encodeURIComponent(home)}/${encodeURIComponent(n.date)}`}
+                  className={`group block overflow-hidden rounded-xl border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                    isDark ? 'border-slate-800 bg-slate-900/60 hover:bg-slate-800/60' : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
-                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
-                  {expanded ? t('objectMedia.nights.hideSettings') : t('objectMedia.nights.showSettings', { count: n.settings.length })}
-                </button>
-              )}
+                  <span className={`block aspect-video w-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                    {cover?.thumbUrl
+                      ? <img src={cover.thumbUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
+                      : <span className="flex h-full w-full items-center justify-center"><ImageOff className={`h-5 w-5 ${faint}`} aria-hidden="true" /></span>}
+                  </span>
+                  <span className="block p-3">
+                    <span className={`block truncate text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{nightTitle(n.date)}</span>
+                    <span className={`mt-0.5 flex items-center gap-1.5 truncate text-xs ${muted}`}>
+                      {telescope && (
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(telescope.color, isNight) }} />
+                      )}
+                      <span className="truncate">{[telescope?.name, summary].filter(Boolean).join(' · ')}</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
 
-              {expanded && (
-                <ul className={`border-t ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-100 bg-slate-50/60'}`}>
-                  {n.settings.map(g => {
-                    const settingIntegration = g.integrationSec ? formatDuration(g.integrationSec) : null;
-                    const settingPictures = g.count - g.subCount;
-                    return (
-                      <li key={g.key}>
-                        <Link to={nightHref} className={linkClass}>
-                          <span />
-                          <span className={`min-w-0 truncate pl-3 text-sm font-medium ${strong}`}>
-                            {exposureOf(g)}
-                            <span className={`md:hidden ${muted}`}>
-                              {' · '}{[
-                                settingPictures > 0 ? t('objectMedia.nights.pictures', { count: settingPictures }) : null,
-                                g.subCount > 0 ? framesText(g.frames, exposureOf(g)) : null,
-                                settingIntegration,
-                              ].filter(Boolean).join(' · ')}
+  return (
+    <div>
+      {qualityHint}
+      <div className={`overflow-hidden rounded-xl border ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+        <div className={`hidden gap-x-4 border-b md:grid ${columns} ${header} ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+          <span />
+          <span>{t(solar ? 'objectMedia.nights.col.day' : 'objectMedia.nights.col.night')}</span>
+          <span>{t('objectMedia.nights.col.pictures')}</span>
+          <span>{t('objectMedia.nights.col.frames')}</span>
+          {showIntegration && <span>{t('objectMedia.nights.col.integration')}</span>}
+          {anySubs && <span>{t('objectMedia.nights.col.quality')}</span>}
+          <span />
+        </div>
+        <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-200'}`}>
+          {all.map(({ n, nightItems, totals }) => {
+            const home = nightItems.find(i => i.kind !== 'processed')?.objectId ?? objectId;
+            const telescope = nightItems.find(i => i.telescope)?.telescope ?? null;
+            const cover = coverFor(nightItems);
+            const exposures = new Set(n.settings.map(exposureOf));
+            const expandable = n.settings.length > 1;
+            const expanded = expandable && open.has(n.date);
+            const frames = totals.frames > 0
+              ? framesText(totals.frames, exposures.size === 1 ? [...exposures][0] : null)
+              : null;
+            const integration = totals.integrationSec > 0 ? formatDuration(totals.integrationSec) : null;
+            const summary = [
+              totals.pictures > 0 ? t('objectMedia.nights.pictures', { count: totals.pictures }) : null,
+              frames,
+              integration ? t('objectMedia.group.integration', { time: integration }) : null,
+            ].filter(Boolean).join(' · ');
+            const nightHref = `/observations/${encodeURIComponent(home)}/${encodeURIComponent(n.date)}`;
+            return (
+              <li key={n.date}>
+                <div className={rowClass}>
+                  {/* 16:9, like the pictures themselves: a square crop of a galaxy looks the same every night. */}
+                  <span className={`flex h-14 w-24 items-center justify-center overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                    {cover?.thumbUrl
+                      ? <img src={cover.thumbUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
+                      : <ImageOff className={`h-4 w-4 ${faint}`} aria-hidden="true" />}
+                  </span>
+                  <span className="min-w-0">
+                    <Link to={nightHref} className={`block truncate text-sm font-semibold ${stretchedLink} ${isDark ? 'text-slate-100' : 'text-slate-900'}`} aria-label={`${openLabel}: ${nightTitle(n.date)}`}>
+                      {nightTitle(n.date)}
+                    </Link>
+                    <span className={`flex items-center gap-1.5 truncate text-xs ${muted}`}>
+                      {telescope && (
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(telescope.color, isNight) }} />
+                      )}
+                      <span className="truncate">
+                        {telescope?.name}
+                        <span className="md:hidden">{telescope && summary ? ' · ' : ''}{summary}</span>
+                      </span>
+                    </span>
+                  </span>
+                  {/* Stacks and finished pictures told apart, since "2 images" never said which. */}
+                  <span className="hidden min-w-0 md:block">
+                    {cell(totals.pictures > 0 ? String(totals.pictures) : null)}
+                    {totals.processed > 0 && (
+                      <span className={`block truncate text-[0.6875rem] ${muted}`}>{t('objectMedia.nights.processedCount', { count: totals.processed })}</span>
+                    )}
+                  </span>
+                  <span className="hidden min-w-0 md:block">
+                    {cell(frames, totals.fromStacks ? fromStacksTitle : undefined, totals.fromStacks)}
+                    {expandable && (
+                      <button
+                        type="button"
+                        onClick={() => toggle(n.date)}
+                        aria-expanded={expanded}
+                        className={`relative z-10 mt-0.5 inline-flex items-center gap-1 rounded-lg text-[0.6875rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                          isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-600 hover:text-accent-700'
+                        }`}
+                      >
+                        <ChevronDown className={`h-3 w-3 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+                        {t('objectMedia.nights.settingsCount', { count: n.settings.length })}
+                      </button>
+                    )}
+                  </span>
+                  {showIntegration && cell(integration, totals.fromStacks ? fromStacksTitle : undefined, totals.fromStacks)}
+                  {anySubs && (
+                    <span className="hidden md:block">
+                      {totals.subCount > 0 ? <NightQuality objectId={home} date={n.date} /> : <span className={`text-sm ${faint}`}>–</span>}
+                    </span>
+                  )}
+                  {/* The arrow shows on hover and focus: six "Open night" labels down a column said nothing six times. */}
+                  <span className={`inline-flex w-8 items-center justify-end opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} aria-hidden="true">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </div>
+
+                {expandable && (
+                  <button
+                    type="button"
+                    onClick={() => toggle(n.date)}
+                    aria-expanded={expanded}
+                    className={`flex w-full items-center gap-1.5 px-4 pb-2 pl-[8rem] text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 md:hidden ${
+                      isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-600 hover:text-accent-700'
+                    }`}
+                  >
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    {expanded ? t('objectMedia.nights.hideSettings') : t('objectMedia.nights.showSettings', { count: n.settings.length })}
+                  </button>
+                )}
+
+                {expanded && (
+                  <ul className={`border-t ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-100 bg-slate-50/60'}`}>
+                    {n.settings.map(g => {
+                      const settingIntegration = g.integrationSec ? formatDuration(g.integrationSec) : null;
+                      const settingPictures = g.count - g.subCount;
+                      const quiet = g.integrationSource === 'stacks';
+                      return (
+                        <li key={g.key}>
+                          <Link to={nightHref} className={`${rowClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500`}>
+                            <span />
+                            <span className={`min-w-0 truncate pl-3 text-sm font-medium ${strong}`}>
+                              {exposureOf(g)}
+                              <span className={`md:hidden ${muted}`}>
+                                {' · '}{[
+                                  settingPictures > 0 ? t('objectMedia.nights.pictures', { count: settingPictures }) : null,
+                                  g.frames > 0 ? framesText(g.frames, exposureOf(g)) : null,
+                                  settingIntegration,
+                                ].filter(Boolean).join(' · ')}
+                              </span>
                             </span>
-                          </span>
-                          {cell(settingPictures > 0 ? String(settingPictures) : null)}
-                          {cell(g.subCount > 0 ? framesText(g.frames, exposureOf(g)) : null)}
-                          {cell(settingIntegration)}
-                          {cell(null)}
-                          <span className="w-24" />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                            {cell(settingPictures > 0 ? String(settingPictures) : null)}
+                            {cell(g.frames > 0 ? framesText(g.frames, exposureOf(g)) : null, quiet ? fromStacksTitle : undefined, quiet)}
+                            {showIntegration && cell(settingIntegration, quiet ? fromStacksTitle : undefined, quiet)}
+                            {anySubs && cell(null)}
+                            <span className="w-8" />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {nights.length > 1 && (
+          <div className={`hidden gap-x-4 border-t px-4 py-2.5 text-sm font-medium tabular-nums md:grid ${columns} ${strong} ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-slate-50/60'}`}>
+            <span />
+            <span>{t(solar ? 'objectMedia.nights.totalDays' : 'objectMedia.nights.totalNights', { count: nights.length })}</span>
+            <span>{grand.pictures > 0 ? grand.pictures : ''}</span>
+            <span>{grand.frames > 0 ? t('objectMedia.group.frames', { count: grand.frames }) : ''}</span>
+            {showIntegration && <span>{grand.integrationSec > 0 ? formatDuration(grand.integrationSec) : ''}</span>}
+            {anySubs && <span />}
+            <span />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

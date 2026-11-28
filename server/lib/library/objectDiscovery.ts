@@ -20,7 +20,7 @@ import { kindFromModel, type TelescopeKind } from '../types/telescopeKind.js';
 /** Folders that are purely containers: SeeStar dumps all planetary images here
  *  regardless of which planet was imaged. They must never appear as library
  *  objects — always expand into individual per-planet objects. */
-const CONTAINER_FOLDERS = new Set(['planetary_photo', 'planetary_photos']);
+const CONTAINER_FOLDERS = new Set(['planetary_photo', 'planetary_photos', 'planetary_video', 'planetary_videos']);
 
 export function isContainerFolder(name: string): boolean {
   return CONTAINER_FOLDERS.has(name.toLowerCase());
@@ -88,7 +88,7 @@ const NON_OBJECT_FOLDERS = new Set([
 ]);
 
 /**
- * A user's hand-organised library commonly numbers its folders for a fixed
+ * A user's hand-organized library commonly numbers its folders for a fixed
  * viewing order ("1. Seestar S50", "01 - Caldwell Objects", "3) Messier").
  * Stripped before any exact-name folder classification below, so the ordering
  * doesn't have to be enumerated alongside every name it might prefix. Object
@@ -101,7 +101,7 @@ export function stripOrderingPrefix(name: string): string {
 }
 
 /**
- * Device-model folder names, for a hand-organised tree that groups captures by
+ * Device-model folder names, for a hand-organized tree that groups captures by
  * which telescope took them (e.g. "MyWorks/1. Seestar S50/1. Caldwell Objects/...").
  * These name a telescope, never an object, and the linked-library attribution
  * engine (treeAttribution.ts) climbs straight through them while noting the
@@ -130,7 +130,7 @@ export function isDeviceModelFolder(name: string): boolean {
 
 /** The telescope kind a device-model folder name implies, or null when the
  *  name doesn't identify a device model at all. Distinct from `kindFromModel`
- *  returning `'other'`: that means "a model string, but not one we recognise";
+ *  returning `'other'`: that means "a model string, but not one we recognize";
  *  this means "not a device-model folder in the first place". */
 export function telescopeKindFromFolderName(name: string): TelescopeKind | null {
   const model = deviceModelFromFolderName(name);
@@ -152,6 +152,10 @@ export function isNonObjectFolder(name: string): boolean {
  *  target; the `_thn` suffix is stripped so a thumbnail groups with the image
  *  it belongs to. */
 export function targetFromFileName(name: string): string | null {
+  // The planet camera also writes `Video_Stacked_<target>_<stamp>`, `<stamp>-<target>-RAW` and a `.avi.txt` beside it.
+  const planet = name.match(/^Video_Stacked_(.+?)_\d{8}-\d{6}/i)
+    ?? name.match(/^\d{4}-\d{2}-\d{2}-\d{6}-([A-Za-z]+?)(?:-RAW)?(?:_thn)?(?:\.avi)?\.[a-z0-9]+$/i);
+  if (planet) return planet[1];
   const parsed = parseFilename(name);
   if (!parsed.target || parsed.target === name) return null;
   return parsed.target.replace(/_thn$/i, '');

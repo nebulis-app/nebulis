@@ -42,9 +42,9 @@ function expectRecommendation(r: FilterRecommendation, color: string, mono: stri
   expect(r).toEqual({ color, mono });
 }
 
-// ─── Emission nebulae ──────────────────────────────────────────────────────
+// ─── Emission nebulas ──────────────────────────────────────────────────────
 
-describe('filterRecommendations — emission nebulae', () => {
+describe('filterRecommendations — emission nebulas', () => {
   it('recommends Ha/dual and SHO for "Emission Nebula"', () => {
     expectRecommendation(filterRecommendations('Emission Nebula'), 'ha-dual', 'sho');
   });
@@ -70,17 +70,17 @@ describe('filterRecommendations — emission/reflection hybrids', () => {
   });
 });
 
-// ─── Reflection nebulae ───────────────────────────────────────────────────
+// ─── Reflection nebulas ───────────────────────────────────────────────────
 
-describe('filterRecommendations — reflection nebulae', () => {
+describe('filterRecommendations — reflection nebulas', () => {
   it('recommends broadband for a pure "Reflection Nebula"', () => {
     expectRecommendation(filterRecommendations('Reflection Nebula'), 'no-filter-lrgb', 'lrgb');
   });
 });
 
-// ─── Planetary nebulae ────────────────────────────────────────────────────
+// ─── Planetary nebulas ────────────────────────────────────────────────────
 
-describe('filterRecommendations — planetary nebulae', () => {
+describe('filterRecommendations — planetary nebulas', () => {
   it('recommends Ha/dual and OIII+Ha for "Planetary Nebula"', () => {
     expectRecommendation(filterRecommendations('Planetary Nebula'), 'ha-dual', 'oiii-ha');
   });
@@ -94,9 +94,9 @@ describe('filterRecommendations — supernova remnants', () => {
   });
 });
 
-// ─── Dark nebulae ─────────────────────────────────────────────────────────
+// ─── Dark nebulas ─────────────────────────────────────────────────────────
 
-describe('filterRecommendations — dark nebulae', () => {
+describe('filterRecommendations — dark nebulas', () => {
   // A dark nebula has no emission lines of its own: it is read as a silhouette
   // against a rich star field, so broadband is the correct answer and a
   // narrowband filter would discard the very stars the silhouette is defined by.
@@ -116,7 +116,7 @@ describe('filterRecommendations — dark nebulae', () => {
   });
 });
 
-// ─── Generic nebulae ──────────────────────────────────────────────────────
+// ─── Generic nebulas ──────────────────────────────────────────────────────
 
 describe('filterRecommendations — generic nebula', () => {
   it('recommends narrowband for a plain "Nebula" type', () => {

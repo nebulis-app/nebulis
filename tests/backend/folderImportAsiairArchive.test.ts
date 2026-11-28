@@ -65,7 +65,7 @@ describe('folder import of an ASIAIR tree', () => {
 
     const profile = createProfile({ name: 'ASIAIR Wizard', kind: 'asiair' });
 
-    const scan = scanImportFolder(root, { importFits: true, importSubFrames: true }, 'asiair');
+    const scan = await scanImportFolder(root, { importFits: true, importSubFrames: true }, 'asiair');
     // The wizard sees the calibration folders as excluded, not as objects...
     expect(scan.objects.map(o => o.folderName)).toEqual(['M42']);
     expect(scan.excludedFolders).toEqual(expect.arrayContaining(['Autorun/Dark', 'Plan/Flat']));

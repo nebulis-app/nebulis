@@ -1,3 +1,4 @@
+import zlib from 'zlib';
 import { Request, Response, NextFunction } from 'express';
 
 /**
@@ -22,8 +23,29 @@ export interface ApiResponse<T = unknown> {
  * Call res.json(data) as normal — the middleware transforms it.
  * To send an error, use res.apiError() instead.
  */
-export function apiEnvelope(_req: Request, res: Response, next: NextFunction) {
-  const originalJson = res.json.bind(res);
+/** Bodies smaller than this are sent as they are: gzip saves nothing worth its time on them. */
+const GZIP_MIN_CHARS = 32 * 1024;
+
+export function apiEnvelope(req: Request, res: Response, next: NextFunction) {
+  const plainJson = res.json.bind(res);
+  const acceptsGzip = /\bgzip\b/i.test(String(req.headers?.['accept-encoding'] ?? ''));
+
+  /**
+   * Send an enveloped body, gzipped when it is large. File lists repeat one long path three times per file (a night
+   * of 500 sub-frames is 700 KB of JSON, about 60 KB gzipped), and nothing in front of a native install compresses
+   * for us. Fastest level, on this thread: a few milliseconds, less than the stringify beside it, and it cannot queue
+   * behind thumbnail renders the way the asynchronous call would. `res.send` still sets the ETag and answers 304.
+   */
+  const originalJson = (body: unknown): Response => {
+    if (!acceptsGzip || req.method === 'HEAD' || res.getHeader('Content-Encoding')) return plainJson(body);
+    const text = JSON.stringify(body);
+    // JSON.stringify returns undefined for a bare `undefined`; let Express deal with the odd cases.
+    if (typeof text !== 'string' || text.length < GZIP_MIN_CHARS) return plainJson(body);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Encoding', 'gzip');
+    res.vary('Accept-Encoding');
+    return res.send(zlib.gzipSync(text, { level: zlib.constants.Z_BEST_SPEED }));
+  };
 
   // Attach helper for success responses with meta
   res.apiSuccess = function (data: unknown, meta?: Record<string, unknown>) {

@@ -269,7 +269,7 @@ describe('an ASIAIR stick, however the telescope points at it', () => {
     expect(result).toMatchObject({ status: 'paired', deviceId: 'id-asiair' });
   });
 
-  it('recognises the stick as the telescope\'s own whichever way its path was saved', async () => {
+  it('recognizes the stick as the telescope\'s own whichever way its path was saved', async () => {
     const { root, sub } = stick('asiair-id');
     const asiair = telescope('ASIAIR', sub, 'asiair-id', 'seestar-s50');
     expect(await checkDriveMatchesProfile(asiair, sub)).toEqual({ ok: true });
@@ -302,7 +302,7 @@ describe('a drive offered to a telescope that does not exist yet', () => {
 });
 
 describe('pairing a drive with a telescope', () => {
-  it('marks an unmarked drive with the telescope\'s ID, so every later plug-in is recognised', async () => {
+  it('marks an unmarked drive with the telescope\'s ID, so every later plug-in is recognized', async () => {
     const drive = makeDrive();
     const s50 = telescope('S50 Pro', drive);
 

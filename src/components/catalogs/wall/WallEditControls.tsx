@@ -1,3 +1,4 @@
+/* eslint-disable local/no-off-scale-radius -- tiny edit handles on the mosaic wall */
 /**
  * Edit-mode controls drawn over one imaged tile: a size picker, an image
  * chooser button, a reset, and a corner handle that resizes by dragging.
@@ -54,7 +55,7 @@ export function WallEditControls({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
-  const btn = `flex h-6 w-6 items-center justify-center rounded-md bg-black/60 text-white ring-1 ring-inset ring-white/20 backdrop-blur-md
+  const btn = `flex h-6 w-6 items-center justify-center rounded-lg bg-black/60 text-white ring-1 ring-inset ring-white/20 backdrop-blur-md
     transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70`;
 
   return (
@@ -95,7 +96,7 @@ export function WallEditControls({
                     aria-pressed={active}
                     aria-label={`${s.cols} × ${s.rows}`}
                     title={`${s.cols} × ${s.rows}`}
-                    className="flex h-8 items-center justify-center rounded-md bg-white/5 ring-1 ring-inset ring-white/10 hover:bg-white/10
+                    className="flex h-8 items-center justify-center rounded-lg bg-white/5 ring-1 ring-inset ring-white/10 hover:bg-white/10
                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     style={active ? { background: `${accent}33`, boxShadow: `inset 0 0 0 1.5px ${accent}` } : undefined}
                   >
@@ -112,7 +113,7 @@ export function WallEditControls({
               type="button"
               onClick={() => { onSpan(null); setMenuOpen(false); }}
               aria-pressed={override == null}
-              className="mt-2 w-full rounded-md bg-white/5 py-1 text-[0.6875rem] font-medium text-white/80 ring-1 ring-inset ring-white/10 hover:bg-white/10"
+              className="mt-2 w-full rounded-lg bg-white/5 py-1 text-[0.6875rem] font-medium text-white/80 ring-1 ring-inset ring-white/10 hover:bg-white/10"
               style={override == null ? { boxShadow: `inset 0 0 0 1.5px ${accent}` } : undefined}
             >
               {t('wall.edit.auto')}
@@ -129,11 +130,13 @@ export function WallEditControls({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         aria-label={t('wall.edit.dragAria', { id: tile.id })}
-        className="pointer-events-auto absolute bottom-0 right-0 h-5 w-5 cursor-nwse-resize touch-none"
+        className="group/handle pointer-events-auto absolute bottom-0 right-0 h-6 w-6 cursor-nwse-resize touch-none"
+        style={{ '--handle': accent } as React.CSSProperties}
       >
+        {/* A quiet corner mark that turns amber under the pointer: a bright square on every tile competed with the pictures. */}
         <span
-          className="absolute bottom-1 right-1 h-2.5 w-2.5 rounded-[2px]"
-          style={{ background: accent, boxShadow: `0 0 0 1.5px rgba(0,0,0,0.6)` }}
+          className="absolute bottom-1 right-1 h-3 w-3 rounded-br-[3px] border-b-2 border-r-2 border-white/60 transition-colors group-hover/handle:border-[var(--handle)] group-active/handle:border-[var(--handle)]"
+          style={{ filter: 'drop-shadow(0 0 1px rgba(0,0,0,0.8))' }}
         />
       </button>
     </div>

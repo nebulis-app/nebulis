@@ -3,6 +3,10 @@ name: Tests
 on:
   push:
     branches: ['**']
+    # A release tag must run this gate. `branches` does not match a tag ref, so before
+    # this line a tag published an image that no unit, lint or e2e gate had seen
+    # (review 2026-11-14, finding B1).
+    tags: ['v*.*.*']
   pull_request:
 
 # Least-privilege default: this workflow only checks out code, runs tests,
@@ -129,3 +133,56 @@ jobs:
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore
+
+  # A tag must prove the image it publishes boots and answers /health. Windows is
+  # smoke-tested after packaging (build-windows.yml:66); the Docker image and the
+  # macOS bundle were never executed by CI, so a packaging regression shipped
+  # silently (architecture review 2026-11-14, finding B1).
+  docker-boot:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: nebulis:ci
+
+      - name: Boot it and wait for /health
+        run: |
+          set -euo pipefail
+          docker run -d --name nebulis-ci -p 8080:8080 nebulis:ci
+          code=000
+          for _ in $(seq 1 45); do
+            code=$(curl -s -o health.json -w '%{http_code}' http://127.0.0.1:8080/api/v1/health || true)
+            if [ "$code" = "200" ]; then break; fi
+            sleep 2
+          done
+          echo "health status: $code"
+          cat health.json || true
+          test "$code" = "200"
+          # The version the container reports must be the version in the tag.
+          # A beta tag is v<version>-beta while the app version has no suffix, so
+          # both sides are compared without one.
+          want="${GITHUB_REF_NAME#v}"; want="${want%%-*}"
+          got=$(node -e "process.stdout.write(String(require('./health.json').data.version || ''))")
+          got="${got%%-*}"
+          echo "tag: $want  health.version: $got"
+          test "$got" = "$want"
+
+      - name: Container logs
+        if: failure()
+        run: docker logs nebulis-ci || true
+
+      - name: Stop the container
+        if: always()
+        run: docker rm -f nebulis-ci || true

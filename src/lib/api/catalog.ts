@@ -28,6 +28,16 @@ export const searchLocations = (q: string) =>
     .catch((): GeocodeSearchResult[] => []);
 export const getCatalogEntry = (id: string) => fetchJSON<CatalogEntry>(`/catalog/${encodeURIComponent(id)}`);
 
+/** The catalog object nearest a position, or null when the catalog has nothing in the field. */
+export interface NearestCatalogObject {
+  id: string;
+  name: string;
+  type: string | null;
+}
+
+export const getNearestCatalogObject = (raHours: number, decDeg: number, fovDeg = 3) =>
+  fetchJSON<NearestCatalogObject | null>(`/catalog/nearest?ra=${raHours}&dec=${decDeg}&fov=${fovDeg}`);
+
 // Catalog object info (fetched lazily from library DB / catalogCache / static catalog)
 interface CatalogObjectInfo {
   name: string;

@@ -11,7 +11,7 @@ export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 
 /** Events a channel can subscribe to. `test` is not subscribable: it goes to
  *  the one channel being tested. */
-export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'update.available'] as const;
+export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'update.available'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
 export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
@@ -125,6 +125,54 @@ export interface DewAlertData {
   leadMinutes: number;
 }
 
+/** The telescope was capturing and has stopped writing frames: clouds, lost tracking, or its own app closed. */
+export interface StalledAlertData {
+  telescopeName: string;
+  /** What it was imaging, as the telescope names it ("NGC 925"). */
+  target: string;
+  /** How long since the last frame landed. */
+  minutes: number;
+  /** Frames of this target in the current observing night. */
+  frames: number;
+}
+
+/** The telescope's storage will be full soon, and imaging stops saving frames then. */
+export interface StorageLowAlertData {
+  telescopeName: string;
+  /** Minutes of imaging left before the telescope stops saving. */
+  minutes: number;
+  /** Free space on the telescope, in gigabytes. */
+  freeGb: number;
+}
+
+/** The telescope's battery is low and it is not charging, while it images. */
+export interface BatteryLowAlertData {
+  telescopeName: string;
+  percent: number;
+  /** Minutes the battery lasts at the rate it has been falling, when known. */
+  minutesLeft: number | null;
+}
+
+/** A large share of the frames of this run are being thrown away. */
+export interface FramesDroppingAlertData {
+  telescopeName: string;
+  target: string | null;
+  dropped: number;
+  total: number;
+  percent: number;
+}
+
+/** The forecast for the site turns cloudy soon while the telescope is imaging. */
+export interface CloudsArrivingAlertData {
+  telescopeName: string;
+  siteName: string;
+  /** Forecast cloud cover (percent) for the cloudy hour. */
+  percent: number;
+  /** When that hour begins (ISO). */
+  from: string;
+  timeZone: string;
+}
+
 export interface UpdateAlertData {
   currentVersion: string;
   latestVersion: string;
@@ -135,6 +183,11 @@ export type AlertEvent =
   | { type: 'import.finished' | 'import.failed'; occurredAt: string; data: ImportAlertData }
   | { type: 'night.clear'; occurredAt: string; data: ClearNightAlertData }
   | { type: 'night.dew'; occurredAt: string; data: DewAlertData }
+  | { type: 'imaging.stalled'; occurredAt: string; data: StalledAlertData }
+  | { type: 'storage.low'; occurredAt: string; data: StorageLowAlertData }
+  | { type: 'battery.low'; occurredAt: string; data: BatteryLowAlertData }
+  | { type: 'frames.dropping'; occurredAt: string; data: FramesDroppingAlertData }
+  | { type: 'clouds.arriving'; occurredAt: string; data: CloudsArrivingAlertData }
   | { type: 'update.available'; occurredAt: string; data: UpdateAlertData }
   | { type: 'test'; occurredAt: string; data: Record<string, never> };
 

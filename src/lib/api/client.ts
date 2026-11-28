@@ -3,6 +3,8 @@ import i18n from '../../i18n';
 export const BASE = '/api';
 
 const TOKEN_KEY = 'nebulis_auth_token';
+/** A flag, not the JWT: the web session itself is an httpOnly cookie the page cannot read. */
+const SESSION_FLAG = 'cookie';
 
 // Storage can throw (private windows, blocked site data, some WebViews). Reading then behaves as signed out
 // instead of breaking every request before it is sent.
@@ -14,10 +16,13 @@ export function getAuthToken(): string | null {
   }
 }
 
-export function setAuthToken(token: string): void {
+export function setAuthToken(_token: string): void {
+  void _token;
+  // The server sets the httpOnly session cookie in the same response. Only a flag is kept here, so a script on the page cannot read
+  // the token out of storage; the cookie goes with same-origin requests by itself.
   try {
-    localStorage.setItem(TOKEN_KEY, token);
-  } catch { /* the session lasts until reload */ }
+    localStorage.setItem(TOKEN_KEY, SESSION_FLAG);
+  } catch { /* the cookie still carries the session */ }
 }
 
 export function clearAuthToken(): void {
@@ -27,8 +32,8 @@ export function clearAuthToken(): void {
 }
 
 export function authHeaders(): HeadersInit {
-  const token = getAuthToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  // Nothing to send: the web session is a cookie. Native clients and scripts keep using Authorization: Bearer and X-API-Key.
+  return {};
 }
 
 interface ApiEnvelope<T> { ok: boolean; data: T; meta?: unknown }
@@ -116,10 +121,15 @@ export async function fetchJSONWithMeta<T>(url: string, options?: RequestInit): 
     if (res.status === 403) {
       window.dispatchEvent(new CustomEvent('nebulis:forbidden'));
     }
-    const body: unknown = await res.json().catch(() => ({ error: res.statusText }));
-    throw new ApiRequestError(errorMessage(body, res.statusText), res.status, errorCodeOf(body));
+    // HTTP/2 has no reason phrase, so statusText is empty there: fall back to the code rather than show a blank error.
+    const statusLabel = res.statusText || `HTTP ${res.status}`;
+    const body: unknown = await res.json().catch(() => ({ error: statusLabel }));
+    throw new ApiRequestError(errorMessage(body, statusLabel), res.status, errorCodeOf(body));
   }
-  const body: unknown = await res.json();
+  // A proxy, captive portal or error page can answer 200 with HTML. That is a failed request, not a SyntaxError.
+  const body: unknown = await res.json().catch(() => {
+    throw new ApiRequestError(`Unexpected response from the server (HTTP ${res.status}).`, res.status, null);
+  });
   // Unwrap API envelope if present: { ok, data, meta }.
   //
   // Trust boundary — T is a caller-supplied description of a server response;

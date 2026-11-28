@@ -238,7 +238,7 @@ describe('bestSlotFor', () => {
 
 describe('moonUpIntervals', () => {
   it('reports the moon up across a window where it never sets', () => {
-    // Sample a 2-hour window centred on a moment the moon is known to be up.
+    // Sample a 2-hour window centered on a moment the moon is known to be up.
     let upMoment: Date | null = null;
     for (let h = 0; h < 24 && !upMoment; h++) {
       const t = new Date(Date.UTC(2026, 0, 15, h, 0, 0));

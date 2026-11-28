@@ -66,6 +66,10 @@ export const AuthStatusSchema = z.object({
   hasUsers: z.boolean(),
   userCount: z.number().int(),
   requiresSetup: z.boolean(),
+  oidc: z.object({
+    enabled: z.boolean().describe('Single sign-on is on and fully configured; show the sign-in button'),
+    label: z.string().describe('Provider name for the button, e.g. "Authentik"'),
+  }),
 });
 
 export const AuthUpdatedSchema = z.object({ updated: z.boolean() });

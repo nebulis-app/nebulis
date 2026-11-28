@@ -3,6 +3,7 @@
     "noObservingSiteSelected": "Aucun site d'observation sélectionné",
     "failedToSaveSkyMap": "Échec de l'enregistrement de la carte du ciel",
     "copyPrevNightFailed": "Impossible de copier la nuit précédente. Certains blocs n'ont peut-être pas été ajoutés.",
+    "addAllWishlistFailed": "Impossible d'ajouter toutes les cibles de la liste de souhaits. Certains blocs sont peut-être manquants.",
     "loading": "Chargement du planificateur...",
     "tonight": "Ce soir",
     "noObservableWindow": "Aucune fenêtre nocturne observable n'est disponible pour cette position et cette date.",
@@ -51,7 +52,8 @@
       "unset": "Non défini",
       "broadband": "Large bande",
       "narrowband": "Bande étroite"
-    }
+    },
+    "loadFailed": "Impossible de charger les cibles de cette nuit."
   },
   "nightHero": {
     "collapse": "Réduire l'en-tête",
@@ -80,6 +82,9 @@
     }
   },
   "scheduleTimeline": {
+    "suggested": "Suggestions",
+    "addSuggestion": "Ajouter {{name}} au plan",
+    "peaksAt": "culmine à {{time}}",
     "nightSchedule": "Horaire de la nuit",
     "plannedOfDark": "<1>{{planned}}</1> sur {{dark}} planifié",
     "targetCount_one": "{{count}} cible",
@@ -122,7 +127,8 @@
     "bandShort": {
       "broadband": "LB",
       "narrowband": "BE"
-    }
+    },
+    "nativeMosaic": "Mosaïque {{scale}}×"
   },
   "libraryPanel": {
     "filterAll": "Tous",
@@ -224,9 +230,29 @@
     "wishlistTitle": "Voir et gérer tout ce qui figure sur votre liste de souhaits",
     "run": "Lancer",
     "runTitle": "Lancer le plan de cette nuit sur un télescope",
-    "nothingToRun": "Rien de planifié à lancer pour l'instant"
+    "nothingToRun": "Rien de planifié à lancer pour l'instant",
+    "optimize": "Optimiser le plan",
+    "optimizeTitle": "Réorganise ces blocs et enchaîne-les sans interruption sur les meilleures heures selon l'altitude, la Lune et le ciel",
+    "optimizing": "Optimisation...",
+    "optimizeNeedsTwo": "Il faut au moins deux blocs encore à venir pour optimiser le plan",
+    "optimizeTooLong": "Ces blocs durent plus longtemps que ce qu'il reste de la nuit : impossible de les enchaîner",
+    "optimizeDone": "Regroupé sur {{duration}}",
+    "optimizeAlreadyTidy": "Ces blocs sont déjà dans leurs meilleures heures consécutives",
+    "optimizeFailed": "Impossible de déplacer tous les blocs. Vérifiez le planning et réessayez.",
+    "undo": "Annuler"
   },
   "wishlistPanel": {
+    "priorityMenu": "Priorité : {{priority}}. Modifier",
+    "editGoalTitle": "Modifier l'objectif de {{name}}",
+    "setGoal": "Définir un objectif…",
+    "planTonightTitle": "Planifier ce soir : {{length}} à son point le plus haut disponible",
+    "planAnotherNight": "Planifier une autre nuit…",
+    "openPlanner": "Ouvrir le planificateur",
+    "scheduledToastMany": "{{count}} cibles planifiées pour cette nuit",
+    "scheduledToast": "{{name}} planifié de {{start}} à {{end}}",
+    "scheduledAt": "Programmé {{range}}",
+    "cardActions": "Autres actions pour {{name}}",
+    "findSimilarShort": "Trouver des objets similaires",
     "title": "Liste de souhaits",
     "subtitle_one": "{{count}} cible",
     "subtitle_other": "{{count}} cibles",
@@ -262,20 +288,21 @@
     "duration": "Durée",
     "magnitude": "Magnitude",
     "noSearchMatch": "Aucune cible de la liste de souhaits ne correspond à cette recherche.",
-    "addAllVisibleTonight_one": "Ajouter {{count}} au plan de ce soir",
-    "addAllVisibleTonight_other": "Ajouter {{count}} au plan de ce soir",
+    "addAllVisibleTonight_one": "Planifier {{count}} pour ce soir",
+    "addAllVisibleTonight_other": "Planifier les {{count}} pour ce soir",
     "addingAll": "Ajout en cours...",
     "nothingToAddTonight": "Rien dans votre liste de souhaits n'est à la fois visible ce soir et non programmé",
     "scheduled": "Programmé",
     "addAnother": "Ajouter un autre",
-    "schedule": "Programmer",
+    "schedule": "Planifier ce soir",
     "scheduleAtHighest": "Programmer à son point le plus haut disponible",
     "scheduleAtHighestOn": "Programmer à son point le plus haut disponible, le {{date}}",
     "loadingWindow": "Vérification de la visibilité...",
     "windowUnavailable": "Coordonnées introuvables pour cet objet.",
     "setLocationForWindow": "Définissez votre position dans les Paramètres pour voir la meilleure fenêtre de prise de vue.",
     "openInPlanner": "Ouvrir {{name}} dans le planificateur",
-    "findSimilar": "Trouver d'autres objets comme {{name}} dans Explorer"
+    "findSimilar": "Trouver d'autres objets comme {{name}} dans Explorer",
+    "checkingTonight": "Vérification de ce soir..."
   },
   "wishlistPage": {
     "findThingsToImage": "Trouver des cibles à photographier",
@@ -311,6 +338,8 @@
     "moreActions": "Autres actions de la liste de souhaits"
   },
   "wishlistObjectModal": {
+    "more": "Plus",
+    "priorityLabel": "Priorité",
     "close": "Fermer",
     "previousObject": "Objet précédent",
     "nextObject": "Objet suivant",
@@ -479,6 +508,8 @@
     "centreHelp": "Fait une courte pose après chaque pointage, la résout et corrige le pointage. Nécessite le résolveur astrométrique et la roue à filtres sur IR ou LP.",
     "park": "Parquer à la fin du plan",
     "parkHelp": "Place le télescope en position de parcage après le dernier bloc.",
+    "focusEach": "Mettre au point à chaque cible",
+    "focusEachHelp": "Le télescope fait sa propre mise au point en allant vers chaque cible.",
     "checks": "Vérifications",
     "checking": "Vérification du télescope et du plan...",
     "checkFailed": "La vérification n'a pas pu s'exécuter : {{message}}",
@@ -503,7 +534,11 @@
       "blockMoon": "La Lune ({{illumination}}% éclairée) passe à {{separation}}° de {{object}}.",
       "overlap": "{{object}} empiète sur le bloc suivant. La cible suivante prend le relais à son heure de début.",
       "clouds": "Les prévisions montrent environ {{cloud}}% de nuages sur ce plan.",
-      "noSite": "Le site n'a pas de position, les vérifications d'altitude et de Lune ont donc été ignorées."
+      "noSite": "Le site n'a pas de position, les vérifications d'altitude et de Lune ont donc été ignorées.",
+      "noSpace": "Il ne reste que {{freeMb}} Mo sur le télescope. Il cesserait d'enregistrer, donc le plan n'a pas été envoyé. Libérez d'abord de la place.",
+      "lowSpace": "Il ne reste que {{freeMb}} Mo sur le télescope. Un long plan risque de ne pas être enregistré en entier.",
+      "storageShort": "Le télescope a de la place pour environ {{minutesLeft}} min de prise de vue et ce plan en demande environ {{needMinutes}}. Libérez de la place, sinon la fin du plan risque de ne pas être enregistrée.",
+      "alreadySent": "Ce plan exact est déjà sur le télescope. L'envoyer de nouveau remplace cette copie."
     },
     "bar": {
       "label": "Plan en cours sur {{telescope}}",
@@ -541,6 +576,22 @@
       "skip": "Passer",
       "stop": "Arrêter"
     },
-    "timeRange": "{{start}} à {{end}}"
+    "timeRange": "{{start}} à {{end}}",
+    "method": {
+      "label": "Exécuter avec",
+      "nebulis": "Nebulis",
+      "telescope": "Télescope",
+      "nebulisHelp": "Nebulis pointe le télescope sur chaque cible à tour de rôle et peut mettre en pause, passer ou arrêter. Il s’arrête si ce serveur ou votre réseau tombe.",
+      "telescopeHelp": "Le télescope exécute tout le plan seul et continue même si Nebulis ou votre réseau tombe. Vous pouvez seulement l’arrêter, pas le mettre en pause ni passer une cible.",
+      "notSent": "Le plan n’a pas été envoyé : une vérification le bloque.",
+      "needsKey": "Demande la clé de l’appli Seestar. Importez-la dans Configuration.",
+      "openControl": "Ouvrir le contrôle",
+      "sent": "{{count}} cibles envoyées au télescope. Il exécute le plan seul ; suivez-le sur la page Contrôle."
+    },
+    "monitorFocus": "Surveiller la mise au point pendant la session",
+    "monitorFocusHelp": "Surveille la taille des étoiles et refait la mise au point si elles s'adoucissent.",
+    "monitorFocusWarning": "Si les étoiles s'adoucissent, Nebulis arrête le plan, refait la mise au point et renvoie le reste. Le télescope relance un plan depuis le début, donc une cible peut donner plus d'une image. L'historique regroupe tout ce qui vient d'une cible en une seule session.",
+    "dewHeater": "Chauffage anti-buée automatique",
+    "dewHeaterHelp": "Allume et éteint tout seul le chauffage anti-buée selon les prévisions du site jusqu’à la fin du plan. Un chauffage déjà allumé n’est pas touché."
   }
 }

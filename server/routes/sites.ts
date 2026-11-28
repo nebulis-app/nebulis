@@ -259,7 +259,7 @@ router.delete('/:id', requireAdmin, (req: Request, res: Response) => {
 
 /** Coordinates are rounded to four decimals before they key the cache: about
  *  11 m at the equator, far finer than a VIIRS cell, so two sites in the same
- *  neighbourhood share one lookup instead of each paying for its own. */
+ *  neighborhood share one lookup instead of each paying for its own. */
 const BORTLE_CACHE_TTL_MS = 24 * 60 * 60 * 1_000;
 /** Bound on distinct coordinates held at once. An install that moves between
  *  many sites over months would otherwise grow this without limit. */

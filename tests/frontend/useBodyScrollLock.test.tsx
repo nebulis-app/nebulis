@@ -8,7 +8,8 @@ import { Modal } from '../../src/components/ui/Modal';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const locked = () => document.body.style.overflow === 'hidden' && document.documentElement.style.overflow === 'hidden';
+// <html> only: overflow on <body> would unstick the nav (see the hook).
+const locked = () => document.documentElement.style.overflow === 'hidden' && document.body.style.overflow !== 'hidden';
 const unlocked = () => document.body.style.overflow === '' && document.documentElement.style.overflow === '';
 
 beforeEach(() => {
@@ -18,12 +19,12 @@ beforeEach(() => {
 
 describe('page scroll lock', () => {
   it('locks while a dialog is on screen and restores what was there before', () => {
-    document.body.style.overflow = 'scroll';
+    document.documentElement.style.overflow = 'scroll';
     const release = lockBodyScroll();
     expect(locked()).toBe(true);
     release();
-    expect(document.body.style.overflow).toBe('scroll');
-    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.documentElement.style.overflow).toBe('scroll');
+    expect(document.body.style.overflow).toBe('');
   });
 
   it('stays locked until the LAST of several dialogs closes', () => {

@@ -1,5 +1,5 @@
 /**
- * Where an annotation ring is centred, for the few objects whose catalog position is not the middle of what a
+ * Where an annotation ring is centered, for the few objects whose catalog position is not the middle of what a
  * person sees.
  *
  * OpenNGC numbers the patches of a big nebula separately, each at its own position and each carrying the whole
@@ -15,7 +15,7 @@
  */
 import { getById, getPlannerCatalog, type DsoEntry } from '../dsoCatalog.js';
 
-export interface RingCentre {
+export interface RingCenter {
   /** Hours, J2000. */
   ra: number;
   /** Degrees, J2000. */
@@ -24,34 +24,34 @@ export interface RingCentre {
 
 const norm = (id: string): string => id.toUpperCase().replace(/\s+/g, '');
 
-/** Sharpless 2-275's centre, which falls in the Rosette's central hole, a few arcminutes from its visual middle. */
-const ROSETTE: RingCentre = { ra: 6.528581, dec: 4.92959 };
+/** Sharpless 2-275's center, which falls in the Rosette's central hole, a few arcminutes from its visual middle. */
+const ROSETTE: RingCenter = { ra: 6.528581, dec: 4.92959 };
 
 /** The California Nebula runs about 2.5 degrees north-east to south-west. OpenNGC puts NGC 1499 on its bright western
  *  head, so the ring covered one end. This is the middle of the whole, read off a plate-solved mosaic that shows all of it. */
-const CALIFORNIA: RingCentre = { ra: 4.018, dec: 36.4 };
+const CALIFORNIA: RingCenter = { ra: 4.018, dec: 36.4 };
 
-const CENTRES = new Map<string, RingCentre>([
+const CENTERS = new Map<string, RingCenter>([
   ['NGC2237', ROSETTE],
   ['NGC2238', ROSETTE],
   ['NGC1499', CALIFORNIA],
 ]);
 
-function withCentre(e: DsoEntry): DsoEntry {
-  const c = CENTRES.get(norm(e.id));
+function withCenter(e: DsoEntry): DsoEntry {
+  const c = CENTERS.get(norm(e.id));
   return c ? { ...e, ra: c.ra, dec: c.dec } : e;
 }
 
 let cached: DsoEntry[] | null = null;
 
-/** The planner catalog with ring centres applied: what annotation reads. */
+/** The planner catalog with ring centers applied: what annotation reads. */
 export function getAnnotationCatalog(): DsoEntry[] {
-  if (!cached) cached = getPlannerCatalog().map(withCentre);
+  if (!cached) cached = getPlannerCatalog().map(withCenter);
   return cached;
 }
 
-/** One catalog entry, with its ring centre applied. */
+/** One catalog entry, with its ring center applied. */
 export function getAnnotationEntry(id: string): DsoEntry | undefined {
   const e = getById(id);
-  return e ? withCentre(e) : undefined;
+  return e ? withCenter(e) : undefined;
 }

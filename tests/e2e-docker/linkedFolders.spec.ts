@@ -46,7 +46,7 @@ async function linkTheShare(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Open' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('What should come in?')).toBeVisible();
-  await page.getByLabel(/Include subframes/).check();
+  await page.getByLabel(/Include sub-frames/).check();
   await page.getByRole('button', { name: 'Review', exact: true }).click();
   await expect(page.getByText(/Nothing will be copied/)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('M31 · Andromeda Galaxy')).toBeVisible();
@@ -81,11 +81,12 @@ test('a night shot at two exposures opens into one row per setting', async ({ pa
   await expect(page.getByRole('link', { name: /Open night/ })).toHaveCount(3);
 
   // Only the night with two exposure settings offers to open up.
-  const toggles = page.getByRole('button', { name: /exposure settings/ });
+  // At desktop width the Frames cell carries the toggle ("2 settings"); the "Show 2 exposure settings" bar is the narrow-screen one.
+  const toggles = page.getByRole('button', { name: /^\d+ settings?$/ });
   await expect(toggles).toHaveCount(1);
-  await expect(toggles).toHaveText('Show 2 exposure settings');
+  await expect(toggles).toHaveText('2 settings');
   await toggles.click();
-  await expect(page.getByRole('button', { name: 'Hide exposure settings' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggles).toHaveAttribute('aria-expanded', 'true');
   // One row per setting, each named by its exposure.
   const settings = page.locator('li ul li');
   await expect(settings).toHaveCount(2);

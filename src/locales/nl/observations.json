@@ -128,7 +128,111 @@
     "saveObservation": "Waarneming opslaan"
   },
   "observationDetail": {
+    "nightFacts": {"conditions": "Omstandigheden", "moon": "Maan", "location": "Locatie", "cloud": "{{label}}, {{percent}}% bewolking", "humidity": "{{percent}}% luchtvochtigheid", "wind": "Wind {{speed}}", "moonUp": "Maan {{percent}}% verlicht, {{degrees}}° van het doel", "moonDown": "Maan {{percent}}% verlicht, onder de horizon"},
+    "scopeLog": {"stacked_one": "{{formatted}} opname gestapeld", "stacked_other": "{{formatted}} opnamen gestapeld", "dropped_one": "{{formatted}} afgewezen", "dropped_other": "{{formatted}} afgewezen", "openHistory": "Openen in de geschiedenis van Bediening"},
+    "frameReview": {
+      "action": {
+        "label": "Acties",
+        "keep": "Bewaren",
+        "reject": "Afwijzen",
+        "followGrade": "Beoordeling volgen",
+        "delete": "Verwijderen…",
+        "clear": "Selectie wissen",
+        "selected_one": "1 frame geselecteerd",
+        "selected_other": "{{count}} frames geselecteerd",
+        "selectedHidden": "{{count}} geselecteerd ({{hidden}} verborgen)",
+        "saved_one": "1 frame opgeslagen",
+        "saved_other": "{{count}} frames opgeslagen",
+        "deleted_one": "1 frame verwijderd",
+        "deleted_other": "{{count}} frames verwijderd",
+        "deleteFailures": "{{removed}} verwijderd · {{count}} konden niet worden verwijderd",
+        "markFailures": "{{count}} van {{total}} opnames konden niet worden gemarkeerd. De mislukte opnames blijven geselecteerd.",
+        "undoFailed": "De laatste beslissing kon niet ongedaan worden gemaakt.",
+        "retryFailed": "Dat frame kon niet opnieuw in de wachtrij.",
+        "measureAllFailed": "De achterstand kon niet in de wachtrij.",
+        "queued_one": "1 frame in de wachtrij",
+        "queued_other": "{{count}} frames in de wachtrij",
+        "rejectedBad_one": "1 slechte opname afgewezen",
+        "rejectedBad_other": "{{count}} slechte opnamen afgewezen",
+        "rejectBadUndone_one": "1 opname teruggezet",
+        "rejectBadUndone_other": "{{count}} opnamen teruggezet",
+        "undo": "Ongedaan maken",
+        "csvFailed": "De CSV konnt niet worden gedownload."
+      },
+      "select": {
+        "label": "Selecteren",
+        "allShown": "Alle zichtbare",
+        "byFlag": "Op markering",
+        "none": "Geen"
+      },
+      "delete": {
+        "title_one": "1 frame verwijderen?",
+        "title_other": "{{count}} frames verwijderen?",
+        "body_one": "Dit verwijdert 1 bestand uit {{folder}} van de schijf. Dit kan niet ongedaan worden gemaakt.",
+        "body_other": "Dit verwijdert {{count}} bestanden uit {{folder}} van de schijf. Dit kan niet ongedaan worden gemaakt.",
+        "linked_one": "1 daarvan staat in een gekoppelde map. Het origineel wordt ook verwijderd.",
+        "linked_other": "{{count}} daarvan staan in gekoppelde mappen. De originelen worden ook verwijderd.",
+        "confirmLinked": "Ik begrijp dat die originelen worden verwijderd",
+        "confirm_one": "1 frame verwijderen",
+        "confirm_other": "{{count}} frames verwijderen",
+        "cancel": "Annuleren"
+      },
+      "queue": {
+        "checking": "{{measured}} van {{total}} frames gecontroleerd",
+        "none_other": "Alle {{count}} frames zijn beslist",
+        "none_one": "De enige frame is beslist",
+        "some_one": "1 frame wacht nog op een beslissing",
+        "some_other": "{{count}} frames wachten nog op een beslissing",
+        "pillSome_one": "1 te beslissen",
+        "pillSome_other": "{{count}} te beslissen",
+        "pillNone": "Alles beslist",
+        "pillChecking": "{{measured}} van {{total}} gecontroleerd"
+      },
+      "filter": {
+        "label": "Tonen",
+        "toDecide": "Te beslissen",
+        "bad": "Slecht",
+        "flagged": "Gemarkeerd",
+        "kept": "Bewaard",
+        "rejected": "Afgewezen",
+        "all": "Alle"
+      },
+      "filterHint": {
+        "toDecide": "Gemarkeerde opnamen die nog niemand heeft bewaard of afgewezen. Dit is de wachtrij die Beoordelen doorloopt.",
+        "bad": "Opnamen die de analyse slecht vond (wolken, sterke sporen, focus kwijt), beslist of niet.",
+        "flagged": "Elke opname met een bevinding: slecht beoordeeld, of met een markering zoals uitgerekte sterren of sensorvlekken. Ook beslist.",
+        "kept": "Opnamen die je hebt bewaard. Ze gaan mee in de stack, ook als ze gemarkeerd zijn.",
+        "rejected": "Opnamen die je hebt afgewezen. Ze blijven op de schijf maar gaan niet mee in de stack.",
+        "all": "Alle opnamen van de nacht."
+      },
+      "empty": {
+        "filtered": "Er is niets meer in deze selectie.",
+        "showAll": "Alle {{count}} frames tonen"
+      },
+      "unreadableRetry": "Opnieuw proberen",
+      "measureAllTitle": "De nog ongemeten frames in de wachtrij zetten",
+      "measureAll": "Achterstand analyseren",
+      "review_one": "1 opname beoordelen",
+      "review_other": "{{count}} opnamen beoordelen",
+      "rejectBad_one": "1 slechte opname afwijzen",
+      "rejectBad_other": "{{count}} slechte opnamen afwijzen",
+      "rejectBadTitle": "Alle slechte opnamen zonder beslissing afwijzen",
+      "rejectBadConfirmTitle_one": "1 slechte opname afwijzen?",
+      "rejectBadConfirmTitle_other": "{{count}} slechte opnamen afwijzen?",
+      "rejectBadConfirmMessage": "Elke opname met het oordeel Slecht zonder beslissing wordt als afgewezen gemarkeerd. Er wordt niets verwijderd. Je kunt dit direct daarna ongedaan maken, of elke opname later wijzigen.",
+      "more": "Meer opname-acties",
+      "notGraded": "Opnamen van de zon, de maan en planeten worden niet beoordeeld.",
+      "exportForStacking": "Exporteren voor stacken",
+      "keepBad": {
+        "title_one": "1 frame behouden die als slecht is beoordeeld?",
+        "title_other": "{{count}} frames behouden die als slecht zijn beoordeeld?",
+        "message_one": "1 van de {{total}} geselecteerde frames is als slecht beoordeeld. Een behouden frame gaat de stack in. Gebruik Afwijzen of Beoordeling volgen om het erbuiten te laten.",
+        "message_other": "{{count}} van de {{total}} geselecteerde frames zijn als slecht beoordeeld. Behouden frames gaan de stack in. Gebruik Afwijzen of Beoordeling volgen om ze erbuiten te laten.",
+        "confirm": "Toch behouden"
+      }
+    },
     "tabs": {
+      "telescopeLog": "Telescooplogboek",
       "sessionFiles": "Sessiebestanden",
       "images": "Afbeeldingen",
       "subframes": "Subframes",
@@ -221,13 +325,13 @@
     },
     "observedFromPanel": {
       "fromImageData": "Uit beeldgegevens",
+      "fromTelescopeGps": "Van de gps van de telescoop",
+      "matchedFromFile": "Gps · {{distance}} m",
       "default": "Standaard",
       "updateFailed": "De locatie kon niet worden bijgewerkt.",
       "defaultSite": "Standaardlocatie"
     },
     "subframesPanel": {
-      "scanTrails": "Sporen scannen",
-      "scanTrailsTitle": "Scan alle FITS-subframes op satellietsporen",
       "analyzeFrames": "Opnames analyseren",
       "analyzeFramesTitle": "Elke ruwe opname van deze nacht meten en wolken, sterstrepen, onscherpte, strepen en ruis markeren",
       "telescopeOfflineTitle": "De telescoop is offline. Maak verbinding om subframes te downloaden.",
@@ -240,13 +344,24 @@
       "zipping": "Inpakken {{done}}/{{total}}…",
       "deleteAllTitle": "Verwijder alle subframes voor deze sessie",
       "empty": "Nog geen subframes gedownload. Verbind je telescoop en kies Subframes synchroniseren om ze te downloaden.",
-      "forceSyncTitle": "Subframes opnieuw downloaden"
+      "forceSyncTitle": "Subframes opnieuw downloaden",
+      "forceSync": "Opnieuw kopiëren vanaf telescoop",
+      "deleteAll": "Alle subframes verwijderen…",
+      "downloadKeptTitle": "Alleen de behouden subframes zippen (niet afgewezen en niet als slecht beoordeeld), klaar om te stacken",
+      "deleteAllFailed_one": "De subframes van 1 object konden niet worden verwijderd. Probeer het opnieuw.",
+      "deleteAllFailed_other": "De subframes van {{count}} objecten konden niet worden verwijderd. Probeer het opnieuw.",
+      "downloadAll_one": "1 subframe downloaden",
+      "downloadAll_other": "Alle subframes downloaden ({{count}})",
+      "downloadKept_one": "Downloaden om te stacken ({{count}})",
+      "downloadKept_other": "Downloaden om te stacken ({{count}})",
+      "syncFromTelescope": "Synchroniseren vanaf telescoop"
     },
     "sessionFileGrid": {
       "exitCompareTitle": "Verlaat de vergelijkingsmodus",
       "compareTitle": "Vergelijk afbeeldingen naast elkaar",
       "exitCompare": "Vergelijken afsluiten",
       "compare": "Vergelijken",
+      "viewModeLabel": "Bestandstypen",
       "viewModeAll": "Alles",
       "viewModeImage": "Afbeelding",
       "viewModeFits": "FITS",
@@ -285,6 +400,7 @@
       "breadcrumb": "Navigatiepad",
       "observations": "Waarnemingen",
       "moreActions": "Meer acties",
+      "addProcessed": "Bewerkte afbeelding toevoegen",
       "showFileLocation": "Toon bestandslocatie",
       "videoCaptureHint": "Video-opname. Open het tabblad Video's om af te spelen of te downloaden.",
       "openFullScreen": "Open {{name}} op volledig scherm",
@@ -295,6 +411,7 @@
       "sessionNotes": "Sessienotities",
       "addNotes": "Notities toevoegen",
       "editSessionNotesTitle": "Sessienotities bewerken",
+      "exportNight": "Deze nacht exporteren",
       "addSessionNotesTitle": "Sessienotities toevoegen",
       "viewSessionNotesTitle": "Bekijk sessienotities",
       "move": "Verplaatsen naar een ander object",
@@ -472,45 +589,16 @@
       "keptOnlyHint": "Laat subframes weg die als slecht beoordeeld zijn of in de kwaliteitsweergave van de nacht zijn uitgevinkt. Nog niet gemeten nachten gaan volledig mee."
     },
     "frameAnalysisModal": {
-      "title": "Beeldkwaliteit",
-      "measuring": "Bezig met meten: {{done}} van {{total}}",
-      "framesMeasured_one": "{{count}} opname gemeten",
-      "framesMeasured_other": "{{count}} opnames gemeten",
-      "stop": "Stoppen",
       "measureAgain": "Opnieuw meten",
       "measureAgainTitle": "De opgeslagen metingen van deze nacht verwijderen en alle opnames opnieuw inlezen",
-      "close": "Sluiten",
       "loadFailed": "De opnames konden niet worden geanalyseerd",
       "noFrames": "Geen ruwe FITS-subopnames voor deze nacht. Synchroniseer ze eerst vanaf de telescoop.",
-      "noMatch": "Geen opnames komen overeen met dit filter.",
-      "waiting": "Wacht",
-      "notMeasured": "Niet gemeten",
       "unreadable": "Kon niet worden gelezen: {{reason}}",
       "typicalFrame": "Een typische opname van deze nacht: {{stars}} sterren, sterren {{fwhm}} px breed, {{elongation}} keer langer dan breed. Elke opname wordt hieraan afgemeten.",
-      "filterLabel": "Tonen",
-      "sortLabel": "Sorteren",
-      "filters": {
-        "all": "Alle",
-        "good": "Goed",
-        "flagged": "Gemarkeerd",
-        "bad": "Slecht"
-      },
-      "sorts": {
-        "score": "Score",
-        "time": "Tijd",
-        "stars": "Sterren",
-        "sharpness": "Scherpte",
-        "roundness": "Rondheid"
-      },
       "grades": {
         "good": "Goed",
         "fair": "Matig",
         "bad": "Slecht"
-      },
-      "gradeCount": {
-        "good": "{{count}} goed",
-        "fair": "{{count}} matig",
-        "bad": "{{count}} slecht"
       },
       "flags": {
         "clouds": "Wolken",
@@ -522,15 +610,7 @@
         "faint": "Zwak",
         "spots": "Sensorvlekken"
       },
-      "stats": {
-        "stars": "Sterren",
-        "width": "Breedte",
-        "round": "Rondheid",
-        "noise": "Ruis",
-        "signal": "Signaal",
-        "pixels": "{{value}} px",
-        "times": "{{value}}×"
-      },
+      "selectFrame": "{{name}} selecteren",
       "reasons": {
         "noStars": "Slechts {{stars}} sterren gevonden, tegenover ongeveer {{typical}} in een typische opname van deze nacht. De lucht was bewolkt of de optiek was beslagen.",
         "clouds": "{{stars}} sterren tegenover ongeveer {{typical}} in een typische opname ({{percent}}% minder).",
@@ -550,45 +630,12 @@
         "spotsOtherNights_other": "{{count}} ronde schaduwen die andere nachten niet hebben: dauw of rijp bij de sensor. Flats die op een ander moment zijn gemaakt corrigeren ze niet.",
         "spotsThisNight_one": "Een ronde schaduw die de meeste opnamen van deze nacht niet hebben: dauw of rijp bij de sensor, die kwam en ging.",
         "spotsThisNight_other": "{{count}} ronde schaduwen die de meeste opnamen van deze nacht niet hebben: dauw of rijp bij de sensor, die kwam en ging."
-      },
-      "selectHint": "Klik op opnames om ze te selecteren.",
-      "selectedCount_one": "{{count}} opname geselecteerd",
-      "selectedCount_other": "{{count}} opnames geselecteerd",
-      "selectBad": "Alle slechte selecteren",
-      "selectFlagged": "Gemarkeerde selecteren",
-      "clear": "Wissen",
-      "discard": "Weggooien…",
-      "keepFrames": "Opnames behouden",
-      "confirmDiscard_one": "{{count}} opname definitief uit je bibliotheek verwijderen?",
-      "confirmDiscard_other": "{{count}} opnames definitief uit je bibliotheek verwijderen?",
-      "confirmDiscardLinked_one": "{{count}} opname definitief verwijderen? {{linked}} staat in een gekoppelde map, dus het origineel wordt van schijf verwijderd en Nebulis heeft geen andere kopie.",
-      "confirmDiscardLinked_other": "{{count}} opnames definitief verwijderen? {{linked}} staan in een gekoppelde map, dus de originelen worden van schijf verwijderd en Nebulis heeft geen andere kopieën.",
-      "discardFailures": "{{removed}} weggegooid. {{count}} konden niet worden verwijderd:\n{{details}}",
-      "nightLabel": "Nacht",
-      "nightOption": "{{date}} ({{count}})",
-      "selectFrame": "{{name}} selecteren",
-      "markKeep": "Behouden",
-      "markReject": "Afkeuren",
-      "followGrade": "Markering wissen",
-      "otherNights": "Ook vergeleken met {{count}} opnamen van dit object uit andere nachten, met hetzelfde filter, dezelfde belichting en dezelfde telescoop."
+      }
     },
     "frameList": {
-      "notMeasuredTitle": "Open de nacht om de frames te meten.",
-      "measuredOfTitle": "De frameanalyse loopt nog of is voor deze nacht onderbroken.",
-      "allClearTitle": "Alle {{count}} frames gemeten. Geen wolken, sterspoeren of strepen gevonden.",
-      "flaggedTitle": "Sommige frames tonen wolken, sterspoeren, strepen, zachte scherpte of ruis. Open de nacht om ze te beoordelen.",
       "openFrame": "Frame openen",
-      "allClearShort": "Ziet er goed uit",
-      "measuredOf": "{{measured}} van {{total}} gemeten",
-      "allClear": "Geen wolken, sterstrepen of strepen gevonden",
-      "flagged": "{{flagged}} gemarkeerd",
-      "flaggedAndBad": "{{flagged}} gemarkeerd · {{bad}} slecht",
-      "flaggedOnly": "Alleen gemarkeerd",
       "previews": "Voorbeelden",
       "notMeasured": "Niet gemeten",
-      "moreFlags": "+{{count}}",
-      "longestGap": "Langste pauze {{duration}} om {{time}}",
-      "timelineLabel": "Eén streepje per opname door de nacht, gekleurd naar cijfer",
       "column": {
         "time": "Tijd",
         "score": "Score",
@@ -601,19 +648,6 @@
         "target": "Object",
         "sky": "Hemel",
         "file": "Bestand"
-      },
-      "sortHint": {
-        "time": "Sorteren op opnametijd",
-        "score": "Sorteren op score, slechtste eerst",
-        "flags": "Sorteren op hoeveel er mis is met de opname",
-        "stars": "Sorteren op gevonden sterren",
-        "fwhm": "Sorteren op sterbreedte (FWHM) in pixels, scherpste eerst Kleurencamera's worden op halve grootte gemeten, dus één pixel hier is twee pixels van het bestand.",
-        "round": "Sorteren op rekking van de sterren: 1,00 is rond, hoger is uitgerekt",
-        "noise": "Sorteer op achtergrondruis, laagste eerst. Lager is schoner.",
-        "snr": "Sorteer op signaal: hoeveel de helderste sterren boven de ruis uitsteken (×). Hoger is beter. De score gebruikt het totale licht van de sterren in plaats van deze piek.",
-        "target": "Hoe duidelijk het gefotografeerde object zich in deze ene opname toont: zijn helderste deel tegenover de hemel eromheen, gedeeld door de hemelruis. Onder 1 is het in één opname niet te zien, 1–3 nauwelijks, 3–10 duidelijk, boven 10 heel duidelijk. N opnamen stapelen vermenigvuldigt het met ongeveer √N. Vergelijk het alleen tussen opnamen en nachten van hetzelfde object. Leeg als het object niet geplaatst kon worden (geen astrometrie en niet gecentreerd, of niet in de catalogus).",
-        "sky": "Sorteer op helderheid van de hemel (ruwe waarden). Een sprong tussen frames kan wolken, nevel of de maan betekenen.",
-        "file": "Sorteren op bestandsnaam"
       },
       "targetLevel": {
         "none": "{{value}}: het object steekt in deze opname niet boven de hemel uit.",
@@ -633,43 +667,25 @@
       "review": {
         "keep": "Behouden",
         "reject": "Afgekeurd"
-      }
-    },
-    "satelliteTrailScanModal": {
-      "title": "Satellietspoordetectie",
-      "etaUnderFive": "< 5 s",
-      "etaSeconds": "~{{count}} s",
-      "etaMinutes": "~{{count}} min",
-      "tapToExpand": "tik om uit te vouwen",
-      "scanningProgress": "Scannen {{completed}} / {{total}}",
-      "trailsDetected_one": "{{count}} spoor gedetecteerd",
-      "trailsDetected_other": "{{count}} sporen gedetecteerd",
-      "scanCompleteClean": "Scan voltooid. Geen sporen gedetecteerd.",
-      "scanReady": "Satellietsporenscan gereed",
-      "framesReady_one": "{{count}} FITS-frame klaar om te scannen",
-      "framesReady_other": "{{count}} FITS-frames klaar om te scannen",
-      "scanningFile": "Scannen {{fileName}}",
-      "scanningFrames": "Scannen {{count}} frames…",
-      "framesAnalyzedClean": "{{count}} frames geanalyseerd. Geen sporen gedetecteerd.",
-      "confidencePercent": "{{percent}}% zekerheid",
-      "angleDegrees": "{{angle}}° hoek",
-      "lengthPixels": "{{length}}px",
-      "deleteFrameTitle": "Dit frame verwijderen",
-      "minimizeTitle": "Minimaliseren",
-      "errorsAbbrev": "{{count}} fout",
-      "scanningParenthetical": "(scannen...)",
-      "scanSubframes_one": "Scan {{count}} subframe op satellietsporen",
-      "scanSubframes_other": "Scan {{count}} subframes op satellietsporen",
-      "navigateHint": "Frames met gedetecteerde sporen verschijnen hier. Gebruik ← → of klik op de miniaturen om te navigeren.",
-      "startScan": "Start scannen",
-      "scanningHint": "Scannen. Gedetecteerde sporen verschijnen hier zodra ze worden gevonden.",
-      "allClean": "Geen sporen in de frames gedetecteerd",
-      "noTrailsDetected_one": "Geen satellietsporen gedetecteerd in {{count}} subframe",
-      "noTrailsDetected_other": "Geen satellietsporen gedetecteerd in {{count}} subframes",
-      "rescan": "Opnieuw scannen",
-      "arrowKeysHint": "Gebruik de pijltjestoetsen om te navigeren",
-      "closeConfirmMessage": "De scan stoppen en sluiten?",
-      "keepScanning": "Doorgaan met scannen"
+      },
+      "moreFlags": "+{{count}}",
+      "longestGap": "Langste pauze {{duration}} om {{time}}",
+      "timelineLabel": "Eén streepje per opname door de nacht, gekleurd naar cijfer",
+      "sortHint": {
+        "time": "Sorteren op opnametijd",
+        "score": "Sorteren op score, slechtste eerst",
+        "flags": "Sorteren op hoeveel er mis is met de opname",
+        "stars": "Sorteren op gevonden sterren",
+        "fwhm": "Sorteren op sterbreedte (FWHM) in pixels, scherpste eerst Kleurencamera's worden op halve grootte gemeten, dus één pixel hier is twee pixels van het bestand.",
+        "round": "Sorteren op rekking van de sterren: 1,00 is rond, hoger is uitgerekt",
+        "noise": "Sorteer op achtergrondruis, laagste eerst. Lager is schoner.",
+        "snr": "Sorteer op signaal: hoeveel de helderste sterren boven de ruis uitsteken (×). Hoger is beter. De score gebruikt het totale licht van de sterren in plaats van deze piek.",
+        "target": "Hoe duidelijk het gefotografeerde object zich in deze ene opname toont: zijn helderste deel tegenover de hemel eromheen, gedeeld door de hemelruis. Onder 1 is het in één opname niet te zien, 1–3 nauwelijks, 3–10 duidelijk, boven 10 heel duidelijk. N opnamen stapelen vermenigvuldigt het met ongeveer √N. Vergelijk het alleen tussen opnamen en nachten van hetzelfde object. Leeg als het object niet geplaatst kon worden (geen astrometrie en niet gecentreerd, of niet in de catalogus).",
+        "sky": "Sorteer op helderheid van de hemel (ruwe waarden). Een sprong tussen frames kan wolken, nevel of de maan betekenen.",
+        "file": "Sorteren op bestandsnaam"
+      },
+      "timelineHint": "Klik om naar dat tijdstip te gaan",
+      "targetEmpty": "Leeg: het object kon in deze opname niet worden geplaatst. Daarvoor is een plate solve nodig, of een gecentreerd doel dat in de catalogus staat."
     }
   },
   "calendarShare": {
@@ -706,7 +722,9 @@
     "moreAtDate": "{{count}} meer · {{date}}",
     "noPreview": "Geen voorbeeld",
     "fileCount_one": "{{count}} bestand",
-    "fileCount_other": "{{count}} bestanden"
+    "fileCount_other": "{{count}} bestanden",
+    "loadError": "Je waarnemingen konden niet worden geladen",
+    "loadErrorHint": "Controleer of de Nebulis-server draait en ververs de pagina om het opnieuw te proberen."
   },
   "monthGrid": {
     "fileCount_one": "{{count}} bestand",
@@ -812,5 +830,9 @@
     "measure_one": "{{count}} subframe meten",
     "measure_other": "{{count}} subframes meten",
     "measuring": "Kwaliteit van de subframes meten {{done}} / {{total}}"
+  },
+  "libraryIndexNotice": {
+    "indexing": "Bibliotheek indexeren: {{done}} van {{total}} mappen",
+    "unreachable": "Bibliotheekmap niet bereikbaar. De laatst bekende inhoud wordt getoond."
   }
 }

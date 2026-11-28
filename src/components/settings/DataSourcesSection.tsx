@@ -8,7 +8,6 @@ import {
   FileText,
   Cloud,
   Moon,
-  Satellite,
   Map,
   Sparkles,
   ExternalLink,
@@ -62,12 +61,6 @@ const DATA_SOURCE_GROUPS: Array<{
       { name: 'Open-Meteo', descriptionKey: 'dataSources.descriptions.openMeteo', url: 'https://open-meteo.com', icon: <Cloud className="w-4 h-4" />, badge: 'free' },
       { name: '7Timer', descriptionKey: 'dataSources.descriptions.sevenTimer', url: 'https://www.7timer.info', icon: <Cloud className="w-4 h-4" />, badge: 'free' },
       { name: 'SunCalc', descriptionKey: 'dataSources.descriptions.sunCalc', icon: <Moon className="w-4 h-4" />, badge: 'bundled' },
-    ],
-  },
-  {
-    titleKey: 'dataSources.groups.satelliteTracking',
-    sources: [
-      { name: 'CelesTrak', descriptionKey: 'dataSources.descriptions.celestrak', url: 'https://celestrak.org', icon: <Satellite className="w-4 h-4" />, badge: 'free', cacheKey: 'dataSources.cache.cached24h' },
     ],
   },
   {
@@ -142,7 +135,7 @@ export function DataSourcesSection({ isDark }: { isDark: boolean }) {
             {DATA_SOURCE_GROUPS.map(group => (
               <div key={group.titleKey}>
                 <h3
-                  className={`text-[0.625rem] font-semibold uppercase tracking-[0.1em] mb-2 ${
+                  className={`text-[0.625rem] font-semibold mb-2 ${
                     isDark ? 'text-slate-500' : 'text-slate-400'
                   }`}
                 >
@@ -165,7 +158,7 @@ export function DataSourcesSection({ isDark }: { isDark: boolean }) {
                             {source.name}
                           </span>
                           <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[0.625rem] font-medium border ${
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded-lg text-[0.625rem] font-medium border ${
                               badgeStyles[source.badge]
                             }`}
                           >

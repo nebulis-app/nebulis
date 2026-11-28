@@ -130,6 +130,7 @@
     "method": "POST",
     "path": "/annotate/solve",
     "guards": [
+      "requireAdmin",
       "<anonymous>"
     ]
   },
@@ -152,7 +153,14 @@
     "method": "POST",
     "path": "/auth/login",
     "guards": [
-      "rateLimit",
+      "authRateLimit",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/auth/logout",
+    "guards": [
       "<anonymous>"
     ]
   },
@@ -164,10 +172,88 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/auth/oidc/callback",
+    "guards": [
+      "authRateLimit",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/auth/oidc/identities",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/auth/oidc/identities/:id",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/auth/oidc/link",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/auth/oidc/native/confirm",
+    "guards": [
+      "authRateLimit",
+      "urlencodedParser",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/auth/oidc/native/exchange",
+    "guards": [
+      "authRateLimit",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/auth/oidc/settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/auth/oidc/settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/auth/oidc/settings/test",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/auth/oidc/start",
+    "guards": [
+      "authRateLimit",
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/auth/register",
     "guards": [
-      "rateLimit",
+      "authRateLimit",
       "<anonymous>"
     ]
   },
@@ -197,6 +283,22 @@
   {
     "method": "DELETE",
     "path": "/auth/users/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/auth/users/:id/identities",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/auth/users/:id/identities/:identityId",
     "guards": [
       "requireAdmin",
       "<anonymous>"
@@ -315,6 +417,13 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/catalog/nearest",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "DELETE",
     "path": "/catalog/prefetch/cache",
     "guards": [
@@ -334,6 +443,7 @@
     "method": "GET",
     "path": "/catalog/prefetch/pack-debug",
     "guards": [
+      "requireAdmin",
       "<anonymous>"
     ]
   },
@@ -355,6 +465,21 @@
   {
     "method": "GET",
     "path": "/catalog/search",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/catalog/sky",
+    "guards": [
+      "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/catalogs/:catalog/cover",
     "guards": [
       "<anonymous>"
     ]
@@ -890,6 +1015,13 @@
   },
   {
     "method": "GET",
+    "path": "/library/file-location",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/file-original",
     "guards": [
       "<anonymous>"
@@ -951,8 +1083,40 @@
     ]
   },
   {
+    "method": "POST",
+    "path": "/library/frame-analysis/measure-all",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/frame-analysis/retry",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/frame-analysis/review",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "PUT",
     "path": "/library/frame-analysis/review",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/frame-analysis/status",
     "guards": [
       "requireAdmin",
       "<anonymous>"
@@ -984,6 +1148,43 @@
   {
     "method": "GET",
     "path": "/library/image-favorites",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/image-history",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/library/image-history/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/image-history/:id/file",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/image-history/:id/restore",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/image-history/:id/thumbnail",
     "guards": [
       "<anonymous>"
     ]
@@ -1084,6 +1285,13 @@
   },
   {
     "method": "GET",
+    "path": "/library/index-status",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/integration/progress",
     "guards": [
       "<anonymous>"
@@ -1095,6 +1303,13 @@
     "guards": [
       "requireAdmin",
       "multerMiddleware",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/missing-files",
+    "guards": [
       "<anonymous>"
     ]
   },
@@ -1151,6 +1366,13 @@
   {
     "method": "GET",
     "path": "/library/objects/:objectId/files",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/objects/:objectId/frame-analysis/nights",
     "guards": [
       "<anonymous>"
     ]
@@ -1447,6 +1669,14 @@
   },
   {
     "method": "GET",
+    "path": "/library/objects/:objectId/sessions/:date/scope-log",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/objects/:objectId/sessions/:date/session-image",
     "guards": [
       "<anonymous>"
@@ -1601,6 +1831,14 @@
   {
     "method": "PUT",
     "path": "/library/redirects/:designation",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/rescan",
     "guards": [
       "requireAdmin",
       "<anonymous>"
@@ -1860,6 +2098,45 @@
     ]
   },
   {
+    "method": "POST",
+    "path": "/plan-runs/preflight",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plan-runs/telescope-panel-plan",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plan-runs/telescope-plan",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plan-runs/telescope-plan/:telescopeId",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plan-runs/telescope-plan/:telescopeId/stop",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "GET",
     "path": "/planned-sessions",
     "guards": [
@@ -1941,6 +2218,20 @@
   },
   {
     "method": "GET",
+    "path": "/preferences/control-intro",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/preferences/control-intro",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/preferences/last-seen-version",
     "guards": [
       "<anonymous>"
@@ -1997,14 +2288,6 @@
     ]
   },
   {
-    "method": "DELETE",
-    "path": "/satellite/cache",
-    "guards": [
-      "requireAdmin",
-      "<anonymous>"
-    ]
-  },
-  {
     "method": "POST",
     "path": "/satellite/catalog/refresh",
     "guards": [
@@ -2020,8 +2303,16 @@
     ]
   },
   {
-    "method": "POST",
-    "path": "/satellite/detect",
+    "method": "DELETE",
+    "path": "/seestar/connection-key",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/seestar/connection-key",
     "guards": [
       "requireAdmin",
       "<anonymous>"
@@ -2029,7 +2320,7 @@
   },
   {
     "method": "POST",
-    "path": "/satellite/results",
+    "path": "/seestar/connection-key",
     "guards": [
       "requireAdmin",
       "<anonymous>"
@@ -2672,6 +2963,472 @@
     ]
   },
   {
+    "method": "POST",
+    "path": "/telescopes/:id/control/abort",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/autofocus",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/autofocus",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/autofocus/cancel",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/center",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/center",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/center/cancel",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/center/preview.jpg",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/centre",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/centre",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/centre/cancel",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/centre/preview.jpg",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/conditions",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/connect",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/dew-heater/settings",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/telescopes/:id/control/dew-heater/settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/dew-heater/settings/reset",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/disconnect",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/filter",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/focus",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/focus-guard/settings",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/telescopes/:id/control/focus-guard/settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/focus-guard/settings/reset",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/gain",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/health",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/native/camera",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/camera",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/native/dew-heater",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/dew-heater",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/native/focus-guard",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/focus-guard",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/native/imaging",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/imaging",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/imaging/stop",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/planet/correction",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/planet/photo",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/planet/recording",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/planet/scan/confirm",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/native/planet/zoom",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/nudge",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/park",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/telescopes/:id/control/settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/slew",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/solar-system",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/status",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/stream",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/sync",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/sync-settings",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/telescopes/:id/control/sync-settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/control/target",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/tracking",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/control/unpark",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/live-stack/annotate",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/live-stack/preview.jpg",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/live-stack/start",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/live-stack/status",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/live-stack/stop",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/live-stack/view",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/live-stack/view/start",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/live-stack/view/stop",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/live-stack/watch",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "GET",
     "path": "/telescopes/:id/optical-configs",
     "guards": [
@@ -2737,6 +3494,214 @@
   {
     "method": "PUT",
     "path": "/telescopes/:id/rig",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/arm",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/telescopes/:id/scope/dark-library",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/dark-library",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/dark-library",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/dew-heater",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/location",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/log",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/telescopes/:id/scope/log/:sessionId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/log/:sessionId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/log/:sessionId/csv",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/log/:sessionId/picture.jpg",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/log/:sessionId/sync",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/log/recording",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/telescopes/:id/scope/log/settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/polar-align",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/polar-align",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/polar-align/cancel",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/reboot",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/shutdown",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/solve",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/storage-forecast",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/subs",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/subs/delete",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/scope/telemetry",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/scope/time",
     "guards": [
       "requireAdmin",
       "<anonymous>"

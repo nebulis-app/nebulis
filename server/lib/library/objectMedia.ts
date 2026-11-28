@@ -14,11 +14,13 @@
  *  - `buildObjectMedia` is pure: filter, facet, group, sort, page.
  */
 import path from 'path';
+import { creditStacks, longerRecord } from './stackCredit.js';
 import { getLocalFiles } from './observations.js';
-import { getAllProcessedImagesForObject, type ProcessedImageRecord } from './processed.js';
+import { getAllProcessedImagesForObject, processedResizeUrl, type ProcessedImageRecord } from './processed.js';
+import { ownerKeysWithVersions } from './imageVersions.js';
 import { getProjectArchivesForObject, type ProjectArchiveRecord } from './projectArchives.js';
 import { getLibraryFilesForObject, sessionDateForRow } from './libraryFiles.js';
-import { LIBRARY_API_BASE } from './objects.js';
+import { getCaptureInfoForObject, summarizeSessionCapture } from './captureInfo.js';
 import { getAllProfiles } from '../telescopes.js';
 
 export const MEDIA_KINDS = ['processed', 'telescope', 'sub', 'project', 'video'] as const;
@@ -69,6 +71,8 @@ export interface MediaItem {
   /** A browser-renderable still (not FITS, not a download-only format). */
   isImage: boolean;
   isFits: boolean;
+  /** The picture has recoverable prior states (see imageVersions.ts), so the viewer offers History. */
+  hasHistory: boolean;
   /** Set on every item in a response: the `ObjectMedia.groups[].key` it sits under. */
   groupKey?: string;
   /** The source record, so a client can hand it straight to the existing
@@ -112,6 +116,10 @@ export interface MediaGroup {
   frames: number;
   exposure: string | null;
   integrationSec: number | null;
+  /** Where `frames` and `integrationSec` come from: the sub-frames themselves, or, when a night has none synced, the
+   *  frame count and exposure the telescope wrote into its stacked file's name (`Stacked_120_M31_10.0s_...`), which
+   *  is the device's own count of what went into the stack. Null when neither is known. */
+  integrationSource: 'subs' | 'stacks' | null;
   /** `across` and `projects` are pinned above the dated groups. */
   pinned: boolean;
 }
@@ -125,6 +133,9 @@ export interface MediaFacets {
 
 export interface ObjectMedia {
   counts: Record<MediaKind | 'all', number>;
+  /** The same counts for the whole object, ignoring every filter: the tab badges, so a night picked on one tab never
+   *  makes the object look smaller on the others. */
+  totals: Record<MediaKind | 'all', number>;
   /** Distinct nights across every kind, so the Nights tab keeps its count whichever tab is showing. */
   nightCount: number;
   facets: MediaFacets;
@@ -172,6 +183,9 @@ function parseExposureSeconds(exposure: string | null): number | null {
 export function collectMediaItems(objectIds: string[], favoritePaths: ReadonlySet<string>): MediaItem[] {
   const profiles = new Map(getAllProfiles().map(p => [p.id, { id: p.id, name: p.name, color: p.color }]));
   const items: MediaItem[] = [];
+  // Which pictures have version history: one query for the whole page, so the viewer's
+  // History menu item comes from the store, not from a filename heuristic.
+  const withHistory = ownerKeysWithVersions();
 
   for (const objectId of objectIds) {
     // Per-file attribution and observing night come from the libraryFiles rows;
@@ -214,6 +228,7 @@ export function collectMediaItems(objectIds: string[], favoritePaths: ReadonlySe
         videoUrl: f.videoUrl,
         isImage,
         isFits,
+        hasHistory: withHistory.has(`file:${f.path}`),
         file: f,
       });
     }
@@ -241,13 +256,12 @@ export function collectMediaItems(objectIds: string[], favoritePaths: ReadonlySe
         path: p.path,
         // A browser-renderable processed file has no separate thumb tier; give
         // grids the bounded server resize instead of the full-size original.
-        thumbUrl: p.thumbUrl ?? (renderable
-          ? `${LIBRARY_API_BASE}/file/thumbnail?path=${encodeURIComponent(p.path)}`
-          : null),
+        thumbUrl: p.thumbUrl ?? (renderable ? processedResizeUrl(p.path, p.uploadedAt) : null),
         previewUrl: p.previewUrl,
         downloadUrl: p.url,
         isImage: renderable,
         isFits: p.thumbUrl !== null,
+        hasHistory: withHistory.has(`proc:${p.id}`),
         processed: p,
       });
     }
@@ -277,6 +291,7 @@ export function collectMediaItems(objectIds: string[], favoritePaths: ReadonlySe
         downloadUrl: a.url,
         isImage: false,
         isFits: false,
+        hasHistory: false,
         project: a,
       });
     }
@@ -329,6 +344,68 @@ function matchesFilters(item: MediaItem, q: MediaQuery): boolean {
   return true;
 }
 
+/** The stack a file belongs to: its name without the extension and the `_thn` thumbnail suffix, so the JPEG preview
+ *  and the FITS of one stack count once. */
+export function stackKey(item: MediaItem): string {
+  return `${item.objectId}/${item.date ?? ''}/${item.name.replace(/\.[^.]+$/, '').replace(/_thn$/i, '')}`;
+}
+
+/** Frames and integration from the telescope's stacked files alone, for a night with no sub-frames. Every stack with
+ *  a frame count in its name contributes once; a stack without one says nothing and is left out. */
+export function stackTotals(
+  items: MediaItem[],
+  credits: ReadonlyMap<string, number> = new Map(),
+): { frames: number; exposure: string | null; integrationSec: number } | null {
+  const seen = new Map<string, MediaItem>();
+  for (const i of items) {
+    if (i.kind !== 'telescope' || !i.frameCount) continue;
+    const key = stackKey(i);
+    const prev = seen.get(key);
+    // Prefer the entry that knows its exposure; otherwise the first one seen.
+    if (!prev || (!prev.exposure && i.exposure)) seen.set(key, i);
+  }
+  if (seen.size === 0) return null;
+  let frames = 0;
+  let integrationSec = 0;
+  const exposures = new Set<string>();
+  for (const [key, i] of seen) {
+    // An undated stack has no credit worked out, so it stands as it is.
+    const added = credits.get(key) ?? i.frameCount ?? 0;
+    if (added === 0) continue;
+    frames += added;
+    const sec = parseExposureSeconds(i.exposure);
+    if (sec !== null) {
+      integrationSec += sec * added;
+      if (i.exposure) exposures.add(i.exposure);
+    }
+  }
+  return { frames, exposure: exposures.size === 1 ? [...exposures][0] : null, integrationSec };
+}
+
+/** The frames each stack adds (see `creditStacks`), by stack key. Worked out over every item, because a group can
+ *  hold only part of a night (the observation grouping splits it by exposure). */
+function stackCredits(items: MediaItem[]): ReadonlyMap<string, number> {
+  const objects = new Map<string, Map<string, MediaItem>>();
+  for (const i of items) {
+    if (i.kind !== 'telescope' || !i.frameCount || !i.date) continue;
+    let stacks = objects.get(i.objectId);
+    if (!stacks) objects.set(i.objectId, stacks = new Map());
+    const key = stackKey(i);
+    const prev = stacks.get(key);
+    if (!prev || (!prev.exposure && i.exposure)) stacks.set(key, i);
+  }
+  const out = new Map<string, number>();
+  for (const stacks of objects.values()) {
+    const entries = [...stacks];
+    const credit = creditStacks(entries, ([, i]) => ({
+      fileName: i.name, night: i.date ?? '', frames: i.frameCount ?? 0,
+      exposureSec: parseExposureSeconds(i.exposure) ?? 0, telescopeId: i.telescope?.id ?? null,
+    }));
+    for (const entry of entries) out.set(entry[0], credit.get(entry) ?? 0);
+  }
+  return out;
+}
+
 function bump<K>(m: Map<K, number>, k: K): void {
   m.set(k, (m.get(k) ?? 0) + 1);
 }
@@ -337,7 +414,76 @@ function cmpTime(a: MediaItem, b: MediaItem): number {
   return (a.capturedAt ?? '').localeCompare(b.capturedAt ?? '') || a.name.localeCompare(b.name);
 }
 
-export function buildObjectMedia(all: MediaItem[], q: MediaQuery): ObjectMedia {
+/** What the device recorded for a night (its sidecar), by `objectId|date`. */
+export type NightRecords = ReadonlyMap<string, { frames: number | null; integrationSec: number | null }>;
+
+export function nightRecords(objectIds: string[]): NightRecords {
+  const out = new Map<string, { frames: number | null; integrationSec: number | null }>();
+  for (const objectId of objectIds) {
+    const byNight = new Map<string, ReturnType<typeof getCaptureInfoForObject>>();
+    for (const row of getCaptureInfoForObject(objectId)) {
+      if (!row.sessionDate) continue;
+      const rows = byNight.get(row.sessionDate);
+      if (rows) rows.push(row); else byNight.set(row.sessionDate, [row]);
+    }
+    for (const [date, rows] of byNight) {
+      const summary = summarizeSessionCapture(rows);
+      out.set(`${objectId}|${date}`, { frames: summary?.framesStacked ?? null, integrationSec: summary?.integrationSec ?? null });
+    }
+  }
+  return out;
+}
+
+/** A group's frames and integration. Each object is worked out on its own and the results added, as the integration
+ *  card does: a Seestar user rarely syncs sub-frames, or syncs only some, so a night reads whichever is longer, the
+ *  sub-frames or the device's record (its sidecar, else its stacks' names). */
+function bucketFigures(
+  bucket: MediaItem[],
+  credits: ReadonlyMap<string, number>,
+  date: string | null,
+  records: NightRecords,
+): { frames: number; exposure: string | null; integration: number; integrationSource: MediaGroup['integrationSource'] } {
+  const objects = new Map<string, MediaItem[]>();
+  for (const i of bucket) {
+    const items = objects.get(i.objectId);
+    if (items) items.push(i); else objects.set(i.objectId, [i]);
+  }
+  let frames = 0;
+  let integration = 0;
+  const exposures = new Set<string | null>();
+  const sources = new Set<'subs' | 'stacks'>();
+  for (const [objectId, items] of objects) {
+    const subItems = items.filter(i => i.kind === 'sub');
+    const subs = subItems.length === 0 ? null : {
+      frames: subItems.reduce((n, i) => n + (i.frameCount ?? 1), 0),
+      exposureSec: subItems.reduce((n, i) => n + (parseExposureSeconds(i.exposure) ?? 0) * (i.frameCount ?? 1), 0),
+    };
+    const stacks = stackTotals(items, credits);
+    const sidecar = date ? records.get(`${objectId}|${date}`) : undefined;
+    const recorded = sidecar?.integrationSec
+      ? { frames: sidecar.frames ?? stacks?.frames ?? 0, exposureSec: sidecar.integrationSec }
+      : stacks ? { frames: stacks.frames, exposureSec: stacks.integrationSec } : null;
+    const which = longerRecord(subs, recorded);
+    // Frames with no readable exposure still count as frames.
+    const used = which === 'recorded' ? recorded : subs ?? recorded;
+    if (!used) continue;
+    frames += used.frames;
+    integration += used.exposureSec;
+    if (used.frames === 0) continue;
+    if (which === 'subs') {
+      sources.add('subs');
+      for (const i of subItems) if (i.exposure) exposures.add(i.exposure);
+    } else {
+      sources.add('stacks');
+      exposures.add(sidecar?.integrationSec ? null : stacks?.exposure ?? null);
+    }
+  }
+  const only = exposures.size === 1 ? [...exposures][0] : null;
+  const source = sources.size === 0 ? null : sources.has('stacks') ? 'stacks' : 'subs';
+  return { frames, exposure: only, integration, integrationSource: integration > 0 ? source : null };
+}
+
+export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: NightRecords = new Map()): ObjectMedia {
   // Facets describe the tab being shown, ignoring every other filter, so an
   // option never disappears just because another one is active.
   const inTab = q.kind === 'all' ? all : all.filter(i => i.kind === q.kind);
@@ -366,6 +512,10 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery): ObjectMedia {
     all: filtered.length, processed: 0, telescope: 0, sub: 0, project: 0, video: 0,
   };
   for (const i of filtered) counts[i.kind] += 1;
+  const totals: Record<MediaKind | 'all', number> = {
+    all: all.length, processed: 0, telescope: 0, sub: 0, project: 0, video: 0,
+  };
+  for (const i of all) totals[i.kind] += 1;
 
   const shown = q.kind === 'all' ? filtered : filtered.filter(i => i.kind === q.kind);
 
@@ -400,6 +550,7 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery): ObjectMedia {
     return ((buckets.get(b)?.length ?? 0) - (buckets.get(a)?.length ?? 0)) || a.localeCompare(b);
   });
 
+  const credits = stackCredits(all);
   const inGroupDir = q.sort === 'oldest' || q.sort === 'time' ? 1 : -1;
   for (const key of keys) {
     const bucket = buckets.get(key);
@@ -407,11 +558,12 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery): ObjectMedia {
     bucket.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || inGroupDir * cmpTime(a, b));
 
     const subs = bucket.filter(i => i.kind === 'sub');
-    const frames = subs.reduce((n, i) => n + (i.frameCount ?? 1), 0);
-    const expSet = new Set(subs.map(i => i.exposure).filter((e): e is string => !!e));
-    const exposure = expSet.size === 1 ? [...expSet][0] : null;
-    const integration = subs.reduce((n, i) => n + (parseExposureSeconds(i.exposure) ?? 0) * (i.frameCount ?? 1), 0);
     const first = bucket[0];
+    const date = q.group === 'night' && /^\d{4}-\d{2}-\d{2}$/.test(key) ? key
+      : q.group === 'observation' && /^\d{4}-\d{2}-\d{2}\|/.test(key) ? key.slice(0, 10) : null;
+    // The device's record covers the whole night, so it only stands in where this group is the whole night.
+    const wholeNight = date !== null && keys.filter(k => k.startsWith(date)).length === 1;
+    const { frames, exposure, integration, integrationSource } = bucketFigures(bucket, credits, wholeNight ? date : null, records);
     groups.push({
       key,
       label: key === GROUP_ACROSS ? 'across'
@@ -419,14 +571,14 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery): ObjectMedia {
         : key === GROUP_NONE || key === 'all' ? 'none'
         : q.group === 'telescope' ? (first.telescope?.name ?? key)
         : key,
-      date: q.group === 'night' && /^\d{4}-\d{2}-\d{2}$/.test(key) ? key
-        : q.group === 'observation' && /^\d{4}-\d{2}-\d{2}\|/.test(key) ? key.slice(0, 10) : null,
+      date,
       telescope: q.group === 'telescope' ? first.telescope : null,
       count: bucket.length,
       subCount: subs.length,
       frames,
       exposure,
       integrationSec: integration > 0 ? Math.round(integration) : null,
+      integrationSource,
       pinned: key === GROUP_ACROSS || key === GROUP_PROJECTS,
     });
 
@@ -449,6 +601,7 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery): ObjectMedia {
 
   return {
     counts,
+    totals,
     nightCount: new Set(all.flatMap(i => (i.date ? [i.date] : []))).size,
     facets,
     groups,

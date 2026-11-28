@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getNightWindow } from '../../server/lib/astroCalc';
 import { observerTimezoneForCoordinates } from '../../server/lib/observerTimezone';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from '../../server/lib/timezone';
-import { defaultNightAnchor, parseLocalNoon, resolvePlannerDarkWindow } from '../../server/routes/planner';
+import { parseLocalNoon, resolvePlannerDarkWindow } from '../../server/lib/plannerNight';
+import { observingNightAnchor as defaultNightAnchor } from '../../server/lib/telescopeFiles';
 
 describe('timezone helpers', () => {
   afterEach(() => {

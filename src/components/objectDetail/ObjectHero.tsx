@@ -15,19 +15,22 @@
  * it takes the bright `accent` hex rather than `accent-*` utilities.
  */
 import { Link } from 'react-router-dom';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, ChevronDown, Columns, Download, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal,
-  LayoutGrid, PackageCheck, Pencil, PlusCircle, RefreshCw, Shuffle, Star, Telescope, Trash2,
+  CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal,
+  PackageCheck, Pencil, Play, PlusCircle, RefreshCw, Shuffle, Star, Telescope, Trash2,
 } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
+import { useRevealColour } from '../../hooks/useRevealColour';
 import { FileLocationModal } from '../ui/FileLocationModal';
 import { DownloadConfirmModal } from './DownloadConfirmModal';
 import { HeroBackdrop } from '../ui/HeroBackdrop';
 import { useTheme } from '../../hooks/useTheme';
+import { inkOnFill } from '../../lib/utils';
+import { HERO_ALIAS_LIMIT } from '../../lib/formatDesignation';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { HERO_IMAGES } from '../../lib/heroImagery';
 import type { CaptureMetric } from '../../lib/captureMetrics';
@@ -69,6 +72,9 @@ interface Props {
 
   telescopes: HeroTelescope[];
   metrics: CaptureMetric[];
+  /** Integration done against the goals set for this object, drawn as a thin bar under the Integration cell.
+   *  Null when no goal is set. */
+  integrationGoal?: { doneSec: number; goalSec: number } | null;
   accent: string;
 
   /** Catalog numbers worth reading beside the title (magnitude, distance,
@@ -99,6 +105,11 @@ interface Props {
   onChangeProcessingStatus: ((status: ProcessingStatus) => void) | null;
 
   onAddObservation: (() => void) | null;
+  /**
+   * What the object needs next (decide the waiting frames, then export them for stacking). It is the banner's main
+   * button; "Add observation" steps down to a quiet action beside it. Null when there is nothing to push the person to.
+   */
+  nextStep?: { kind: 'review' | 'export'; label: string; onClick: () => void } | null;
   /** Null when there are fewer than two observations to compare. Rendered as
    *  a disabled button with an explanatory title, not hidden — see
    *  `hideTargetActions` for the case where it should disappear entirely. */
@@ -129,9 +140,6 @@ interface Props {
   onReclassify: (() => void) | null;
   /** Library object id, for the "Show file location" panel. */
   objectId: string;
-  /** Switches this page between the By-night layout and the All-media layout.
-   *  `current` is the layout showing now. Null hides the menu item. */
-  layoutSwitch?: { current: 'nights' | 'media'; onToggle: () => void } | null;
   /** True for the synthetic Star Trails object: it isn't a celestial target,
    *  so "Plan a night", "Compare" and "Combine subs" (which all assume one
    *  target shot across nights, with coordinates to plan against) don't apply
@@ -139,36 +147,40 @@ interface Props {
   hideTargetActions?: boolean;
 }
 
-/** The height the picture is given. Fixed rather than derived from the image,
- *  so the hero is the same height before and after it loads and a portrait
- *  mosaic does not make the panel taller than a wide one. Matches the
- *  observation hero's steps. Width is deliberately NOT fixed alongside it (see
- *  the column below): a square catalog crop and a 16:9 mosaic both get this
- *  same height and then take only the width their own aspect ratio needs. */
-const FRAME_HEIGHT = 'h-[240px] sm:h-[300px] lg:h-[360px]';
-/** The same steps as a max, applied to the picture itself. A percentage would
- *  resolve against the shrink-to-fit wrapper, which has no height of its own. */
-const FRAME_MAX_HEIGHT = 'max-h-[240px] sm:max-h-[300px] lg:max-h-[360px]';
-/** Square footprint for the two states that have no picture to size against
- *  (still loading, or nothing to show): a shrink-wrapped column with nothing
- *  inside it collapses to zero width, and reserving `FRAME_HEIGHT`'s worth of
- *  width keeps the loading spinner from jumping the layout once a wider or
- *  narrower image actually lands. */
-const FRAME_PLACEHOLDER = `${FRAME_HEIGHT} aspect-square`;
+/** The height the picture is given when the hero is stacked (below `lg`). Fixed rather than derived from the image, so the hero is
+ *  the same height before and after it loads and a portrait mosaic does not make the panel taller than a wide one. Matches the
+ *  observation hero's steps. From `lg` the picture takes the height of the row instead (the text column has a 360px floor, and
+ *  the Tonight card can be taller), and fills it, cropped at the sides when it has to be: the column's width then follows the
+ *  picture's own shape (see `picColumn`), so a square catalog crop and a 16:9 mosaic both stand as tall as their neighbors. */
+const SMALL_HEIGHT = 'h-[240px] sm:h-[300px]';
+const SMALL_MAX_HEIGHT = 'max-h-[240px] sm:max-h-[300px]';
+const PIC_PLACEHOLDER = `${SMALL_HEIGHT} aspect-square lg:aspect-auto lg:h-full lg:w-full`;
+/** Narrowest the picture column goes on lg, when the row is short. */
+const PIC_MIN_WIDTH = 160;
+/** The narrowest shape the picture is shown in (width over height). A Seestar stack is a 9:16 portrait with the target in its middle
+ *  third, so shown whole it was a thin strip with the object small in it; anything taller than square is cropped top and bottom,
+ *  around the focal point, to this. Wider pictures keep their own shape. */
+const PIC_MIN_ASPECT = 1;
+/** The actions that give up their place to the ⋯ menu when the row would wrap, in the order they go. */
+const MAX_DEMOTED = 2;
 
 export function ObjectHero({
   displayName, eyebrow, imageSrc, imageFill = false, imageFailed, onImageError, onEditImage,
-  telescopes, metrics, accent,
+  telescopes, metrics, integrationGoal = null, accent,
   facts = [], alsoKnownAs = [], description = null, onReadMore = null, aside = null,
   isFavorite, onToggleFavorite,
   processingStatus, onChangeProcessingStatus,
-  onAddObservation, onCompare, onCombine, onStackingExport, onFraming, onDownloadAll, downloadPending = false, onSyncAllSubframes,
-  onPlan, onEditDetails, onDelete, onReclassify, layoutSwitch = null,
+  onAddObservation, nextStep = null, onCompare, onCombine, onStackingExport, onFraming, onDownloadAll, downloadPending = false, onSyncAllSubframes,
+  onPlan, onEditDetails, onDelete, onReclassify,
   objectId, hideTargetActions = false,
 }: Props) {
   const { t } = useTranslation('library');
   const { t: tObs } = useTranslation('observations');
-  const { isNight } = useTheme();
+  const { isNight, isDark } = useTheme();
+  const [revealed, toggleReveal] = useRevealColour();
+  // On the pale light-theme panel the dissolved corners show the panel through a black sky and read as an oval blot, so the picture keeps a
+  // plain rounded edge there.
+  const onLight = !isDark && !isNight;
   const [showLocation, setShowLocation] = useState(false);
   const [showDownloadConfirm, setShowDownloadConfirm] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -187,23 +199,82 @@ export function ObjectHero({
   const showImage = imageSrc !== null && !imageFailed;
   const focalPoint = useImageFocalPoint(showImage ? imageSrc : null);
 
+  // ── The picture is as tall as the row, with the width its own shape needs ──────────────────────────────────────────
+  // The picture is drawn absolutely inside its column, so it adds nothing to the row's height: the text column and the Tonight
+  // card set that. The column is watched for its (stretched) height, and its width is that height times the picture's
+  // aspect ratio (never narrower than square, `PIC_MIN_ASPECT`), so a portrait stack is cropped to a square and a wide mosaic is
+  // cropped at the sides once it reaches the column's width cap. Only `lg` and up read the width (`lg:w-[var(--pic-w)]`); stacked, the old stepped heights apply.
+  const picColumn = useRef<HTMLDivElement>(null);
+  const [picHeight, setPicHeight] = useState(0);
+  const [picAspect, setPicAspect] = useState<number | null>(null);
+  useEffect(() => {
+    const el = picColumn.current;
+    if (!el) return undefined;
+    const measure = () => setPicHeight(Math.round(el.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const picWidth = picHeight > 0 ? Math.max(PIC_MIN_WIDTH, Math.round(picHeight * Math.max(picAspect ?? 4 / 3, PIC_MIN_ASPECT))) : null;
+
+  // ── The actions that fit on one row stay; the ones that would wrap go into ⋯ ───────────────────────────────────────
+  // Download goes first, then Plan. Add observation and the main button never do. The row is measured, not guessed from the
+  // window: its width depends on the picture, the aside and the language. It starts from "all shown" whenever its width or its
+  // content changes, and gives up one more action while it still overflows (before paint, so nothing flickers).
+  const actionsRow = useRef<HTMLDivElement>(null);
+  const hasPlanAction = !!(onPlan && !hideTargetActions);
+  const maxDemoted = hasPlanAction ? MAX_DEMOTED : 1;
+  // The count belongs to the row's width (`epoch`, bumped when it changes) and to what the row holds; either changing starts
+  // it again from "all shown" during render, so there is no frame with a stale count.
+  const [epoch, setEpoch] = useState(0);
+  const fitKey = `${epoch}|${nextStep?.label ?? ''}|${hasPlanAction}|${downloadPending}|${!!onAddObservation}`;
+  const [fit, setFit] = useState({ key: fitKey, count: 0 });
+  const demoted = fit.key === fitKey ? fit.count : 0;
+  useLayoutEffect(() => {
+    const row = actionsRow.current;
+    if (row && demoted < maxDemoted && row.scrollWidth > row.clientWidth + 1) setFit({ key: fitKey, count: demoted + 1 });
+  }, [demoted, maxDemoted, fitKey]);
+  useEffect(() => {
+    const row = actionsRow.current;
+    if (!row) return undefined;
+    let width = row.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (row.clientWidth !== width) { width = row.clientWidth; setEpoch(e => e + 1); }
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+  const demotedActions: MenuAction[] = [];
+  if (hasPlanAction && onPlan && demoted >= 2) {
+    demotedActions.push({ id: 'plan', icon: CalendarDays, label: t('objectDetail.hero.plan'), title: t('objectDetail.hero.planANightTitle'), onSelect: onPlan });
+  }
+  if (demoted >= 1) {
+    demotedActions.push({
+      id: 'download', icon: Download,
+      label: downloadPending ? t('objectDetail.hero.preparing') : t('objectDetail.hero.download'),
+      title: t('objectDetail.hero.downloadTitle'),
+      onSelect: downloadPending ? undefined : () => setShowDownloadConfirm(true),
+    });
+  }
+
   return (
     <section
-      className="relative overflow-hidden rounded-3xl bg-slate-950 hero-panel"
+      className="relative overflow-hidden rounded-3xl bg-slate-950 hero-panel hero-soft"
     >
       {/* Stock artwork only when the object has no picture of its own: one it
           does have is its own sky and always beats a stand-in. */}
       {!showImage && <HeroBackdrop image={HERO_IMAGES.westerlund} intensity={0.5} />}
 
       {/* Ambient: the picture itself, thrown out of focus, so the panel takes
-          its colour from the target and a narrow frame leaves no dead slab
+          its color from the target and a narrow frame leaves no dead slab
           beside it. Cropped to the image's own brightest region
           (useImageFocalPoint) rather than its geometric center: most library
           pictures are a small bright subject in a mostly-black frame, and a
           center crop often lands on empty sky. Blur is deliberately lighter
           than a first pass at this used (64px): at that radius a starfield's
           own stars, which is most of what a raw/unprocessed frame actually
-          is, get smeared into one flat grey wash with nothing left to look
+          is, get smeared into one flat gray wash with nothing left to look
           at. 28px keeps individual stars as soft points and a nebula's real
           structure as a gradient, so the panel still reads as "a photo" and
           not just a tinted rectangle; saturate/contrast/brightness then lift
@@ -214,9 +285,9 @@ export function ObjectHero({
           src={imageSrc}
           alt=""
           aria-hidden="true"
-          className={`absolute inset-0 h-full w-full scale-[2] object-cover blur-[28px]
+          className={`object-hero-ambient absolute inset-0 h-full w-full scale-[2] object-cover blur-[28px]
             saturate-[180%] contrast-[120%] brightness-[130%]
-            transition-opacity duration-700 ${imgLoaded ? 'opacity-55' : 'opacity-0'}`}
+            transition-opacity duration-700 ${imgLoaded ? (onLight ? 'opacity-25' : 'opacity-55') : 'opacity-0'}`}
           style={{ objectPosition: `${focalPoint.x}% ${focalPoint.y}%` }}
         />
       )}
@@ -237,33 +308,32 @@ export function ObjectHero({
             the text column happens to start (which, beside a wide picture,
             was well right of the panel's own left edge). */}
         <div className="flex items-start justify-between gap-3">
-          <nav aria-label={t('objectDetail.hero.breadcrumb')} className="flex min-w-0 flex-wrap items-center gap-1.5 text-[0.7812rem]">
-            <Link to="/" className="text-white/45 transition hover:text-white">{t('objectDetail.hero.library')}</Link>
-            <span className="text-white/20">/</span>
+          <nav aria-label={t('objectDetail.hero.breadcrumb')} className="flex min-w-0 flex-wrap items-center gap-1.5 text-[0.8125rem]">
+            <Link to="/" className="text-white/50 transition hover:text-white">{t('objectDetail.hero.library')}</Link>
+            <span className="text-white/30">/</span>
             <span className="truncate text-white/70">{displayName}</span>
           </nav>
-          {layoutSwitch && (() => {
-            // One button that flips the view. Its icon and name are those of the view it switches TO.
-            const toMedia = layoutSwitch.current === 'nights';
-            const target = toMedia ? t('objectDetail.hero.layoutAllPhotos') : t('objectDetail.hero.layoutByNight');
-            const Icon = toMedia ? LayoutGrid : CalendarDays;
-            return (
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Red-light mode is the default beside a telescope; this is the one
+                moment the frame's own colors are what is being examined. */}
+            {isNight && (
               <button
                 type="button"
-                title={target}
-                aria-label={`${t('objectDetail.hero.layoutSwitch')}: ${target}`}
-                onClick={layoutSwitch.onToggle}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/30 text-white/60 backdrop-blur-sm transition hover:text-white"
+                onClick={toggleReveal}
+                aria-pressed={revealed}
+                title={t(revealed ? 'objectDetail.hero.redLightTitle' : 'objectDetail.hero.revealColourTitle')}
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2 text-[0.6875rem] font-medium text-white/70 backdrop-blur-sm transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {revealed ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+                {t(revealed ? 'objectDetail.hero.redLight' : 'objectDetail.hero.revealColour')}
               </button>
-            );
-          })()}
+            )}
+          </div>
         </div>
 
         {/* Picture | identity, and a third column for the aside from 1440px. Below that
             the aside spans both columns underneath instead of squeezing them. */}
-        <div className={`grid gap-6 lg:items-start lg:gap-9 lg:grid-cols-[auto_minmax(0,1fr)] ${
+        <div className={`grid gap-6 lg:items-stretch lg:gap-9 lg:grid-cols-[auto_minmax(0,1fr)] ${
           aside ? 'hero:grid-cols-[auto_minmax(380px,1fr)_minmax(320px,400px)]' : ''
         }`}>
         {/* The picture, standing on the panel rather than sitting in a box.
@@ -283,23 +353,31 @@ export function ObjectHero({
             edge instead of a fraction that assumes a particular aspect
             ratio. Below `lg` it stays full width: stacked above the text,
             there is no "beside it" gap to create. */}
-        <div className={`w-full shrink-0 lg:w-auto lg:max-w-[45vw] ${aside ? 'hero:max-w-[min(30vw,calc(100vw_-_916px))] 2xl:max-w-[34vw]' : ''}`}>
+        <div
+          ref={picColumn}
+          style={picWidth ? ({ '--pic-w': `${picWidth}px` } as React.CSSProperties) : undefined}
+          className={`w-full shrink-0 lg:w-[var(--pic-w,auto)] lg:min-w-[160px] lg:max-w-[45vw] ${aside ? 'hero:max-w-[min(30vw,calc(100vw_-_916px))] 2xl:max-w-[34vw]' : ''}`}
+        >
           {/* Top-anchored on lg: a wide picture capped by width is shorter than
-              the frame, and centring it left its top edge halfway down the
+              the frame, and centering it left its top edge halfway down the
               title block beside it. */}
-          <div className={`flex ${FRAME_HEIGHT} w-full items-center justify-center lg:w-auto lg:items-start`}>
+          <div className={`relative flex ${SMALL_HEIGHT} w-full items-center justify-center lg:h-full lg:items-start`}>
             {showImage ? (
               <>
                 {!imgLoaded && (
-                  <div className={`flex ${FRAME_PLACEHOLDER} items-center justify-center`}>
+                  <div className={`flex ${PIC_PLACEHOLDER} items-center justify-center`}>
                     <Loader2 className="h-5 w-5 animate-spin text-white/40" />
                   </div>
                 )}
-                <div className={`group relative items-center justify-center ${imgLoaded ? 'flex max-w-full' : 'hidden'}`}>
+                <div className={`group relative items-center justify-center lg:absolute lg:inset-0 ${imgLoaded ? 'flex max-w-full' : 'hidden'}`}>
                   <img
                     src={imageSrc}
                     alt={displayName}
-                    onLoad={noteLoaded}
+                    onLoad={e => {
+                      noteLoaded();
+                      const { naturalWidth, naturalHeight } = e.currentTarget;
+                      if (naturalWidth > 0 && naturalHeight > 0) setPicAspect(naturalWidth / naturalHeight);
+                    }}
                     // Deliberately does NOT call noteLoaded(): that would flip
                     // the wrapper from the loading placeholder to this <img>
                     // element while it is still broken, and a broken <img> with
@@ -309,23 +387,11 @@ export function ObjectHero({
                     // or gives up and imageFailed flips true, which routes
                     // rendering to the "No image yet" branch instead.
                     onError={onImageError}
-                    className={`${imageFill ? FRAME_HEIGHT : FRAME_MAX_HEIGHT} max-w-full rounded-xl object-contain`}
-                    // A hard rectangle with a drop shadow read as a photo pasted
-                    // onto the panel. This dissolves the picture's own edges into
-                    // it instead: the ambient blurred copy behind the whole hero
-                    // (above) is already the same picture, so fading into it
-                    // reads as one continuous surface rather than two stacked
-                    // layers. The ellipse's default (farthest-corner) sizing
-                    // means the fade barely touches the actual top/bottom/left/
-                    // right edges — corners are where a hard rectangle reads as
-                    // "pasted on", so that is where nearly all of the fade lands.
-                    // Framing detail near an edge is never hidden, only the
-                    // geometric corners are. `rounded-xl` is kept as the fallback
-                    // shape for the rare engine that ignores mask-image.
-                    style={{
-                      maskImage: 'radial-gradient(ellipse at center, black 78%, transparent 100%)',
-                      WebkitMaskImage: 'radial-gradient(ellipse at center, black 78%, transparent 100%)',
-                    }}
+                    // Stacked: the picture whole, at the stepped heights. From lg it fills the column and is cropped to it,
+                    // around the point the page found worth keeping.
+                    style={{ objectPosition: `${focalPoint.x}% ${focalPoint.y}%` }}
+                    className={`${imageFill ? SMALL_HEIGHT : SMALL_MAX_HEIGHT} max-w-full rounded-xl object-contain lg:h-full lg:max-h-none lg:w-full lg:max-w-none lg:object-cover`}
+                    // Edges stay crisp: the picture's corners are not faded.
                   />
 
                   {/* An explicit button rather than making the whole picture a
@@ -347,16 +413,16 @@ export function ObjectHero({
                 </div>
               </>
             ) : imageSrc === null ? (
-              <div className={`flex ${FRAME_PLACEHOLDER} items-center justify-center`}>
+              <div className={`flex ${PIC_PLACEHOLDER} items-center justify-center`}>
                 <Loader2 className="h-5 w-5 animate-spin text-white/40" />
               </div>
             ) : (
               // Nothing to stand on the panel, so the empty state supplies its
               // own surface. This is the one case a box is right: it says the
               // picture is missing rather than leaving a hole.
-              <div className={`flex ${FRAME_PLACEHOLDER} flex-col items-center justify-center gap-2.5
+              <div className={`flex ${PIC_PLACEHOLDER} flex-col items-center justify-center gap-2.5
                 rounded-2xl bg-white/[0.03] ring-1 ring-inset ring-white/10`}>
-                <ImageIcon className="h-8 w-8 text-white/20" />
+                <ImageIcon className="h-8 w-8 text-white/30" />
                 <p className="text-sm font-medium text-white/50">{t('objectDetail.hero.noImageYet')}</p>
                 {onEditImage && (
                   <button
@@ -376,8 +442,8 @@ export function ObjectHero({
         </div>
 
         {/* Identity and actions. Top-anchored (lg:self-start) rather than
-            centred against the picture: on a tall portrait image (any
-            Seestar stack) centring stranded the eyebrow/title mid-picture
+            centered against the picture: on a tall portrait image (any
+            Seestar stack) centering stranded the eyebrow/title mid-picture
             instead of at the top where they belong. Matches SessionHero's
             identical fix. */}
         {/* Four blocks, one style each: name, a quiet meta line, the numbers,
@@ -391,7 +457,7 @@ export function ObjectHero({
         <div className="flex min-w-0 flex-1 flex-col gap-6 lg:min-h-[360px]">
             <div className="min-w-0">
               {eyebrow.length > 0 && (
-                <div className="truncate text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-white/50">
+                <div className="truncate text-[0.6875rem] font-medium text-white/50">
                   {eyebrow.join(' · ')}
                 </div>
               )}
@@ -420,7 +486,7 @@ export function ObjectHero({
                 <ProcessingStatusPill status={processingStatus} onChange={onChangeProcessingStatus} />
                 {telescopes.length > 0 && (
                   <>
-                    <span aria-hidden="true" className="text-white/25">·</span>
+                    <span aria-hidden="true" className="text-white/30">·</span>
                     {/* Which telescopes have been on this target. A target shot on
                         two rigs is worth knowing about before comparing nights. */}
                     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -439,7 +505,19 @@ export function ObjectHero({
               {alsoKnownAs.length > 0 && (
                 <p className="mt-1.5 min-w-0 text-[0.8125rem] text-white/60">
                   <span className="text-white/40">{tObs('observationDetail.objectPanel.alsoKnownAs')}</span>{' '}
-                  <span className="text-white/75">{alsoKnownAs.slice(0, 4).join(', ')}</span>
+                  <span className="text-white/80">{alsoKnownAs.slice(0, HERO_ALIAS_LIMIT).join(', ')}</span>
+                </p>
+              )}
+
+              {/* Catalog figures are about the target, not about your data, so they read as a line of their own and stay out of the totals strip. */}
+              {facts.length > 0 && (
+                <p className="mt-1.5 flex min-w-0 flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem] text-white/60">
+                  {facts.map(f => (
+                    <span key={f.label}>
+                      <span className="text-white/40">{f.label}</span>{' '}
+                      <span className="text-white/80">{f.value}</span>
+                    </span>
+                  ))}
                 </p>
               )}
 
@@ -454,46 +532,93 @@ export function ObjectHero({
             {/* Every number in one style: the object's totals (they used to be
                 a strip of wide, mostly empty cells along the base of the
                 banner) and its catalog figures alike. */}
-            {(metrics.length > 0 || facts.length > 0) && (
-              <dl className="flex flex-wrap items-start gap-x-6 gap-y-4 lg:mt-auto">
-                {[
-                  ...metrics.map(m => ({ key: m.key, value: m.value, label: m.label, hint: m.hint })),
-                  ...facts.map(f => ({ key: `fact-${f.label}`, value: f.value, label: f.label, hint: undefined })),
-                ].map(({ key, value, label, hint }) => (
-                  <div key={key} className="flex min-w-0 flex-col-reverse" title={hint ?? undefined}>
-                    <dt className="mt-1.5 text-[0.625rem] font-medium uppercase tracking-[0.14em] text-white/50">
-                      {label}
-                    </dt>
-                    <dd className="font-display text-xl font-bold leading-none tracking-tight text-white tabular-nums">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
+            {/* The totals strip and the actions are one group pinned to the bottom of the column, with a rule above the strip
+                so the numbers read as their own band and 28px of air before the buttons. */}
+            <div className="flex flex-col gap-7 lg:mt-auto">
+            {metrics.length > 0 && (
+              // The container is the wrapper: a container query cannot style the element that is the container.
+              <div className="@container border-t border-white/10 pt-5">
+              <dl className="grid grid-cols-2 items-start gap-y-4 @[20rem]:flex @[20rem]:justify-between @[36rem]:grid @[36rem]:auto-cols-fr @[36rem]:grid-flow-col @[36rem]:grid-cols-none">
+                {metrics.map(({ key, value, label, hint }) => {
+                  const goal = key === 'integration' && integrationGoal && integrationGoal.goalSec > 0 ? integrationGoal : null;
+                  const pct = goal ? Math.min(100, Math.round((goal.doneSec / goal.goalSec) * 100)) : null;
+                  return (
+                    <div key={key} className="flex min-w-0 flex-col @[36rem]:border-l @[36rem]:border-white/10 @[36rem]:pl-7 @[36rem]:first:border-l-0 @[36rem]:first:pl-0" title={hint ?? undefined}>
+                      <dd className="font-display text-xl font-bold leading-none @[36rem]:text-[1.75rem] tracking-tight text-white tabular-nums">
+                        {value}
+                      </dd>
+                      <dt className="mt-2 text-[0.6875rem] font-medium uppercase tracking-wide text-white/50 @[36rem]:tracking-wider">
+                        {label}
+                        {hint && <span className="sr-only">. {hint}</span>}
+                      </dt>
+                      {/* The goal's progress rides under the number it measures, so "how much do I have" and "how much
+                          is left" are one glance. */}
+                      {pct !== null && goal && (
+                        <div className="mt-1.5 w-24" title={t('objectDetail.hero.goalProgress', { pct, goal: formatGoal(goal.goalSec) })}>
+                          <div
+                            role="progressbar"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={pct}
+                            aria-label={t('objectDetail.hero.goalProgress', { pct, goal: formatGoal(goal.goalSec) })}
+                            className="h-1 overflow-hidden rounded-full bg-white/15"
+                          >
+                            <div className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-400' : ''}`} style={{ width: `${pct}%`, background: pct >= 100 ? undefined : accent }} />
+                          </div>
+                          <div className="mt-1 text-[0.6875rem] tabular-nums text-white/50">
+                            {t('objectDetail.hero.goalOf', { pct, goal: formatGoal(goal.goalSec) })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </dl>
+              </div>
             )}
 
-          <div className="flex flex-wrap items-center gap-2">
-            {onAddObservation && (
+          <div ref={actionsRow} className={`flex items-center gap-2 [&>*]:shrink-0 ${demoted >= maxDemoted ? 'flex-wrap' : 'flex-nowrap'}`}>
+            {nextStep && (
+              <button
+                onClick={nextStep.onClick}
+                className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+                  transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                style={{ background: accent, color: inkOnFill(accent) }}
+              >
+                {nextStep.kind === 'review' ? <Play className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
+                {nextStep.label}
+              </button>
+            )}
+            {onAddObservation && (nextStep ? (
+              <HeroAction onClick={onAddObservation} icon={PlusCircle} label={t('objectDetail.hero.addObservation')} title={t('objectDetail.hero.addObservation')} />
+            ) : (
               <button
                 onClick={onAddObservation}
-                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[0.8125rem] font-semibold text-slate-950
+                className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
                   transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                style={{ background: accent, boxShadow: `0 8px 24px -12px ${accent}` }}
+                style={{ background: accent, color: inkOnFill(accent) }}
               >
                 <PlusCircle className="h-4 w-4" />
                 {t('objectDetail.hero.addObservation')}
               </button>
+            ))}
+            {/* The one action a visitor takes most after looking: it used to sit first in the overflow menu, which
+                is where nobody looks for it. */}
+            {hasPlanAction && onPlan && demoted < 2 && (
+              <HeroAction onClick={onPlan} icon={CalendarDays} label={t('objectDetail.hero.plan')} title={t('objectDetail.hero.planANightTitle')} />
             )}
-            <HeroAction onClick={downloadPending ? undefined : () => setShowDownloadConfirm(true)} icon={Download}
-              label={downloadPending ? t('objectDetail.hero.preparing') : t('objectDetail.hero.download')}
-              title={t('objectDetail.hero.downloadTitle')} />
+            {demoted < 1 && (
+              <HeroAction onClick={downloadPending ? undefined : () => setShowDownloadConfirm(true)} icon={Download}
+                label={downloadPending ? t('objectDetail.hero.preparing') : t('objectDetail.hero.download')}
+                title={t('objectDetail.hero.downloadTitle')} />
+            )}
 
             {/* Everything else here is either occasional (Plan a night, Compare,
                 sub-frames, Framing & Mosaic) or neither frequent nor reversible
                 (edit, delete) — none of it earns a permanent slot next to Add
                 observation and Download, so it all lives behind one button. */}
             <OverflowMenu
-              onPlan={hideTargetActions ? null : onPlan}
+              leading={demotedActions}
               onCompare={hideTargetActions ? null : onCompare}
               onCombine={hideTargetActions ? null : onCombine}
               onStackingExport={hideTargetActions ? null : onStackingExport}
@@ -517,10 +642,12 @@ export function ObjectHero({
               showCompareDisabled={!hideTargetActions}
             />
           </div>
+            </div>
 
         </div>
 
-        {aside && <div className="@container min-w-0 lg:col-span-2 hero:col-span-1">{aside}</div>}
+        {/* Stretched to the row (the card inside takes the whole height), so the card, the text column and the picture end together. */}
+        {aside && <div className="@container min-w-0 lg:col-span-2 hero:col-span-1 [&>*]:h-full">{aside}</div>}
         </div>
       </div>
 
@@ -542,6 +669,19 @@ export function ObjectHero({
       )}
     </section>
   );
+}
+
+/** Index just past the last sentence end (". ", "! ", "? ") at or before `limit`, or -1 when there is none. */
+function lastSentenceEnd(text: string, limit: number): number {
+  const head = text.slice(0, limit);
+  const m = head.match(/[.!?](?=\s)(?![^]*[.!?]\s)/);
+  return m?.index != null ? m.index + 1 : -1;
+}
+
+/** Hours wanted, as "6h" or "6.5h". */
+function formatGoal(goalSec: number): string {
+  const h = goalSec / 3600;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)}h`;
 }
 
 /** The description, cut to three lines with "More" at the end of the third
@@ -572,8 +712,12 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
         const mid = Math.ceil((lo + hi) / 2);
         if (fits(mid, true)) lo = mid; else hi = mid - 1;
       }
+      // Cut at the end of a sentence when one falls in the back half of what fits, so the blurb never stops
+      // mid-thought ("It is on a slow collision… More"); otherwise at a word.
+      const sentenceEnd = lastSentenceEnd(text, lo);
       const space = text.lastIndexOf(' ', lo);
-      setShown(text.slice(0, space > 0 && lo < text.length ? space : lo).trimEnd());
+      const cut = sentenceEnd > lo * 0.5 ? sentenceEnd : space > 0 && lo < text.length ? space : lo;
+      setShown(text.slice(0, cut).trimEnd());
       setTruncated(true);
     };
     fit();
@@ -589,7 +733,7 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
 
   return (
     <div className="relative mt-4 max-w-prose">
-      <p className="text-[0.8438rem] leading-relaxed text-white/60">
+      <p className="text-[0.8125rem] leading-relaxed text-white/60">
         {shown}
         {truncated && (
           <>
@@ -598,7 +742,7 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
               <button
                 type="button"
                 onClick={onReadMore}
-                className="rounded font-medium text-white/80 underline-offset-2 transition hover:text-white hover:underline
+                className="rounded-lg font-medium text-white/80 underline-offset-2 transition hover:text-white hover:underline
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 {readMore}
@@ -608,7 +752,7 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
         )}
       </p>
       {/* Same box as the visible text, never shown: measures what fits in three lines. */}
-      <p ref={probeRef} aria-hidden="true" className="invisible absolute inset-x-0 top-0 -z-10 text-[0.8438rem] leading-relaxed" />
+      <p ref={probeRef} aria-hidden="true" className="invisible absolute inset-x-0 top-0 -z-10 text-[0.8125rem] leading-relaxed" />
     </div>
   );
 }
@@ -618,11 +762,22 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
  *  a divider from the rare, hard-to-undo ones (edit, delete). Drops back onto
  *  a solid surface once open: a translucent menu over a photograph is
  *  unreadable. */
+/** An action that moved from the row into the ⋯ menu because the row had no room for it. */
+interface MenuAction {
+  id: string;
+  icon: typeof Columns;
+  label: string;
+  title: string;
+  /** Left out, the item shows but does nothing (Download while it is still preparing). */
+  onSelect?: () => void;
+}
+
 function OverflowMenu({
-  onPlan, onCompare, onCombine, onStackingExport, onFraming, onSyncAllSubframes, syncAllSubframesTitle,
+  leading, onCompare, onCombine, onStackingExport, onFraming, onSyncAllSubframes, syncAllSubframesTitle,
   onEditDetails, onReclassify, onDelete, onShowLocation, showCompareDisabled,
 }: {
-  onPlan: (() => void) | null;
+  /** Actions the row had no room for, first in the menu. */
+  leading: MenuAction[];
   onCompare: (() => void) | null;
   onCombine: (() => void) | null;
   onStackingExport: (() => void) | null;
@@ -666,7 +821,7 @@ function OverflowMenu({
     };
   }, [open]);
 
-  const hasTargetActions = onPlan || onCompare || showCompareDisabled || onCombine || onStackingExport || onFraming || onSyncAllSubframes;
+  const hasTargetActions = onCompare || showCompareDisabled || onCombine || onStackingExport || onFraming || onSyncAllSubframes;
 
   return (
     <div ref={wrapRef} className="relative">
@@ -675,8 +830,8 @@ function OverflowMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         title={t('objectDetail.hero.moreActions')}
-        className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
-          text-white/85 ring-1 ring-inset ring-white/15 backdrop-blur-md transition-colors hover:bg-white/15
+        className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
+          text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
           hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <MoreHorizontal className="h-4 w-4" />
@@ -696,17 +851,22 @@ function OverflowMenu({
           }}
           className="z-20 w-56 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl"
         >
-          {onPlan && (
+          {leading.map(a => (
             <button
+              key={a.id}
               role="menuitem"
-              onClick={() => { setOpen(false); onPlan(); }}
-              title={t('objectDetail.hero.planANightTitle')}
-              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+              onClick={a.onSelect ? () => { setOpen(false); a.onSelect?.(); } : undefined}
+              aria-disabled={!a.onSelect}
+              title={a.title}
+              className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] transition ${
+                a.onSelect ? 'text-slate-200 hover:bg-slate-800' : 'cursor-not-allowed text-slate-500'
+              }`}
             >
-              <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
-              {t('objectDetail.hero.planANight')}
+              <a.icon className={`h-3.5 w-3.5 ${a.onSelect ? 'text-slate-400' : 'text-slate-600'}`} />
+              {a.label}
             </button>
-          )}
+          ))}
+          {leading.length > 0 && <div role="separator" className="my-1 border-t border-slate-800" />}
           {showCompareDisabled && (
             <button
               role="menuitem"
@@ -907,14 +1067,14 @@ function HeroAction({ onClick, href, icon: Icon, label, title, danger }: {
   danger?: boolean;
 }) {
   const disabled = !onClick && !href;
-  const className = `inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[0.8125rem] font-medium
-    ring-1 ring-inset backdrop-blur-md transition-colors
+  const className = `inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[0.8125rem] font-medium
+    ring-1 ring-inset transition-colors
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
     disabled
       ? 'cursor-not-allowed bg-white/[0.03] text-white/30 ring-white/10'
       : danger
         ? 'bg-red-500/10 text-red-300 ring-red-400/25 hover:bg-red-500/20 hover:text-red-200'
-        : 'bg-white/[0.07] text-white/85 ring-white/15 hover:bg-white/15 hover:text-white'
+        : 'bg-white/[0.07] text-white/90 ring-white/15 hover:bg-white/15 hover:text-white'
   }`;
 
   if (href) {

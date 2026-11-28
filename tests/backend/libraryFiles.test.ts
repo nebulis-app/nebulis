@@ -31,6 +31,7 @@ import {
   rebuildFromManifests,
   backfillLibraryFiles,
   hasRecordedFiles,
+  copiedSourceFileNames,
   MANIFEST_NAME,
 } from '../../server/lib/library/libraryFiles';
 import { LIBRARY_DIR } from '../../server/lib/paths';
@@ -81,7 +82,7 @@ describe('roleForFile', () => {
     expect(roleForFile('stacked-16_M31.fits', { fromSubFolder: true })).toBe('sub');
   });
 
-  it('recognises thumbnails by the _thn convention', () => {
+  it('recognizes thumbnails by the _thn convention', () => {
     expect(roleForFile('DWARF3_M31_2026-07-05_thn.jpg')).toBe('thumbnail');
   });
 
@@ -360,6 +361,24 @@ describe('manifest', () => {
     expect(rebuildFromManifests()).toBe(0);
   });
 
+  // On a network library every read of the share holds up the whole server, and this runs on each start.
+  it('does not read the manifest of an object that already has rows', () => {
+    seedObject();
+    writeFile('stacked.jpg');
+    recordLibraryFile({ objectId: OBJECT_ID, folderName: FOLDER, fileName: 'stacked.jpg' });
+    writeObjectManifest(OBJECT_ID, FOLDER);
+    const exists = vi.spyOn(fs, 'existsSync');
+    const read = vi.spyOn(fs, 'readFileSync');
+    try {
+      expect(rebuildFromManifests()).toBe(0);
+      const touched = [...exists.mock.calls, ...read.mock.calls].map(c => String(c[0]));
+      expect(touched.filter(p => p.endsWith(MANIFEST_NAME))).toEqual([]);
+    } finally {
+      exists.mockRestore();
+      read.mockRestore();
+    }
+  });
+
   it('survives a corrupt manifest without throwing', () => {
     seedObject();
     writeFile('stacked.jpg');
@@ -399,5 +418,31 @@ describe('manifest', () => {
 describe('TEST_DATA_DIR isolation', () => {
   it('runs against its own data dir', () => {
     expect(process.env.DATA_DIR).toBe(TEST_DATA_DIR);
+  });
+});
+
+describe('copiedSourceFileNames', () => {
+  it('counts a telescope file as copied only when a row has the same name and size', () => {
+    seedObject();
+    recordLibraryFile({ objectId: OBJECT_ID, folderName: FOLDER, fileName: 'a_sub.fit', bytes: 100 });
+    recordLibraryFile({ objectId: OBJECT_ID, folderName: FOLDER, fileName: 'b_sub.fit', bytes: 100 });
+    const copied = copiedSourceFileNames([
+      { name: 'a_sub.fit', size: 100 },
+      { name: 'b_sub.fit', size: 999 }, // same name, different size: a partial or different file
+      { name: 'c_sub.fit', size: 100 }, // not in the library
+    ]);
+    expect([...copied]).toEqual(['a_sub.fit']);
+  });
+
+  it('matches the name the source gave a renamed file, and a name alone when the listing has no size', () => {
+    seedObject();
+    recordLibraryFile({ objectId: OBJECT_ID, folderName: FOLDER, fileName: 'renamed.fit', originalName: 'orig_sub.fit', bytes: 7 });
+    const copied = copiedSourceFileNames([{ name: 'orig_sub.fit', size: 7 }, { name: 'renamed.fit' }]);
+    expect([...copied].sort()).toEqual(['orig_sub.fit', 'renamed.fit']);
+  });
+
+  it('handles a folder bigger than one query chunk', () => {
+    const files = Array.from({ length: 1000 }, (_, i) => ({ name: `bulk_${i}_sub.fit`, size: 5 }));
+    expect(copiedSourceFileNames(files).size).toBe(0);
   });
 });

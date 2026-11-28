@@ -84,7 +84,7 @@ describe('catalog companion table', () => {
 
   it('has the Sharpless positions in the right place (degrees, not hours)', () => {
     // A bare Sharpless RA is decimal degrees. Read as hours, Sh2-282 landed 15x too far east
-    // and had no neighbours; it must sit next to Sh2-283.
+    // and had no neighbors; it must sit next to Sh2-283.
     expect(companionsOf('SH2-282').map(c => c.id)).toContain('SH2-283');
   });
 });

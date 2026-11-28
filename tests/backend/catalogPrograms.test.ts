@@ -58,7 +58,7 @@ describe('RASC Finest NGC', () => {
   });
 });
 
-describe('Abell planetary nebulae', () => {
+describe('Abell planetary nebulas', () => {
   it('has the 80 confirmed or possible planetaries', () => {
     expect(ABELL_IDS).toHaveLength(80);
     expect(ABELL_IDS.filter(id => !getBaseCatalogEntry(id))).toEqual([]);

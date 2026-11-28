@@ -14,6 +14,7 @@ import { localDateKey, plannerDateKeyForInstant, plannerToday, sameLocalDay } fr
 import { useTheme } from '../../hooks/useTheme';
 import { formatDate, weekdayLabels, weekStartsOn } from '../../lib/formatLocale';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
+import { choiceSelected } from '../filters/selection';
 
 interface PlanCalendarProps {
   selectedDate: Date;
@@ -95,7 +96,7 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
         <div className="flex items-center justify-between mb-3">
           <button
             onClick={() => setViewMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
-            className={`p-1 rounded ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+            className={`p-1 rounded-lg ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
             aria-label={t('planCalendar.previousMonth')}
           >
             <ChevronLeft className="w-4 h-4" />
@@ -103,7 +104,7 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
           <div className="text-sm font-semibold">{monthLabel}</div>
           <button
             onClick={() => setViewMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
-            className={`p-1 rounded ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+            className={`p-1 rounded-lg ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
             aria-label={t('planCalendar.nextMonth')}
           >
             <ChevronRight className="w-4 h-4" />
@@ -129,10 +130,10 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
                 key={i}
                 onClick={() => { onSelect(d); onClose(); }}
                 className={[
-                  'relative aspect-square text-xs rounded transition flex items-center justify-center',
+                  'relative aspect-square text-xs rounded-lg transition flex items-center justify-center',
                   !inMonth ? 'opacity-30' : '',
                   isSelected
-                    ? 'bg-accent-500 text-white font-medium'
+                    ? `${choiceSelected(isDark)} font-medium`
                     : isToday
                       ? `${isDark ? 'ring-1 ring-accent-500 text-accent-300' : 'ring-1 ring-accent-500 text-accent-700'}`
                       : isDark
@@ -156,7 +157,7 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
         <div className="mt-3 flex items-center justify-between">
           <button
             onClick={() => { onSelect(today); onClose(); }}
-            className="text-xs px-2 py-1 rounded bg-accent-500 hover:bg-accent-400 text-white"
+            className="text-xs px-2 py-1 rounded-lg bg-accent-500 hover:bg-accent-400 text-white"
           >
             {t('planCalendar.tonight')}
           </button>

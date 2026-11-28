@@ -20,8 +20,9 @@ import {
   wipeCatalogCache,
   type PackStateRow,
 } from '../../lib/api/catalog';
-import { getSatelliteCatalogStatus, clearSatelliteCache, refreshSatelliteCatalog } from '../../lib/api/observations';
+import { getSatelliteCatalogStatus, refreshSatelliteCatalog } from '../../lib/api/observations';
 import { formatDate, formatRelativeDuration } from '../../lib/formatLocale';
+import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ConfirmModal';
 import { Modal } from '../ui/Modal';
 
@@ -34,9 +35,8 @@ export function CatalogSection({
   form: Partial<SettingsType>;
   setForm: React.Dispatch<React.SetStateAction<Partial<SettingsType>>>;
 }) {
-  // Two unrelated caches (object imagery vs. satellite orbital elements) used to
-  // share one header that only described the first, so the second rendered
-  // under a title that had nothing to do with it. Each gets its own Sec now.
+  // Two unrelated caches (object imagery and satellite orbital elements), so
+  // each gets its own Sec.
   return (
     <>
       <OfflineCatalogCard isDark={isDark} form={form} setForm={setForm} />
@@ -93,6 +93,7 @@ function OfflineCatalogCard({
         <Toggle
           checked={enabled}
           onChange={v => setForm(f => ({ ...f, prefetchCatalogAssets: v }))}
+          label={t('offlineCatalog.title')}
         />
       }
     >
@@ -198,7 +199,7 @@ function OfflineCatalogCard({
                       startAllMutation.mutate({ force: false, packsOnly: false, scope: 'full' });
                       setShowFullConfirm(false);
                     }}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-accent-500 text-white hover:bg-accent-600 transition"
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-action text-action-ink hover:bg-action-hover transition"
                   >
                     {t('offlineCatalog.downloadEverything')}
                   </button>
@@ -320,7 +321,7 @@ function PackStatesRow({ isDark, packStates, activePhase, processed, total }: {
               {packStates.map(ps => (
                 <span
                   key={ps.tier}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[0.6875rem] font-medium ${
                     isDark ? 'bg-slate-700/60 text-slate-300' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
@@ -365,30 +366,12 @@ function TleCatalogCard({ isDark }: { isDark: boolean }) {
     queryFn: getSatelliteCatalogStatus,
     staleTime: 60_000,
   });
-  const [clearingCache, setClearingCache] = useState(false);
-  const [clearResult, setClearResult] = useState<'cleared' | 'error' | null>(null);
-  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshResult, setRefreshResult] = useState<'refreshed' | 'error' | null>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
-    if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
   }, []);
-
-  async function handleClearCache() {
-    setClearingCache(true);
-    setClearResult(null);
-    try {
-      await clearSatelliteCache();
-      setClearResult('cleared');
-    } catch {
-      setClearResult('error');
-    } finally {
-      setClearingCache(false);
-      clearTimerRef.current = setTimeout(() => setClearResult(null), 4000);
-    }
-  }
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -437,7 +420,7 @@ function TleCatalogCard({ isDark }: { isDark: boolean }) {
     >
       <div className="p-4 sm:p-5">
         {status && (
-          <div className={`flex flex-col gap-1 text-[0.6875rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          <div className="flex flex-col gap-1 text-[0.8125rem] text-slate-500">
             {status.count > 0 && (
               <span>{t('tleCatalog.satelliteCount', { count: status.count })}</span>
             )}
@@ -464,7 +447,7 @@ function TleCatalogCard({ isDark }: { isDark: boolean }) {
           </div>
         )}
         {status?.lastError && (
-          <div className={`mt-3 flex items-start gap-2 rounded-lg p-2.5 text-[0.6875rem] ${
+          <div className={`mt-3 flex items-start gap-2 rounded-lg p-2.5 text-xs ${
             isDark ? 'bg-red-500/10 text-red-300' : 'bg-red-50 text-red-700'
           }`}>
             <AlertCircle className="w-3.5 h-3.5 mt-px shrink-0" />
@@ -488,42 +471,20 @@ function TleCatalogCard({ isDark }: { isDark: boolean }) {
           </div>
         )}
         <div className={`flex items-center gap-3 flex-wrap ${status ? 'mt-3' : ''}`}>
-          <button
+          <Button
+            variant="secondary"
             onClick={handleRefresh}
             disabled={refreshing}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50 ${
-              isDark
-                ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25'
-                : 'bg-accent-50 text-accent-700 hover:bg-accent-100'
-            }`}
             title={t('tleCatalog.refreshNowTitle')}
           >
-            <RotateCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} />
+            <RotateCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? t('tleCatalog.refreshing') : t('tleCatalog.refreshNow')}
-          </button>
-          <button
-            onClick={handleClearCache}
-            disabled={clearingCache}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              isDark
-                ? 'bg-slate-800/60 text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 disabled:opacity-50'
-                : 'bg-slate-100 text-slate-500 hover:text-slate-700 hover:bg-slate-200 disabled:opacity-50'
-            }`}
-          >
-            <Trash2 className="w-3 h-3" />
-            {clearingCache ? t('tleCatalog.clearing') : t('tleCatalog.clearDetectionCache')}
-          </button>
+          </Button>
           {refreshResult === 'refreshed' && (
             <span className={`text-xs ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>{t('tleCatalog.catalogRefreshed')}</span>
           )}
           {refreshResult === 'error' && (
             <span className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{t('tleCatalog.refreshFailed')}</span>
-          )}
-          {clearResult === 'cleared' && (
-            <span className={`text-xs ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>{t('tleCatalog.cacheCleared')}</span>
-          )}
-          {clearResult === 'error' && (
-            <span className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{t('tleCatalog.clearFailed')}</span>
           )}
         </div>
       </div>

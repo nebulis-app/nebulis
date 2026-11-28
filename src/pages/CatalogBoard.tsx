@@ -2,10 +2,11 @@
  * Progress board for a named observing catalog.
  * Route: /catalogs/:catalog
  *
- * The hub presents each program as a tall poster; a board opens with the same
- * imagery turned into a banner, then hands the page over to the grid. Progress
- * and the type breakdown live in the banner, so the only thing that stays
- * pinned while scrolling is a slim bar of controls.
+ * The hub presents each program as a tall poster; a board opens on the same
+ * plain page header as every other page, with the program's progress figures,
+ * then hands the page over to the grid. The type breakdown lives in the
+ * toolbar's filter menu, so the only thing pinned while scrolling is the slim
+ * bar of controls.
  */
 import { useCallback, useEffect, useState, useMemo, useDeferredValue } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -15,13 +16,12 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
 import { getCatalogProgress, type CatalogProgressObject, type ObjectClass } from '../lib/api/catalogs';
 import { getSettings } from '../lib/api/settings';
-import { getCatalogMeta } from '../lib/catalogMeta';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { useWishlist } from '../hooks/useWishlist';
 import { classifyFit, objectExtentArcmin, type FitAssessment } from '../lib/telescopeFov';
 import { compareBy } from '../lib/catalogSort';
 import { maxAltitudeForDec } from '../lib/catalogVisibility';
-import { CatalogHero } from '../components/catalogs/CatalogHero';
+import { CatalogBoardHeader } from '../components/catalogs/CatalogBoardHeader';
 import { CatalogToolbar, type SortKey, type StatusFilter } from '../components/catalogs/CatalogToolbar';
 import { CatalogTile } from '../components/catalogs/CatalogTile';
 import { CatalogObjectModal } from '../components/catalogs/CatalogObjectModal';
@@ -81,11 +81,10 @@ export function CatalogBoard() {
   const observerLat = hasSiteCoords ? settings.latitude : null;
   const observerLon = hasSiteCoords ? settings.longitude : null;
   const minAlt = settings?.minAlt ?? 20;
-  const meta = getCatalogMeta(catalog);
 
-  // The banner sits on dark sky imagery in every theme, and only a fixed set
-  // of accent-* utilities is re-mapped for night and space, so both it and the
-  // tiles take the bright accent value directly.
+  // The tiles sit on dark sky pictures, and only a fixed set of accent-*
+  // utilities is re-mapped for night and space, so they take the bright accent
+  // value directly.
   const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
 
   // The FOV currently in effect (Settings → Telescopes, or the Framing
@@ -196,38 +195,36 @@ export function CatalogBoard() {
 
   return (
     <div className="flex flex-col min-h-0 -mb-8">
-      <CatalogHero
-        meta={meta}
+      <CatalogBoardHeader
         label={progress.label}
         total={progress.total}
         imagedCount={progress.imagedCount}
         imagedInFrameCount={progress.imagedInFrameCount}
-        byType={progress.byType}
-        accent={accent}
-        typeFilter={typeFilter}
-        onTypeFilterChange={setTypeFilter}
-        onPlan={canPlan ? () => setPlanOpen(true) : null}
+        isDark={isDark}
         catalogId={catalog}
+        onPlan={canPlan ? () => setPlanOpen(true) : null}
       />
 
-      <div className="mt-6">
-        <CatalogToolbar
-          filter={filter}
-          onFilterChange={setFilter}
-          counts={statusCounts}
-          search={search}
-          onSearchChange={setSearch}
-          sort={sort}
-          onSortChange={setSort}
-          shownCount={filteredObjects.length}
-          isDark={isDark}
-          observableOnly={observableOnly}
-          onObservableOnlyChange={setObservableOnly}
-          observableCount={observableCount}
-          hasLocation={observerLat != null}
-          minAlt={minAlt}
-        />
-      </div>
+      {/* A direct child of the page's column: in a wrapper of its own height, the toolbar would have nowhere to stick. */}
+      <CatalogToolbar
+        filter={filter}
+        onFilterChange={setFilter}
+        counts={statusCounts}
+        search={search}
+        onSearchChange={setSearch}
+        sort={sort}
+        onSortChange={setSort}
+        shownCount={filteredObjects.length}
+        isDark={isDark}
+        observableOnly={observableOnly}
+        onObservableOnlyChange={setObservableOnly}
+        observableCount={observableCount}
+        hasLocation={observerLat != null}
+        minAlt={minAlt}
+        byType={progress.byType}
+        typeFilter={typeFilter}
+        onTypeFilterChange={setTypeFilter}
+      />
 
       <div className="pt-6 pb-8">
         {filteredObjects.length === 0 ? (
@@ -241,7 +238,7 @@ export function CatalogBoard() {
         ) : (
           <div
             className="grid gap-3 sm:gap-4"
-            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}
+            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(max(150px, calc((100% - 5rem) / 6)), 1fr))' }}
           >
             {filteredObjects.map((obj) => (
               <CatalogTile
@@ -341,11 +338,14 @@ function BoardSkeleton({ isDark }: { isDark: boolean }) {
   const block = isDark ? 'bg-slate-900' : 'bg-slate-200';
   return (
     <div className="flex flex-col animate-pulse" aria-hidden="true">
-      <div className={`h-64 rounded-3xl ${block}`} />
-      <div className={`mt-6 h-11 rounded-full ${block}`} />
+      <div className="mb-4 flex min-h-10 items-center gap-4">
+        <div className={`h-7 w-56 rounded-lg ${block}`} />
+        <div className={`h-4 w-40 rounded-lg ${block}`} />
+      </div>
+      <div className={`h-11 rounded-full ${block}`} />
       <div
         className="mt-6 grid gap-3 sm:gap-4"
-        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}
+        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(max(150px, calc((100% - 5rem) / 6)), 1fr))' }}
       >
         {Array.from({ length: 24 }).map((_, i) => (
           <div key={i} className={`aspect-square rounded-2xl ${block}`} />

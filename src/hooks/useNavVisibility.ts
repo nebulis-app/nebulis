@@ -7,6 +7,7 @@ export type NavItemId =
   | 'observations'
   | 'forecast'
   | 'planner'
+  | 'control'
   | 'explore'
   | 'catalogs'
   | 'calibrations'
@@ -25,6 +26,7 @@ export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'observations',  labelKey: 'nav.observations' },
   { id: 'forecast',      labelKey: 'nav.forecast' },
   { id: 'planner',       labelKey: 'nav.planner' },
+  { id: 'control',       labelKey: 'nav.control' },
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'catalogs',      labelKey: 'nav.catalogs' },
   { id: 'calibrations',  labelKey: 'nav.calibrations' },
@@ -132,6 +134,13 @@ function defaultHidden(): Set<NavItemId> {
   return new Set(DEFAULT_HIDDEN_SEEDS.map(s => s.id));
 }
 
+/** Writes a preference, ignoring a browser that refuses storage (private mode,
+ *  quota, or none at all). Every read here already tolerates that; the writes
+ *  did not, and a refused write threw into the caller's event handler. */
+function writeStored(key: string, value: unknown): void {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* not remembered */ }
+}
+
 function getInitialHidden(): Set<NavItemId> {
   if (typeof window === 'undefined') return defaultHidden();
   try {
@@ -144,7 +153,7 @@ function getInitialHidden(): Set<NavItemId> {
     const merged = applyWishlistMerge(parsed, seeded.hidden, localStorage);
     const hidden = merged.hidden;
     const changed = seeded.changed || merged.changed;
-    if (changed) localStorage.setItem(VISIBILITY_STORAGE_KEY, JSON.stringify([...hidden]));
+    if (changed) writeStored(VISIBILITY_STORAGE_KEY, [...hidden]);
 
     return hidden;
   } catch {
@@ -225,7 +234,7 @@ export function NavVisibilityProvider({ children }: { children: ReactNode }) {
       } else {
         next.add(id);
       }
-      localStorage.setItem(VISIBILITY_STORAGE_KEY, JSON.stringify([...next]));
+      writeStored(VISIBILITY_STORAGE_KEY, [...next]);
       return next;
     });
   }, []);
@@ -241,7 +250,7 @@ export function NavVisibilityProvider({ children }: { children: ReactNode }) {
       if (index === -1 || target < 0 || target >= prev.length) return prev;
       const next = [...prev];
       [next[index], next[target]] = [next[target], next[index]];
-      localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(next));
+      writeStored(ORDER_STORAGE_KEY, next);
       return next;
     });
   }, []);
@@ -253,7 +262,7 @@ export function NavVisibilityProvider({ children }: { children: ReactNode }) {
       const next = prev.filter(id => id !== draggedId);
       const targetIndex = next.indexOf(targetId);
       next.splice(targetIndex, 0, draggedId);
-      localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(next));
+      writeStored(ORDER_STORAGE_KEY, next);
       return next;
     });
   }, []);

@@ -7,7 +7,7 @@
  *
  * The raw hit list for a typical frame is dominated by faint, tiny galaxies
  * nobody can see in a short stack, so the result is ranked and capped. Ranking
- * favours what a viewer recognises (Messier, a common name, bright, large) and
+ * favors what a viewer recognizes (Messier, a common name, bright, large) and
  * the frame's own target is always kept.
  */
 import { getCatalog, type DsoEntry } from '../dsoCatalog.js';
@@ -24,7 +24,7 @@ export interface FrameAnnotation {
   typeCode: string;
   type: string;
   magnitude: number | null;
-  /** Centre, in pixels of the image the solution describes (top-left origin). */
+  /** Center, in pixels of the image the solution describes (top-left origin). */
   x: number;
   y: number;
   /** Draw radius in pixels: the object's true angular radius, floored so a
@@ -44,7 +44,7 @@ export interface AnnotateOptions {
   targetId?: string | null;
   /** Hard cap on returned annotations. */
   limit?: number;
-  /** Faintest magnitude worth labelling. */
+  /** Faintest magnitude worth labeling. */
   limitMagnitude?: number;
 }
 
@@ -159,9 +159,9 @@ export function annotateFrame(wcs: Wcs, opts: AnnotateOptions = {}): FrameAnnota
   const maxR = Math.min(width, height) * MAX_RADIUS_FRACTION;
 
   // Cheap pre-filter on the sky before projecting anything: nothing farther
-  // from the centre than the frame's half-diagonal (plus the biggest object
+  // from the center than the frame's half-diagonal (plus the biggest object
   // we'd still draw) can be inside it.
-  const centre = pixelToSky(wcs, width / 2, height / 2);
+  const center = pixelToSky(wcs, width / 2, height / 2);
   const halfDiagDeg = (Math.hypot(width, height) / 2) * arcsecPerPx / 3600;
 
   const found: Hit[] = [];
@@ -169,7 +169,7 @@ export function annotateFrame(wcs: Wcs, opts: AnnotateOptions = {}): FrameAnnota
   for (const e of getAnnotationCatalog()) {
     const raDeg = e.ra * 15;
     const radiusDeg = ((e.majorAxisArcmin ?? 0) / 2) / 60;
-    if (angularSeparationDeg(centre.raDeg, centre.decDeg, raDeg, e.dec) > halfDiagDeg + radiusDeg) continue;
+    if (angularSeparationDeg(center.raDeg, center.decDeg, raDeg, e.dec) > halfDiagDeg + radiusDeg) continue;
 
     const isTarget = targetKey != null && norm(e.id) === targetKey;
     if (!isTarget) {
@@ -180,8 +180,8 @@ export function annotateFrame(wcs: Wcs, opts: AnnotateOptions = {}): FrameAnnota
     if (!p) continue;
     const rTrue = ((e.majorAxisArcmin ?? 0) * 60 / 2) / arcsecPerPx;
     const r = Math.min(Math.max(rTrue, minR), maxR);
-    // The centre has to be on the picture (a ring around something half off
-    // the edge is fine, but a ring whose centre is off-frame reads as a bug).
+    // The center has to be on the picture (a ring around something half off
+    // the edge is fine, but a ring whose center is off-frame reads as a bug).
     if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) continue;
 
     found.push({

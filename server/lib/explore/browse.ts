@@ -3,7 +3,7 @@
  * objects survive the filters, and in what order they are listed. The route
  * feeds it the whole catalog (or the matches for a search, already in
  * relevance order) plus the site context; the native clients' standalone
- * mode replays the same behaviour in Swift, pinned to this by the golden file
+ * mode replays the same behavior in Swift, pinned to this by the golden file
  * `spikes/direct-mode/explore/gen-explore.mts` writes.
  */
 import type { DsoEntry } from '../dsoCatalog.js';

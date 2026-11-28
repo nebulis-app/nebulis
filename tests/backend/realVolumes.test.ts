@@ -183,7 +183,7 @@ describe.skipIf(!canMountDiskImages)('two Seestar cards as real volumes', { time
     const other = plug(dmgB);
     if (other !== mountA) return skip('macOS did not reuse the mount path');
 
-    // Neither card is marked, so nothing says B's card is not this telescope's. This pins today's behaviour so that a change to it is deliberate.
+    // Neither card is marked, so nothing says B's card is not this telescope's. This pins today's behavior so that a change to it is deliberate.
     expect(await prepareActiveTransport(fresh(profile))).toMatchObject({ error: null, transport: { localPath: mountA } });
   });
 });

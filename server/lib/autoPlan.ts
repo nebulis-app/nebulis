@@ -17,7 +17,7 @@
  *   - images each object when it sits highest during its time slot (elevation)
  *   - stays away from the moon (skips moon-wrecked slots, penalizes close ones),
  *     judged for the filter type each object is shot through: narrowband
- *     targets (emission nebulae…) tolerate a much closer Moon than galaxies,
+ *     targets (emission nebulas…) tolerate a much closer Moon than galaxies,
  *     so on a bright night the plan naturally turns to them
  *   - fills the night back-to-back from the chosen start time
  *   - with favorGoals, leans toward objects with integration time left toward
@@ -36,7 +36,8 @@ import { objectEverVisible, objectVisibleThroughout, type VisibleSkyMap } from '
 import { typeInClass } from './objectCategories.js';
 import { seeingAdjustment, type SlotSkyQuality } from './skyQuality.js';
 
-export const AUTO_PLAN_FOCUSES = ['all', 'galaxies', 'nebulae', 'clusters'] as const;
+/** `nebulae` is the older spelling of `nebulas`: apps already installed send it, so both are accepted and mean the same. */
+export const AUTO_PLAN_FOCUSES = ['all', 'galaxies', 'nebulas', 'nebulae', 'clusters'] as const;
 export type AutoPlanFocus = (typeof AUTO_PLAN_FOCUSES)[number];
 
 /** Structural subset of a deep-sky object the planner engine needs. */
@@ -95,7 +96,7 @@ export interface AutoPlanParams {
    *  `skippedSlots`; seeing nudges small targets toward steady hours. Omit,
    *  or return null for a slot, to plan exactly as without a forecast. */
   skyQuality?: (start: Date, end: Date) => SlotSkyQuality | null;
-  /** Favour objects with integration time left toward their goals, and leave
+  /** Favor objects with integration time left toward their goals, and leave
    *  out objects whose goals are all reached. Each such block is shot through
    *  the filter with the most time left that the Moon allows (`filter`). */
   favorGoals?: boolean;
@@ -140,7 +141,7 @@ export interface PlanBlock {
 function matchesFocus(t: PlanCandidate, focus: AutoPlanFocus): boolean {
   if (focus === 'all') return true;
   if (focus === 'galaxies') return typeInClass(t.type, 'galaxy');
-  if (focus === 'nebulae') return typeInClass(t.type, 'nebula');
+  if (focus === 'nebulas' || focus === 'nebulae') return typeInClass(t.type, 'nebula');
   if (focus === 'clusters') return typeInClass(t.type, 'cluster');
   return true;
 }

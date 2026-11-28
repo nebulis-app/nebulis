@@ -9,7 +9,7 @@
 import { randomUUID } from 'crypto';
 import { statSync } from 'fs';
 import db from './db.js';
-import { encrypt, decrypt } from './crypto/secretBox.js';
+import { encrypt, decrypt, looksSealed } from './crypto/secretBox.js';
 import { driveBlockFor, remappedPathFor } from './driveBindingState.js';
 
 // Single source of truth for the transport union — every consumer (routes'
@@ -109,15 +109,15 @@ function rowToTransport(row: TelescopeTransportRow): TelescopeTransport {
   let decryptedPassword = '';
   let decryptFailed = false;
   if (row.password) {
-    try {
-      decryptedPassword = decrypt(row.password);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg === 'Invalid encrypted blob: expected 3 dot-separated parts') {
-        // Plaintext password stored before encryption was introduced — use as-is.
-        // The startup migration in db.ts will re-encrypt it on next boot.
-        decryptedPassword = row.password;
-      } else {
+    if (!looksSealed(row.password)) {
+      // Plaintext password stored before encryption was introduced — use as-is.
+      // The startup migration in db.ts will re-encrypt it on next boot.
+      decryptedPassword = row.password;
+    } else {
+      try {
+        decryptedPassword = decrypt(row.password);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
         // GCM auth tag failure: DATA_KEY likely changed (backup restore with a
         // different key). Flag the transport so selectActiveTransport skips it
         // and the user gets a clear prompt to re-enter credentials.
@@ -315,7 +315,7 @@ export function selectActiveTransport(
 
   let chosen: TelescopeTransport | null = null;
 
-  // Manual pin, if set, wins outright — honoured even when not currently
+  // Manual pin, if set, wins outright — honored even when not currently
   // reachable, so the import pipeline reports a real "not reachable" error
   // against the transport the user actually chose instead of silently
   // switching to a different one. A pin pointing at a deleted transport or

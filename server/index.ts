@@ -24,20 +24,30 @@ import { storageRouter } from './routes/storage.js';
 import { notesRouter } from './routes/notes.js';
 import { objectNotesRouter } from './routes/objectNotes.js';
 import { telescopesRouter } from './routes/telescopes.js';
+import { telescopeControlRouter } from './routes/telescopeControl.js';
+import { telescopeScopeRouter } from './routes/telescopeScope.js';
+import { seestarKeyRouter } from './routes/seestarKey.js';
+import { legacySeestarAlias } from './routes/seestarLegacy.js';
+import { liveStackRouter } from './routes/liveStack.js';
+import { planRunRouter } from './routes/planRun.js';
 import { sitesRouter } from './routes/sites.js';
 import { alertsRouter } from './routes/alerts.js';
 import { forecastRouter } from './routes/forecast.js';
 import { authRouter } from './routes/auth.js';
+import { oidcRouter } from './routes/oidc.js';
 import { observationsRouter } from './routes/observations.js';
-import { satelliteRouter } from './routes/satellite.js';
 import { libraryRouter } from './routes/library.js';
 import { annotateRouter } from './routes/annotate.js';
-import { restoreSpaceStrippedFolders, repairAliasDirectories } from './lib/library/objects.js';
-import { backfillLibraryFiles, rebuildFromManifests } from './lib/library/libraryFiles.js';
+import { restoreSpaceStrippedFolders, repairAliasDirectories, sweepStaleTmpFiles } from './lib/library/objects.js';
+import { backfillLibraryFiles, migrateLinkedCaptureDates, rebuildFromManifests } from './lib/library/libraryFiles.js';
+import { healLateStackNights } from './lib/library/observations.js';
 import { reconcileLayoutFromDisk } from './lib/library/libraryLayout.js';
+import { importLegacyOriginalBackups } from './lib/library/replaceFile.js';
 import { isLibraryAvailable, reconcilePinnedLibraryConfig } from './lib/libraryPath.js';
 import { purgeSampleObject } from './lib/library/sampleLibrary.js';
 import { setDistCacheHeaders } from './lib/staticAssets.js';
+import { CSP_DIRECTIVES } from './lib/csp.js';
+import { skyPageHeaders } from './lib/skyPage.js';
 import { spaFallback } from './middleware/spaFallback.js';
 import { plannerRouter } from './routes/planner.js';
 import { skyEventsRouter } from './routes/skyEvents.js';
@@ -58,16 +68,22 @@ import { startPackUpdateChecker } from './lib/catalogPack/updater.js';
 import { startPlannerNightlyScheduler } from './lib/plannerNightlyPrefetch.js';
 import { startArchiveScheduler } from './lib/archive/archiveScheduler.js';
 import { runPostImport } from './lib/library/postImport.js';
+import { startEventLoopMonitor } from './lib/eventLoopMonitor.js';
 import { startForecastRefresh } from './lib/forecastCache.js';
 import { startLinkedSourceScheduler } from './lib/library/linkedSourceScheduler.js';
 import { startAutoSolveScheduler } from './lib/annotate/autoSolve.js';
 import { startAutoMeasureScheduler } from './lib/frameAnalysis/autoMeasure.js';
 import { startAlerts } from './lib/alerts/index.js';
+import { startScopeRecorder } from './lib/seestar/scopeRecorder.js';
+import { startScopeAutoSync } from './lib/seestar/scopeAutoSync.js';
+import { startArmCloseWatcher } from './lib/seestar/armCloseWatcher.js';
+import { startRunAdoption } from './lib/seestar/native/adoption.js';
 import { backfillSessionFocals } from './lib/library/sessionOptics.js';
 import { startAppUpdateChecker } from './lib/appUpdate/updater.js';
-import { prewarmThumbnails } from './lib/catalogPrefetch.js';
-import { satelliteCatalog } from './lib/satelliteCatalog.js';
+import { prewarmThumbnails, repairMilkyWayObjects } from './lib/catalogPrefetch.js';
 import { DATA_DIR, LOGS_DIR } from './lib/paths.js';
+import { startSatelliteCatalogRefresh } from './lib/satelliteCatalog.js';
+import { satelliteRouter } from './routes/satellite.js';
 import { getInstanceId } from './lib/instanceId.js';
 import { getLanIP } from './lib/lanAddress.js';
 import { isRecord, parseJsonRecord } from './lib/typeGuards.js';
@@ -83,6 +99,8 @@ import { isArchiveRunning } from './lib/archive/archiveCopy.js';
 import { cancelArchiveRun } from './lib/archive/archivePipeline.js';
 import db, { startupBackupOutcome } from './lib/db.js';
 import { logEvent } from './lib/systemLog.js';
+import { resolveUnder, safeCdnRelPath } from './lib/stellariumCdnPath.js';
+import { tightenDataPermissions } from './lib/dataPermissions.js';
 import fs from 'fs';
 import dgram from 'dgram';
 import { spawn } from 'child_process';
@@ -141,6 +159,19 @@ function readAppVersion(): string {
   return '?';
 }
 const APP_VERSION = readAppVersion();
+
+// The signing secret, data key and database must not be readable by other accounts on this machine.
+{
+  const tightened = tightenDataPermissions(DATA_DIR);
+  if (tightened.length > 0) {
+    logEvent({
+      category: 'system',
+      event: 'data_permissions_tightened',
+      message: `Restricted ${tightened.length} private file${tightened.length === 1 ? '' : 's'} in the data folder to the owner only.`,
+      metadata: { files: tightened.map(f => path.basename(f)) },
+    });
+  }
+}
 
 // Record the pre-upgrade database snapshot taken during db.ts init (before the
 // schema migrations ran). Done here, not in dbBackup.ts, because the system log
@@ -279,25 +310,7 @@ app.use(express.json({ limit: '5mb' }));
 // HSTS is intentionally omitted — this app runs over HTTP on local networks.
 app.use(helmet({
   strictTransportSecurity: false,
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      // blob: lets the SPA spawn Web Workers via URL.createObjectURL (used by
-      // some Vite-bundled worker scripts). worker-src inherits from script-src.
-      scriptSrc: ["'self'", 'blob:'],
-      workerSrc: ["'self'", 'blob:'],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      // blob: is the image editor's screen-sized preview (URL.createObjectURL) and local upload previews.
-      imgSrc: ["'self'", 'data:', 'blob:', 'https://services.arcgisonline.com'],
-      connectSrc: ["'self'"],
-      frameSrc: ["'none'"],
-      objectSrc: ["'none'"],
-      baseUri: ["'self'"],
-      formAction: ["'self'"],
-      upgradeInsecureRequests: null,
-    },
-  },
+  contentSecurityPolicy: { directives: CSP_DIRECTIVES },
 }));
 
 app.use((_req, res, next) => {
@@ -354,7 +367,9 @@ v1.get('/health', (_req, res) => {
   res.apiSuccess({
     status: 'healthy',
     checks,
-    version: '1.0.0',
+    // The build that actually answered (same string the startup log prints), not a fixed placeholder:
+    // support reads this to match a running install to a release and its build number.
+    version: APP_VERSION,
     instanceId: getInstanceId(),
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
@@ -386,9 +401,14 @@ v1.get('/', (_req, res) => {
 v1.use('/openapi.json', openapiRouter);
 
 // Auth (before apiAuth middleware, handled internally)
+v1.use('/auth/oidc', oidcRouter);
 v1.use('/auth', authRouter);
 
 // Core routes
+// Deprecated `/seestar/*` aliases, before the `/telescope` mount they rewrite to.
+// Three paths that shipped iOS and Android builds call are no longer routes of their
+// own; see server/routes/seestarLegacy.ts and tests/backend/clientContract.test.ts.
+v1.use(legacySeestarAlias);
 v1.use('/telescope', telescopeRouter);
 v1.use('/catalog', catalogRouter);
 v1.use('/settings', settingsRouter);
@@ -397,11 +417,16 @@ v1.use('/settings', settingsRouter);
 v1.use('/storage', storageRouter);
 v1.use('/notes', notesRouter);
 v1.use('/object-notes', objectNotesRouter);
+v1.use('/telescopes/:id/control', telescopeControlRouter);
+v1.use('/telescopes/:id/scope', telescopeScopeRouter);
+v1.use('/satellite', satelliteRouter);
+v1.use('/seestar/connection-key', seestarKeyRouter);
+v1.use('/telescopes/:id/live-stack', liveStackRouter);
+v1.use('/plan-runs', planRunRouter);
 v1.use('/telescopes', telescopesRouter);
 v1.use('/sites', sitesRouter);
 v1.use('/forecast', forecastRouter);
 v1.use('/observations', observationsRouter);
-v1.use('/satellite', satelliteRouter);
 v1.use('/library', libraryRouter);
 v1.use('/annotate', annotateRouter);
 v1.use('/planner', plannerRouter);
@@ -453,6 +478,52 @@ app.get('/plugins/NebulisConnector.zip', pixinsightAlias('/NebulisConnector.zip'
 const distPath = 'pkg' in process
   ? path.resolve(path.dirname(process.execPath), 'dist')
   : path.resolve(__dirname, '..', 'dist');
+// The mirrored Stellarium page keeps its CDN URLs under /stellarium/cdn/<host>/<path>. The mirror only has
+// what the page fetched when it was captured; zooming asks for more (DSO/star asset packs). Fetch a missing
+// file from the original CDN, cache it, and serve it from our origin so the survey imagery appears.
+const STELLARIUM_CDN_HOSTS = new Set([
+  'stellarium.sfo2.cdn.digitaloceanspaces.com',
+  'stellarium.sfo2.digitaloceanspaces.com',
+]);
+const stellariumCache = path.join(DATA_DIR, 'stellarium-cdn');
+
+// The sky page is framed with `sandbox="allow-scripts"` (no allow-same-origin); these headers let its opaque-origin document load
+// its own assets without letting it read the app's storage.
+app.use('/stellarium', (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  for (const [name, value] of Object.entries(skyPageHeaders(req))) res.setHeader(name, value);
+  next();
+});
+app.use('/stellarium/cdn', (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const original = req.originalUrl ?? req.url;
+  const match = original.match(/^\/stellarium\/cdn\/([^/]+)\/(.+)$/);
+  if (!match || !STELLARIUM_CDN_HOSTS.has(decodeURIComponent(match[1]))) return next();
+  const host = decodeURIComponent(match[1]);
+  const tail = match[2];
+  // The tail is attacker controlled and this route is outside /api: refuse anything that is not a plain
+  // relative path, then prove the result stays inside the host folder (see stellariumCdnPath.ts).
+  const rel = safeCdnRelPath(tail);
+  const hostCache = path.join(stellariumCache, host);
+  const cached = rel ? resolveUnder(hostCache, rel) : null;
+  const mirrored = rel ? resolveUnder(path.join(distPath, 'stellarium', 'cdn', host), rel) : null;
+  if (!rel || !cached || !mirrored) { res.status(400).end(); return; }
+  if (fs.existsSync(mirrored)) return next();
+  if (fs.existsSync(cached)) return res.sendFile(rel, { root: hostCache, dotfiles: 'deny' });
+  void (async () => {
+    try {
+      const upstream = await fetch(`https://${host}/${tail}`);
+      if (!upstream.ok) { res.status(upstream.status).end(); return; }
+      const body = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/octet-stream');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.end(body);
+      await fs.promises.mkdir(path.dirname(cached), { recursive: true });
+      await fs.promises.writeFile(cached, body);
+    } catch {
+      res.status(502).end();
+    }
+  })();
+});
+
 app.use(express.static(distPath, {
   // Cache policy (immutable hashed assets, revalidated index.html) lives in
   // staticAssets.ts so it can be unit tested alongside the SPA fallback.
@@ -532,7 +603,7 @@ function parseTxtRecords(records: readonly string[]): Record<string, string> {
 }
 
 // Global error handler — must be registered after all routes and have exactly
-// four parameters so Express recognises it as an error handler, not middleware.
+// four parameters so Express recognizes it as an error handler, not middleware.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   // Multer errors are client mistakes (oversized file, too many files, etc.) — not server errors.
@@ -580,7 +651,9 @@ app.use((err: unknown, req: express.Request, res: express.Response, _next: expre
     // fragments, or library internals. 4xx errors from upstream (e.g. archiver)
     // may surface a curated message if the status indicates a client mistake.
     const message = status < 500 && err instanceof Error ? err.message : 'An unexpected error occurred.';
-    res.apiError(status, 'INTERNAL_ERROR', message);
+    // The envelope middleware is mounted on the API only; a static-file 404 reaches here without `apiError`.
+    if (typeof res.apiError === 'function') res.apiError(status, 'INTERNAL_ERROR', message);
+    else res.status(status).type('text/plain').send(message);
   }
 });
 
@@ -660,6 +733,23 @@ function onListening(): void {
   console.log(`  Logs dir:      ${LOGS_DIR}`);
   console.log(`  Hostname:      ${getFriendlyHostname() ?? '(none — UDP replies will omit hostname field)'}`);
 
+  // Linked-folder rows now store the RAW capture date like every other import path (see
+  // migrateLinkedCaptureDates). Database-only, so it runs before the availability gate below: a read
+  // must never see a half-converted library. Idempotent; a no-op after the first boot.
+  try {
+    const migrated = migrateLinkedCaptureDates();
+    if (migrated.rows > 0) console.log(`[library] Converted ${migrated.rows} linked file record(s) to raw capture dates`);
+  } catch (err) {
+    console.warn('[library] linked capture-date migration failed:', err instanceof Error ? err.message : err);
+  }
+
+  // A stack saved just after 07:00 used to sit on the next night. Idempotent; works from the index.
+  try {
+    healLateStackNights();
+  } catch (err) {
+    console.warn('[library] moving morning stacks to their night failed:', err instanceof Error ? err.message : err);
+  }
+
   // Deferred by one tick and gated on isLibraryAvailable(), same reasoning as
   // the mDNS advertising below: these walk the whole library with synchronous
   // fs calls (readdirSync/statSync throughout objects.ts and libraryFiles.ts),
@@ -676,6 +766,8 @@ function onListening(): void {
     // leaving their file records behind. Nothing renames folders any more.
     restoreSpaceStrippedFolders();
     repairAliasDirectories();
+    // Leftover .tmp files from a crashed import. Walks the whole library, so it runs in the background, never before listening.
+    void sweepStaleTmpFiles();
     // Fix objects whose stored layout fell out of sync with the disk (a boot
     // migration that rekeyed an objectId used to drop the `layout` column,
     // leaving a nested object marked flat so every session read as empty).
@@ -684,6 +776,15 @@ function onListening(): void {
       if (relayered > 0) console.log(`[library] Reconciled layout for ${relayered} object(s) from on-disk structure`);
     } catch (err) {
       console.warn('[library] layout reconcile failed:', err instanceof Error ? err.message : err);
+    }
+    // One-time import: the original-backups folders the pre-version store wrote become
+    // the pictures' Original versions. Idempotent (a consumed folder is gone), safe to
+    // retry next boot when a crash left one behind.
+    try {
+      const imported = importLegacyOriginalBackups();
+      if (imported.imported > 0) console.log(`[library] Imported ${imported.imported} original backup(s) into image version history`);
+    } catch (err) {
+      console.warn('[library] original-backups import failed:', err instanceof Error ? err.message : err);
     }
     // Populate libraryFiles for anything imported before the table existed. Both
     // calls are idempotent and skip objects that already have rows, so this is a
@@ -702,9 +803,14 @@ function onListening(): void {
   })();
   if (!TEST_MODE) {
     startPackUpdateChecker(prewarmThumbnails);
+    // An object named "MilkyWay" once got the manga article Wikipedia redirects that title to.
+    repairMilkyWayObjects()
+      .then(n => { if (n > 0) console.log(`[library] Replaced the Wikipedia text on ${n} Milky Way object(s)`); })
+      .catch(err => console.warn('[library] Milky Way repair failed:', err instanceof Error ? err.message : err));
     // Before the update checker, so its first result is announced.
     startAlerts();
     startAppUpdateChecker();
+    startEventLoopMonitor();
     startPlannerNightlyScheduler();
     startForecastRefresh();
     startLinkedSourceScheduler();
@@ -713,6 +819,10 @@ function onListening(): void {
     backfillSessionFocals();
     startAutoSolveScheduler();
     startAutoMeasureScheduler();
+    startScopeRecorder();
+    startScopeAutoSync();
+    startArmCloseWatcher();
+    startRunAdoption();
   }
 
   // Library-wide sweep of the post-import pipeline (session thumbnails and
@@ -900,9 +1010,4 @@ scheduleAutoImport();
 // configuration on every tick, so changing the schedule in Settings takes effect
 // without a restart and nothing has to remember to re-arm it.
 startArchiveScheduler();
-
-
-// Pre-download TLE satellite catalog in background so it's ready for trail detection
-satelliteCatalog.loadCatalog()
-  .then(records => console.log(`  TLE catalog:   ${records.length} satellites loaded`))
-  .catch(err => console.warn('  TLE catalog:   download failed, will retry on first use:', err.message));
+startSatelliteCatalogRefresh();

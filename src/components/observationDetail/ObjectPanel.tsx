@@ -79,7 +79,7 @@ export function ObjectPanel({ displayName, info, magnitude, distanceLy, alsoKnow
         <div className={`mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t pt-4 ${
           isDark ? 'border-slate-800' : 'border-slate-100'
         }`}>
-          <span className={`text-[0.6562rem] font-medium uppercase tracking-[0.12em] ${
+          <span className={`text-[0.6875rem] font-medium ${
             isDark ? 'text-slate-500' : 'text-slate-400'
           }`}>
             {t('observationDetail.objectPanel.alsoKnownAs')}
@@ -87,7 +87,7 @@ export function ObjectPanel({ displayName, info, magnitude, distanceLy, alsoKnow
           {alsoKnownAs.map(aka => (
             <span
               key={aka}
-              className={`rounded-md px-2 py-0.5 text-[0.75rem] font-medium ${
+              className={`rounded-lg px-2 py-0.5 text-[0.75rem] font-medium ${
                 isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
               }`}
             >

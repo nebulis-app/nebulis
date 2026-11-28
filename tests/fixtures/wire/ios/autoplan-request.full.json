@@ -1,0 +1,62 @@
+{
+  "avoidIds" : [
+    "M31"
+  ],
+  "favorGoals" : true,
+  "focus" : "nebulae",
+  "jitter" : 0.5,
+  "maxCloudCover" : 40,
+  "maxObjects" : 4,
+  "minAlt" : 30,
+  "moonIllumination" : 20,
+  "narrowbandCapable" : false,
+  "observerLat" : 51.5,
+  "observerLon" : -0.12,
+  "slotMinutes" : 30,
+  "targets" : [
+    {
+      "altNow" : 40.5,
+      "azNow" : 120,
+      "bestTonightScore" : 0.8,
+      "commonNames" : [
+        "Orion Nebula"
+      ],
+      "constellation" : "Orion",
+      "dec" : -5.39,
+      "goals" : [
+        {
+          "filter" : null,
+          "goalSec" : 3600,
+          "remainingSec" : 1800
+        },
+        {
+          "filter" : "Ha",
+          "goalSec" : 7200,
+          "remainingSec" : 0
+        }
+      ],
+      "id" : "M42",
+      "isAlreadyImaged" : true,
+      "isInWishlist" : true,
+      "magnitude" : 4,
+      "majorAxisArcmin" : 85,
+      "maxAlt" : 55,
+      "maxAltTime" : "2026-11-15T23:00:00Z",
+      "name" : "Orion Nebula",
+      "ngcName" : "NGC 1976",
+      "ra" : 83.82,
+      "risesAt" : "2026-11-15T18:00:00Z",
+      "setsAt" : "2026-11-16T05:00:00Z",
+      "type" : "Nebula",
+      "typeCode" : "HII"
+    }
+  ],
+  "unimagedOnly" : true,
+  "useForecast" : true,
+  "visibleSkyMap" : [
+    true,
+    false
+  ],
+  "windowEnd" : "2026-11-16T04:56:00Z",
+  "windowStart" : "2026-11-15T18:10:00Z"
+}

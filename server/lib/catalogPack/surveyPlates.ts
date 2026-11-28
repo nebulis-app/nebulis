@@ -1,11 +1,11 @@
 /**
- * Narrowband sky plates for faint emission nebulae.
+ * Narrowband sky plates for faint emission nebulas.
  *
  * The DSS2 plate is red-sensitive photographic film. A faint HII region on it is
  * often a brown smudge or nothing, which is why about half of the Sharpless
  * pictures in the published packs showed a star field. The VPHAS+ survey (ESO,
  * VST telescope, CC BY 4.0) images the southern Galactic plane through an
- * H-alpha filter and shows the same nebulae as clear red clouds.
+ * H-alpha filter and shows the same nebulas as clear red clouds.
  *
  * VPHAS+ only covers part of the sky, with missing tiles and uneven edges, so a
  * plate is used only when it comes back whole; anything else falls back to DSS2.
@@ -39,12 +39,12 @@ export interface PlateRequest {
 }
 
 /**
- * The colour cast of the sky background, taken out (VPHAS+ and DSS2 plates alike). VPHAS+ combines filters
+ * The color cast of the sky background, taken out (VPHAS+ and DSS2 plates alike). VPHAS+ combines filters
  * with different sky levels, so the plate comes back violet or green. Each
- * channel's median (the sky) is moved to the same dark neutral grey; the
- * nebula and the stars sit above the sky and keep their colour.
+ * channel's median (the sky) is moved to the same dark neutral gray; the
+ * nebula and the stars sit above the sky and keep their color.
  */
-export async function neutraliseBackground(input: Buffer, target: number | 'keep' | 'dark' = 14): Promise<Buffer> {
+export async function neutralizeBackground(input: Buffer, target: number | 'keep' | 'dark' = 14): Promise<Buffer> {
   const { data, info } = await sharp(input).removeAlpha().resize(160, 107, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
   const n = info.width * info.height;
   const medians = [0, 1, 2].map(c => {
@@ -65,7 +65,7 @@ export async function neutraliseBackground(input: Buffer, target: number | 'keep
 
 /**
  * Share of the picture made of large, grain-free, non-dark blocks. A survey
- * tile that was never filled in (a pale diamond, a block of one colour) has no
+ * tile that was never filled in (a pale diamond, a block of one color) has no
  * grain; real sky and nebulosity always do.
  */
 export async function flatBrightShare(input: Buffer): Promise<number> {
@@ -114,7 +114,7 @@ export async function fetchNarrowbandPlate(
       // Missing tiles come back as flat white, flat black or a flat green block.
       if (qualityProblems(stats).some(p => p === 'notch' || p === 'blank')) return null;
       if ((await flatBrightShare(raw)) >= 0.05) return null;
-      return await neutraliseBackground(raw);
+      return await neutralizeBackground(raw);
     } catch {
       /* next host */
     }

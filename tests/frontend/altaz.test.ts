@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { altAz as clientAltAz } from '../../src/lib/altaz';
+import { altAz as clientAltAz, peakAltitude } from '../../src/lib/altaz';
 import { altAz as serverAltAz } from '../../server/lib/astroCalc';
 
 /**
@@ -55,5 +55,36 @@ describe('altAz client port matches server implementation', () => {
       expect(c.alt).toBeCloseTo(s.alt, 5);
       expect(c.az).toBeCloseTo(s.az, 5);
     }
+  });
+});
+
+describe('peakAltitude', () => {
+  // IC 410 from Franklin, Tennessee: it passes within three degrees of the zenith, where the path is flat for minutes, so the
+  // highest minute depends on where a sampling grid starts. It transits at about 07:09 UTC on this date.
+  const ra = 5.378, dec = 33.37, lat = 35.9, lon = -86.9;
+
+  it('names the same minute whatever window it is given, as long as the window holds the peak', () => {
+    const windows: [string, string][] = [
+      ['2026-11-22T00:30:17Z', '2026-11-22T12:40:43Z'],
+      ['2026-11-22T03:00:00Z', '2026-11-22T11:59:31Z'],
+      ['2026-11-22T06:00:29Z', '2026-11-22T08:30:51Z'],
+      ['2026-11-22T01:07:44Z', '2026-11-22T13:07:44Z'],
+    ];
+    const times = windows.map(([a, b]) => peakAltitude(ra, dec, lat, lon, new Date(a), new Date(b))?.time.getTime());
+    expect(new Set(times).size).toBe(1);
+  });
+
+  it('lands on a whole minute and is higher than the minutes either side', () => {
+    const peak = peakAltitude(ra, dec, lat, lon, new Date('2026-11-22T00:00:17Z'), new Date('2026-11-22T12:00:43Z'));
+    expect(peak).not.toBeNull();
+    const t = peak!.time.getTime();
+    expect(t % 60_000).toBe(0);
+    expect(peak!.alt).toBeGreaterThan(85);
+    expect(peak!.alt).toBeGreaterThanOrEqual(clientAltAz(ra, dec, lat, lon, new Date(t - 60_000)).alt);
+    expect(peak!.alt).toBeGreaterThanOrEqual(clientAltAz(ra, dec, lat, lon, new Date(t + 60_000)).alt);
+  });
+
+  it('has no peak for a window with no minute in it', () => {
+    expect(peakAltitude(ra, dec, lat, lon, new Date('2026-11-22T07:00:10Z'), new Date('2026-11-22T07:00:50Z'))).toBeNull();
   });
 });

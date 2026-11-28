@@ -94,7 +94,11 @@ function parseRoutes(source: string): Array<{ routePath: string; identifier: str
 
 const APP_SOURCE = readAppSource();
 const LAZY = parseLazyComponents(APP_SOURCE);
-const ROUTES: RouteSpec[] = parseRoutes(APP_SOURCE).map(r => {
+/** A route element that is a small function declared in App.tsx itself (a redirect), not a page module. */
+function isInlineRedirect(identifier: string): boolean {
+  return new RegExp(`function\\s+${identifier}\\s*\\(`).test(APP_SOURCE);
+}
+const ROUTES: RouteSpec[] = parseRoutes(APP_SOURCE).filter(r => !isInlineRedirect(r.identifier)).map(r => {
   const spec = LAZY.find(l => l.identifier === r.identifier);
   if (!spec) {
     throw new Error(

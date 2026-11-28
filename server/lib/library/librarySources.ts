@@ -16,8 +16,10 @@ import { recordLinkedLibraryFiles, markLinkedFilesMissing, countLibraryFilesForO
 import { walkSource, createYielder } from './sourceWalk.js';
 import { withDeadline } from '../deadline.js';
 import { resolveLibraryFile } from './fileResolver.js';
+import { dropImageVersions, dropImageVersionsByOwnerPrefix } from './imageVersions.js';
 import { attributeFiles, type AttributionOverride } from './treeAttribution.js';
 import { getDesignationRedirect } from './designationRedirects.js';
+import { existingSpelling } from './importObjectId.js';
 import { getStartrailsObjectId, patchStartrailsObjectMeta, STARTRAILS_OBJECT_TYPE, STARTRAILS_TARGET_NAME } from './dwarfStartrails.js';
 import { isNonObjectFolder } from './objectDiscovery.js';
 import { STARTRAILS_FOLDER } from '../walkers/dwarfWalker.js';
@@ -148,7 +150,10 @@ function buildLinkedInput(
 ): RecordLinkedFileInput | null {
   // The walk already read the mtime; statting every file again here was a synchronous call per file on the event loop.
   const derived = deriveFileDate(walkedFile.absPath, relPath, { mtime: new Date(walkedFile.mtimeMs) }, { useMtimeFallback: settings.importMtimeFallback !== false, timeZone: activeSiteTimeZone() });
-  const night = derived.date ? observingNightDate(derived.date, derived.time) : null;
+  // Raw capture date, not the observing night: `sessionDateForRow` derives the night on read, the same
+  // rule every managed row follows. Storing the night here (as this used to) meant the same column held
+  // two different conventions depending on the import path, and readers had to guess which one a row was
+  // in — a guess that double-rolled post-midnight frames and invented a phantom session a day early.
   const fileName = relPath.slice(relPath.lastIndexOf('/') + 1);
   return {
     objectId,
@@ -157,7 +162,7 @@ function buildLinkedInput(
     sourcePath: relPath,
     fileName,
     role: roleForFile(fileName, { fromSubFolder: relPath.includes('_sub/') || relPath.includes('_subs/') }),
-    captureDate: night,
+    captureDate: derived.date,
     captureTime: derived.time,
     telescopeId: null, // telescope-kind -> profile mapping is a later step; the row still carries no wrong id
     bytes: walkedFile.size,
@@ -172,7 +177,7 @@ function buildLinkedInput(
 function upsertLinkedObject(objectId: string, displayName?: string): void {
   const existing = db.prepare<[string], { objectId: string }>('SELECT objectId FROM libraryObjects WHERE objectId = ?').get(objectId);
   const meta = resolveCatalogMeta(objectId);
-  // An uncatalogued object keeps the folder's own spelling as its name.
+  // An uncataloged object keeps the folder's own spelling as its name.
   if (displayName && meta.objectName === objectId) meta.objectName = displayName;
   if (existing) {
     // An object that already exists keeps its own bookkeeping. `upsertObject`
@@ -213,10 +218,11 @@ function upsertLinkedObject(objectId: string, displayName?: string): void {
  * all read that table, not `libraryFiles`, so without these rows a linked-only
  * object shows "0 sessions" and looks like it never arrived. Idempotent.
  */
-function ensureLinkedSessions(pairs: Iterable<{ objectId: string; captureDate: string | null }>): void {
+function ensureLinkedSessions(pairs: Iterable<LinkedDateFields>): void {
   const tx = db.transaction(() => {
-    for (const { objectId, captureDate } of pairs) {
-      if (captureDate) objectStmts.addSession.run(objectId, captureDate);
+    for (const pair of pairs) {
+      const night = linkedNight(pair);
+      if (night) objectStmts.addSession.run(pair.objectId, night);
     }
   });
   tx();
@@ -226,8 +232,12 @@ function ensureLinkedSessions(pairs: Iterable<{ objectId: string; captureDate: s
  *  this, a rescan re-reads each folder name and quietly puts reclassified
  *  files back under the object the user moved them off. */
 function applyDesignationRedirects(attribution: { files: Array<{ objectId?: string | null }> }): void {
+  const spelling = new Map<string, string>();
   for (const f of attribution.files) {
-    if (f.objectId) f.objectId = getDesignationRedirect(f.objectId) ?? f.objectId;
+    if (!f.objectId) continue;
+    const id = getDesignationRedirect(f.objectId) ?? existingSpelling(f.objectId);
+    f.objectId = spelling.get(id.toLowerCase()) ?? id;
+    spelling.set(id.toLowerCase(), f.objectId);
   }
 }
 
@@ -284,25 +294,53 @@ function isAlreadyImportedCopy(objectId: string, relPath: string, walkedFile: { 
   return false;
 }
 
+/** A capture row's raw date and time, or a pinned night: the fields that decide which session it belongs to. */
+interface LinkedDateFields {
+  objectId: string;
+  fileName: string;
+  captureDate: string | null;
+  captureTime?: string | null;
+  sessionDateOverride?: string | null;
+}
+
+/** The observing night a raw capture instant belongs to, honoring a hand-pinned override. The one rule
+ *  every linked-session write uses, matching `sessionDateForRow` on the read side. */
+function linkedNight(fields: LinkedDateFields): string | null {
+  if (fields.sessionDateOverride) return fields.sessionDateOverride;
+  return fields.captureDate ? observingNightDate(fields.captureDate, fields.captureTime ?? null, fields.fileName) : null;
+}
+
 /** Drop the session rows for nights that no longer have a single file of any
  *  kind, after a link's files went away. A night that still has managed or
- *  other-source files keeps its row. */
-function pruneEmptySessions(pairs: Iterable<{ objectId: string; captureDate: string | null }>): void {
-  const count = db.prepare<[string, string], { n: number }>('SELECT COUNT(*) AS n FROM libraryFiles WHERE objectId = ? AND captureDate = ?');
+ *  other-source files keeps its row. Every row is re-bucketed from its raw
+ *  capture date, so a night is only called empty when the same rule reads see
+ *  finds nothing left in it. */
+function pruneEmptySessions(pairs: Iterable<LinkedDateFields>): void {
+  const nightsByObject = new Map<string, Set<string>>();
+  for (const pair of pairs) {
+    const night = linkedNight(pair);
+    if (!night) continue;
+    let set = nightsByObject.get(pair.objectId);
+    if (!set) nightsByObject.set(pair.objectId, set = new Set());
+    set.add(night);
+  }
+  const rowsFor = db.prepare<[string], { fileName: string; captureDate: string | null; captureTime: string | null; sessionDateOverride: string | null }>(
+    'SELECT fileName, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE objectId = ?',
+  );
   const del = db.prepare('DELETE FROM librarySessions WHERE objectId = ? AND date = ?');
-  const seen = new Set<string>();
-  for (const { objectId, captureDate } of pairs) {
-    if (!captureDate) continue;
-    const key = `${objectId}\u0000${captureDate}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if ((count.get(objectId, captureDate)?.n ?? 0) === 0) del.run(objectId, captureDate);
+  for (const [objectId, nights] of nightsByObject) {
+    const live = new Set<string>();
+    for (const row of rowsFor.all(objectId)) {
+      const night = linkedNight({ objectId, ...row });
+      if (night) live.add(night);
+    }
+    for (const night of nights) if (!live.has(night)) del.run(objectId, night);
   }
 }
 
 /**
  * Soft-delete each object that no longer has a single `libraryFiles` row of
- * any kind and carries no user data (notes, object note, favourites) — what is left after
+ * any kind and carries no user data (notes, object note, favorites) — what is left after
  * a source's files are unlinked, per contract Open Question 1. An object that
  * still has any file, managed or from another source, is untouched.
  */
@@ -375,6 +413,9 @@ export function deleteLinkedFilesFromDisk(rows: LibraryFileRow[]): { deleted: nu
         }
       }
       deleteLibraryFileRow(row.relPath);
+      // A linked file's history is Nebulis's own copy of states it made of the user's
+      // file; with the file gone it restores nothing, so it goes with the row.
+      dropImageVersions(`file:${row.relPath}`);
       removed.push(row);
     }
   } finally {
@@ -504,7 +545,7 @@ export interface ScanSourceResult {
 
 /** Catalog display info for an objectId that treeAttribution already resolved
  *  — a lookup, never a re-derivation from a name. Null for a custom
- *  (uncatalogued) object, which the review screen shows as "no catalog match"
+ *  (uncataloged) object, which the review screen shows as "no catalog match"
  *  rather than inventing one. */
 function catalogMatchFor(objectId: string): CatalogMatch | null {
   // Not a sky object, but not an unidentified one either: the review screen names it rather than calling it
@@ -527,7 +568,7 @@ function catalogMatchFor(objectId: string): CatalogMatch | null {
 const SOURCE_RANK: Record<string, number> = { fits: 4, filename: 3, folder: 2, mtime: 1, none: 0 };
 
 /** The folder name the user knows an object by. The names that identified it win, then the display name of an
- *  uncatalogued one, then the folder its files sit in. Star Trails has no such name of its own: its files sit
+ *  uncataloged one, then the folder its files sit in. Star Trails has no such name of its own: its files sit
  *  in capture folders under STARTRAILS, and that is the folder to point at. */
 function sourceNameFor(
   objectId: string,
@@ -582,7 +623,7 @@ export async function scanSource(rootPath: string, settings: Record<string, unkn
   }
   const objects = new Map<string, ObjectAcc>();
   // Who owns what, by directory, so an object is only offered for re-assignment when an override on its
-  // directories cannot drag a neighbour along. An override on a directory covers everything beneath it
+  // directories cannot drag a neighbor along. An override on a directory covers everything beneath it
   // that nothing nearer decides, so the whole subtree has to belong to the one object. The root's own
   // override covers only the files sitting directly in it, so it is judged on those alone.
   const directOccupants = new Map<string, Set<string>>();
@@ -625,7 +666,7 @@ export async function scanSource(rootPath: string, settings: Record<string, unkn
 
     const derived = deriveFileDate(walkedFile.absPath, file.relPath, { mtime: new Date(walkedFile.mtimeMs) }, { useMtimeFallback: settings.importMtimeFallback !== false, timeZone: activeSiteTimeZone() });
     if (!derived.date) { obj.unsorted++; continue; }
-    const night = observingNightDate(derived.date, derived.time);
+    const night = observingNightDate(derived.date, derived.time, file.relPath.slice(file.relPath.lastIndexOf('/') + 1));
     const existing = obj.sessions.get(night);
     if (existing) {
       existing.fileCount++; existing.bytes += walkedFile.size;
@@ -994,8 +1035,9 @@ export interface RescanSourceResult {
 }
 
 interface StoredLinkedRow {
-  relPath: string; objectId: string; sourcePath: string | null;
-  bytes: number; mtimeMs: number | null; missingSince: string | null; captureDate: string | null;
+  relPath: string; fileName: string; objectId: string; sourcePath: string | null;
+  bytes: number; mtimeMs: number | null; missingSince: string | null;
+  captureDate: string | null; captureTime: string | null; sessionDateOverride: string | null;
 }
 
 /**
@@ -1056,7 +1098,7 @@ export async function rescanSource(
   const byRelPath = new Map(walked.files.map(f => [f.relPath, f]));
 
   const stored = db.prepare<[string], StoredLinkedRow>(
-    'SELECT relPath, objectId, sourcePath, bytes, mtimeMs, missingSince, captureDate FROM libraryFiles WHERE sourceId = ?',
+    'SELECT relPath, fileName, objectId, sourcePath, bytes, mtimeMs, missingSince, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ?',
   ).all(id);
   const storedByPath = new Map<string, StoredLinkedRow>();
   for (const r of stored) if (r.sourcePath) storedByPath.set(r.sourcePath, r);
@@ -1064,7 +1106,7 @@ export async function rescanSource(
   const toRecord: RecordLinkedFileInput[] = [];
   const stillPresent = new Set<string>();
   const touchedObjects = new Set<string>();
-  const reassigned: Array<{ objectId: string; captureDate: string | null }> = [];
+  const reassigned: StoredLinkedRow[] = [];
 
   const yielder = createYielder();
   for (const file of attribution.files) {
@@ -1092,7 +1134,7 @@ export async function rescanSource(
       result.updated++;
       // Re-attributed to a different object (a rule improved, or a folder was
       // moved): the old object may now be empty.
-      if (prior.objectId !== file.objectId) reassigned.push({ objectId: prior.objectId, captureDate: prior.captureDate });
+      if (prior.objectId !== file.objectId) reassigned.push(prior);
     } else {
       result.added++;
     }
@@ -1113,8 +1155,8 @@ export async function rescanSource(
   pruneEmptySessions(reassigned);
   retireEmptyObjects(new Set(reassigned.map(r => r.objectId)));
   // Also heals a link made before session rows were written for linked files.
-  ensureLinkedSessions(db.prepare<[string], { objectId: string; captureDate: string | null }>(
-    'SELECT DISTINCT objectId, captureDate FROM libraryFiles WHERE sourceId = ? AND captureDate IS NOT NULL AND missingSince IS NULL',
+  ensureLinkedSessions(db.prepare<[string], LinkedDateFields>(
+    'SELECT objectId, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ? AND captureDate IS NOT NULL AND missingSince IS NULL',
   ).all(id));
 
   // A truncated walk saw only part of the tree, so absence proves nothing. Neither
@@ -1141,7 +1183,7 @@ export async function rescanSource(
     'SELECT COUNT(*) AS files, COUNT(DISTINCT objectId) AS objects, COALESCE(SUM(bytes), 0) AS bytes FROM libraryFiles WHERE sourceId = ?',
   ).get(id) ?? { files: 0, objects: 0, bytes: 0 };
   result.objects = totals.objects;
-  // Refreshed on every clean scan, so a top level that is reorganised bit by bit
+  // Refreshed on every clean scan, so a top level that is reorganized bit by bit
   // never drifts far enough from the sample to look like a different drive.
   db.prepare('UPDATE librarySources SET lastScanAt = ?, lastScanStats = ?, fingerprint = COALESCE(?, fingerprint) WHERE id = ?').run(
     now,
@@ -1174,13 +1216,13 @@ export interface DeleteSourceResult {
 
 /**
  * Unlink a folder: drop its index rows, never its files. An object left with
- * no files of any kind and no notes/favourites is soft-deleted (restorable);
- * an object with a note, a favourite, or files from another source stays.
+ * no files of any kind and no notes/favorites is soft-deleted (restorable);
+ * an object with a note, a favorite, or files from another source stays.
  */
 export function deleteSource(id: string): DeleteSourceResult {
   if (!getLibrarySource(id)) throw new LinkSourceError('SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
-  const nights = db.prepare<[string], { objectId: string; captureDate: string | null }>(
-    'SELECT DISTINCT objectId, captureDate FROM libraryFiles WHERE sourceId = ?',
+  const nights = db.prepare<[string], LinkedDateFields>(
+    'SELECT objectId, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ?',
   ).all(id);
   const objectIds = [...new Set(nights.map(r => r.objectId))];
 
@@ -1190,6 +1232,10 @@ export function deleteSource(id: string): DeleteSourceResult {
     return info.changes;
   });
   const filesUnlinked = tx();
+  // The source's `@src/<id>/…` relPath form can never resolve again once the rows are
+  // gone, so its files' version history (Nebulis's own copies of states it made) would
+  // serve nothing for as long as the install lives. Drop it with the rows.
+  dropImageVersionsByOwnerPrefix(`file:${LINKED_SOURCE_DIR_NAME}/${id}/`);
   pruneEmptySessions(nights);
   const objectsRetired = retireEmptyObjects(objectIds);
   log.info({ sourceId: id, filesUnlinked, objectsRetired: objectsRetired.length }, '[library-sources] unlinked');

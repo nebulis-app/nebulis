@@ -23,9 +23,16 @@ test.describe('Login modal', () => {
     await expect(page.getByLabel(/password/i)).toBeVisible();
   });
 
-  test('sign in button disabled with empty fields', async ({ page }) => {
+  test('does not send a sign in with empty fields', async ({ page }) => {
     await expect(page.getByRole('heading', { name: /sign in/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /sign in/i })).toBeDisabled();
+    let attempts = 0;
+    await page.route('**/api/auth/login', r => { attempts += 1; return r.abort(); });
+
+    // The button stays enabled; the required fields stop the form and point at the empty one.
+    await page.getByRole('button', { name: /sign in/i }).click();
+
+    await expect(page.getByLabel(/username/i)).toBeFocused();
+    expect(attempts).toBe(0);
   });
 
   test('shows error on wrong password', async ({ page }) => {

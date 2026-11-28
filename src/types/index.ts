@@ -42,7 +42,7 @@ export interface Settings {
    *  'sky-survey' = catalog reference imagery (Hubble, DSS2, NASA, Caldwell, etc.) — default
    *  'telescope'  = a telescope image from the user's own observations */
   galleryImageSource: 'sky-survey' | 'telescope';
-  /** Rotate all images 90° CCW in slideshow / planetarium mode */
+  /** Rotate all images 90° CCW in slideshow / slideshow mode */
   slideshowRotateCCW: boolean;
   /** Initial state of the "Processed only" filter on the Image Gallery page
    *  when it loads. The page's own toggle can still be changed per visit. */
@@ -50,7 +50,7 @@ export interface Settings {
   /** Initial state of the Gallery's "Favorites" filter. With "Processed" also on, the Gallery shows images that
    *  are either; with both off, every image. */
   galleryFavoritesDefault: boolean;
-  /** Initial state of the "Processed only" filter when Planetarium mode
+  /** Initial state of the "Processed only" filter when Slideshow
    *  launches. Its in-slideshow toggle can still be changed per session. */
   planetariumProcessedOnlyDefault: boolean;
   /** Which catalog nomenclature to prefer for new object folder names when an
@@ -91,6 +91,10 @@ export interface Settings {
   annotateAutoSolve: boolean;
   /** Analyze new raw frames in the background once an import has finished. Default off. */
   autoMeasureFrames: boolean;
+  /** Settings → Maintenance: measure every frame the library still has unmeasured, overnight. */
+  nightlyFrameAnalysis: boolean;
+  /** Focus the telescope after every go to a target, whatever the per-run box says. Default on. */
+  autofocusAfterGoto: boolean;
   /** Admin opt-in: serve the PixInsight update repository at /plugins/pixinsight/. Default off. */
   pixinsightEnabled: boolean;
   /** Object page layout: 'nights' (grid of observations) or 'media' (every picture on one page). Default 'nights'. */
@@ -171,7 +175,7 @@ export interface AstroObject {
   telescopeIds?: string[];
   /** All catalog aliases for this object (e.g. ["C30"] for NGC7331). */
   aliases?: string[];
-  /** Extra names learned from how the user labelled the object's folder
+  /** Extra names learned from how the user labeled the object's folder
    *  (e.g. "Polarissima Cluster" for NGC188). Searchable, shown on the card. */
   nicknames?: string[];
   /** Absent on an older server response; treat a missing value as
@@ -209,6 +213,10 @@ export interface Session {
   telescopeId?: string | null;
   /** Integration the device recorded for the night, when it records it. */
   integrationSec?: number | null;
+  /** False for a night with no picture to show (only a thumbnail, or only the device's record). */
+  hasPicture?: boolean;
+  /** Frames the device stacked that night, from its sidecar or the stacked file's name. */
+  framesStacked?: number | null;
   /** Optical train of the night; absent from servers that predate it. */
   optics?: SessionOptics;
   /** Groups nights shot through the same telescope + optical train. */
@@ -269,6 +277,9 @@ export interface SessionFile {
    *  fall back to `downloadUrl` when the name ends in `.avi`. */
   videoUrl?: string;
   subIndex?: number | null;
+  /** True when the picture has recoverable prior states (see the History item in
+   *  the viewer). Absent on older responses, which is treated as "no history". */
+  hasHistory?: boolean;
 }
 
 export interface ProcessedImage {
@@ -303,6 +314,9 @@ export interface ProcessedImage {
   /** 'dwarf-restack' for an auto-imported Dwarf RESTACKED file; 'user' for
    *  everything else. */
   source: 'user' | 'dwarf-restack';
+  /** True when the picture has recoverable prior states (see the History item in
+   *  the viewer). Absent on older responses, which is treated as "no history". */
+  hasHistory?: boolean;
 }
 
 /** A user-uploaded archive of the *working project* behind a processed image
@@ -327,7 +341,7 @@ export interface ProjectArchive {
   path: string;
 }
 
-/** A framing window on an object's picture: centre (0..1 of the image) and
+/** A framing window on an object's picture: center (0..1 of the image) and
  *  zoom (>1). The window keeps the image's aspect ratio. Mirrors
  *  server/lib/library/galleryCrop.ts. */
 export interface GalleryCrop {

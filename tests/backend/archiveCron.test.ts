@@ -171,12 +171,12 @@ describe('cronMatches', () => {
     expect(cronExpressionMatches('0 4 * * *', utc('2026-03-14T04:00:00Z'), 'UTC')).toBe(true);
   });
 
-  it('honours a month restriction', () => {
+  it('honors a month restriction', () => {
     expect(cronExpressionMatches('0 4 1 6 *', utc('2026-06-01T04:00:00Z'), 'UTC')).toBe(true);
     expect(cronExpressionMatches('0 4 1 6 *', utc('2026-07-01T04:00:00Z'), 'UTC')).toBe(false);
   });
 
-  it('honours the end of a month, which is where a day-of-month rule goes wrong', () => {
+  it('honors the end of a month, which is where a day-of-month rule goes wrong', () => {
     // 30 June is day 30 of 30; 1 July is day 1 of 31. An off-by-one in the day
     // comparison shows up here and nowhere else.
     expect(cronExpressionMatches('0 4 30 6 *', utc('2026-06-30T04:00:00Z'), 'UTC')).toBe(true);
@@ -202,7 +202,7 @@ describe('cronMatches', () => {
   it('accepts a day of the month the month cannot have, and never fires on it', () => {
     // Standard cron accepts this, and so does this matcher: refusing it would need a
     // calendar rule for every month, and February is already handled by the date the
-    // caller passes. Pinned here so the behaviour is a decision rather than a surprise.
+    // caller passes. Pinned here so the behavior is a decision rather than a surprise.
     expect(isValidCron('0 0 31 2 *')).toBe(true);
     const fired: string[] = [];
     for (let day = 1; day <= 28; day++) {

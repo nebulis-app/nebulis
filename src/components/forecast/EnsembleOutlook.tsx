@@ -49,7 +49,7 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
   const [focus, setFocus] = useState<string | null>(null);
 
   const surface = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
-  const muted = isDark ? 'text-slate-500' : 'text-slate-400';
+  const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const secondary = isDark ? 'text-slate-400' : 'text-slate-500';
   const primary = isDark ? 'text-slate-100' : 'text-slate-800';
   const track = isDark ? 'bg-slate-800/60' : 'bg-slate-100';
@@ -123,11 +123,11 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
                     onFocus={() => setFocus(n.date)}
                     onBlur={() => setFocus(null)}
                     aria-label={`${dayLabel(n.date, { weekday: 'long', day: 'numeric', month: 'long' })}: ${describe(n)}`}
-                    className={`group flex flex-col items-stretch rounded-md px-0.5 pt-1 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
+                    className={`group flex flex-col items-stretch rounded-lg px-0.5 pt-1 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
                       shown?.date === n.date ? (isDark ? 'bg-slate-800/50' : 'bg-slate-50') : ''
                     }`}
                   >
-                    <span className={`h-4 text-[11px] font-semibold tabular-nums ${primary}`}>
+                    <span className={`h-4 text-[0.6875rem] font-semibold tabular-nums ${primary}`}>
                       {p !== null && p >= LABEL_FROM ? pct(p) : ''}
                     </span>
                     <span className={`relative mt-1 flex h-28 items-end overflow-hidden rounded-t ${track}`}>
@@ -138,17 +138,19 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
                           className="w-full rounded-t-[4px] transition-[height]"
                           style={{
                             height: `${Math.max(p * 100, 2)}%`,
-                            backgroundColor: accent,
-                            opacity: faded ? 0.45 : 0.9,
+                            // A cool neutral for every night and the page accent only on the one in focus, so the chart points at one
+                            // answer. Mustard turned to olive when it was simply faded, and read as dirt against the navy.
+                            backgroundColor: shown?.date === n.date ? accent : isDark ? '#7b93b3' : '#94a3b8',
+                            opacity: shown?.date === n.date ? 1 : faded ? 0.28 : 0.5,
                           }}
                         />
                       )}
                     </span>
-                    <span className={`mt-1.5 text-[10px] uppercase tracking-wide ${muted}`}>
+                    <span className={`mt-1.5 text-[0.6875rem] ${muted}`}>
                       {dayLabel(n.date, { weekday: 'narrow' })}
                     </span>
                     {/* Day and month, in the reader's order (31/10 in French, 10/31 in US English). */}
-                    <span className={`text-[11px] tabular-nums ${secondary}`}>{dayLabel(n.date, { day: '2-digit', month: '2-digit' })}</span>
+                    <span className={`text-[0.6875rem] tabular-nums ${secondary}`}>{dayLabel(n.date, { day: '2-digit', month: '2-digit' })}</span>
                     <Moon
                       aria-hidden="true"
                       className={`mx-auto mt-1 h-3 w-3 ${n.moonIllumination >= 50 && n.moonUpAtMidnight ? (isDark ? 'text-slate-300' : 'text-slate-500') : muted}`}
@@ -159,7 +161,7 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
               })}
             </div>
             <div
-              className={`mt-1 grid min-w-[42rem] text-[10px] ${muted}`}
+              className={`mt-1 grid min-w-[42rem] text-[0.6875rem] ${muted}`}
               style={{ gridTemplateColumns: `repeat(${nights.length}, minmax(0, 1fr))` }}
               aria-hidden="true"
             >
@@ -184,27 +186,31 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
             </p>
           )}
 
-          <table className="sr-only">
-            <caption>{t('outlook.title')}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t('outlook.colNight')}</th>
-                <th scope="col">{t('outlook.colChance')}</th>
-                <th scope="col">{t('outlook.colClouds')}</th>
-                <th scope="col">{t('outlook.colMoon')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {nights.map(n => (
-                <tr key={n.date}>
-                  <th scope="row">{dayLabel(n.date, { weekday: 'long', day: 'numeric', month: 'long' })}</th>
-                  <td>{n.clearProbability === null ? t('outlook.none') : pct(n.clearProbability)}</td>
-                  <td>{n.cloudMedian === null ? t('outlook.none') : `${n.cloudMedian}%`}</td>
-                  <td>{`${n.moonIllumination}%`}</td>
+          {/* The wrapper carries sr-only, not the table: a table ignores the 1px width
+              and clip, so on its own it stretched the whole page sideways on a phone. */}
+          <div className="sr-only">
+            <table>
+              <caption>{t('outlook.title')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('outlook.colNight')}</th>
+                  <th scope="col">{t('outlook.colChance')}</th>
+                  <th scope="col">{t('outlook.colClouds')}</th>
+                  <th scope="col">{t('outlook.colMoon')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {nights.map(n => (
+                  <tr key={n.date}>
+                    <th scope="row">{dayLabel(n.date, { weekday: 'long', day: 'numeric', month: 'long' })}</th>
+                    <td>{n.clearProbability === null ? t('outlook.none') : pct(n.clearProbability)}</td>
+                    <td>{n.cloudMedian === null ? t('outlook.none') : `${n.cloudMedian}%`}</td>
+                    <td>{`${n.moonIllumination}%`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

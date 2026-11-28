@@ -1,3 +1,4 @@
+/* eslint-disable local/no-off-scale-radius -- resize-handle squares are 16px marks, not controls */
 /**
  * Crop-box framing of one image.
  *
@@ -6,7 +7,7 @@
  * keeps the image's own aspect ratio, or that ratio turned on its side for a
  * portrait frame, which is what the server renders for the object (see
  * server/lib/library/galleryCrop.ts): a window of 1/zoom of the largest box of
- * that shape that fits the image, centred on (x, y).
+ * that shape that fits the image, centered on (x, y).
  */
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +24,7 @@ function baseWindow(aspect: number, rotated: boolean, frameAspect?: number) {
   return a >= aspect ? { w: 1, h: aspect / a } : { w: a / aspect, h: 1 };
 }
 
-/** Keep the window inside the image: the centre can't get closer than half a
+/** Keep the window inside the image: the center can't get closer than half a
  *  window to any edge. */
 function constrain(c: GalleryCrop, aspect: number, frameAspect?: number): GalleryCrop {
   const b = baseWindow(aspect, !!c.rotated, frameAspect);

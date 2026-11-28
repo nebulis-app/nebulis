@@ -26,6 +26,8 @@ export interface ReelFeature {
    *  side on the card and as tabs in the full-size view, in this order. `label`
    *  is a key under the feature's help.json group. Replaces `screenshot`. */
   shots?: { file: string; label: string }[];
+  /** Crop side-by-side `shots` around their middle instead of the top left. */
+  centerShots?: boolean;
 }
 
 /** What makes one release's reel different from another's. */
@@ -68,7 +70,7 @@ function FeatureCard({ config, feature, isDark, onExpand, t }: { config: ReelCon
                 <img
                   src={`/whatsnew/${config.dir}/${screen.file}`}
                   alt={screen.label ? t(`${config.ns}.${feature.key}.${screen.label}`) : title}
-                  className={`w-full h-full object-cover ${screens.length > 1 ? 'object-left-top' : ''}`}
+                  className={`w-full h-full object-cover ${screens.length > 1 && !feature.centerShots ? 'object-left-top' : ''}`}
                   loading="lazy"
                   onError={() => setImgFailed(true)}
                 />
@@ -160,7 +162,7 @@ function Lightbox({ config, feature, startIndex, onClose, t }: { config: ReelCon
             key={sc.file}
             onClick={() => setIndex(i)}
             aria-pressed={i === index}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${i === index ? 'bg-accent-500 text-white' : 'text-white/80 hover:bg-white/15'}`}
+            className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${i === index ? 'bg-white text-slate-900' : 'text-white/80 hover:bg-white/15'}`}
           >
             {sc.label ? t(`${config.ns}.${feature.key}.${sc.label}`) : title}
           </button>
@@ -261,7 +263,7 @@ export function WhatsNewReel({ config, isOpen, onClose, onAcknowledge, acknowled
                 <button
                   onClick={onAcknowledge}
                   disabled={acknowledging}
-                  className="px-3 py-2 rounded-lg text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+                  className="px-3 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
                 >
                   {acknowledging ? t(`${config.ns}.saving`) : t(`${config.ns}.gotIt`)}
                 </button>
@@ -269,7 +271,7 @@ export function WhatsNewReel({ config, isOpen, onClose, onAcknowledge, acknowled
             ) : (
               <button
                 onClick={onClose}
-                className="px-3 py-2 rounded-lg text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition"
+                className="px-3 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition"
               >
                 {t(`${config.ns}.done`)}
               </button>

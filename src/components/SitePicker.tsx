@@ -1,20 +1,43 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { MapPin, ChevronDown, Check, Settings2 } from 'lucide-react';
+import { MapPin, ChevronDown, Check, Settings2, Plus } from 'lucide-react';
 import { useClickOutside } from '../hooks/useClickOutside';
-import { SiteManagerModal } from './SiteManagerModal';
 import type { ObservingSite } from '../lib/api/sites';
+import { navPillClass, navPillPressableClass } from './ui/navPillClass';
+
+/** Where the portaled menu sits. Exactly one of `top` (drop down) and `bottom`
+ *  (flip up) is set; `maxHeight` is the space left on that side of the trigger. */
+type MenuPlacement = { top?: number; bottom?: number; right: number; maxHeight: number };
+
+const MENU_GAP = 4;
+/** Keeps the menu clear of the viewport edge on whichever side it opens. */
+const MENU_VIEWPORT_MARGIN = 8;
+/** Narrowest usable menu when the window itself is very short. */
+const MENU_MIN_HEIGHT = 96;
+
+function samePlacement(a: MenuPlacement, b: MenuPlacement) {
+  return `${a.top ?? ''}|${a.bottom ?? ''}|${a.right}|${a.maxHeight}` ===
+    `${b.top ?? ''}|${b.bottom ?? ''}|${b.right}|${b.maxHeight}`;
+}
+
+// The manager pulls in the Leaflet site map. Loading it only when the menu is
+// used keeps the map out of the app shell's initial bundle (and out of the
+// node-side tests that import Layout for its route table).
+const SiteManagerModal = lazy(() =>
+  import('./SiteManagerModal').then(m => ({ default: m.SiteManagerModal })),
+);
 
 /**
- * The location pill used on Planner and Forecast.
+ * The location pill used by the app header, Planner, Forecast and the object
+ * page's tonight panel.
  *
  * Always renders as an interactive button, even with a single site — a
  * plain-text label with no chevron gave no hint that multiple sites were
  * possible at all, so nobody discovered the feature. Opening it shows the
- * current site(s) for a quick switch, plus "Manage locations..." which opens
- * the full manager (add/edit/delete/set-default/set-visible-sky) right here
- * without a detour through Settings.
+ * current site(s) for a quick switch, "Add location" straight into the editor,
+ * and "Manage locations..." for the full manager (add/edit/delete/set-default/
+ * set-visible-sky) right here without a detour through Settings.
  */
 export function SitePicker({
   isDark,
@@ -24,6 +47,9 @@ export function SitePicker({
   fallbackLabel,
   onSelect,
   isSwitching,
+  onDarkPanel = false,
+  compact = false,
+  inTopBar = false,
 }: {
   isDark: boolean;
   accentText: string;
@@ -33,35 +59,67 @@ export function SitePicker({
   fallbackLabel: string;
   onSelect: (siteId: string) => void;
   isSwitching?: boolean;
+  /** The pill sits on a banner that is written for a dark panel (the light theme mirrors its colors), so it takes the dark styling. The menu is not part of the banner and follows the theme. */
+  onDarkPanel?: boolean;
+  /** Icon only, for the phone header where the site name will not fit. The
+   *  menu is unchanged. */
+  compact?: boolean;
+  /** The app header's quiet style: no outline or fill until hovered or open. */
+  inTopBar?: boolean;
 }) {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
   const [showManager, setShowManager] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+  /** Opens the manager with the create form already up, so "Add location"
+   *  does not land on a list you still have to find the button in. */
+  const [managerAdding, setManagerAdding] = useState(false);
+  const [menuPos, setMenuPos] = useState<MenuPlacement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLUListElement | null>(null);
   useClickOutside([wrapRef, menuRef], () => setOpen(false), { closeOnEscape: true });
 
-  // The menu is portaled to <body> (see below) so it can escape the hero
+  // The menu is portaled to <body> (see below) so it can escape a banner
   // panel's `overflow-hidden`, which otherwise clips it whenever the list is
-  // taller than the remaining hero space. Portaling means it's no longer
+  // taller than the remaining space. Portaling means it's no longer
   // positioned by the wrapper's `relative`, so track the trigger's viewport
   // rect ourselves and keep it in sync while open.
+  const positionMenu = useCallback(() => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const right = window.innerWidth - rect.right;
+    const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP - MENU_VIEWPORT_MARGIN;
+    const spaceAbove = rect.top - MENU_GAP - MENU_VIEWPORT_MARGIN;
+    // scrollHeight is the list's natural height — the max-height cap we apply
+    // does not shrink it, so this measures what the menu wants to be.
+    const naturalHeight = menuRef.current?.scrollHeight ?? 0;
+    // Drop down by default. Flip above only when the list will not fit below
+    // and there is more room up there, so a short window scrolls instead of
+    // rendering an off-screen menu.
+    const openAbove = naturalHeight > spaceBelow && spaceAbove > spaceBelow;
+    const next: MenuPlacement = openAbove
+      ? { bottom: window.innerHeight - rect.top + MENU_GAP, right, maxHeight: Math.max(MENU_MIN_HEIGHT, spaceAbove) }
+      : { top: rect.bottom + MENU_GAP, right, maxHeight: Math.max(MENU_MIN_HEIGHT, spaceBelow) };
+    setMenuPos(prev => (prev && samePlacement(prev, next) ? prev : next));
+  }, []);
+
   useLayoutEffect(() => {
     if (!open) return;
-    const updatePosition = () => {
-      const rect = wrapRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      setMenuPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
-    };
-    updatePosition();
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
+    positionMenu();
+    window.addEventListener('resize', positionMenu);
+    window.addEventListener('scroll', positionMenu, true);
     return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', positionMenu);
+      window.removeEventListener('scroll', positionMenu, true);
     };
-  }, [open]);
+  }, [open, positionMenu]);
+
+  // The first pass above runs before the portal exists, so it cannot know the
+  // list's height. Re-place once the menu has mounted: a list too tall for the
+  // space below moves above the trigger instead of growing a scrollbar.
+  const menuPlaced = menuPos !== null;
+  useLayoutEffect(() => {
+    if (open && menuPlaced) positionMenu();
+  }, [open, menuPlaced, positionMenu]);
 
   const label = currentSite?.name || fallbackLabel;
 
@@ -72,34 +130,52 @@ export function SitePicker({
         onClick={() => setOpen(o => !o)}
         disabled={isSwitching}
         title={sites.length > 1 ? t('sitePicker.switchSite') : t('sitePicker.manageSites')}
-        // A persistent border + background, not just a hover state — without
-        // it, the pill reads as plain status text (like "Saved" or the moon
-        // phase next to it) rather than something you can click.
-        className={`flex items-center gap-1.5 text-sm rounded-full pl-2 pr-2.5 py-1 border transition disabled:opacity-50 ${
-          isDark
-            ? 'bg-slate-800/60 border-slate-700 text-slate-200 hover:bg-slate-800 hover:border-slate-600'
-            : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200/70 hover:border-slate-300'
-        }`}
+        aria-label={`${sites.length > 1 ? t('sitePicker.switchSite') : t('sitePicker.manageSites')}: ${label}`}
+        // In the top bar it is as quiet as the nav links. Inside a page it keeps an outline and a fill: without them it
+        // reads as plain status text rather than something you can click.
+        className={`flex items-center gap-1.5 ${
+          inTopBar
+            ? `${navPillClass(isDark)} ${navPillPressableClass(isDark, open)}`
+            : `h-9 rounded-xl border text-sm font-medium transition disabled:opacity-50 ${
+                isDark || onDarkPanel
+                  ? 'bg-slate-800/60 border-slate-700 text-slate-200 hover:bg-slate-800 hover:border-slate-600'
+                  : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200/70 hover:border-slate-300'
+              }`
+        } ${compact ? 'w-9 justify-center p-0' : 'px-2.5'}`}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
         <MapPin className={`w-4 h-4 shrink-0 ${accentText}`} />
-        <span className="font-medium">{label}</span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''} ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
-        />
+        {compact ? (
+          <span className="sr-only">{label}</span>
+        ) : (
+          <>
+            <span className="max-w-[9rem] truncate font-medium">{label}</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''} ${isDark || onDarkPanel ? 'text-slate-400' : 'text-slate-500'}`}
+            />
+          </>
+        )}
       </button>
       {open && menuPos && createPortal(
         <ul
           ref={menuRef}
           role="listbox"
-          style={{ position: 'fixed', top: menuPos.top, right: menuPos.right }}
-          className={`z-20 min-w-[15rem] max-h-72 overflow-auto rounded-xl border shadow-lg py-1 ${
+          style={{
+            position: 'fixed',
+            top: menuPos.top,
+            bottom: menuPos.bottom,
+            right: menuPos.right,
+            // Sized to the viewport space on the side it opens, so a list that
+            // fits needs no scrollbar at all — no fixed cap to cut it short.
+            maxHeight: menuPos.maxHeight,
+          }}
+          className={`z-[60] w-60 max-w-[calc(100vw-1rem)] overflow-auto rounded-xl border shadow-lg py-1 ${
             isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
           }`}
         >
           {sites.length > 1 && (
-            <li className={`px-3 pt-1.5 pb-1 text-[0.6875rem] font-semibold uppercase tracking-wide ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <li className={`px-3 pt-1.5 pb-1 text-[0.6875rem] font-semibold ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('sitePicker.observingSites')}
             </li>
           )}
@@ -114,8 +190,10 @@ export function SitePicker({
                     : isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                {site.id === currentSite?.id && <Check className="w-3.5 h-3.5 shrink-0" />}
-                <span className={site.id === currentSite?.id ? '' : 'ml-[1.375rem]'}>{site.name}</span>
+                <span className="min-w-0 flex-1 truncate" title={site.name}>
+                  {site.name}
+                </span>
+                {site.id === currentSite?.id && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
               </button>
             </li>
           ))}
@@ -123,7 +201,19 @@ export function SitePicker({
           <li>
             <button
               type="button"
-              onClick={() => { setOpen(false); setShowManager(true); }}
+              onClick={() => { setOpen(false); setManagerAdding(true); setShowManager(true); }}
+              className={`w-full text-left px-3 py-2 flex items-center gap-2 text-sm transition-colors ${
+                isDark ? 'text-teal-400 hover:bg-slate-800' : 'text-teal-600 hover:bg-slate-50'
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              {t('sitePicker.addLocation')}
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={() => { setOpen(false); setManagerAdding(false); setShowManager(true); }}
               className={`w-full text-left px-3 py-2 flex items-center gap-2 text-sm transition-colors ${
                 isDark ? 'text-teal-400 hover:bg-slate-800' : 'text-teal-600 hover:bg-slate-50'
               }`}
@@ -136,7 +226,13 @@ export function SitePicker({
         document.body,
       )}
       {showManager && (
-        <SiteManagerModal isDark={isDark} onClose={() => setShowManager(false)} />
+        <Suspense fallback={null}>
+          <SiteManagerModal
+            isDark={isDark}
+            startAdding={managerAdding}
+            onClose={() => { setShowManager(false); setManagerAdding(false); }}
+          />
+        </Suspense>
       )}
     </div>
   );

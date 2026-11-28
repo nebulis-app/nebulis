@@ -293,7 +293,7 @@ export function isWithinRoot(root: string, candidate: string): boolean {
  * the root *after* symlinks are resolved.
  *
  * Returning null rather than throwing is deliberate: every caller is a write or
- * delete path, and "refuse and report" is the behaviour the refusal tests
+ * delete path, and "refuse and report" is the behavior the refusal tests
  * assert. A caller that ignores this and uses the value anyway cannot, because
  * there is no value to use.
  */

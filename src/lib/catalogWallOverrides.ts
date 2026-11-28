@@ -1,4 +1,4 @@
-/** Per-tile edits a user made to the wall: size, picture and crop (centre + zoom). */
+/** Per-tile edits a user made to the wall: size, picture and crop (center + zoom). */
 
 export interface WallSpan { cols: number; rows: number }
 

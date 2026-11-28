@@ -6,6 +6,7 @@ import fs from 'fs';
 import db from '../db.js';
 import { resolveLibraryFile } from '../library/fileResolver.js';
 import { getLocalFiles } from '../library/observations.js';
+import { indexedFileStats } from '../library/libraryIndex.js';
 import { isRecord } from '../typeGuards.js';
 import { getCatalogEntry } from '../catalogLookup.js';
 import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
@@ -13,8 +14,10 @@ import { getLibraryObjectNames } from '../library/objects.js';
 import { normalizeCatalogId, parseFilename } from '../telescopeFiles.js';
 import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type TargetSpec } from './measure.js';
 import { coerceMetrics } from './metricsRecord.js';
+import { bumpFrameAnalysisCache, forgetFrameRows, frameAnalysisGeneration } from './cache.js';
 import { measureOffThread } from './measureOffThread.js';
-import { rankFrames, isFrameKept, focalGroups, type FrameReference, type FrameVerdict } from './ranking.js';
+import { isDiscTarget } from '../discTargets.js';
+import { rankNight, isFrameKept, type FrameReference, type FrameVerdict, type NightFrame } from './ranking.js';
 
 export class FrameFileError extends Error {
   constructor(readonly code: 'FORBIDDEN' | 'NOT_FOUND' | 'UNREADABLE', message: string) {
@@ -25,7 +28,25 @@ export class FrameFileError extends Error {
 // ─── Stored measurements ──────────────────────────────────────────────────
 
 function readStored(relPath: string, size: number, mtimeMs: number): FrameMetrics | null {
-  const row = db.prepare('SELECT size, mtimeMs, version, metricsJson FROM frameMetrics WHERE relPath = ?').get(relPath);
+  return storedMetricsOf(db.prepare('SELECT size, mtimeMs, version, metricsJson FROM frameMetrics WHERE relPath = ?').get(relPath), size, mtimeMs);
+}
+
+/** Every stored row for these paths in one read, keyed by relPath, for a caller that checks a whole night. */
+function readStoredRows(relPaths: readonly string[]): Map<string, unknown> {
+  const out = new Map<string, unknown>();
+  const CHUNK = 500;
+  for (let i = 0; i < relPaths.length; i += CHUNK) {
+    const chunk = relPaths.slice(i, i + CHUNK);
+    const rows = db.prepare(
+      `SELECT relPath, size, mtimeMs, version, metricsJson FROM frameMetrics WHERE relPath IN (${chunk.map(() => '?').join(',')})`,
+    ).all(...chunk);
+    for (const row of rows) if (isRecord(row) && typeof row.relPath === 'string') out.set(row.relPath, row);
+  }
+  return out;
+}
+
+/** A stored row's measurement, if it was taken of this exact file (size and whole-millisecond time) by this analyzer. */
+function storedMetricsOf(row: unknown, size: number, mtimeMs: number): FrameMetrics | null {
   if (!isRecord(row)) return null;
   if (row.size !== size || row.mtimeMs !== mtimeMs || row.version !== FRAME_METRICS_VERSION) return null;
   if (typeof row.metricsJson !== 'string') return null;
@@ -41,6 +62,8 @@ function writeStored(relPath: string, size: number, mtimeMs: number, metrics: Fr
     ON CONFLICT(relPath) DO UPDATE SET size = excluded.size, mtimeMs = excluded.mtimeMs,
       version = excluded.version, metricsJson = excluded.metricsJson, measuredAt = excluded.measuredAt
   `).run(relPath, size, Math.round(mtimeMs), FRAME_METRICS_VERSION, JSON.stringify(metrics), new Date().toISOString());
+  // A frame the worker just measured must show up on the next read, not in ten seconds.
+  bumpFrameAnalysisCache();
 }
 
 // ─── Measuring ────────────────────────────────────────────────────────────
@@ -106,15 +129,76 @@ export async function measureLibraryFile(relPath: string, force = false): Promis
 
 export type FrameReview = 'keep' | 'reject';
 
+/**
+ * The night's decisions in one query, not one per frame. A night is a few hundred frames, and the
+ * object page opens every night at once.
+ */
 function readReviews(paths: string[]): Map<string, FrameReview> {
   const out = new Map<string, FrameReview>();
   if (paths.length === 0) return out;
-  const stmt = db.prepare('SELECT keep FROM frameReview WHERE relPath = ?');
-  for (const p of paths) {
-    const row = stmt.get(p);
-    if (isRecord(row) && typeof row.keep === 'number') out.set(p, row.keep === 1 ? 'keep' : 'reject');
+  // SQLite's bound-variable limit is 999, and a night can be larger than that.
+  const CHUNK = 500;
+  const stmt = db.prepare('SELECT relPath, keep FROM frameReview WHERE relPath IN (SELECT value FROM json_each(?))');
+  for (let i = 0; i < paths.length; i += CHUNK) {
+    const chunk = paths.slice(i, i + CHUNK);
+    for (const row of stmt.all(JSON.stringify(chunk))) {
+      if (!isRecord(row) || typeof row.relPath !== 'string' || typeof row.keep !== 'number') continue;
+      out.set(row.relPath, row.keep === 1 ? 'keep' : 'reject');
+    }
   }
   return out;
+}
+
+/** One decision: `keep`, `reject`, or `null` to follow the grade again. */
+export interface FrameReviewEntry {
+  path: string;
+  review: FrameReview | null;
+}
+
+/**
+ * Records a set of decisions in one transaction.
+ *
+ * Every path is checked first, so a path that is not in the library fails on its own and the rest
+ * still save: the person marked a selection and one bad row must not throw the others away. What is
+ * written is written all at once, so a failure part way through leaves no half-applied batch.
+ */
+export function setFrameReviews(entries: FrameReviewEntry[]): { updated: string[]; failures: Array<{ path: string; message: string }> } {
+  // A selection cannot repeat a path, but a caller can: last entry wins, and the path is reported once.
+  const byPath = new Map<string, FrameReviewEntry>();
+  for (const entry of entries) byPath.set(entry.path, entry);
+  const valid: FrameReviewEntry[] = [];
+  const failures: Array<{ path: string; message: string }> = [];
+  for (const entry of byPath.values()) {
+    try {
+      statLibraryFile(entry.path);
+      valid.push(entry);
+    } catch (err) {
+      failures.push({ path: entry.path, message: err instanceof Error ? err.message : 'Failed to save review' });
+    }
+  }
+  if (valid.length > 0) {
+    const upsert = db.prepare(`
+      INSERT INTO frameReview (relPath, keep, decidedAt) VALUES (?, ?, ?)
+      ON CONFLICT(relPath) DO UPDATE SET keep = excluded.keep, decidedAt = excluded.decidedAt
+    `);
+    const clear = db.prepare('DELETE FROM frameReview WHERE relPath = ?');
+    const at = new Date().toISOString();
+    db.transaction(() => {
+      for (const entry of valid) {
+        if (entry.review === null) clear.run(entry.path);
+        else upsert.run(entry.path, entry.review === 'keep' ? 1 : 0, at);
+      }
+    })();
+  }
+  return { updated: valid.map(e => e.path), failures };
+}
+
+/**
+ * Drops what was stored about a frame that no longer exists. Without this, deleting a sub-frame left
+ * its measurement and its decision behind, keyed by a path nothing could ever name again.
+ */
+export function forgetFrameAnalysis(relPath: string): void {
+  forgetFrameRows(relPath);
 }
 
 /** Records the user's call on a frame, or clears it (`null`) so the frame follows its grade again. */
@@ -154,35 +238,69 @@ export interface FrameAnalysisRow {
 
 export interface FrameAnalysisReport {
   objectId: string;
+  /** The objects (the base and any variant asked for) that hold at least one frame this night, in the order asked.
+   *  A night-wide action on the object page (sync again, delete all, zip) acts on each of these. */
+  objectIds: string[];
   date: string;
   frames: FrameAnalysisRow[];
   reference: FrameReference | null;
   measured: number;
   total: number;
+  /** False for the Sun, Moon and planets: their frames are listed with no measurement and no verdict. */
+  graded: boolean;
 }
+
+/** A measured frame from another night. `path` exists only so the cache can exclude a whole night. */
+type OtherNightFrame = NightFrame & { path: string };
 
 /**
- * Frames are compared only with frames taken the same way: the same filter and exposure, through the same camera at
- * the same focal length (a library can hold one object shot with several telescopes, or a smart telescope and a
- * rig), at the same frame size (binning, crop). FOCALLEN is often rounded or entered by hand, so focal lengths
- * within 5 % of the shortest one in their group count as the same train (see `focalGroups` in ranking.ts).
+ * Short-lived caches. The object page opens every night of an object at once, and each of those
+ * requests used to redo the other-nights measurement scan, which is identical for every night of one
+ * object; that is the read this removes. A night's own report core is cached per night as well, so
+ * revisiting a night is free, but it does not collapse the first page opening. Ten seconds is long
+ * enough to cover a page opening and short enough that a new import shows up by the time anyone
+ * scrolls.
+ *
+ * A measurement bumps the generation, so during a measuring sweep the cache is cleared per frame and
+ * simply does not help; that is the price of never showing a stale measurement.
+ *
+ * Decisions are deliberately NOT cached: they are overlaid at read time, so a keep or a reject is
+ * visible on the next read with no invalidation to forget.
  */
-function setKey(filter: string | null, exposure: string | null, m: FrameMetrics, focalOf: (focal: number) => number): string {
-  const focal = m.rig.focal !== null ? focalOf(m.rig.focal) : '';
-  return [(filter ?? '').trim().toLowerCase(), (exposure ?? '').trim(), (m.rig.camera ?? '').toLowerCase(), focal, `${m.width}x${m.height}`].join('|');
+const CACHE_TTL_MS = 10_000;
+const otherNightsCache = new Map<string, { generation: number; at: number; rows: OtherNightFrame[] }>();
+const reportCache = new Map<string, { generation: number; at: number; core: ReportCore }>();
+
+/** Drop the entries that expired while nobody was asking for them, so the maps cannot grow forever. */
+function prune<T extends { at: number }>(cache: Map<string, T>, now: number): void {
+  for (const [key, entry] of cache) if (now - entry.at >= CACHE_TTL_MS) cache.delete(key);
 }
 
-interface OtherNightFrame {
-  filter: string | null;
-  exposure: string | null;
-  metrics: FrameMetrics;
-}
+/** Re-exported so a caller that changes the measured set from outside this module has one door. */
+export { bumpFrameAnalysisCache } from './cache.js';
 
 /**
  * The stored measurements of the objects' frames from other nights, read straight from the store (no file is
  * opened). A frame measured by an older analyzer is left out, as it would be re-measured.
  */
 function otherNightsMetrics(objectIds: string[], exclude: Set<string>): OtherNightFrame[] {
+  const key = [...objectIds].sort().join('|');
+  const now = Date.now();
+  const cached = otherNightsCache.get(key);
+  const rows = cached && cached.generation === frameAnalysisGeneration() && now - cached.at < CACHE_TTL_MS
+    ? cached.rows
+    : (() => {
+      prune(otherNightsCache, now);
+      const fresh = readOtherNights(objectIds);
+      otherNightsCache.set(key, { generation: frameAnalysisGeneration(), at: now, rows: fresh });
+      return fresh;
+    })();
+  if (exclude.size === 0) return rows;
+  return rows.filter(row => !exclude.has(row.path));
+}
+
+/** The uncached read behind `otherNightsMetrics`. */
+function readOtherNights(objectIds: string[]): OtherNightFrame[] {
   const out: OtherNightFrame[] = [];
   const folders = new Set<string>();
   const wanted = new Set(objectIds);
@@ -192,16 +310,26 @@ function otherNightsMetrics(objectIds: string[], exclude: Set<string>): OtherNig
     const like = `${folder.replace(/[\\%_]/g, c => `\\${c}`)}/%`;
     for (const row of stmt.all(like)) {
       if (!isRecord(row) || typeof row.relPath !== 'string' || row.version !== FRAME_METRICS_VERSION || typeof row.metricsJson !== 'string') continue;
-      if (exclude.has(row.relPath)) continue;
       const parsed = parseFilename(row.relPath.split('/').pop() ?? '');
       if (parsed.type !== 'sub') continue;
       let metrics: FrameMetrics | null = null;
       try { metrics = coerceMetrics(JSON.parse(row.metricsJson)); } catch { metrics = null; }
       if (!metrics) continue;
-      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics });
+      // `path` rides along so a caller can exclude the night it is building; ranking ignores it.
+      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, path: row.relPath });
     }
   }
   return out;
+}
+
+/** The expensive half of a report: what was measured and how the night ranked. Decisions are added per read. */
+interface ReportCore {
+  objectIds: string[];
+  frames: FrameAnalysisRow[];
+  reference: FrameReference | null;
+  measured: number;
+  total: number;
+  graded: boolean;
 }
 
 /**
@@ -209,53 +337,101 @@ function otherNightsMetrics(objectIds: string[], exclude: Set<string>): OtherNig
  * each measured frame. Nothing is measured here: the caller asks for the missing ones one at a time.
  */
 export function buildSessionReport(objectIds: string[], date: string): FrameAnalysisReport {
-  const files = objectIds.flatMap(id => getLocalFiles(id, date))
-    .filter(f => f.fileType === 'sub' && f.type === 'fits' && !f.isThumbnail)
+  // Keyed on the order the caller passed: the frames and the returned object id follow it.
+  const key = `${objectIds.join('|')}|${date}`;
+  const now = Date.now();
+  const cached = reportCache.get(key);
+  const core = cached && cached.generation === frameAnalysisGeneration() && now - cached.at < CACHE_TTL_MS
+    ? cached.core
+    : (() => {
+      prune(reportCache, now);
+      const fresh = buildReportCore(objectIds, date);
+      reportCache.set(key, { generation: frameAnalysisGeneration(), at: now, core: fresh });
+      return fresh;
+    })();
+
+  // Decisions are cheap (one query) and always read fresh, so a new one shows without a cache bump.
+  const reviews = readReviews(core.frames.map(r => r.path));
+  const frames = core.frames.map(row => {
+    const review = reviews.get(row.path) ?? null;
+    return { ...row, review, kept: isFrameKept(review, row.verdict) };
+  });
+  return { objectId: objectIds[0] ?? '', objectIds: core.objectIds, date, frames, reference: core.reference, measured: core.measured, total: core.total, graded: core.graded };
+}
+
+/** One frame as the object page's night list needs it: enough to count the queue and reject the bad ones. */
+export interface NightQueueFrame {
+  path: string;
+  review: FrameReview | null;
+  verdict: Pick<FrameVerdict, 'grade' | 'flags'> | null;
+}
+
+/** A night's counts and slim frames, for the night list, which shows every night of an object at once. */
+export interface NightQueueReport {
+  date: string;
+  total: number;
+  measured: number;
+  frames: NightQueueFrame[];
+  graded: boolean;
+}
+
+/**
+ * Every asked night of the objects in one call, from the same reports a night's own list reads (and their cache), with
+ * each frame cut down to its path, decision and grade. The full report per night was ~600 KB on a 340-frame night,
+ * fetched once per night just to count it.
+ */
+export function buildNightQueues(objectIds: string[], dates: readonly string[]): NightQueueReport[] {
+  return dates.map(date => {
+    const report = buildSessionReport(objectIds, date);
+    return {
+      date,
+      total: report.total,
+      measured: report.measured,
+      graded: report.graded,
+      frames: report.frames.map(f => ({
+        path: f.path,
+        review: f.review,
+        verdict: f.verdict ? { grade: f.verdict.grade, flags: f.verdict.flags } : null,
+      })),
+    };
+  });
+}
+
+/** The uncached build behind `buildSessionReport`. */
+function buildReportCore(objectIds: string[], date: string): ReportCore {
+  const isFrame = (f: { fileType: string; type: string; isThumbnail: boolean }) => f.fileType === 'sub' && f.type === 'fits' && !f.isThumbnail;
+  const perObject = objectIds.map(id => ({ id, files: getLocalFiles(id, date).filter(isFrame) }));
+  const holding = perObject.filter(o => o.files.length > 0).map(o => o.id);
+  const files = perObject.flatMap(o => o.files)
     .sort((a, b) => (a.timestamp ?? a.name).localeCompare(b.timestamp ?? b.name));
 
+  // Whether a stored measurement still fits its file is checked against the library index, which already holds every
+  // file's size and time; only a file the index does not know (a linked folder, an object not indexed yet) is stat'ed.
+  // On a network library the per-file stat was nearly all of this report's cost.
+  const paths = files.map(f => f.path);
+  // A night of the Sun, Moon or a planet is only listed. Reading nothing stored also hides grades saved earlier.
+  const graded = !(holding.length > 0 ? holding : objectIds).every(isDiscTarget);
+  const indexed = indexedFileStats(paths);
+  const storedRows = graded ? readStoredRows(paths) : new Map<string, unknown>();
   const frames: FrameAnalysisRow[] = files.map(f => {
     let metrics: FrameMetrics | null = null;
-    try {
-      const file = statLibraryFile(f.path);
-      metrics = readStored(f.path, file.size, file.mtimeMs);
-    } catch {
-      // A file that cannot be read has nothing to show; it stays unmeasured and the measure call explains why.
+    const row = storedRows.get(f.path);
+    if (row !== undefined) {
+      const known = indexed.get(f.path);
+      try {
+        const file = known ? { size: known.size, mtimeMs: Math.round(known.mtimeMs) } : statLibraryFile(f.path);
+        metrics = storedMetricsOf(row, file.size, file.mtimeMs);
+      } catch {
+        // A file that cannot be read has nothing to show; it stays unmeasured and the measure call explains why.
+      }
     }
     return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, review: null, kept: true };
   });
 
   const measuredRows = frames.filter(r => r.metrics !== null);
   const otherNights = otherNightsMetrics(objectIds, new Set(frames.map(f => f.path)));
-  const focalOf = focalGroups([...measuredRows.map(r => r.metrics!.rig.focal), ...otherNights.map(o => o.metrics.rig.focal)]
-    .filter((f): f is number => f !== null));
-  const history = new Map<string, FrameMetrics[]>();
-  for (const o of otherNights) {
-    const key = setKey(o.filter, o.exposure, o.metrics, focalOf);
-    const list = history.get(key);
-    if (list) list.push(o.metrics); else history.set(key, [o.metrics]);
-  }
-  // Frames are only comparable through the same filter for the same time: a D2 frame brings far less light than
-  // a D1 one, a 60 s frame less than a 180 s one, and judged together the weaker set would read as clouded.
-  const groups = new Map<string, FrameAnalysisRow[]>();
-  for (const row of measuredRows) {
-    const key = setKey(row.file.filter, row.file.exposure, row.metrics!, focalOf);
-    const list = groups.get(key);
-    if (list) list.push(row); else groups.set(key, [row]);
-  }
-  let reference: FrameReference | null = null;
-  let largest = 0;
-  for (const rows of groups.values()) {
-    const key = setKey(rows[0].file.filter, rows[0].file.exposure, rows[0].metrics!, focalOf);
-    const ranked = rankFrames(rows.flatMap(r => (r.metrics ? [r.metrics] : [])), history.get(key) ?? []);
-    rows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; });
-    // The summary line describes the night's main set.
-    if (rows.length > largest) { largest = rows.length; reference = ranked.reference; }
-  }
-  const reviews = readReviews(frames.map(r => r.path));
-  for (const row of frames) {
-    row.review = reviews.get(row.path) ?? null;
-    row.kept = isFrameKept(row.review, row.verdict);
-  }
-
-  return { objectId: objectIds[0] ?? '', date, frames, reference, measured: measuredRows.length, total: frames.length };
+  const ranked = rankNight(measuredRows.map(r => ({ filter: r.file.filter, exposure: r.file.exposure, metrics: r.metrics! })), otherNights);
+  measuredRows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; });
+  const reference: FrameReference | null = ranked.reference;
+  return { objectIds: holding, frames, reference, measured: measuredRows.length, total: frames.length, graded };
 }

@@ -67,7 +67,7 @@ describe('rig settings', () => {
     expect(getRig(SCOPE)).toEqual({ sensorType: 'mono', filters: [] });
   });
 
-  it('rejects a sensor type that is not colour or mono', () => {
+  it('rejects a sensor type that is not color or mono', () => {
     expect(() => db.prepare(`INSERT INTO telescopeRigSettings (profileId, sensorType, filtersJson, updatedAt) VALUES (?, 'rgb', '[]', 'x')`).run(SCOPE)).toThrow();
   });
 });
@@ -88,7 +88,7 @@ describe('getUsedFilterNames', () => {
     expect(getUsedFilterNames(SCOPE)).toEqual([]);
   });
 
-  it('lists the filters this telescope shot through, most used first, normalised like the library', () => {
+  it('lists the filters this telescope shot through, most used first, normalized like the library', () => {
     addNight('M31', '2026-10-01', SCOPE, 'LP');
     addNight('M42', '2026-10-02', SCOPE, 'LP');
     addNight('M45', '2026-10-03', SCOPE, 'H-alpha');

@@ -10,10 +10,11 @@ import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
 import db from '../db.js';
-import { getLibraryDir } from '../libraryPath.js';
+import { getLibraryDir, statLibraryFileIfPresent } from '../libraryPath.js';
 import { resolveLibraryFile } from './fileResolver.js';
 import { normalizeCatalogId } from '../telescopeFiles.js';
-import { listObjectFiles, getObjectLayout } from './libraryLayout.js';
+import { getObjectLayout } from './libraryLayout.js';
+import { listIndexedEntries, objectFolderPresent } from './libraryIndex.js';
 import { resolverFor, sessionDateForRow, type LibraryFileRow } from './libraryFiles.js';
 import {
   stmts,
@@ -24,6 +25,8 @@ import {
   LIBRARY_API_BASE,
 } from './objects.js';
 import { isRenderableProcessedName } from './processed.js';
+import { ownerKeysWithVersions } from './imageVersions.js';
+import { TIFF_THUMBNAIL_PIPELINE_VERSION } from '../tiffThumbnail.js';
 import { localDateKey } from '../timezone.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { isDwarfThumbnailPreviewName } from './dwarfRestack.js';
@@ -63,6 +66,10 @@ export interface LibraryImageEntry {
   isProcessed: boolean;
   /** Made or changed in the image editor: an "...E.jpg" variant of a raw file, or a processed picture it created. */
   isEdited: boolean;
+  /** The picture has recoverable prior states (see imageVersions.ts), so the viewer offers History. */
+  hasHistory: boolean;
+  /** The processed image's row id, so the gallery can offer an in-place Save and History. Null for a raw file. */
+  recordId: string | null;
 }
 
 export interface GetAllLibraryImagesOptions {
@@ -84,41 +91,45 @@ export interface GetAllLibraryImagesResult {
 type LibraryImageBase = Omit<LibraryImageEntry, 'isFavorite'>;
 
 /**
- * Cache for the (expensive) library-wide filesystem walk. The walk reads every
- * object directory off disk and is identical for all users, so we cache the
- * sorted base list (without per-user favorite state) for a short TTL. This
+ * Cache for the library-wide image list. It is identical for all users, so we
+ * cache the sorted base list (without per-user favorite state). The list is
+ * rebuilt when the file index changes (see filesSignature), when a write path
+ * calls invalidateAllImagesCache, or after the TTL as a backstop. This
  * collapses the burst of repeated calls that a single gallery visit triggers
  * (initial load + window-focus refetch + favorite-toggle invalidations) into
  * one disk scan, instead of re-walking the whole library each time and blocking
  * the event loop. Favorite state is still read fresh on every call, so toggles
  * are reflected immediately. Mirrors the planner's TTL cache.
  */
-const ALL_IMAGES_WALK_TTL_MS = 15_000;
+const ALL_IMAGES_WALK_TTL_MS = 10 * 60_000;
 let allImagesWalkCache: { dir: string; linkedSig: string; entries: LibraryImageBase[]; expiresAt: number } | null = null;
 
 /** Changes whenever a linked source adds, drops or marks missing a file, so a
  *  link / rescan / unlink (including a scheduled rescan) shows in the Gallery
  *  immediately instead of after the TTL. Those paths live in librarySources.ts,
  *  which doesn't import this module, so they can't call invalidateAllImagesCache. */
-function linkedFilesSignature(): string {
-  const r = db.prepare<[], { n: number; maxId: number | null; missing: number }>(
-    `SELECT COUNT(*) AS n, MAX(id) AS maxId, COUNT(missingSince) AS missing
-       FROM libraryFiles WHERE sourceId IS NOT NULL`,
+function filesSignature(): string {
+  // Every row, managed and linked: the index pass adds, marks missing and re-times managed files too, and it
+  // cannot call invalidateAllImagesCache either (this module imports it). The time total moves when a picture
+  // is rewritten in place.
+  const r = db.prepare<[], { n: number; maxId: number | null; missing: number; times: number }>(
+    `SELECT COUNT(*) AS n, MAX(id) AS maxId, COUNT(missingSince) AS missing, TOTAL(mtimeMs) AS times
+       FROM libraryFiles`,
   ).get();
-  return r ? `${r.n}:${r.maxId ?? 0}:${r.missing}` : '';
+  return r ? `${r.n}:${r.maxId ?? 0}:${r.missing}:${r.times}` : '';
 }
 
 /** The linked rows that belong in an image grid: renderable formats only, no
  *  sub-frames or telescope previews (a linked night can hold hundreds of subs),
  *  the same managed-name filters as the disk walk, and nothing the last rescan
  *  found missing or whose source is disabled. */
-function linkedGalleryRows(objectId?: string): Array<{ objectId: string; relPath: string; fileName: string; date: string }> {
-  const rows = db.prepare<[], Pick<LibraryFileRow, 'objectId' | 'relPath' | 'fileName' | 'role' | 'captureDate' | 'captureTime' | 'sessionDateOverride' | 'sourceId'>>(
-    `SELECT f.objectId, f.relPath, f.fileName, f.role, f.captureDate, f.captureTime, f.sessionDateOverride, f.sourceId
+function linkedGalleryRows(objectId?: string): Array<{ objectId: string; relPath: string; fileName: string; date: string; mtimeMs: number | null }> {
+  const rows = db.prepare<[], Pick<LibraryFileRow, 'objectId' | 'relPath' | 'fileName' | 'role' | 'captureDate' | 'captureTime' | 'sessionDateOverride' | 'sourceId' | 'mtimeMs'>>(
+    `SELECT f.objectId, f.relPath, f.fileName, f.role, f.captureDate, f.captureTime, f.sessionDateOverride, f.sourceId, f.mtimeMs
        FROM libraryFiles f JOIN librarySources s ON s.id = f.sourceId
       WHERE f.sourceId IS NOT NULL AND f.missingSince IS NULL AND s.enabled = 1`,
   ).all();
-  const out: Array<{ objectId: string; relPath: string; fileName: string; date: string }> = [];
+  const out: Array<{ objectId: string; relPath: string; fileName: string; date: string; mtimeMs: number | null }> = [];
   for (const row of rows) {
     if (objectId !== undefined && row.objectId !== objectId) continue;
     if (row.role === 'sub' || row.role === 'thumbnail' || row.role === 'preview') continue;
@@ -128,7 +139,7 @@ function linkedGalleryRows(objectId?: string): Array<{ objectId: string; relPath
     if (file.startsWith('sky_') || file.startsWith('gallery_')) continue;
     if (isDwarfThumbnailPreviewName(file)) continue;
     if (isDwarfInternalArtifact(file)) continue;
-    out.push({ objectId: row.objectId, relPath: row.relPath, fileName: file, date: sessionDateForRow(row) || 'unknown' });
+    out.push({ objectId: row.objectId, relPath: row.relPath, fileName: file, date: sessionDateForRow(row) || 'unknown', mtimeMs: row.mtimeMs ?? null });
   }
   return out;
 }
@@ -142,9 +153,11 @@ const IMAGE_EDITOR_NOTE = 'Created with image editor';
  * The three URLs of an image, stamped with the file's mtime. The picture routes let a browser keep a response for
  * hours, so an image the editor saved over in place would otherwise keep showing its old pixels at the same URL.
  */
-function stampedUrls(filePath: string, absPath: string): { downloadUrl: string; thumbUrl: string; previewUrl: string } {
+function stampedUrls(filePath: string, absPath: string, knownMtimeMs?: number): { downloadUrl: string; thumbUrl: string; previewUrl: string } {
   let version = '';
-  try { version = `&v=${Math.floor(fs.statSync(absPath).mtimeMs)}`; } catch { /* missing file: leave the URLs as they were */ }
+  // The index's recorded time when the caller has it: one `stat` per picture is seconds on a network library.
+  if (knownMtimeMs !== undefined) version = `&v=${Math.floor(knownMtimeMs)}`;
+  else try { version = `&v=${Math.floor(fs.statSync(absPath).mtimeMs)}`; } catch { /* missing file: leave the URLs as they were */ }
   const q = encodeURIComponent(filePath);
   const urls = renderUrls(filePath);
   return {
@@ -168,8 +181,8 @@ function renderUrls(libPath: string): { thumbUrl: string; previewUrl: string } {
   const q = encodeURIComponent(libPath);
   if (/\.tiff?$/i.test(libPath)) {
     return {
-      thumbUrl: `${LIBRARY_API_BASE}/tiff-thumbnail?path=${q}`,
-      previewUrl: `${LIBRARY_API_BASE}/tiff-thumbnail?size=preview&path=${q}`,
+      thumbUrl: `${LIBRARY_API_BASE}/tiff-thumbnail?v=${TIFF_THUMBNAIL_PIPELINE_VERSION}&path=${q}`,
+      previewUrl: `${LIBRARY_API_BASE}/tiff-thumbnail?v=${TIFF_THUMBNAIL_PIPELINE_VERSION}&size=preview&path=${q}`,
     };
   }
   return {
@@ -181,17 +194,21 @@ function renderUrls(libPath: string): { thumbUrl: string; previewUrl: string } {
 function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
   const objects = stmts.getAllObjects.all();
   const results: LibraryImageBase[] = [];
+  // Which pictures have version history: one query for the whole list build, so the
+  // gallery's "edited" badge and the viewer's History menu item come from the store
+  // rather than a filename heuristic alone.
+  const withHistory = ownerKeysWithVersions();
 
   for (const obj of objects) {
     const objDir = path.join(LIBRARY_DIR, obj.folderName);
     // A purely linked object has no managed folder at all; its files come in
     // through the linked pass below, so a missing dir only skips this walk.
-    if (!fs.existsSync(objDir)) continue;
+    if (!objectFolderPresent(obj.objectId, objDir)) continue;
 
     // Layout-aware: a nested object's images live inside per-session
     // directories, so a flat readdir would leave it out of the gallery.
     const identity = resolverFor(obj.objectId);
-    for (const entry of listObjectFiles(objDir, getObjectLayout(obj.objectId))) {
+    for (const entry of listIndexedEntries(obj.objectId, objDir, getObjectLayout(obj.objectId))) {
       const file = entry.fileName;
       const lower = file.toLowerCase();
       // Same renderable-format check as the processed-image pass below, so a
@@ -212,9 +229,11 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
         objectName: obj.objectName || obj.objectId,
         objectType: obj.objectType,
         distanceLy: obj.distanceLy ?? null,
-        ...stampedUrls(filePath, path.join(objDir, entry.relPath)),
+        ...stampedUrls(filePath, path.join(objDir, entry.relPath), entry.stat?.mtimeMs),
         isProcessed: false,
-        isEdited: EDITOR_VARIANT_NAME.test(file),
+        isEdited: EDITOR_VARIANT_NAME.test(file) || withHistory.has(`file:${filePath}`),
+        hasHistory: withHistory.has(`file:${filePath}`),
+        recordId: null,
       });
     }
   }
@@ -234,10 +253,15 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
       objectName: obj.objectName || obj.objectId,
       objectType: obj.objectType,
       distanceLy: obj.distanceLy ?? null,
-      downloadUrl: `${LIBRARY_API_BASE}/file?path=${encodeURIComponent(row.relPath)}`,
-      ...renderUrls(row.relPath),
+      // A linked file has no path under LIBRARY_DIR to stat; the index's mtime, which a save and a restore move, is
+      // the stamp. With none recorded the URLs stay unstamped, as they always were.
+      ...(row.mtimeMs !== null
+        ? stampedUrls(row.relPath, '', row.mtimeMs)
+        : { downloadUrl: `${LIBRARY_API_BASE}/file?path=${encodeURIComponent(row.relPath)}`, ...renderUrls(row.relPath) }),
       isProcessed: false,
-      isEdited: EDITOR_VARIANT_NAME.test(row.fileName),
+      isEdited: EDITOR_VARIANT_NAME.test(row.fileName) || withHistory.has(`file:${row.relPath}`),
+      hasHistory: withHistory.has(`file:${row.relPath}`),
+      recordId: null,
     });
   }
 
@@ -253,8 +277,8 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
   // The upload day is the day at the observing site, not the server's: a Docker server runs in UTC, which is
   // already tomorrow every evening in the Americas.
   const siteZone = activeSiteTimeZone();
-  for (const r of db.prepare<[], { objectId: string; date: string | null; filename: string; notes: string; uploadedAt: string | null }>(
-    'SELECT objectId, date, filename, notes, uploadedAt FROM sessionProcessedImages',
+  for (const r of db.prepare<[], { id: string; objectId: string; date: string | null; filename: string; notes: string; uploadedAt: string | null }>(
+    'SELECT id, objectId, date, filename, notes, uploadedAt FROM sessionProcessedImages',
   ).all()) {
     if (!isRenderableProcessedName(r.filename)) continue;
     if (isDwarfThumbnailPreviewName(r.filename)) continue; // Dwarf's own redundant stacked_thumbnail.* preview
@@ -276,9 +300,12 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
       objectName: obj.objectName || obj.objectId,
       objectType: obj.objectType,
       distanceLy: obj.distanceLy ?? null,
+      // processed/ is not indexed, so these few still ask the disk, once per rebuild of the cached list.
       ...stampedUrls(filePath, path.join(LIBRARY_DIR, filePath)),
       isProcessed: true,
-      isEdited: r.notes === IMAGE_EDITOR_NOTE,
+      isEdited: r.notes === IMAGE_EDITOR_NOTE || withHistory.has(`proc:${r.id}`),
+      hasHistory: withHistory.has(`proc:${r.id}`),
+      recordId: r.id,
     });
   }
 
@@ -310,7 +337,7 @@ export function getAllLibraryImages(
   ensureLibraryDir();
 
   const now = Date.now();
-  const linkedSig = linkedFilesSignature();
+  const linkedSig = filesSignature();
   let base: LibraryImageBase[];
   if (allImagesWalkCache && allImagesWalkCache.dir === LIBRARY_DIR && allImagesWalkCache.linkedSig === linkedSig && allImagesWalkCache.expiresAt > now) {
     base = allImagesWalkCache.entries;
@@ -361,7 +388,7 @@ export function getStackedImages(objectId: string): Array<{ name: string; path: 
   const identity = resolverFor(objectId);
 
   // A purely linked object has no managed folder; it still has linked stacks below.
-  const managedEntries = fs.existsSync(objDir) ? listObjectFiles(objDir, getObjectLayout(objectId)) : [];
+  const managedEntries = objectFolderPresent(objectId, objDir) ? listIndexedEntries(objectId, objDir, getObjectLayout(objectId)) : [];
   for (const entry of managedEntries) {
     const file = entry.fileName;
     const lower = file.toLowerCase();
@@ -404,7 +431,7 @@ export function getGalleryImageRow(objectId: string): { galleryImage: string | n
   return { galleryImage: row?.galleryImage ?? null, userSet: Boolean(row?.galleryImageUserSet) };
 }
 
-/** The user's crop of the object's picture, or null. Only honoured while the
+/** The user's crop of the object's picture, or null. Only honored while the
  *  image is user-chosen: an auto-picked image can change under a stale crop. */
 export function getGalleryCrop(objectId: string): GalleryCrop | null {
   const row = stmts.getGalleryImage.get(objectId);
@@ -575,11 +602,11 @@ export function fileThumbnailDiskCacheKey(
 
 /** Absolute path of a picture this library already holds for the object: its stored gallery image, else the best
  *  observation image. Null when it has none on disk. */
-function ownObservationImagePath(objectId: string, galleryImage: string | null | undefined): string | null {
+async function ownObservationImagePath(objectId: string, galleryImage: string | null | undefined): Promise<string | null> {
   for (const rel of [galleryImage, findFallbackObservationImage(objectId)]) {
     if (!rel) continue;
     const abs = safeGalleryImagePath(rel);
-    if (abs && fs.existsSync(abs)) return abs;
+    if (abs && await statLibraryFileIfPresent(abs)) return abs;
   }
   return null;
 }
@@ -614,7 +641,7 @@ export async function resolveObjectImagePath(
     const sentinel = resolveCatalogSourceSentinel(row.galleryImage, resolvedId);
     if (sentinel) return sentinel;
     const abs = safeGalleryImagePath(row.galleryImage);
-    if (abs && fs.existsSync(abs)) return abs;
+    if (abs && await statLibraryFileIfPresent(abs)) return abs;
     console.warn('[gallery] %s: userSet galleryImage=%s did not resolve (sentinel=%s, abs=%s); falling back to sky survey',
       objectId, row.galleryImage, row.galleryImage.startsWith('catalog-source:'), abs);
   }
@@ -623,7 +650,7 @@ export async function resolveObjectImagePath(
     const sentinel = resolveCatalogSourceSentinel(row.galleryImage, resolvedId);
     if (sentinel) return sentinel;
     const abs = safeGalleryImagePath(row.galleryImage);
-    if (abs && fs.existsSync(abs)) return abs;
+    if (abs && await statLibraryFileIfPresent(abs)) return abs;
   }
 
   // A comet or asteroid has no catalog picture and no fixed sky position: asking Sesame, NASA or the sky survey can
@@ -631,7 +658,7 @@ export async function resolveObjectImagePath(
   if (isMovingObject(objectId)) {
     if (row.galleryImage) {
       const abs = safeGalleryImagePath(row.galleryImage);
-      if (abs && fs.existsSync(abs)) return abs;
+      if (abs && await statLibraryFileIfPresent(abs)) return abs;
     }
     // The list call is what normally picks and stores an observation image, so a thumbnail request that lands first
     // (a cached list, a fresh import) finds the row empty. Pick one here too rather than answering 404.
@@ -639,7 +666,7 @@ export async function resolveObjectImagePath(
     if (fallback) {
       stmts.setAutoGalleryImage.run(fallback, objectId);
       const abs = safeGalleryImagePath(fallback);
-      if (abs && fs.existsSync(abs)) return abs;
+      if (abs && await statLibraryFileIfPresent(abs)) return abs;
     }
     return null;
   }
@@ -660,7 +687,7 @@ export async function resolveObjectImagePath(
   // Waiting for the download first held every card blank for as long as the sky service took to answer or time out
   // (a minute or more when it is down), for a picture the user already had. The sky picture is cached for the next
   // request, which then takes the branch above.
-  const ownPicture = ownObservationImagePath(objectId, row.galleryImage);
+  const ownPicture = await ownObservationImagePath(objectId, row.galleryImage);
   if (ownPicture) {
     try { fetchSky().catch(() => { /* external service unavailable; the next request tries again */ }); } catch { /* ditto */ }
     return ownPicture;
@@ -673,7 +700,7 @@ export async function resolveObjectImagePath(
 
   if (row.galleryImage) {
     const abs = safeGalleryImagePath(row.galleryImage);
-    if (abs && fs.existsSync(abs)) return abs;
+    if (abs && await statLibraryFileIfPresent(abs)) return abs;
   }
 
   return null;

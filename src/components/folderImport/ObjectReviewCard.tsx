@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { searchDsoCatalog } from '../../lib/api/planner';
 import { useTheme } from '../../hooks/useTheme';
 import { formatDate } from '../../lib/formatLocale';
+import { formatBytes } from '../../lib/utils';
 
 /** One session's review state. `derivedDate` is the scan's grouping key (kept
  *  stable for the commit sessionMap); `finalDate` is what the user wants. */
@@ -123,7 +124,7 @@ export function ObjectReviewCard({
               disabled={!!lockedReason}
               title={lockedReason}
               aria-expanded={lockedReason ? undefined : picking}
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-sm font-medium transition disabled:cursor-not-allowed ${
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-sm font-medium transition disabled:cursor-not-allowed ${
                 edit.catalogName
                   ? isDark ? 'bg-accent-500/15 text-accent-300 hover:bg-accent-500/25' : 'bg-accent-50 text-accent-700 hover:bg-accent-100'
                   : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -329,11 +330,3 @@ export function CatalogPicker({
   );
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let v = bytes / 1024;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-  return `${v.toFixed(v >= 10 ? 0 : 1)} ${units[i]}`;
-}

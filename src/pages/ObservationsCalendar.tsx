@@ -10,7 +10,7 @@ import { MonthGrid, type CalendarDay } from '../components/calendar/MonthGrid';
 import { ListShareModal } from '../components/observations/ListShareModal';
 import { MapShareModal } from '../components/observations/MapShareModal';
 import { ObservationsList } from '../components/observations/ObservationsList';
-import { ObservationsHero } from '../components/observations/ObservationsHero';
+import { ObservationsHeader } from '../components/observations/ObservationsHeader';
 import { TourAnchor } from '../components/tour/TourAnchor';
 import {
   ObservationsToolbar,
@@ -19,8 +19,6 @@ import {
 } from '../components/observations/ObservationsToolbar';
 import {
   summarize,
-  bucketByMonth,
-  yearsWithObservations,
   nearestObservedDate,
 } from '../lib/observationStats';
 import { resolveObjectLabel, formatObservationDate } from '../lib/observationDisplay';
@@ -38,10 +36,11 @@ import { listTelescopes, type TelescopeProfile } from '../lib/api/telescopes';
 import { listPlanNights } from '../lib/api/plannedSessions';
 import { indexPlanByDate } from '../lib/planNights';
 import { useTheme } from '../hooks/useTheme';
+import { LibraryIndexNotice } from '../components/LibraryIndexNotice';
 import { useLocalToday } from '../hooks/useLocalToday';
 import { nightSafeColor } from '../lib/nightSafeColor';
 import { cleanCatalogId, formatObjectName } from '../lib/utils';
-import { formatDate, formatTime24, weekStartsOn } from '../lib/formatLocale';
+import { formatDate, formatClock, weekStartsOn } from '../lib/formatLocale';
 
 function obsName(obs: ObservationSummary): string {
   const id = cleanCatalogId(obs.objectId);
@@ -51,7 +50,7 @@ function obsName(obs: ObservationSummary): string {
 
 export function ObservationsCalendar() {
   const [visiblePerDay, setVisiblePerDay] = useState(3);
-  // Reserve the scrollbar's width on this page so the centred calendar never
+  // Reserve the scrollbar's width on this page so the centered calendar never
   // slides sideways when a scrollbar appears or goes away (hovering a preview).
   useEffect(() => {
     const root = document.documentElement;
@@ -132,7 +131,7 @@ export function ObservationsCalendar() {
   // Tear down timers on unmount.
   useEffect(() => () => clearHoverTimers(), []);
 
-  const { data: observations, isLoading } = useQuery({
+  const { data: observations, isLoading, isError } = useQuery({
     queryKey: ['observations'],
     queryFn: getObservations,
     staleTime: 5 * 60 * 1000,
@@ -370,27 +369,6 @@ export function ObservationsCalendar() {
   const totalObservations = totals.sessions;
   const uniqueObjects = totals.objects;
 
-  // The hero's year chart is the page's month navigation, so it always shows
-  // the year the grid is on rather than tracking a year of its own. Stepping to
-  // another year lands on that year's first month with something in it, which
-  // is the month you were looking for by stepping.
-  const monthBuckets = useMemo(
-    () => bucketByMonth(filteredObservations, currentMonth.year),
-    [filteredObservations, currentMonth.year],
-  );
-  const yearsWithData = useMemo(
-    () => yearsWithObservations(filteredObservations),
-    [filteredObservations],
-  );
-
-  const goToYear = useCallback((year: number) => {
-    // Straight to setChosenMonth rather than through setCurrentMonth: the
-    // target does not depend on the month currently on screen, so there is no
-    // reason to take a dependency on it and re-create this on every navigation.
-    const first = bucketByMonth(filteredObservations, year).find(b => b.sessions > 0);
-    setChosenMonth({ year, month: first?.month ?? 0 });
-  }, [filteredObservations]);
-
   const observedDates = useMemo(
     () => [...new Set(filteredObservations.map(o => o.date))],
     [filteredObservations],
@@ -471,10 +449,6 @@ export function ObservationsCalendar() {
   }, []);
 
   const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
-  // The hero sits on a dark panel in every theme, and only a fixed set of
-  // accent-* utilities is re-mapped for night and space, so it takes the bright
-  // accent value directly rather than the light-mode-darkened token.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
 
   const now = new Date();
   const viewingCurrentMonth =
@@ -482,16 +456,12 @@ export function ObservationsCalendar() {
 
   return (
     <div className="space-y-8">
-      <TourAnchor id="observations" className="block">
-      <ObservationsHero
+      <LibraryIndexNotice isDark={isDark} />
+      <TourAnchor id="observations" className="mb-4 block">
+      <ObservationsHeader
+        pending={isLoading || isError}
         totals={totals}
-        year={currentMonth.year}
-        buckets={monthBuckets}
-        selectedMonth={currentMonth.month}
-        onSelectMonth={month => setCurrentMonth(prev => ({ ...prev, month }))}
-        onYearChange={goToYear}
-        yearsWithData={yearsWithData}
-        accent={accent}
+        isDark={isDark}
         filteredLabel={
           effectiveTelescopeFilter === ALL_TELESCOPES_FILTER
             ? null
@@ -532,7 +502,8 @@ export function ObservationsCalendar() {
         }}
       />
 
-      {view === 'list' ? (
+      {/* The list view must wait for the data too: an empty array here reads as "no observations yet". */}
+      {view === 'list' && !isLoading && !isError ? (
         <ObservationsList
           observations={filteredObservations}
           telescopeById={telescopeById}
@@ -581,6 +552,12 @@ export function ObservationsCalendar() {
             <Calendar className={`h-8 w-8 ${isDark ? 'text-slate-700' : 'text-slate-300'}`} />
             <p className={isDark ? 'text-slate-600' : 'text-slate-400'}>{t('calendarPage.loadingObservations')}</p>
           </div>
+        </div>
+      ) : isError ? (
+        <div role="alert" className="flex flex-col items-center gap-2 p-10 text-center">
+          <Calendar className={`h-8 w-8 ${isDark ? 'text-slate-700' : 'text-slate-300'}`} />
+          <p className={`font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t('calendarPage.loadError')}</p>
+          <p className={`text-sm ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>{t('calendarPage.loadErrorHint')}</p>
         </div>
       ) : (
         <MonthGrid
@@ -802,7 +779,7 @@ function formatTime(timestamp: string): string {
     const m = timestamp.match(/^\d{8}-(\d{2})(\d{2})/);
     if (m) return `${m[1]}:${m[2]}`;
     const d = new Date(timestamp);
-    return formatTime24(d);
+    return formatClock(d);
   } catch {
     return timestamp;
   }

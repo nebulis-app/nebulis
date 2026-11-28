@@ -56,7 +56,6 @@ interface Props {
   timeZone?: string;
   tempUnit: 'celsius' | 'fahrenheit';
   windUnit: 'mph' | 'kmh';
-  accent: string;
   isDark: boolean;
   /** ISO time of the hour to open on, when launched from the gutter. */
   initialHourTime?: string | null;
@@ -81,7 +80,6 @@ export function NightWeatherModal({
   timeZone,
   tempUnit,
   windUnit,
-  accent,
   isDark,
   initialHourTime,
   onRefresh,
@@ -147,7 +145,6 @@ export function NightWeatherModal({
             tempUnit={tempUnit}
             selectedTime={selectedHour?.time ?? null}
             onSelect={(h) => setSelectedHour(prev => (prev?.time === h.time ? null : h))}
-            accent={accent}
             lightPollution={lightPollution}
           />
         ) : (

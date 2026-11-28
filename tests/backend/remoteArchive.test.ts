@@ -110,7 +110,7 @@ describe('collectRemoteArchiveCandidates — defaults leave ordinary trees alone
     expect(out).toHaveLength(1);
   });
 
-  it('honours maxDepth', async () => {
+  it('honors maxDepth', async () => {
     fakeListDir.impl = (d) => {
       const depth = d.split('/').length - 2; // '/A' -> 0
       return depth < 6 ? [dir('n'), file(`f${depth}.fit`)] : [];
@@ -133,7 +133,7 @@ describe('collectRemoteArchiveCandidates — cancel and dead-device handling', (
     expect(out).toEqual([]);
   });
 
-  it('does not list anything when already cancelled', async () => {
+  it('does not list anything when already canceled', async () => {
     await collectRemoteArchiveCandidates(profile, '/', ['A'], { shouldCancel: () => true });
     expect(listCalls).toEqual([]);
   });

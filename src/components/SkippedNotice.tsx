@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { AlertCircle, Info, RotateCcw } from 'lucide-react';
 import type { ImportSkip, ImportSkipReason } from '../lib/api/library';
+import { formatBytes } from '../lib/utils';
 
 /**
  * Skip reasons that turning on "Archive everything" actually rescues.
@@ -38,19 +39,6 @@ const ARCHIVE_RESCUABLE: Record<ImportSkipReason, boolean> = {
   'videos-disabled': true,
   'unsupported-type': true,
 };
-
-/** Compact size for a skip group. Binary units, matching the rest of the app. */
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let value = bytes / 1024;
-  let i = 0;
-  while (value >= 1024 && i < units.length - 1) {
-    value /= 1024;
-    i++;
-  }
-  return `${value >= 10 || i === 0 ? Math.round(value) : value.toFixed(1)} ${units[i]}`;
-}
 
 /**
  * Accounts for files an import found but will not bring in.

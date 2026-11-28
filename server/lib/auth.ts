@@ -9,6 +9,7 @@ import { randomBytes, randomUUID, createHash } from 'crypto';
 import { DATA_DIR } from './paths.js';
 import path from 'path';
 import db from './db.js';
+import { removeAllIdentities } from './oidc/identities.js';
 import { isRecord } from './typeGuards.js';
 import { USER_ROLES, type UserRole } from './types/userRole.js';
 
@@ -82,6 +83,7 @@ const stmts = {
   getById: db.prepare<[string], User>('SELECT * FROM users WHERE id = ?'),
   getByUsername: db.prepare<[string], User>('SELECT * FROM users WHERE username = ? COLLATE NOCASE'),
   getByEmail: db.prepare<[string], User>('SELECT * FROM users WHERE email = ? COLLATE NOCASE'),
+  getAllByEmail: db.prepare<[string], User>('SELECT * FROM users WHERE email = ? COLLATE NOCASE'),
   getAll: db.prepare<[], PublicUser>('SELECT id, username, email, displayName, createdAt, role FROM users'),
   count: db.prepare<[], CountRow>('SELECT COUNT(*) as c FROM users'),
   insert: db.prepare(
@@ -117,6 +119,10 @@ const stmts = {
   revokeApiKeyAny: db.prepare('UPDATE userApiKeys SET revokedAt = ? WHERE id = ? AND revokedAt IS NULL'),
   deleteApiKeysForUser: db.prepare('DELETE FROM userApiKeys WHERE userId = ?'),
   touchApiKey: db.prepare('UPDATE userApiKeys SET lastUsedAt = ? WHERE id = ?'),
+  revokeAllApiKeys: db.prepare('UPDATE userApiKeys SET revokedAt = ? WHERE userId = ? AND revokedAt IS NULL'),
+  otherPasswordAdmins: db.prepare<[string, string], CountRow>(
+    "SELECT COUNT(*) AS c FROM users WHERE role = 'admin' AND id != ? AND passwordHash != ?",
+  ),
 };
 
 export async function registerUser(
@@ -136,7 +142,8 @@ export async function registerUser(
   if (stmts.getByUsername.get(username)) {
     throw new Error('Username already exists');
   }
-  if (email && stmts.getByEmail.get(email)) {
+  const normalizedEmail = normalizeEmail(email);
+  if (normalizedEmail && stmts.getByEmail.get(normalizedEmail)) {
     throw new Error('Email already in use');
   }
 
@@ -144,7 +151,7 @@ export async function registerUser(
   const user: User = {
     id: randomUUID(),
     username: username.toLowerCase(),
-    email: email?.toLowerCase() || '',
+    email: normalizedEmail,
     passwordHash,
     displayName: displayName || username,
     createdAt: new Date().toISOString(),
@@ -154,13 +161,66 @@ export async function registerUser(
 
   stmts.insert.run(user.id, user.username, user.email, user.passwordHash, user.displayName, user.createdAt, user.role);
 
-  return generateToken(user);
+  return issueLoginToken(user);
+}
+
+/** Stored as the password hash of an account made by single sign-on. bcrypt never produces it, and loginUser rejects it. */
+export const OIDC_PASSWORD_SENTINEL = '!oidc';
+
+/** Lowercase, `[a-z0-9._-]`, at least 3 characters, unique (suffix `-2`, `-3`, ...). */
+function uniqueUsernameFrom(raw: string): string {
+  let baseName = raw.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32);
+  if (baseName === '') baseName = 'user';
+  while (baseName.length < 3) baseName += '0';
+  let candidate = baseName;
+  for (let n = 2; stmts.getByUsername.get(candidate); n++) candidate = `${baseName}-${n}`;
+  return candidate;
+}
+
+/**
+ * True when removing this administrator (deleting or demoting) would leave none who can sign in with a password, so a
+ * provider outage would lock everyone out of administration.
+ */
+export function isOnlyPasswordAdmin(userId: string): boolean {
+  const user = stmts.getById.get(userId);
+  if (!user || user.role !== 'admin' || user.passwordHash === OIDC_PASSWORD_SENTINEL) return false;
+  return (stmts.otherPasswordAdmins.get(userId, OIDC_PASSWORD_SENTINEL)?.c ?? 0) === 0;
+}
+
+/**
+ * Creates the account for a first single sign-on. It has no password (the sentinel); an admin can set one later. The email
+ * claim is kept only when the provider says it is verified (an unchecked address would let anyone claim someone else's) and
+ * no other account uses it, since emails are unique across accounts.
+ */
+export function createOidcUser(
+  claims: { preferredUsername?: string; email?: string; emailVerified?: boolean; name?: string },
+  role: UserRole,
+): User {
+  const email = claims.emailVerified === true ? normalizeEmail(claims.email) : '';
+  // An unverified address may still suggest a username; it just is not stored as the account's email.
+  const offered = normalizeEmail(claims.email);
+  const source = claims.preferredUsername || (offered.includes('@') ? offered.split('@')[0] : '') || 'user';
+  const username = uniqueUsernameFrom(source);
+  const user: User = {
+    id: randomUUID(),
+    username,
+    email: email && !stmts.getByEmail.get(email) ? email : '',
+    passwordHash: OIDC_PASSWORD_SENTINEL,
+    displayName: (claims.name ?? '').trim().slice(0, 80) || username,
+    createdAt: new Date().toISOString(),
+    role,
+    tokenVersion: 0,
+  };
+  stmts.insert.run(user.id, user.username, user.email, user.passwordHash, user.displayName, user.createdAt, user.role);
+  return user;
 }
 
 export async function loginUser(username: string, password: string): Promise<AuthToken> {
   const user = stmts.getByUsername.get(username);
 
-  if (!user) {
+  // An account made by single sign-on has no password until an admin sets one. Reject before bcrypt so the sentinel can
+  // never be "guessed" and so the timing matches an unknown user closely enough not to matter.
+  if (!user || user.passwordHash === OIDC_PASSWORD_SENTINEL) {
     throw new Error('Invalid username or password');
   }
 
@@ -169,7 +229,7 @@ export async function loginUser(username: string, password: string): Promise<Aut
     throw new Error('Invalid username or password');
   }
 
-  return generateToken(user);
+  return issueLoginToken(user);
 }
 
 function isJwtPayload(value: unknown): value is { userId: string; username: string; role?: string; jti?: string; tokenVersion?: number } {
@@ -178,7 +238,7 @@ function isJwtPayload(value: unknown): value is { userId: string; username: stri
 
 export function verifyToken(token: string): { userId: string; username: string; role: UserRole; jti?: string; tokenVersion?: number } {
   try {
-    const payload: unknown = jwt.verify(token, JWT_SECRET);
+    const payload: unknown = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (!isJwtPayload(payload)) {
       throw new Error('Token payload missing userId/username');
     }
@@ -230,6 +290,8 @@ export function deleteUser(userId: string): boolean {
   // already reject them, but dropping the rows keeps the table honest.
   return db.transaction(() => {
     stmts.deleteApiKeysForUser.run(userId);
+    // Blocked, not just removed: otherwise account creation would bring the deleted person straight back.
+    removeAllIdentities(userId);
     return stmts.delete.run(userId).changes > 0;
   })();
 }
@@ -242,6 +304,13 @@ export async function updateUserPassword(userId: string, newPassword: string): P
   // Bump tokenVersion atomically with the password change so any existing login
   // tokens for this user are rejected by the auth middleware immediately.
   const tx = db.transaction(() => {
+    // A reset is how an admin shuts someone out, so the other ways in go too. A single sign-on account getting its first
+    // password is not a reset: its link is how it has been signing in all along.
+    const before = stmts.getById.get(userId);
+    if (before && before.passwordHash !== OIDC_PASSWORD_SENTINEL) {
+      removeAllIdentities(userId);
+      stmts.revokeAllApiKeys.run(Date.now(), userId);
+    }
     const r = stmts.updatePassword.run(passwordHash, userId);
     stmts.bumpTokenVersion.run(userId);
     return r;
@@ -256,15 +325,30 @@ export function updateUserRole(userId: string, role: UserRole): boolean {
 }
 
 export function updateUserProfile(userId: string, displayName: string, email: string): boolean {
-  const result = stmts.updateProfile.run(displayName, email.toLowerCase(), userId);
+  const normalizedEmail = normalizeEmail(email);
+  const holder = normalizedEmail ? stmts.getByEmail.get(normalizedEmail) : undefined;
+  if (holder && holder.id !== userId) throw new Error('Email already in use');
+  const result = stmts.updateProfile.run(displayName, normalizedEmail, userId);
   return result.changes > 0;
+}
+
+/** Trimmed and lower case; the form every stored email takes. */
+export function normalizeEmail(email: string | undefined | null): string {
+  return (email ?? '').trim().toLowerCase();
+}
+
+/** Every account with this email (case-insensitive). More than one only in old data from before emails were unique. */
+export function findUsersByEmail(email: string): User[] {
+  const normalized = normalizeEmail(email);
+  return normalized ? stmts.getAllByEmail.all(normalized) : [];
 }
 
 export function getUserTokenVersion(userId: string): number | undefined {
   return stmts.getTokenVersion.get(userId)?.tokenVersion;
 }
 
-function generateToken(user: User): AuthToken {
+/** The login JWT every sign-in path issues (password, first registration, single sign-on). */
+export function issueLoginToken(user: User): AuthToken {
   const token = jwt.sign(
     { userId: user.id, username: user.username, role: user.role, tokenVersion: user.tokenVersion },
     JWT_SECRET,

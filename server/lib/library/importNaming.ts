@@ -128,7 +128,7 @@ export function canonicalImportName(
   // Is `finalDate` just this file's own natural observing night (the default,
   // no-override case), or did the user explicitly reassign it to some other
   // date? See the module doc comment for why this distinction matters.
-  const naturalNight = trueDate ? observingNightDate(trueDate, time) : null;
+  const naturalNight = trueDate ? observingNightDate(trueDate, time, originalName) : null;
   const isOverride = naturalNight !== null && naturalNight !== finalDate;
 
   // Default: embed the TRUE capture date, so re-parsing + re-rolling lands
@@ -139,7 +139,11 @@ export function canonicalImportName(
   const thn = isThumbnail ? '_thn' : '';
 
   let hms = time && /^\d{6}$/.test(time) ? time : '120000';
-  if (isOverride) hms = clampToNightSafeTime(hms);
+  if (isOverride) {
+    hms = clampToNightSafeTime(hms);
+    // A morning stack still reads as the night before: noon cannot.
+    if (!parsesToDate(`${stem}_${compactDate}-${hms}${thn}${ext}`, finalDate)) hms = '120000';
+  }
   // First try the natural timestamp, then walk seconds within the day, then
   // fall back to a numeric stem suffix so we always converge on a free name.
   for (let attempt = 0; attempt < 86400; attempt++) {

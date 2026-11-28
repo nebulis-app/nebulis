@@ -8,8 +8,8 @@
  * it through and `resolveObjectImagePath` turns it into an SVG on disk that the
  * normal sharp thumbnail pipeline rasterises.
  *
- * The colours follow the app theme. The theme is not stored with the sentinel
- * (switching theme should recolour every such object at once), so the thumbnail
+ * The colors follow the app theme. The theme is not stored with the sentinel
+ * (switching theme should recolor every such object at once), so the thumbnail
  * and art routes take a `?theme=` query and each theme gets its own SVG file,
  * which also gives it its own thumbnail cache key.
  */
@@ -60,7 +60,7 @@ const PALETTES: Record<BuiltinArtTheme, Palette> = {
   night: { bgFrom: '#1c0a0a', bgTo: '#080202', bodyHi: '#f87171', bodyLo: '#b91c1c', back: '#7f1d1d', line: '#450a0a', star: '#fca5a5' },
 };
 
-// Everything is drawn on a 512×512 canvas, centred, with ~20% margin so a
+// Everything is drawn on a 512×512 canvas, centered, with ~20% margin so a
 // square or portrait crop of the tile never cuts the subject.
 const SHAPES: Record<BuiltinArtId, (p: Palette) => string> = {
   folder: p => `

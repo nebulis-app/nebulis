@@ -6,6 +6,7 @@ import { searchDsoCatalog, type DsoEntry } from '../../lib/api/planner';
 import { createManualObservation } from '../../lib/api/library';
 import { listTelescopes } from '../../lib/api/telescopes';
 import { useTheme } from '../../hooks/useTheme';
+import { Select } from '../ui/Select';
 
 export interface NewObservationResult {
   objectId: string;
@@ -145,7 +146,7 @@ export function NewObservationForm({
     });
   };
 
-  const inputBase = `w-full px-4 py-3 rounded-xl border text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
+  const inputBase = `w-full px-4 py-2.5 rounded-xl border text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
     isDark
       ? 'bg-slate-800 border-slate-700 text-slate-200 placeholder-slate-500 focus:border-accent-500/50'
       : 'bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-accent-400'
@@ -155,12 +156,13 @@ export function NewObservationForm({
     <div className="space-y-6">
       {/* Object selector */}
       <div className="space-y-2">
-        <label className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-          <Search className="w-4 h-4 text-accent-500" />
+        <label htmlFor="observation-object" className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+          <Search className="w-4 h-4 text-slate-500" />
           {t('newObservationForm.objectLabel')}
         </label>
         <div className="relative">
           <input
+            id="observation-object"
             type="text"
             placeholder={t('newObservationForm.objectSearchPlaceholder')}
             value={objectQuery}
@@ -213,11 +215,12 @@ export function NewObservationForm({
 
       {/* Date */}
       <div className="space-y-2">
-        <label className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-          <CalendarDays className="w-4 h-4 text-teal-500" />
+        <label htmlFor="observation-date" className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+          <CalendarDays className="w-4 h-4 text-slate-500" />
           {t('newObservationForm.dateLabel')}
         </label>
         <input
+          id="observation-date"
           type="date"
           value={date}
           onChange={e => setDate(e.target.value)}
@@ -228,11 +231,11 @@ export function NewObservationForm({
 
       {/* Image upload */}
       <div className="space-y-2">
-        <label className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-          <ImagePlus className="w-4 h-4 text-violet-500" />
+        <div className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+          <ImagePlus className="w-4 h-4 text-slate-500" />
           {t('newObservationForm.imageLabel')}
           <span className={`ml-1 font-normal text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{t('newObservationForm.optional')}</span>
-        </label>
+        </div>
 
         {imagePreview ? (
           <div className="relative group">
@@ -281,32 +284,34 @@ export function NewObservationForm({
       {/* Telescope */}
       {activeTelescopes.length > 0 && (
         <div className="space-y-2">
-          <label className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-            <TelescopeIcon className="w-4 h-4 text-teal-500" />
+          <label htmlFor="observation-telescope" className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+            <TelescopeIcon className="w-4 h-4 text-slate-500" />
             {t('newObservationForm.telescopeLabel')}
             <span className={`ml-1 font-normal text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{t('newObservationForm.optional')}</span>
           </label>
-          <select
+          <Select
+            id="observation-telescope"
             value={telescopeId}
             onChange={e => setTelescopeId(e.target.value)}
-            className={inputBase}
+            isDark={isDark}
           >
             <option value="">{t('newObservationForm.noTelescopeOption')}</option>
             {activeTelescopes.map(scope => (
               <option key={scope.id} value={scope.id}>{scope.name}</option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
       {/* Notes */}
       <div className="space-y-2">
-        <label className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-          <StickyNote className="w-4 h-4 text-amber-500" />
+        <label htmlFor="observation-notes" className={`flex items-center gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+          <StickyNote className="w-4 h-4 text-slate-500" />
           {t('newObservationForm.notesLabel')}
           <span className={`ml-1 font-normal text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{t('newObservationForm.optional')}</span>
         </label>
         <textarea
+          id="observation-notes"
           value={notes}
           onChange={e => setNotes(e.target.value)}
           placeholder={t('newObservationForm.notesPlaceholder')}
@@ -323,12 +328,12 @@ export function NewObservationForm({
       )}
 
       {/* Submit */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-end gap-2 pt-1">
         {onCancel && (
           <button
             onClick={onCancel}
             disabled={submitMutation.isPending}
-            className={`px-5 py-3 rounded-xl font-semibold text-sm transition-all ${
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
               isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -338,10 +343,10 @@ export function NewObservationForm({
         <button
           onClick={handleSubmit}
           disabled={submitMutation.isPending || !effectiveObjectName.trim() || !date}
-          className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all ${
+          className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
             submitMutation.isPending || !effectiveObjectName.trim() || !date
               ? isDark ? 'bg-slate-800 text-slate-600 cursor-not-allowed' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-              : 'bg-accent-500 hover:bg-accent-600 text-white shadow-lg shadow-accent-500/20'
+              : 'bg-action hover:bg-action-hover text-action-ink'
           }`}
         >
           {submitMutation.isPending ? (

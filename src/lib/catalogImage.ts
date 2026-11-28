@@ -23,7 +23,7 @@ const CATALOG_IMAGE_HEIGHT = 384;
  * - Very small PNe / distant galaxies → 0.3° (minimum — prevents zoom so
  *   far in that DSS2 pixels become visible)
  * - Medium objects → size × 2.5 (shows context around the object)
- * - Large nebulae → 3° (capped because DSS2 resolution gets blotchy beyond)
+ * - Large nebulas → 3° (capped because DSS2 resolution gets blotchy beyond)
  */
 function fovForSize(majorAxisArcmin: number | null | undefined): number {
   if (majorAxisArcmin == null || !Number.isFinite(majorAxisArcmin)) return 1.0;
@@ -115,7 +115,7 @@ export function getCatalogSourceThumbnailUrl(
 // ─── Built-in artwork ───────────────────────────────────────────────────
 //
 // `builtin:<id>` marks one of the bundled illustrations (folder, drive, …) for
-// objects with no sky-survey match. The server draws it in the colours of the
+// objects with no sky-survey match. The server draws it in the colors of the
 // theme named in `?theme=`, so the pick follows the theme the user switches to.
 
 export const BUILTIN_ART_IDS = ['folder', 'drive', 'telescope', 'starfield'] as const;

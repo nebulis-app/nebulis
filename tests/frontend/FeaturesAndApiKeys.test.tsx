@@ -10,7 +10,7 @@ import enSettings from '../../src/locales/en/settings.json';
 
 // Render-level checks (react-dom/server, like the other component tests here): the Features page
 // shows the repository URL only while the integration is on, and both pages mount without a provider
-// error. Behaviour behind the API (create/revoke/role rules) is covered in tests/backend/apiKeys.test.ts.
+// error. Behavior behind the API (create/revoke/role rules) is covered in tests/backend/apiKeys.test.ts.
 beforeAll(async () => {
   await i18n.changeLanguage('en');
 });
@@ -49,7 +49,7 @@ describe('settings nav', () => {
     const account = SETTINGS_NAV.find(g => g.id === 'account');
     // Pin the group's real item list first, so the `?? false` checks below
     // can't pass vacuously on a missing group or item.
-    expect(account?.items?.map(i => i.id)).toEqual(['users', 'devices', 'api-keys']);
+    expect(account?.items?.map(i => i.id)).toEqual(['users', 'devices', 'sso', 'api-keys']);
     expect(account?.adminOnly ?? false).toBe(false);
     expect(account?.items?.find(i => i.id === 'api-keys')?.adminOnly ?? false).toBe(false);
   });
@@ -57,7 +57,7 @@ describe('settings nav', () => {
   it('non-admins see Account with only API keys; admins see Users, Devices and API keys', () => {
     const ids = (admin: boolean) =>
       visibleSettingsNav(admin).find(g => g.id === 'account')?.items?.map(i => i.id);
-    expect(ids(false)).toEqual(['api-keys']);
-    expect(ids(true)).toEqual(['users', 'devices', 'api-keys']);
+    expect(ids(false)).toEqual(['sso', 'api-keys']);
+    expect(ids(true)).toEqual(['users', 'devices', 'sso', 'api-keys']);
   });
 });

@@ -2,9 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState, useCallback } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import SunCalc from 'suncalc';
 import { useTranslation } from 'react-i18next';
-import { computeAltitudeCurve, buildObservingWindow } from '../lib/altaz';
-import { computeMoonInterferenceCurve, type MoonVerdict } from '../lib/moonProximity';
-import { formatHm, hourTicks } from '../lib/timeFormat';
+import { computeAltitudeCurve, buildObservingWindow, peakAltitude } from '../lib/altaz';
+import { computeMoonInterferenceCurve, type FilterBand, type MoonVerdict } from '../lib/moonProximity';
+import { formatHm, formatHourLabel, hourTicks } from '../lib/timeFormat';
 import { useTheme } from '../hooks/useTheme';
 
 type TFunc = (key: string, opts?: Record<string, unknown>) => string;
@@ -14,6 +14,9 @@ type TFunc = (key: string, opts?: Record<string, unknown>) => string;
 const SUN_DARK_ALT_RAD = (-18 * Math.PI) / 180;
 
 interface AltitudeChartProps {
+  /** The window the caption's peak is read from, when the page names that peak elsewhere too (the object page's "Climbs to"
+   *  sentence reads it over the dark hours). Left out, the peak is the highest point of the chart's own window. */
+  peakWithin?: { start: Date; end: Date };
   /** RA in decimal hours */
   ra: number;
   /** Dec in decimal degrees */
@@ -29,6 +32,13 @@ interface AltitudeChartProps {
    *  so a wide bright gibbous doesn't have to be inferred from the altitude
    *  shape alone. Omitted entirely when this isn't provided. */
   moonIllumination?: number;
+  /** What the object is shot through: narrowband tolerates a closer Moon, so the strip judges it by that
+   *  threshold. Broadband when omitted, as for a page that is not about one object. */
+  moonBand?: FilterBand;
+  /** A line under the chart that says in words what the Moon strip shows (how close, for which band, between which
+   *  hours), with a swatch in the strip's own color. Off by default: a dense layout may carry its own Moon line.
+   *  On a `bare` chart it also gives the closest distance, and says so when the Moon is not up in the dark. */
+  moonCaption?: boolean;
   /** IANA timezone for the noon-anchored window and time labels. Defaults to
    *  the viewing device's clock. */
   timeZone?: string;
@@ -66,13 +76,13 @@ interface AltitudeChartProps {
   focusAt?: Date;
   /** Spans to shade on the plot, such as when a session was imaged. */
   highlights?: { start: Date; end: Date }[];
-  /** Colour of the shading: green for time the frames prove was imaged,
+  /** Color of the shading: green for time the frames prove was imaged,
    *  amber for a span only inferred from first and last timestamps. */
   highlightTone?: 'amber' | 'green';
   /**
    * Draw straight onto the surface behind it instead of in its own card, for a
    * hero that is dark in every theme: no box or border, the curve in the
-   * accent colour with a soft glow beneath it, faint gridlines, and the ends
+   * accent color with a soft glow beneath it, faint gridlines, and the ends
    * of the plot fading out. Off by default, where the chart is a card of its own.
    */
   bare?: boolean;
@@ -86,7 +96,7 @@ interface AltitudeChartProps {
  * with fixed 4-hour tick labels (12, 16, 20, 00, 04, 08, 12) and a marker
  * showing the object's current position.
  */
-export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, timeZone, isDark, onScrub, fill = false, viewWidth = 560, viewHeight = 160, at, focusAt, highlights, highlightTone = 'amber', bare = false }: AltitudeChartProps) {
+export function AltitudeChart({ peakWithin, ra, dec, lat, lon, minAlt, moonIllumination, moonBand, moonCaption = false, timeZone, isDark, onScrub, fill = false, viewWidth = 560, viewHeight = 160, at, focusAt, highlights, highlightTone = 'amber', bare = false }: AltitudeChartProps) {
   const { t } = useTranslation('common');
   const { isNight } = useTheme();
   const atMs = at?.getTime();
@@ -101,8 +111,8 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
   // moonIllumination (caller doesn't have tonight's phase) just means no bar.
   const moonBands = useMemo(() => {
     if (moonIllumination == null) return null;
-    return computeMoonInterferenceCurve(ra, dec, lat, lon, start, end, moonIllumination, 15);
-  }, [ra, dec, lat, lon, start, end, moonIllumination]);
+    return computeMoonInterferenceCurve(ra, dec, lat, lon, start, end, moonIllumination, 15, moonBand);
+  }, [ra, dec, lat, lon, start, end, moonIllumination, moonBand]);
 
   // Where the sun is still up, sampled on the strip's own cadence. The moon
   // being above the horizon at midday says nothing about tonight's imaging,
@@ -148,6 +158,30 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
     () => (moonSegments ?? []).filter(seg => seg.category !== 'down' && seg.category !== 'daylight'),
     [moonSegments],
   );
+
+  // The strip's color for a verdict. The caption's swatch reads the same function, so the two cannot drift apart.
+  const moonFill = (category: MoonCategory): string => (isNight
+    ? (category === 'warning' ? '#a02828' : category === 'caution' ? '#661a1a' : 'rgba(102,26,26,0.38)')
+    : category === 'warning'
+      ? (isDark ? '#fb7185' : '#e11d48')
+      : category === 'caution'
+        ? (isDark ? '#fbbf24' : '#d97706')
+        : (isDark ? 'rgba(251,191,36,0.38)' : 'rgba(217,119,6,0.3)'));
+
+  // The worst the Moon gets tonight and the hours it stays that bad, for the caption.
+  const moonSummary = useMemo(() => {
+    if (moonVisibleSegments.length === 0) return null;
+    const rank: Record<MoonCategory, number> = { down: 0, daylight: 0, ok: 1, caution: 2, warning: 3 };
+    const worst = moonVisibleSegments.reduce((w, s) => (rank[s.category] > rank[w] ? s.category : w), moonVisibleSegments[0].category);
+    const spans = moonVisibleSegments.filter(s => s.category === worst);
+    return { worst, startMs: spans[0].startMs, endMs: spans[spans.length - 1].endMs };
+  }, [moonVisibleSegments]);
+
+  /** Degrees, over the same dark, Moon-up samples the strip draws. Null when there are none. */
+  const moonClosestDeg = useMemo(() => {
+    const seps = (moonBands ?? []).flatMap((b, i) => (b.separation == null || sunUpAt[i] ? [] : [b.separation]));
+    return seps.length > 0 ? Math.min(...seps) : null;
+  }, [moonBands, sunUpAt]);
 
   const { pathD, currentPoint } = useMemo(() => {
     const startMs = start.getTime();
@@ -233,8 +267,12 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
   const yToPx = (y: number) => padT + (1 - y) * plotH;
 
   // Bare: the accent token, so night (red) and space (violet) follow the theme.
-  const gridColor = bare ? 'rgba(255,255,255,0.06)' : isNight ? 'rgba(153,42,42,0.10)' : isDark ? 'rgba(148,163,184,0.10)' : 'rgba(100,116,139,0.14)';
-  const axisLabelColor = bare ? 'rgba(255,255,255,0.34)' : isNight ? '#661a1a' : isDark ? '#64748b' : '#94a3b8';
+  // `bare` is the chart drawn straight onto a banner. The banner is dark in the dark themes, so it draws in white; on the pale light-theme
+  // banner it needs ink instead.
+  const bareOnLight = bare && !isDark && !isNight;
+  const bareInk = (alpha: number) => (bareOnLight ? `rgba(15,23,42,${alpha * 1.6})` : `rgba(255,255,255,${alpha})`);
+  const gridColor = bare ? bareInk(0.06) : isNight ? 'rgba(153,42,42,0.10)' : isDark ? 'rgba(148,163,184,0.10)' : 'rgba(100,116,139,0.14)';
+  const axisLabelColor = bare ? bareInk(bareOnLight ? 0.5 : 0.34) : isNight ? '#661a1a' : isDark ? '#64748b' : '#94a3b8';
   const curveColor = bare ? 'var(--color-accent-400)' : isNight ? '#cc3333' : isDark ? '#e2e8f0' : '#475569';
   const dotFill = isNight ? '#cc3333' : isDark ? '#ffffff' : '#0f172a';
   const dotStroke = bare ? 'rgba(15,23,42,0.9)' : isNight ? '#000000' : isDark ? '#0f172a' : '#ffffff';
@@ -251,7 +289,7 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
     const spanMs = end.getTime() - start.getTime();
     const every = spanMs > 13 * 3_600_000 ? 3 : 2;
     return hourTicks(start, end, timeZone)
-      .map(d => ({ t: (d.getTime() - start.getTime()) / spanMs, label: formatHm(d, timeZone).slice(0, 2) }))
+      .map(d => ({ t: (d.getTime() - start.getTime()) / spanMs, label: formatHourLabel(d, timeZone) }))
       .filter(tick => Number(tick.label) % every === 0 && tick.t >= 0.03 && tick.t <= 0.97);
   }, [start, end, timeZone]);
 
@@ -319,9 +357,13 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
   const activePoint = hover ?? currentPoint;
   // With no cursor and "now" outside the chart (daytime), the header reports
   // tonight's best moment instead of a live reading of nothing.
+  // The 15-minute samples draw the curve; the peak is not read off them. `peakAltitude` finds it to the minute, the same way
+  // for every caller, so the header names the same minute as the object page's "Climbs to … around" sentence.
+  const peakFromMs = (peakWithin?.start ?? start).getTime();
+  const peakToMs = (peakWithin?.end ?? end).getTime();
   const peakPoint = useMemo(
-    () => samples.reduce<(typeof samples)[number] | null>((best, s) => (!best || s.alt > best.alt ? s : best), null),
-    [samples],
+    () => peakAltitude(ra, dec, lat, lon, new Date(peakFromMs), new Date(peakToMs)),
+    [ra, dec, lat, lon, peakFromMs, peakToMs],
   );
   // On a past night the header reads the altitude at the moment that matters
   // (when you were imaging), with the peak beside it, not "tonight's" peak.
@@ -367,7 +409,7 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
             {headerAlt}°
           </span>
           {headerLabel && (
-            <span className={`truncate text-[0.6875rem] tabular-nums ${bare ? 'text-white/45' : isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <span className={`truncate text-[0.6875rem] tabular-nums ${bare ? 'text-white/50' : isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {headerLabel}
             </span>
           )}
@@ -409,7 +451,7 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
             icon beside it either had to hold a gutter open for the case where
             the band starts at dusk, or sit somewhere it didn't line up. The
             band names itself on hover instead, and the surfaces this chart
-            appears on all carry a Moon-labelled line next to it. One rect per
+            appears on all carry a Moon-labeled line next to it. One rect per
             merged run, not per sample, so a long uniform stretch reads as one
             solid band. */}
         {showMoonRow && (
@@ -419,13 +461,7 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
               const spanMs = end.getTime() - start.getTime();
               const x0 = xToPx((seg.startMs - start.getTime()) / spanMs);
               const x1 = xToPx((seg.endMs - start.getTime()) / spanMs);
-              const bandFill = isNight
-                ? (seg.category === 'warning' ? '#a02828' : seg.category === 'caution' ? '#661a1a' : 'rgba(102,26,26,0.38)')
-                : seg.category === 'warning'
-                  ? (isDark ? '#fb7185' : '#e11d48')
-                  : seg.category === 'caution'
-                    ? (isDark ? '#fbbf24' : '#d97706')
-                    : (isDark ? 'rgba(251,191,36,0.38)' : 'rgba(217,119,6,0.3)');
+              const bandFill = moonFill(seg.category);
               return (
                 <rect
                   key={i}
@@ -466,9 +502,9 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
               <text
                 x={W - padR + 4}
                 y={y + 3}
-                fontSize={9}
+                fontSize={10}
                 fill={axisLabelColor}
-                fontFamily="system-ui, sans-serif"
+                fontFamily="Inter, system-ui, sans-serif"
               >
                 {deg}°
               </text>
@@ -519,10 +555,10 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
             key={i}
             x={xToPx(tick.t)}
             y={H - 6}
-            fontSize={9}
+            fontSize={10}
             fill={axisLabelColor}
             textAnchor={i === 0 ? 'start' : i === TICKS.length - 1 ? 'end' : 'middle'}
-            fontFamily="system-ui, sans-serif"
+            fontFamily="Inter, system-ui, sans-serif"
           >
             {tick.label}
           </text>
@@ -590,7 +626,7 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
               x2={xToPx(activePoint.x)}
               y1={padT}
               y2={H - padB}
-              stroke={bare ? 'rgba(255,255,255,0.22)' : isNight ? 'rgba(153,42,42,0.35)' : isDark ? 'rgba(226,232,240,0.35)' : 'rgba(71,85,105,0.35)'}
+              stroke={bare ? bareInk(0.22) : isNight ? 'rgba(153,42,42,0.35)' : isDark ? 'rgba(226,232,240,0.35)' : 'rgba(71,85,105,0.35)'}
               strokeWidth={1}
             />
             <circle
@@ -604,6 +640,55 @@ export function AltitudeChart({ ra, dec, lat, lon, minAlt, moonIllumination, tim
           </g>
         )}
       </svg>
+
+      {moonCaption && bare && moonIllumination != null && (
+        <div className="flex shrink-0 items-start gap-2 pt-2 text-xs leading-snug text-white/60">
+          {moonSummary && <span aria-hidden className="mt-[5px] h-1.5 w-4 shrink-0 rounded-full" style={{ backgroundColor: moonFill(moonSummary.worst) }} />}
+          <div className="min-w-0">
+            <p>
+              <span className="font-medium text-white">
+                {t('altitudeChart.moonCaptionLabel', { illum: Math.round(moonIllumination) })}
+              </span>
+              {' · '}
+              {moonSummary
+                ? t(`altitudeChart.moonCaption.${moonSummary.worst}`, { band: t(`altitudeChart.band.${moonBand ?? 'broadband'}`) })
+                : t('altitudeChart.moonNotUp')}
+            </p>
+            {moonSummary && moonClosestDeg != null && (
+              <p className="tabular-nums">
+                {t('altitudeChart.moonClosest', { deg: Math.round(moonClosestDeg) })}
+                {moonSummary.worst !== 'ok' && ` · ${t('altitudeChart.moonCaptionHours', {
+                  start: formatHm(new Date(moonSummary.startMs), timeZone),
+                  end: formatHm(new Date(moonSummary.endMs), timeZone),
+                })}`}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {moonCaption && moonSummary && moonIllumination != null && !bare && (
+        <div className={`flex shrink-0 items-start gap-2 px-4 pb-3 pt-1 text-xs leading-snug ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          <span aria-hidden className="mt-[5px] h-1.5 w-4 shrink-0 rounded-full" style={{ backgroundColor: moonFill(moonSummary.worst) }} />
+          <div className="min-w-0">
+            <p>
+              <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                {t('altitudeChart.moonCaptionLabel', { illum: Math.round(moonIllumination) })}
+              </span>
+              {' · '}
+              {t(`altitudeChart.moonCaption.${moonSummary.worst}`, { band: t(`altitudeChart.band.${moonBand ?? 'broadband'}`) })}
+            </p>
+            {moonSummary.worst !== 'ok' && (
+              <p className="tabular-nums text-slate-500">
+                {t('altitudeChart.moonCaptionHours', {
+                  start: formatHm(new Date(moonSummary.startMs), timeZone),
+                  end: formatHm(new Date(moonSummary.endMs), timeZone),
+                })}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

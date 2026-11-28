@@ -1,6 +1,7 @@
 /**
  * Shared SMB types, constants, and utilities used by both posix and Windows implementations.
  */
+import fs from 'fs';
 import path from 'path';
 import type { TelescopeProfile } from './telescopes.js';
 import { childProcessOutput, errnoCode } from './errors.js';
@@ -49,6 +50,33 @@ export function sanitizePath(input: string): string {
  *
  * Returns the resolved absolute path.
  */
+/**
+ * Copy a file the operating system already exposes as a path (a mounted share on macOS, a UNC path on
+ * Windows) to `destPath` without reading it into memory. `readFile` holds the whole file in a Buffer,
+ * which is a memory spike for a 2 GB video and which Node refuses past 2 GiB. A failed copy leaves no
+ * partial file behind.
+ */
+export async function copyMountedFile(sourceAbs: string, destPath: string): Promise<void> {
+  try {
+    await fs.promises.copyFile(sourceAbs, destPath);
+  } catch (err) {
+    await fs.promises.rm(destPath, { force: true }).catch(() => undefined);
+    throw err;
+  }
+}
+
+/** The first `maxBytes` of a file. Reads only those bytes: a 64 KB sidecar next to a 2 GB stack no longer costs 2 GB. */
+export async function readFilePrefix(sourceAbs: string, maxBytes: number): Promise<Buffer> {
+  const handle = await fs.promises.open(sourceAbs, 'r');
+  try {
+    const buffer = Buffer.alloc(maxBytes);
+    const { bytesRead } = await handle.read(buffer, 0, maxBytes, 0);
+    return buffer.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
+
 export function assertInsideRoot(root: string, relPath: string): string {
   const absRoot = path.resolve(root);
   const candidate = path.resolve(absRoot, relPath);
@@ -203,7 +231,7 @@ export interface ParsedShare {
  * Split the share field into `share` + `subpath`.
  *
  * Accepts `EMMC Images` (share root) or `UNAS/MyWorks` (folder inside a
- * share). Backslashes are normalised, since that is the separator users copy
+ * share). Backslashes are normalized, since that is the separator users copy
  * out of Windows Explorer.
  *
  * A full `smb://host/share` URL is rejected rather than parsed. Its embedded

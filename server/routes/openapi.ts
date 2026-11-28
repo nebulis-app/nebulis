@@ -11,6 +11,12 @@ import {
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
 import { geometryEditSchema } from '../lib/annotate/geometryEditSchema.js';
 import { imageEditRequestSchema } from '../lib/library/imageEditSchema.js';
+import {
+  imageHistoryDeletedResponseSchema,
+  imageHistoryResponseSchema,
+  imageHistoryRestoreResponseSchema,
+  imageVersionSummarySchema,
+} from '../lib/library/imageHistorySchemas.js';
 import { UPDATE_CHANNELS } from '../lib/appUpdate/manifest.js';
 import {
   GALLERY_IMAGE_SOURCES,
@@ -87,6 +93,14 @@ import {
   AuthUserSchema,
 } from '../lib/authSchemas.js';
 import {
+  LinkedIdentitySchema,
+  OidcAdminViewSchema,
+  OidcNativeExchangeBodySchema,
+  OidcNativeExchangeResultSchema,
+  OidcSettingsBodySchema,
+  OidcTestResultSchema,
+} from '../lib/oidc/schemas.js';
+import {
   SettingsApiKeyCreateBodySchema,
   SettingsApiKeyCreatedSchema,
   SettingsApiKeyOwnerSchema,
@@ -110,6 +124,8 @@ import {
   WatermarkPresetsBodySchema,
   WatermarkPresetSchema,
 } from '../lib/userPreferences.js';
+import { seestarControlPaths } from './openapiSeestar.js';
+import { PanelPlanBodySchema } from '../lib/seestar/panelPlan.js';
 
 const router = Router();
 
@@ -159,9 +175,9 @@ export const spec = {
       '',
       '**Base URL:** `/api/v1`',
       '',
-      '**Authentication:** All endpoints are open when no API key is configured.',
-      'Set an API key in Settings and then pass it as `X-API-Key: <key>` or',
-      '`Authorization: Bearer <key>` on every request.',
+      '**Authentication:** Sign in with a user account, or pass an API key as',
+      '`X-API-Key: <key>` or `Authorization: Bearer <key>`. A fresh install with no',
+      'users yet answers every request until the first account is created.',
       '',
       '**Response envelope:** Every response is wrapped in:',
       '```json',
@@ -201,6 +217,35 @@ export const spec = {
 
     // ─── Schemas ────────────────────────────────────────────────────
     schemas: {
+      // Satellite orbit catalog.
+      SatelliteCatalogStatus: {
+        type: 'object',
+        required: ['count', 'lastFetch', 'isStale', 'usingSeed', 'seedEpoch', 'lastError', 'retryInMinutes', 'archiveRange'],
+        properties: {
+          count:          { type: 'integer' },
+          lastFetch:      nullable({ type: 'string', format: 'date-time' }),
+          isStale:        { type: 'boolean' },
+          usingSeed:      { type: 'boolean' },
+          seedEpoch:      { type: 'string' },
+          lastError:      nullable({ type: 'string' }),
+          retryInMinutes: { type: 'integer' },
+          archiveRange: {
+            type: 'object',
+            required: ['oldest', 'newest', 'count'],
+            properties: {
+              oldest: nullable({ type: 'string' }),
+              newest: nullable({ type: 'string' }),
+              count:  { type: 'integer' },
+            },
+          },
+        },
+      },
+      SatelliteRefreshResult: {
+        type: 'object',
+        required: ['count', 'refreshed'],
+        properties: { count: { type: 'integer' }, refreshed: { type: 'boolean', const: true } },
+      },
+
 
       // Envelope
       ApiResponse: {
@@ -214,7 +259,7 @@ export const spec = {
         },
       },
 
-      // SMB library objects
+      // Library objects (files reached over SMB, FTP or a mounted drive)
       AstroObject: {
         type: 'object',
         properties: {
@@ -254,7 +299,7 @@ export const spec = {
         },
       },
 
-      // DSO catalog (OpenNGC-based, ~3,200 Seestar-appropriate objects)
+      // DSO catalog (the shipped dso-catalog.json, one record per object)
       DsoEntry: {
         type: 'object',
         properties: {
@@ -1038,7 +1083,7 @@ export const spec = {
         required: ['started'],
         properties: { started: { type: 'boolean', const: true } },
       },
-      StorageArchiveCancelling: {
+      StorageArchiveCanceling: {
         type: 'object',
         required: ['cancelling'],
         properties: { cancelling: { type: 'boolean', const: true } },
@@ -1222,6 +1267,8 @@ export const spec = {
           curve:      { type: 'array', items: { $ref: '#/components/schemas/AltitudeCurvePoint' } },
           nightStart: { ...isoDate },
           nightEnd:   { ...isoDate },
+          darkStart:  { ...isoDate, nullable: true, description: 'Astronomical dark begins; null when the night never gets that dark.' },
+          darkEnd:    { ...isoDate, nullable: true, description: 'Astronomical dark ends; null when the night never gets that dark.' },
         },
       },
       PlannerGoalInput: {
@@ -1268,7 +1315,7 @@ export const spec = {
           minAlt:           { type: 'number' },
           moonIllumination: { type: 'number', minimum: 0, maximum: 100 },
           visibleSkyMap:    { type: 'array', maxItems: 1000, items: { type: 'boolean' }, nullable: true },
-          focus:            { type: 'string', enum: ['all', 'galaxies', 'nebulae', 'clusters'] },
+          focus:            { type: 'string', enum: ['all', 'galaxies', 'nebulas', 'nebulae', 'clusters'], description: 'nebulas is the older spelling of nebulas' },
           unimagedOnly:     { type: 'boolean' },
           jitter:           { type: 'number' },
           avoidIds:         { type: 'array', maxItems: 2000, items: { type: 'string' } },
@@ -1434,113 +1481,6 @@ export const spec = {
         },
       },
 
-      // Satellite trail detection.
-      SatelliteDetectInput: {
-        type: 'object',
-        required: ['filePath'],
-        properties: {
-          filePath:    { type: 'string', description: 'Library-relative path' },
-          skipCache:   { type: 'boolean' },
-          identifyOnly: { type: 'boolean', description: 'Skip pixel detection and identify the satellite only' },
-          overrideLat: { type: 'number', description: 'Used only when the file and the active site give no coordinates' },
-          overrideLon: { type: 'number' },
-        },
-      },
-      SatellitePoint: {
-        type: 'object',
-        required: ['x', 'y'],
-        properties: { x: { type: 'number' }, y: { type: 'number' } },
-      },
-      SatelliteTrackPoint: {
-        type: 'object',
-        required: ['ra', 'dec', 'time'],
-        properties: { ra: { type: 'number' }, dec: { type: 'number' }, time: { type: 'string', format: 'date-time' } },
-      },
-      SatelliteCandidate: {
-        type: 'object',
-        required: ['satellite', 'noradId', 'crossingTimeUTC', 'angularDistanceFromCenter', 'velocityDegPerSec', 'matchScore', 'track', 'duringExposure'],
-        properties: {
-          satellite:               { type: 'string' },
-          noradId:                 { type: 'integer' },
-          crossingTimeUTC:         { type: 'string', format: 'date-time' },
-          angularDistanceFromCenter: { type: 'number' },
-          velocityDegPerSec:       { type: 'number' },
-          matchScore:              { type: 'number' },
-          track:                   { type: 'array', items: { $ref: '#/components/schemas/SatelliteTrackPoint' } },
-          duringExposure:          { type: 'boolean' },
-        },
-      },
-      SatelliteNoTrail: {
-        type: 'object',
-        required: ['trailDetected'],
-        properties: { trailDetected: { type: 'boolean', const: false } },
-      },
-      SatelliteTrailResult: {
-        type: 'object',
-        required: ['trailDetected', 'identifyOnly', 'candidates', 'nearMissFallback'],
-        properties: {
-          trailDetected:  { type: 'boolean', const: true },
-          identifyOnly:   { type: 'boolean' },
-          angleDegrees:   { type: 'number' },
-          lengthPixels:   { type: 'number' },
-          midpoint:       { $ref: '#/components/schemas/SatellitePoint' },
-          endpoints:      { type: 'array', items: { $ref: '#/components/schemas/SatellitePoint' }, minItems: 2, maxItems: 2 },
-          confidence:     { type: 'number' },
-          profileWidth:   { type: 'number', description: 'FWHM of the trail in pixels' },
-          exposureStart:  { type: 'string', format: 'date-time' },
-          exposureSeconds: { type: 'number' },
-          candidates:     { type: 'array', items: { $ref: '#/components/schemas/SatelliteCandidate' } },
-          nearMissFallback: { type: 'boolean' },
-          locationRequired: { type: 'boolean' },
-          missingHeaders: { type: 'array', items: { type: 'string' } },
-          tleArchiveUnavailable: { type: 'boolean' },
-        },
-      },
-      SatelliteResultsInput: {
-        type: 'object',
-        required: ['filePaths'],
-        properties: { filePaths: { type: 'array', items: { type: 'string' } } },
-      },
-      SatelliteResults: {
-        type: 'object',
-        additionalProperties: {
-          oneOf: [{ $ref: '#/components/schemas/SatelliteNoTrail' }, { $ref: '#/components/schemas/SatelliteTrailResult' }],
-        },
-        description: 'File path to its cached result',
-      },
-      SatelliteCatalogStatus: {
-        type: 'object',
-        required: ['count', 'lastFetch', 'isStale', 'usingSeed', 'seedEpoch', 'lastError', 'retryInMinutes', 'archiveRange'],
-        properties: {
-          count:          { type: 'integer' },
-          lastFetch:      nullable({ type: 'string', format: 'date-time' }),
-          isStale:        { type: 'boolean' },
-          usingSeed:      { type: 'boolean' },
-          seedEpoch:      { type: 'string' },
-          lastError:      nullable({ type: 'string' }),
-          retryInMinutes: { type: 'integer' },
-          archiveRange: {
-            type: 'object',
-            required: ['oldest', 'newest', 'count'],
-            properties: {
-              oldest: nullable({ type: 'string' }),
-              newest: nullable({ type: 'string' }),
-              count:  { type: 'integer' },
-            },
-          },
-        },
-      },
-      SatelliteRefreshResult: {
-        type: 'object',
-        required: ['count', 'refreshed'],
-        properties: { count: { type: 'integer' }, refreshed: { type: 'boolean', const: true } },
-      },
-      SatelliteCacheCleared: {
-        type: 'object',
-        required: ['cleared'],
-        properties: { cleared: { type: 'boolean', const: true } },
-      },
-
       // ── Library: imports and linked sources ──────────────────────────
       LibraryImportSkip: {
         type: 'object',
@@ -1551,6 +1491,44 @@ export const spec = {
           count:   { type: 'integer' },
           bytes:   { type: 'integer', description: '0 means not measured' },
           samples: { type: 'array', items: { type: 'string' }, description: 'Up to a few of the skipped names' },
+        },
+      },
+      LibraryIndexStatus: {
+        type: 'object',
+        required: ['running', 'objectsTotal', 'objectsIndexed', 'filesIndexed', 'filesMissing', 'lastQuickAt', 'lastFullAt', 'lastResult', 'lastError', 'rootReachable', 'progress'],
+        properties: {
+          running:        { type: 'boolean' },
+          objectsTotal:   { type: 'integer' },
+          objectsIndexed: { type: 'integer', description: 'Objects whose folder the index has fully walked. The rest are read from the disk until then.' },
+          filesIndexed:   { type: 'integer' },
+          filesMissing:   { type: 'integer', description: 'Files the index knows about that are no longer on disk. They are left out of every count and list.' },
+          lastQuickAt:    nullable({ type: 'string', format: 'date-time' }),
+          lastFullAt:     nullable({ type: 'string', format: 'date-time' }),
+          lastResult:     nullable({ type: 'string', enum: ['ok', 'partial', 'unreachable', 'busy'] }),
+          lastError:      nullable({ type: 'string' }),
+          rootReachable:  { type: 'boolean', description: 'False when the last pass could not read the library folder. Nothing was marked missing.' },
+          progress:       nullable({ type: 'object', required: ['done', 'total'], properties: { done: { type: 'integer' }, total: { type: 'integer' } } }),
+        },
+      },
+      LibraryMissingFiles: {
+        type: 'object',
+        required: ['files', 'total'],
+        properties: {
+          files: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['objectId', 'relPath', 'fileName', 'bytes', 'missingSince'],
+              properties: {
+                objectId:     { type: 'string' },
+                relPath:      { type: 'string', description: 'Library-relative path, `<folder>/<path inside it>`.' },
+                fileName:     { type: 'string' },
+                bytes:        { type: 'integer' },
+                missingSince: { type: 'string', format: 'date-time', description: 'When a pass first failed to find it.' },
+              },
+            },
+          },
+          total: { type: 'integer' },
         },
       },
       LibraryImportStatus: {
@@ -1577,6 +1555,7 @@ export const spec = {
           lastRun:          nullable({ type: 'string' }),
           error:            nullable({ type: 'string' }),
           cancelled:        { type: 'boolean' },
+          canceled:         { type: 'boolean', description: 'Same value as canceled, under its American spelling' },
           startedAt:        nullable({ type: 'string' }),
           warmingThumbnails: nullable({ type: 'object', required: ['done', 'total'], properties: { done: { type: 'integer' }, total: { type: 'integer' } } }),
           manual:           { type: 'boolean' },
@@ -1600,6 +1579,7 @@ export const spec = {
           bytesNew:      { type: 'integer' },
           error:         nullable({ type: 'string' }),
           cancelled:     { type: 'boolean' },
+          canceled:      { type: 'boolean', description: 'Same value as canceled, under its American spelling' },
           files:         { oneOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }] },
           telescopeId:   nullable({ type: 'string' }),
           telescopeName: nullable({ type: 'string' }),
@@ -2041,6 +2021,7 @@ export const spec = {
           integrationSec: nullable({ type: 'number' }),
           framesStacked: nullable({ type: 'integer' }),
           hasNote:       { type: 'boolean' },
+          hasPicture:    { type: 'boolean', description: 'False for a night with no picture to show, which the object page does not count' },
           filters:       { type: 'array', items: { type: 'string' } },
           exposures:     { type: 'array', items: { type: 'number' } },
           sourceObjectId: { type: 'string' },
@@ -2267,7 +2248,7 @@ export const spec = {
       },
       LibraryImageEntry: {
         type: 'object',
-        required: ['name', 'path', 'date', 'objectId', 'objectName', 'objectType', 'distanceLy', 'downloadUrl', 'thumbUrl', 'previewUrl', 'isFavorite', 'isProcessed', 'isEdited'],
+        required: ['name', 'path', 'date', 'objectId', 'objectName', 'objectType', 'distanceLy', 'downloadUrl', 'thumbUrl', 'previewUrl', 'isFavorite', 'isProcessed', 'isEdited', 'hasHistory', 'recordId'],
         properties: {
           name:        { type: 'string' },
           path:        { type: 'string' },
@@ -2282,8 +2263,14 @@ export const spec = {
           isFavorite:  { type: 'boolean' },
           isProcessed: { type: 'boolean' },
           isEdited:    { type: 'boolean' },
+          hasHistory:  { type: 'boolean', description: 'The picture has recoverable prior states, so the viewer offers History.' },
+          recordId:    nullable({ type: 'string', description: 'The processed image\u2019s row id. Null for a raw file.' }),
         },
       },
+      LibraryImageVersion: jsonSchemaOf(imageVersionSummarySchema),
+      LibraryImageHistory: jsonSchemaOf(imageHistoryResponseSchema),
+      LibraryImageHistoryRestore: jsonSchemaOf(imageHistoryRestoreResponseSchema),
+      LibraryImageHistoryDeleted: jsonSchemaOf(imageHistoryDeletedResponseSchema),
       LibraryAllImages: {
         type: 'object',
         required: ['items', 'total', 'nextOffset'],
@@ -2310,7 +2297,7 @@ export const spec = {
       },
       LibraryProcessedImage: {
         type: 'object',
-        required: ['id', 'objectId', 'date', 'filename', 'originalName', 'title', 'notes', 'size', 'mimeType', 'uploadedAt', 'url', 'path', 'thumbUrl', 'previewUrl', 'runId', 'runDates', 'source'],
+        required: ['id', 'objectId', 'date', 'filename', 'originalName', 'title', 'notes', 'size', 'mimeType', 'uploadedAt', 'url', 'path', 'thumbUrl', 'previewUrl', 'runId', 'runDates', 'source', 'hasHistory'],
         properties: {
           id:           { type: 'string' },
           objectId:     { type: 'string' },
@@ -2329,6 +2316,7 @@ export const spec = {
           runId:        nullable({ type: 'string' }),
           runDates:     { oneOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }] },
           source:       { type: 'string', description: 'user, dwarf-restack, or another recorded source' },
+          hasHistory:   { type: 'boolean', description: 'The picture has recoverable prior states, so the viewer offers History.' },
           isFavorite:   { type: 'boolean' },
           movedOriginal: { type: 'boolean', description: 'Set by the from-file route when the original was moved into the processed folder' },
         },
@@ -2387,7 +2375,43 @@ export const spec = {
       LibraryFrameAnalysisResult: {
         type: 'object',
         additionalProperties: true,
-        description: 'The night\u2019s frames with their metrics, verdict, review and accepted state, plus the background queue counts.',
+        description: 'The night\u2019s frames with their metrics, verdict, review and accepted state, plus the background queue counts. `graded` is false for the Sun, Moon and planets, whose frames carry no metrics or verdict.',
+      },
+      LibraryFrameNightsResult: {
+        type: 'object',
+        required: ['objectId', 'nights'],
+        properties: {
+          objectId: { type: 'string' },
+          nights: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['date'],
+              description: 'A night that could not be read carries only `date` and `error`.',
+              properties: {
+                date:     { type: 'string' },
+                error:    { type: 'string' },
+                total:    { type: 'integer' },
+                measured: { type: 'integer' },
+                graded:   { type: 'boolean', description: 'False for the Sun, Moon and planets, which are never graded.' },
+                pending:  { type: 'integer' },
+                failures: { type: 'object', additionalProperties: { type: 'string' } },
+                frames: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    required: ['path', 'review', 'verdict'],
+                    properties: {
+                      path:    { type: 'string' },
+                      review:  { oneOf: [{ type: 'string', enum: ['keep', 'reject'] }, { type: 'null' }] },
+                      verdict: { oneOf: [{ type: 'object', additionalProperties: true }, { type: 'null' }] },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
       LibraryFrameMeasureInput: {
         type: 'object',
@@ -2412,6 +2436,69 @@ export const spec = {
         type: 'object',
         required: ['path', 'keep'],
         properties: { path: { type: 'string' }, keep: nullable({ type: 'boolean' }) },
+      },
+      LibraryFrameRetryInput: {
+        type: 'object',
+        required: ['path'],
+        properties: { path: { type: 'string', minLength: 1 } },
+      },
+      LibraryFrameRetryResult: {
+        type: 'object',
+        required: ['path', 'queued'],
+        properties: { path: { type: 'string' }, queued: { type: 'boolean' } },
+      },
+      LibraryFrameMeasureAllResult: {
+        type: 'object',
+        required: ['queued', 'pending', 'remaining'],
+        properties: { queued: { type: 'integer' }, pending: { type: 'integer' }, remaining: { type: 'integer' } },
+      },
+      LibraryFrameAnalysisStatus: {
+        type: 'object',
+        required: ['enabled', 'running', 'total', 'measured', 'remaining', 'givenUp', 'failures', 'lastRun'],
+        properties: {
+          enabled: { type: 'boolean' },
+          running: { type: 'boolean' },
+          total: { type: 'integer' },
+          measured: { type: 'integer' },
+          remaining: { type: 'integer' },
+          givenUp: { type: 'integer' },
+          failures: {
+            type: 'array',
+            items: {
+              type: 'object', required: ['path', 'message', 'attempts', 'lastAt'],
+              properties: { path: { type: 'string' }, message: { type: 'string' }, attempts: { type: 'integer' }, lastAt: { type: 'string' } },
+            },
+          },
+          lastRun: nullable({
+            type: 'object',
+            properties: { at: { type: 'string' }, measured: { type: 'integer' }, failed: { type: 'integer' }, skippedBecause: nullable({ type: 'string' }) },
+          }),
+        },
+      },
+      LibraryFrameReviewBatchInput: {
+        type: 'object',
+        required: ['decisions'],
+        properties: {
+          decisions: {
+            type: 'array', minItems: 1, maxItems: 500,
+            items: {
+              type: 'object', required: ['path', 'keep'],
+              properties: { path: { type: 'string', minLength: 1 }, keep: nullable({ type: 'boolean' }) },
+            },
+          },
+        },
+      },
+      LibraryFrameReviewBatchResult: {
+        type: 'object',
+        required: ['updated', 'failures', 'count'],
+        properties: {
+          updated: { type: 'array', items: { type: 'string' } },
+          failures: {
+            type: 'array',
+            items: { type: 'object', required: ['path', 'message'], properties: { path: { type: 'string' }, message: { type: 'string' } } },
+          },
+          count: { type: 'integer' },
+        },
       },
       LibraryFrameQueueInput: {
         type: 'object',
@@ -2763,6 +2850,7 @@ export const spec = {
       TelescopeProfile: jsonSchemaOf(TelescopeProfileResponseSchema),
       TelescopeProfileListItem: jsonSchemaOf(TelescopeProfileListItemResponseSchema),
       TelescopeProfileInput: jsonSchemaOf(TelescopeProfileBodySchema, 'input'),
+      PanelPlanInput: jsonSchemaOf(PanelPlanBodySchema, 'input'),
       TelescopeTransport: jsonSchemaOf(TelescopeTransportResponseSchema),
       TelescopeTransportInput: jsonSchemaOf(TransportBodySchema, 'input'),
       TelescopeOpticalConfig: jsonSchemaOf(TelescopeOpticalConfigResponseSchema),
@@ -2809,6 +2897,12 @@ export const spec = {
       AuthRoleInput: jsonSchemaOf(AuthRoleBodySchema, 'input'),
       AuthStatus: jsonSchemaOf(AuthStatusSchema),
       AuthUpdated: jsonSchemaOf(AuthUpdatedSchema),
+      OidcSettingsInput: jsonSchemaOf(OidcSettingsBodySchema, 'input'),
+      OidcAdminView: jsonSchemaOf(OidcAdminViewSchema),
+      OidcTestResult: jsonSchemaOf(OidcTestResultSchema),
+      OidcLinkedIdentity: jsonSchemaOf(LinkedIdentitySchema),
+      OidcNativeExchangeInput: jsonSchemaOf(OidcNativeExchangeBodySchema, 'input'),
+      OidcNativeExchangeResult: jsonSchemaOf(OidcNativeExchangeResultSchema),
 
       // Settings sub-routes, generated from the same Zod schemas the routes validate with.
       SettingsApiKeyCreateInput: jsonSchemaOf(SettingsApiKeyCreateBodySchema, 'input'),
@@ -3059,7 +3153,7 @@ export const spec = {
       },
       MetaUpdateStatus: {
         type: 'object',
-        required: ['platform', 'channel', 'autoUpdateEnabled', 'currentVersion', 'currentBuild', 'latestVersion', 'latestBuild', 'updateAvailable', 'mandatory', 'notesUrl', 'staged', 'applyRequested', 'lastCheckedAt', 'lastError'],
+        required: ['platform', 'channel', 'autoUpdateEnabled', 'currentVersion', 'currentBuild', 'latestVersion', 'latestBuild', 'updateAvailable', 'mandatory', 'notesUrl', 'staged', 'applyRequested', 'applyUnanswered', 'lastCheckedAt', 'lastError'],
         properties: {
           platform:          nullable({ type: 'string', description: 'Null on a non-desktop build' }),
           channel:           { type: 'string' },
@@ -3073,13 +3167,14 @@ export const spec = {
           notesUrl:          nullable({ type: 'string' }),
           staged:            { type: 'boolean', description: 'A verified installer is on disk and ready' },
           applyRequested:    { type: 'boolean' },
+          applyUnanswered: { type: 'boolean', description: 'The request has sat unconsumed: no tray or menu bar app is running' },
           lastCheckedAt:     nullable({ type: 'integer', description: 'Unix ms' }),
           lastError:         nullable({ type: 'string' }),
         },
       },
       MetaUpdateStatusFull: {
         type: 'object',
-        required: ['platform', 'channel', 'currentVersion', 'latestVersion', 'latestBuild', 'updateAvailable', 'mandatory', 'notesUrl', 'staged', 'stagedPath', 'stagedSha256', 'applyRequested', 'lastCheckedAt', 'lastError'],
+        required: ['platform', 'channel', 'currentVersion', 'latestVersion', 'latestBuild', 'updateAvailable', 'mandatory', 'notesUrl', 'staged', 'stagedPath', 'stagedSha256', 'applyRequested', 'applyUnanswered', 'lastCheckedAt', 'lastError'],
         properties: {
           platform:        nullable({ type: 'string' }),
           channel:         { type: 'string' },
@@ -3093,6 +3188,7 @@ export const spec = {
           stagedPath:      nullable({ type: 'string' }),
           stagedSha256:    nullable({ type: 'string' }),
           applyRequested:  { type: 'boolean' },
+          applyUnanswered: { type: 'boolean', description: 'The request has sat unconsumed: no tray or menu bar app is running' },
           lastCheckedAt:   nullable({ type: 'integer', description: 'Unix ms' }),
           lastError:       nullable({ type: 'string' }),
         },
@@ -3384,6 +3480,11 @@ export const spec = {
         },
         required: ['set', 'clear'],
       },
+      CatalogCover: {
+        type: 'object',
+        required: ['image'],
+        properties: { image: { oneOf: [{ $ref: '#/components/schemas/WallImage' }, { type: 'null' }] } },
+      },
       WallImageChoice: {
         type: 'object',
         required: ['path', 'kind', 'label', 'aspect'],
@@ -3408,7 +3509,7 @@ export const spec = {
       // Files in the local library, as the telescope browse views return them.
       TelescopeFile: {
         type: 'object',
-        required: ['name', 'size', 'type', 'fileType', 'path', 'sessionFolder', 'exposure', 'filter', 'timestamp', 'date', 'frameCount', 'isThumbnail', 'previewable', 'downloadUrl', 'subIndex'],
+        required: ['name', 'size', 'type', 'fileType', 'path', 'sessionFolder', 'exposure', 'filter', 'timestamp', 'date', 'frameCount', 'isThumbnail', 'previewable', 'downloadUrl', 'subIndex', 'hasHistory'],
         properties: {
           name:          { type: 'string' },
           size:          { type: 'integer' },
@@ -3428,6 +3529,7 @@ export const spec = {
           thumbUrl:      { type: 'string' },
           previewUrl:    { type: 'string' },
           subIndex:      nullable({ type: 'integer' }),
+          hasHistory:    { type: 'boolean', description: 'The picture has recoverable prior states, so the viewer offers History.' },
         },
       },
       TelescopeSubFrame: {
@@ -3588,7 +3690,7 @@ export const spec = {
       },
       ObservationDetail: {
         type: 'object',
-        required: ['id', 'objectId', 'objectName', 'catalogId', 'type', 'constellation', 'date', 'startTime', 'endTime', 'fileCount', 'stackedCount', 'fitsCount', 'subFrameCount', 'processedCount', 'thumbnailUrl', 'ra', 'dec', 'magnitude', 'distanceLy', 'description', 'wikiUrl', 'sizeArcmin', 'hasNotes', 'sessionImage', 'capture', 'captureRuns', 'files', 'note', 'coordinates', 'weather', 'telescopeId', 'optics', 'rigKey', 'siteId', 'locationSource', 'locationLabel', 'fileCoordinates'],
+        required: ['id', 'objectId', 'objectName', 'catalogId', 'type', 'constellation', 'date', 'startTime', 'endTime', 'fileCount', 'stackedCount', 'fitsCount', 'subFrameCount', 'processedCount', 'thumbnailUrl', 'ra', 'dec', 'magnitude', 'distanceLy', 'description', 'wikiUrl', 'sizeArcmin', 'hasNotes', 'sessionImage', 'capture', 'captureRuns', 'files', 'note', 'coordinates', 'weather', 'telescopeId', 'optics', 'rigKey', 'siteId', 'locationSource', 'locationLabel', 'fileCoordinates', 'fileCoordinatesSource', 'fileElevationM', 'matchedSite'],
         properties: {
           id:            { type: 'string' },
           objectId:      { type: 'string' },
@@ -3616,6 +3718,7 @@ export const spec = {
           sessionImage:  nullable({ type: 'string' }),
           capture:       { oneOf: [{ $ref: '#/components/schemas/ObservationCaptureSummary' }, { type: 'null' }] },
           captureRuns:   { type: 'array', items: { $ref: '#/components/schemas/ObservationCapture' } },
+          night:         nullable({ type: 'object', description: "The night's totals as the object page counts them", properties: { integrationSec: nullable({ type: 'number' }), framesStacked: nullable({ type: 'number' }) } }),
           files:         { type: 'array', items: { $ref: '#/components/schemas/TelescopeFile' } },
           note:          { oneOf: [{ $ref: '#/components/schemas/ObservationNote' }, { type: 'null' }] },
           coordinates:   { oneOf: [{ $ref: '#/components/schemas/ObservationCoordinates' }, { type: 'null' }] },
@@ -3624,9 +3727,26 @@ export const spec = {
           optics:        { $ref: '#/components/schemas/ObservationOptics' },
           rigKey:        { type: 'string' },
           siteId:        nullable({ type: 'string', description: 'Null when the location was not explicitly tagged' }),
-          locationSource: { type: 'string', enum: ['fits', 'site'] },
+          locationSource: { type: 'string', enum: ['fits', 'exif', 'site'], description: "'exif' = the GPS a DWARF writes into stacked.jpg" },
           locationLabel: { type: 'string' },
           fileCoordinates: { oneOf: [{ $ref: '#/components/schemas/ObservationCoordinates' }, { type: 'null' }] },
+          fileCoordinatesSource: nullable({ type: 'string', enum: ['fits', 'exif'] }),
+          fileElevationM: nullable({ type: 'number', description: 'Altitude the capture files recorded, in metres' }),
+          matchedSite: {
+            oneOf: [
+              {
+                type: 'object',
+                description: 'Saved observing site within 50 m of the file coordinates; the session resolves to it while untagged',
+                required: ['id', 'name', 'distanceM'],
+                properties: {
+                  id: { type: 'string' },
+                  name: { type: 'string' },
+                  distanceM: { type: 'number' },
+                },
+              },
+              { type: 'null' },
+            ],
+          },
         },
       },
 
@@ -3647,6 +3767,7 @@ export const spec = {
           filterBand:  nullable({ type: 'string', enum: ['broadband', 'narrowband'] }),
           filter:      nullable({ type: 'string' }),
           skipped:     { type: 'integer', enum: [0, 1] },
+          lightPollutionFilter: { type: 'boolean', description: 'Derived, list only: whether the telescope LP filter goes in when this block is sent in a plan' },
           createdAt:   { type: 'string' },
           updatedAt:   { type: 'string' },
         },
@@ -3783,14 +3904,15 @@ export const spec = {
           archiveAllFiles:  { type: 'boolean', description: 'Legacy global default; superseded by TelescopeProfile.archiveAllFiles for newer installs' },
           galleryProcessedOnlyDefault: { type: 'boolean', description: 'Gallery opens showing processed images. With galleryFavoritesDefault also on, it shows images that are either; with both off, every image' },
           galleryFavoritesDefault: { type: 'boolean', description: 'Gallery opens showing favorite images. With galleryProcessedOnlyDefault also on, it shows images that are either' },
-          planetariumProcessedOnlyDefault: { type: 'boolean', description: 'Planetarium opens with the processed-only filter on' },
+          planetariumProcessedOnlyDefault: { type: 'boolean', description: 'Slideshow opens with the processed-only filter on' },
+          autofocusAfterGoto: { type: 'boolean', default: true, description: 'Focus the telescope after it goes to a target, for every start and every plan sent from any app. When on, a request that asks for no autofocus still gets one. Moon, Sun and planet views are not affected.' },
           annotateAutoSolve: { type: 'boolean', default: true, description: 'Plate-solve new stacked images in the background while the library is idle, so Annotate has results ready' },
           autoMeasureFrames: { type: 'boolean', default: false, description: 'Analyze new raw sub-frames in the background after an import, once the library is idle, so the Subframes list is already scored when opened' },
           onboardingCompleted: { type: 'boolean' },
           prefetchCatalogAssets: { type: 'boolean', description: 'Toggles the bulk background prefetch job that warms catalog imagery/descriptions in the cache' },
           planetariumShowInfo: { type: 'boolean' },
           galleryImageSource: { type: 'string', enum: [...GALLERY_IMAGE_SOURCES], description: 'Default image shown on library cards when no custom image is set' },
-          slideshowRotateCCW: { type: 'boolean', description: 'Rotate all images 90° CCW in slideshow / planetarium mode' },
+          slideshowRotateCCW: { type: 'boolean', description: 'Rotate all images 90° CCW in slideshow / slideshow mode' },
           preferredCatalog: { type: 'string', enum: [...PREFERRED_CATALOGS], description: 'Preferred nomenclature for new object folder names when an object has both an NGC/IC and a Caldwell designation' },
           groupObservingNights: { type: 'boolean', description: 'Whether a session crossing local midnight groups as one observing night or splits at the calendar date' },
           temperatureUnit: { type: 'string', enum: [...TEMPERATURE_UNITS] },
@@ -3817,6 +3939,26 @@ export const spec = {
 
   // ─── Paths ──────────────────────────────────────────────────────────
   paths: {
+    ...seestarControlPaths,
+
+    // Beside the Seestar plan runs; here rather than in openapiSeestar.ts so the body comes from its Zod schema.
+    '/plan-runs/telescope-panel-plan': {
+      post: {
+        summary: 'Send a mosaic\u2019s panels to the telescope as one plan',
+        tags: ['Plan runs'],
+        description: 'Admin only. Every panel is its own target, already placed and timed by the app; the telescope lays out nothing itself. `date` is the observing site\u2019s local date the plan starts on, and a panel\u2019s `startMinute` counts from that date\u2019s midnight, so a plan crossing midnight runs past 1440. The same safety check as the Planner\u2019s plan runs first, and a blocking item refuses the plan. Ends a Control page preview and any focus or dew heater guard from an earlier plan. Needs the connection key.',
+        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/PanelPlanInput' } } } },
+        responses: {
+          200: { description: '{ sent, preflight, plan }. `sent` is false, and `plan` null, when the check refused the plan.' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'Telescope profile not found' },
+          409: { description: 'NO_ADDRESS, NO_CONNECTION_KEY or DEVICE_ERROR' },
+          422: { description: 'VALIDATION_ERROR' },
+          502: { description: 'TELESCOPE_UNREACHABLE' },
+          504: { description: 'TELESCOPE_TIMEOUT' },
+        },
+      },
+    },
 
     // ── System ────────────────────────────────────────────────────────
     '/health': {
@@ -3847,7 +3989,7 @@ export const spec = {
       post: {
         summary: 'Sign in',
         tags: ['Auth'],
-        description: 'Returns a JWT and its user. Rate limited per source IP: ten failures in fifteen minutes locks that address out for fifteen minutes.',
+        description: 'Returns a JWT and its user, and sets the web session as an httpOnly cookie. Rate limited per source IP: ten failures in fifteen minutes locks that address out for fifteen minutes.',
         requestBody: jsonBody('AuthLoginInput'),
         responses: {
           200: jsonResponse('The session and its user', 'AuthToken'),
@@ -3861,11 +4003,19 @@ export const spec = {
       get: {
         summary: 'The signed-in user',
         tags: ['Auth'],
-        description: 'Validates the bearer token, including device revocation and password-change invalidation, and returns the current account.',
+        description: 'Validates the session (the httpOnly cookie for the web app, or a bearer token for native clients), including device revocation and password-change invalidation, and returns the current account.',
         responses: {
           200: jsonResponse('The current user', 'AuthUser'),
           401: { description: 'NO_TOKEN, AUTH_FAILED, DEVICE_REVOKED, USER_NOT_FOUND or SESSION_INVALIDATED' },
         },
+      },
+    },
+    '/auth/logout': {
+      post: {
+        summary: 'Sign out',
+        tags: ['Auth'],
+        description: 'Clears the web session cookie. Native clients simply forget their bearer token.',
+        responses: { 200: jsonResponse('Signed out', 'SignedOut') },
       },
     },
     '/auth/status': {
@@ -3873,6 +4023,160 @@ export const spec = {
         summary: 'Whether setup is needed',
         tags: ['Auth'],
         responses: { 200: jsonResponse('User count and setup state', 'AuthStatus') },
+      },
+    },
+    '/auth/oidc/start': {
+      get: {
+        summary: 'Start a single sign-on',
+        tags: ['Auth'],
+        description: 'Browser navigation, not a fetch. Redirects to the configured OpenID Connect provider (code flow with S256 PKCE) and sets a short-lived SameSite=Lax cookie that binds the attempt to this browser. mode=native is for the apps: it needs challenge (base64url SHA-256 of a code verifier the app keeps) and, after the provider, redirects to nebulis://oidc?code=... (or ?error=...). When single sign-on is off it redirects to /?oidcError=oidc_disabled. Opened on a different address than the configured public URL, it first redirects to the same request there with hop=1. Only replayed or forged attempts count toward the per-IP lockout.',
+        parameters: [
+          { name: 'mode', in: 'query', required: false, schema: { type: 'string', enum: ['login', 'native'] } },
+          { name: 'returnTo', in: 'query', required: false, schema: { type: 'string' }, description: 'Same-site path to land on after sign-in (login mode). Anything else becomes /.' },
+          { name: 'challenge', in: 'query', required: false, schema: { type: 'string' }, description: 'Native mode: S256 PKCE challenge, 43 to 128 base64url characters.' },
+          { name: 'deviceName', in: 'query', required: false, schema: { type: 'string' }, description: 'Native mode: name shown under Connected devices.' },
+        ],
+        responses: {
+          302: { description: 'To the provider, or back with an error' },
+          400: { description: 'INVALID_CHALLENGE' },
+          429: { description: 'RATE_LIMITED' },
+        },
+      },
+    },
+    '/auth/oidc/link': {
+      get: {
+        summary: 'Link a single sign-on account to the signed-in user',
+        tags: ['Auth'],
+        description: 'Browser navigation from a signed-in session. `from` is the origin the page is on; when it is a different host than the configured public URL the browser is sent to Settings on the configured address with oidcError=wrong_address instead. Redirects to the provider; on return the provider identity is attached to the current account and the browser lands on Settings, Account, Single sign-on (Your sign-in).',
+        parameters: [{ name: 'from', in: 'query', required: false, schema: { type: 'string' }, description: 'Origin the page is on, for example http://localhost:5173.' }],
+        responses: {
+          302: { description: 'To the provider' },
+          401: { description: 'AUTH_REQUIRED' },
+        },
+      },
+    },
+    '/auth/oidc/callback': {
+      get: {
+        summary: 'Provider redirect target',
+        tags: ['Auth'],
+        description: 'Finishes a single sign-on. Register <public URL>/api/v1/auth/oidc/callback with the provider. For a browser sign-in it sets the session cookie and answers a 200 page that refreshes to the destination (a 302 would lose the SameSite=Strict cookie). Errors land on /?oidcError=<code> with code one of oidc_disabled, state_mismatch, provider_error, not_linked, already_linked. Native attempts show a confirmation page (see /auth/oidc/native/confirm), or redirect to nebulis://oidc?error=... on failure. Rate limited per source IP.',
+        responses: {
+          200: { description: 'HTML page that moves on to the destination' },
+          302: { description: 'Native mode, on failure: nebulis://oidc?error=...' },
+          429: { description: 'RATE_LIMITED' },
+        },
+      },
+    },
+    '/auth/oidc/native/confirm': {
+      post: {
+        summary: 'Confirm an app sign-in in the browser',
+        tags: ['Auth'],
+        description: 'The form on the page the callback shows after an app (mode=native) sign-in: "Sign in the Nebulis app on <device> as <user>?". Takes a single-use confirmId (form field) plus the browser-bound cookie from the callback, creates the PKCE-bound pairing and redirects to nebulis://oidc?code=... Nothing is issued without this click. Rate limited per source IP.',
+        requestBody: {
+          required: true,
+          content: { 'application/x-www-form-urlencoded': { schema: { type: 'object', properties: { confirmId: { type: 'string' } }, required: ['confirmId'] } } },
+        },
+        responses: {
+          302: { description: 'nebulis://oidc?code=... or ?error=state_mismatch' },
+          429: { description: 'RATE_LIMITED' },
+        },
+      },
+    },
+    '/auth/oidc/native/exchange': {
+      post: {
+        summary: 'Trade an app sign-in code for a device token',
+        tags: ['Auth'],
+        description: 'The code from nebulis://oidc?code=... plus the PKCE code verifier whose challenge the app sent to /auth/oidc/start. One attempt per code: a wrong verifier burns it. The code cannot be redeemed through /pair/poll. Rate limited per source IP.',
+        requestBody: jsonBody('OidcNativeExchangeInput'),
+        responses: {
+          200: jsonResponse('A device-scoped session', 'OidcNativeExchangeResult'),
+          400: { description: 'INVALID_GRANT' },
+          422: { description: 'VALIDATION_ERROR' },
+          429: { description: 'RATE_LIMITED' },
+        },
+      },
+    },
+    '/auth/oidc/settings': {
+      get: {
+        summary: 'Single sign-on settings',
+        tags: ['Auth'],
+        description: 'Admin only. The client secret is never returned; hasClientSecret says whether one is stored. accountsWithoutEmail counts accounts that cannot sign in by email match.',
+        responses: {
+          200: jsonResponse('The provider settings', 'OidcAdminView'),
+          403: { description: 'FORBIDDEN' },
+        },
+      },
+      put: {
+        summary: 'Save single sign-on settings',
+        tags: ['Auth'],
+        description: 'Admin only. Omit clientSecret (or send null) to keep the stored one; an empty string clears it. issuerUrl, clientId and publicBaseUrl are required while enabled. matchByEmail signs in the single account whose email equals the provider\'s verified email and links it; turning it on (with enabled) answers 422 EMAIL_REQUIRED unless the caller\'s own account has an email.',
+        requestBody: jsonBody('OidcSettingsInput'),
+        responses: {
+          200: jsonResponse('The saved settings', 'OidcAdminView'),
+          403: { description: 'FORBIDDEN' },
+          422: { description: 'VALIDATION_ERROR, or EMAIL_REQUIRED when email matching is turned on and the caller\'s account has no email' },
+        },
+      },
+    },
+    '/auth/oidc/settings/test': {
+      post: {
+        summary: 'Check a provider',
+        tags: ['Auth'],
+        description: 'Admin only. Runs OpenID discovery against issuerUrl with the given (or stored) client and reports whether it worked. Saves nothing.',
+        requestBody: jsonBody('OidcSettingsInput'),
+        responses: {
+          200: jsonResponse('Whether discovery succeeded', 'OidcTestResult'),
+          403: { description: 'FORBIDDEN' },
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
+    },
+    '/auth/oidc/identities': {
+      get: {
+        summary: 'My linked single sign-on accounts',
+        tags: ['Auth'],
+        responses: {
+          200: jsonResponse('Linked provider identities', 'OidcLinkedIdentity', true),
+          401: { description: 'AUTH_REQUIRED' },
+        },
+      },
+    },
+    '/auth/users/{id}/identities': {
+      get: {
+        summary: "An account's linked single sign-on accounts",
+        tags: ['Auth'],
+        description: 'Admin only.',
+        parameters: [idParam],
+        responses: {
+          200: jsonResponse('Linked provider identities', 'OidcLinkedIdentity', true),
+          403: { description: 'FORBIDDEN. Admin only.' },
+        },
+      },
+    },
+    '/auth/users/{id}/identities/{identityId}': {
+      delete: {
+        summary: "Unlink one of an account's single sign-on accounts",
+        tags: ['Auth'],
+        description: 'Admin only. The removed sign-in is not linked again by email matching or account creation.',
+        parameters: [idParam, { name: 'identityId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: jsonResponse('Unlinked', 'SignedOut'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND' },
+        },
+      },
+    },
+    '/auth/oidc/identities/{id}': {
+      delete: {
+        summary: 'Unlink a single sign-on account',
+        tags: ['Auth'],
+        description: 'Removes one of the caller\'s own linked identities.',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: jsonResponse('Unlinked', 'SignedOut'),
+          401: { description: 'AUTH_REQUIRED' },
+          404: { description: 'NOT_FOUND' },
+        },
       },
     },
     '/auth/users': {
@@ -3916,7 +4220,7 @@ export const spec = {
       put: {
         summary: "Reset an account's password",
         tags: ['Auth'],
-        description: 'Admin only. Bumps the token version, so existing sign-ins are invalidated, and revokes paired devices.',
+        description: 'Admin only. Bumps the token version, so existing sign-ins are invalidated, and revokes paired devices. Unless the account never had a password, also removes its linked single sign-on accounts and revokes its API keys.',
         parameters: [idParam],
         requestBody: jsonBody('AuthPasswordInput'),
         responses: {
@@ -3932,13 +4236,14 @@ export const spec = {
       put: {
         summary: "Change an account's display name and email",
         tags: ['Auth'],
-        description: 'Admin only. An empty email clears it.',
+        description: 'Admin only. An empty email clears it. Each email (compared ignoring case and surrounding spaces) can belong to only one account.',
         parameters: [idParam],
         requestBody: jsonBody('AuthProfileInput'),
         responses: {
           200: jsonResponse('Every account after the change', 'AuthUser', true),
           403: { description: 'FORBIDDEN. Admin only.' },
           404: { description: 'NOT_FOUND' },
+          409: { description: 'EMAIL_IN_USE. Another account already has this email.' },
           422: { description: 'VALIDATION_ERROR' },
         },
       },
@@ -4121,6 +4426,31 @@ export const spec = {
       },
     },
 
+    // ── Satellite catalog ─────────────────────────────────────────────
+    '/satellite/catalog/status': {
+      get: {
+        summary: 'TLE catalog status',
+        tags: ['Satellite'],
+        description: 'How many satellites are loaded, where the catalog came from, whether it is stale or the bundled seed, and the archived date range.',
+        responses: {
+          200: jsonResponse('The catalog status', 'SatelliteCatalogStatus'),
+          500: { description: 'CATALOG_ERROR' },
+        },
+      },
+    },
+    '/satellite/catalog/refresh': {
+      post: {
+        summary: 'Refresh the TLE catalog',
+        tags: ['Satellite'],
+        description: 'Admin only. Fetches current elements from Celestrak.',
+        responses: {
+          200: jsonResponse('The refreshed count', 'SatelliteRefreshResult'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          500: { description: 'REFRESH_FAILED' },
+        },
+      },
+    },
+
     // ── System log ────────────────────────────────────────────────────
     '/system-log': {
       get: {
@@ -4250,6 +4580,20 @@ export const spec = {
         summary: 'Record that the support ask was seen',
         tags: ['Settings'],
         description: 'Takes no body. Called when the ask is closed or its coffee link is opened. Idempotent: the first call keeps its date.',
+        responses: { 200: jsonResponse('The instant it was first dismissed', 'PreferencesSupportAsk') },
+      },
+    },
+
+    '/preferences/control-intro': {
+      get: {
+        summary: 'When this user dismissed the "About Control" popup',
+        tags: ['Settings'],
+        responses: { 200: jsonResponse('The instant it was dismissed (UTC), or null if never', 'PreferencesSupportAsk') },
+      },
+      put: {
+        summary: 'Record that the "About Control" popup was seen',
+        tags: ['Settings'],
+        description: 'Takes no body. Idempotent: the first call keeps its date.',
         responses: { 200: jsonResponse('The instant it was first dismissed', 'PreferencesSupportAsk') },
       },
     },
@@ -4425,6 +4769,19 @@ export const spec = {
         responses: {
           200: jsonResponse('Progress and per-object rows', 'CatalogProgress'),
           404: { description: 'UNKNOWN_CATALOG' },
+        },
+      },
+    },
+    '/catalogs/{catalog}/cover': {
+      get: {
+        summary: 'One picture for the catalog card',
+        tags: ['Catalog'],
+        description: 'The user\u2019s own best picture from this catalog, for the My Catalog pill on the hub. Cheaper than the wall, which resolves a picture for every object. `image` is null when none is found.',
+        parameters: [subIdParam('catalog')],
+        responses: {
+          200: jsonResponse('A cover picture or null', 'CatalogCover'),
+          404: { description: 'UNKNOWN_CATALOG' },
+          500: { description: 'COVER_FAILED' },
         },
       },
     },
@@ -5115,6 +5472,18 @@ export const spec = {
         },
       },
     },
+    '/library/objects/{objectId}/sessions/{date}/scope-log': {
+      get: {
+        summary: "The Control sessions of an object's night",
+        tags: ['Library (Local)'],
+        description: 'Admin only. The telescope sessions Control logged for this object on this observing night, oldest first, mosaic panels included. Each has the telescopeId and id to read its samples from /telescopes/{id}/scope/log/{sessionId}.',
+        parameters: [
+          { $ref: '#/components/parameters/objectId' },
+          { name: 'date', in: 'path', required: true, schema: { type: 'string' }, description: 'Session date YYYY-MM-DD' },
+        ],
+        responses: { 200: { description: 'The sessions, empty when the night was not logged' } },
+      },
+    },
     '/library/objects/{objectId}/sessions/{date}/files': {
       get: {
         summary: 'List files in a local session',
@@ -5138,8 +5507,11 @@ export const spec = {
       get: {
         summary: 'Integration per filter and per night, with goals',
         tags: ['Library (Local)'],
-        description: 'Groups light sub-frames (managed and linked folders) by canonical filter name, then by observing night. Filter comes from the FITS FILTER keyword, then the capture sidecar, else the "no filter" bucket (filter: null). Filters that only have a goal are listed after the others.',
-        parameters: [{ $ref: '#/components/parameters/objectId' }],
+        description: 'Integration by canonical filter name, then by observing night. Each night is the larger of its light sub-frames (managed and linked folders) and what the device recorded (the capture sidecar, else the stacked files). A sub-frame\'s filter comes from the FITS FILTER keyword, then the capture sidecar, else the "no filter" bucket (filter: null). Filters that only have a goal are listed after the others.',
+        parameters: [
+          { $ref: '#/components/parameters/objectId' },
+          { name: 'includeVariants', in: 'query', required: false, schema: { type: 'string', enum: ['true'] }, description: "Add the object's variants (a mosaic, a filter run). Goals stay the base object's." },
+        ],
         responses: {
           200: {
             description: 'Integration breakdown',
@@ -5152,7 +5524,7 @@ export const spec = {
       put: {
         summary: 'Replace the integration goals of an object (admin)',
         tags: ['Library (Local)'],
-        description: 'Replaces every goal on the object. Filter names are normalised with the same aliases as frames; goalSec 0 removes a goal.',
+        description: 'Replaces every goal on the object. Filter names are normalized with the same aliases as frames; goalSec 0 removes a goal.',
         parameters: [{ $ref: '#/components/parameters/objectId' }],
         requestBody: {
           content: { 'application/json': { schema: {
@@ -5258,6 +5630,37 @@ export const spec = {
         description: 'Starts a background import from the telescope into local storage, over whichever transport the profile resolves to (SMB, FTP, or a USB mount). With no body, imports from the active telescope.',
         requestBody: jsonBody('LibraryImportInput', false),
         responses: { 200: { description: 'Import started or already running' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
+    '/library/index-status': {
+      get: {
+        summary: 'Library index status',
+        tags: ['Library (Local)'],
+        description: 'How much of the library the index has walked, how many files it knows are missing, and when each kind of pass last ran.',
+        responses: { 200: jsonResponse('Index state', 'LibraryIndexStatus') },
+      },
+    },
+    '/library/missing-files': {
+      get: {
+        summary: 'Files the index lost',
+        tags: ['Library (Local)'],
+        description: 'The files counted as `filesMissing` in the index status: indexed, but not found on disk by the last pass. Ordered by object, then path. `total` can exceed the length of `files` when `limit` caps the list.',
+        parameters: [
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 500, minimum: 1, maximum: 2000 } },
+        ],
+        responses: { 200: jsonResponse('Missing files and the total', 'LibraryMissingFiles') },
+      },
+    },
+    '/library/rescan': {
+      post: {
+        summary: 'Rescan the library',
+        tags: ['Library (Local)'],
+        description: 'Admin only. Starts a full pass in the background that compares every object folder with the index and ignores folder modification times. Returns at once.',
+        responses: {
+          200: { description: 'Started', content: { 'application/json': { schema: { type: 'object', required: ['started', 'status'], properties: { started: { type: 'boolean', const: true }, status: { $ref: '#/components/schemas/LibraryIndexStatus' } } } } } },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          409: { description: 'LIBRARY_BUSY. An import, archive run or repair holds the library.' },
+        },
       },
     },
     '/library/import/status': {
@@ -5672,6 +6075,19 @@ export const spec = {
         },
       },
     },
+    '/library/file-location': {
+      get: {
+        summary: "A file's full path on the server",
+        tags: ['Library (Local)'],
+        description: 'The absolute path of one library file, for a "Copy file path" action. Linked files answer with their real path in the linked folder. Authenticated, unlike `/library/file`, which serves picture bytes.',
+        parameters: [{ name: 'path', in: 'query', required: true, schema: { type: 'string' }, description: 'Library path, as in `/library/file?path=`.' }],
+        responses: {
+          200: { description: 'The path', content: { 'application/json': { schema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } } } } },
+          400: { description: 'MISSING_PATH' },
+          404: { description: 'NOT_FOUND. The path is outside the library or names no known linked file.' },
+        },
+      },
+    },
     '/library/objects/{objectId}/linked-files': {
       get: {
         summary: 'What deleting would take from a linked folder',
@@ -5982,12 +6398,83 @@ export const spec = {
       get: {
         summary: 'The saved original of an edited picture',
         tags: ['Library (Local)'],
-        description: 'The bytes kept before an in-place edit replaced the picture.',
+        description: 'The untouched state kept before an in-place edit first replaced the picture. It is the Original version of the picture\u2019s history, served by path for the Mac viewer\u2019s revert.',
         parameters: [{ name: 'path', in: 'query', required: true, schema: { type: 'string' } }],
         responses: {
           200: { description: 'The original file', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } },
           400: { description: 'MISSING_PATH' },
           404: { description: 'NO_ORIGINAL' },
+        },
+      },
+    },
+    '/library/image-history': {
+      get: {
+        summary: 'A picture\u2019s prior states',
+        tags: ['Library (Local)'],
+        description: 'Every state an in-place overwrite preserved, newest first: the untouched original plus each superseded edit. The untouched original is never evicted; at most 20 versions are kept per picture. The same kind+key pair the editor preview takes.',
+        parameters: [
+          { name: 'kind', in: 'query', required: true, schema: { type: 'string', enum: ['telescope', 'processed'] } },
+          { name: 'key', in: 'query', required: true, schema: { type: 'string' }, description: 'A library-relative path (telescope) or a processed image id (processed).' },
+        ],
+        responses: {
+          200: jsonResponse('The versions', 'LibraryImageHistory'),
+          400: { description: 'INVALID_REQUEST' },
+          404: { description: 'FILE_NOT_FOUND' },
+        },
+      },
+    },
+    '/library/image-history/{id}/file': {
+      get: {
+        summary: 'One version\u2019s bytes',
+        tags: ['Library (Local)'],
+        description: 'The stored file of one prior state, by its server-generated id. Authenticated like /file-original, never on the unauthenticated /file bypass.',
+        parameters: [subIdParam('id')],
+        responses: {
+          200: { description: 'The version file', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } },
+          404: { description: 'NOT_FOUND' },
+        },
+      },
+    },
+    '/library/image-history/{id}/thumbnail': {
+      get: {
+        summary: 'One version\u2019s bounded preview',
+        tags: ['Library (Local)'],
+        description: 'A 512 px JPEG of one prior state, the same render the editor preview uses, for the History panel\u2019s rows. The file route stays the full-size path.',
+        parameters: [subIdParam('id')],
+        responses: {
+          200: { description: 'The preview JPEG', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
+          404: { description: 'NOT_FOUND' },
+          500: { description: 'PREVIEW_FAILED' },
+        },
+      },
+    },
+    '/library/image-history/{id}/restore': {
+      post: {
+        summary: 'Restore a prior state over its picture',
+        tags: ['Library (Local)'],
+        description: 'Writes one version\u2019s bytes back over the picture and pushes the displaced current state into the history first, so the restore is reversible. Identical live bytes are a no-op. A linked-folder picture needs confirmLinked=1, like every rewrite of it.',
+        parameters: [
+          subIdParam('id'),
+          { name: 'confirmLinked', in: 'query', schema: { type: 'string', enum: ['1'] } },
+        ],
+        responses: {
+          200: jsonResponse('What happened', 'LibraryImageHistoryRestore'),
+          404: { description: 'NOT_FOUND' },
+          409: { description: 'LINKED_REPLACE_UNCONFIRMED' },
+          500: { description: 'RESTORE_FAILED' },
+        },
+      },
+    },
+    '/library/image-history/{id}': {
+      delete: {
+        summary: 'Drop one prior state',
+        tags: ['Library (Local)'],
+        description: 'Removes one version\u2019s row and file. The untouched original answers 409 ORIGINAL_VERSION: it is the safety net, and only deleting the picture removes it.',
+        parameters: [subIdParam('id')],
+        responses: {
+          200: jsonResponse('What was removed', 'LibraryImageHistoryDeleted'),
+          404: { description: 'NOT_FOUND' },
+          409: { description: 'ORIGINAL_VERSION' },
         },
       },
     },
@@ -6257,7 +6744,7 @@ export const spec = {
         description: 'Idempotent: an unknown or already-finished job is a successful no-op.',
         parameters: [subIdParam('jobId')],
         responses: {
-          200: { description: 'Cancelled', content: { 'application/json': { schema: { type: 'object', required: ['cancelled'], properties: { cancelled: { type: 'boolean', const: true } } } } } },
+          200: { description: 'Canceled', content: { 'application/json': { schema: { type: 'object', required: ['cancelled'], properties: { cancelled: { type: 'boolean', const: true } } } } } },
         },
       },
     },
@@ -6321,7 +6808,7 @@ export const spec = {
       post: {
         summary: 'Replace a picture in place',
         tags: ['Library (Local)'],
-        description: 'Admin only. multipart/form-data with one picture in the `image` field. Keeps the original for /file-original and marks the geometry edited.',
+        description: 'Admin only. multipart/form-data with one picture in the `image` field. Keeps what it destroys as a version (see `/library/image-history`) and marks the geometry edited.',
         parameters: [
           { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
           { name: 'confirmLinked', in: 'query', schema: { type: 'string', enum: ['1'] } },
@@ -6340,7 +6827,7 @@ export const spec = {
       post: {
         summary: 'Edit a picture on the server (image editor Save)',
         tags: ['Library (Local)'],
-        description: 'Admin only. The picture never leaves the server: the body says which library file or processed image to edit, what to do to it (crop, flip, turn, brightness, contrast, saturation) and where the result goes. EXIF orientation is applied first, then crop, flip and clockwise turn, then color, then the text overlay. Overwriting a library picture keeps its first original (restore it with `/library/file/restore-original`) and moves its plate solution with the edit. A PNG stays a PNG when overwritten; a new version is a JPEG.',
+        description: 'Admin only. The picture never leaves the server: the body says which library file or processed image to edit, what to do to it (crop, flip, turn, brightness, contrast, saturation) and where the result goes. EXIF orientation is applied first, then crop, flip and clockwise turn, then color, then the text overlay. Overwriting keeps every state it destroys as a version, the untouched original first (list them with `/library/image-history`, restore with `/library/image-history/{id}/restore` or `/library/file/restore-original`), and moves the plate solution with the edit. A PNG stays a PNG when overwritten; a new version is a JPEG.',
         requestBody: {
           required: true,
           content: { 'multipart/form-data': { schema: { type: 'object', required: ['request'], properties: {
@@ -6378,7 +6865,7 @@ export const spec = {
       post: {
         summary: 'Restore a picture\u2019s original',
         tags: ['Library (Local)'],
-        description: 'Admin only. Puts the kept original back and forgets the backup.',
+        description: 'Admin only. Puts the kept original back over the picture. The rest of the history stays and the displaced edit becomes a version, so the restore is reversible; restoring over identical live bytes is a no-op.',
         parameters: [
           { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
           { name: 'confirmLinked', in: 'query', schema: { type: 'string', enum: ['1'] } },
@@ -6698,6 +7185,23 @@ export const spec = {
         },
       },
     },
+    '/library/objects/{objectId}/frame-analysis/nights': {
+      get: {
+        summary: 'Review queue of several nights',
+        tags: ['Library (Local)'],
+        description: 'Per night the frame counts and, per frame, only the path, the decision and the grade, plus the background queue counts. Read-only; never starts measuring.',
+        parameters: [
+          subIdParam('objectId'),
+          { name: 'dates', in: 'query', required: true, schema: { type: 'string' }, description: 'Comma-separated YYYY-MM-DD nights (at most 500).' },
+          { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } },
+        ],
+        responses: {
+          200: jsonResponse('Each asked night', 'LibraryFrameNightsResult'),
+          400: { description: 'INVALID_DATES' },
+          500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
     '/library/objects/{objectId}/sessions/{date}/frame-analysis.csv': {
       get: {
         summary: 'Frame analysis as CSV',
@@ -6745,7 +7249,58 @@ export const spec = {
         },
       },
     },
+    '/library/frame-analysis/status': {
+      get: {
+        summary: 'How much of the library has been analyzed',
+        tags: ['Library (Local)'],
+        description: 'Admin only. Raw frames in the library, how many have a current measurement, how many are left, how many gave up, and what the last background pass did. Admin only, because every consumer of it is an admin screen. The review list reads the same counts from the night report, so `Measuring n of m` means the same thing wherever it appears.',
+        responses: {
+          200: jsonResponse('The analysis status', 'LibraryFrameAnalysisStatus'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
+    '/library/frame-analysis/retry': {
+      post: {
+        summary: 'Try a frame again after it could not be read',
+        tags: ['Library (Local)'],
+        description: 'Admin only. Clears the stored attempt count, which is what lets the worker pick the frame up again, and queues it. Forced, so a frame with an old measurement is measured again.',
+        requestBody: jsonBody('LibraryFrameRetryInput'),
+        responses: {
+          200: jsonResponse('Queued', 'LibraryFrameRetryResult'),
+          400: { description: 'MISSING_PATH' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
+    '/library/frame-analysis/measure-all': {
+      post: {
+        summary: 'Queue every frame that still has no measurement',
+        tags: ['Library (Local)'],
+        description: 'Admin only. The background pass looks at the newest 300 frames per tick, so a large import would take days; this puts the backlog in front of it, one frame at a time. 409 while an import or another job holds the library.',
+        responses: {
+          200: jsonResponse('What was queued', 'LibraryFrameMeasureAllResult'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          409: { description: 'LIBRARY_BUSY' },
+          500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
     '/library/frame-analysis/review': {
+      post: {
+        summary: 'Keep, reject or reset a selection of frames',
+        tags: ['Library (Local)'],
+        description: 'Admin only. The list marks a selection in one call instead of one request per frame. Every path is checked first and the rest are written in one transaction, so a path that is not in the library comes back in `failures` without taking the others with it.',
+        requestBody: jsonBody('LibraryFrameReviewBatchInput'),
+        responses: {
+          200: jsonResponse('What was saved, and what was refused', 'LibraryFrameReviewBatchResult'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          422: { description: 'VALIDATION_ERROR. An empty selection, more than 500 decisions, or a bad body.' },
+          500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
       put: {
         summary: 'Keep or reject a measured frame',
         tags: ['Library (Local)'],
@@ -6864,9 +7419,9 @@ export const spec = {
       get: {
         summary: 'Browse tiles with counts for this site',
         tags: ['Explore'],
-        description: 'Per category: total objects, how many ever clear the site minimum altitude, and how many are up tonight. `catalogs` has the same three counts for each of messier, ngc, ic, caldwell and sharpless.',
+        description: 'Per category: total objects, how many ever clear the site minimum altitude, and how many are up tonight. `catalogs` has the same three counts for each of messier, ngc, ic, caldwell and sharpless. `nightStart`, `nightEnd` and `observerTimezone` describe the night the counts were computed for, so the client can read that night\'s planned blocks without a separate planner request.',
         parameters: [{ name: 'siteId', in: 'query', schema: { type: 'string' } }],
-        responses: { 200: { description: 'categories[] and catalogs[], each of {id,total,visibleHere,goodTonight}' } },
+        responses: { 200: { description: 'categories[] and catalogs[], each of {id,total,visibleHere,goodTonight}, plus nightStart, nightEnd and observerTimezone' } },
       },
     },
     '/explore/browse': {
@@ -7617,78 +8172,6 @@ export const spec = {
       },
     },
 
-    // ── Satellite trails ──────────────────────────────────────────────
-    '/satellite/detect': {
-      post: {
-        summary: 'Detect a satellite trail in one frame',
-        tags: ['Satellite'],
-        description: 'Admin only. Reads the FITS header for the plate scale, detects a trail, and with `identifyOnly` matches it against the TLE catalog. Cached unless `skipCache`; a result without observer coordinates is not cached.',
-        requestBody: jsonBody('SatelliteDetectInput'),
-        responses: {
-          200: {
-            description: 'No trail, or the trail and its satellite candidates',
-            content: {
-              'application/json': {
-                schema: { oneOf: [{ $ref: '#/components/schemas/SatelliteNoTrail' }, { $ref: '#/components/schemas/SatelliteTrailResult' }] },
-              },
-            },
-          },
-          400: { description: 'MISSING_PATH' },
-          403: { description: 'FORBIDDEN. Admin only, or the path is outside the library.' },
-          500: { description: 'DETECTION_FAILED' },
-        },
-      },
-    },
-    '/satellite/results': {
-      post: {
-        summary: 'Cached results for some files',
-        tags: ['Satellite'],
-        description: 'Admin only. Returns only the paths that have a cached result.',
-        requestBody: jsonBody('SatelliteResultsInput'),
-        responses: {
-          200: jsonResponse('Path to cached result', 'SatelliteResults'),
-          400: { description: 'MISSING_PATHS' },
-          403: { description: 'FORBIDDEN. Admin only.' },
-          500: { description: 'CACHE_ERROR' },
-        },
-      },
-    },
-    '/satellite/catalog/status': {
-      get: {
-        summary: 'TLE catalog status',
-        tags: ['Satellite'],
-        description: 'How many satellites are loaded, where the catalog came from, whether it is stale or the bundled seed, and the archived date range.',
-        responses: {
-          200: jsonResponse('The catalog status', 'SatelliteCatalogStatus'),
-          500: { description: 'CATALOG_ERROR' },
-        },
-      },
-    },
-    '/satellite/catalog/refresh': {
-      post: {
-        summary: 'Refresh the TLE catalog',
-        tags: ['Satellite'],
-        description: 'Admin only. Fetches current elements from Celestrak.',
-        responses: {
-          200: jsonResponse('The refreshed count', 'SatelliteRefreshResult'),
-          403: { description: 'FORBIDDEN. Admin only.' },
-          500: { description: 'REFRESH_FAILED' },
-        },
-      },
-    },
-    '/satellite/cache': {
-      delete: {
-        summary: 'Clear the detection cache',
-        tags: ['Satellite'],
-        description: 'Admin only.',
-        responses: {
-          200: jsonResponse('Cleared', 'SatelliteCacheCleared'),
-          403: { description: 'FORBIDDEN. Admin only.' },
-          500: { description: 'CACHE_ERROR' },
-        },
-      },
-    },
-
     // ── Planner ───────────────────────────────────────────────────────
     '/planner': {
       get: {
@@ -7781,7 +8264,7 @@ export const spec = {
         summary: 'Altitude curve for tonight',
         tags: ['Planner'],
         description: 'Returns altitude and azimuth sampled every 15 minutes throughout tonight\'s night window.',
-        parameters: [{ name: 'objectId', in: 'path', required: true, schema: { type: 'string' }, description: 'DSO catalog ID, e.g. M81' }],
+        parameters: [{ name: 'objectId', in: 'path', required: true, schema: { type: 'string' }, description: 'DSO catalog ID, e.g. M81, or a common name such as Horsehead Nebula' }],
         responses: {
           200: {
             description: 'Entry metadata and curve points',
@@ -7794,6 +8277,8 @@ export const spec = {
                     curve:      { type: 'array', items: { $ref: '#/components/schemas/AltitudeCurvePoint' } },
                     nightStart: { ...isoDate },
                     nightEnd:   { ...isoDate },
+                    darkStart:  { ...isoDate, nullable: true, description: 'Astronomical dark begins; null when the night never gets that dark.' },
+                    darkEnd:    { ...isoDate, nullable: true, description: 'Astronomical dark ends; null when the night never gets that dark.' },
                   },
                 },
               },
@@ -7934,7 +8419,7 @@ export const spec = {
       get: {
         summary: 'Library disk usage per object',
         tags: ['Storage'],
-        description: 'Per-object sizes on the library disk, computed in the background and cached for 5 minutes. Skips the walk while the library is migrating or unreachable.',
+        description: 'Per-object size and file count of what the library has on record (files, processed images, project archives), read from the database. Linked folders are not counted.',
         responses: { 200: jsonResponse('Per-object library usage', 'StorageLibrary') },
       },
     },
@@ -8362,6 +8847,19 @@ export const spec = {
         responses: { 200: { description: 'Matching entries' } },
       },
     },
+    '/catalog/nearest': {
+      get: {
+        summary: 'Nearest catalog object to a position',
+        tags: ['Catalog (Built-in)'],
+        description: 'The catalog object nearest the middle of a field, used to name a pointing the telescope has no target for.',
+        parameters: [
+          { name: 'ra', in: 'query', required: true, schema: { type: 'number' }, description: 'Hours, 0 up to 24.' },
+          { name: 'dec', in: 'query', required: true, schema: { type: 'number' }, description: 'Degrees, -90 to 90.' },
+          { name: 'fov', in: 'query', schema: { type: 'number' }, description: 'Long side of the field in degrees; clamped to 0.5-20, default 3.' },
+        ],
+        responses: { 200: { description: 'The nearest object, or null' }, 400: { description: 'BAD_COORDINATES' } },
+      },
+    },
     '/catalog/{id}': {
       get: {
         summary: 'Get built-in catalog entry',
@@ -8393,6 +8891,25 @@ export const spec = {
           304: { description: 'Not modified since If-Modified-Since' },
           404: { description: 'NOT_CACHED. No image available for this id.' },
           500: { description: 'RESIZE_FAILED' },
+        },
+      },
+    },
+    '/catalog/sky': {
+      get: {
+        summary: 'Square sky cutout at a position',
+        tags: ['Catalog (Built-in)'],
+        description: 'The same DSS2 cutout as `/catalog/{id}/sky`, centered on a position instead of an object, for a mosaic whose center lies between catalog objects. Cached per position and field. Public so the mosaic builder can load it in a plain image tag; rate limited.',
+        parameters: [
+          { name: 'ra', in: 'query', required: true, schema: { type: 'number', minimum: 0, exclusiveMaximum: 24 }, description: 'J2000 right ascension in decimal hours' },
+          { name: 'dec', in: 'query', required: true, schema: { type: 'number', minimum: -90, maximum: 90 }, description: 'J2000 declination in decimal degrees' },
+          { name: 'fov', in: 'query', required: true, schema: { type: 'number', exclusiveMinimum: 0, maximum: 30 }, description: 'Width of the whole square in degrees' },
+          { name: 'size', in: 'query', schema: { type: 'integer', default: 800 }, description: 'Output size in pixels' },
+        ],
+        responses: {
+          200: { description: 'The cutout', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
+          400: { description: 'BAD_COORDINATES or BAD_FOV' },
+          404: { description: 'NOT_CACHED. No sky image could be fetched for that position.' },
+          429: { description: 'Too many requests' },
         },
       },
     },
@@ -8524,7 +9041,7 @@ export const spec = {
         tags: ['Catalog (Built-in)'],
         description: 'Admin only.',
         responses: {
-          200: jsonResponse('Whether a job was cancelled, and the status', 'CatalogPrefetchCancelResult'),
+          200: jsonResponse('Whether a job was canceled, and the status', 'CatalogPrefetchCancelResult'),
           403: { description: 'FORBIDDEN. Admin only.' },
         },
       },

@@ -10,7 +10,7 @@ export function archiveStyles(isDark: boolean) {
     'px-3.5 py-2 rounded-lg text-[0.8125rem] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
   return {
     btnBase,
-    btnPrimary: 'bg-accent-500 text-white hover:bg-accent-600',
+    btnPrimary: 'bg-action text-action-ink hover:bg-action-hover',
     // One step brighter than the card and the open-row tint, which are both slate-800
     // territory in the dark theme: a slate-800 button vanished into the open row.
     btnSubtle: isDark
@@ -35,7 +35,7 @@ export function archiveStyles(isDark: boolean) {
 }
 
 /** Icon for each destination state, so "is this disk mine?" is answered by shape and
- *  colour as well as by the sentence. Mirrors the drive badges in
+ *  color as well as by the sentence. Mirrors the drive badges in
  *  `LibraryLocationSection`. */
 export const STATE_ICON: Record<ArchiveDestinationState, LucideIcon> = {
   unconfigured: HardDrive,

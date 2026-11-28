@@ -71,9 +71,9 @@ function plural(count: number, one: string, many: string): string {
 }
 
 /** Wording for a run that copied files, shared by the stored result and the tests. */
-function summarise(result: ArchiveRunResult, localRemoved: number, localRemovalSkipped: boolean, retentionRemoved: number): string {
+function summarize(result: ArchiveRunResult, localRemoved: number, localRemovalSkipped: boolean, retentionRemoved: number): string {
   const attempted = result.copied + result.skipped + result.failures.length;
-  if (result.cancelled) return `cancelled: ${result.copied} archived, ${result.skipped} already present`;
+  if (result.cancelled) return `canceled: ${result.copied} archived, ${result.skipped} already present`;
   if (result.failures.length > 0) return `failed: ${result.failures.length} of ${attempted} files`;
 
   let text = `${result.copied} archived, ${result.skipped} already present`;
@@ -93,7 +93,7 @@ function summarise(result: ArchiveRunResult, localRemoved: number, localRemovalS
  * agrees with the schedule decision instead of drifting to the wall clock.
  *
  * A refusal (`ran: false`) writes nothing to the config: it is not an attempt, and
- * the scheduler decides separately how soon to try again. A cancelled run keeps
+ * the scheduler decides separately how soon to try again. A canceled run keeps
  * its copied files but skips removal and pruning, because deleting anything on the
  * strength of a run that did not finish is the one thing it must not do, and it does
  * not stamp `lastRunAt`, so the schedule still considers itself due.
@@ -132,7 +132,7 @@ export async function runArchivePipeline(
   }
 
   if (copy.cancelled) {
-    const summary = summarise(copy, 0, false, 0);
+    const summary = summarize(copy, 0, false, 0);
     setArchiveConfig({ lastResult: summary });
     return finish({ ...copy, summary, localRemoved: 0, retentionRemoved: 0 });
   }
@@ -159,7 +159,7 @@ export async function runArchivePipeline(
     }
   }
 
-  const summary = summarise(copy, localRemoved, localRemovalSkipped, retentionRemoved);
+  const summary = summarize(copy, localRemoved, localRemovalSkipped, retentionRemoved);
   setArchiveConfig({ lastRunAt: now.toISOString(), lastResult: summary });
   return finish({ ...copy, summary, localRemoved, retentionRemoved });
 }

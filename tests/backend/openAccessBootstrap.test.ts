@@ -11,7 +11,7 @@ import { apiEnvelope } from '../../server/middleware/apiEnvelope';
  * MEDIUM 1, from auditreport.md: with no API key and no users, the open-access
  * bootstrap granted `req.userRole = 'admin'` to every unauthenticated
  * GET/HEAD/OPTIONS. That satisfied `requireAdmin` on the admin-gated reads, so
- * a LAN neighbour could browse the host filesystem via `GET /storage/browse`
+ * a LAN neighbor could browse the host filesystem via `GET /storage/browse`
  * (and read /storage/volumes, /storage/db-backups, /devices/admin/all,
  * /auth/users) on a fresh or Docker install before the owner had registered.
  *

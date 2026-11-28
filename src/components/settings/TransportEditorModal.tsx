@@ -21,6 +21,7 @@ import { getInputClass, getLabelClass, getHelperClass } from './SettingsUI';
 import { Modal } from '../ui/Modal';
 import { LocalPathPicker } from '../ui/LocalPathPicker';
 import { ApiRequestError } from '../../lib/api/client';
+import { Select } from '../ui/Select';
 
 // Medium first, protocol as the parenthetical, matching AddTelescopeModal.
 // This is a config screen, so the protocol stays visible here even though the
@@ -84,7 +85,7 @@ export function TransportEditorModal({ profile, isDark, onClose }: {
   // Set when the telescope is paired with a different drive than the one picked: the person decides whether the
   // drive was swapped. Holds the server's sentence, which names the drives involved.
   const [swapPrompt, setSwapPrompt] = useState<string | null>(null);
-  // Set after saving a USB drive Nebulis could not mark, since that drive is recognised by its path alone.
+  // Set after saving a USB drive Nebulis could not mark, since that drive is recognized by its path alone.
   const [unmarkedNote, setUnmarkedNote] = useState(false);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['telescopes'] });
@@ -425,7 +426,7 @@ function TransportForm({
       {!kindLocked && (
         <div>
           <label className={labelClass}>{t('transportEditor.typeLabel')}</label>
-          <select
+          <Select
             value={form.kind}
             onChange={e => {
               // The options are built from availableKinds, so a value outside
@@ -434,10 +435,10 @@ function TransportForm({
               const kind = availableKinds.find(k => k === e.target.value);
               if (kind) setForm({ ...blankForm(kind) });
             }}
-            className={inputClass}
+            isDark={isDark}
           >
             {availableKinds.map(k => <option key={k} value={k}>{kindLabel(t, k)}</option>)}
-          </select>
+          </Select>
         </div>
       )}
 
@@ -557,7 +558,7 @@ function TransportForm({
           <button
             onClick={() => onSubmit(true)}
             disabled={submitting}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-40"
+            className="px-3 py-1.5 rounded-xl text-xs font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-40"
           >
             {t('transportEditor.pairThisDrive')}
           </button>
@@ -576,7 +577,7 @@ function TransportForm({
         <button
           onClick={() => onSubmit()}
           disabled={!canSubmit || submitting}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-3 py-1.5 rounded-xl text-xs font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {submitLabel}
         </button>

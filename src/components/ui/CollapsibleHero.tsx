@@ -7,8 +7,9 @@
  * row (icon, title, a one-line summary, the page's action, the chevron) so the
  * content underneath gets the room. The choice is remembered per page.
  *
- * Dark in every theme, like the banners it wraps, so text here is white and
- * the accent arrives as a hex rather than an `accent-*` utility.
+ * Dark in the dark themes and soft in the light one (`hero-soft` in index.css mirrors
+ * the colors), so the banners are written for a dark panel: white text and the accent
+ * as a hex rather than an `accent-*` utility.
  *
  * The artwork sits in its own clipped layer rather than clipping the section,
  * so a banner can hang a dropdown below itself (Explore's search results).
@@ -28,14 +29,13 @@ interface Props {
   /** Page-specific artwork (a catalog's own sky field) in place of `image`. It
    *  is clipped to the banner and dimmed when collapsed. */
   backdrop?: ReactNode;
-  /** A full-width strip under the expanded content (the catalog type filter).
-   *  Hidden when collapsed; the caller puts anything that must stay reachable
-   *  in `collapsedBody`. */
+  /** A full-width strip under the expanded content. Hidden when collapsed; the
+   *  caller puts anything that must stay reachable in `collapsedBody`. */
   footer?: ReactNode;
   /** Artwork strength when expanded; the collapsed bar always runs lower. */
   intensity?: number;
   accent: string;
-  /** The page icon, already coloured and sized for the expanded title. */
+  /** The page icon, already colored and sized for the expanded title. */
   icon: ReactNode;
   title: ReactNode;
   /** One line of the banner's headline facts, shown beside the title when collapsed. */
@@ -51,7 +51,7 @@ interface Props {
   /** Layout classes for the expanded content box (flex direction, gaps...). The
    *  shell adds the padding that keeps content clear of the chevron. */
   contentClassName: string;
-  /** Colour of the top-left bloom when it should track something other than the
+  /** Color of the top-left bloom when it should track something other than the
    *  accent, such as a rating. */
   bloom?: string;
   /** The second bloom, bottom-right. Banners with content over that corner omit it. */
@@ -92,7 +92,7 @@ export function CollapsibleHero({
   const rounded = collapsed ? 'rounded-2xl' : 'rounded-3xl';
 
   return (
-    <section className={`relative ${rounded} bg-slate-950 hero-panel ${className}`}>
+    <section className={`relative ${rounded} bg-slate-950 hero-panel hero-soft ${className}`}>
       <div className={`absolute inset-0 overflow-hidden ${rounded}`}>
         {backdrop ? (
           <div className={`absolute inset-0 transition-opacity ${collapsed ? 'opacity-25' : ''}`}>{backdrop}</div>
@@ -101,6 +101,7 @@ export function CollapsibleHero({
             image={image}
             intensity={collapsed ? Math.min(intensity ?? 0.75, 0.2) : intensity}
             rounded={rounded}
+            soft
           />
         )}
         <div
@@ -114,8 +115,7 @@ export function CollapsibleHero({
           />
         )}
         <div
-          className={`pointer-events-none absolute inset-0 ${rounded}`}
-          style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.10)' }}
+          className={`hero-ring pointer-events-none absolute inset-0 ${rounded}`}
         />
       </div>
 
@@ -129,7 +129,7 @@ export function CollapsibleHero({
           {collapsedBody ? (
             <div className="min-w-0 flex-1 basis-64">{collapsedBody}</div>
           ) : summary && (
-            <p className="hidden min-w-0 flex-1 truncate text-[0.8125rem] text-white/55 tabular-nums sm:block">{summary}</p>
+            <p className="hidden min-w-0 flex-1 truncate text-[0.8125rem] text-white/60 tabular-nums sm:block">{summary}</p>
           )}
           <div className="ml-auto flex items-center gap-2">
             {actions}

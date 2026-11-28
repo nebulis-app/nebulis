@@ -2,7 +2,7 @@
  * Linked-library folders — the I/O layer that feeds `treeAttribution.ts`.
  *
  * Walks an arbitrary directory the server can read (a user's own, possibly
- * huge, hand-organised archive) and produces a flat list of real, importable
+ * huge, hand-organized archive) and produces a flat list of real, importable
  * files as posix-style paths relative to the walk root. Bounded and defensive:
  * this runs against trees this codebase has never controlled the shape of.
  *

@@ -6,6 +6,7 @@ import type { Settings as SettingsType } from '../../types';
 import { runNightlyMaintenanceNow } from '../../lib/api/settings';
 import { formatDate, formatRelativeDuration } from '../../lib/formatLocale';
 import { Sec, Toggle } from './SettingsUI';
+import { useLibraryIndexStatus } from '../../hooks/useLibraryIndexStatus';
 
 function formatShortDate(ms: number): string {
   const diff = Date.now() - ms;
@@ -41,9 +42,17 @@ const TASKS = [
     descriptionKey: 'nightlyMaintenance.tasks.forecast.description',
     lastRunKey: 'nightlyForecastLastRun',
   },
+  {
+    labelKey: 'nightlyMaintenance.tasks.libraryIndex.label',
+    descriptionKey: 'nightlyMaintenance.tasks.libraryIndex.description',
+    lastRunKey: null,
+    // Its last run is the index's own record, not a Settings field.
+    lastRunFrom: 'libraryIndex',
+  },
 ] as const satisfies ReadonlyArray<{
   labelKey: string;
   descriptionKey: string;
+  lastRunFrom?: 'libraryIndex';
   /** A Settings field holding the task's last-run epoch ms, or null if none. */
   lastRunKey: { [K in keyof SettingsType]: SettingsType[K] extends number | null ? K : never }[keyof SettingsType] | null;
 }>;
@@ -64,6 +73,8 @@ export function NightlyMaintenanceSection({
   const maintenanceEnabled = form.nightlyMaintenanceEnabled ?? true;
 
   const [showTasks, setShowTasks] = useState(false);
+  const { data: indexStatus } = useLibraryIndexStatus();
+  const indexLastRun = indexStatus?.lastQuickAt ? Date.parse(indexStatus.lastQuickAt) : null;
 
   const queryClient = useQueryClient();
   const [justStarted, setJustStarted] = useState(false);
@@ -115,7 +126,7 @@ export function NightlyMaintenanceSection({
           </button>
         </div>
         <div className="min-w-0 flex items-center justify-start md:justify-end">
-          <Toggle checked={maintenanceEnabled} onChange={setMaintenance} />
+          <Toggle checked={maintenanceEnabled} onChange={setMaintenance} label={t('nightlyMaintenance.runNightly')} />
         </div>
       </div>
 
@@ -125,14 +136,16 @@ export function NightlyMaintenanceSection({
             maintenanceEnabled ? 'border-b' : ''
           } ${isDark ? 'border-slate-800/70 bg-slate-950/40' : 'border-slate-100 bg-slate-50/70'}`}
         >
-          <div className={`text-[0.625rem] font-semibold uppercase tracking-[0.1em] mb-2 ${
+          <div className={`text-[0.625rem] font-semibold mb-2 ${
             isDark ? 'text-slate-500' : 'text-slate-400'
           }`}>
             {t('nightlyMaintenance.runsEachNight')}
           </div>
           <ul className="space-y-2.5">
             {TASKS.map(task => {
-              const lastRun = task.lastRunKey ? form[task.lastRunKey] ?? null : null;
+              const lastRun = task.lastRunKey
+                ? form[task.lastRunKey] ?? null
+                : ('lastRunFrom' in task && indexLastRun !== null && Number.isFinite(indexLastRun) ? indexLastRun : null);
               return (
                 <li key={task.labelKey} className="flex items-start gap-2.5">
                   <span className={`mt-1 h-1 w-1 shrink-0 rounded-full ${isDark ? 'bg-accent-400' : 'bg-accent-500'}`} />
@@ -155,6 +168,31 @@ export function NightlyMaintenanceSection({
           </ul>
         </div>
       )}
+
+      {/* Its own switch, not another line in the task list. The list runs as one batch; this is the one
+          task that can work for hours, and an owner may want the rest of the night's housekeeping
+          without handing the server every unmeasured FITS frame. */}
+      <div
+        className={`grid grid-cols-1 md:grid-cols-[minmax(220px,2fr)_minmax(0,1fr)] gap-4 md:gap-8 px-5 py-3.5 border-b ${
+          isDark ? 'border-slate-800/70' : 'border-slate-100'
+        }`}
+      >
+        <div className="min-w-0">
+          <div className={`text-[0.8125rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+            {t('nightlyMaintenance.frameAnalysis.label')}
+          </div>
+          <p className={`mt-0.5 text-xs leading-relaxed ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            {t('nightlyMaintenance.frameAnalysis.description')}
+          </p>
+        </div>
+        <div className="min-w-0 flex items-center justify-start md:justify-end">
+          <Toggle
+            checked={form.nightlyFrameAnalysis ?? false}
+            onChange={v => setForm(f => ({ ...f, nightlyFrameAnalysis: v }))}
+            label={t('nightlyMaintenance.frameAnalysis.label')}
+          />
+        </div>
+      </div>
 
       {maintenanceEnabled && (
         <div className="px-5 py-4 flex items-center gap-3 flex-wrap">

@@ -13,6 +13,7 @@
  * their own object index, whether the resolved id is a *real*, already-
  * imported object — this module has no I/O and makes no existence claims.
  */
+import { existingSpelling } from './importObjectId.js';
 import { normalizeObjectId, mimeTypeForExtension } from '../telescopeFiles.js';
 export { mimeTypeForExtension };
 import { resolveCanonicalId } from '../catalogAliases.js';
@@ -84,7 +85,7 @@ function resolveTargetString(raw: string): string | null {
     const byName = getCatalogEntryByName(trimmed);
     if (byName) id = resolveCanonicalId(byName.id);
   }
-  return id || null;
+  return id ? existingSpelling(id) : null;
 }
 
 /** Resolve a RESTACKED subfolder to a library objectId.

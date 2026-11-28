@@ -137,7 +137,7 @@ async function listWindows(): Promise<VolumeInfo[]> {
       { timeout: 8000 },
     );
     // ConvertTo-Json emits a bare object for a single disk and an array for
-    // several, so both shapes are normalised here. Each entry is then read
+    // several, so both shapes are normalized here. Each entry is then read
     // field by field by toWinDisk instead of the whole PowerShell payload
     // being asserted as WinDisk[].
     const parsed: unknown = JSON.parse(stdout);

@@ -40,7 +40,8 @@ export function BackupStatus() {
   // The hero is night-side in every theme (a picture of the sky), so it takes
   // the bright accent hex directly rather than the light-mode-darkened token,
   // matching the Library, Gallery and Observations banners.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
+  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
+  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
   const queryClient = useQueryClient();
 
   const [inspectSkip, setInspectSkip] = useState<ImportSkip | null>(null);
@@ -53,8 +54,8 @@ export function BackupStatus() {
     refetchInterval: (query) => query.state.data?.running ? 1000 : 10_000,
   });
 
-  const { data: allTelescopeStatus } = useQuery({
-    // Shared with Layout / ConnectionSection / SettingsHero. Must match the key
+  const { data: allTelescopeStatus, isLoading: telescopesLoading } = useQuery({
+    // Shared with Layout / ConnectionSection / SettingsHeader. Must match the key
     // those use (and that AddTelescopeModal / ConnectionSection invalidate)
     // so adding or removing a telescope updates this page's cards immediately
     // instead of after this query's own 30s tick.
@@ -77,7 +78,7 @@ export function BackupStatus() {
   // Recent runs, for the hero figures and each card's "last synced". Shares the
   // ['import-history', ...] prefix with the history list so one invalidation
   // refreshes both.
-  const { data: recentHistory } = useQuery({
+  const { data: recentHistory, isLoading: historyLoading } = useQuery({
     queryKey: ['import-history', 'recent'],
     queryFn: () => getImportHistory(ROLLUP_ROWS, 0),
     staleTime: 30_000,
@@ -136,12 +137,13 @@ export function BackupStatus() {
       return {
         ...scope,
         lastSyncAt: lastSuccessFor(entries, scope.id),
+        lastSyncPending: historyLoading,
         autoSync: profile
           ? { enabled: profile.autoImportEnabled ?? false, intervalMinutes: profile.autoImportInterval ?? 60 }
           : undefined,
       };
     });
-  }, [allTelescopeStatus, profiles, recentHistory]);
+  }, [allTelescopeStatus, profiles, recentHistory, historyLoading]);
 
   const lastFailure = !isRunning && status?.error ? status : null;
 
@@ -171,28 +173,28 @@ export function BackupStatus() {
         cancelPending={cancelMutation.isPending}
       />
 
-      {/* The full text of a failed or cancelled run. The hero only flags that it
+      {/* The full text of a failed or canceled run. The hero only flags that it
           happened: an SMB error runs long, and it reads far better on a panel
           than reversed out over artwork. */}
       {lastFailure && (
         <div className={`flex items-start gap-3 rounded-2xl border p-4 ${
-          lastFailure.cancelled
+          lastFailure.canceled
             ? (isDark ? 'bg-amber-500/10 border-amber-500/25' : 'bg-amber-50 border-amber-200')
             : (isDark ? 'bg-red-500/10 border-red-500/25' : 'bg-red-50 border-red-200')
         }`}>
-          {lastFailure.cancelled
+          {lastFailure.canceled
             ? <Ban className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
             : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
           <div className="min-w-0 space-y-1">
             <p className={`text-sm font-semibold ${
-              lastFailure.cancelled
+              lastFailure.canceled
                 ? (isDark ? 'text-amber-300' : 'text-amber-800')
                 : (isDark ? 'text-red-300' : 'text-red-800')
             }`}>
-              {lastFailure.cancelled ? t('backupStatus.lastSyncCancelled') : t('backupStatus.lastSyncFailed')}
+              {lastFailure.canceled ? t('backupStatus.lastSyncCancelled') : t('backupStatus.lastSyncFailed')}
             </p>
             <p className={`select-text break-words text-sm ${
-              lastFailure.cancelled
+              lastFailure.canceled
                 ? (isDark ? 'text-amber-200/85' : 'text-amber-700')
                 : (isDark ? 'text-red-200/85' : 'text-red-700')
             }`}>
@@ -208,14 +210,23 @@ export function BackupStatus() {
       )}
 
       <section className="space-y-3">
-        <h2 className={`font-display flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.12em] ${
+        <h2 className={`font-display flex items-center gap-2 text-sm font-semibold ${
           isDark ? 'text-slate-500' : 'text-slate-400'
         }`}>
           <Telescope className="h-4 w-4" />
           {t('backupStatus.telescopes')}
         </h2>
 
-        {cards.length === 0 ? (
+        {/* Until the list arrives `cards` is empty, which must not read as "you have no telescope". */}
+        {telescopesLoading ? (
+          <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
+            {[0, 1].map(i => (
+              <div key={i} className={`h-28 animate-pulse rounded-2xl border ${
+                isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+              }`} />
+            ))}
+          </div>
+        ) : cards.length === 0 ? (
           <div className={`rounded-2xl border p-6 text-center ${
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
           }`}>
@@ -318,7 +329,7 @@ function summarize(entries: ImportHistoryEntry[], total: number): BackupRollup {
     windowFiles += e.newFiles;
     windowBytes += e.bytesNew;
     // A cancellation is a choice the user made, not a fault to report back.
-    if (e.error && !e.cancelled) windowFailures += 1;
+    if (e.error && !e.canceled) windowFailures += 1;
   }
 
   const spanDays = Math.max(1, Math.ceil((now - oldestMs) / 86_400_000));

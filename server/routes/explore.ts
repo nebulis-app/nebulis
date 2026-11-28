@@ -20,10 +20,10 @@ import { getAll as getWishlistAll } from '../lib/wishlist.js';
 import { getLocalObjects } from '../lib/localLibrary.js';
 import { getPlannerCatalog, getById, searchScored, designationsFor, type DsoEntry } from '../lib/dsoCatalog.js';
 import { getNightWindow } from '../lib/astroCalc.js';
-import { addDaysToDateKey, localDateKey, localParts } from '../lib/timezone.js';
+import { addDaysToDateKey } from '../lib/timezone.js';
 import { observerTimezoneForCoordinates } from '../lib/observerTimezone.js';
-import { OBSERVING_NIGHT_ROLLOVER_HOUR, isPlausibleCalendarDate } from '../lib/telescopeFiles.js';
-import { defaultNightAnchor, parseLocalNoon, resolvePlannerDarkWindow } from './planner.js';
+import { isPlausibleCalendarDate, observingNightAnchor, observingNightDateKey } from '../lib/telescopeFiles.js';
+import { parseLocalNoon, resolvePlannerDarkWindow } from '../lib/plannerNight.js';
 import { EXPLORE_CATALOG_IDS, catalogsOf } from '../lib/explore/catalogs.js';
 import { EXPLORE_CATEGORY_IDS, categoryOf, isExploreCategoryId, type ExploreCategoryId } from '../lib/explore/categories.js';
 import { showpieceScore, isShowpiece } from '../lib/explore/showpiece.js';
@@ -71,6 +71,10 @@ interface ExploreContext {
   /** Null until the site has coordinates. */
   site: ExploreSiteContext | null;
   tonight: TonightIndex | null;
+  /** The night's dark window, sent with the category counts so the client can
+   *  read tonight's planned blocks without a second planner request. */
+  darkStart: Date | null;
+  darkEnd: Date | null;
   wishlist: Set<string>;
   library: Map<string, string>;
   /** Null when the client did not send a field of view. */
@@ -95,7 +99,7 @@ async function buildContext(query: unknown): Promise<ExploreContext> {
     fov,
   };
   if (resolved.latitude === null || resolved.longitude === null) {
-    return { ...base, locationSet: false, timezone: null, site: null, tonight: null };
+    return { ...base, locationSet: false, timezone: null, site: null, tonight: null, darkStart: null, darkEnd: null };
   }
 
   const lat = resolved.latitude;
@@ -109,11 +113,14 @@ async function buildContext(query: unknown): Promise<ExploreContext> {
     horizonProfile: resolved.horizonProfile.length === 36 ? resolved.horizonProfile : undefined,
     window: windowPrefsOf(resolved),
   };
-  const anchor = q.date ? parseLocalNoon(q.date, timezone) : defaultNightAnchor(new Date(), timezone);
+  const anchor = q.date ? parseLocalNoon(q.date, timezone) : observingNightAnchor(new Date(), timezone);
   const night = getNightWindow(anchor, lat, lon, site.window);
   const dark = resolvePlannerDarkWindow(night);
   const tonight = dark ? getTonightIndex(site, dark.start, dark.end) : null;
-  return { ...base, locationSet: true, timezone, site, tonight };
+  return {
+    ...base, locationSet: true, timezone, site, tonight,
+    darkStart: dark?.start ?? null, darkEnd: dark?.end ?? null,
+  };
 }
 
 // ── Rows ─────────────────────────────────────────────────────────────────
@@ -246,6 +253,9 @@ router.get('/categories', async (req: Request, res: Response) => {
     locationSet: ctx.locationSet,
     siteId: ctx.siteId,
     siteName: ctx.siteName,
+    nightStart: ctx.darkStart?.toISOString() ?? null,
+    nightEnd: ctx.darkEnd?.toISOString() ?? null,
+    observerTimezone: ctx.timezone,
     categories: EXPLORE_CATEGORY_IDS.map(id => ({ id, ...stats.get(id) })),
     catalogs: EXPLORE_CATALOG_IDS.map(id => ({ id, ...catalogStats.get(id) })),
   });
@@ -346,9 +356,7 @@ router.get('/next-good-nights/:objectId', async (req: Request, res: Response) =>
   const { lat, lon, minAlt, horizonProfile, window } = ctx.site;
   const tz = ctx.timezone;
 
-  const now = new Date();
-  const today = localDateKey(now, tz);
-  const firstNight = localParts(now, tz).hour >= OBSERVING_NIGHT_ROLLOVER_HOUR ? today : addDaysToDateKey(today, -1);
+  const firstNight = observingNightDateKey(new Date(), tz);
 
   const dates: string[] = [];
   for (let i = 0; i < parsed.data.days; i++) {

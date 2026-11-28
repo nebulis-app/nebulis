@@ -100,8 +100,8 @@ export function slotSkyQuality(
 /**
  * Score adjustment (degrees of altitude-equivalent, like the planner's other
  * terms) for putting a target in a slot with this seeing. Small targets
- * (galaxies, planetary nebulae, anything under 20′) gain in steady air and
- * lose in poor seeing; large nebulae barely care. Average seeing (3) is
+ * (galaxies, planetary nebulas, anything under 20′) gain in steady air and
+ * lose in poor seeing; large nebulas barely care. Average seeing (3) is
  * neutral, so a forecast without seeing data changes nothing.
  */
 export function seeingAdjustment(

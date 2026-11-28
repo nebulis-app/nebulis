@@ -4,11 +4,11 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useLightboxKeys } from '../../src/components/lightbox/useLightboxKeys';
 
-function Harness({ onKeep, onReject }: { onKeep?: () => void; onReject?: () => void }) {
+function Harness({ onKeep, onReject, onHelp }: { onKeep?: () => void; onReject?: () => void; onHelp?: () => void }) {
   useLightboxKeys({
     onPrev: vi.fn(), onNext: vi.fn(), onFirst: vi.fn(), onLast: vi.fn(), onClose: vi.fn(),
     onFit: vi.fn(), onActualSize: vi.fn(), onZoomIn: vi.fn(), onZoomOut: vi.fn(),
-    onKeep, onReject,
+    onKeep, onReject, onHelp,
   });
   return <input data-testid="field" />;
 }
@@ -58,5 +58,18 @@ describe('viewer keep / reject keys', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }));
     expect(onKeep).not.toHaveBeenCalled();
     unmount();
+  });
+});
+
+describe('viewer shortcuts key', () => {
+  it('? asks for the shortcut card, and is left alone when there is none', () => {
+    const onHelp = vi.fn();
+    const first = render(<Harness onHelp={onHelp} />);
+    press('?');
+    expect(onHelp).toHaveBeenCalledTimes(1);
+    first.unmount();
+    const second = render(<Harness />);
+    expect(() => press('?')).not.toThrow();
+    second.unmount();
   });
 });

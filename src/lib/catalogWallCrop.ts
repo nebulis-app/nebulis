@@ -1,8 +1,8 @@
 /**
- * How a wall tile shows a zoomed/re-centred picture.
+ * How a wall tile shows a zoomed/re-centered picture.
  *
  * Model: the tile normally shows the largest window of the picture that has the
- * tile's shape ("cover"). A crop shrinks that window to 1/zoom and centres it on
+ * tile's shape ("cover"). A crop shrinks that window to 1/zoom and centers it on
  * (x, y), both as 0-1 fractions of the picture. The same maths drives the tile
  * (CSS), the poster (canvas) and the chooser's frame box.
  */

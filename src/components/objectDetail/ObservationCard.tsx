@@ -6,7 +6,7 @@
  * how much integration it holds, what the sky was doing, and whether you left
  * yourself a note were all a page-load away. All four are on the card now, in a
  * single wrapped line of facts under the date, so the grid stays scannable
- * rather than turning into a stack of labelled rows.
+ * rather than turning into a stack of labeled rows.
  *
  * The counts it shows are the ones that describe the night's yield (frames,
  * subs, processed versions). Raw `fileCount` is deliberately not among them: it
@@ -166,7 +166,7 @@ export function ObservationCard({ observation: o, isDark, tempUnit, onDelete }: 
 
         <div className="space-y-2.5 p-4">
           <div className="flex items-baseline gap-2">
-            <span className={`font-display text-[0.9375rem] font-semibold tracking-tight ${
+            <span className={`font-display text-[0.875rem] font-semibold tracking-tight ${
               isDark ? 'text-slate-100' : 'text-slate-800'
             }`}>
               {parts ? parts.day : t('objectDetail.observationCard.unknownDate')}

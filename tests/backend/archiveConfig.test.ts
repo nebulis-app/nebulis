@@ -138,7 +138,7 @@ describe('ensureArchiveColumns — the upgrade path', () => {
   /**
    * The retention switch defaults to off, which is right for a fresh install and
    * wrong for one that upgrades into it with a period already set: switching pruning
-   * off underneath a user who had configured it is a silent behaviour change. The
+   * off underneath a user who had configured it is a silent behavior change. The
    * backfill is what keeps those rows meaning what they meant.
    */
   describe('the retention switch backfill', () => {
@@ -187,7 +187,7 @@ describe('getArchiveConfig — an unconfigured install', () => {
     expect(config.selectedObjects).toEqual([]);
   });
 
-  it('has every destructive or unattended behaviour switched off', () => {
+  it('has every destructive or unattended behavior switched off', () => {
     const config = getArchiveConfig();
     expect(config.enabled).toBe(false);
     expect(config.scheduleEnabled).toBe(false);

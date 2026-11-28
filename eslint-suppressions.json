@@ -4,14 +4,6 @@
       "count": 1
     }
   },
-  "server/lib/library/import.ts": {
-    "no-control-regex": {
-      "count": 4
-    },
-    "no-useless-escape": {
-      "count": 1
-    }
-  },
   "server/lib/migrate.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 6
@@ -37,18 +29,8 @@
       "count": 1
     }
   },
-  "server/routes/catalog.ts": {
-    "no-empty": {
-      "count": 1
-    }
-  },
   "src/components/AltitudeChart.tsx": {
     "react-hooks/purity": {
-      "count": 1
-    }
-  },
-  "src/components/CombineSubframesModal.tsx": {
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
@@ -69,17 +51,6 @@
   },
   "src/components/Layout.tsx": {
     "react-refresh/only-export-components": {
-      "count": 1
-    }
-  },
-  "src/components/SatelliteTrailScanModal.tsx": {
-    "react-hooks/purity": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
@@ -113,7 +84,7 @@
       "count": 1
     }
   },
-  "src/components/gallery/PlanetariumMode.tsx": {
+  "src/components/gallery/SlideshowMode.tsx": {
     "react-hooks/refs": {
       "count": 2
     },

@@ -91,7 +91,7 @@ describe('suggestIntegration: object', () => {
 });
 
 describe('suggestIntegration: narrowband brightness', () => {
-  // Catalog values from server/data/dso-catalog.json, colour rig at Bortle 8 with most nights.
+  // Catalog values from server/data/dso-catalog.json, color rig at Bortle 8 with most nights.
   const city = (objectType: string, magnitude: number | null, majorAxisArcmin: number | null, tier: SuggestionInput['tier'] = 'standard') =>
     suggestIntegration({ objectType, magnitude, majorAxisArcmin, bortle: 8, rig: 'color', moon: 'mixed', tier });
 
@@ -228,7 +228,7 @@ describe('suggestIntegration: filter split', () => {
   const split = (objectType: string, rig: SuggestionInput['rig']) =>
     suggestIntegration({ ...base, objectType, rig, tier: 'showpiece' }).filters;
 
-  it('gives a colour rig a single catch-all bucket', () => {
+  it('gives a color rig a single catch-all bucket', () => {
     for (const type of ['Galaxy', 'Emission Nebula', 'Double Star']) {
       const f = split(type, 'color');
       expect(f).toHaveLength(1);
@@ -299,7 +299,7 @@ describe('suggestIntegration: naming the dual-band bucket', () => {
 });
 
 describe('filterLine', () => {
-  it('reads a line or colour through bandwidth, case and spelling', () => {
+  it('reads a line or color through bandwidth, case and spelling', () => {
     expect(filterLine('Ha')).toBe('Ha');
     expect(filterLine('Ha 7nm')).toBe('Ha');
     expect(filterLine('H-alpha')).toBe('Ha');
@@ -330,7 +330,7 @@ describe('suggestIntegration with a kit', () => {
     expect(plain.basis.missing).toEqual([]);
   });
 
-  describe('colour camera', () => {
+  describe('color camera', () => {
     it('puts a narrowband plan on the owned dual-band filter, by its own name', () => {
       const s = suggestIntegration({ ...emission, rig: 'color', kit: inventory('UV/IR cut', 'L-eXtreme') });
       expect(s.filters.map(f => f.filter)).toEqual(['L-eXtreme']);

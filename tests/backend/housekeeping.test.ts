@@ -16,8 +16,9 @@ const TEST_DATA_DIR = vi.hoisted(() => {
   return dir;
 });
 
-import { purgeStaleImportTmp, purgeJunkFiles, tick } from '../../server/lib/library/housekeeping';
+import { purgeStaleImportTmp, purgeJunkFiles, tick, importLockLooksStuck, resetImportLockWatch } from '../../server/lib/library/housekeeping';
 import { LIBRARY_DIR } from '../../server/lib/paths';
+import { log } from '../../server/lib/logger';
 import { setLibraryMigrating } from '../../server/lib/libraryMaintenance';
 import { claimImportLock, releaseImportLock, getImportStatus, getImportLockStartedAt, runImport } from '../../server/lib/library/import';
 import { createProfile } from '../../server/lib/telescopes';
@@ -205,12 +206,13 @@ describe('auto-import watchdog (tick)', () => {
     // importStatus.running true, so the next claimImportLock() fails).
     releaseImportLock();
     stmts.setImportRunning.run(0, null);
+    resetImportLockWatch();
   });
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('force-releases a lock held past the stale window and logs loudly', async () => {
+  it('force-releases a lock held past the stale window whose progress has stood still, and logs loudly', async () => {
     createProfile({
       name: 'Watchdog Scope',
       kind: 'other',
@@ -225,11 +227,19 @@ describe('auto-import watchdog (tick)', () => {
     const sevenHoursAgo = new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString();
     stmts.setImportRunning.run(1, sevenHoursAgo);
 
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(log, 'error').mockImplementation(() => {});
+    // First sighting only starts the stall clock: a run this watchdog has just
+    // looked at is never called stuck, however old its lock is.
     await tick();
+    expect(errorSpy.mock.calls.some(call => call.some(arg => String(arg).includes('over 6 hours')))).toBe(false);
+    // Three hours later the counters have not moved.
+    const realNow = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(realNow + 3 * 60 * 60 * 1000 + 1000);
+    await tick();
+    vi.spyOn(Date, 'now').mockRestore();
     // Loud log line, naming how long the lock was stuck. (afterEach restores
     // the spy even when an assertion below fails.)
-    expect(errorSpy.mock.calls.some(call => String(call[0]).includes('over 6 hours'))).toBe(true);
+    expect(errorSpy.mock.calls.some(call => call.some(arg => String(arg).includes('over 6 hours')))).toBe(true);
 
     // The stale claim was replaced by a fresh one for the due telescope's
     // run, not left stuck at the 7-hour-old timestamp.
@@ -245,13 +255,36 @@ describe('auto-import watchdog (tick)', () => {
     }, { timeout: 10_000, interval: 20 });
   }, 15_000);
 
+  it('leaves an old lock alone while the run keeps making progress (a first import can outlast six hours)', () => {
+    resetImportLockWatch();
+    const startedAt = new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString();
+    const t0 = Date.now();
+    const HOUR = 60 * 60 * 1000;
+    expect(importLockLooksStuck(startedAt, 'run|10|1000', t0)).toBe(false); // first sighting
+    // The counters move every couple of hours, so the stall clock keeps restarting.
+    expect(importLockLooksStuck(startedAt, 'run|40|9000', t0 + 2 * HOUR)).toBe(false);
+    expect(importLockLooksStuck(startedAt, 'run|90|20000', t0 + 4 * HOUR)).toBe(false);
+    // Then it stops moving. Not yet 3 hours...
+    expect(importLockLooksStuck(startedAt, 'run|90|20000', t0 + 6 * HOUR)).toBe(false);
+    // ...and now it is.
+    expect(importLockLooksStuck(startedAt, 'run|90|20000', t0 + 7 * HOUR + 1000)).toBe(true);
+  });
+
+  it('never calls a young lock stuck, however long its counters have stood still', () => {
+    resetImportLockWatch();
+    const startedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const t0 = Date.now();
+    expect(importLockLooksStuck(startedAt, 'run|0|0', t0)).toBe(false);
+    expect(importLockLooksStuck(startedAt, 'run|0|0', t0 + 4 * 60 * 60 * 1000)).toBe(false); // lock is only 5 hours old
+  });
+
   it('does not touch a lock that is merely busy (not stale)', async () => {
     expect(claimImportLock()).toBe(true);
     // Freshly claimed — nowhere near the 6-hour staleness window.
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(log, 'error').mockImplementation(() => {});
     await tick();
 
-    expect(errorSpy.mock.calls.some(call => String(call[0]).includes('over 6 hours'))).toBe(false);
+    expect(errorSpy.mock.calls.some(call => call.some(arg => String(arg).includes('over 6 hours')))).toBe(false);
     // Still held by the original (simulated) caller — tick() must not have
     // force-released or reclaimed it.
     expect(claimImportLock()).toBe(false);

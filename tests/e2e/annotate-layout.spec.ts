@@ -57,6 +57,16 @@ async function open(page: Page, w: number, h: number, quality: 'approximate' | '
   return { dialog, img };
 }
 
+/** Zoom lives in the readout at the foot of the picture, and Download in the header's menu. */
+async function zoomTo(dialog: Locator, item: 'Fit' | '100%' | 'Zoom in') {
+  await dialog.getByRole('button', { name: 'Zoom options' }).click();
+  await dialog.page().getByRole('menuitem', { name: item }).click();
+}
+async function chooseDownload(dialog: Locator) {
+  await dialog.getByRole('button', { name: 'More actions' }).click();
+  await dialog.page().getByRole('menuitem', { name: 'Download' }).click();
+}
+
 type Box = { x: number; y: number; width: number; height: number };
 
 /**
@@ -109,8 +119,18 @@ async function tileOverlapsPicture(dialog: Locator, img: Locator): Promise<{ sho
 test.describe('Annotation tile placement', () => {
   test.use({ viewport: { width: 1280, height: 760 } });
 
+  test('rings are clipped to the picture, never drawn over the panel beside it', async ({ page }) => {
+    const { dialog, img } = await open(page, 600, 1800);
+    const overlay = dialog.locator('svg[data-annotation-overlay]');
+    // The overlay is exactly the picture's box, and paints nothing outside it.
+    const box = await settled(overlay);
+    const pic = await settled(img);
+    for (const k of ['x', 'y', 'width', 'height'] as const) expect(box[k], `overlay ${k}`).toBeCloseTo(pic[k], 0);
+    expect(await overlay.evaluate(el => getComputedStyle(el).overflow)).toBe('hidden');
+  });
+
   test('turning annotate on does not move or resize the picture', async ({ page }) => {
-    const { dialog, img } = await open(page, 1200, 1800, 'approximate', { annotate: false });
+    const { dialog, img } = await open(page, 600, 1800, 'approximate', { annotate: false });
     const paneBefore = await settled(dialog.locator('[data-lightbox-pane]'));
     const imgBefore = await settled(img);
     await dialog.getByRole('button', { name: 'Name the objects in this image' }).click();
@@ -122,22 +142,22 @@ test.describe('Annotation tile placement', () => {
       expect(paneAfter[k], `pane ${k}`).toBeCloseTo(paneBefore[k], 0);
       expect(imgAfter[k], `picture ${k}`).toBeCloseTo(imgBefore[k], 0);
     }
-    // And it is still centred in its pane.
+    // And it is still centered in its pane.
     expect(imgAfter.x + imgAfter.width / 2).toBeCloseTo(paneAfter.x + paneAfter.width / 2, 0);
   });
 
   test('a portrait picture and the tile never overlap, at fit or while zooming in', async ({ page }) => {
-    const { dialog, img } = await open(page, 1200, 1800);
+    const { dialog, img } = await open(page, 600, 1800);
     const fit = await tileOverlapsPicture(dialog, img);
     expect(fit.shown, 'a portrait picture leaves room for the tile at fit').toBe(true);
     expect(fit.overlap).toBe(0);
     for (let i = 0; i < 4; i++) {
-      await dialog.getByRole('button', { name: 'Zoom in' }).click();
+      await zoomTo(dialog, 'Zoom in');
       await page.waitForTimeout(120);
       const r = await tileOverlapsPicture(dialog, img);
       expect(r.overlap, `zoom step ${i + 1}`).toBe(0);
     }
-    await dialog.getByRole('button', { name: 'Actual size' }).click();
+    await zoomTo(dialog, '100%');
     await page.waitForTimeout(150);
     expect((await tileOverlapsPicture(dialog, img)).overlap, 'at 1:1').toBe(0);
   });
@@ -156,11 +176,11 @@ test.describe('Annotation tile placement', () => {
   });
 
   test('zoomed in the tile is gone and the dot stays; back at fit the tile returns', async ({ page }) => {
-    const { dialog, img } = await open(page, 1200, 1800);
-    await dialog.getByRole('button', { name: 'Actual size' }).click();
+    const { dialog, img } = await open(page, 600, 1800);
+    await zoomTo(dialog, '100%');
     await expect.poll(async () => (await tileOverlapsPicture(dialog, img)).shown).toBe(false);
     await expect(dialog.locator('[data-annotation-dot]')).toBeVisible();
-    await dialog.getByTitle('Fit to window (F)').click();
+    await zoomTo(dialog, 'Fit');
     await expect.poll(async () => (await tileOverlapsPicture(dialog, img)).shown).toBe(true);
     expect((await tileOverlapsPicture(dialog, img)).overlap).toBe(0);
   });
@@ -187,7 +207,7 @@ test.describe('Annotation tile on a narrow screen', () => {
     const dock = (await dialog.locator('[data-annotation-dock]').boundingBox())!;
     const pane = (await dialog.locator('[data-lightbox-pane]').boundingBox())!;
     expect(pane.y, 'the pane starts below the bar').toBeGreaterThanOrEqual(dock.y + dock.height);
-    await dialog.getByRole('button', { name: 'Actual size' }).click();
+    await zoomTo(dialog, '100%');
     // The bar grows a hint line once zoomed, and the pane follows it a frame later: judge the settled layout.
     await expect.poll(async () => (await tileOverlapsPicture(dialog, img)).overlap, { message: 'narrow at 1:1' }).toBe(0);
   });
@@ -203,16 +223,16 @@ test.describe('Estimated rings recede when zoomed in', () => {
     const { dialog } = await open(page, 1200, 1800, 'approximate');
     expect(await ringOpacity(dialog)).toBe(1);
     await expect(dialog.getByRole('status')).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Actual size' }).click();
+    await zoomTo(dialog, '100%');
     await expect.poll(() => ringOpacity(dialog)).toBeLessThan(0.5);
     await expect(dialog.getByRole('status')).toContainText('Rings are estimates');
-    await dialog.getByTitle('Fit to window (F)').click();
+    await zoomTo(dialog, 'Fit');
     await expect.poll(() => ringOpacity(dialog)).toBe(1);
   });
 
   test('a real solution never fades', async ({ page }) => {
     const { dialog } = await open(page, 1200, 1800, 'solved');
-    await dialog.getByRole('button', { name: 'Actual size' }).click();
+    await zoomTo(dialog, '100%');
     await page.waitForTimeout(300);
     expect(await ringOpacity(dialog)).toBe(1);
     await expect(dialog.getByRole('status')).toHaveCount(0);
@@ -248,7 +268,7 @@ test.describe('Saving an annotated picture', () => {
 
   test('with the names showing, Download offers to burn them in and the copy has the rings in place', async ({ page }, info) => {
     const dialog = await openWithJpeg(page, true);
-    await dialog.getByRole('link', { name: 'Download' }).click();
+    await chooseDownload(dialog);
     const choice = page.getByRole('dialog', { name: 'Save this picture' });
     await expect(choice).toBeVisible();
 
@@ -274,7 +294,7 @@ test.describe('Saving an annotated picture', () => {
 
   test('"Original file" downloads the untouched file', async ({ page }) => {
     const dialog = await openWithJpeg(page, true);
-    await dialog.getByRole('link', { name: 'Download' }).click();
+    await chooseDownload(dialog);
     const choice = page.getByRole('dialog', { name: 'Save this picture' });
     const [download] = await Promise.all([
       page.waitForEvent('download'),
@@ -287,7 +307,7 @@ test.describe('Saving an annotated picture', () => {
     const dialog = await openWithJpeg(page, false);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      dialog.getByRole('link', { name: 'Download' }).click(),
+      chooseDownload(dialog),
     ]);
     expect(download.suggestedFilename()).toBe(FILE.name);
     await expect(page.getByRole('dialog', { name: 'Save this picture' })).toHaveCount(0);

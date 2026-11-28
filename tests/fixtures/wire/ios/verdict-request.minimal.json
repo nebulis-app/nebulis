@@ -1,0 +1,14 @@
+{
+  "items" : [
+    {
+      "dec" : 41.27,
+      "end" : "2026-11-15T21:00:00Z",
+      "id" : "M31",
+      "ra" : 10.68,
+      "start" : "2026-11-15T20:00:00Z"
+    }
+  ],
+  "moonIllumination" : 20,
+  "observerLat" : 51.5,
+  "observerLon" : -0.12
+}

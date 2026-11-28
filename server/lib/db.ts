@@ -9,7 +9,7 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { DATA_DIR } from './paths.js';
-import { encrypt as encryptSecret } from './crypto/secretBox.js';
+import { encrypt as encryptSecret, looksSealed } from './crypto/secretBox.js';
 import { COLOR_BY_KIND, kindFromModel, isTelescopeKind } from './types/telescopeKind.js';
 import { isRecord } from './typeGuards.js';
 import {
@@ -21,6 +21,8 @@ import {
 } from './dbBackup.js';
 import { getCurrentVersion } from './appUpdate/platform.js';
 import { ensureArchiveColumns } from './archive/archiveColumns.js';
+import { ensureUniqueEmailIndex } from './userEmailIndex.js';
+import { ensureMatchByEmailColumn } from './oidc/columns.js';
 
 const DB_PATH = path.join(DATA_DIR, 'nebulis.db');
 
@@ -71,6 +73,122 @@ db.exec(`
     role         TEXT NOT NULL DEFAULT 'admin'
   );
 
+  -- Single sign-on (OIDC) provider. One row at most (id = 1); the client secret is sealed with secretBox.
+  CREATE TABLE IF NOT EXISTS oidcConfig (
+    id              INTEGER PRIMARY KEY CHECK (id = 1),
+    enabled         INTEGER NOT NULL DEFAULT 0,
+    issuerUrl       TEXT NOT NULL DEFAULT '',
+    clientId        TEXT NOT NULL DEFAULT '',
+    clientSecretEnc TEXT NOT NULL DEFAULT '',
+    publicBaseUrl   TEXT NOT NULL DEFAULT '',
+    buttonLabel     TEXT NOT NULL DEFAULT 'Single sign-on',
+    scopes          TEXT NOT NULL DEFAULT 'openid profile email',
+    autoCreate      INTEGER NOT NULL DEFAULT 0,
+    matchByEmail    INTEGER NOT NULL DEFAULT 0,
+    updatedAt       INTEGER NOT NULL DEFAULT 0
+  );
+
+  -- A provider identity (issuer + subject) linked to a Nebulis user. Matching is by this pair only, never by email.
+  CREATE TABLE IF NOT EXISTS userIdentities (
+    id          TEXT PRIMARY KEY,
+    userId      TEXT NOT NULL,
+    issuer      TEXT NOT NULL,
+    subject     TEXT NOT NULL,
+    email       TEXT NOT NULL DEFAULT '',
+    createdAt   INTEGER NOT NULL,
+    lastLoginAt INTEGER,
+    UNIQUE (issuer, subject)
+  );
+  CREATE INDEX IF NOT EXISTS idx_userIdentities_user ON userIdentities(userId);
+
+  -- A provider identity someone removed (unlink, password reset, account deleted). Email matching and account creation
+  -- leave it alone; only linking it by hand while signed in brings it back.
+  CREATE TABLE IF NOT EXISTS userIdentityBlocks (
+    issuer    TEXT NOT NULL,
+    subject   TEXT NOT NULL,
+    userId    TEXT NOT NULL,
+    createdAt INTEGER NOT NULL,
+    PRIMARY KEY (issuer, subject)
+  );
+
+  -- A telescope's own readings (battery, temperature, Wi-Fi, free space, pointing) logged while it images. One session is one
+  -- stretch of logging for one telescope; its samples are the readings, one row each.
+  CREATE TABLE IF NOT EXISTS scopeLogSessions (
+    id          TEXT PRIMARY KEY,
+    telescopeId TEXT NOT NULL,
+    night       TEXT NOT NULL,
+    startedAt   TEXT NOT NULL,
+    endedAt     TEXT,
+    reason      TEXT NOT NULL,
+    target      TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idxScopeLogSessionsScope ON scopeLogSessions(telescopeId, startedAt);
+  -- How long finished logging sessions are kept, in days; 0 keeps them for good. One row for the whole server.
+  CREATE TABLE IF NOT EXISTS scopeLogSettings (
+    id       INTEGER PRIMARY KEY CHECK (id = 1),
+    keepDays INTEGER NOT NULL DEFAULT 365
+  );
+  INSERT OR IGNORE INTO scopeLogSettings (id, keepDays) VALUES (1, 365);
+  CREATE TABLE IF NOT EXISTS scopeLogSamples (
+    sessionId      TEXT NOT NULL,
+    at             TEXT NOT NULL,
+    batteryPercent REAL,
+    charging       INTEGER,
+    cpuTempC       REAL,
+    batteryTempC   REAL,
+    signalDbm      REAL,
+    freeMb         REAL,
+    armClosed      INTEGER,
+    tracking       INTEGER,
+    raHours        REAL,
+    decDeg         REAL,
+    altDeg         REAL,
+    azDeg          REAL,
+    tiltDeg        REAL,
+    focuserPos     INTEGER,
+    filterPos      INTEGER,
+    working        TEXT,
+    framesTaken    INTEGER,
+    framesStacked  INTEGER,
+    heaterOn       INTEGER,
+    cloudPercent   REAL,
+    humidityPercent REAL,
+    dewPointC      REAL,
+    windKmh        REAL,
+    PRIMARY KEY (sessionId, at)
+  );
+  -- What the scope reported during a session besides the routine frame heartbeat: autofocus, plate solves, failures. state is '' when
+  -- the event carried none, so that the primary key can tell two apart.
+  CREATE TABLE IF NOT EXISTS scopeLogEvents (
+    sessionId TEXT NOT NULL,
+    at        TEXT NOT NULL,
+    event     TEXT NOT NULL,
+    state     TEXT NOT NULL DEFAULT '',
+    detail    TEXT,
+    PRIMARY KEY (sessionId, at, event, state)
+  );
+
+  -- The focus guard's settings for each telescope (refocus when the stars soften): one JSON object, checked on read. A row exists once
+  -- someone saved a change; until then the defaults apply.
+  CREATE TABLE IF NOT EXISTS focusGuardSettings (
+    telescopeId TEXT PRIMARY KEY,
+    config      TEXT NOT NULL
+  );
+
+  -- The automatic dew heater's settings for each telescope, and whether closing the arm switches the heater off: one JSON object, checked
+  -- on read. A row exists once someone saved a change; until then the defaults apply.
+  CREATE TABLE IF NOT EXISTS dewHeaterSettings (
+    telescopeId TEXT PRIMARY KEY,
+    config      TEXT NOT NULL
+  );
+
+  -- What Nebulis copies from each telescope by itself after imaging (sync after a plan target, after a manual run, and sub-frames):
+  -- one JSON object of booleans, checked on read. A row exists once someone saved a change; until then everything is off.
+  CREATE TABLE IF NOT EXISTS scopeSyncSettings (
+    telescopeId TEXT PRIMARY KEY,
+    config      TEXT NOT NULL
+  );
+
   -- Legacy JSON blob table (kept for migration; no longer written to)
   CREATE TABLE IF NOT EXISTS settings (
     id   INTEGER PRIMARY KEY CHECK (id = 1),
@@ -115,7 +233,7 @@ db.exec(`
     -- Which catalog nomenclature to prefer for new object folder names when
     -- an object has both an NGC/IC and a Caldwell designation (e.g. "C5" vs
     -- "IC342"). 'default' keeps the existing NGC/IC-wins priority; 'caldwell'
-    -- uses the Caldwell number instead. See server/lib/catalogAliases.ts.
+    -- uses the Caldwell number instead. See server/data/catalogAliases.ts.
     preferredCatalog   TEXT    NOT NULL DEFAULT 'default',
     -- Whether a session that runs past local midnight (e.g. 11pm-1am) groups
     -- as one observing night (true, default) or splits into two calendar-date
@@ -191,14 +309,14 @@ db.exec(`
     wikiUrl    TEXT NOT NULL DEFAULT '', -- Canonical Wikipedia page URL
     source     TEXT NOT NULL DEFAULT 'wikipedia',
     fetchedAt  INTEGER NOT NULL,        -- Unix ms
-    status     TEXT NOT NULL            -- CATALOG_DESCRIPTION_STATUSES in lib/types/catalog.ts
+    status     TEXT NOT NULL            -- CATALOG_DESCRIPTION_STATUSES in data/catalogTypes.ts
   );
 
   -- ─── Catalog prefetch job status (single-row) ─────────────────
   CREATE TABLE IF NOT EXISTS catalogPrefetchStatus (
     id          INTEGER PRIMARY KEY CHECK (id = 1),
     running     INTEGER NOT NULL DEFAULT 0,
-    phase       TEXT    NOT NULL DEFAULT 'idle',  -- idle|images|wikipedia|done|cancelled|error
+    phase       TEXT    NOT NULL DEFAULT 'idle',  -- see PREFETCH_PHASES in catalogPrefetch.ts (the list grows)
     processed   INTEGER NOT NULL DEFAULT 0,
     total       INTEGER NOT NULL DEFAULT 0,
     errors      INTEGER NOT NULL DEFAULT 0,
@@ -293,7 +411,7 @@ db.exec(`
 
   -- What a custom rig ('other'/'asiair') shoots with: the camera's sensor and the
   -- filters owned, so a suggested integration plan only names filters that exist.
-  -- A smart telescope never has a row: it is a colour camera and its filter names
+  -- A smart telescope never has a row: it is a color camera and its filter names
   -- are learned from its own frames. Kept out of telescopeProfiles on purpose so
   -- the profile update path stays untouched.
   CREATE TABLE IF NOT EXISTS telescopeRigSettings (
@@ -384,6 +502,15 @@ db.exec(`
     PRIMARY KEY (objectId, date)
   );
 
+  -- The files a deleted night held. The date alone stops matching them when night grouping is switched.
+  CREATE TABLE IF NOT EXISTS libraryDeletedFiles (
+    objectId TEXT NOT NULL REFERENCES libraryObjects(objectId) ON DELETE CASCADE,
+    date     TEXT NOT NULL,
+    fileName TEXT NOT NULL,
+    bytes    INTEGER NOT NULL,
+    PRIMARY KEY (objectId, date, fileName, bytes)
+  );
+
   -- ─── Per-file record (the "filenames stop carrying identity" table) ──
   -- Historically the library had no per-file table: session membership was
   -- recomputed by running parseFilename(name).date through sessionNightFor on
@@ -450,6 +577,16 @@ db.exec(`
     mtimeMs   INTEGER NOT NULL,
     message   TEXT NOT NULL,
     failedAt  TEXT NOT NULL
+  );
+
+  -- Frames the sub-frame analyzer could not read, and how many times it has tried. Persistent on purpose:
+  -- the attempt count used to live in memory, so a restart retried a frame that crashes the decoder from
+  -- zero, forever. The attempts column drives the backoff and the "Could not read" state in the review list.
+  CREATE TABLE IF NOT EXISTS frameMeasureFailures (
+    relPath   TEXT PRIMARY KEY,
+    message   TEXT NOT NULL,
+    attempts  INTEGER NOT NULL DEFAULT 1,
+    lastAt    TEXT NOT NULL
   );
 
   -- What the sub-frame analyzer measured in a raw frame (star count, sharpness, roundness, sky level, streak), so
@@ -558,7 +695,8 @@ db.exec(`
     status      TEXT NOT NULL DEFAULT 'pending',  -- pending|approved|rejected|consumed
     userId      TEXT,                    -- set once a user approves the code
     createdAt   INTEGER NOT NULL,        -- Unix ms
-    expiresAt   INTEGER NOT NULL         -- Unix ms
+    expiresAt   INTEGER NOT NULL,        -- Unix ms
+    pkceChallenge TEXT                   -- single sign-on for an app: redeemable only with the matching verifier
   );
 
   -- ─── Long-lived connected devices (paired TVs etc.) ──────────
@@ -888,8 +1026,8 @@ db.exec(`
 
   -- ─── Integration per filter (see server/lib/library/integration.ts) ──────
   -- How much integration the user wants on an object, per filter. filter is
-  -- the canonical (alias-normalised) name; '' is the "no filter" bucket
-  -- (one-shot colour cameras without a wheel, or frames with no FILTER key).
+  -- the canonical (alias-normalized) name; '' is the "no filter" bucket
+  -- (one-shot color cameras without a wheel, or frames with no FILTER key).
   CREATE TABLE IF NOT EXISTS objectIntegrationGoals (
     objectId  TEXT NOT NULL,
     filter    TEXT NOT NULL DEFAULT '',
@@ -908,7 +1046,7 @@ db.exec(`
   -- Per-file cache of the two header values the integration breakdown needs,
   -- so opening an object does not re-read every sub-frame. Keyed by the
   -- libraryFiles relPath and invalidated by size/mtime. rawFilter is stored
-  -- before alias normalisation so editing aliases never needs a re-read.
+  -- before alias normalization so editing aliases never needs a re-read.
   CREATE TABLE IF NOT EXISTS subFrameHeaderCache (
     relPath     TEXT PRIMARY KEY,
     bytes       INTEGER NOT NULL,
@@ -921,6 +1059,32 @@ db.exec(`
 
 // ─── Column migrations for existing databases ────────────────────────────────
 {
+  // Where a logging session took place, written once from its first reading.
+  const logCols = db.prepare<[], { name: string }>('PRAGMA table_info(scopeLogSessions)').all();
+  for (const [name, type] of [
+    ['latitude', 'REAL'], ['longitude', 'REAL'], ['siteName', 'TEXT'],
+    // The scope's last polar alignment as it stood at the session's first reading, and when that alignment was made.
+    ['polarTotalDeg', 'REAL'], ['polarAzimuthDeg', 'REAL'], ['polarAltitudeDeg', 'REAL'], ['polarAt', 'TEXT'],
+    // What a finished session leaves behind for the control page: the run's own figures, the star health measured while a page was
+    // watching (JSON), and the file name of its last stacked picture in DATA_DIR/scope-sessions. Older sessions stay null.
+    ['exposureS', 'REAL'], ['framesStacked', 'INTEGER'], ['framesDropped', 'INTEGER'],
+    // The filter the wheel was on when the session began ("LP", "IRCUT"), written from its first reading. Older sessions stay null.
+    ['filterName', 'TEXT'],
+    ['healthSummary', 'TEXT'], ['healthFrames', 'TEXT'], ['picture', 'TEXT'],
+    // What the library holds for a finished session that has no figures of its own (a telescope plan), worked out when the session ends
+    // and again after each import, so a page only reads it. Null until then.
+    ['libraryFrames', 'INTEGER'], ['libraryExposureS', 'REAL'],
+  ] as const) {
+    if (!logCols.some(c => c.name === name)) db.prepare(`ALTER TABLE scopeLogSessions ADD COLUMN ${name} ${type}`).run();
+  }
+  // Whether the dew heater was on at each reading. Older readings stay null: it was not kept then.
+  const sampleCols = db.prepare<[], { name: string }>('PRAGMA table_info(scopeLogSamples)').all();
+  if (!sampleCols.some(c => c.name === 'heaterOn')) db.prepare('ALTER TABLE scopeLogSamples ADD COLUMN heaterOn INTEGER').run();
+  // The weather the forecast gave for the site in that hour. A forecast, not a measurement, and null when none was cached.
+  for (const name of ['cloudPercent', 'humidityPercent', 'dewPointC', 'windKmh']) {
+    if (!sampleCols.some(c => c.name === name)) db.prepare(`ALTER TABLE scopeLogSamples ADD COLUMN ${name} REAL`).run();
+  }
+
   // Add role column to users — existing users default to 'admin' so they retain
   // full access after the migration.
   const userColsStmt = db.prepare<[], { name: string }>('PRAGMA table_info(users)');
@@ -932,6 +1096,19 @@ db.exec(`
   // old tokens are immediately rejected without waiting for their 30-day expiry.
   if (!userCols.some(c => c.name === 'tokenVersion')) {
     db.prepare('ALTER TABLE users ADD COLUMN tokenVersion INTEGER NOT NULL DEFAULT 0').run();
+  }
+  // An app's single sign-on hands it a pre-approved pairing code; the PKCE challenge on the row keeps that code from being
+  // redeemed without the verifier the app holds, through any path and across restarts.
+  // Single sign-on can match a verified email to an account; added after the table first shipped (off for settings saved before).
+  ensureMatchByEmailColumn(db);
+  // One email per account. Old data with duplicates must not stop the server starting; see userEmailIndex.ts.
+  const emailIndex = ensureUniqueEmailIndex(db);
+  if (!emailIndex.created) {
+    console.warn(`[auth] ${emailIndex.duplicates} email address(es) are used by more than one account. Give each account its own in Settings -> Account -> Users; single sign-on will not match those addresses until then.`);
+  }
+  const pairingCols = db.prepare<[], { name: string }>('PRAGMA table_info(devicePairings)').all();
+  if (!pairingCols.some(c => c.name === 'pkceChallenge')) {
+    db.prepare('ALTER TABLE devicePairings ADD COLUMN pkceChallenge TEXT').run();
   }
 }
 {
@@ -964,6 +1141,23 @@ db.exec(`
   if (!fileCols.some(c => c.name === 'missingSince')) {
     db.prepare('ALTER TABLE libraryFiles ADD COLUMN missingSince TEXT').run();
   }
+  // What a read used to re-derive from the file name on every request (type, extension, capture stamp, thumbnail
+  // flag), stored once so a 40,000-file library does not parse 40,000 names per page. parserVersion NULL means
+  // "not derived yet": a new row, a renamed file, or a parser change (libraryIndex.ts PARSER_VERSION). Readers
+  // fall back to parsing for such a row, so a stale value is never served.
+  for (const [col, ddl] of [
+    ['parsedType', 'TEXT'], ['parsedExt', 'TEXT'], ['parsedStamp', 'TEXT'], ['parsedThumb', 'INTEGER'], ['parserVersion', 'INTEGER'],
+  ] as const) {
+    if (!fileCols.some(c => c.name === col)) db.prepare(`ALTER TABLE libraryFiles ADD COLUMN ${col} ${ddl}`).run();
+  }
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS libraryFiles_name_changed
+    AFTER UPDATE OF fileName ON libraryFiles
+    WHEN OLD.fileName IS NOT NEW.fileName
+    BEGIN
+      UPDATE libraryFiles SET parserVersion = NULL WHERE id = NEW.id;
+    END;
+  `);
   // Unconditional and idempotent: by this point sourceId exists either way (a
   // fresh install's CREATE TABLE, or the ALTER just above), so this is always
   // safe, unlike putting it inside the `if` above — which would skip a fresh
@@ -1247,7 +1441,7 @@ db.exec(`
   }
   if (!tpCols.some(c => c.name === 'trackDeviceIdentity')) {
     // When 1 (default), the import pipeline reads/writes `.nebulis.dat` on
-    // the device's storage root so we can recognise the same physical
+    // the device's storage root so we can recognize the same physical
     // telescope reached over both SMB and USB. Power users can opt out — e.g.
     // firmware that rejects unknown files at the share root, or simply not
     // wanting us to write to the device.
@@ -1289,6 +1483,10 @@ db.exec(`
   if (!upCols.some(c => c.name === 'supportAskSeenAt')) {
     db.prepare('ALTER TABLE userPreferences ADD COLUMN supportAskSeenAt TEXT').run();
   }
+  // When this user dismissed the "About Control" popup (ISO instant, UTC). NULL means not yet.
+  if (!upCols.some(c => c.name === 'controlIntroSeenAt')) {
+    db.prepare('ALTER TABLE userPreferences ADD COLUMN controlIntroSeenAt TEXT').run();
+  }
 
   // Version of the curated-description backfill that has been applied to
   // libraryObjects. curated-descriptions.json was merged into the one catalog
@@ -1320,6 +1518,16 @@ db.exec(`
   }
   if (!lsCols.some(c => c.name === 'coordsResolved')) {
     db.prepare('ALTER TABLE librarySessions ADD COLUMN coordsResolved INTEGER NOT NULL DEFAULT 0').run();
+  }
+  // Which file the cached lat/lon came from: 'fits' (SITELAT/SITELONG) or
+  // 'exif' (a DWARF stacked.jpg's GPS block). NULL with coordinates means
+  // 'fits', which is all a cache written before this column could hold.
+  // `elevationM` is the altitude the file recorded, when it recorded one.
+  if (!lsCols.some(c => c.name === 'coordsSource')) {
+    db.prepare('ALTER TABLE librarySessions ADD COLUMN coordsSource TEXT').run();
+  }
+  if (!lsCols.some(c => c.name === 'elevationM')) {
+    db.prepare('ALTER TABLE librarySessions ADD COLUMN elevationM REAL').run();
   }
 
   // The coordinates the cached weather was actually fetched at.
@@ -1399,7 +1607,36 @@ db.exec(`
   if (!loCols.some(c => c.name === 'layout')) {
     db.prepare("ALTER TABLE libraryObjects ADD COLUMN layout TEXT NOT NULL DEFAULT 'flat'").run();
   }
+  // When the library index last finished walking this object's folder. NULL means "read this object from the disk"
+  // (see libraryIndex.ts), which is every object on an upgraded database until its first reconcile.
+  if (!loCols.some(c => c.name === 'indexedAt')) {
+    db.prepare('ALTER TABLE libraryObjects ADD COLUMN indexedAt TEXT').run();
+  }
 }
+
+// ─── Library index bookkeeping ───────────────────────────────────────────────
+// libraryDirScan remembers each folder's modification time as of the last pass that listed it, so a quick pass can skip
+// folders that have not changed. libraryIndexState is one row: when the passes last ran and how the last one ended.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS libraryDirScan (
+    objectId  TEXT NOT NULL,
+    -- Folder path relative to the object folder; '' is the object folder itself.
+    dirRel    TEXT NOT NULL,
+    parentRel TEXT,
+    mtimeMs   REAL NOT NULL,
+    scannedAt TEXT NOT NULL,
+    PRIMARY KEY (objectId, dirRel)
+  );
+  CREATE TABLE IF NOT EXISTS libraryIndexState (
+    id            INTEGER PRIMARY KEY CHECK (id = 1),
+    lastQuickAt   TEXT,
+    lastFullAt    TEXT,
+    lastResult    TEXT,
+    lastError     TEXT,
+    rootReachable INTEGER NOT NULL DEFAULT 1
+  );
+  INSERT OR IGNORE INTO libraryIndexState (id) VALUES (1);
+`);
 
 // ─── Calibration expiry (Settings → Library) ─────────────────────────────────
 // Bias/darks are trusted across sessions on a cooled camera, but not
@@ -1455,12 +1692,50 @@ db.exec(`
   }
 }
 
+// Settings → Telescopes → "Autofocus after going to a target". On by default: a slew leaves the focus a little off, and the
+// telescope's own images are only as sharp as the last focus. Read by the telescope imaging start and the plan send.
+{
+  const focusCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  if (!focusCols.some(c => c.name === 'autofocusAfterGoto')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN autofocusAfterGoto INTEGER NOT NULL DEFAULT 1').run();
+  }
+}
+
 // Settings → Library → "Analyze frames after import". Off by default: measuring reads every FITS frame, so it is
 // opt-in. Opening a night's frame list still measures that night on demand.
 {
   const measureCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
   if (!measureCols.some(c => c.name === 'autoMeasureFrames')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN autoMeasureFrames INTEGER NOT NULL DEFAULT 0').run();
+  }
+}
+
+// Settings → Maintenance → "Analyze unmeasured frames overnight". Off by default: it reads every
+// remaining FITS frame on the server overnight. The nightly pass then measures whatever is still
+// unmeasured across the whole managed library, not only the newest 300 frames the import tick sees.
+{
+  const nightlyCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  if (!nightlyCols.some(c => c.name === 'nightlyFrameAnalysis')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN nightlyFrameAnalysis INTEGER NOT NULL DEFAULT 0').run();
+  }
+}
+
+// FITS header keywords the stacking export plan reads, saved so a network library is read once (fitsHeaderCache.ts).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS fitsHeaderCache (
+    path     TEXT PRIMARY KEY,
+    bytes    INTEGER NOT NULL,
+    mtimeMs  INTEGER NOT NULL,
+    version  INTEGER NOT NULL,
+    keywords TEXT NOT NULL
+  )
+`);
+
+// The local date the nightly batch last finished, so a restart does not repeat it (nightlyState.ts).
+{
+  const metaCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryMeta)').all();
+  if (!metaCols.some(c => c.name === 'nightlyBatchRanDate')) {
+    db.prepare('ALTER TABLE libraryMeta ADD COLUMN nightlyBatchRanDate TEXT').run();
   }
 }
 
@@ -1488,7 +1763,7 @@ db.exec(`
 
 // ─── Device identity + transport unification ────────────────────────────────
 // telescopeProfiles.deviceId: UUID generated on first connection, stored in
-// the device's `.nebulis.dat` file. Lets us recognise the same physical
+// the device's `.nebulis.dat` file. Lets us recognize the same physical
 // telescope reached via different transports (SMB + USB) and merge them.
 // sessionImportLog.deviceId: stamped on import so a future dedup pass could key
 // on the physical device rather than the transport. No index — nothing queries
@@ -1595,6 +1870,33 @@ for (const table of ['alertChannels', 'alertDevices']) {
   }
 }
 
+// ─── Re-read DWARF sessions for EXIF GPS (stacked.jpg) ───────────────────────
+// A DWARF writes no observer position into its FITS, but from firmware 1.5.x it
+// geotags the `stacked.jpg` of every DWARF_RAW_ session folder. The resolver
+// used to look only at managed FITS, so every DWARF session (copied in or
+// linked) cached as "resolved, no coordinates". Clear exactly those entries so
+// the boot sweep gives them one fresh look. DWARF only, and never a session
+// that already has coordinates. One-shot, like the recheck above.
+{
+  const lmCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryMeta)').all();
+  if (!lmCols.some(c => c.name === 'dwarfExifCoordsRechecked')) {
+    db.prepare('ALTER TABLE libraryMeta ADD COLUMN dwarfExifCoordsRechecked INTEGER NOT NULL DEFAULT 0').run();
+    const cleared = db
+      .prepare(
+        `UPDATE librarySessions SET coordsResolved = 0
+          WHERE coordsResolved = 1 AND lat IS NULL
+            AND objectId IN (SELECT DISTINCT objectId FROM libraryFiles
+                              WHERE fileName = 'stacked.jpg' COLLATE NOCASE
+                                AND (relPath LIKE '%DWARF!_RAW!_%' ESCAPE '!' OR relPath LIKE '%DWARF3!_RAW!_%' ESCAPE '!'))`,
+      )
+      .run();
+    if (cleared.changes > 0) {
+      console.log(`[library] Cleared ${cleared.changes} DWARF session coordinate cache entr(ies) for GPS re-resolution`);
+    }
+    db.prepare('UPDATE libraryMeta SET dwarfExifCoordsRechecked = 1 WHERE id = 1').run();
+  }
+}
+
 // ─── Backfill telescopeTransports from legacy single-transport columns ──────
 // Each existing telescopeProfile gets one transport row mirroring its current
 // connectionType / hostname / shareName / username / password / localPath.
@@ -1623,8 +1925,7 @@ for (const table of ['alertChannels', 'alertDevices']) {
   for (const row of profilesWithoutTransport) {
     // Encrypt only if not already an encrypted blob (3-part secretBox format).
     // Profiles written before encryption was introduced store plaintext here.
-    const parts = row.password.split('.');
-    const encryptedPw = parts.length === 3
+    const encryptedPw = looksSealed(row.password)
       ? row.password
       : row.password ? encryptSecret(row.password) : '';
 
@@ -1649,8 +1950,7 @@ for (const table of ['alertChannels', 'alertDevices']) {
   const update = db.prepare(`UPDATE telescopeTransports SET password = ? WHERE id = ?`);
 
   for (const row of rows) {
-    const parts = row.password.split('.');
-    if (parts.length !== 3) {
+    if (!looksSealed(row.password)) {
       // Plaintext — encrypt it now.
       update.run(encryptSecret(row.password), row.id);
     }
@@ -1670,8 +1970,7 @@ for (const table of ['alertChannels', 'alertDevices']) {
   const update = db.prepare(`UPDATE telescopeProfiles SET password = ? WHERE id = ?`);
 
   for (const row of rows) {
-    const parts = row.password.split('.');
-    if (parts.length !== 3) {
+    if (!looksSealed(row.password)) {
       update.run(encryptSecret(row.password), row.id);
     }
   }
@@ -1684,7 +1983,7 @@ for (const table of ['alertChannels', 'alertDevices']) {
 // the one-time JSON-blob migration above, which still writes this column raw.
 {
   const row = db.prepare<[], { apiKey: string }>('SELECT apiKey FROM appSettings WHERE id = 1').get();
-  if (row?.apiKey && row.apiKey.split('.').length !== 3) {
+  if (row?.apiKey && !looksSealed(row.apiKey)) {
     db.prepare('UPDATE appSettings SET apiKey = ? WHERE id = 1').run(encryptSecret(row.apiKey));
   }
 }
@@ -2113,10 +2412,12 @@ export const RESET_LIBRARY_TABLES = [
   'subFrameHeaderCache',
   'frameReview',
   'frameMetrics',
+  'frameMeasureFailures',
   'fileSolveFailures',
   'fileGeometryEdits',
   'fileWcs',
   'libraryFiles',
+  'libraryDirScan',
   'captureInfo',
   'sessionImportLog',
   'importHistory',
@@ -2124,6 +2425,7 @@ export const RESET_LIBRARY_TABLES = [
   'objectIntegrationGoals',
   'imageFavorites',
   'libraryDeletedSessions',
+  'libraryDeletedFiles',
   'librarySessions',
   'notes',
   'objectNotes',

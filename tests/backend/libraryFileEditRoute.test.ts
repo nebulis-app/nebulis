@@ -12,6 +12,7 @@ import { getLibraryDir } from '../../server/lib/libraryPath';
 import { getById } from '../../server/lib/dsoCatalog';
 import { getAnnotations } from '../../server/lib/annotate/annotateService';
 import { approximateWcs } from '../../server/lib/annotate/wcs';
+import { dropImageVersions, imageVersionFile, listImageVersions } from '../../server/lib/library/imageVersions';
 
 const DIR = 'M31/edit-route-test';
 const REL = `${DIR}/Stacked_60_M 31_10.0s_IRCUT_20260530-211100.jpg`;
@@ -60,6 +61,7 @@ describe('POST library-files overwrite carries the plate solution', () => {
     for (const table of ['libraryFiles', 'fileWcs', 'fileGeometryEdits']) {
       db.prepare(`DELETE FROM ${table} WHERE relPath = ?`).run(REL);
     }
+    dropImageVersions(`file:${REL}`);
     fs.rmSync(path.join(getLibraryDir(), DIR), { recursive: true, force: true });
   });
 
@@ -86,6 +88,49 @@ describe('POST library-files overwrite carries the plate solution', () => {
     expect(res.status).toBe(400);
     expect(fs.statSync(abs).mtimeMs).toBe(before);
   });
+
+  it('keeps the bytes it destroyed as a version, the way every overwrite door now does', async () => {
+    const before = fs.readFileSync(abs);
+    const res = await postSave(JSON.stringify({ rotation: 90 }), 800, 1200);
+    expect(res.status).toBe(200);
+    const versions = listImageVersions(`file:${REL}`);
+    expect(versions).toHaveLength(1);
+    expect(versions[0].isOriginal).toBe(true);
+    expect(fs.readFileSync(imageVersionFile(versions[0].id)!.abs).equals(before)).toBe(true);
+  });
+
+  it('never rewrites a linked file through this door, and never gives it history', async () => {
+    const SOURCE_ID = 'legacy-route-linked';
+    const linkedDir = fs.mkdtempSync(path.join(fs.realpathSync(getLibraryDir()), 'linked-src-'));
+    const LINKED_REL = `@src/${SOURCE_ID}/Stacked_60_M 31_10.0s_IRCUT_20260530-211100.jpg`;
+    const linkedAbs = path.join(linkedDir, 'Stacked_60_M 31_10.0s_IRCUT_20260530-211100.jpg');
+    try {
+      await sharp({ create: { width: 600, height: 400, channels: 3, background: '#345' } }).jpeg().toFile(linkedAbs);
+      db.prepare(`INSERT INTO librarySources (id, label, rootPath, enabled, createdAt) VALUES (?, 'route test', ?, 1, 'x')`).run(SOURCE_ID, linkedDir);
+      db.prepare(
+        `INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, importedAt, sourceId, sourcePath) VALUES (?, ?, ?, ?, 'stacked', ?, ?, ?)`,
+      ).run('M31', LINKED_REL, path.basename(linkedAbs), path.basename(linkedAbs), '2026-10-01T00:00:00Z', SOURCE_ID, path.basename(linkedAbs));
+
+      // This door has never served linked files: its existence check resolves `@src/…`
+      // under the library root, where no such file sits, so the request fails before any
+      // write. What matters is what it never does: touch the user's file, or make a
+      // version of it. (The editor's real linked path, POST /image-edit, carries the
+      // proper 409 and its own test in imageEdit.test.ts.)
+      const jpeg = await sharp({ create: { width: 100, height: 100, channels: 3, background: '#111' } }).jpeg().toBuffer();
+      const form = new FormData();
+      form.append('image', new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' }), 'edit.jpg');
+      form.append('overwritePath', LINKED_REL);
+      const res = await fetch(`${baseUrl}/objects/M31/sessions/2026-05-30/library-files`, { method: 'POST', body: form });
+
+      expect(res.status).not.toBe(200);
+      expect((await sharp(linkedAbs).metadata()).width).toBe(600);
+      expect(listImageVersions(`file:${LINKED_REL}`)).toHaveLength(0);
+    } finally {
+      db.prepare('DELETE FROM libraryFiles WHERE relPath = ?').run(LINKED_REL);
+      db.prepare('DELETE FROM librarySources WHERE id = ?').run(SOURCE_ID);
+      fs.rmSync(linkedDir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('POST /image-edit and its preview', () => {
@@ -102,6 +147,7 @@ describe('POST /image-edit and its preview', () => {
   });
   afterEach(() => {
     db.prepare('DELETE FROM libraryFiles WHERE relPath = ?').run(REL2);
+    dropImageVersions(`file:${REL2}`);
     fs.rmSync(path.dirname(abs2), { recursive: true, force: true });
   });
 

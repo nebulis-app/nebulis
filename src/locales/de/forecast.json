@@ -102,6 +102,14 @@
     "precip": "Niederschlag"
   },
   "imagingWindow": {
+    "dewFrom": "Taurisiko ab {{time}}: plane eine Taukappenheizung ein.",
+    "dewWatchFrom": "Tau möglich ab {{time}}: Die Luft kommt auf 5 °C an den Taupunkt heran.",
+    "colJet": "Jetstream",
+    "colMargin": "Taupunktabstand",
+    "colPrecip": "Regen",
+    "jetNote": "Wind in großer Höhe (500 hPa). Über etwa 80 km/h (50 mph) verwischt er tendenziell die Sterne.",
+    "marginNote": "Lufttemperatur minus Taupunkt. Unter etwa 5 °C (9 °F) lohnt sich ein Blick darauf; unter 3 °C (5 °F) warnt die App vor Tau.",
+    "seeingNote": "Eine grobe Schätzung des Wettermodells von 7Timer. Nimm sie als Richtwert, nicht als Messung.",
     "ariaLabel": "Aufnahmefenster heute Nacht",
     "title": "Aufnahmefenster heute Nacht",
     "astronomicalDark": "Astronomische Dunkelheit",
@@ -116,6 +124,7 @@
     "colWind": "Wind",
     "colTemp": "Temp.",
     "colDew": "Tau",
+    "swipeHint": "Seitlich wischen für weitere Spalten.",
     "moonDown": "Unten",
     "dewRisk": "Risiko",
     "moonSummary": "Mond zu {{percent}}% beleuchtet.",

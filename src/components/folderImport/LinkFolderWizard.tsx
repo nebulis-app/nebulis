@@ -312,7 +312,6 @@ export function LinkFolderWizard({
               onOngoingChange={setOngoing}
               onMinutesChange={setRefreshMinutes}
               isDark={isDark}
-              inputCls={inputCls}
             />
 
             {includeSubframes && <LinkAnalyzeChoice checked={analyzeFrames} onChange={setAnalyzeFrames} isDark={isDark} />}
@@ -381,7 +380,7 @@ export function LinkFolderWizard({
             <button
               onClick={() => setPhase('schedule')}
               disabled={!canLink}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
             >
               {t('linkFolderWizard.continue')} <ArrowRight className="w-4 h-4" />
             </button>
@@ -411,7 +410,7 @@ export function LinkFolderWizard({
             <button
               onClick={() => commit.mutate()}
               disabled={!canLink}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
             >
               <Link2 className="w-4 h-4" /> {t('linkFolderWizard.link')}
             </button>
@@ -421,7 +420,7 @@ export function LinkFolderWizard({
 
       {phase === 'done' && (
         <div className={`flex items-center justify-end px-6 py-4 border-t ${border}`}>
-          <button onClick={onClose} className="px-5 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition">
+          <button onClick={onClose} className="px-5 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition">
             {t('linkFolderWizard.done')}
           </button>
         </div>

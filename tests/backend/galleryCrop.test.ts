@@ -23,7 +23,7 @@ describe('parseGalleryCrop', () => {
 });
 
 describe('cropRegion', () => {
-  it('returns a window of 1/zoom the image, centred on the point', () => {
+  it('returns a window of 1/zoom the image, centered on the point', () => {
     expect(cropRegion({ x: 0.5, y: 0.5, zoom: 2 }, 1000, 600)).toEqual({ left: 250, top: 150, width: 500, height: 300 });
   });
 

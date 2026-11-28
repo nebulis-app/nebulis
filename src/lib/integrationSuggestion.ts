@@ -74,7 +74,7 @@ export interface SuggestionInput {
 
 export interface SuggestedFilter {
   /** Canonical filter name as the library stores it. Null when the plan has no
-   *  name for its one bucket: a colour rig's dual-band filter that nothing has
+   *  name for its one bucket: a color rig's dual-band filter that nothing has
    *  named yet (`basis.dualBandUnnamed`), or a genuine no-filter broadband
    *  bucket. The panel tells those two apart by the band. */
   filter: string | null;
@@ -93,7 +93,7 @@ export interface SuggestionBasis {
   band: 'narrowband' | 'broadband';
   /**
    * True when the plan is narrowband but its one bucket has no name the app can
-   * know: a colour rig's dual-band plan before the telescope's own frames name
+   * know: a color rig's dual-band plan before the telescope's own frames name
    * a filter. The panel shows that bucket as "Dual-band" rather than "No
    * filter", and Apply prefills the goal row with the same name.
    */
@@ -243,7 +243,7 @@ function typeProfile(objectType: string | null | undefined): TypeProfile {
 const SPLITS: Readonly<Record<FilterRecommendationKey, ReadonlyArray<readonly [string | null, number]>>> = {
   'no-filter': [[null, 1]],
   'no-filter-lrgb': [[null, 1]],
-  // One bucket: the dual-band filter, or an Ha one, that a colour rig shoots
+  // One bucket: the dual-band filter, or an Ha one, that a color rig shoots
   // through. It stays unnamed until the kit says what it is called
   // (`dualBandUnnamed` in the basis), which is why it is not "No filter".
   'ha-dual': [[null, 1]],
@@ -267,7 +267,7 @@ const LINE_ALIASES: Readonly<Record<string, string>> = {
 };
 
 /**
- * The single line or colour a filter name stands for ("Ha 7nm" is Ha), or null
+ * The single line or color a filter name stands for ("Ha 7nm" is Ha), or null
  * for anything else, including multi-band filters. Matches the names the
  * library stores (`BUILTIN_ALIASES` in server/lib/library/integration.ts).
  */
@@ -304,7 +304,7 @@ const BROADBAND_FALLBACK: Plan = { key: 'no-filter-lrgb', split: [[null, 1]], fe
 /**
  * Turn what the object type calls for into what this kit can do.
  *
- * Colour camera: one bucket. A narrowband plan needs a multi-band or Ha filter
+ * Color camera: one bucket. A narrowband plan needs a multi-band or Ha filter
  * and takes its name; with an inventory that has neither, it falls back to
  * broadband. Mono: only the lines owned are planned, the shares renormalised;
  * with none of them it falls back to the owned broadband filters, then to a
@@ -373,7 +373,7 @@ function relativeSkyFlux(bortle: number): number {
   return 10 ** (0.4 * (BORTLE_SQM[REFERENCE_BORTLE] - BORTLE_SQM[bortle]));
 }
 
-function normaliseBortle(bortle: number | null | undefined): { value: number; assumed: boolean } {
+function normalizeBortle(bortle: number | null | undefined): { value: number; assumed: boolean } {
   if (typeof bortle !== 'number' || !Number.isFinite(bortle)) return { value: REFERENCE_BORTLE, assumed: true };
   return { value: Math.min(9, Math.max(1, Math.round(bortle))), assumed: false };
 }
@@ -430,7 +430,7 @@ export function suggestIntegration(input: SuggestionInput): IntegrationSuggestio
   const brightness = sbClass === null || typeWins ? profile.defaultBrightness : sbClass;
   const brightnessSource = sbClass === null ? 'type-default' : typeWins ? 'type-narrowband' : 'surface-brightness';
 
-  const { value: bortle, assumed: bortleAssumed } = normaliseBortle(input.bortle);
+  const { value: bortle, assumed: bortleAssumed } = normalizeBortle(input.bortle);
   const skyFlux = relativeSkyFlux(bortle);
   const exponent = SKY_EXPONENT[band];
   const skyFactor = clamp(skyFlux ** exponent, SKY_FACTOR_MIN, SKY_FACTOR_MAX);

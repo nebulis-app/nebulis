@@ -178,7 +178,7 @@ async function looksIdentical(pair: DuplicatePair, libraryDir: string): Promise<
 
 /**
  * Candidates from the database, then confirmed against the files so the list shows real duplicates and
- * not merely same-named, same-sized neighbours. Reads at most three small samples per file.
+ * not merely same-named, same-sized neighbors. Reads at most three small samples per file.
  */
 export async function findDuplicateSessionFiles(): Promise<DuplicateScan> {
   const candidates = findDuplicateCandidates();

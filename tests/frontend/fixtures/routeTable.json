@@ -1,5 +1,10 @@
 [
   {
+    "path": "*",
+    "module": "./pages/NotFoundPage",
+    "export": "NotFoundPage"
+  },
+  {
     "path": "/",
     "module": "./pages/Gallery",
     "export": "Gallery"
@@ -28,6 +33,16 @@
     "path": "/catalogs/:catalog/mine",
     "module": "./pages/MyCatalogWall",
     "export": "MyCatalogWall"
+  },
+  {
+    "path": "/control",
+    "module": "./pages/ControlCenter",
+    "export": "ControlCenter"
+  },
+  {
+    "path": "/control/:id",
+    "module": "./pages/ControlCenter",
+    "export": "ControlCenter"
   },
   {
     "path": "/explore",

@@ -49,7 +49,7 @@ export function LibraryCleanupSection({ isDark }: { isDark: boolean }) {
   const strong = isDark ? 'text-slate-100' : 'text-slate-900';
   const stat = (label: string, value: string) => (
     <div className={`rounded-xl px-4 py-3 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
-      <div className={`text-[0.6875rem] uppercase tracking-wide ${subtle}`}>{label}</div>
+      <div className={`text-[0.6875rem] ${subtle}`}>{label}</div>
       <div className={`mt-0.5 text-xl font-semibold tabular-nums ${strong}`}>{value}</div>
     </div>
   );
@@ -86,7 +86,7 @@ export function LibraryCleanupSection({ isDark }: { isDark: boolean }) {
             </div>
 
             <div>
-              <div className={`mb-1.5 text-[0.6875rem] uppercase tracking-wide ${subtle}`}>
+              <div className={`mb-1.5 text-[0.6875rem] ${subtle}`}>
                 {t('libraryCleanup.largest')}
               </div>
               <ul className={`rounded-lg border divide-y ${isDark ? 'border-slate-800 divide-slate-800' : 'border-slate-200 divide-slate-100'}`}>

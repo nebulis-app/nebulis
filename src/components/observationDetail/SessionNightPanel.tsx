@@ -1,3 +1,4 @@
+/* eslint-disable local/no-off-scale-radius -- 8px legend swatch */
 /**
  * The sky on the night of a session, for the hero: the object's altitude over
  * that night with the stretch you were imaging shaded, and the two things that
@@ -52,7 +53,7 @@ export function SessionNightPanel({
     <section className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07]">
       <div className="mb-3 flex items-center gap-2">
         <Telescope className="h-3.5 w-3.5 shrink-0 text-white/40" />
-        <h2 className="text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-white/50">
+        <h2 className="text-[0.6875rem] font-medium text-white/50">
           {t('observationDetail.nightPanel.title', sun)}
         </h2>
       </div>

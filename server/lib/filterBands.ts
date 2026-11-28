@@ -3,10 +3,10 @@
  * through) and for a filter name (what a filter is).
  *
  * The object rule follows src/lib/filterRecommendations.ts: the types it
- * recommends "Ha or dual narrowband" for on a colour camera (emission,
- * planetary and supernova-remnant nebulae, nebulae in clusters, generic
- * nebulae) are narrowband targets; galaxies, star clusters, reflection and
- * dark nebulae are broadband. Mirrored in src/lib/filterBands.ts.
+ * recommends "Ha or dual narrowband" for on a color camera (emission,
+ * planetary and supernova-remnant nebulas, nebulas in clusters, generic
+ * nebulas) are narrowband targets; galaxies, star clusters, reflection and
+ * dark nebulas are broadband. Mirrored in src/lib/filterBands.ts.
  */
 import type { FilterBand } from './moonProximity.js';
 
@@ -33,7 +33,7 @@ export function bandForObjectType(type: string | null | undefined): FilterBand {
 
 /** Whole-token names of narrowband filters: lines (Ha, OIII, SII, Hb, NII),
  *  their short forms, multi-band words and common dual-band products
- *  (Askar Colour Magic D1/D2, Optolong L-eXtreme / L-Ultimate / L-Enhance,
+ *  (Askar Color Magic D1/D2, Optolong L-eXtreme / L-Ultimate / L-Enhance,
  *  Antlia ALP-T, IDAS NBZ). */
 const NARROWBAND_TOKENS = new Set([
   'h', 'ha', 'halpha', 'hα', 'hb', 'hbeta', 'oiii', 'o3', 'sii', 's2', 'nii', 'n2',

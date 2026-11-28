@@ -1,4 +1,9 @@
 {
+  "notFoundPage": {
+    "title": "Pagina niet gevonden",
+    "body": "Op dit adres staat niets.",
+    "back": "Naar de bibliotheek"
+  },
   "settings": {
     "language": {
       "title": "Taal",
@@ -12,6 +17,7 @@
     "observations": "Waarnemingen",
     "forecast": "Weersverwachting",
     "planner": "Planner",
+    "control": "Bediening",
     "explore": "Verkennen",
     "catalogs": "Catalogi",
     "calibrations": "Kalibraties",
@@ -30,12 +36,25 @@
   "auth": {
     "title": "Inloggen bij Nebulis",
     "username": "Gebruikersnaam",
+    "subtitle": "Log in bij je bibliotheek",
     "usernamePlaceholder": "Je gebruikersnaam",
     "password": "Wachtwoord",
+    "passwordPlaceholder": "Je wachtwoord",
     "signIn": "Inloggen",
     "signingIn": "Inloggen...",
     "forgotPassword": "Wachtwoord vergeten?",
-    "loginFailed": "Die gebruikersnaam en dit wachtwoord komen niet overeen. Probeer het opnieuw."
+    "loginFailed": "Die gebruikersnaam en dit wachtwoord komen niet overeen. Probeer het opnieuw.",
+    "ssoDivider": "of",
+    "ssoButton": "Inloggen met {{label}}",
+    "oidcError": {
+      "not_linked": "Deze aanmelding is niet gekoppeld aan een Nebulis-account. Je Nebulis-account heeft hetzelfde e-mailadres nodig als je provideraccount, of je logt in met je wachtwoord en koppelt hem in Instellingen.",
+      "state_mismatch": "De aanmelding is verlopen. Probeer het opnieuw.",
+      "provider_error": "Je aanmeldprovider gaf een fout. Probeer het opnieuw.",
+      "oidc_disabled": "Single sign-on staat uit op deze server.",
+      "invalid_grant": "De aanmelding is verlopen. Probeer het opnieuw.",
+      "already_linked": "Dat account is al gekoppeld aan een andere Nebulis-gebruiker.",
+      "wrong_address": "Single sign-on is ingesteld voor een ander adres. Open Nebulis op dat adres (Instellingen, Account, Single sign-on, Openbare URL) en probeer het opnieuw."
+    }
   },
   "onboarding": {
     "usernameRequired": "Gebruikersnaam is verplicht",
@@ -214,6 +233,8 @@
     "switchSite": "Waarneemlocatie wisselen",
     "manageSites": "Waarneemlocaties beheren",
     "observingSites": "Waarneemlocaties",
+    "addLocation": "Locatie toevoegen",
+    "chooseLocation": "Locatie kiezen",
     "manageLocations": "Locaties beheren..."
   },
   "altitudeChart": {
@@ -222,7 +243,20 @@
     "peakAtTime": "Maximum om {{time}}",
     "currentAltitude": "Huidige hoogte",
     "moonLabel": "Maan",
-    "moonStripSpan": "Invloed van maanlicht, {{start}} tot {{end}}"
+    "moonStripSpan": "Invloed van maanlicht, {{start}} tot {{end}}",
+    "moonNotUp": "niet op terwijl het donker is",
+    "moonClosest": "Dichtstbij {{deg}}°",
+    "moonCaptionLabel": "Maan {{illum}}%",
+    "moonCaptionHours": "{{start}} tot {{end}}",
+    "moonCaption": {
+      "warning": "te dichtbij voor {{band}}",
+      "caution": "komt dichtbij voor {{band}}",
+      "ok": "op, maar ver genoeg van het doel"
+    },
+    "band": {
+      "broadband": "breedband",
+      "narrowband": "smalband"
+    }
   },
   "connectionError": {
     "title": "De Nebulis-server is niet bereikbaar",

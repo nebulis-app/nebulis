@@ -175,7 +175,7 @@ export function listEntries(q: JournalQuery = {}): JournalEntry[] {
   if (q.from) { where.push('night >= ?'); args.push(q.from); }
   if (q.to) { where.push('night <= ?'); args.push(q.to); }
   if (q.objectId) { where.push('objectId = ?'); args.push(q.objectId); }
-  const limit = Math.min(Math.max(q.limit ?? 1000, 1), 5000);
+  const limit = Math.floor(Math.min(Math.max(q.limit ?? 1000, 1), 5000));
   const sql = `SELECT * FROM journalEntries ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY night DESC, createdAt ASC, id LIMIT ${limit}`;
   return (db.prepare(sql).all(...args) as EntryRow[]).map(entry);
 }

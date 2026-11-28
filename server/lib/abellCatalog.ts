@@ -1,5 +1,5 @@
 /**
- * Abell Catalog of Planetary Nebulae — the 80 confirmed or possible planetaries from Abell's 86-entry 1966 list. The six rejected or non-existent entries (11, 17, 32, 64, 76, 85) are omitted.
+ * Abell Catalog of Planetary Nebulas — the 80 confirmed or possible planetaries from Abell's 86-entry 1966 list. The six rejected or non-existent entries (11, 17, 32, 64, 76, 85) are omitted.
  */
 export const ABELL_IDS: readonly string[] = [
   'ABELL1', 'ABELL2', 'ABELL3', 'ABELL4', 'ABELL5', 'ABELL6',

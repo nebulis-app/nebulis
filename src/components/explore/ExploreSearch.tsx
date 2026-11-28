@@ -117,7 +117,7 @@ export function ExploreSearch({ siteId, fov, night = null, upLabel, ready, isDar
   return (
     <div ref={rootRef} className="relative w-full">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-white/60" aria-hidden />
+        <Search className={`pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} aria-hidden />
         <input
           ref={input}
           type="text"
@@ -134,21 +134,25 @@ export function ExploreSearch({ siteId, fov, night = null, upLabel, ready, isDar
           placeholder={t('explore.search.placeholder')}
           autoComplete="off"
           spellCheck={false}
-          className="w-full rounded-2xl border border-white/15 bg-black/45 py-4 pl-12 pr-24 text-base text-white placeholder:text-white/50 outline-none backdrop-blur transition focus:border-accent-400 focus:bg-black/60"
+          className={`h-10 w-full rounded-xl pl-11 pr-14 text-sm text-ellipsis ring-1 ring-inset outline-none transition focus-visible:ring-2 focus-visible:ring-accent-500/40 sm:pr-20 ${
+            isDark
+              ? 'bg-slate-800/70 text-slate-100 ring-slate-700 placeholder-slate-500'
+              : 'bg-white text-slate-900 ring-slate-200 placeholder-slate-500'
+          }`}
         />
-        <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-2">
-          {query.isFetching && enabled && <Loader2 className="h-4 w-4 animate-spin text-white/60" aria-hidden />}
+        <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-2">
+          {query.isFetching && enabled && <Loader2 className={`h-4 w-4 animate-spin ${isDark ? 'text-slate-500' : 'text-slate-400'}`} aria-hidden />}
           {text ? (
             <button
               type="button"
               onClick={() => { setText(''); setActive(-1); input.current?.focus(); }}
               aria-label={t('explore.search.clear')}
-              className="rounded-full p-1 text-white/60 transition hover:text-white"
+              className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${isDark ? 'text-slate-500 hover:text-slate-200' : 'text-slate-400 hover:text-slate-700'}`}
             >
               <X className="h-4 w-4" />
             </button>
           ) : (
-            <kbd className="hidden rounded border border-white/25 px-1.5 py-0.5 text-[0.6875rem] text-white/60 sm:block" aria-hidden>/</kbd>
+            <kbd className={`mr-2 hidden rounded-lg border px-1.5 py-0.5 text-[0.6875rem] sm:block ${isDark ? 'border-slate-700 text-slate-500' : 'border-slate-300 text-slate-400'}`} aria-hidden>/</kbd>
           )}
         </div>
       </div>
@@ -212,7 +216,7 @@ export function ExploreSearch({ siteId, fov, night = null, upLabel, ready, isDar
                   aria-label={added ? t('explore.card.added') : t('explore.search.addNamed', { name })}
                   title={t('explore.search.addHint')}
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
-                    added ? 'bg-emerald-500/15 text-emerald-500' : 'bg-accent-500 text-white hover:bg-accent-600'
+                    added ? 'bg-emerald-500/15 text-emerald-500' : 'bg-action text-action-ink hover:bg-action-hover'
                   }`}
                 >
                   {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}

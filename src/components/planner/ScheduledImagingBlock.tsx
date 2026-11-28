@@ -103,6 +103,17 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
   isSaving = false,
   observerTimezone,
 }: ScheduledImagingBlockProps) {
+  const nativeMosaicScale = (() => {
+    if (!session.framingSetup) return 0;
+    try {
+      const framing: unknown = JSON.parse(session.framingSetup);
+      if (typeof framing !== 'object' || framing === null) return 0;
+      const scale = (framing as { nativeScale?: unknown }).nativeScale;
+      return scale === 2 || scale === 3 ? scale : 0;
+    } catch {
+      return 0;
+    }
+  })();
   const { t } = useTranslation('planner');
   const { isNight } = useTheme();
   // Which edge handle (if any) is hovered or mid-drag, so the block that owns it
@@ -250,12 +261,15 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
                 </Chip>
               )}
               <PlanOutcomeChip outcome={session.outcome} />
+              {nativeMosaicScale > 0 && (
+                <Chip tone="ok">{t('scheduledImagingBlock.nativeMosaic', { scale: nativeMosaicScale })}</Chip>
+              )}
               <IntegrationRemainingChips objectId={session.objectId} isDark tone="block" />
             </div>
           )}
 
           {!compact && !isSaving && warning && (
-            <div className={`truncate text-[0.6562rem] ${bad ? 'text-red-300' : 'text-amber-300'}`}>
+            <div className={`truncate text-[0.6875rem] ${bad ? 'text-red-300' : 'text-amber-300'}`}>
               {warning}
             </div>
           )}
@@ -298,7 +312,7 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
       )}
 
       {height >= LONG_BLOCK_HEIGHT && (
-        <div className="absolute bottom-1.5 left-3.5 text-[0.625rem] text-white/35 tabular-nums">
+        <div className="absolute bottom-1.5 left-3.5 text-[0.625rem] text-white/40 tabular-nums">
           {t('scheduledImagingBlock.until', { time: formatHm(end, observerTimezone) })}
         </div>
       )}
@@ -316,7 +330,7 @@ function Chip({ tone, children }: { tone: 'ok' | 'warn' | 'bad'; children: React
       ? 'bg-red-500/15 text-red-300 ring-red-400/25'
       : tone === 'warn'
         ? 'bg-amber-500/15 text-amber-300 ring-amber-400/25'
-        : 'bg-white/[0.07] text-white/65 ring-white/10';
+        : 'bg-white/[0.07] text-white/70 ring-white/10';
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums ring-1 ring-inset ${cls}`}>
       {children}

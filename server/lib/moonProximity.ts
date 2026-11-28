@@ -21,7 +21,7 @@
  *
  * = 25 + (illum × 0.6). Matches common DSO imaging guidance.
  *
- * That is the broadband (L/RGB, one-shot colour without a filter) threshold.
+ * That is the broadband (L/RGB, one-shot color without a filter) threshold.
  * Narrowband filters (Ha, OIII, SII, dual/tri-band) pass a few nanometres
  * around the emission lines and reject most of the moonlight, so they hold up
  * much closer to the Moon:
@@ -29,7 +29,7 @@
  *     New (0%) 15°   Quarter (50%) 27.5°   Full (100%) 40°
  *
  * = 15 + (illum × 0.25). Conservative for 3 nm mono filters, about right for
- * the 7 nm dual-band filters used on colour cameras.
+ * the 7 nm dual-band filters used on color cameras.
  *
  * Verdicts:
  *   ok       — min separation ≥ threshold, OR moon below horizon the whole block

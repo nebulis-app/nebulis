@@ -1,11 +1,13 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery, skipToken } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Columns, Layers, Calendar, GripVertical, ImageOff } from 'lucide-react';
+import { Columns, Layers, Calendar, GripVertical, ImageOff } from 'lucide-react';
 import { getLibrarySessions } from '../lib/api/library';
 import { useTheme } from '../hooks/useTheme';
+import { PageHeader } from '../components/ui/PageHeader';
 import { formatDate } from '../lib/formatLocale';
+import { Select } from '../components/ui/Select';
 
 export function CompareView() {
   const { objectId = '' } = useParams<{ objectId: string }>();
@@ -36,28 +38,16 @@ export function CompareView() {
     stackedCount: s.stackedCount,
   })) || [];
 
-  const selectClass = `px-3 py-2 rounded-lg border text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
-    isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
-  }`;
 
   return (
     <div className="space-y-6">
-      <Link
-        to={`/object/${encodeURIComponent(objectId)}`}
-        className={`inline-flex items-center gap-2 text-sm font-medium transition ${
-          isDark ? 'text-slate-400 hover:text-accent-400' : 'text-slate-500 hover:text-accent-600'
-        }`}
-      >
-        <ArrowLeft className="w-4 h-4" />
-        {t('compareView.backTo', { name: objectId })}
-      </Link>
+      <PageHeader
+        icon={Columns}
+        title={t('compareView.title')}
+        back={{ to: `/object/${encodeURIComponent(objectId)}`, label: t('compareView.backTo', { name: objectId }) }}
+      />
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h1 className={`font-display text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-          <Columns className="w-6 h-6 inline mr-2 text-accent-500" />
-          {t('compareView.title')}
-        </h1>
-
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-4">
         <div className={`flex rounded-xl overflow-hidden border ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <button
             onClick={() => setMode('side-by-side')}
@@ -88,27 +78,27 @@ export function CompareView() {
           <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             <Calendar className="w-3 h-3 inline mr-1" /> {t('compareView.leftImage')}
           </label>
-          <select value={effectiveLeft} onChange={e => setLeftSession(e.target.value)} className={`w-full ${selectClass}`}>
+          <Select value={effectiveLeft} onChange={e => setLeftSession(e.target.value)} isDark={isDark}>
             <option value="">{t('compareView.selectSession')}</option>
             {sessionOptions.map(s => (
               <option key={`l-${s.value}`} value={s.value}>
                 {t('compareView.sessionOption', { label: s.label, stacked: s.stackedCount, files: s.fileCount })}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             <Calendar className="w-3 h-3 inline mr-1" /> {t('compareView.rightImage')}
           </label>
-          <select value={effectiveRight} onChange={e => setRightSession(e.target.value)} className={`w-full ${selectClass}`}>
+          <Select value={effectiveRight} onChange={e => setRightSession(e.target.value)} isDark={isDark}>
             <option value="">{t('compareView.selectSession')}</option>
             {sessionOptions.map(s => (
               <option key={`r-${s.value}`} value={s.value}>
                 {t('compareView.sessionOption', { label: s.label, stacked: s.stackedCount, files: s.fileCount })}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

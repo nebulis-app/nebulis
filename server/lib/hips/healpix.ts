@@ -61,7 +61,7 @@ export function bitCombine(x: number, y: number): number {
 
 /**
  * An azimuth nudge for positions that land exactly on a face edge, where the projection has no side to fall on.
- * One nanoradian is a millionth of a tile pixel: invisible in the output, and enough to choose the neighbouring
+ * One nanoradian is a millionth of a tile pixel: invisible in the output, and enough to choose the neighboring
  * face instead of failing. Without it, an object at a whole-degree RA in the polar cap renders as nothing.
  */
 const FACE_EDGE_NUDGE = 1e-9;
@@ -76,7 +76,7 @@ export function skyToTile(raRad: number, decRad: number, order: number): TilePos
   const a = wrap(raRad, TWO_PI);
   const onFace = faceOf(a, z);
   if (onFace.faceRow >= 0) return cellOf(onFace, order);
-  // Exactly on a face edge: either neighbouring face is a correct answer, so take the one a hair to the east.
+  // Exactly on a face edge: either neighboring face is a correct answer, so take the one a hair to the east.
   const nudged = faceOf(wrap(a + FACE_EDGE_NUDGE, TWO_PI), z);
   if (nudged.faceRow >= 0) return cellOf(nudged, order);
   // Only reachable if the nudge is swallowed by rounding at a face corner. Forcing the face row into range still

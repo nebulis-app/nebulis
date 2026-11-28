@@ -16,11 +16,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
+import SunCalc from 'suncalc';
 import { Eye, EyeOff, MapPin, Telescope } from 'lucide-react';
 import { AltitudeChart } from '../AltitudeChart';
+import { bandForObjectType } from '../../lib/filterBands';
 import { SitePicker } from '../SitePicker';
 import { Fact, FactGrid, PanelEmpty, SessionPanel } from '../ui/Panel';
-import { computeAltitudeCurve } from '../../lib/altaz';
+import { computeAltitudeCurve, peakAltitude } from '../../lib/altaz';
 import { computeBestImagingWindow } from '../../lib/bestImagingWindow';
 import { nightWindowFor, plannerToday } from '../../lib/nightWindow';
 import { windowPrefsOf } from '../../lib/imagingWindow';
@@ -33,7 +35,12 @@ interface Props {
   raHours: number | null;
   /** Decimal degrees. */
   decDegrees: number | null;
+  /** Catalog type. Decides how close the Moon may come: a narrowband target tolerates more of it. */
+  objectType?: string | null;
   site: ObservingSite | null | undefined;
+  /** The catalog entry or the site is still loading. `raHours` and `site` are empty then, and that must
+   *  not read as "no coordinates for this object" or "set an observing site". */
+  pending?: boolean;
   /** `card` is the standalone panel. `hero` is the compact glass version that
    *  stands on the object hero, which is dark in every theme. */
   variant?: 'card' | 'hero';
@@ -65,10 +72,10 @@ function TonightShell({ hero, title, aside, footer, children }: {
     return <SessionPanel title={title} icon={Telescope} aside={aside}>{children}{footerBlock}</SessionPanel>;
   }
   return (
-    <section className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07]">
+    <section className="h-full rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07]">
       <div className="mb-3 flex items-center gap-2">
         <Telescope className="h-3.5 w-3.5 shrink-0 text-white/40" />
-        <h2 className="text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-white/50">{title}</h2>
+        <h2 className="text-[0.6875rem] font-medium text-white/50">{title}</h2>
         {aside && <div className="ml-auto min-w-0">{aside}</div>}
       </div>
       {children}
@@ -77,7 +84,7 @@ function TonightShell({ hero, title, aside, footer, children }: {
   );
 }
 
-export function TonightPanel({ raHours, decDegrees, site: activeSite, variant = 'card', children }: Props) {
+export function TonightPanel({ raHours, decDegrees, objectType, site: activeSite, pending = false, variant = 'card', children }: Props) {
   const { t } = useTranslation('library');
   const { isDark: themeDark, isNight, isSpace } = useTheme();
   const hero = variant === 'hero';
@@ -121,21 +128,35 @@ export function TonightPanel({ raHours, decDegrees, site: activeSite, variant = 
     const night = nightWindowFor(plannerToday(new Date(), siteTimezone), lat, lon, windowPrefs);
     if (!night) return { night: null, peakAlt: null, peakAt: null, minutesAbove: 0 };
 
-    const samples = computeAltitudeCurve(raHours, decDegrees, lat, lon, night.start, night.end, 5);
-    let peakAlt = -90;
-    let peakAt: Date | null = null;
+    // The peak comes from the same function the chart below uses, over the same window (`peakWithin`), so the sentence
+    // and the chart's caption always name one minute.
+    const peak = peakAltitude(raHours, decDegrees, lat, lon, night.start, night.end);
     let above = 0;
-    for (const s of samples) {
-      if (s.alt > peakAlt) { peakAlt = s.alt; peakAt = s.time; }
-      if (s.alt >= minAlt) above += 5;
+    for (const s of computeAltitudeCurve(raHours, decDegrees, lat, lon, night.start, night.end, 1)) {
+      if (s.alt >= minAlt) above += 1;
     }
-    return { night, peakAlt, peakAt, minutesAbove: above };
+    return { night, peakAlt: peak?.alt ?? -90, peakAt: peak?.time ?? null, minutesAbove: above };
   }, [hasEverything, raHours, decDegrees, lat, lon, minAlt, siteTimezone, windowPrefs]);
+
+  // How lit the Moon is in the middle of tonight's darkness.
+  const moonIllumination = useMemo(() => {
+    if (!tonight?.night) return undefined;
+    const middle = new Date((tonight.night.start.getTime() + tonight.night.end.getTime()) / 2);
+    return SunCalc.getMoonIllumination(middle).fraction * 100;
+  }, [tonight]);
 
   const season = useMemo(() => {
     if (!hasEverything) return null;
     return computeBestImagingWindow(raHours, decDegrees, lat, lon, minAlt, siteTimezone, windowPrefs);
   }, [hasEverything, raHours, decDegrees, lat, lon, minAlt, siteTimezone, windowPrefs]);
+
+  if (pending && (raHours == null || decDegrees == null || lat == null || lon == null)) {
+    return (
+      <TonightShell hero={hero} title={t('objectDetail.tonightPanel.title')} footer={children}>
+        <div className="h-16 animate-pulse rounded-xl bg-white/[0.04]" aria-hidden="true" />
+      </TonightShell>
+    );
+  }
 
   if (raHours == null || decDegrees == null) {
     return (
@@ -181,14 +202,20 @@ export function TonightPanel({ raHours, decDegrees, site: activeSite, variant = 
       title={t('objectDetail.tonightPanel.title')}
       aside={
         sites.length > 1 ? (
-          <SitePicker
-            isDark={isDark}
-            accentText={accentText}
-            sites={sites}
-            currentSite={site ?? null}
-            fallbackLabel={site?.name ?? t('objectDetail.tonightPanel.chooseSite')}
-            onSelect={id => setPreviewSiteId(id)}
-          />
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className={`shrink-0 text-[0.6875rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+              {t('objectDetail.tonightPanel.previewFrom')}
+            </span>
+            <SitePicker
+              isDark={isDark}
+              onDarkPanel
+              accentText={accentText}
+              sites={sites}
+              currentSite={site ?? null}
+              fallbackLabel={site?.name ?? t('objectDetail.tonightPanel.chooseSite')}
+              onSelect={id => setPreviewSiteId(id)}
+            />
+          </div>
         ) : (
           <span className={`truncate text-[0.6875rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {site?.name}
@@ -241,12 +268,19 @@ export function TonightPanel({ raHours, decDegrees, site: activeSite, variant = 
             lon={lon}
             minAlt={minAlt}
             timeZone={site?.timezone}
-            isDark={isDark}
+            // The same window the sentence above reads its peak from.
+            peakWithin={tonight?.night ?? undefined}
+            // The chart draws onto the banner, so it needs the real theme: the hero
+            // forces `isDark` for the panel chrome, but the light theme's soft banner is pale.
+            isDark={hero ? themeDark : isDark}
             bare={hero}
             // The hero column is about 380px wide, so draw at that size
             // instead of shrinking a 560-unit drawing to two thirds.
             viewWidth={hero ? 380 : undefined}
             viewHeight={hero ? 96 : undefined}
+            moonIllumination={moonIllumination}
+            moonBand={bandForObjectType(objectType)}
+            moonCaption
           />
         </div>
       )}
@@ -263,12 +297,18 @@ export function TonightPanel({ raHours, decDegrees, site: activeSite, variant = 
         <Fact
           forceDark={hero}
           label={t('objectDetail.tonightPanel.bestMonths')}
+          // A run longer than half the year ("May to Feb") says nothing useful as a range; the point is that it is
+          // nearly always up. Its hint still names the months that are left out.
           value={season?.windowStart
             ? (season.windowStart === season.windowEnd
                 ? season.windowStart
-                : t('objectDetail.tonightPanel.monthsRange', { start: season.windowStart, end: season.windowEnd }))
+                : season.months.filter(m => m.aboveMinAlt).length > 6
+                  ? t('objectDetail.tonightPanel.mostOfYear')
+                  : t('objectDetail.tonightPanel.monthsRange', { start: season.windowStart, end: season.windowEnd }))
             : season && !season.everVisible ? t('objectDetail.tonightPanel.neverWellPlaced') : t('objectDetail.tonightPanel.unknown')}
-          hint={t('objectDetail.tonightPanel.bestMonthsHint')}
+          hint={season?.windowStart && season.months.filter(m => m.aboveMinAlt).length > 6 && season.months.some(m => !m.aboveMinAlt)
+            ? t('objectDetail.tonightPanel.mostOfYearHint', { months: season.months.filter(m => !m.aboveMinAlt).map(m => m.label).join(', ') })
+            : t('objectDetail.tonightPanel.bestMonthsHint')}
         />
       </FactGrid>
       {hero && children && <div className="mt-4 border-t border-white/10 pt-4">{children}</div>}

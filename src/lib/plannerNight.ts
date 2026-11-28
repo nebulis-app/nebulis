@@ -63,6 +63,8 @@ export function twilightGradientCss(
   totalMs: number,
   direction: 'to bottom' | 'to right' = 'to bottom',
   isNight = false,
+  /** The light theme: the same twilight shape in a lifted dusk blue, so the timeline is not a black slab on a pale page. */
+  light = false,
 ): string {
   // This gradient is deliberately "night-side in every theme" — it never
   // reads isDark, so a light/dark/space toggle never washes out the timeline
@@ -70,10 +72,12 @@ export function twilightGradientCss(
   // isn't a palette choice, it's protecting the viewer's actual dark
   // adaptation, so it gets an explicit carve-out here rather than being
   // swept up in that same "ignore the app theme" convention.
-  const DEEP = isNight ? '#000000' : '#05070f';
+  const DEEP = isNight ? '#000000' : light ? '#2a3d66' : '#05070f';
   const fallback = isNight
     ? `linear-gradient(${direction}, #1a0505 0%, ${DEEP} 22%, ${DEEP} 78%, #1a0505 100%)`
-    : `linear-gradient(${direction}, #16233d 0%, ${DEEP} 22%, ${DEEP} 78%, #16233d 100%)`;
+    : light
+      ? `linear-gradient(${direction}, #6f8bbd 0%, ${DEEP} 22%, ${DEEP} 78%, #6f8bbd 100%)`
+      : `linear-gradient(${direction}, #16233d 0%, ${DEEP} 22%, ${DEEP} 78%, #16233d 100%)`;
   if (!marks || totalMs <= 0) return fallback;
 
   const pct = (d: Date | null): number | null => {
@@ -82,7 +86,7 @@ export function twilightGradientCss(
     return p >= -20 && p <= 120 ? Math.max(0, Math.min(100, p)) : null;
   };
 
-  // Evening down, morning back up. Colours run from a lit horizon blue through
+  // Evening down, morning back up. Colors run from a lit horizon blue through
   // the twilight phases into astronomical dark (red-ladder equivalent in
   // night mode, so the same shape reads without leaking blue).
   const phases: [number | null, string][] = isNight ? [
@@ -96,6 +100,17 @@ export function twilightGradientCss(
     [pct(marks.civilStart), '#220a0a'],
     [pct(marks.sunrise), '#330d0d'],
     [100, '#3a0f0f'],
+  ] : light ? [
+    [0, '#6f8bbd'],
+    [pct(marks.sunset), '#617db0'],
+    [pct(marks.civilEnd), '#506c9e'],
+    [pct(marks.nauticalEnd), '#3d5788'],
+    [pct(marks.astroEnd), DEEP],
+    [pct(marks.astroStart), DEEP],
+    [pct(marks.nauticalStart), '#3d5788'],
+    [pct(marks.civilStart), '#506c9e'],
+    [pct(marks.sunrise), '#617db0'],
+    [100, '#6f8bbd'],
   ] : [
     [0, '#2a3d63'],
     [pct(marks.sunset), '#233958'],

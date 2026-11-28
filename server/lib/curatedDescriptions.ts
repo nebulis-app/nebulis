@@ -5,6 +5,7 @@
 // description added to the catalog file shows up on every path.
 import { getAllCuratedRecords, getCuratedRecord } from './catalogStore.js';
 import { getById as getDsoById } from './dsoCatalog.js';
+import { isMilkyWayName, MILKY_WAY_DESCRIPTION, MILKY_WAY_WIKI_URL } from './milkyWayCuration.js';
 
 interface CuratedEntry {
   extract: string;
@@ -19,6 +20,8 @@ interface CuratedEntry {
  * has no prose for it yet.
  */
 export function getCuratedDescription(objectId: string): CuratedEntry | null {
+  // Not a catalog record, and Wikipedia sends the title "MilkyWay" to a manga (see milkyWayCuration.ts).
+  if (isMilkyWayName(objectId)) return { extract: MILKY_WAY_DESCRIPTION, wikiUrl: MILKY_WAY_WIKI_URL };
   const record = getCuratedRecord(objectId);
   if (!record || !record.description) return null;
   return { extract: record.description, wikiUrl: record.descriptionSource };

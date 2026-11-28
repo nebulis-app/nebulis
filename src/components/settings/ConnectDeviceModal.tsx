@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { X, Smartphone, CheckCircle2, Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { createDeviceQr, getDeviceQrStatus, type DeviceQrEnrollment } from '../../lib/api/devices';
 import { Modal } from '../ui/Modal';
+import { StoreLinks } from '../StoreIcons';
 
 /**
  * "Connect a device" QR dialog.
@@ -182,6 +183,16 @@ export function ConnectDeviceModal({ isDark, onClose }: { isDark: boolean; onClo
                 <span className={`font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{enrollment.url}</span>
               </p>
             )}
+
+            <div className="mt-5 flex items-center justify-center gap-2">
+              <StoreLinks
+                buttonClass={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition ${
+                  isDark
+                    ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              />
+            </div>
           </>
         )}
       </div>

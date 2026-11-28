@@ -7,8 +7,8 @@
  * duplicated across `GET /file` (via `getLocalFile` in `objects.ts`), `GET
  * /video`, `GET /file/thumbnail`, `GET /fits-thumbnail`, `GET /tiff-thumbnail`
  * (`server/routes/library.ts`), plus a few more found during the full audit
- * (`gallery.ts`'s `safeGalleryImagePath`, `objects.ts`'s `getLocalFitsHeader`,
- * `POST /satellite/detect`) — several of them unauthenticated.
+ * (`gallery.ts`'s `safeGalleryImagePath`, `objects.ts`'s `getLocalFitsHeader`) —
+ * several of them unauthenticated.
  *
  * ── The `@src/` branch and why it never joins a request path onto a source root ──
  * A linked (non-copied) library source's files live outside `getLibraryDir()`

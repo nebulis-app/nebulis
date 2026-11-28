@@ -1,4 +1,85 @@
 # Changelog
+## 2.3.0 (324) - November 28th, 2026
+### New
+- **Control (BETA), Seestar only for now:** run your Seestar from the browser. Pick a target and press **Image**. The telescope goes to it, centers it and starts stacking.
+  - **Live picture:** shows each step as it happens (opening the arm, slewing, plate solving, focusing) and the frame count while stacking. **Start preview** shows the camera live without saving anything.
+  - **Tonight's plan:** the Plan tab lists tonight's blocks from the Planner. **Send to telescope** runs them and shows the current and next target. The LP filter turns on for narrowband targets and off for galaxies and clusters.
+  - **Browse the sky:** a built-in sky map (Stellarium). Drag the frame over any part of the sky and press **Go to**, or click an object and press **Use**, even one that is not in your catalog. Press **Image** and the Seestar slews there and images it.
+  - **Auto refocus and Auto dew heater:** turn either on when you start imaging. Auto refocus runs autofocus when the stars get larger and restarts the run, and the heater follows your site's forecast. Both keep running with the page closed, with limits in **Control -> Setup**.
+  - **Before you start:** a warning if the battery will run out, the target is about to set, clouds or dew are likely, or the polar alignment is off.
+  - **Storage and alerts:** the Storage gauge shows how many minutes of imaging fit on the telescope. **Storage nearly full**, **Low battery**, **Frames dropped** and **Clouds arriving** alerts are in **Settings -> Alerts**.
+  - **Sync after imaging:** three switches in **Control -> Setup -> Storage** copy an object to your library when a plan target finishes or a manual run stops. They are off by default and work with the page closed.
+  - **History:** every night the telescope imaged, with its sessions, totals and a log of readings.
+  - **Phone apps:** Control on iPhone, iPad and Android is coming in a later version.
+- **Single sign-on (OIDC):** sign in with Authentik, Authelia, Keycloak, Pocket ID, Google or another provider, alongside your password. An admin turns it on in **Settings -> Account -> Single sign-on**. To connect the phone apps, scan the QR code from a signed-in browser.
+- **Password reset:** resetting an account's password, from the web or with `--reset-password`, now also removes its API keys and linked sign-ins. Create new keys for PixInsight and scripts afterwards.
+- **Optimize plan:** a button in the Planner's schedule that puts the night's blocks back to back in the best hours, based on altitude, the Moon, your visible-sky map and the forecast. Blocks that have started do not move. **Undo** restores the old order.
+- **Object page:** redesigned.
+  - **Banner:** Nights, Integration, Frames and Processed in one row, with a progress bar under Integration when you set a goal. **Plan** is next to Download.
+  - **All tab:** your processed picture large at the top, then the rest in a grid. **View -> Group by -> Night** shows one row per night.
+  - **Nights and integration beside every tab:** a timeline of nights and your integration goals sit in a column on the right, on every tab but Projects. The Nights tab shows the integration card only.
+  - **Nights tab:** frames and integration columns with a totals row. The View menu has a **Grid** layout of night cards.
+  - **Thumbnails:** FITS and TIFF thumbnails keep the frame's shape instead of showing black bars.
+- **Moon warning on the object page:** the **Tonight** panel shows how lit the Moon is, whether it will be too close to the target, how near it comes and between which hours. A strip above the altitude curve marks those hours.
+- **Night page:** reworked to match the object page, with the same header.
+  - **At the top:** conditions, how far the Moon was from your target, where you shot and your note.
+  - **Review and export:** how many frames still need a decision, with **Review** and **Reject bad**, and **Export this night** for stacking.
+  - **Telescope log:** on a night Control imaged, a tab with each session's readings and events.
+  - **Totals:** the night's integration and frames match the object page, and the picture shown is the biggest stack.
+- **Integration without sub-frames:** a night with no synced sub-frames, or only some of them, gets its frame count and integration from the stacked file's name. A Seestar target with eight stacks no longer shows "None yet".
+  - **One total:** the banner, the integration card, goal progress and the Nights tab count the same nights, including a mosaic's. A night with no picture left is not counted.
+  - **Re-stacks count once:** a `DSO_Stacked` picture from the Seestar app's deep sky stacking adds only the frames your other stacks do not already have.
+- **One place to review sub-frames:** the night page and the object page share one review list, starting with the frames that need a decision. Keep, reject or delete a selection from one bar. Frames that have not been measured yet can be measured overnight with **Settings -> Storage -> Maintenance -> Analyze unmeasured frames overnight**, which is off by default.
+- **Marks in the image editor:** add a crosshair or corner mark and choose its label, size and color. **Adjust** has an **Original** button to compare with the starting picture.
+- **Picture viewer:** a **Details** toggle, a zoom menu, **Edit image** and **Favorite**. On the object page its menu can also mark a picture as processed or move it back to its night.
+- **Slideshow in the Gallery:** the **Slideshow** button plays your pictures full screen with a slow pan and zoom.
+- **Location from DWARF GPS:** a DWARF 3 night with no position in its FITS files now gets its location and altitude from the GPS in the stacked picture, and **Observed from** shows **From telescope GPS** (or your saved site when it is nearby). Older nights without a location are checked on the first start after updating. ([@tomansi](https://github.com/tomansi))
+- **Image history:** saving an edit replaces the picture and keeps the previous version. **History** in the viewer's more menu lists earlier versions, with the original marked, and can restore, download or delete them. Restoring also keeps the current version.
+  - **No more (edited) copies:** saving no longer adds a second picture named "M31 (edited)". If the editor can't overwrite a picture, it saves a copy instead.
+  - **Limits:** up to 20 versions per picture, and the original is always kept. Pictures processed in another app and uploaded again work as before.
+
+### Updated
+- **Top bar and page headers:** we were running out of room. The large banners took height that your pictures, charts and lists needed, so most pages no longer have one.
+  - **One location:** choose your observing location once in the top bar. Planner, Forecast, Explore and the telescope's best-now use it, and those pages no longer have their own picker.
+  - **Top bar:** the links follow the logo, and sync, location, **Settings** and your profile are at the right. **Help** and **Mobile & TV apps** are in the profile menu.
+  - **Page headers:** Library, Observations, Gallery, Explore, Forecast, Planner, Help and Settings have a compact title row instead of a large banner picture. The Gallery's sort control is now in its View menu.
+  - **Catalogs:** a simpler hub, a clearer board and wall, a filter menu in the header, and a new poster export dialog.
+  - **Suggested goal:** the Integration goal suggestion shows the hours and the filter first. The details are under **Why these hours**.
+- **The Library's Mosaic opens faster:** tiles appear in their final place, and a wall you have opened before loads from the cache.
+- **Satellite and plane trails in the frame review:** a frame with a trail is flagged **Satellite / plane** in the review list. The **Scan Trails** window is removed.
+- **Satellite identification is removed**, as noted in 2.2.0. The satellite catalog still downloads from CelesTrak, and stays under **Settings -> Sky -> Catalog data** for future use.
+- **Large objects open faster:** the night list, the calendar and the review queue load only what they need.
+- **Explore cards remember the plan:** an object added to tonight's plan from an Explore card now shows that it is planned.
+- **Archive history by telescope:** the history on **Settings -> Archive** can be filtered by telescope.
+
+### Fixed
+- **Sun, Moon and planet frames marked bad:** their sub-frames are no longer scored or flagged. The checks look for stars, so good frames could be marked bad and left out of a stacking export. Their pages also drop integration time and goals, filter recommendations and **Tonight**, and show the **Sub-frames** and **Processed** tabs only when there is something in them. On a night with none, **Sync from telescope** and **Add processed image** are in the **…** menu.
+- **Favorites replaced the Library's type filter:** the Favorites button now works together with the type filter, so you can see your favorite galaxies. **Filters** has a dropdown arrow like **View** and **Add**.
+- **Gallery toolbar:** **Filters** has a dropdown arrow too, **View** stays on screen on narrow phones, and the Gallery no longer says you have no favorites or processed images when another filter is only hiding them.
+- **Night page tabs stay put:** picking a tab no longer scrolls the tabs to the top of the page, as on the object page.
+- **Hour labels on night charts drifted off the hour:** fixed for the nights Lord Howe Island moves its clock by half an hour. (thanks @jjmartres)
+- **Pictures filed under the wrong object:** names that differ only in capitals are one object, and deleting one of an existing pair no longer removes the other's files. Planet videos are sorted by planet, a comet is one object however it is spelled, and short or mosaic names such as `Horsehead` or `Andromeda Galaxy_mosaic` are recognized.
+- **Pictures filed under the wrong night:** a run that went past 7 AM no longer splits into two nights or counts its hours twice. Photos dated only by their camera data follow the same after-midnight rule, deleted nights stay deleted when you change night grouping, and file names from NINA are dated.
+- **Export for stacking froze a network library:** planning a night read every frame while nothing else could load, about a minute and a half for 300 frames. Now the app stays usable, several frames are read at once, and it opens in seconds the next time.
+- **Storage page showed an empty library:** with a network library it read "0 B" for many minutes. Sizes now show at once, from the files Nebulis has on record.
+- **Wrong address gave a blank page:** you see a "page not found" message instead.
+- **Pages stalled with a network library:** the browser could hang while Nebulis checked pictures in the background. The app stays usable while it checks, and the nightly tasks no longer run again after every restart.
+- **Linked folder nights after midnight:** a frame taken after midnight in a linked folder counted toward the next day's night. Those frames go on the night they were shot, and existing nights are corrected on the next start.
+- **Downloads from linked folders failed:** downloading sub-frames for an object in a linked folder, such as from PixInsight, stopped with "Object not found in local library". Linked files in a ZIP go in a folder named after the object instead of `@src`.
+- **Sync all sub-frames used the wrong telescope:** on an object imaged with two telescopes, each night now syncs from the telescope that shot it.
+- **Export for stacking mixed calibration frames:** darks, bias and flat darks now match only lights from the same camera, and flats only from the same telescope. A new **Lights already calibrated** box exports lights that need no calibration. (thanks @jjmartres)
+- **Deleted nights came back:** when one of a night's files could not be removed, the night reappeared on the calendar with its old picture.
+- **Settings search finds more rows:** clear-night timing, language, the PixInsight repository URL, single sign-on, log download and units.
+- **Failed loads say so:** a sync history that fails to load now shows an error instead of "nothing synced". The Planner does the same for tonight's targets, and **Add all wishlist targets** says when only some were added.
+- **Missing Sharpless cutouts and nested-object figures:** a Sharpless object's sky cutout, and a Dwarf nested object's thumbnail, frames and integration, were sometimes empty.
+- **API key names were visible to devices:** a paired device or an API key could read the list of API key names. Only a signed-in browser can now.
+- **Telescope reboot and shutdown failed silently:** the buttons now report a failure instead of doing nothing.
+- **Large sizes shown in megabytes:** exports and skip lists showed thousands of megabytes. They now show gigabytes, in the same units as the rest of the app.
+- **Gallery group headings not translated:** Other and Unknown now follow your language.
+- **Updates, Windows:** an update keeps `DATA_DIR`, `LIBRARY_DIR` and other settings added to the service. The tray follows a moved data folder, and **Install now** is no longer offered while a newer installer is still downloading. A failed beta update is reported.
+- **Updates, Mac:** nothing downloads or installs until you ask. After an update the server restarts on the new version, a service you stopped stays stopped, and **Uninstall Service** stays uninstalled.
+- **Updates in the browser:** **What's new** opens the new version's notes, the notes page opens instead of downloading, and **Install now** says so when the tray or menu bar app is not running.
+
 ## 2.2.3 (320) - November 15th, 2026
 ### New
 - **Exposure settings within a night:** a night on the Nights tab shot at more than one exposure time, such as 30s and 15s, can be opened into one row per setting, each with its own frames and integration time.
@@ -36,13 +117,14 @@
 
 ## 2.2.1 (309) - November 8th, 2026
 ### New
-- **Three more observing catalogs:** the Catalogs page now includes the RASC Finest NGC list, the Abell planetary nebulae and the Berkeley open clusters, each with its own progress board, "My Catalog" wall, reference images, descriptions, distances and constellation data. A filter in the Catalogs banner lets you hide the programs you do not follow, and the hub cards are more compact to make room for all seven.
+- **Three more observing catalogs:** the Catalogs page now includes the RASC Finest NGC list, the Abell planetary nebulas and the Berkeley open clusters, each with its own progress board, "My Catalog" wall, reference images, descriptions, distances and constellation data. A filter in the Catalogs banner lets you hide the programs you do not follow, and the hub cards are more compact to make room for all seven.
 - **Observable filter:** the catalog boards and the My Catalog wall have an Observable switch that hides objects that never rise above your minimum altitude from your site. It is off until you turn it on, it is remembered, and it needs a site location.
-- **Plan My Night, narrowband option:** a new checkbox, "I shoot through a dual-band or narrowband filter", sits under the cloud setting. Check it when your telescope has a built-in dual-band filter, such as a SeeStar's, and the plan uses the narrowband Moon limit for emission nebulae, so more of them are offered on moonlit nights. It is remembered, and a narrowband filter in Gear still counts without it.
+- **Plan My Night, narrowband option:** a new checkbox, "I shoot through a dual-band or narrowband filter", sits under the cloud setting. Check it when your telescope has a built-in dual-band filter, such as a SeeStar's, and the plan uses the narrowband Moon limit for emission nebulas, so more of them are offered on moonlit nights. It is remembered, and a narrowband filter in Gear still counts without it.
 - **Two weeks ahead:** the Forecast page has a new card under the nights, with one bar for each of the next 15 nights. A bar shows the chance of a usable night, worked out from about 100 runs of three weather models (the share that give at least 3 dark hours with clouds at 30% or less). Nights past the first week are shown faded as a trend. Hover or tab to a bar for the cloud range, each model's own odds and the Moon. It follows each site's imaging window and needs the server to reach the internet. ([@jjmartres](https://github.com/jjmartres))
 - **Imaging window:** choose what counts as tonight for each site, under **Settings -> Sky -> Sites -> Edit**. Start from astronomical or nautical night, which often suits narrowband filters, and move either end by a number of minutes. The Forecast, night score, Planner, Explore, "Up tonight" and the clear-night alert all use it, so they agree. ([@jjmartres](https://github.com/jjmartres))
 
 ### Updated
+- **Large libraries open fast:** Observations, the Gallery, an object's pages, Nights and the reports used to read every folder of your library from disk each time you opened them, so a library of 40,000 files behind a Docker volume or a network share took about 15 seconds. Nebulis now keeps an index of what is in the library and answers from it, in well under a second however large it grows, and checks the disk in the background. Files you add or delete outside the app are picked up by a nightly check and a full scan every week, and a file that is gone drops out of counts and lists at once. **Settings -> Storage -> Location** shows what the index holds and has a *Rescan library* button; Observations shows a one-line notice while it is still being built after an update, or when the library folder cannot be reached. If a drive or share is unplugged, nothing is marked missing.
 - **Planner refinements:** the page now fits your window, with the targets and the schedule scrolling inside themselves, and the banner starts collapsed (open it with the arrow). In the collapsed banner the Moon and the cloud sit beside tonight's rating, and on wide windows the next nights sit there too, with Tonight first. The open banner is shorter, the chart under the schedule is shorter and names each target inside it, and the Visible sky button has moved to each site under **Settings -> Sky -> Sites**.
 - **Sky Forecast says which night it is:** the rating reads *Tonight · Wed, Nov 4 → Thu, Nov 5* (with *in progress* before the 7 AM rollover), Sunset and Sunrise name their weekday, and the night ribbon labels each day with a divider at midnight.
 - **Dwarf mosaic FITS:** mosaic captures now import each panel's `.fits` stack (and its lights, when subframes are on) as one mosaic object and session, instead of only the parent preview. The session card shows the combined mosaic.
@@ -55,13 +137,46 @@
 ### New
 - **Combined object page:** a new object page with every picture of the object in one place, in tabs for Images, Subframes, Nights and Projects, with your processed images shown large at the top. It is now the default. Switch to the Classic page, a grid of observations, with the small toggle at the top right of any object page, or pick the default under **Settings -> Library -> Object pages**. Classic may be removed in a future version.
 - **Explore:** a new page, in the top menu, for finding a new target to image.
-  - Search any name or catalog number (Pelican, M42, Caldwell 14), or browse by kind: Galaxies, Emission nebulae, Planetary nebulae, Supernova remnants, Star clusters and Showpieces.
+  - Search any name or catalog number (Pelican, M42, Caldwell 14), or browse by kind: Galaxies, Emission nebulas, Planetary nebulas, Supernova remnants, Star clusters and Showpieces.
   - Each object says whether you can see it from your site tonight (or in which months) and whether it fits your telescope's frame, is a tight crop, is tiny or needs a mosaic.
   - Add it to your wishlist, plan it for tonight.
   - **Wishlist:** a second tab, beside Discover, for the targets you want to shoot but have not yet. Add one from the search box or any card, give it a priority and notes, and schedule it for a night. Export or import the list as JSON. The Planner's Open full Wishlist button opens this tab.
 - **Annotate:** open an image in the viewer and tap the target button to draw rings and names over the objects in it, each with a details card.
   - Images (png, jpg) are plate solved in the background, after each sync and every ten minutes while the library is idle. Turn it off under **Settings -> Library**.
   - With the rings showing, Download and Share ask whether to keep the original or save a JPEG with the rings drawn in.
+  - Coming to the iPhone, iPad and Android apps in their 2.1.0 release.
+- **Settings:** easier to find your way around.
+  - A search box at the top finds any setting by name and jumps to it. Press / to focus it.
+  - The sidebar is grouped under Equipment, System and Advanced, and only the page you are on stays open.
+  - Sites and Catalogs now live under Sky.
+- **Live stack:** on a Seestar's control page, the picture the telescope is stacking appears by itself when you open the page, as its own app builds it, and refreshes every 20 seconds. Pause stops it for everyone until you press Resume; the last picture stays on screen.
+  - It only fetches while someone has the page open, and only redraws when the picture changed. It works while the scope shoots with its own app, and shows nothing until that app has started stacking.
+  - Brightness has three settings: Darker, Seestar (matches the Seestar app's look, the default) and Brighter. Changing it redraws the picture without asking the telescope again.
+  - Pausing and resuming needs an admin. Seestar only for now.
+- **Imaging session from the control page:** the new *Imaging session* panel images a target with the telescope's camera. Tick what to do first (center on the position in Go to, autofocus, set the gain), choose the exposure (2 to 30 seconds) and the number of frames (10 to 240, or until you stop it), then press *Start imaging*. It stacks each frame as it arrives, and the stack shows in the picture panel under *Nebulis capture*.
+  - **Like the Seestar app:** under the picture are the frames stacked, the integration time, the exposure, how many frames were left out, the star count and the star size. The panel adds elapsed time, time left, gain and a list of the preparation steps with what each found. The Session health panel charts the star size and star count of these frames, and the banner says Capturing.
+  - **One combined FITS:** the stack is always saved as one file named like the Seestar's own, such as `Stacked_30_M45_10.0s_IR_20261028-211930.fit`, with a JPG beside it. It is a three plane float image with the sky taken off. Tick *Also save every frame as a FITS file* to keep each frame too, 16 bit GRBG Bayer like the Seestar's, in a `<target>_sub` folder. Both are in `captures/<telescope>/<target>_<date>/` inside the data folder, and the panel shows the exact path. *Download JPG* and *Download FITS* save the stack so far to your computer.
+  - **A finished picture:** the JPG is cropped to the area every frame covers, has the sky gradient taken out, the color noise smoothed (star colors stay), and the star colors balanced and lifted a little, with highlights rolled off so star cores do not clip. The FITS is not touched by any of this.
+  - **Autofocus:** finds the sharpest focus from star size in about eight short exposures, by following how star size changes with focus position. Run it with *Autofocus* in the Focus panel, or tick it in the session. It puts the focus back if it finds no stars or you stop it.
+  - **Auto gain:** *Auto gain* in the Camera panel sets the gain for the exposure you chose from the sky level in a test frame: higher under a dark sky, lower under a bright one, and lower again if bright stars clip.
+  - Frames are lined up by their stars (a shift and a turn, so the Seestar's field rotation is handled) and averaged. A frame that cannot be matched, such as one taken through cloud, is counted and left out of the stack; the panel says why.
+  - The camera belongs to one job at a time: centering, autofocus, auto gain and imaging take turns, and none starts while the telescope's own app is imaging. Stop ends the run after the frame being taken. It will not start with less than 1 GB free. Admins only. Seestar only for now.
+- **Center on target:** on a Seestar's control page, under Go to, *Go to and center* slews to the target, takes a short exposure, plate solves it and corrects the aim until the target is within about 2 arcminutes of the middle (up to four rounds). *Measure offset* only takes one exposure and shows how far the frame is from the target, without moving anything.
+  - A plain go-to from here is an open-loop slew and can land a few arcminutes off; the Seestar's own app corrects that after its go-to, and this does the same.
+  - It needs the telescope connected, the plate solver installed (Annotate installs it), and the filter wheel on IR or LP. It refuses while the telescope is imaging with its own app. Admins only. Seestar only for now.
+  - **See where it points:** each picture centering takes appears in the picture panel as soon as it is taken, under the *Centering* button, and stays after it finishes. A white cross marks the middle of the frame, where the telescope points. Once the picture is solved, an amber ring marks the target, or an arrow at the edge points toward it when the target is outside the frame.
+- **Seestar control page banner:** a new Lagoon Nebula picture, softer Disconnect and Stop buttons, and a status pill that says what the telescope is doing: Capturing (with the target), Slewing, Tracking, Parked, Exposing, Not connected or Unreachable. While it captures, the banner also shows frames tonight, total exposure and exposure per frame, beside the sensor temperature, focus position and filter.
+- **How the night is going:** on a Seestar's control page, a Session health panel charts the star size and star count of tonight's frames and says what the trend means: stars growing while their number holds (the focus may have drifted, consider refocusing), fewer stars (cloud or haze), or stretched stars (wind, tracking or the mount's level). Each dot is a frame graded against the rest of the night.
+  - Frames are read from the telescope's share a few at a time, only while the page is open.
+  - A *Sky now* strip under the banner shows cloud, dew risk (how far the air is above its dew point), wind, seeing, and the Moon with how far it is from where the telescope points.
+  - If a capture stops writing frames for about five minutes (clouds, lost tracking, or the Seestar app closed) the page says so. Under **Settings -> Alerts**, the new *Imaging stopped* event sends a push, ntfy, Discord, Slack or webhook message once per stop, and never when the telescope is parked. It is off until you tick it.
+- **What the telescope is imaging:** on a Seestar's control page, the top of the Mount panel names the target it is imaging right now, with the catalog picture and facts (type, constellation, magnitude, size) and how much it has shot tonight: frames, total exposure, exposure per frame, filter and the time of the last frame.
+  - The target comes from the folder and frame names the telescope writes to its share, so it is what the telescope itself is shooting. When nothing is being written it shows the catalog object nearest where the mount points, marked *Pointing at*.
+  - It also says how far the mount is from the object's catalog position, which is the aim error Center on target corrects.
+- **Run your plan on a telescope:** in the Planner, the **Run** button in the schedule header runs the night's plan against a live Seestar. A short check comes first (is it connected, is a target too low or too near the Moon, does the forecast look cloudy, can it center), then **Start plan**.
+  - At each block's start time it slews to the target, centers it by plate solving (optional), selects the block's filter, keeps it tracking until the block ends, then moves to the next. A block that is already over is skipped, and one that is already under way starts at once.
+  - A bar above the timeline shows which block it is on, what it is doing and a countdown, with a dot per block, and **Pause**, **Skip** and **Stop** (admin). The telescope's control page banner shows *Plan 2 of 4* while it runs. *Park when the plan is done* is optional.
+  - It points and tracks the telescope; it does not start the telescope's own capture, so start that in the Seestar app. A run lives on the server: restarting the server ends it, leaving the telescope tracking. Seestar only for now.
 - **Frame quality:** a night's Sub-frames list (on its observation page) shows what is wrong with each raw frame. ([@jjmartres](https://github.com/jjmartres))
   - Every frame gets a score from 0 to 100 and a Good, Fair or Bad grade against the rest of its night, with flags for clouds, faint objects, star trails, soft stars, satellite or plane streaks, sensor spots, no stars and noise.
   - Sort any column, see the whole night in a strip, hide good frames with Flagged only, and rest on a row for a larger preview with every reason in words.
@@ -104,6 +219,17 @@
   - Afterwards Nebulis registers the files it finds, moves objects whose folder is not there to the trash (restorable, with their notes and observations kept) and removes file records that point at nothing.
   - **Settings -> Storage -> Cleanup:** *Objects with no folder* now also finds objects that have observations but no files, even after *Missing files* was repaired first.
 
+- **Control center:** a new page in the top menu, **Control**, which appears once a Seestar is set up (hide or move it under **Settings -> General -> Navigation bar**). It is an operations center, with everything the telescope reports on one page. Seestar only for now.
+  - **Several telescopes:** a row across the top lists every Seestar, each with its color and whether it answers. Pick one to switch; the address changes too, so a telescope can be bookmarked and the back button steps between them. Nebulis opens the one you used last, and the same tab stays open when you switch. The old address (`/telescopes/<id>/control`) still works.
+  - **Gauges:** a row at the top stays in view on every tab: battery (with a trend, and about how long it will last when it is not charging), temperature, Wi-Fi signal, free space, the mount, and a readiness verdict. Trends cover the time the page has been open.
+  - **Readiness:** checks the telescope before you start and lists what needs a look, worst first, each with what to do about it: battery, free space, Wi-Fi signal, the arm, polar alignment, the filter wheel, the telescope's clock and position, and temperature. It folds to one line when everything is fine.
+  - **Instruments:** where the telescope points (a compass, an altitude bar, coordinates and the tilt sensor), its optics (the field of view drawn to scale beside the Full Moon, and the focal length its last plate solve fits), both cameras and focusers, the filter wheel, the features of the model, power and temperature, the network link, storage, the clock and position against your observing site, and the telescope's own events as it works.
+  - **Setup:** raise or fold the arm, the dew heater with its power, reboot and shut down (each asks for a second press). *Polar alignment* runs the Seestar's own three-point routine and draws the result as a target with the correction to make; the telescope keeps its last result, so the target is there when you open the page. The telescope's settings are listed read only, with the ones that matter to imaging first.
+  - **Connection key:** newer Seestar firmware (7.18 and later) only takes these commands from an app that holds a key ZWO builds into its Seestar app. In Setup, get the app file from ZWO's Seestar app download page (the page links to it; use the Android download marked Google Drive), then press *Choose the Seestar app file* and pick it. Nebulis reads the key from it on the server, keeps only the key (sealed, never shown or sent to a browser) and deletes the file. Remove or replace it from the same panel.
+  - **Session log:** while Nebulis captures or runs a plan on a Seestar, the server logs its battery, temperature, Wi-Fi signal, free space, pointing and frame counts every 15 seconds, even with no page open, and keeps each night's log for a year. Under *Instruments*, open a session as trends, export it as CSV or delete it. *Record now* logs by hand, for a night imaged with the Seestar app. Logging carries on for a minute after the job ends and stops if the telescope stops answering.
+  - **The picture comes first:** on the Operate tab the picture and the mount controls are at the top, sized to fit the screen under the banner, with readiness and the sky conditions below. The gauge row is slimmer.
+  - The Wi-Fi name and password, the serial number and any setting that looks like a credential never leave the server.
+
 ### Updated
 - **Plan My Night:** smarter about weather, filters and the Moon. ([@jjmartres](https://github.com/jjmartres))
   - It reads the hourly forecast, leaves cloudy slots empty and says which, and puts small targets in the steadiest air. Turn this off in the Plan My Night dialog.
@@ -135,14 +261,16 @@
   - Any NGC or IC number now resolves to its object, including faint ones that are not in the browse list. "Also known as" no longer repeats the object's own name or number.
 - **Catalog pictures** are checked before they ship, and updating the catalog packs replaces the old pictures.
   - Left out: pictures with a "New Image" banner, labels, arrows or diagrams, thin strips of a galaxy's edge, black holes where a mosaic has no data, and copies shared between objects. Hand-picked replacements cover the Sun, the moons and planets and about thirty deep-sky objects.
-  - Hubble pictures are twice as sharp, sky plates are framed to each object's size, and the southern Sharpless nebulae now show as clear red H-alpha clouds from the ESO VPHAS+ survey.
+  - Hubble pictures are twice as sharp, sky plates are framed to each object's size, and the southern Sharpless nebulas now show as clear red H-alpha clouds from the ESO VPHAS+ survey.
   - Every Caldwell, Messier and Sharpless description now describes the right object (the Beehive Cluster no longer shows the article about a beehive).
 - **Library Health** (**Settings -> Storage -> Cleanup**): a new Duplicate session files check finds a capture stored twice under one object and deletes the second copy only after the bytes match the first.
 - **Folder import** shows "Finishing" once every file is copied, instead of a full bar that looks hung.
 - **Planner:** the night strip has a legend for its bars, dots and Moon disks.
 - **Planner object popup:** a larger picture that opens full size when clicked.
+- **Common names:** about 70 more objects, mostly Messier clusters and galaxies and popular NGC nebulas, now have the name people know them by (Shoe-Buckle Cluster, Phantom Galaxy, Spanish Dancer Galaxy), so search finds them by nickname.
 
 ### Fixed
+- **Catalog search:** a Messier object is now listed once, as M45, instead of twice (M45 and a bare 45). This also fixes the Go to box on a Seestar's control page.
 - **Forecast and Planner scores now agree:** the same night could read "Bad 16" in the Planner and "Fair 42" on the Sky Forecast page. The three upcoming-night cards on the Forecast page now use the Planner's score, so the Moon and the seeing count in both, and both use the same words (Bad, Poor, Fair, Good, Great, Ideal). Scores on the cards drop on moonlit nights.
 - **Planner pictures of small galaxies** were a speck in a 1 degree field. New downloads are framed to the object.
 - **Caldwell 102 and 103** pointed at the wrong objects. C102 is now the Southern Pleiades (IC 2602) and C103 the Tarantula Nebula.
@@ -213,7 +341,7 @@
 - Library: objects get a manual Processing status (Unprocessed / Processing / Processed) with a matching filter. ([@jjmartres](https://github.com/jjmartres))
 - Catalogs: catalog objects now suggest filters for color and mono cameras based on object type. ([@jjmartres](https://github.com/jjmartres))
 - Sky Forecast: an hourly imaging window table (clouds, seeing, Moon, humidity, wind, dew risk) and a Light pollution tile (Bortle class, auto-filled) now sit under tonight's hero, with the same Bortle tile in the Planner's weather popup. ([@jjmartres](https://github.com/jjmartres))
-- Planner: a Varied mix button spreads targets across nebulae, galaxies, and clusters instead of just the best scorers, and each target has an arrow that expands its altitude chart in place.
+- Planner: a Varied mix button spreads targets across nebulas, galaxies, and clusters instead of just the best scorers, and each target has an arrow that expands its altitude chart in place.
 - Library: object pages get a Reclassify option (the "..." menu) for fixing a target whose designation was ambiguous or wrong on import, with an option to remember the fix for future imports.
 - Image viewer: Gallery and Processed Images get a fullscreen button and a Rotate button (90° steps, view-only).
 - Dwarf: timelapse and video clips are now imported, grouped into their own "DWARF Videos" object.
@@ -227,7 +355,7 @@
 
 ### Fixed
 - ZWO ASIAIR: flat-dark frames (Autorun/FlatDark, Plan/FlatDark) were never fetched during a live sync, so they never reached the Calibrations library. They are archived now. ([@jjmartres](https://github.com/jjmartres))
-- Catalog filters: supernova remnants now show up consistently as nebulae across the Planner, Catalogs board, and library breakdown.
+- Catalog filters: supernova remnants now show up consistently as nebulas across the Planner, Catalogs board, and library breakdown.
 - Settings: the Data Sources note now says what's actually sent (site coordinates for weather and light pollution, object names for catalog lookups).
 - Storage: on macOS, free space now counts purgeable space (like local Time Machine snapshots) as free, matching what Finder and Disk Utility show, instead of reporting hundreds of gigabytes less than what's actually available.
 - Fixed several popups and dialogs not closing on Esc, and the Planner's altitude chart nudging the details dialog as its caption changed length.

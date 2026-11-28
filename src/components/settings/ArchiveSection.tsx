@@ -63,7 +63,7 @@ function stateKeyOf(state: ArchiveDestinationState | null): string {
  * on the disk rather than on the settings.
  *
  * Scoping the copy to a subset of objects is the one thing still unbuilt: the server
- * stores and honours `scope: 'selected'` with an explicit object list, and nothing here
+ * stores and honors `scope: 'selected'` with an explicit object list, and nothing here
  * offers a picker for it. This form therefore sends no `scope` at all rather than
  * silently resetting a selection made elsewhere, and the summary says which of the two
  * is stored, including when a stored selection is empty and would copy nothing.

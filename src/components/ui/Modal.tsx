@@ -42,12 +42,16 @@ interface ModalProps {
    *  lightbox's fullscreen mode, where the picture itself should be the only
    *  thing on screen. */
   edgeToEdge?: boolean;
+  /** `stacked` sits above another Modal (the site editor opened from the site
+   *  manager). Nested portals mount earlier than their parent in the DOM, so
+   *  equal z-index would leave the inner dialog behind the outer one. */
+  layer?: 'base' | 'stacked';
 }
 
 /**
  * Accessible modal primitive: traps focus, restores focus on close, locks
  * body scroll, closes on Escape and backdrop click. Renders a backdrop and
- * a `role="dialog"` element labelled by a visually-hidden heading.
+ * a `role="dialog"` element labeled by a visually-hidden heading.
  *
  * The visual styling of the panel (rounded corners, background, padding) is
  * left to the consumer via `className` and `children`, so each modal keeps
@@ -64,6 +68,7 @@ export function Modal({
   style,
   focusOnOpen = 'first',
   edgeToEdge = false,
+  layer = 'base',
 }: ModalProps) {
   const labelId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -81,7 +86,9 @@ export function Modal({
     const dialog = dialogRef.current;
     if (dialog) {
       const focusable = dialog.querySelectorAll<HTMLElement>(FOCUSABLE);
-      const target = focusOnOpen === 'dialog' ? dialog : (focusable[0] ?? dialog);
+      // A dialog whose first control is a required checkbox still wants its safe action focused.
+      const preferred = dialog.querySelector<HTMLElement>('[data-autofocus]');
+      const target = focusOnOpen === 'dialog' ? dialog : (preferred ?? focusable[0] ?? dialog);
       target.focus();
     }
 
@@ -143,7 +150,7 @@ export function Modal({
       // Edge to edge spans the full 100vw: `inset-0` stops short of the scrollbar gutter that
       // `html { scrollbar-gutter: stable }` keeps reserved (about 10px with classic scrollbars,
       // as on Windows and Linux), which left a strip of the page beside a "fullscreen" picture.
-      className={`fixed inset-y-0 z-[90] flex items-center justify-center ${edgeToEdge ? 'left-0 w-screen' : 'inset-x-0 p-4'}`}
+      className={`fixed inset-y-0 ${layer === 'stacked' ? 'z-[100]' : 'z-[90]'} flex items-center justify-center ${edgeToEdge ? 'left-0 w-screen' : 'inset-x-0 p-4'}`}
       onKeyDown={handleKeyDown}
     >
       <div

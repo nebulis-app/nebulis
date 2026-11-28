@@ -8,7 +8,7 @@ export interface AutoAdjustment {
 /** Where the sky background and the brightest real signal should land after the adjustment (0-1). */
 const TARGET_BLACK = 0.04;
 const TARGET_WHITE = 0.97;
-/** Average colourfulness of the mid-tones we aim for (HSV saturation, 0-1). */
+/** Average colorfulness of the mid-tones we aim for (HSV saturation, 0-1). */
 const TARGET_SATURATION = 0.3;
 /** Never push contrast past this slider value; a harder stretch clips the galaxy core. */
 const MAX_CONTRAST = 60;
@@ -36,9 +36,9 @@ function percentile(hist: Uint32Array, total: number, fraction: number): number 
  *
  * Contrast and brightness stretch the range between the sky background (0.5th
  * percentile of brightness) and the bright end (99.8th, past the star tips) onto
- * 0.04…0.97, so a dull, grey-looking stack gains depth while the sky stays dark.
- * Saturation nudges the mid-tones toward a typical colourfulness. Returns zeros for a
- * picture with nothing to measure (blank, or a single flat colour).
+ * 0.04…0.97, so a dull, gray-looking stack gains depth while the sky stays dark.
+ * Saturation nudges the mid-tones toward a typical colorfulness. Returns zeros for a
+ * picture with nothing to measure (blank, or a single flat color).
  */
 export function computeAutoAdjust(data: Uint8ClampedArray): AutoAdjustment {
   const lumHist = new Uint32Array(256);
@@ -52,7 +52,7 @@ export function computeAutoAdjust(data: Uint8ClampedArray): AutoAdjustment {
     const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
     lumHist[lum]++;
     samples++;
-    // Mid-tones only: sky noise and clipped star cores have meaningless colour.
+    // Mid-tones only: sky noise and clipped star cores have meaningless color.
     if (lum > 30 && lum < 220) {
       const max = Math.max(r, g, b);
       satSum += (max - Math.min(r, g, b)) / max;

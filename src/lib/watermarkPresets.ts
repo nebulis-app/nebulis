@@ -107,7 +107,7 @@ export function layerToPreset(args: {
  * Read a saved watermark back as text-block fields.
  *
  * A preset saved before the geometry fields existed has no `sizePct`/`x`/`y`.
- * It gets exactly the old behaviour: its stored pixel size and the old fixed
+ * It gets exactly the old behavior: its stored pixel size and the old fixed
  * spot, rather than a guessed fraction that would change how it looks.
  */
 export function presetToTextBlock(

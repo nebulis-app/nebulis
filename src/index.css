@@ -43,6 +43,12 @@
   --color-danger-500: #ef4444;
   --color-danger-600: #dc2626;
 
+  /* The primary action: fill, hover fill and the ink on it. Each theme redefines all three so a primary
+     button never pairs a theme's fill with the wrong text color. See ui/Button.tsx. */
+  --color-action: #fbbf24;
+  --color-action-hover: #f59e0b;
+  --color-action-ink: #0a0e17;
+
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
 }
@@ -70,16 +76,26 @@
   display: none;
 }
 
+/* Horizontal rails that should still show they scroll, but in a slim, quiet bar and not the chunky system one. */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(71 85 105 / 0.6) transparent;
+}
+
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  /* `clip`, never `hidden`. With html also set, `hidden` here makes body a scroll container that never scrolls, and then `position:
+     sticky` silently stops working on every page. tests/e2e/sticky.spec.ts pins this. */
+  overflow-x: clip;
 }
 
 html {
   transition: background-color 0.3s ease, color 0.3s ease;
   overflow-x: hidden;
+  /* The nav stays on screen, so anything scrolled to the top of the window stops clear of it. */
+  scroll-padding-top: 5rem;
   /* Always reserve the scrollbar's width. Without it, a page that is just
      tall enough to scroll (or a modal that locks body scroll) adds or removes
      the bar and shifts the whole layout sideways. */
@@ -128,6 +144,14 @@ html {
   --color-accent-400: #d97706;
   --color-accent-500: #b45309;
   --color-accent-600: #92400e;
+  --color-action: #b45309;
+  --color-action-hover: #92400e;
+  --color-action-ink: #ffffff;
+  /* The pale accent tints (active pills, selected chips) in the same burnt-amber family as the buttons, not the bright yellow of the
+     dark theme's accent, so a light page has one amber and not two. */
+  --color-accent-100: #fdecd6;
+  --color-accent-200: #f9d9b0;
+  --color-accent-300: #f2c48d;
 }
 .light body {
   background-color: var(--color-slate-50);
@@ -151,6 +175,92 @@ html {
   box-shadow:
     0 20px 45px -28px rgba(15, 23, 42, 0.45),
     0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+/* A soft banner: the page banners built on CollapsibleHero turn light in the light theme, so the page does not carry a black strip
+   over a light surface. Every banner is written for a dark panel (white text, slate-950 scrims, slate-800 chips), so instead of
+   editing each one this mirrors the colors inside the banner: white becomes ink, the dark slates become pale ones, the pale slates
+   become dark ones. Buttons and chips that were light on dark come out dark on light by the same rule. Banners that keep their dark
+   panel (the object and session pages, where the picture is the content) do not carry `hero-soft`. */
+.light .hero-soft {
+  --color-white:     #0f172a;
+  --color-slate-950: #eef2f9;
+  --color-slate-900: #e6ecf5;
+  --color-slate-800: #dbe3ef;
+  --color-slate-700: #c5d0e0;
+  --color-slate-600: #8fa0b8;
+  --color-slate-500: #5b6d88;
+  --color-slate-400: #475a75;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+  --color-slate-50:  #0b1220;
+  /* Translucent black glass (a search field over the artwork) becomes frosted white. */
+  --color-black:     #ffffff;
+  /* Status colors written for a dark panel (the score bands, the light pollution class) darkened enough to read on a pale one. */
+  --color-emerald-400: #059669;
+  --color-emerald-500: #047857;
+  --color-blue-400:    #2563eb;
+  --color-amber-400:   #b45309;
+  --color-orange-500:  #c2410c;
+  --color-red-500:     #b91c1c;
+  --color-red-400:     #dc2626;
+  --color-blue-500:    #1d4ed8;
+  --color-amber-500:   #92400e;
+  /* The pale shades (200 and 300) that status pills and labels use as text on a dark panel. */
+  --color-red-200:     #991b1b;
+  --color-red-300:     #b91c1c;
+  --color-amber-200:   #78350f;
+  --color-amber-300:   #92400e;
+  --color-sky-200:     #075985;
+  --color-sky-300:     #0369a1;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-violet-200:  #5b21b6;
+  --color-violet-300:  #6d28d9;
+  --color-accent-200:  #78350f;
+  --color-accent-300:  #92400e;
+  box-shadow:
+    0 18px 40px -30px rgba(15, 23, 42, 0.35),
+    0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+/* Glass drawn over a photograph inside a soft banner or the image viewer (the nav arrows, the position count, the annotation panels). The
+   picture is dark whatever the theme, so these stay dark glass with white text: this puts the colors back to the dark theme's values. */
+.light .hero-soft .on-photo {
+  --color-white:     #ffffff;
+  --color-black:     #000000;
+  --color-slate-50:  #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+  --color-red-200:   #fecaca;
+  --color-red-300:   #fca5a5;
+  --color-red-400:   #f87171;
+  --color-red-500:   #ef4444;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-amber-400: #fbbf24;
+  --color-accent-300: #fcd34d;
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+}
+/* A header row written for a dark panel (white text, dark slates) that has no card of its own: it keeps `hero-soft`'s color
+   mirroring in the light theme but not the card's ring and shadow. */
+.light .hero-soft.hero-flat {
+  box-shadow: none;
+}
+.hero-ring {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+.light .hero-soft .hero-ring {
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 /* Shared interior floor for the "title + one-line subtitle + stat row"
@@ -183,6 +293,16 @@ html {
 /* ─── Dark theme ──────────────────────────────────────────────── */
 .dark {
   color-scheme: dark;
+
+  /* A lifted dark theme. Measured on the old values: a card against the page was 1.06:1 (held up by its border alone) and the
+     dimmest label color on a card was 3.3:1, under the 4.5:1 minimum, at 10px. The page itself stays deep (slate-950) so the
+     photographs keep their punch; the layers above it each step up, and the small-label color is brightened to about 5:1.
+     Scoped to .dark, so the light, night and space themes are untouched. To undo, delete these five lines. */
+  --color-slate-900: #141c2f;
+  --color-slate-800: #212b43;
+  --color-slate-700: #2e3b58;
+  --color-slate-600: #435577;
+  --color-slate-500: #6f87a8;
 }
 .dark body {
   background-color: var(--color-slate-950);
@@ -286,6 +406,20 @@ html {
 /* ─── Space theme ─────────────────────────────────────────────── */
 .space {
   color-scheme: dark;
+  /* The whole accent family, so text-accent-200/300/700, borders and opacity variants are violet too. */
+  --color-accent-50:  #f5f3ff;
+  --color-accent-100: #ede9fe;
+  --color-accent-200: #ddd6fe;
+  --color-accent-300: #c4b5fd;
+  --color-accent-400: #a78bfa;
+  --color-accent-500: #8b5cf6;
+  --color-accent-600: #7c3aed;
+  --color-accent-700: #6d28d9;
+  --color-accent-800: #5b21b6;
+  --color-accent-900: #4c1d95;
+  --color-action: #a78bfa;
+  --color-action-hover: #8b5cf6;
+  --color-action-ink: #06050f;
 }
 .space body {
   background-color: #06050f;
@@ -613,6 +747,9 @@ html.space::before {
   --night-950: #1a0505;
 
   --color-white: var(--night-50);
+  --color-action: var(--night-100);
+  --color-action-hover: var(--night-200);
+  --color-action-ink: #000000;
   --color-danger-500: var(--night-100);
   --color-danger-600: var(--night-200);
 
@@ -766,6 +903,17 @@ html.space::before {
 .night .bg-white\/80 { background-color: rgba(10, 0, 0, 0.8); }
 .night .bg-slate-50 { background-color: #000000; }
 .night .bg-slate-100 { background-color: #0a0000; }
+/* A "selected" chip is a light fill with dark ink in the other themes. The rule above turns that fill nearly black, so
+   here it takes a raised red with bright red ink. Must stay after .night .bg-slate-100. */
+.night .chip-selected { background-color: #3a0f0f; color: #dd3333; }
+
+/* Selected looks that need a different amber per theme (components/filters/selection.ts). accent-400 is each theme's
+   own amber text color, except on Light, where both of its ambers are too pale on a tint: #92400e passes AA there. */
+.tab-active { color: var(--color-accent-400); border-color: var(--color-accent-400); }
+.tab-count-active { color: var(--color-accent-400); background-color: color-mix(in srgb, var(--color-accent-500) 15%, transparent); }
+.filter-on { color: var(--color-accent-400); background-color: color-mix(in srgb, var(--color-accent-500) 15%, transparent); }
+.light .tab-active { color: #92400e; border-color: #92400e; }
+.light .tab-count-active, .light .filter-on { color: #92400e; }
 
 /* Night mode nav */
 .night nav.app-nav {
@@ -773,13 +921,44 @@ html.space::before {
   border-color: #2a0808 !important;
 }
 
-/* Night mode: make images dimmer to protect dark adaptation */
+/* Night mode: keep photography inside the red ladder, not merely dim it.
+   Brightness alone carried the hierarchy but left a blue-green nebula blue-
+   green, which is the one hue red-light mode exists to remove. Sepia flattens
+   the frame to one warm hue, saturate puts the colour back as red, and the
+   slight hue rotation pulls the sepia's orange towards the ladder's red. The
+   ObjectHero's Reveal colour control adds `.reveal-colour` to <html> for the
+   one case where the actual frame colours are the thing being examined. */
 .night img {
-  filter: brightness(0.5) saturate(0.3);
+  filter: sepia(1) brightness(0.58) saturate(3.2) hue-rotate(-24deg) contrast(1.06);
 }
-.night img:hover {
-  filter: brightness(0.7) saturate(0.5);
-  transition: filter 0.3s ease;
+/* No hover filter change. Brightening every tile the pointer crossed read as a
+   flash of green/yellow through the red ladder; the card's own lift, border and
+   scale already say "under the pointer", and in this mode brightness is a
+   property of the frame, not of the interaction. */
+.night.reveal-colour img {
+  filter: none;
+}
+/* The editor draws its picture on a canvas, which `img` does not reach. Same treatment, so the editor keeps the dark adaptation the
+   viewer does; Reveal colour lifts it here too. */
+.night [data-image-editor] canvas {
+  filter: sepia(1) brightness(0.58) saturate(3.2) hue-rotate(-24deg) contrast(1.06);
+}
+.night.reveal-colour [data-image-editor] canvas {
+  filter: none;
+}
+/* A hover zoom moves the photograph under the pointer. Through the red ladder
+   that 5% shift reads as a change of shade (a bright wall slides under the
+   cursor). Pin every image inside a card to its layout scale for the whole
+   theme, not only while hovered: changing the scale *on* hover would promote
+   the layer and shift it again. The border and lift carry the hover. */
+.night .group img {
+  scale: 1;
+}
+/* The object hero's ambient copy is the same frame thrown out of focus. Lifting
+   the colour restriction must not also remove its blur, or Reveal colour turns
+   the background into a sharp second copy of the picture. */
+.night.reveal-colour .object-hero-ambient {
+  filter: blur(28px) saturate(180%) contrast(120%) brightness(130%);
 }
 
 /* Night mode scrollbars */
@@ -868,6 +1047,10 @@ html.space::before {
     radial-gradient(1px 1px at 5% 90%, rgba(255, 255, 255, 0.35), transparent),
     radial-gradient(ellipse at 50% -10%, #101b30 0%, #060a12 70%);
 }
+/* The light theme: the same wall on a pale canvas, so the page does not carry a black block. The tiles keep their own pictures. */
+.light .mosaic-stage {
+  background: radial-gradient(ellipse at 50% -10%, #f6f8fc 0%, #dde4ef 75%);
+}
 .mosaic-layer {
   position: absolute;
   left: 0;
@@ -950,6 +1133,24 @@ html.space::before {
   animation: settings-flash 2s ease-out;
 }
 
+/* The viewer steps aside while the editor is open over it and returns when it closes, so the two read as one panel changing
+   shape. The editor sets `data-image-editing` on the body; the viewer's panel is the dialog that holds a lightbox pane. While
+   the picture is in flight between the two it is drawn by a copy on top, and the editor's own canvas waits (`data-ghost`). */
+[role="dialog"]:has([data-lightbox-pane]) {
+  transition: opacity 240ms ease-out;
+}
+body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-image-editor][data-ghost] canvas,
+[data-image-editor][data-ghost] [data-compare-chip] {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  [role="dialog"]:has([data-lightbox-pane]) { transition: none; }
+}
+
 /* The image editor opens over the viewer it was launched from, so it fades in rather than cutting. */
 @keyframes image-editor-fade-in {
   from { opacity: 0; }
@@ -966,4 +1167,71 @@ html.space::before {
    context they paint over modals that open above a map. */
 .leaflet-container {
   isolation: isolate;
+}
+
+/* On a 720-high laptop the picture has to give back the few pixels the page frame takes, or the page scrolls by a hair and the
+   scrollbar narrows the viewport below the xl breakpoint. Taller screens keep the larger picture. */
+:root { --control-picture-reserve-xl: 12.75rem; }
+@media (max-height: 760px) { :root { --control-picture-reserve-xl: 14.75rem; } }
+
+/* A card a fixed-height column left out because it does not fit (src/hooks/useFitColumn.ts). */
+[data-fit-hidden] { display: none !important; }
+
+/* Amber fills in the default dark theme take dark ink. Hundreds of buttons and chips are written `bg-accent-500 text-white`, which
+   was drawn for the burnt amber of the light theme (white on #b45309 is 5:1); on the dark theme's bright amber the same white is
+   about 2:1 and the label washes out. One rule here replaces the white on every such element instead of editing each call site,
+   the same way `.light` re-colors the tokens. Night (red) and space (violet) keep white: their accents are dark enough for it. */
+.dark :is(.bg-accent-400, .bg-accent-500, .bg-accent-600).text-white {
+  color: var(--color-slate-950);
+}
+
+
+/* The editor's sliders. A slider that goes both ways fills from its middle (set --range-lo / --range-hi inline), so at 0 it
+   reads as untouched. The track and fill follow the slate and accent tokens, so every theme remaps them. */
+.nebulis-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.25rem;
+  background: transparent;
+  cursor: pointer;
+}
+.nebulis-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(to right,
+    var(--color-slate-700) 0 var(--range-lo, 0%),
+    var(--color-accent-400) var(--range-lo, 0%) var(--range-hi, 0%),
+    var(--color-slate-700) var(--range-hi, 0%) 100%);
+}
+.nebulis-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(to right,
+    var(--color-slate-700) 0 var(--range-lo, 0%),
+    var(--color-accent-400) var(--range-lo, 0%) var(--range-hi, 0%),
+    var(--color-slate-700) var(--range-hi, 0%) 100%);
+}
+.nebulis-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -5px;
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--color-slate-100);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.nebulis-range::-moz-range-thumb {
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--color-slate-100);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.nebulis-range:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+  border-radius: 9999px;
 }

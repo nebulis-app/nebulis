@@ -20,7 +20,7 @@ const WIDE = 1200;
 const TALL = 1800;
 
 function pngResponse() {
-  // Solid-colour PNG scaled by the browser to WIDE x TALL via intrinsic size
+  // Solid-color PNG scaled by the browser to WIDE x TALL via intrinsic size
   // is not possible, so serve an SVG instead: it has a real intrinsic size and
   // `naturalWidth`/`naturalHeight` report it.
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDE}" height="${TALL}">`
@@ -121,7 +121,8 @@ test.describe('Image viewer fit', () => {
       .toBeGreaterThan(0);
 
     // 1:1 must render the image at its natural pixel size.
-    await dialog.getByRole('button', { name: 'Actual size' }).click();
+    await dialog.getByRole('button', { name: 'Zoom options' }).click();
+    await page.getByRole('menuitem', { name: '100%' }).click();
 
     await expect
       .poll(async () => Math.round((await img.boundingBox())?.width ?? 0), { timeout: 5000 })

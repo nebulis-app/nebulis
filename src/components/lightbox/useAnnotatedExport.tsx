@@ -117,7 +117,7 @@ export function useAnnotatedExport(o: Options) {
           className="rounded-xl bg-white/[0.07] px-4 py-3 text-left text-sm font-medium text-white outline-none ring-1 ring-inset ring-white/10 transition hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-60"
         >
           {t('annotate.export.original')}
-          <span className="mt-0.5 block text-xs font-normal text-white/55">{t('annotate.export.originalHint')}</span>
+          <span className="mt-0.5 block text-xs font-normal text-white/60">{t('annotate.export.originalHint')}</span>
         </button>
       </div>
     </Modal>

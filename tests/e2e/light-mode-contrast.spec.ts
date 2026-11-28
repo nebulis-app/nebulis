@@ -11,8 +11,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockAllRoutes } from './fixtures/mocks';
 
-async function contrastAgainstAncestorBg(page: Page, selector: string): Promise<number> {
-  return page.locator(selector).first().evaluate((el) => {
+async function contrastAgainstAncestorBg(page: Page, selector: string, pseudo?: string): Promise<number> {
+  return page.locator(selector).first().evaluate((el, pseudoEl) => {
     function parse(c: string): [number, number, number, number] {
       const m = c.match(/[\d.]+/g);
       if (!m) return [0, 0, 0, 0];
@@ -36,13 +36,13 @@ async function contrastAgainstAncestorBg(page: Page, selector: string): Promise<
       }
       return [255, 255, 255, 1];
     }
-    const fg = parse(getComputedStyle(el).color);
+    const fg = parse(getComputedStyle(el, pseudoEl || undefined).color);
     const bg = effectiveBg(el);
     const l1 = luminance(fg);
     const l2 = luminance(bg);
     const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
     return (hi + 0.05) / (lo + 0.05);
-  });
+  }, pseudo);
 }
 
 test.describe('Light theme contrast', () => {
@@ -70,8 +70,19 @@ test.describe('Light theme contrast', () => {
 
   test('muted secondary text ("N objects in library") passes AA', async ({ page }) => {
     await page.goto('/');
+    // The count only shows once a search narrows the list.
+    await page.getByPlaceholder(/search objects/i).fill('m3');
     await page.waitForTimeout(500);
     const ratio = await contrastAgainstAncestorBg(page, 'p:has-text("in library")');
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('search placeholder passes AA', async ({ page }) => {
+    // The placeholder is the only instruction on an unlabelled search field, so
+    // it is functional text, not decoration. It sat at 2.6:1 on white.
+    await page.goto('/');
+    await page.waitForTimeout(300);
+    const ratio = await contrastAgainstAncestorBg(page, 'input[placeholder]', '::placeholder');
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -85,5 +96,20 @@ test.describe('Light theme contrast', () => {
       ),
     ]);
     expect(pageBg).not.toBe(cardBg);
+  });
+});
+
+test.describe('Dark theme contrast', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('nebulis-theme', 'dark'));
+    await mockAllRoutes(page);
+  });
+
+  test('forecast source footnote passes AA', async ({ page }) => {
+    // This line sat at slate-600 on the void (~2.3:1): the smallest and least
+    // legible text on the page, and the one that says where the numbers came from.
+    await page.goto('/forecast');
+    const ratio = await contrastAgainstAncestorBg(page, 'p:has-text("Open-Meteo")');
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -29,7 +29,7 @@ test.describe('Viewer — Gallery page', () => {
   });
 
   test('shows the library heading', async ({ page }) => {
-    // The hero h1 reads "Library" (libraryHero.title in LibraryHero.tsx); the
+    // The page header h1 reads "Library" (libraryHero.title in LibraryHeader.tsx); the
     // old "Night Sky Library" copy is gone.
     await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible();
   });
@@ -111,7 +111,7 @@ test.describe('Viewer — Settings page', () => {
   });
 
   test('does not show the Danger section in sidebar', async ({ page }) => {
-    // The admin-only danger group is labelled "Advanced" now (nav.danger).
+    // The admin-only danger group is labeled "Advanced" now (nav.danger).
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await expect(page.getByRole('button', { name: /^advanced$/i })).toHaveCount(0);
   });
@@ -209,7 +209,7 @@ test.describe('Viewer — Observation Detail page', () => {
 
   test('shows the observation (read access)', async ({ page }) => {
     await expect(
-      page.getByRole('heading', { name: 'M42 (Orion Nebula)', level: 1, exact: true }),
+      page.getByRole('heading', { name: 'Orion Nebula', level: 1, exact: true }),
     ).toBeVisible();
   });
 

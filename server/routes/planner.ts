@@ -29,11 +29,10 @@ import { resolveSite, getActiveSite } from '../lib/observingSites.js';
 import { windowPrefsKey, windowPrefsOf, type ImagingWindowPrefs } from '../lib/imagingWindow.js';
 import { getAll as getWishlistAll } from '../lib/wishlist.js';
 import { getLocalObjects } from '../lib/localLibrary.js';
-import { getPlannerCatalog, searchFiltered as searchDso, filterCatalog, getById, plannerSearchFields, type DsoSort } from '../lib/dsoCatalog.js';
+import { getPlannerCatalog, searchFiltered as searchDso, filterCatalog, getById, getByName, plannerSearchFields, type DsoSort } from '../lib/dsoCatalog.js';
 import { altAz, getNightWindow, visibilityWindow, altitudeCurve, moonPhaseName } from '../lib/astroCalc.js';
-import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from '../lib/timezone.js';
 import { observerTimezoneForCoordinates } from '../lib/observerTimezone.js';
-import { OBSERVING_NIGHT_ROLLOVER_HOUR, isPlausibleCalendarDate } from '../lib/telescopeFiles.js';
+import { isPlausibleCalendarDate, observingNightAnchor } from '../lib/telescopeFiles.js';
 import { generateNightPlanDetailed, AUTO_PLAN_FOCUSES } from '../lib/autoPlan.js';
 import { indexForecastHours, slotSkyQuality, DEFAULT_MAX_CLOUD_COVER } from '../lib/skyQuality.js';
 import {
@@ -44,6 +43,11 @@ import {
   CACHE_TTL_MS,
   type ForecastHour,
 } from '../lib/forecastCache.js';
+import { loadScopeImagedIds } from '../lib/seestar/scopeImagedTargets.js';
+import { scopeSyncConfigPatchSchema } from '../lib/seestar/scopeSyncConfig.js';
+import { focusGuardConfigPatchSchema } from '../lib/seestar/focusGuardConfig.js';
+import { dewHeaterConfigPatchSchema } from '../lib/seestar/dewHeaterConfig.js';
+import { planetCorrectionBody, planetRecordingBody, planetZoomBody } from '../lib/seestar/planetViewSchemas.js';
 import { log } from '../lib/logger.js';
 import { hasNarrowbandCapableFilter } from '../lib/gear.js';
 import { checkMoonProximity, moonThresholdForIllumination, moonVerdictFor } from '../lib/moonProximity.js';
@@ -53,6 +57,10 @@ import { showpieceScore } from '../lib/explore/showpiece.js';
 import { tonightRank } from '../lib/explore/rank.js';
 import { buildMoonTrack, moonPenaltyFor } from '../lib/tonightMoon.js';
 import SunCalc from 'suncalc';
+import { WishlistPatchBodySchema } from '../lib/wishlistSchemas.js';
+import { parseLocalNoon, resolvePlannerDarkWindow, resolvePlannerTimelineWindow } from '../lib/plannerNight.js';
+import { SiteBodySchema } from '../lib/observingSiteSchemas.js';
+import { PanelPlanBodySchema } from '../lib/seestar/panelPlan.js';
 
 const router = Router();
 
@@ -131,21 +139,6 @@ function plannerCacheKey(
   return `${lat}:${lon}:${observerTimezone}:${dateParam ?? 'today'}:${minAlt}:${typeFilter ?? ''}:${hp}:${windowPrefsKey(window)}`;
 }
 
-/** The site's imaging window for the night (what "dark" means in the Planner), null when the site's settings leave none. */
-function resolvePlannerDarkWindow(night: ReturnType<typeof getNightWindow>): { start: Date; end: Date } | null {
-  return night.imaging ? { start: night.imaging.start, end: night.imaging.end } : null;
-}
-
-function resolvePlannerTimelineWindow(night: ReturnType<typeof getNightWindow>): { start: Date; end: Date } | null {
-  // Always use sunset→sunrise for the droppable timeline so users can schedule
-  // twilight sessions. The dark window is shown as markers inside this wider
-  // range but does not constrain where blocks can be placed.
-  const start = night.sunset ?? night.dusk ?? resolvePlannerDarkWindow(night)?.start;
-  const end = night.sunrise ?? night.dawn ?? resolvePlannerDarkWindow(night)?.end;
-  if (!start || !end || end.getTime() <= start.getTime()) return null;
-  return { start, end };
-}
-
 // GET /api/v1/planner/tonight
 router.get('/tonight', async (req: Request, res: Response) => {
   const queryParsed = PlannerTonightQuerySchema.safeParse(req.query);
@@ -155,7 +148,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
   }
 
   // Resolution order (see resolveSite): explicit siteId > client lat/lon
-  // override (e.g. phone GPS while travelling with the scope) > the server's
+  // override (e.g. phone GPS while traveling with the scope) > the server's
   // active site > the default site. Both lat and lon must be present to
   // override: a half-supplied pair would otherwise mix a client latitude with
   // a stored longitude and place the observer somewhere that is neither
@@ -204,7 +197,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
   const dateParam = queryParsed.data.date;
   const anchor = dateParam
     ? parseLocalNoon(dateParam, observerTimezone)
-    : defaultNightAnchor(now, observerTimezone);
+    : observingNightAnchor(now, observerTimezone);
   const windowPrefs = windowPrefsOf(site);
   const night = getNightWindow(anchor, lat, lon, windowPrefs);
 
@@ -272,6 +265,8 @@ router.get('/tonight', async (req: Request, res: Response) => {
 
   const wishlistIds = new Set(loadWishlist());
   const libraryMap = loadLibraryMap();
+  // Shot on the telescope but not synced yet still counts as imaged.
+  const scopeImaged = loadScopeImagedIds();
 
   // Evaluate all catalog objects, yielding the event loop every 50 entries so
   // concurrent requests (e.g. POST /planned-sessions) are not queued behind
@@ -312,7 +307,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
       // "Best tonight" by the same blend Explore uses without carrying its own copy of the catalog scores.
       showpiece: showpieceScore(entry),
       isInWishlist: wishlistIds.has(entry.id),
-      isAlreadyImaged: libraryMap.has(entry.id),
+      isAlreadyImaged: libraryMap.has(entry.id) || scopeImaged.has(entry.id),
       libraryObjectId: libraryMap.get(entry.id) ?? null,
     });
   }
@@ -401,13 +396,15 @@ router.get('/curve/:objectId', async (req: Request, res: Response) => {
     site.timezone || null,
   );
 
-  const entry = getById(String(req.params.objectId));
+  // A running telescope names its target as the user picked it ("Horsehead Nebula"), so a common name is accepted as well as an id.
+  const requested = String(req.params.objectId);
+  const entry = getById(requested) ?? getByName(requested);
   if (!entry) {
     res.apiError(404, 'NOT_FOUND', 'Object not found in DSO catalog');
     return;
   }
 
-  const anchor = defaultNightAnchor(new Date(), observerTimezone);
+  const anchor = observingNightAnchor(new Date(), observerTimezone);
   const night = getNightWindow(anchor, lat, lon);
   const timelineWindow = resolvePlannerTimelineWindow(night);
   if (!timelineWindow) {
@@ -418,8 +415,13 @@ router.get('/curve/:objectId', async (req: Request, res: Response) => {
   const nightEnd = timelineWindow.end;
 
   const curve = altitudeCurve(entry.ra, entry.dec, lat, lon, nightStart, nightEnd, 15);
+  // The curve runs sunset to sunrise; astronomical dark is sent too so a client can say when the object is up while it is dark.
+  const dark = resolvePlannerDarkWindow(night);
 
-  res.apiSuccess({ entry, curve, nightStart: nightStart.toISOString(), nightEnd: nightEnd.toISOString() });
+  res.apiSuccess({
+    entry, curve, nightStart: nightStart.toISOString(), nightEnd: nightEnd.toISOString(),
+    darkStart: dark?.start.toISOString() ?? null, darkEnd: dark?.end.toISOString() ?? null,
+  });
 });
 
 const PlanCandidateSchema = z.object({
@@ -440,7 +442,8 @@ const PlanCandidateSchema = z.object({
   isAlreadyImaged: z.boolean(),
   /** Per-filter integration goals, read only with `favorGoals`. */
   goals: z.array(z.object({
-    filter: z.string().max(100).nullable(),
+    // Optional too: Swift omits a nil filter (the "no filter" goal) instead of sending null.
+    filter: z.string().max(100).nullable().optional().transform(v => v ?? null),
     goalSec: z.number().min(0),
     remainingSec: z.number().min(0),
   })).max(50).optional(),
@@ -474,7 +477,7 @@ const AutoPlanBodySchema = z.object({
   useForecast: z.boolean().optional(),
   /** Cloud cover (%) above which a slot is skipped. */
   maxCloudCover: z.number().min(0).max(100).optional(),
-  /** Favour objects with integration time left (candidates' `goals`), drop
+  /** Favor objects with integration time left (candidates' `goals`), drop
    *  those whose goals are reached, and pick each block's filter. Off when
    *  omitted. */
   favorGoals: z.boolean().optional(),
@@ -732,29 +735,9 @@ router.get('/:id', (req: Request, res: Response) => {
   res.apiSuccess({ ...entry, altNow: position?.alt ?? null, azNow: position?.az ?? null });
 });
 
-/**
- * Parse a YYYY-MM-DD date string into a Date set to local noon. Local noon
- * keeps the day-boundary unambiguous and gives getNightWindow a clean anchor:
- * the night that starts that evening, not the previous night.
- */
-function parseLocalNoon(yyyymmdd: string, timeZone?: string): Date {
-  return zonedDateTimeToUtc(yyyymmdd, { hour: 12 }, timeZone);
-}
-
-/**
- * Anchor for "tonight" when no date param is given. Until 07:00 local,
- * tonight is still the night that began yesterday evening (a 02:00 caller is
- * mid-session, and anchoring at `now` would skip ahead to the NEXT evening's
- * window). From 07:00, anchor at `now` so the upcoming evening is tonight.
- * Keep the 07:00 rollover in sync with plannerToday() in src/lib/nightWindow.ts,
- * NightDate.swift in the iOS client, and PlannerTime.kt in the Android client.
- */
-function defaultNightAnchor(now: Date, timeZone?: string): Date {
-  const parts = localParts(now, timeZone);
-  const today = localDateKey(now, timeZone);
-  const nightDate = parts.hour >= OBSERVING_NIGHT_ROLLOVER_HOUR ? today : addDaysToDateKey(today, -1);
-  return parseLocalNoon(nightDate, timeZone);
-}
-
 export { router as plannerRouter };
-export { defaultNightAnchor, parseLocalNoon, resolvePlannerDarkWindow, resolvePlannerTimelineWindow };
+/** Request bodies the phone apps send. tests/backend/wireContract.test.ts feeds each app's real encoder output through them. */
+export const WIRE_REQUEST_SCHEMAS = { AutoPlanBodySchema, VerdictBodySchema, WishlistPatchBodySchema, SiteBodySchema, ScopeSyncBodySchema: scopeSyncConfigPatchSchema,
+  FocusGuardSettingsBodySchema: focusGuardConfigPatchSchema, DewHeaterSettingsBodySchema: dewHeaterConfigPatchSchema,
+  PlanetCorrectionBodySchema: planetCorrectionBody, PlanetZoomBodySchema: planetZoomBody, PlanetRecordingBodySchema: planetRecordingBody,
+  PanelPlanBodySchema };

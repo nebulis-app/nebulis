@@ -3,10 +3,10 @@
  * Phase 2). `snapshotLibraryState()` dumps every observable effect an import
  * run has — files on disk, the four library tables, the latest history row,
  * and the pruned run status — in a stable, sorted, path-relative form so a
- * behaviour-preserving refactor can be proven byte-identical.
+ * behavior-preserving refactor can be proven byte-identical.
  *
  * Anything time-based or environment-dependent (row ids, `importedAt`,
- * `startedAt`, weather columns) is stripped: those are not behaviour.
+ * `startedAt`, weather columns) is stripped: those are not behavior.
  */
 import fs from 'fs';
 import path from 'path';
@@ -14,16 +14,18 @@ import { LIBRARY_DIR } from '../../../server/lib/paths';
 import db from '../../../server/lib/db';
 import { getImportStatus } from '../../../server/lib/library/import';
 
-/** Columns dropped from each table dump because they are not behaviour. */
+/** Columns dropped from each table dump because they are not behavior. */
 const DROP_COLUMNS: Record<string, ReadonlySet<string>> = {
-  libraryFiles: new Set(['id', 'importedAt']),
+  // parsed*/parserVersion are the library index's derived cache of the file name, filled by a later pass.
+  libraryFiles: new Set(['id', 'importedAt', 'parsedType', 'parsedExt', 'parsedStamp', 'parsedThumb', 'parserVersion']),
   librarySessions: new Set([
     'temperature', 'cloudCover', 'humidity', 'windSpeed', 'dewPoint',
     'visibility', 'precipProb', 'weatherLat', 'weatherLon',
   ]),
   libraryObjects: new Set([
-    'lastImport', 'deletedAt', 'galleryImage',
-    // Network-enrichment bookkeeping, not import behaviour (and timestamped).
+    // indexedAt is when the library index last walked the folder (a timestamp, and not import behavior).
+    'lastImport', 'deletedAt', 'galleryImage', 'indexedAt',
+    // Network-enrichment bookkeeping, not import behavior (and timestamped).
     'enrichmentAttemptedAt', 'enrichmentAttempts',
   ]),
   importHistory: new Set(['id', 'startedAt', 'finishedAt']),
@@ -95,7 +97,7 @@ function walkLibraryFiles(dir: string): Array<{ relPath: string; bytes: number }
     for (const entry of entries) {
       // Skip dot entries: `.thumbs/` holds sharp-rendered JPEGs whose byte size
       // tracks the libvips version, and `.nebulis-files.json` embeds
-      // timestamps. Neither is import behaviour; the DB tables carry the
+      // timestamps. Neither is import behavior; the DB tables carry the
       // per-file truth.
       if (entry.name.startsWith('.')) continue;
       const child = path.join(abs, entry.name);

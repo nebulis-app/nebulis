@@ -8,6 +8,8 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { Modal } from './ui/Modal';
 import { CloseConfirm } from './ui/CloseConfirm';
+import { choiceSelected } from './filters/selection';
+import { Select } from './ui/Select';
 
 interface SessionNotesModalProps {
   objectId: string;
@@ -167,10 +169,11 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
                     <button
                       key={n}
                       onClick={() => setForm(f => ({ ...f, rating: f.rating === n ? null : n }))}
+                      aria-pressed={form.rating === n}
                       disabled={isViewer}
-                      className={`flex-1 min-w-0 h-11 rounded text-xs font-medium transition disabled:cursor-default ${
+                      className={`flex-1 min-w-0 h-11 rounded-lg text-xs font-medium transition disabled:cursor-default ${
                         form.rating && form.rating >= n
-                          ? 'bg-accent-500 text-white'
+                          ? choiceSelected(isDark)
                           : isDark ? 'bg-slate-800 text-slate-500 hover:bg-slate-700 disabled:hover:bg-slate-800' : 'bg-slate-100 text-slate-400 hover:bg-slate-200 disabled:hover:bg-slate-100'
                       }`}
                     >
@@ -189,7 +192,7 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
                       key={n}
                       onClick={() => setForm(f => ({ ...f, seeingRating: f.seeingRating === n ? null : n }))}
                       disabled={isViewer}
-                      className={`flex-1 min-w-0 h-11 rounded text-xs font-medium transition disabled:cursor-default ${
+                      className={`flex-1 min-w-0 h-11 rounded-lg text-xs font-medium transition disabled:cursor-default ${
                         form.seeingRating && form.seeingRating >= n
                           ? 'bg-teal-500 text-white'
                           : isDark ? 'bg-slate-800 text-slate-500 hover:bg-slate-700 disabled:hover:bg-slate-800' : 'bg-slate-100 text-slate-400 hover:bg-slate-200 disabled:hover:bg-slate-100'
@@ -204,17 +207,17 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
                 <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {t('observationDetail.sessionNotesModal.bortleClass')}
                 </label>
-                <select
+                <Select
                   value={form.bortleClass ?? ''}
                   onChange={e => setForm(f => ({ ...f, bortleClass: e.target.value ? parseInt(e.target.value) : null }))}
                   disabled={isViewer}
-                  className={inputClass}
+                  isDark={isDark}
                 >
                   <option value="">-</option>
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
                     <option key={n} value={n}>{t('observationDetail.sessionNotesModal.bortleOption', { number: n })}</option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -281,7 +284,7 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
                 disabled={!canSave}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition ${
                   canSave
-                    ? 'bg-accent-500 text-white hover:bg-accent-600'
+                    ? 'bg-action text-action-ink hover:bg-action-hover'
                     : isDark
                       ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
                       : 'bg-slate-100 text-slate-400 cursor-not-allowed'

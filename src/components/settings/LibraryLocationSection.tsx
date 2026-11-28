@@ -58,7 +58,7 @@ export function LibraryLocationSection({ isDark }: { isDark: boolean }) {
       <div className="p-4 sm:p-5 space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className={`text-xs font-medium uppercase tracking-wide ${sub}`}>{t('libraryLocation.currentLocation')}</div>
+            <div className={`text-xs font-medium ${sub}`}>{t('libraryLocation.currentLocation')}</div>
             <div className={`text-sm font-mono mt-1 break-all ${body}`}>
               {location?.path ?? t('libraryLocation.loading')}
             </div>
@@ -93,7 +93,7 @@ export function LibraryLocationSection({ isDark }: { isDark: boolean }) {
                 className={`text-sm font-medium px-3.5 py-2 rounded-lg transition-colors ${
                   migrating
                     ? 'opacity-50 cursor-not-allowed bg-slate-500/10 text-slate-400'
-                    : 'bg-accent-500 text-white hover:bg-accent-600'
+                    : 'bg-action text-action-ink hover:bg-action-hover'
                 }`}
               >
                 {t('libraryLocation.changeLocation')}
@@ -327,7 +327,7 @@ function ForgetLocationModal({
             className={`text-sm font-medium px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 ${
               working
                 ? 'opacity-50 cursor-not-allowed bg-slate-500/10 text-slate-400'
-                : 'bg-accent-500 text-white hover:bg-accent-600'
+                : 'bg-action text-action-ink hover:bg-action-hover'
             }`}
           >
             {working && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -407,7 +407,7 @@ function ResetToDefaultModal({
             className={`text-sm font-medium px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 ${
               starting
                 ? 'opacity-50 cursor-not-allowed bg-slate-500/10 text-slate-400'
-                : 'bg-accent-500 text-white hover:bg-accent-600'
+                : 'bg-action text-action-ink hover:bg-action-hover'
             }`}
           >
             {starting && <Loader2 className="w-4 h-4 animate-spin" />}

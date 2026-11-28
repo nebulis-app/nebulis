@@ -7,7 +7,7 @@
  * server's auto-planner focus, the Library's curated chips, the Library hero's
  * class breakdown, and the Catalogs board's grouping) and they had quietly
  * drifted apart. Most visibly, a Supernova Remnant counted as a nebula on the
- * Catalogs board while being missing from the Planner's Nebulae filter
+ * Catalogs board while being missing from the Planner's Nebulas filter
  * entirely, and "Cluster + Nebula" was a cluster in one place and a nebula in
  * another. Nobody wrote a bug; five independent copies just disagree over time.
  *

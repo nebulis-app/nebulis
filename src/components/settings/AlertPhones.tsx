@@ -91,31 +91,31 @@ export function AlertPhoneRows({ isDark, devices, onChanged }: { isDark: boolean
                   {d.name}
                   {!/iphone/i.test(d.name) && <span className={`ml-2 text-[0.6875rem] font-normal ${faint}`}>{t('alerts.phones.kind')}</span>}
                   {d.apnsEnv === 'sandbox' && (
-                    <span className={`ml-2 rounded-full px-2 py-0.5 text-[0.6562rem] font-medium ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
+                    <span className={`ml-2 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
                       {t('alerts.phones.testBuild')}
                     </span>
                   )}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {d.events.length === 0 ? (
-                    <span className={`text-[0.7188rem] ${subtle}`}>{t('alerts.noEvents')}</span>
+                    <span className={`text-[0.75rem] ${subtle}`}>{t('alerts.noEvents')}</span>
                   ) : ALERT_EVENTS.filter(e => d.events.includes(e)).map(e => (
                     <span
                       key={e}
-                      className={`rounded-full px-2 py-0.5 text-[0.6562rem] font-medium ${isDark ? 'bg-accent-500/10 text-accent-300' : 'bg-accent-50 text-accent-700'}`}
+                      className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${isDark ? 'bg-accent-500/10 text-accent-300' : 'bg-accent-50 text-accent-700'}`}
                     >
                       {t(`alerts.event.${e}.short`)}
                     </span>
                   ))}
                 </div>
                 {d.events.includes('night.dew') && (
-                  <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.detail.dewRow', { time: leadLabel(d.details?.dewLeadMinutes ?? 60, t) })}</p>
+                  <p className={`mt-1.5 text-[0.75rem] ${subtle}`}>{t('alerts.detail.dewRow', { time: leadLabel(d.details?.dewLeadMinutes ?? 60, t) })}</p>
                 )}
                 {d.events.includes('night.clear') && extras.length > 0 && (
-                  <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.phones.extras', { list: extras.join(', ') })}</p>
+                  <p className={`mt-1.5 text-[0.75rem] ${subtle}`}>{t('alerts.phones.extras', { list: extras.join(', ') })}</p>
                 )}
                 {d.lastSentAt && (
-                  <p className={`mt-1.5 inline-flex items-center gap-1.5 text-[0.7188rem] ${d.lastStatus === 'error' ? (isDark ? 'text-amber-300' : 'text-amber-700') : subtle}`}>
+                  <p className={`mt-1.5 inline-flex items-center gap-1.5 text-[0.75rem] ${d.lastStatus === 'error' ? (isDark ? 'text-amber-300' : 'text-amber-700') : subtle}`}>
                     {d.lastStatus === 'error' ? <AlertTriangle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />}
                     {d.lastStatus === 'error'
                       ? t('alerts.lastFailed', { when: fmtWhen(d.lastSentAt), error: d.lastError ?? '' })
@@ -207,7 +207,7 @@ export function AlertPhoneRows({ isDark, devices, onChanged }: { isDark: boolean
               <button
                 onClick={() => saveDraft.mutate(draft)}
                 disabled={saveDraft.isPending || draft.name.trim().length === 0}
-                className={`${btn} bg-accent-500 text-white hover:bg-accent-600`}
+                className={`${btn} bg-action text-action-ink hover:bg-action-hover`}
               >{t('alerts.save')}</button>
             </div>
           </div>

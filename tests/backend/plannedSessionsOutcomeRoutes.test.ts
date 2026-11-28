@@ -105,3 +105,22 @@ describe('GET /planned-sessions/nights', () => {
     expect((await fetch(`${baseUrl}/planned-sessions/nights?from=yesterday&to=2020-01-01`)).status).toBe(422);
   });
 });
+
+describe('GET /planned-sessions: LP filter', () => {
+  const post = (extra: Record<string, unknown>) => fetch(`${baseUrl}/planned-sessions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ objectId: 'M42', objectName: 'Orion Nebula', ra: 5.588, dec: -5.391, startTime: '2026-11-01T03:00:00.000Z', endTime: '2026-11-01T04:00:00.000Z', ...extra }),
+  });
+  const listed = async (qs: string) => (await (await fetch(`${baseUrl}/planned-sessions${qs}`)).json()).data as { filter: string | null; lightPollutionFilter: boolean }[];
+
+  it('says which blocks use the filter, with and without outcomes', async () => {
+    // A named narrowband filter and a broadband band give opposite answers; both list paths (with and without outcomes) must carry the derived field.
+    await post({ filter: 'Ha' });
+    await post({ filterBand: 'broadband', startTime: '2026-11-01T05:00:00.000Z', endTime: '2026-11-01T06:00:00.000Z' });
+    for (const qs of ['', '?outcomes=0']) {
+      const rows = await listed(qs);
+      expect(rows.map(r => r.lightPollutionFilter)).toEqual([true, false]);
+    }
+  });
+});

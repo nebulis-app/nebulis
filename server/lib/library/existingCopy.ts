@@ -45,3 +45,31 @@ export async function classifyExistingCopy(existingPath: string, sourcePath: str
 
   return existing.size === source.size ? 'identical' : 'partial';
 }
+
+/**
+ * True when both files exist and hold exactly the same bytes. Synchronous, for paths that are
+ * already synchronous (moving a night); the importer uses `classifyExistingCopy`.
+ */
+export function sameFileBytesSync(aPath: string, bPath: string): boolean {
+  let fdA: number | null = null;
+  let fdB: number | null = null;
+  try {
+    if (fs.statSync(aPath).size !== fs.statSync(bPath).size) return false;
+    fdA = fs.openSync(aPath, 'r');
+    fdB = fs.openSync(bPath, 'r');
+    const bufA = Buffer.allocUnsafe(CHUNK);
+    const bufB = Buffer.allocUnsafe(CHUNK);
+    for (;;) {
+      const ra = fs.readSync(fdA, bufA, 0, CHUNK, null);
+      const rb = fs.readSync(fdB, bufB, 0, CHUNK, null);
+      if (ra !== rb) return false;
+      if (ra === 0) return true;
+      if (!bufA.subarray(0, ra).equals(bufB.subarray(0, rb))) return false;
+    }
+  } catch {
+    return false;
+  } finally {
+    if (fdA !== null) fs.closeSync(fdA);
+    if (fdB !== null) fs.closeSync(fdB);
+  }
+}

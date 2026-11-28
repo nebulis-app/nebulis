@@ -5,7 +5,7 @@
  * capture location; the sky half is what the observer graded by eye. They were
  * two cards of four small key/value rows each, which buried the one number that
  * decides whether a night was any good. Cloud cover now leads at a readable
- * size and takes its colour from the value, the Moon is drawn at its real phase
+ * size and takes its color from the value, the Moon is drawn at its real phase
  * (the same disk the Forecast and Planner use) rather than named in a row, and
  * everything else follows as ordinary facts.
  */
@@ -82,7 +82,7 @@ export function ConditionsPanel({ weather, sky, tempUnit }: {
               <div className={`mt-1.5 text-[0.8125rem] font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                 {verdict.label}
               </div>
-              <div className={`text-[0.6562rem] font-medium uppercase tracking-[0.12em] ${
+              <div className={`text-[0.6875rem] font-medium ${
                 isDark ? 'text-slate-500' : 'text-slate-400'
               }`}>
                 {t('observationDetail.conditionsPanel.cloudCover')}
@@ -106,7 +106,7 @@ export function ConditionsPanel({ weather, sky, tempUnit }: {
                 />
               </div>
               <div className="min-w-0 leading-tight">
-                <div className={`flex items-center gap-1 text-[0.6562rem] font-medium uppercase tracking-[0.12em] ${
+                <div className={`flex items-center gap-1 text-[0.6875rem] font-medium ${
                   isDark ? 'text-slate-500' : 'text-slate-400'
                 }`}>
                   <Moon className="h-3 w-3" />
@@ -116,7 +116,7 @@ export function ConditionsPanel({ weather, sky, tempUnit }: {
                   {sky.moonPhase}
                 </div>
                 {sky.moonIllumination != null && (
-                  <div className={`text-[0.7188rem] tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                  <div className={`text-[0.75rem] tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                     {t('observationDetail.conditionsPanel.moonLit', { percent: Math.round(sky.moonIllumination) })}
                   </div>
                 )}

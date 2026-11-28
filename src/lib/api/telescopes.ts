@@ -106,7 +106,7 @@ export interface TelescopeProfile {
   /** Changes whenever the owner's picture of this telescope does; null when it has none. */
   photoVersion?: number | null;
   /** What a custom rig (`other`, `asiair`) shoots with, for the suggested integration goals. A
-   *  smart telescope has none: it is a colour camera. */
+   *  smart telescope has none: it is a color camera. */
   rig?: TelescopeRig;
   /** Filter names this telescope has really shot through, most used first, read from its own frames. */
   usedFilters?: string[];
@@ -337,7 +337,7 @@ export const scanForDevices = () =>
   fetchJSON<{ devices: FoundDevice[]; subnets: string[] }>('/telescopes/scan', { method: 'POST' });
 
 /** What happened when a USB drive was paired with a telescope on save. `unmarked` means the drive could not be given a
- *  device ID, so it is recognised by its path alone, as before. */
+ *  device ID, so it is recognized by its path alone, as before. */
 export type DrivePairing =
   | { status: 'paired'; deviceId: string; wrote: boolean }
   | { status: 'unmarked'; reason: 'read-only' | 'tracking-off' | 'missing' }

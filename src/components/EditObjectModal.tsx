@@ -359,7 +359,7 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center justify-center gap-2 min-w-[5rem] px-4 py-2 rounded-xl text-sm font-semibold bg-accent-500 text-white hover:bg-accent-600 active:scale-[0.99] transition disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 min-w-[5rem] px-4 py-2 rounded-xl text-sm font-semibold bg-action text-action-ink hover:bg-action-hover active:scale-[0.99] transition disabled:opacity-60"
             >
               {save.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : t('editObjectModal.save')}
             </button>

@@ -12,6 +12,7 @@ import { clampOffset, windowPrefsOf, WINDOW_OFFSET_MAX, WINDOW_OFFSET_MIN } from
 import { nightWindowFor, plannerToday } from '../../lib/nightWindow';
 import { formatTime } from '../../lib/forecastScore';
 import { formatNumber } from '../../lib/formatLocale';
+import { Select } from '../ui/Select';
 
 /**
  * A whole-number minutes field that lets you finish typing. The number is only settled (held to the allowed range,
@@ -59,10 +60,13 @@ export function SiteEditorModal({
   isDark,
   existing,
   onClose,
+  stacked = false,
 }: {
   isDark: boolean;
   existing?: ObservingSite;
   onClose: (savedId?: string) => void;
+  /** Opened on top of the site manager, so it must sit above that modal. */
+  stacked?: boolean;
 }) {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
@@ -175,8 +179,9 @@ export function SiteEditorModal({
       isOpen
       onClose={() => { if (!mutation.isPending) onClose(); }}
       title={isEdit ? t('siteEditorModal.dialogTitleEdit') : t('siteEditorModal.dialogTitleAdd')}
+      layer={stacked ? 'stacked' : 'base'}
       // Held to the screen's height with the fields scrolling between a fixed header and the buttons, so Save stays in reach on a short screen.
-      className={`flex w-full max-w-md max-h-[calc(100dvh-2rem)] flex-col rounded-2xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}
+      className={`flex w-full max-w-3xl max-h-[calc(100dvh-2rem)] flex-col rounded-2xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}
     >
         <div className={`flex items-center justify-between p-5 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <div className="flex items-center gap-3">
@@ -195,12 +200,15 @@ export function SiteEditorModal({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-5">
           {mutation.error && (
             <div className={`p-3 rounded-lg border text-sm ${isDark ? 'bg-red-950/30 border-red-900/50 text-red-200' : 'bg-red-50 border-red-200 text-red-800'}`}>
               {mutation.error instanceof Error ? mutation.error.message : t('siteEditorModal.saveFailed')}
             </div>
           )}
+          <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+          {/* Left: where the site is. Right: how it is used. They stack on a narrow screen. */}
+          <div className="space-y-4">
           <div>
             <label className={labelClass}>{t('siteEditorModal.nameLabel')}</label>
             <input
@@ -289,6 +297,9 @@ export function SiteEditorModal({
             )}
           </div>
 
+          </div>
+
+          <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className={labelClass}>{t('siteEditorModal.minAltitudeLabel')}</label>
@@ -316,14 +327,14 @@ export function SiteEditorModal({
             <div className="mt-1 grid grid-cols-2 gap-3">
               <label className="col-span-2 block">
                 <span className={helperClass}>{t('siteEditorModal.darknessLabel')}</span>
-                <select
+                <Select
                   value={darkness}
                   onChange={e => setDarkness(e.target.value === 'nautical' ? 'nautical' : 'astronomical')}
-                  className={inputClass}
+                  isDark={isDark}
                 >
                   <option value="astronomical">{t('siteEditorModal.darknessAstronomical')}</option>
                   <option value="nautical">{t('siteEditorModal.darknessNautical')}</option>
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className={helperClass}>{t('siteEditorModal.startOffsetLabel')}</span>
@@ -342,6 +353,8 @@ export function SiteEditorModal({
               </p>
             )}
           </fieldset>
+          </div>
+          </div>
 
           <SitePhotosSection isDark={isDark} siteId={existing?.id} />
         </div>
@@ -358,7 +371,7 @@ export function SiteEditorModal({
             type="button"
             onClick={() => mutation.mutate()}
             disabled={mutation.isPending}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
           >
             {mutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
             {isEdit ? t('siteEditorModal.saveChanges') : t('siteEditorModal.addSite')}
@@ -401,7 +414,7 @@ function SiteLocationSearch({
   const displayValue = query ?? savedName;
 
   // useQuery owns fetching, debounced-key deduplication, and (via the keyed
-  // cache) cancellation of superseded requests — no requestIdRef / cancelled
+  // cache) cancellation of superseded requests — no requestIdRef / canceled
   // flag, and no write-after-unmount, because it never sets component state.
   const searchQuery = useQuery({
     queryKey: ['location-search', debouncedQuery],
@@ -483,7 +496,7 @@ function SiteLocationSearch({
             onClick={onClear}
             aria-label={t('siteEditorModal.clearLocation')}
             title={t('siteEditorModal.clearLocation')}
-            className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors ${
+            className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-colors ${
               isDark ? 'text-slate-500 hover:text-slate-200 hover:bg-slate-700' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
             }`}
           >

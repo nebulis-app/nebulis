@@ -79,7 +79,7 @@ function renderInline(text: string, strongClass: string, isDark: boolean): React
     }
     if (part.includes('->')) {
       return (
-        <span key={i} className={`mx-0.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[0.85em] font-medium ${chipClass}`}>
+        <span key={i} className={`mx-0.5 whitespace-nowrap rounded-lg px-1.5 py-0.5 text-[0.85em] font-medium ${chipClass}`}>
           {part.replace(/ -> /g, ' \u2192 ')}
         </span>
       );
@@ -103,7 +103,7 @@ interface Props {
    *  Omit to show all entries — the Help → What's New trigger does this. */
   onlyVersion?: string;
   /** When provided, renders a "View full release notes" link in the footer
-   *  (only visible alongside the acknowledgement footer). */
+   *  (only visible alongside the acknowledgment footer). */
   onViewAll?: () => void;
 }
 
@@ -258,7 +258,7 @@ export function ChangelogModal({ isOpen, onClose, onAcknowledge, acknowledging, 
           </div>
         )}
 
-        {/* Acknowledgement footer — present only when the modal was opened
+        {/* Acknowledgment footer — present only when the modal was opened
             by the first-login auto-popup. "Got it" persists the dismissal
             for this version; "Remind me later" closes without persisting,
             so the popup will reappear on next login. */}
@@ -285,7 +285,7 @@ export function ChangelogModal({ isOpen, onClose, onAcknowledge, acknowledging, 
               <button
                 onClick={onAcknowledge}
                 disabled={acknowledging || loading}
-                className="px-3 py-2 rounded-lg text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+                className="px-3 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
               >
                 {acknowledging ? t('changelogModal.saving') : t('changelogModal.gotIt')}
               </button>
@@ -321,7 +321,7 @@ function EntryDetail({
     <div>
       <div className="flex items-baseline gap-2 mb-3">
         <span className={`text-sm font-bold ${heading}`}>v{entry.version}</span>
-        <span className={`text-xs font-mono px-1.5 py-0.5 rounded border ${versionBadge}`}>
+        <span className={`text-xs font-mono px-1.5 py-0.5 rounded-lg border ${versionBadge}`}>
           {t('changelogModal.build', { number: entry.build })}
         </span>
         <span className={`text-xs ${muted}`}>{entry.date}</span>

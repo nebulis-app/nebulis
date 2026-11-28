@@ -14,9 +14,20 @@ interface LightboxKeyActions {
   onDownload?: () => void;
   onDelete?: () => void;
   onToggleFavorite?: () => void;
-  /** Keep / reject the frame on screen. Only set where the viewer is reviewing a night's frames. */
-  onKeep?: () => void;
-  onReject?: () => void;
+  /** Open the image editor on the picture. */
+  onEdit?: () => void;
+  /**
+   * Keep / reject the frame on screen. Only set where the viewer is reviewing a night's frames.
+   * `stay` is true when Shift was held: the default moves on to the next frame, because the point
+   * of opening the viewer is to work through the queue, and Shift is there for the one frame that
+   * needs a second look.
+   */
+  onKeep?: (stay: boolean) => void;
+  onReject?: (stay: boolean) => void;
+  /** Put the last decision back. */
+  onUndo?: () => void;
+  /** Show or hide the shortcut card. */
+  onHelp?: () => void;
   /**
    * Suspends every shortcut. Set while a nested dialog is open (a delete
    * confirmation, the FITS header modal) so Escape dismisses that dialog
@@ -57,6 +68,10 @@ export function useLightboxKeys(actions: LightboxKeyActions, enabled = true) {
       if (document.querySelector('[data-image-editor]')) return;
       if (isTypingTarget(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // A focused button or link owns Space: Space is how it is activated from the keyboard, and
+      // paging under it would take that away. Nothing else in the viewer takes focus on open.
+      const onControl = e.target instanceof HTMLElement
+        && !!e.target.closest('button, a[href], [role="button"], [role="menuitem"], summary');
 
       switch (e.key) {
         case 'ArrowLeft': e.preventDefault(); a.onPrev(); break;
@@ -74,14 +89,31 @@ export function useLightboxKeys(actions: LightboxKeyActions, enabled = true) {
         case 'd': case 'D':
           if (a.onDownload) { e.preventDefault(); a.onDownload(); }
           break;
+        case 'e': case 'E':
+          if (a.onEdit) { e.preventDefault(); a.onEdit(); }
+          break;
         case 'Delete': case 'Backspace':
           if (a.onDelete) { e.preventDefault(); a.onDelete(); }
           break;
         case 'k': case 'K':
-          if (a.onKeep) { e.preventDefault(); a.onKeep(); }
+          // A held key must not decide frame after frame, and one undo cannot put a night back.
+          if (a.onKeep && !e.repeat) { e.preventDefault(); a.onKeep(e.shiftKey); }
           break;
         case 'x': case 'X':
-          if (a.onReject) { e.preventDefault(); a.onReject(); }
+          if (a.onReject && !e.repeat) { e.preventDefault(); a.onReject(e.shiftKey); }
+          break;
+        case 'z': case 'Z':
+          if (a.onUndo && !e.repeat) { e.preventDefault(); a.onUndo(); }
+          break;
+        case ' ':
+          // Space is "next", the key a person reaches for while paging, unless something focusable
+          // is under it: then it belongs to that control.
+          if (onControl) return;
+          e.preventDefault();
+          if (!e.repeat) a.onNext();
+          break;
+        case '?':
+          if (a.onHelp) { e.preventDefault(); a.onHelp(); }
           break;
         case 'l': case 'L':
           if (a.onToggleFavorite) { e.preventDefault(); a.onToggleFavorite(); }

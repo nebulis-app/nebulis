@@ -8,6 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getLibraryDir } from '../libraryPath.js';
+import type { Statement } from 'better-sqlite3';
 import db from '../db.js';
 import { getSettingsData } from '../telescopes.js';
 import type { TransportKind } from '../telescopeTransports.js';
@@ -30,20 +31,26 @@ import { getLibraryObjectFilterTags } from './objectFilters.js';
 import { isEnrichmentCoolingDown } from './enrichmentCooldown.js';
 import { isReservedLibraryDir } from './archiveFolders.js';
 import { resolveLibraryFile, LinkedFileReadOnlyError } from './fileResolver.js';
+import { dropImageVersions, ownerKeysWithVersions } from './imageVersions.js';
 import {
   resolverFor,
   deleteLibraryFileRow,
   deleteLibraryFileRowsForObject,
   moveLibraryFileRow,
   writeObjectManifest,
+  getLibraryFilesForObject,
 } from './libraryFiles.js';
+import { existingSpelling } from './importObjectId.js';
 import { listObjectFiles, getObjectLayout } from './libraryLayout.js';
+import { listIndexedEntries, objectFolderPresent } from './libraryIndex.js';
 import { rekeyLibraryObject } from './libraryRekey.js';
 import { consolidateObjectFolder } from './libraryConsolidate.js';
 import { setDesignationRedirect } from './designationRedirects.js';
 import { deleteCaptureInfoForObject } from './captureInfo.js';
 import { getStartrailsObjectId, patchStartrailsObjectMeta } from './dwarfStartrails.js';
 import { getVideosObjectId, patchVideosObjectMeta } from './dwarfVideos.js';
+import { WIDE_CAPTURES, getWideCaptureObjectId, patchWideCaptureObjectMeta } from './seestarWideCapture.js';
+import { isMilkyWayName, MILKY_WAY_DESCRIPTION, MILKY_WAY_WIKI_URL } from '../milkyWayCuration.js';
 import { looksLikeComet, isMovingObject } from './movingObject.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -344,7 +351,7 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_importHistory_finished ON importHisto
   }
   if (!ihCols.some(c => c.name === 'cancelled')) {
     // 1 when the run stopped because the user clicked Cancel, 0 for a
-    // genuine failure. Lets Sync History show "Cancelled" instead of
+    // genuine failure. Lets Sync History show "Canceled" instead of
     // "Failed" without guessing from the error text.
     db.prepare('ALTER TABLE importHistory ADD COLUMN cancelled INTEGER NOT NULL DEFAULT 0').run();
   }
@@ -772,20 +779,23 @@ export function repairAliasDirectories(): void {
   }
 }
 
-// Remove any .tmp files left behind by a previously crashed import so they don't
-// block future downloads (the existsSync check would otherwise skip them forever).
-try {
-  const removeTmp = (dir: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) removeTmp(path.join(dir, entry.name));
-      else if (entry.name.endsWith('.tmp')) {
-        try { fs.unlinkSync(path.join(dir, entry.name)); } catch { /* ignore */ }
-      }
+/**
+ * Removes any .tmp files left behind by a previously crashed import so they don't block future downloads (the existsSync check would
+ * otherwise skip them forever). Called after the server is listening and only when the library is reachable: on a network share this
+ * walk takes tens of seconds, so it must never run while the module loads. Asynchronous, so it never blocks a request either.
+ */
+export async function sweepStaleTmpFiles(): Promise<void> {
+  const removeTmp = async (dir: string): Promise<void> => {
+    for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) await removeTmp(path.join(dir, entry.name));
+      else if (entry.name.endsWith('.tmp')) await fs.promises.unlink(path.join(dir, entry.name)).catch(() => { /* ignore */ });
     }
   };
-  const libraryDir = getLibraryDir();
-  if (fs.existsSync(libraryDir)) removeTmp(libraryDir);
-} catch { /* best-effort */ }
+  try {
+    const libraryDir = getLibraryDir();
+    if (fs.existsSync(libraryDir)) await removeTmp(libraryDir);
+  } catch { /* best-effort */ }
+}
 
 // Clear ALL auto-set gallery images on startup so they are re-evaluated on next load.
 // This self-heals any stale fallbacks (e.g. a telescope sky_ file that was auto-set
@@ -802,6 +812,24 @@ if (clearedStacked.changes > 0) {
 }
 
 // ─── Prepared statements (shared) ───────────────────────────────────────────
+
+/** Which Sync History rows to list. */
+export type HistoryFilter = 'all' | 'new' | 'failed';
+
+interface HistoryQuery {
+  filter: HistoryFilter;
+  telescopeId: string | null;
+  limit: number;
+  offset: number;
+}
+
+// The base clause is the "worth surfacing" rule (see getHistory below); the
+// rest narrows it by filter and source.
+const HISTORY_WHERE = `(newFiles > 0 OR error IS NOT NULL OR manual = 1)
+  AND (@telescopeId IS NULL OR telescopeId = @telescopeId)
+  AND (@filter = 'all'
+    OR (@filter = 'new' AND newFiles > 0 AND error IS NULL)
+    OR (@filter = 'failed' AND error IS NOT NULL))`;
 
 export const stmts = {
   // Library objects
@@ -835,10 +863,8 @@ export const stmts = {
     `SELECT objectId, objectName, objectType, constellation, magnitude, ra, dec, distanceLy, sizeArcmin, description
      FROM libraryObjects WHERE objectId = ? AND deleted = 0 LIMIT 1`,
   ),
-  // Used by getLibraryObjectNames below — server/routes/storage.ts's
-  // computeLibraryStats maps disk folder names to their display name.
-  // Selects only these 3 columns (not `getAllObjects`'s `SELECT *`) since
-  // this runs on every library-stats recompute over the whole library.
+  // Used by getLibraryObjectNames below. Selects only these 3 columns (not `getAllObjects`'s `SELECT *`),
+  // since callers want folder names for the whole library.
   getObjectNames: db.prepare<[], { objectId: string; folderName: string; objectName: string | null }>(
     'SELECT objectId, folderName, objectName FROM libraryObjects WHERE deleted = 0',
   ),
@@ -1016,6 +1042,11 @@ export const stmts = {
   deleteProcessedImageRowByPath: db.prepare(
     'DELETE FROM sessionProcessedImages WHERE objectId = ? AND filename = ?',
   ),
+  // Read-only sibling of the delete above, so a by-path delete can sweep the
+  // picture's version history before the row that names its owner id is gone.
+  getProcessedImageIdByPath: db.prepare<[string, string], { id: string }>(
+    'SELECT id FROM sessionProcessedImages WHERE objectId = ? AND filename = ?',
+  ),
   // Point an existing row at freshly-overwritten file bytes (image editor
   // "Save" in place). Identity columns (objectId, date, title, notes, runId)
   // are deliberately left alone.
@@ -1069,11 +1100,38 @@ export const stmts = {
   // "I clicked Sync Now and it found nothing new" show up as a real, visible
   // entry instead of vanishing identically to a routine scheduled tick that
   // (correctly, silently) found nothing.
-  getHistory: db.prepare<[number, number], ImportHistoryRow>(
-    'SELECT * FROM importHistory WHERE newFiles > 0 OR error IS NOT NULL OR manual = 1 ORDER BY finishedAt DESC LIMIT ? OFFSET ?',
+  // `filter` narrows the visible rows further: 'new' keeps runs that brought
+  // files in, 'failed' keeps runs that ended in an error or a cancellation.
+  // `telescopeId` null means every source.
+  getHistory: db.prepare<[HistoryQuery], ImportHistoryRow>(
+    `SELECT * FROM importHistory WHERE ${HISTORY_WHERE} ORDER BY finishedAt DESC LIMIT @limit OFFSET @offset`,
   ),
-  getHistoryCount: db.prepare<[], { count: number }>(
-    'SELECT COUNT(*) as count FROM importHistory WHERE newFiles > 0 OR error IS NOT NULL OR manual = 1',
+  getHistoryCount: db.prepare<[Omit<HistoryQuery, 'limit' | 'offset'>], { count: number }>(
+    `SELECT COUNT(*) as count FROM importHistory WHERE ${HISTORY_WHERE}`,
+  ),
+  // Per-telescope figures for the Backup page, over every row including the
+  // silent scheduled ticks: a tick that found nothing new still proves the
+  // library was current at that moment, which is what "Synced" means on a card.
+  getHistorySummaryByTelescope: db.prepare<[], {
+    telescopeId: string;
+    lastSuccessAt: string | null;
+    lastNewFilesAt: string | null;
+    lastFailureAt: string | null;
+  }>(
+    `SELECT telescopeId,
+       MAX(CASE WHEN error IS NULL THEN finishedAt END) AS lastSuccessAt,
+       MAX(CASE WHEN error IS NULL AND newFiles > 0 THEN finishedAt END) AS lastNewFilesAt,
+       MAX(CASE WHEN error IS NOT NULL AND COALESCE(cancelled, 0) = 0 THEN finishedAt END) AS lastFailureAt
+     FROM importHistory WHERE telescopeId IS NOT NULL GROUP BY telescopeId`,
+  ),
+  getHistoryWindow: db.prepare<[string], { files: number; bytes: number; failures: number }>(
+    `SELECT COALESCE(SUM(newFiles), 0) AS files,
+       COALESCE(SUM(bytesNew), 0) AS bytes,
+       COALESCE(SUM(CASE WHEN error IS NOT NULL AND COALESCE(cancelled, 0) = 0 THEN 1 ELSE 0 END), 0) AS failures
+     FROM importHistory WHERE finishedAt >= ?`,
+  ),
+  getLastSuccess: db.prepare<[], { finishedAt: string }>(
+    'SELECT finishedAt FROM importHistory WHERE error IS NULL ORDER BY finishedAt DESC LIMIT 1',
   ),
   getLatestHistory: db.prepare<[], Pick<ImportHistoryRow, 'finishedAt'>>('SELECT finishedAt FROM importHistory ORDER BY finishedAt DESC LIMIT 1'),
 };
@@ -1226,7 +1284,7 @@ export function reclassifyObject(
     .get(objectId);
   if (!exists) throw new Error(`No library object "${objectId}"`);
 
-  const newId = resolveCanonicalId(normalizeDesignation(targetCatalogId));
+  const newId = existingSpelling(resolveCanonicalId(normalizeDesignation(targetCatalogId)));
   if (newId === objectId) throw new Error('Already classified as this object');
 
   // Checked before the rekey, which moves the rows to the new id. Linked files
@@ -1287,6 +1345,10 @@ export function reclassifyObject(
   return { mode, objectId: newId, filesMoved, filesLeftBehind };
 }
 
+// The objects that are not catalog targets: neither backfill below may touch them.
+const syntheticIds = [getStartrailsObjectId(), getVideosObjectId(), ...WIDE_CAPTURES.map(getWideCaptureObjectId)];
+const notSynthetic = syntheticIds.map(() => '?').join(', ');
+
 // Backfill: populate catalog columns for any existing rows that have NULL catalogId or distanceLy
 {
   // Excludes the synthetic Star Trails and Videos objects: neither has a
@@ -1302,10 +1364,10 @@ export function reclassifyObject(
   // object was ever read, because module top-level code runs in file order
   // and this block used to sit after it.
   const needsBackfill = db
-    .prepare<[string, string], { objectId: string }>(
-      `SELECT objectId FROM libraryObjects WHERE (catalogId IS NULL OR distanceLy IS NULL) AND deleted = 0 AND objectId NOT IN (?, ?)`,
+    .prepare<string[], { objectId: string }>(
+      `SELECT objectId FROM libraryObjects WHERE (catalogId IS NULL OR distanceLy IS NULL) AND deleted = 0 AND objectId NOT IN (${notSynthetic})`,
     )
-    .all(getStartrailsObjectId(), getVideosObjectId());
+    .all(...syntheticIds);
 
   if (needsBackfill.length > 0) {
     const update = db.prepare(
@@ -1344,14 +1406,14 @@ export function reclassifyObject(
 // getCatalogEntry, which merges catalogOverrides.
 {
   const bareNameRows = db
-    .prepare<[string, string], { objectId: string }>(
+    .prepare<string[], { objectId: string }>(
       `SELECT objectId FROM libraryObjects
-       WHERE deleted = 0 AND objectId NOT IN (?, ?)
+       WHERE deleted = 0 AND objectId NOT IN (${notSynthetic})
          AND (objectName = objectId
               OR objectName = catalogId
               OR REPLACE(objectName, ' ', '') = catalogId)`,
     )
-    .all(getStartrailsObjectId(), getVideosObjectId());
+    .all(...syntheticIds);
 
   if (bareNameRows.length > 0) {
     const update = db.prepare(
@@ -1383,6 +1445,7 @@ export function reclassifyObject(
 // row doesn't exist yet.
 patchStartrailsObjectMeta(getStartrailsObjectId());
 patchVideosObjectMeta(getVideosObjectId());
+for (const capture of WIDE_CAPTURES) patchWideCaptureObjectMeta(getWideCaptureObjectId(capture));
 
 // ─── Enrichment: fetch external data and store in DB ────────────────────────
 // Note: enrichStmt is lazily prepared after migrations run.
@@ -1440,39 +1503,6 @@ const SIMBAD_HOSTS = [
   'https://simbad.idia.ac.za',
 ] as const;
 
-/** The largest object SIMBAD lists is a few degrees across (the Magellanic Clouds, about 11 degrees). Beyond this a
- *  number is a misread column, not a size. */
-const MAX_PLAUSIBLE_ARCMIN = 1000;
-
-/**
- * Major and minor axis from a SIMBAD VOTable, in arcminutes, or null when there is no size or the numbers cannot be
- * the axes. Columns are found by their FIELD name, so a mirror that orders them differently still answers right. A
- * table with no FIELD elements falls back to the first two numeric cells, then everything is checked for plausibility.
- */
-export function simbadAxes(votable: string): { major: number; minor: number } | null {
-  const names = [...votable.matchAll(/<FIELD\b[^>]*\bname="([^"]*)"/gi)].map(m => m[1].toLowerCase());
-  let major: number;
-  let minor: number;
-  const majorAt = names.indexOf('dim_majaxis');
-  const minorAt = names.indexOf('dim_minaxis');
-  if (majorAt >= 0 && minorAt >= 0) {
-    const row = votable.match(/<TR[^>]*>([\s\S]*?)<\/TR>/i);
-    if (!row) return null;
-    const cells = [...row[1].matchAll(/<TD[^>]*>([^<]*)<\/TD>/gi)].map(m => m[1].trim());
-    major = parseFloat(cells[majorAt] ?? '');
-    minor = parseFloat(cells[minorAt] ?? '');
-  } else {
-    const pair = votable.match(/<TD[^>]*>([\d.]+)<\/TD>\s*<TD[^>]*>([\d.]+)<\/TD>/);
-    if (!pair) return null;
-    major = parseFloat(pair[1]);
-    minor = parseFloat(pair[2]);
-  }
-  if (!(major > 0) || major > MAX_PLAUSIBLE_ARCMIN) return null;
-  // An absent or odd minor axis is "unknown", not a reason to drop a good major axis.
-  if (!(minor > 0) || minor > major) minor = 0;
-  return { major, minor };
-}
-
 /**
  * Angular size as `12.3' x 4.5'` (or `12.3'` when SIMBAD only has one axis), or null when no host reports one.
  *
@@ -1488,9 +1518,11 @@ export async function fetchSimbadSize(searchName: string): Promise<string | null
       const resp = await fetch(host + query, { signal: controller.signal });
       if (!resp.ok) continue;
       const text = await resp.text();
-      const axes = simbadAxes(text);
+      const axes = text.match(/<TD[^>]*>([\d.]+)<\/TD>\s*<TD[^>]*>([\d.]+)<\/TD>/);
       if (!axes) return null;
-      const { major, minor } = axes;
+      const major = parseFloat(axes[1]);
+      const minor = parseFloat(axes[2]);
+      if (!(major > 0)) return null;
       return minor > 0 ? `${major.toFixed(1)}' x ${minor.toFixed(1)}'` : `${major.toFixed(1)}'`;
     } catch {
       // Unreachable: the next mirror may still answer.
@@ -1579,6 +1611,13 @@ export async function enrichObjectData(objectId: string, opts: { force?: boolean
       // add the spaced article-title variant. Mirrors prefetchObjectWiki.
       const spacedMatch = catId.match(/^(NGC|IC)(\d+)$/i);
       if (spacedMatch) namesToTry.push(`${spacedMatch[1].toUpperCase()} ${spacedMatch[2]}`);
+    }
+
+    // "MilkyWay" redirects to a manga on Wikipedia: use the text that ships with the app, never a lookup.
+    if (isMilkyWayName(objectId) || isMilkyWayName(searchName)) {
+      namesToTry.length = 0;
+      description = MILKY_WAY_DESCRIPTION;
+      wikiUrl = MILKY_WAY_WIKI_URL;
     }
 
     for (const name of namesToTry) {
@@ -1719,6 +1758,24 @@ export function ensureLibraryDir(): void {
 
 /** Return the raw filesystem folder name for an objectId ("M16" → "M 16").
  *  Falls back to objectId itself if the object is not in the DB (new/unknown). */
+/**
+ * Make an object's session rows match `dates`, keeping every row that stays.
+ *
+ * A librarySessions row is not just a date: it carries the telescope, the coordinates read from the
+ * FITS, the weather location, the tagged site and the optical config. Deleting every row and adding
+ * the dates back (`clearSessions` then `addSession`) forgot all of that for every night of the object,
+ * not only the night that changed. This removes only the dates that are gone and inserts only the new
+ * ones, so a night that survives keeps its row.
+ */
+export function retainSessions(objectId: string, dates: ReadonlySet<string>): void {
+  db.transaction(() => {
+    for (const row of stmts.getSessions.all(objectId)) {
+      if (!dates.has(row.date)) stmts.removeSession.run(objectId, row.date);
+    }
+    for (const date of dates) stmts.addSession.run(objectId, date);
+  })();
+}
+
 export function getFolderName(objectId: string): string {
   const row = stmts.getObject.get(objectId);
   return row?.folderName ?? objectId;
@@ -1842,7 +1899,7 @@ export function findFallbackObservationImage(objectId: string): string | null {
 
 function findManagedFallbackImage(objectId: string): string | null {
   const objDir = resolveContainedObjectDir(objectId);
-  if (!objDir || !fs.existsSync(objDir)) return null;
+  if (!objDir || !objectFolderPresent(objectId, objDir)) return null;
 
   let thumbnail: string | null = null;
   let stacked: string | null = null;
@@ -1857,7 +1914,7 @@ function findManagedFallbackImage(objectId: string): string | null {
   // Layout-aware: a nested object keeps its files in per-session directories, so
   // an object-level readdir would find no image at all and every card would fall
   // back to the sky survey.
-  for (const entry of listObjectFiles(objDir, getObjectLayout(objectId))) {
+  for (const entry of listIndexedEntries(objectId, objDir, getObjectLayout(objectId))) {
     const fname = entry.fileName;
     if (!isRealFile(fname)) continue;
     if (fname.startsWith('sky_') || fname.startsWith('gallery_')) continue;
@@ -1901,9 +1958,49 @@ export function listObjectGroupingRows(): { id: string; catalogId: string }[] {
     .map(r => ({ id: r.objectId, catalogId: r.catalogId || normalizeCatalogId(r.objectId) }));
 }
 
+/** Rows for a known set of ids, in chunks under SQLite's bound-parameter limit. */
+function rowsByIds<T>(ids: readonly string[], selectBeforeIn: string, suffix = ''): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < ids.length; i += 500) {
+    const chunk = ids.slice(i, i + 500);
+    out.push(...db.prepare<unknown[], T>(
+      `${selectBeforeIn} (${chunk.map(() => '?').join(',')})${suffix}`,
+    ).all(...chunk));
+  }
+  return out;
+}
+
+let processedStampStmt: Statement<[string, string], { uploadedAt: string | null }> | null = null;
+
+/**
+ * The cache-buster for an automatic cover that may have been saved over in place, or null when it never was.
+ * A processed image (`<folder>/processed/<name>`) stamps with `uploadedAt`, which every save and restore moves.
+ * A library file only changes in place through a save or a restore, both of which leave history, so only a file
+ * with history pays a `stat`.
+ */
+function editedPictureStamp(objectId: string, relPath: string, withHistory: ReadonlySet<string>): number | null {
+  const processed = /\/processed\/([^/]+)$/.exec(relPath);
+  if (processed) {
+    processedStampStmt ??= db.prepare('SELECT uploadedAt FROM sessionProcessedImages WHERE objectId = ? AND filename = ?');
+    const at = processedStampStmt.get(objectId, processed[1])?.uploadedAt;
+    return at ? Date.parse(at) || null : null;
+  }
+  if (!withHistory.has(`file:${relPath}`)) return null;
+  // The resolver, not a join: a linked folder's cover is an `@src/<id>/...` path outside the library dir.
+  const abs = resolveLibraryFile(relPath)?.abs;
+  try { return abs ? Math.floor(fs.statSync(abs).mtimeMs) : null; } catch { return null; }
+}
+
 export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: ReadonlySet<string> } = {}) {
   const LIBRARY_DIR = getLibraryDir();
   ensureLibraryDir();
+  // Which covers were ever saved over in place, so only those pay a stat (see editedPictureStamp).
+  const picturesWithHistory = ownerKeysWithVersions();
+  // A family lookup passes a handful of ids. Ask for those ids instead of every
+  // object and every session in the library, then throwing the rest away: the
+  // whole family read went from 893 ms to 29 ms at 100,000 objects (measured,
+  // 2026-11 audit), and it no longer scales with the size of the library.
+  const onlyIds = opts.onlyIds;
   const objects = search.trim()
     ? (() => {
         const terms = expandSearchAliases(search.trim());
@@ -1917,10 +2014,18 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
           `SELECT * FROM libraryObjects WHERE deleted = 0 AND (${conds})`
         ).all(...params);
       })()
-    : stmts.getAllObjects.all();
-  // A caller that wants one object (and its variants) must not pay for the whole library: the per-object work below
-  // includes a directory scan for every object that has no picture yet.
-  const wanted = opts.onlyIds ? objects.filter(o => opts.onlyIds!.has(o.objectId)) : objects;
+    : onlyIds
+      ? rowsByIds<LibraryObjectRow>([...onlyIds], 'SELECT * FROM libraryObjects WHERE deleted = 0 AND objectId IN')
+      : stmts.getAllObjects.all();
+  const wanted = onlyIds ? objects.filter(o => onlyIds.has(o.objectId)) : objects;
+
+  // A search returns a subset, so its sessions are read for that subset only.
+  // A plain full list still needs every object's sessions, which is one query.
+  const sessionScope = onlyIds
+    ? [...onlyIds]
+    : search.trim()
+      ? wanted.map(o => o.objectId)
+      : null;
 
   const settings = getSettingsData();
   const preferSkySurvey = typeof settings.galleryImageSource === 'string'
@@ -1934,7 +2039,14 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
   // queries (one per object) into two bulk fetches indexed by objectId.
   // Response shape is identical; only the SQL round-trip count changes.
   const sessionsByObject = new Map<string, LibrarySessionRow[]>();
-  for (const row of stmts.getAllSessions.all()) {
+  const sessionRowResult = sessionScope
+    ? rowsByIds<LibrarySessionRow>(
+        sessionScope,
+        'SELECT * FROM librarySessions WHERE objectId IN',
+        ' ORDER BY objectId ASC, date ASC',
+      )
+    : stmts.getAllSessions.all();
+  for (const row of sessionRowResult) {
     const list = sessionsByObject.get(row.objectId);
     if (list) list.push(row);
     else sessionsByObject.set(row.objectId, [row]);
@@ -1994,15 +2106,19 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
     // without mtime here the client URL would never change and the browser
     // would keep serving its cached tile for up to 24h.
     //
-    // Only user-set images are overwritten in place, so only they need the
-    // per-object `statSync`. Auto-resolved observation images get new filenames
-    // on each capture (never overwritten), so a bare path is already a stable,
-    // correct cache key — and skipping the stat avoids N blocking filesystem
-    // calls per list load on telescope-preferred libraries (especially on
-    // network/external drives). The thumbnail endpoint still keys its own disk
-    // cache on the source mtime, so server-side regeneration is unaffected.
+    // A user-set image gets a per-object `statSync`. An automatic one is
+    // overwritten in place too (the image editor's Save and a History restore
+    // keep the file's path), but only one that was edited needs a stamp, so
+    // the rest skip the stat: N blocking filesystem calls per list load hurt on
+    // network/external drives. The thumbnail endpoint keys its own disk cache
+    // on the source mtime, so server-side regeneration is unaffected.
     let galleryImageVersion: string | null = exposedGalleryImage;
-    if (
+    const edited = exposedGalleryImage && !obj.galleryImageUserSet
+      ? editedPictureStamp(obj.objectId, exposedGalleryImage, picturesWithHistory)
+      : null;
+    if (edited !== null) {
+      galleryImageVersion = `${exposedGalleryImage}@${edited}`;
+    } else if (
       exposedGalleryImage &&
       obj.galleryImageUserSet &&
       !exposedGalleryImage.startsWith('catalog-source:') &&
@@ -2038,7 +2154,7 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
       // instead of asking the thumbnail route for an image that cannot exist.
       // Star Trails is the same: it has no catalog picture, so without a capture image the route can only 404.
       hasThumbnail: Boolean(exposedGalleryImage)
-        || (!isMovingObject(obj.objectId, objectType) && obj.objectId !== getStartrailsObjectId()),
+        || (!isMovingObject(obj.objectId, objectType) && obj.objectId !== getStartrailsObjectId() && !WIDE_CAPTURES.some(c => getWideCaptureObjectId(c) === obj.objectId)),
       sessionsUrl: `${LIBRARY_API_BASE}/objects/${encodeURIComponent(obj.objectId)}/sessions`,
       filesUrl: `${LIBRARY_API_BASE}/objects/${encodeURIComponent(obj.objectId)}/files`,
       subFramesUrl: null,
@@ -2067,23 +2183,28 @@ export function getLocalThumbnail(objectId: string): Buffer | null {
   const objDir = resolveContainedObjectDir(objectId);
   if (!objDir || !fs.existsSync(objDir)) return null;
 
-  const files = fs.readdirSync(objDir).filter(isRealFile);
+  // Layout-aware: a nested object keeps its files inside per-session folders,
+  // so a top-level readdir sees none of them and the object gets a null
+  // thumbnail even though it has pictures (the same trap observations.ts calls
+  // out for the calendar). listObjectFiles knows both layouts.
+  const files = listObjectFiles(objDir, getObjectLayout(objectId))
+    .filter(e => isRealFile(e.fileName));
 
   const isViewable = (f: string) => /\.(jpe?g|png|tiff?)$/i.test(f);
 
-  const thn = files.find(f => f.includes('_thn.') && isViewable(f));
+  const thn = files.find(f => f.fileName.includes('_thn.') && isViewable(f.fileName));
   if (thn) {
-    try { return fs.readFileSync(path.join(objDir, thn)); } catch { /* ignore */ }
+    try { return fs.readFileSync(path.join(objDir, thn.relPath)); } catch { /* ignore */ }
   }
 
-  const stacked = files.find(f => f.startsWith('Stacked_') && isViewable(f) && !f.includes('_thn.'));
+  const stacked = files.find(f => f.fileName.startsWith('Stacked_') && isViewable(f.fileName) && !f.fileName.includes('_thn.'));
   if (stacked) {
-    try { return fs.readFileSync(path.join(objDir, stacked)); } catch { /* ignore */ }
+    try { return fs.readFileSync(path.join(objDir, stacked.relPath)); } catch { /* ignore */ }
   }
 
-  const any = files.find(f => isViewable(f));
+  const any = files.find(f => isViewable(f.fileName));
   if (any) {
-    try { return fs.readFileSync(path.join(objDir, any)); } catch { /* ignore */ }
+    try { return fs.readFileSync(path.join(objDir, any.relPath)); } catch { /* ignore */ }
   }
 
   return null;
@@ -2105,6 +2226,18 @@ export function resolveLocalFileForServe(relativePath: string): { abs: string; n
 // ─── Tombstone deletes ────────────────────────────────────────────────────────
 
 /**
+ * Whether another object keeps its files in this object's folder. Ids that differ only in capitals did, on a disk
+ * that ignores case, and deleting the folder would take the other object's files with it.
+ */
+export function sharesFolder(objectId: string): boolean {
+  return db.prepare<[string, number], { one: number }>(
+    `SELECT 1 AS one FROM libraryObjects mine JOIN libraryObjects other
+       ON other.folderName = mine.folderName COLLATE NOCASE AND other.objectId != mine.objectId
+      WHERE mine.objectId = ? AND other.deleted = ? LIMIT 1`,
+  ).get(objectId, 0) !== undefined;
+}
+
+/**
  * Delete all local files for an object and mark it as deleted in the DB.
  * The tombstone prevents any future re-import from the telescope.
  */
@@ -2116,6 +2249,8 @@ export function deleteLocalObject(objectId: string): void {
   // object was never actually marked deleted.
   const existing = stmts.getObject.get(objectId);
   const cat = existing ? null : resolveCatalogMeta(objectId);
+  // Read before the rows go: they are the only record of which files in a shared folder are this object's.
+  const ownFiles = sharesFolder(objectId) ? getLibraryFilesForObject(objectId).filter(f => !f.sourceId) : null;
   const tombstoneAndPurgeRows = db.transaction(() => {
     if (existing) {
       stmts.markObjectDeleted.run(new Date().toISOString(), objectId);
@@ -2143,7 +2278,21 @@ export function deleteLocalObject(objectId: string): void {
   const root = path.resolve(getLibraryDir());
   const objDir = resolveContainedObjectDir(objectId);
   if (objDir && objDir !== root && objDir.startsWith(root + path.sep) && fs.existsSync(objDir)) {
-    try { fs.rmSync(objDir, { recursive: true, force: true }); } catch { /* ignore */ }
+    if (ownFiles) {
+      for (const file of ownFiles) {
+        const abs = path.join(root, file.relPath);
+        if (abs.startsWith(objDir + path.sep)) fs.rmSync(abs, { force: true });
+      }
+      return;
+    }
+    // The rows are already gone, so a failed removal cannot be reported as a failed delete; but it must
+    // not be silent either, because the folder then lingers on disk holding the user's files.
+    try { fs.rmSync(objDir, { recursive: true, force: true }); } catch (err) {
+      log.warn(
+        { objectId, objDir, err: err instanceof Error ? err.message : String(err) },
+        '[library] deleted object rows but could not remove its folder',
+      );
+    }
   }
 }
 
@@ -2200,19 +2349,22 @@ export function getLocalIntegrationStats(objectId: string) {
     return { objectId, totalFrames: 0, totalExposureSec: 0, totalFormatted: '0s', sessions: [] };
   }
 
-  const fitsFiles = fs.readdirSync(objDir).filter(fname => {
-    if (!/\.(fit|fits)$/i.test(fname)) return false;
-    const parsed = parseFilename(fname);
+  // Layout-aware, like getLocalThumbnail above: readdir at the object level sees
+  // no files for a nested object, which made it report 0 frames and 0 s of
+  // integration despite full per-session folders.
+  const fitsFiles = listObjectFiles(objDir, getObjectLayout(objectId)).filter(entry => {
+    if (!/\.(fit|fits)$/i.test(entry.fileName)) return false;
+    const parsed = parseFilename(entry.fileName);
     return parsed.type === 'sub';
   });
 
   const sessionMap = new Map<string, { frames: number; exposureSec: number }>();
   let totalExposureSec = 0;
 
-  for (const fname of fitsFiles) {
-    const parsed = parseFilename(fname);
+  for (const entry of fitsFiles) {
+    const parsed = parseFilename(entry.fileName);
     const dateKey = sessionNightFor(parsed) || 'unknown';
-    const fullPath = path.join(objDir, fname);
+    const fullPath = path.join(objDir, entry.relPath);
     try {
       const fd = fs.openSync(fullPath, 'r');
       const buf = Buffer.alloc(2880);
@@ -2220,12 +2372,16 @@ export function getLocalIntegrationStats(objectId: string) {
       fs.closeSync(fd);
       const header = parseFitsHeader(buf);
       const exptime = header.values['EXPTIME'] ?? header.values['EXPOSURE'];
-      const exp = exptime ? parseFloat(String(exptime)) : 10;
+      // No invented exposure: a header without EXPTIME still counts as a frame,
+      // but its time is unknown, so it adds nothing to the integration total.
+      const exp = exptime ? parseFloat(String(exptime)) : null;
       const session = sessionMap.get(dateKey) ?? { frames: 0, exposureSec: 0 };
       session.frames++;
-      session.exposureSec += exp;
+      if (exp !== null && Number.isFinite(exp)) {
+        session.exposureSec += exp;
+        totalExposureSec += exp;
+      }
       sessionMap.set(dateKey, session);
-      totalExposureSec += exp;
     } catch { /* skip */ }
   }
 
@@ -2313,6 +2469,11 @@ export function deleteLocalFile(relativePath: string): void {
   // Update DB for the affected object — first segment is the folderName (may have spaces)
   const firstSegment = normalized.split(path.sep)[0];
   const objectId = stmts.getObjectByFolderName.get(firstSegment)?.objectId ?? firstSegment;
+  // Captured before the row deletions below: a processed image's version history is
+  // keyed to its row id, which is about to stop existing.
+  const processedId = isProcessedPath
+    ? stmts.getProcessedImageIdByPath.get(objectId, relSegments[2])?.id ?? null
+    : null;
   if (isProcessedPath) {
     stmts.deleteProcessedImageRowByPath.run(objectId, relSegments[2]);
   }
@@ -2320,6 +2481,10 @@ export function deleteLocalFile(relativePath: string): void {
   // Drop the row before rebuilding sessions below, so the resolver doesn't
   // still report a night for the file we just unlinked.
   deleteLibraryFileRow(normalized.split(path.sep).join('/'));
+  // The deleted picture's versions serve an owner that no longer exists; drop them with
+  // it, the same way forgetFrameAnalysis clears a deleted frame's measurements.
+  dropImageVersions(`file:${normalized.split(path.sep).join('/')}`);
+  if (processedId) dropImageVersions(`proc:${processedId}`);
   try {
     // Layout-aware: a nested object's files live one level down in
     // per-session folders, so a top-level readdir would see directory names
@@ -2338,10 +2503,11 @@ export function deleteLocalFile(relativePath: string): void {
     }
     stmts.updateObjectFileCount.run(remaining.length, objectId);
     // Rebuild sessions list
-    stmts.clearSessions.run(objectId);
-    for (const date of sessionSet) {
-      stmts.addSession.run(objectId, date);
-    }
+    retainSessions(objectId, sessionSet);
     writeObjectManifest(objectId, firstSegment);
-  } catch { /* ignore */ }
+  } catch (err) {
+    // The file itself is already gone. A stale count or session row is worth a
+    // line in the log, not a failed delete, so the delete still reports success.
+    log.warn(`[library] Could not refresh counts after deleting ${normalized}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }

@@ -61,7 +61,7 @@ export const CATALOG_LIST: CatalogMeta[] = [
     total: 313,
     taglineKey: 'catalogMeta.sharpless.tagline',
     blurbKey: 'catalogMeta.sharpless.blurb',
-    heroIds: ['Sh2-171', 'Sh2-220', 'Sh2-142', 'Sh2-184'],
+    heroIds: ['Sh2-155', 'Sh2-171', 'Sh2-220', 'Sh2-142'],
   },
   {
     id: 'rasc',
@@ -79,7 +79,7 @@ export const CATALOG_LIST: CatalogMeta[] = [
     total: 80,
     taglineKey: 'catalogMeta.abell.tagline',
     blurbKey: 'catalogMeta.abell.blurb',
-    heroIds: ['Abell21', 'Abell31', 'Abell35', 'Abell39'],
+    heroIds: ['Abell39', 'Abell21', 'Abell31', 'Abell35'],
   },
   {
     id: 'berkeley',
@@ -88,7 +88,7 @@ export const CATALOG_LIST: CatalogMeta[] = [
     total: 89,
     taglineKey: 'catalogMeta.berkeley.tagline',
     blurbKey: 'catalogMeta.berkeley.blurb',
-    heroIds: ['Berkeley59', 'Berkeley17', 'Berkeley62', 'Berkeley1'],
+    heroIds: ['Berkeley17', 'Berkeley59', 'Berkeley62', 'Berkeley1'],
   },
 ];
 

@@ -4,8 +4,8 @@
  * is only sent by the real server (not by the Vite dev server or the mocked Playwright specs), so v2.2.1 and v2.2.2
  * shipped an editor that opened blank ("Failed to load image") on every server install and nothing noticed.
  *
- * This spec opens a picture the way a user does, rotates it, flips it, adjusts it, adds a watermark, saves in place,
- * saves a new version, and checks what landed on the server. It fails on any Content Security Policy violation the
+ * This spec opens a picture the way a user does, rotates it, flips it, adjusts it, adds a watermark, saves in place
+ * and checks what landed on the server. It fails on any Content Security Policy violation the
  * page reports, so the next picture, worker or font the policy forgets is caught here too.
  *
  * Needs the stack: `npm run lab:up`. Run: `npm run test:e2e:docker`.
@@ -119,7 +119,7 @@ test('the editor opens a picture served by the real server and draws it', async 
   });
   expect(size.w).toBeGreaterThan(100);
   expect(size.h).toBeGreaterThan(100);
-  // Drawn, not blank: the picture is a blue-grey field with a red corner.
+  // Drawn, not blank: the picture is a blue-gray field with a red corner.
   const hasRed = await page.locator('[data-image-editor] canvas').evaluate(el => {
     const canvas = el as HTMLCanvasElement;
     const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
@@ -162,7 +162,7 @@ test('rotate, flip, adjust and a watermark, then Save, rewrites the picture on t
   expect(isRed(await cornerMean(afterBytes, 'top-right'))).toBe(true);
   expect(isRed(await cornerMean(afterBytes, 'top-left'))).toBe(false);
 
-  // The watermark was burned in: the middle of the picture is no longer the plain blue-grey field.
+  // The watermark was burned in: the middle of the picture is no longer the plain blue-gray field.
   const middle = await sharp(afterBytes)
     .extract({ left: Math.floor(HEIGHT / 2) - 150, top: Math.floor(WIDTH / 2) - 40, width: 300, height: 80 })
     .removeAlpha().raw().toBuffer();
@@ -171,30 +171,25 @@ test('rotate, flip, adjust and a watermark, then Save, rewrites the picture on t
   expect(brightest).toBeGreaterThan(200);
 });
 
-test('flip, Save as new version keeps the original and adds an edited copy', async ({ page }) => {
+test('flip, Save rewrites that picture and adds no second one', async ({ page }) => {
   const original = await uploadProcessed('Editor_Version_M42.jpg', 'Version check');
   const before = await bytesOf(original);
   const idsBefore = new Set((await listProcessed()).map(p => p.id));
 
   await openEditor(page, 'Version check');
   await page.getByRole('button', { name: 'Horizontal', exact: true }).click();
-  await page.getByRole('button', { name: 'Save as new version' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Edit Image', { exact: true })).toBeHidden({ timeout: 60_000 });
 
   const all = await listProcessed();
-  const added = all.filter(p => !idsBefore.has(p.id));
-  expect(added.map(p => p.filename)).toHaveLength(1);
-  // The original is untouched.
-  const still = all.find(p => p.id === original.id)!;
-  expect((await bytesOf(still)).equals(before)).toBe(true);
-  // The new copy is flipped left to right: the red corner is now top-right and the size is unchanged.
-  const copy = added[0];
-  expect(copy, 'the new version is listed').toBeTruthy();
-  const copyBytes = await bytesOf(copy);
-  const meta = await sharp(copyBytes).metadata();
+  expect(all.filter(p => !idsBefore.has(p.id)).map(p => p.filename)).toEqual([]);
+  // Same picture, new pixels: flipped left to right, so the red corner is now top-right and the size is unchanged.
+  const flipped = await bytesOf(all.find(p => p.id === original.id)!);
+  expect(flipped.equals(before)).toBe(false);
+  const meta = await sharp(flipped).metadata();
   expect([meta.width, meta.height]).toEqual([WIDTH, HEIGHT]);
-  expect(isRed(await cornerMean(copyBytes, 'top-right'))).toBe(true);
-  expect(isRed(await cornerMean(copyBytes, 'top-left'))).toBe(false);
+  expect(isRed(await cornerMean(flipped, 'top-right'))).toBe(true);
+  expect(isRed(await cornerMean(flipped, 'top-left'))).toBe(false);
 });
 
 test('rotate left saves too, and the editor reopens on the saved picture', async ({ page }) => {

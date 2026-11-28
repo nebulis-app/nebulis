@@ -34,7 +34,7 @@ function PathRow({
   return (
     <div className="flex items-center gap-2">
       <div className="min-w-0 flex-1">
-        <div className={`text-[0.6875rem] font-medium uppercase tracking-wide ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+        <div className={`text-[0.6875rem] font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
           {label}
           {missing && (
             <span className={`ml-2 normal-case tracking-normal ${isDark ? 'text-amber-400/80' : 'text-amber-600'}`}>

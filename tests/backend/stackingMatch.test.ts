@@ -127,9 +127,12 @@ describe('camera and telescope', () => {
   it('never falls back to another rig\'s flats, attached or not', () => {
     const flat = cal('flat', { filter: 'H', capturedAt: `${NIGHT}T23:30:00`, rig: asi585 });
     expect(pickFlat(remote(), [flat], [flat], 1).issues).toEqual([{ code: 'no_flat', severity: 'error', params: { filter: 'H' } }]);
-    // Same camera, but on another telescope: flats only hold for their own optical train.
-    const otherScope = cal('flat', { filter: 'H', scope: 'asiair', capturedAt: `${NIGHT}T23:30:00`, rig: pl9000 });
-    expect(pickFlat(remote(), [otherScope], [], 1).pick).toBeNull();
+    // Same camera, but filed under another telescope folder: still usable, and only a tiebreaker.
+    const otherScope = cal('flat', { name: 'other', filter: 'H', scope: 'asiair', capturedAt: `${NIGHT}T23:30:00`, rig: pl9000 });
+    expect(pickFlat(remote(), [otherScope], [], 1).pick?.candidate.name).toBe('other');
+    const ownScope = cal('flat', { name: 'own', filter: 'H', scope: 'chi1', capturedAt: `${NIGHT}T23:30:00`, rig: pl9000 });
+    expect(pickFlat(remote(), [otherScope, ownScope], [], 1).pick?.candidate.name).toBe('own');
+    // Same camera, another telescope by its own header name: flats only hold for their own optical train.
     const otherTelescop = cal('flat', { filter: 'H', scope: 'chi1', capturedAt: `${NIGHT}T23:30:00`, rig: { ...pl9000, telescope: 'RC16' } });
     expect(pickFlat(remote(), [otherTelescop], [], 1).pick).toBeNull();
   });

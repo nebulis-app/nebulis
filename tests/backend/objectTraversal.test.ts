@@ -110,7 +110,7 @@ describe('object-id path containment', () => {
     deleteLocalSession(rel, DATE);
     expect(fs.existsSync(path.join(abs, name))).toBe(true);
 
-    expect(deleteSessionSubFrames(rel, DATE)).toEqual({ deleted: 0 });
+    expect(deleteSessionSubFrames(rel, DATE)).toEqual({ deleted: 0, failed: [] });
     expect(fs.existsSync(path.join(abs, name))).toBe(true);
   });
 

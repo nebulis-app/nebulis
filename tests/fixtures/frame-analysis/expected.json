@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "files": {
     "clean.fits": {
       "sha256": "07b93c699e6aa996405af20272b2484c3f63111daad2e7c5c12dc0ecf8c27a42",
@@ -36,7 +36,7 @@
         "starCount": 55,
         "fwhm": 5.062904490843717,
         "elongation": 2.4668474550109365,
-        "orientation": 0.18338797978405744,
+        "orientation": 0.1833879797840573,
         "background": 1000,
         "noise": 7.488722353935241,
         "gradient": 0.003,
@@ -137,6 +137,154 @@
         },
         "ra": 83.82,
         "dec": -5.39
+      }
+    },
+    "shadow.fits": {
+      "sha256": "2480089fed69010a2f62433e89df8b4a113dc73c8795949f0628dd25eaba5eba",
+      "metrics": {
+        "width": 400,
+        "height": 300,
+        "starCount": 67,
+        "fwhm": 3.707337213841822,
+        "elongation": 1.003254821288472,
+        "orientation": null,
+        "background": 1000,
+        "noise": 7.034269461250305,
+        "gradient": 0.002,
+        "peakSNR": 299.9623396037711,
+        "signal": 27612.362509302005,
+        "streak": null,
+        "saturatedFraction": 0,
+        "target": null,
+        "spots": [
+          {
+            "x": 140,
+            "y": 120.8695652173913,
+            "diameter": 64,
+            "depth": 35.1
+          }
+        ],
+        "rig": {
+          "camera": null,
+          "focal": null,
+          "scale": null
+        },
+        "ra": null,
+        "dec": null
+      }
+    },
+    "target-solved.fits": {
+      "sha256": "0ed22271374207ecfa75ed54d682323c7b3d36f48b2d66eb1c0b9a94de6d5bae",
+      "target": {
+        "ra": 83.8,
+        "dec": -5.39,
+        "radiusArcmin": 3
+      },
+      "metrics": {
+        "width": 400,
+        "height": 300,
+        "starCount": 63,
+        "fwhm": 3.7059861280295525,
+        "elongation": 1.003205962962381,
+        "orientation": null,
+        "background": 1000,
+        "noise": 6.996833873462677,
+        "gradient": 0.014,
+        "peakSNR": 354.57630477829497,
+        "signal": 26145.79958770988,
+        "streak": null,
+        "saturatedFraction": 0,
+        "target": {
+          "x": 229,
+          "y": 149,
+          "radius": 75,
+          "signal": 105.25,
+          "snr": 70.99
+        },
+        "spots": [],
+        "rig": {
+          "camera": "Seestar S50",
+          "focal": null,
+          "scale": 2.4
+        },
+        "ra": null,
+        "dec": null
+      }
+    },
+    "target-pointed.fits": {
+      "sha256": "e3fca53a515b7a678324f2d22b3e63a9a23a38a1cd245b50c2760d8d9688145a",
+      "target": {
+        "ra": 83.82,
+        "dec": -5.39,
+        "radiusArcmin": 3
+      },
+      "metrics": {
+        "width": 400,
+        "height": 300,
+        "starCount": 68,
+        "fwhm": 3.7043042338539616,
+        "elongation": 1.0020111795159177,
+        "orientation": null,
+        "background": 1000,
+        "noise": 7.165628056526184,
+        "gradient": 0.013,
+        "peakSNR": 322.8056224455177,
+        "signal": 29051.708630276557,
+        "streak": null,
+        "saturatedFraction": 0,
+        "target": {
+          "x": 200,
+          "y": 150,
+          "radius": 75,
+          "signal": 96.38,
+          "snr": 57.78
+        },
+        "spots": [],
+        "rig": {
+          "camera": "Seestar S50",
+          "focal": 250,
+          "scale": 2.393
+        },
+        "ra": 83.82,
+        "dec": -5.39
+      }
+    },
+    "target-pointed-of-date.fits": {
+      "sha256": "f0630fe7314773c33ddfb2c8a9da67085a0f3412854ae42c8fbcfa6171117710",
+      "target": {
+        "ra": 83.82,
+        "dec": -5.39,
+        "radiusArcmin": 3
+      },
+      "metrics": {
+        "width": 400,
+        "height": 300,
+        "starCount": 62,
+        "fwhm": 3.706136870646864,
+        "elongation": 1.0039863809927327,
+        "orientation": null,
+        "background": 1000,
+        "noise": 7.178489757442474,
+        "gradient": 0.012,
+        "peakSNR": 253.55293195381927,
+        "signal": 21725.69233017757,
+        "streak": null,
+        "saturatedFraction": 0,
+        "target": {
+          "x": 200,
+          "y": 150,
+          "radius": 75,
+          "signal": 93.25,
+          "snr": 50.95
+        },
+        "spots": [],
+        "rig": {
+          "camera": "Seestar S50",
+          "focal": 250,
+          "scale": 2.393
+        },
+        "ra": 84.15036,
+        "dec": -5.374321
       }
     }
   }

@@ -33,10 +33,11 @@ import path from 'path';
 import db from './db.js';
 import { getLibraryDir } from './libraryPath.js';
 import { parseFitsHeader } from './fitsParser.js';
-import { parseFilename, FITS_EXTENSIONS, OBSERVING_NIGHT_ROLLOVER_HOUR } from './telescopeFiles.js';
-import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from './timezone.js';
+import { parseFilename, FITS_EXTENSIONS, OBSERVING_NIGHT_ROLLOVER_HOUR, observingNightDateKey } from './telescopeFiles.js';
+import { addDaysToDateKey, zonedDateTimeToUtc } from './timezone.js';
 import { getLibraryFilesForObject, resolverFor } from './library/libraryFiles.js';
-import { listObjectFiles, getObjectLayout } from './library/libraryLayout.js';
+import { getObjectLayout } from './library/libraryLayout.js';
+import { listIndexedEntries, objectFolderPresent } from './library/libraryIndex.js';
 import { resolveLibraryFile } from './library/fileResolver.js';
 import type { PlannedSession } from './plannedSessions.js';
 
@@ -81,6 +82,18 @@ const objectStmts = {
   ),
   deletedSessions: db.prepare<[string], { date: string }>('SELECT date FROM libraryDeletedSessions WHERE objectId = ?'),
 };
+
+const headerCacheStmt = db.prepare<[string], { bytes: number; exposureSec: number | null }>(
+  'SELECT bytes, exposureSec FROM subFrameHeaderCache WHERE relPath = ?',
+);
+
+/** The exposure the sub-frame header cache holds for a file of this size, or null when it has no answer. A size that
+ *  differs means the file changed since it was read. */
+function cachedExposure(relPath: string, bytes: number): number | null {
+  if (!(bytes > 0)) return null;
+  const hit = headerCacheStmt.get(relPath);
+  return hit && hit.bytes === bytes && hit.exposureSec !== null && hit.exposureSec > 0 ? hit.exposureSec : null;
+}
 
 const exposureCache = new Map<string, { size: number; mtimeMs: number; exposureSec: number | null }>();
 const EXPOSURE_CACHE_MAX = 50_000;
@@ -144,20 +157,27 @@ function subFramesForCatalogId(catalogId: string, timeZone: string): SubFrame[] 
   for (const { objectId, folderName } of objectStmts.byCatalog.all(catalogId, catalogId)) {
     const deleted = new Set(objectStmts.deletedSessions.all(objectId).map(r => r.date));
     const rowsByRel = new Map(getLibraryFilesForObject(objectId).map(r => [r.relPath, r]));
-    const push = (abs: string, date: string | null | undefined, hms: string | null | undefined, override: string | null | undefined) => {
+    const push = (
+      abs: string,
+      date: string | null | undefined,
+      hms: string | null | undefined,
+      override: string | null | undefined,
+      known?: { relPath: string; bytes: number },
+    ) => {
       const night = override ?? nightOf(date, hms);
       if (night && deleted.has(night)) return;
       out.push({
         night,
         at: captureInstant(date, hms, timeZone),
-        exposureSec: readExposure(abs) ?? DEFAULT_EXPOSURE_SEC,
+        // The header cache answers without touching the file; only a sub it has not seen is read off the disk.
+        exposureSec: (known ? cachedExposure(known.relPath, known.bytes) : null) ?? readExposure(abs) ?? DEFAULT_EXPOSURE_SEC,
       });
     };
 
     const objDir = path.join(getLibraryDir(), folderName);
-    if (fs.existsSync(objDir)) {
+    if (objectFolderPresent(objectId, objDir)) {
       const identity = resolverFor(objectId);
-      for (const entry of listObjectFiles(objDir, getObjectLayout(objectId))) {
+      for (const entry of listIndexedEntries(objectId, objDir, getObjectLayout(objectId))) {
         if (!FITS_EXTENSIONS.has(path.extname(entry.fileName).toLowerCase())) continue;
         const parsed = parseFilename(entry.fileName);
         if (identity.role(entry.relPath) !== 'sub' && parsed.type !== 'sub') continue;
@@ -167,6 +187,7 @@ function subFramesForCatalogId(catalogId: string, timeZone: string): SubFrame[] 
           row ? row.captureDate : parsed.date,
           row ? row.captureTime : parsed.timestamp?.slice(-6),
           row?.sessionDateOverride,
+          row ? { relPath: row.relPath, bytes: row.bytes } : undefined,
         );
       }
     }
@@ -187,9 +208,7 @@ function subFramesForCatalogId(catalogId: string, timeZone: string): SubFrame[] 
 
 /** Observing night (YYYY-MM-DD) an instant belongs to, in `timeZone`. */
 export function observingNightOfInstant(at: Date, timeZone: string): string {
-  const parts = localParts(at, timeZone);
-  const day = localDateKey(at, timeZone);
-  return parts.hour >= OBSERVING_NIGHT_ROLLOVER_HOUR ? day : addDaysToDateKey(day, -1);
+  return observingNightDateKey(at, timeZone);
 }
 
 export interface OutcomeOptions {

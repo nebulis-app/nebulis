@@ -90,11 +90,11 @@ describe('Dwarf mosaic import', () => {
 
   const settings = { importFits: true, importJpg: true, importSubFrames: true, importThumbnails: true };
 
-  it('scans the mosaic parent as one object, not one object per panel', () => {
+  it('scans the mosaic parent as one object, not one object per panel', async () => {
     const root = makeMosaicTree();
     const parent = path.join(root, PARENT);
 
-    const scan = scanImportFolder(parent, settings, 'dwarf-3', 'UTC');
+    const scan = await scanImportFolder(parent, settings, 'dwarf-3', 'UTC');
 
     expect(scan.objects).toHaveLength(1);
     expect(scan.objects[0].folderName).toBe('IC 1805_mosaic');
@@ -104,10 +104,10 @@ describe('Dwarf mosaic import', () => {
     expect(scan.objects[0].sessions.map(s => s.date)).toEqual(['2026-11-05']);
   });
 
-  it('scans a directory that contains the mosaic parent the same way', () => {
+  it('scans a directory that contains the mosaic parent the same way', async () => {
     const root = makeMosaicTree();
 
-    const scan = scanImportFolder(root, settings, 'dwarf-3', 'UTC');
+    const scan = await scanImportFolder(root, settings, 'dwarf-3', 'UTC');
 
     expect(scan.objects).toHaveLength(1);
     expect(scan.objects[0].folderName).toBe('IC 1805_mosaic');
@@ -118,7 +118,7 @@ describe('Dwarf mosaic import', () => {
   it('commits both panels under one mosaic session, keeping each panel as a sub-directory', async () => {
     const root = makeMosaicTree();
     const parent = path.join(root, PARENT);
-    const scan = scanImportFolder(parent, settings, 'dwarf-3', 'UTC');
+    const scan = await scanImportFolder(parent, settings, 'dwarf-3', 'UTC');
     const object = scan.objects[0];
 
     await commitFolderImport({
@@ -159,7 +159,7 @@ describe('Dwarf mosaic import', () => {
   it('shows the combined mosaic preview on the session card, not a single panel', async () => {
     const root = makeMosaicTree();
     const parent = path.join(root, PARENT);
-    const scan = scanImportFolder(parent, settings, 'dwarf-3', 'UTC');
+    const scan = await scanImportFolder(parent, settings, 'dwarf-3', 'UTC');
     const object = scan.objects[0];
 
     await commitFolderImport({

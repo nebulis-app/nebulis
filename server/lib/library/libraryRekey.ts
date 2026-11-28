@@ -57,7 +57,10 @@ import { writeObjectManifest, MANIFEST_NAME } from './libraryFiles.js';
 export const OBJECT_ID_TABLES = [
   'librarySessions',
   'libraryDeletedSessions',
+  'libraryDeletedFiles',
   'libraryFiles',
+  // The library index's per-folder modification times follow the object, so a quick pass can still skip them.
+  'libraryDirScan',
   'captureInfo',
   'notes',
   'objectNotes',

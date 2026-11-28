@@ -137,12 +137,12 @@ describe('scan + commit', () => {
     return root;
   }
 
-  it('never turns CALI_FRAME/DWARF_DARK/RESTACKED into library objects', () => {
+  it('never turns CALI_FRAME/DWARF_DARK/RESTACKED into library objects', async () => {
     // Regression: isObjectFolder accepts any non-dot, non-_sub directory, so a
     // replicated Dwarf tree produced objects literally named "CALI_FRAME" and
     // imported darks as if they were light frames of an object by that name.
     const root = makeDwarfVolumeTree();
-    const result = scanImportFolder(root, settings);
+    const result = await scanImportFolder(root, settings);
 
     expect(result.objects.map(o => o.folderName)).toEqual(['M42']);
     for (const name of ['CALI_FRAME', 'DWARF_DARK', 'RESTACKED', 'STARTRAILS', 'Normal_Photos', 'Panoramas']) {
@@ -150,9 +150,9 @@ describe('scan + commit', () => {
     }
   });
 
-  it('reports excluded folders so the user is told rather than left guessing', () => {
+  it('reports excluded folders so the user is told rather than left guessing', async () => {
     const root = makeDwarfVolumeTree();
-    const result = scanImportFolder(root, settings);
+    const result = await scanImportFolder(root, settings);
 
     const skip = result.skipped.find(s => s.reason === 'non-observation-folder');
     expect(skip).toBeDefined();
@@ -161,12 +161,12 @@ describe('scan + commit', () => {
     expect(skip!.label).toMatch(/calibration/i);
   });
 
-  it('names the excluded folders, not just how many there were', () => {
+  it('names the excluded folders, not just how many there were', async () => {
     // A count on its own reads as files going missing. The user knows which
     // folders they pointed us at, so naming them turns a silent exclusion into
     // an explained decision.
     const root = makeDwarfVolumeTree();
-    const result = scanImportFolder(root, settings);
+    const result = await scanImportFolder(root, settings);
 
     expect(result.excludedFolders).toEqual([
       'CALI_FRAME', 'DWARF_DARK', 'Normal_Photos', 'Panoramas', 'RESTACKED', 'STARTRAILS',
@@ -300,11 +300,11 @@ describe('scan + commit', () => {
       expect(fs.readdirSync(dir)).toEqual(['dark_001.fits']);
     });
 
-    it('stops reporting the folders as skipped once archive mode is on', () => {
+    it('stops reporting the folders as skipped once archive mode is on', async () => {
       // Saying "6 folders that hold no observations will not be imported" while
       // about to copy all six of them tells the user the opposite of the truth.
       const root = makeDwarfVolumeTree();
-      const result = scanImportFolder(root, { ...settings, archiveAllFiles: true });
+      const result = await scanImportFolder(root, { ...settings, archiveAllFiles: true });
 
       expect(result.skipped.find(s => s.reason === 'non-observation-folder')).toBeUndefined();
       // Still named, so the wizard can say they are being archived instead.
@@ -339,10 +339,10 @@ describe('scan + commit', () => {
     });
   });
 
-  it('scans into objects and derived sessions without copying anything', () => {
+  it('scans into objects and derived sessions without copying anything', async () => {
     const root = makeSourceTree();
     // The route passes activeSiteTimeZone(); the fixture's DATE-OBS times are UTC wall clock.
-    const result = scanImportFolder(root, settings, undefined, 'UTC');
+    const result = await scanImportFolder(root, settings, undefined, 'UTC');
 
     expect(result.objects.map(o => o.folderName).sort()).toEqual(['M42', 'NGC7000']);
     const m42 = result.objects.find(o => o.folderName === 'M42')!;
@@ -362,7 +362,7 @@ describe('scan + commit', () => {
     expect(fs.existsSync(path.join(LIBRARY_DIR, 'M42'))).toBe(false);
   });
 
-  it('merges the _sub companion when the object folder splits to a single target', () => {
+  it('merges the _sub companion when the object folder splits to a single target', async () => {
     // The stacked files all parse to the same target as their own folder, which
     // sends the folder down the per-target split path. That path used to skip
     // the _sub merge entirely, so every sub-frame was silently dropped.
@@ -380,7 +380,7 @@ describe('scan + commit', () => {
       );
     }
 
-    const result = scanImportFolder(root, { ...settings, importSubFrames: true });
+    const result = await scanImportFolder(root, { ...settings, importSubFrames: true });
 
     expect(result.objects.map(o => o.folderName)).toEqual(['M 27']);
     const m27 = result.objects.find(o => o.folderName === 'M 27')!;
@@ -388,7 +388,7 @@ describe('scan + commit', () => {
     expect(m27.sessions.reduce((n, s) => n + s.fileCount, 0)).toBe(4);
   });
 
-  it('leaves the _sub companion out when sub-frames are disabled', () => {
+  it('leaves the _sub companion out when sub-frames are disabled', async () => {
     const root = tmpDir('sub-split-off-');
     fs.mkdirSync(path.join(root, 'M 27'));
     fs.writeFileSync(
@@ -401,13 +401,13 @@ describe('scan + commit', () => {
       fitsBuffer({ 'DATE-OBS': '2025-09-30T21:38:20' }),
     );
 
-    const result = scanImportFolder(root, { ...settings, importSubFrames: false });
+    const result = await scanImportFolder(root, { ...settings, importSubFrames: false });
 
     const m27 = result.objects.find(o => o.folderName === 'M 27')!;
     expect(m27.sessions.reduce((n, s) => n + s.fileCount, 0)).toBe(1);
   });
 
-  it('routes each sub-frame to its own target when one _sub serves several', () => {
+  it('routes each sub-frame to its own target when one _sub serves several', async () => {
     const root = tmpDir('sub-multi-');
     fs.mkdirSync(path.join(root, 'Night1'));
     for (const t of ['M 27', 'M 31']) {
@@ -424,7 +424,7 @@ describe('scan + commit', () => {
       );
     }
 
-    const result = scanImportFolder(root, { ...settings, importSubFrames: true });
+    const result = await scanImportFolder(root, { ...settings, importSubFrames: true });
 
     expect(result.objects.map(o => o.folderName).sort()).toEqual(['M 27', 'M 31']);
     for (const o of result.objects) {
@@ -434,7 +434,7 @@ describe('scan + commit', () => {
     }
   });
 
-  it('keeps nested session folders when every file names one target', () => {
+  it('keeps nested session folders when every file names one target', async () => {
     // A single top-level target used to force the folder down the split path,
     // which pinned it to top-level files only and dropped nested sessions.
     const root = tmpDir('nested-');
@@ -451,13 +451,13 @@ describe('scan + commit', () => {
       );
     }
 
-    const result = scanImportFolder(root, { ...settings, importSubFrames: true });
+    const result = await scanImportFolder(root, { ...settings, importSubFrames: true });
 
     const m27 = result.objects.find(o => o.folderName === 'M 27')!;
     expect(m27.sessions.reduce((n, s) => n + s.fileCount, 0)).toBe(4);
   });
 
-  it('imports a _sub folder that has no sibling object folder', () => {
+  it('imports a _sub folder that has no sibling object folder', async () => {
     // Picking only the sub-frames folder is a normal thing to do. It used to
     // scan as zero objects, because _sub dirs were reachable only as the
     // companion of an object folder that here does not exist.
@@ -470,13 +470,13 @@ describe('scan + commit', () => {
       );
     }
 
-    const result = scanImportFolder(root, { ...settings, importSubFrames: true });
+    const result = await scanImportFolder(root, { ...settings, importSubFrames: true });
 
     expect(result.objects.map(o => o.folderName)).toEqual(['M 27']);
     expect(result.totals.files).toBe(3);
   });
 
-  it('renames a folder to its parsed target without losing the _sub companion', () => {
+  it('renames a folder to its parsed target without losing the _sub companion', async () => {
     const root = tmpDir('rename-');
     fs.mkdirSync(path.join(root, 'session1'));
     fs.writeFileSync(
@@ -489,13 +489,13 @@ describe('scan + commit', () => {
       fitsBuffer({ 'DATE-OBS': '2025-09-30T21:38:20' }),
     );
 
-    const result = scanImportFolder(root, { ...settings, importSubFrames: true });
+    const result = await scanImportFolder(root, { ...settings, importSubFrames: true });
 
     expect(result.objects.map(o => o.folderName)).toEqual(['M 27']);
     expect(result.totals.files).toBe(2);
   });
 
-  it('reports skipped files and why, instead of silently shrinking the count', () => {
+  it('reports skipped files and why, instead of silently shrinking the count', async () => {
     const root = tmpDir('skips-');
     fs.mkdirSync(path.join(root, 'M 27'));
     fs.writeFileSync(
@@ -512,7 +512,7 @@ describe('scan + commit', () => {
       );
     }
 
-    const off = scanImportFolder(root, { ...settings, importSubFrames: false });
+    const off = await scanImportFolder(root, { ...settings, importSubFrames: false });
     expect(off.totals.files).toBe(1);
     expect(off.skipped).toEqual([
       {
@@ -527,12 +527,12 @@ describe('scan + commit', () => {
     expect(off.skipped[0].bytes).toBeGreaterThan(0);
 
     // With sub-frames on there is nothing left to explain.
-    const on = scanImportFolder(root, { ...settings, importSubFrames: true });
+    const on = await scanImportFolder(root, { ...settings, importSubFrames: true });
     expect(on.totals.files).toBe(5);
     expect(on.skipped).toEqual([]);
   });
 
-  it('treats everything in a _sub folder as a sub-frame, whatever it is named', () => {
+  it('treats everything in a _sub folder as a sub-frame, whatever it is named', async () => {
     // The directory outranks the filename: a Stacked_* file sitting in a _sub
     // folder is still a sub-frame, so "Include subframes" governs it.
     const root = tmpDir('sub-authority-');
@@ -547,15 +547,15 @@ describe('scan + commit', () => {
       fitsBuffer({ 'DATE-OBS': '2025-09-30T21:38:21' }),
     );
 
-    const off = scanImportFolder(root, { ...settings, importSubFrames: false });
+    const off = await scanImportFolder(root, { ...settings, importSubFrames: false });
     expect(off.totals.files).toBe(1);
     expect(off.skipped.map(s => s.reason)).toEqual(['sub-frames-disabled']);
 
-    const on = scanImportFolder(root, { ...settings, importSubFrames: true });
+    const on = await scanImportFolder(root, { ...settings, importSubFrames: true });
     expect(on.totals.files).toBe(2);
   });
 
-  it('catalogs Seestar solar_photo and lunar_photo folders as solar system objects', () => {
+  it('catalogs Seestar solar_photo and lunar_photo folders as solar system objects', async () => {
     const root = tmpDir('solar-lunar-');
     fs.mkdirSync(path.join(root, 'solar_photo'));
     fs.writeFileSync(
@@ -568,7 +568,7 @@ describe('scan + commit', () => {
       'jpg',
     );
 
-    const result = scanImportFolder(root, settings);
+    const result = await scanImportFolder(root, settings);
 
     const solar = result.objects.find(o => o.folderName === 'solar_photo');
     const lunar = result.objects.find(o => o.folderName === 'lunar_photo');
@@ -580,7 +580,7 @@ describe('scan + commit', () => {
     expect(lunar?.sessions.map(s => s.date)).toEqual(['2026-05-21']);
   });
 
-  it('splits a Planetary_photo-style container folder into per-target objects', () => {
+  it('splits a Planetary_photo-style container folder into per-target objects', async () => {
     const root = tmpDir('planetary-');
     fs.mkdirSync(path.join(root, 'Planetary_photo'));
     const files = [
@@ -591,7 +591,7 @@ describe('scan + commit', () => {
     ];
     for (const f of files) fs.writeFileSync(path.join(root, 'Planetary_photo', f), 'jpg');
 
-    const result = scanImportFolder(root, settings);
+    const result = await scanImportFolder(root, settings);
 
     const names = result.objects.map(o => o.folderName).sort();
     expect(names).toEqual(['Jupiter', 'Venus']);
@@ -863,7 +863,7 @@ describe('scan + commit', () => {
   it('does not copy a file again into a flat object when the site zone changes', async () => {
     // A flat object's name embeds the FITS capture time in the site's zone, so
     // the name a re-run builds moves with the zone. The same source file must
-    // still be recognised as already imported.
+    // still be recognized as already imported.
     const root = makeSourceTree();
     const plan = { rootPath: root, importFits: true, objects: [{ folderName: 'M42', targetObjectId: 'M42ZONE', targetFolderName: 'M42ZONE', sessionMap: { '2024-01-15': '2024-01-15' } }] };
     await commitFolderImport(plan);
@@ -946,7 +946,7 @@ describe('scan + commit', () => {
     const rawName = 'NGC 1647_15s60_Astro_20260318-201554115_26C.fits';
     fs.writeFileSync(path.join(root, rawName), fitsBuffer({ OBJECT: 'NGC 1647' }));
 
-    const scanned = scanImportFolder(root, {
+    const scanned = await scanImportFolder(root, {
       importSubFrames: true,
       importFits: false,
       importJpg: true,

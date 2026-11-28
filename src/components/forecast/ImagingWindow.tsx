@@ -31,6 +31,7 @@ import {
   type TwilightTimes,
 } from '../../lib/forecastNights';
 import { useTheme } from '../../hooks/useTheme';
+import { Tip } from '../ui/Tip';
 import { formatNumber } from '../../lib/formatLocale';
 
 interface TonightInfo extends TwilightTimes {
@@ -50,37 +51,45 @@ interface Props {
 }
 
 /** One cell in the header label row. */
-function ColLabel({ children }: { children: React.ReactNode }) {
+function ColLabel({ children, minW = '' }: { children: React.ReactNode; minW?: string }) {
   return (
-    <th scope="col" className="py-2 px-3 text-left text-[0.6562rem] font-medium uppercase tracking-[0.14em] whitespace-nowrap">
+    <th scope="col" className={`py-2 px-3 text-left text-[0.6875rem] font-medium uppercase tracking-[0.14em] whitespace-nowrap ${minW}`}>
       {children}
     </th>
   );
 }
 
-/** Score chip, matching the style of the ribbon's scrub tooltip. */
-function ScoreChip({ score, label, isNight }: { score: number; label: string; isNight: boolean }) {
+/** The hour's score: a colored dot, the number, and a bar scaled to 0-100 in the band's color that takes the column's spare
+ *  width, so the page's extra room becomes a profile of the night when you read down it. The band's word shows only where
+ *  the band changes, so a night of identical hours is not a column of identical labels; the legend explains the colors. */
+function ScoreChip({ score, label, showLabel, isNight, isDark }: { score: number; label: string; showLabel: boolean; isNight: boolean; isDark: boolean }) {
   const hex = scoreHex(score, isNight);
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums ring-1 ring-inset"
-      style={{ color: hex, backgroundColor: `${hex}18`, borderColor: `${hex}45` }}
-    >
-      {score}
-      <span className="font-semibold uppercase tracking-[0.10em] text-[0.5938rem]">{label}</span>
-    </span>
+    <div className="flex items-center gap-3" title={label}>
+      <span className="inline-flex w-[6.5rem] shrink-0 items-center gap-2 tabular-nums">
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: hex }} aria-hidden="true" />
+        <span className={`text-xs font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>{score}</span>
+        <span className={showLabel ? 'text-[0.6875rem] font-medium' : 'sr-only'} style={showLabel ? { color: hex } : undefined}>{label}</span>
+      </span>
+      <span className={`h-1.5 flex-1 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} aria-hidden="true">
+        <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, score))}%`, backgroundColor: hex }} />
+      </span>
+    </div>
   );
 }
 
-/** Cloud coverage indicator bar (0-100%). */
+/** Cloud cover: the number first, then a short bar. A clear hour draws no bar at all, so a
+ *  night of 0% reads as clear and not as a column of empty tracks. */
 function CloudBar({ pct, isDark }: { pct: number; isDark: boolean }) {
   const color = pct <= 20 ? 'bg-emerald-500' : pct <= 50 ? 'bg-amber-400' : 'bg-slate-400';
   return (
-    <div className="flex items-center gap-2 min-w-[4.5rem]">
-      <div className={`h-1.5 rounded-full overflow-hidden flex-1 ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
-      </div>
-      <span className="tabular-nums text-[0.6875rem] w-7 text-right">{pct}%</span>
+    <div className="flex items-center gap-3">
+      <span className="w-9 shrink-0 text-right tabular-nums text-[0.6875rem]">{pct}%</span>
+      {pct > 0 && (
+        <span className={`h-1.5 flex-1 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} aria-hidden="true">
+          <span className={`block h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+        </span>
+      )}
     </div>
   );
 }
@@ -121,6 +130,9 @@ export function ImagingWindow({
   const moonUpAt = (ms: number) => moonSpans.some(([a, b]) => ms >= a && ms <= b);
   const moonUpSomeTime = moonSpans.length > 0;
   const moonIsBright = tonight.moonIllumination > 70;
+  // A Moon that is down for the whole window says nothing in a column of identical "Down" cells; the note under the table
+  // already says so once. The column returns when the Moon is up for any of the window.
+  const showMoonCol = !(moonKnown && !moonUpSomeTime);
   // A single run reads as one range; the two-run case (up at dusk, sets, rises
   // again before dawn) must not be flattened into "up from X to Y", which is
   // the same over-claim in the summary that the column had per row.
@@ -129,11 +141,21 @@ export function ImagingWindow({
     ? { until: moonSpans[0][1], from: moonSpans[moonSpans.length - 1][0] }
     : null;
 
+  // Every hour's score once, so a row can compare its band with the row above it.
+  const scores = windowHours.map(h => calculateVisibilityScore(h, tonight.moonIllumination, timeZone, darkWindow, t, isNight));
+  // The first hour the air closes in on its dew point: a risk (under 3 degrees C, where the app warns) or, failing that, one to watch.
+  const firstRisk = windowHours.find(h => h.temperature - h.dewPoint < 3);
+  const firstWatch = firstRisk ? undefined : windowHours.find(h => h.temperature - h.dewPoint < 5);
+  const dewLine = firstRisk
+    ? t('imagingWindow.dewFrom', { time: formatTime(firstRisk.time, timeZone) })
+    : firstWatch
+      ? t('imagingWindow.dewWatchFrom', { time: formatTime(firstWatch.time, timeZone) })
+      : null;
   const fmtMs = (ms: number) => formatTime(new Date(ms).toISOString(), timeZone);
   const rowBase = isDark ? 'border-slate-800/60' : 'border-slate-100';
   const rowAlt = isDark ? 'bg-slate-800/30' : 'bg-slate-50/70';
   const cellText = isDark ? 'text-slate-300' : 'text-slate-600';
-  const mutedText = isDark ? 'text-slate-600' : 'text-slate-400';
+  const mutedText = isDark ? 'text-slate-400' : 'text-slate-500';
 
   return (
     <section
@@ -173,34 +195,55 @@ export function ImagingWindow({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* The table is wider than a phone, and nothing about a scrollbar-less
+          overflow says so, so the hidden columns are named here. */}
+      <p className={`mb-1 text-[0.6875rem] sm:hidden ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+        {t('imagingWindow.swipeHint')}
+      </p>
+      <div className="overflow-x-auto" role="region" aria-label={t('imagingWindow.title')} tabIndex={0}>
+        {/* Score is a chart column with a floor on its width, and every column has a floor of its own, so on a wide screen the
+            spare room is shared out between them instead of one bar swallowing it. */}
         <table className="w-full min-w-[620px] border-collapse text-xs">
           <thead>
-            <tr className={isDark ? 'text-slate-500 border-b border-slate-800' : 'text-slate-400 border-b border-slate-100'}>
-              <ColLabel>{t('imagingWindow.colTime')}</ColLabel>
-              <ColLabel>{t('imagingWindow.colScore')}</ColLabel>
-              <ColLabel>
+            <tr className={isDark ? 'text-slate-400 border-b border-slate-800' : 'text-slate-500 border-b border-slate-100'}>
+              <ColLabel minW="min-w-[6rem]">{t('imagingWindow.colTime')}</ColLabel>
+              <ColLabel minW="min-w-[11rem] sm:min-w-[15rem]">{t('imagingWindow.colScore')}</ColLabel>
+              <ColLabel minW="min-w-[9rem] sm:min-w-[11rem]">
                 <span className="flex items-center gap-1"><CloudSun className="h-3 w-3" />{t('imagingWindow.colClouds')}</span>
               </ColLabel>
-              <ColLabel>
-                <span className="flex items-center gap-1"><Eye className="h-3 w-3" />{t('imagingWindow.colSeeing')}</span>
+              <ColLabel minW="min-w-[6.5rem]">
+                <Tip text={t('imagingWindow.seeingNote')} focusable>
+                  <span className="flex cursor-help items-center gap-1"><Eye className="h-3 w-3" />{t('imagingWindow.colSeeing')}</span>
+                </Tip>
               </ColLabel>
-              <ColLabel>
-                <span className="flex items-center gap-1"><Moon className="h-3 w-3" />{t('imagingWindow.colMoon')}</span>
-              </ColLabel>
-              <ColLabel>
+              {showMoonCol && (
+                <ColLabel minW="min-w-[6rem]">
+                  <span className="flex items-center gap-1"><Moon className="h-3 w-3" />{t('imagingWindow.colMoon')}</span>
+                </ColLabel>
+              )}
+              <ColLabel minW="min-w-[7rem]">
                 <span className="flex items-center gap-1"><Droplets className="h-3 w-3" />{t('imagingWindow.colHumidity')}</span>
               </ColLabel>
-              <ColLabel>
+              <ColLabel minW="min-w-[6rem]">
                 <span className="flex items-center gap-1"><Wind className="h-3 w-3" />{t('imagingWindow.colWind')}</span>
               </ColLabel>
-              <ColLabel>{t('imagingWindow.colTemp')}</ColLabel>
-              <ColLabel>{t('imagingWindow.colDew')}</ColLabel>
+              <ColLabel minW="min-w-[5.5rem]">{t('imagingWindow.colTemp')}</ColLabel>
+              <ColLabel minW="min-w-[6.5rem]">
+                <Tip text={t('imagingWindow.marginNote')} focusable>
+                  <span className="cursor-help">{t('imagingWindow.colMargin')}</span>
+                </Tip>
+              </ColLabel>
+              <ColLabel minW="min-w-[6.5rem]">
+                <Tip text={t('imagingWindow.jetNote')} focusable>
+                  <span className="cursor-help">{t('imagingWindow.colJet')}</span>
+                </Tip>
+              </ColLabel>
+              <ColLabel minW="min-w-[4.5rem]">{t('imagingWindow.colPrecip')}</ColLabel>
             </tr>
           </thead>
           <tbody>
             {windowHours.map((hour, idx) => {
-              const vis = calculateVisibilityScore(hour, tonight.moonIllumination, timeZone, darkWindow, t, isNight);
+              const vis = scores[idx];
               const hourMs = new Date(hour.time).getTime();
               const moonUp = moonKnown && moonUpAt(hourMs);
               // Below the horizon is stated plainly; an amber illumination
@@ -221,24 +264,33 @@ export function ImagingWindow({
                   </td>
 
                   <td className="px-3 py-2.5">
-                    <ScoreChip score={vis.score} label={scoreLabel(vis.score, t)} isNight={isNight} />
+                    <ScoreChip
+                      score={vis.score}
+                      label={scoreLabel(vis.score, t)}
+                      showLabel={idx === 0 || scoreLabel(vis.score, t) !== scoreLabel(scores[idx - 1].score, t)}
+                      isNight={isNight}
+                      isDark={isDark}
+                    />
                   </td>
 
                   <td className={`px-3 py-2.5 ${cellText}`}>
                     <CloudBar pct={hour.cloudCover} isDark={isDark} />
                   </td>
 
-                  <td className={`px-3 py-2.5 whitespace-nowrap ${cellText}`}>
+                  {/* Quiet on purpose: 7Timer's seeing is a rough model, so a constant "Poor" should not read as a verdict. */}
+                  <td className={`px-3 py-2.5 whitespace-nowrap ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                     {hour.seeing != null
-                      ? t(`hourDetail.seeingName.${SEEING_KEYS[hour.seeing] ?? 'average'}`)
+                      ? t(`hourDetail.seeingName.${SEEING_KEYS[hour.seeing] || 'average'}`)
                       : <span className={mutedText}>–</span>}
                   </td>
 
-                  <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${moonCell}`}>
-                    {moonKnown && !moonUp
-                      ? t('imagingWindow.moonDown')
-                      : `${Math.round(tonight.moonIllumination)}%`}
-                  </td>
+                  {showMoonCol && (
+                    <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${moonCell}`}>
+                      {moonKnown && !moonUp
+                        ? t('imagingWindow.moonDown')
+                        : `${Math.round(tonight.moonIllumination)}%`}
+                    </td>
+                  )}
 
                   <td className={`px-3 py-2.5 tabular-nums ${hour.humidity > 85 ? 'text-amber-500' : cellText}`}>
                     {hour.humidity}%
@@ -252,19 +304,29 @@ export function ImagingWindow({
                     {formatTemp(hour.temperature, tempUnit)}
                   </td>
 
-                  <td className="px-3 py-2.5 tabular-nums whitespace-nowrap">
-                    {vis.dewWarning ? (
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] ring-1 ring-inset ${
-                        isDark
-                          ? 'bg-amber-500/10 text-amber-400 ring-amber-500/20'
-                          : 'bg-amber-50 text-amber-700 ring-amber-200'
-                      }`}>
-                        <Droplets className="h-2.5 w-2.5" />
-                        {t('imagingWindow.dewRisk')}
-                      </span>
-                    ) : (
-                      <span className={cellText}>{formatTemp(hour.dewPoint, tempUnit)}</span>
-                    )}
+                  {/* How far the air is from dew, in the reader's unit. Under 3 degrees C (where the app warns) it is amber with a drop;
+                      under 5 it is a softer amber, worth watching, because optics run a few degrees colder than the air on a clear night. */}
+                  {(() => {
+                    const spreadC = hour.temperature - hour.dewPoint;
+                    const risk = vis.dewWarning;
+                    const watch = !risk && spreadC < 5;
+                    return (
+                      <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${risk ? 'font-semibold text-amber-500' : watch ? 'text-amber-400/80' : cellText}`}>
+                        <span className="inline-flex items-center gap-1">
+                          {risk && <Droplets className="h-3 w-3" aria-label={t('imagingWindow.dewRisk')} />}
+                          {Math.round(spreadC * (tempUnit === 'fahrenheit' ? 1.8 : 1))}°
+                        </span>
+                      </td>
+                    );
+                  })()}
+
+                  {/* Upper-level wind, the main driver of seeing: amber from 80 km/h, where the score starts to dock it. */}
+                  <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${hour.jetStream != null && hour.jetStream >= 80 ? 'text-amber-500' : cellText}`}>
+                    {hour.jetStream != null ? formatWind(hour.jetStream, windUnit) : <span className={mutedText}>–</span>}
+                  </td>
+
+                  <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${hour.precipProb >= 30 ? 'text-amber-500' : cellText}`}>
+                    {Math.round(hour.precipProb)}%
                   </td>
                 </tr>
               );
@@ -275,7 +337,13 @@ export function ImagingWindow({
 
       {/* What the Moon is actually doing, rather than a claim that it is up all
           night: a 90% Moon that set at 22:00 must not be flagged at 03:00. */}
-      <div className={`px-5 py-3 text-[0.6875rem] border-t ${isDark ? 'border-slate-800 text-slate-600' : 'border-slate-100 text-slate-400'}`}>
+      <div className={`px-5 py-3 text-[0.6875rem] border-t ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-100 text-slate-500'}`}>
+        {dewLine && (
+          <p className={`mb-1 flex items-center gap-1.5 font-medium ${isDark ? 'text-amber-400' : 'text-amber-700'}`}>
+            <Droplets className="h-3 w-3 shrink-0" />
+            {dewLine}
+          </p>
+        )}
         {t('imagingWindow.moonSummary', { percent: Math.round(tonight.moonIllumination) })}
         {moonSingleSpan && (
           <> {t('imagingWindow.moonUpDuring', {

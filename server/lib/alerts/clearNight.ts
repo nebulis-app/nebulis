@@ -10,14 +10,8 @@
 import SunCalc from 'suncalc';
 import { getNightWindow } from '../astroCalc.js';
 import { DEFAULT_WINDOW_PREFS, windowPrefsOf, type ImagingWindowPrefs } from '../imagingWindow.js';
-import {
-  buildForecast,
-  CACHE_TTL_MS,
-  getForecastCacheEntry,
-  isUsableForecast,
-  setForecastCacheEntry,
-  type ForecastHour,
-} from '../forecastCache.js';
+import type { ForecastHour } from '../forecastCache.js';
+import { forecastHours } from '../forecastHours.js';
 import { getActiveSite } from '../observingSites.js';
 import { getInRange as plannedBetween } from '../plannedSessions.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from '../timezone.js';
@@ -193,22 +187,6 @@ let retryAfter = 0;
 
 export function lastClearNightCheck(): ClearNightCheck | null {
   return getAlertState<ClearNightCheck>(LAST_CHECK_KEY);
-}
-
-export async function forecastHours(lat: number, lon: number): Promise<ForecastHour[] | null> {
-  const cached = getForecastCacheEntry(lat, lon);
-  const hoursOf = (data: unknown) => (data as { hourly: ForecastHour[] }).hourly;
-  if (cached && isUsableForecast(cached.data) && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return hoursOf(cached.data);
-  try {
-    const data = await buildForecast(lat, lon);
-    if (isUsableForecast(data)) {
-      setForecastCacheEntry({ data, fetchedAt: Date.now(), lat, lon });
-      return hoursOf(data);
-    }
-  } catch (err) {
-    log.warn({ err: err instanceof Error ? err.message : String(err) }, '[alerts] forecast unavailable for the clear-night check');
-  }
-  return cached && isUsableForecast(cached.data) ? hoursOf(cached.data) : null;
 }
 
 /**

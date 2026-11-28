@@ -68,7 +68,7 @@ router.get('/', burstyRateLimiter, async (req: Request, res: Response) => {
     const cached = getForecastCacheEntry(resolvedLat, resolvedLon);
     const cacheAge = cached ? Date.now() - cached.fetchedAt : Infinity;
     const cachedUsable = cached ? isUsableForecast(cached.data) : false;
-    // Honour ?refresh=1 only once the cached entry is past REFRESH_MIN_AGE_MS,
+    // Honor ?refresh=1 only once the cached entry is past REFRESH_MIN_AGE_MS,
     // so a client looping refresh can't drive unbounded upstream fetches. The
     // exception: an entry with no usable hourly data (a transient Open-Meteo
     // outage that got cached) is refreshed immediately, so the user's Retry

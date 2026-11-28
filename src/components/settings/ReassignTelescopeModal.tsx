@@ -6,6 +6,7 @@ import { reassignTelescopeSessions, type TelescopeProfile } from '../../lib/api/
 import { Modal } from '../ui/Modal';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
+import { Select } from '../ui/Select';
 
 /**
  * "Move all sessions from telescope A → B" picker.
@@ -134,19 +135,15 @@ export function ReassignTelescopeModal({
                     {t('reassignTelescopeModal.noOtherTelescope')}
                   </div>
                 ) : (
-                  <select
+                  <Select
                     value={targetId}
                     onChange={e => setTargetId(e.target.value)}
-                    className={`flex-1 min-w-0 rounded-lg border px-3 py-2 text-sm ${
-                      isDark
-                        ? 'bg-slate-800 border-slate-700 text-slate-200'
-                        : 'bg-white border-slate-200 text-slate-700'
-                    }`}
+                    isDark={isDark} className="flex-1 min-w-0"
                   >
                     {candidates.map(candidate => (
                       <option key={candidate.id} value={candidate.id}>{candidate.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </div>
 
@@ -164,7 +161,7 @@ export function ReassignTelescopeModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 transition"
+              className="px-4 py-2 rounded-xl bg-action text-action-ink text-sm font-medium hover:bg-action-hover transition"
             >
               {t('reassignTelescopeModal.done')}
             </button>
@@ -186,7 +183,7 @@ export function ReassignTelescopeModal({
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
                   !targetId || candidates.length === 0
                     ? isDark ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                    : 'bg-accent-500 text-white hover:bg-accent-600'
+                    : 'bg-action text-action-ink hover:bg-action-hover'
                 }`}
               >
                 {mutation.isPending ? t('reassignTelescopeModal.moving') : t('reassignTelescopeModal.moveSessionsButton')}

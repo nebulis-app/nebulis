@@ -140,7 +140,7 @@ export function DatabaseBackupsSection({ isDark }: { isDark: boolean }) {
                       {b.version ? `v${b.version}` : t('databaseBackups.unknownVersion')}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[0.625rem] font-semibold uppercase tracking-wide ${
+                      className={`px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold uppercase tracking-wide ${
                         b.kind === 'upgrade'
                           ? isDark ? 'bg-accent-500/15 text-accent-300' : 'bg-accent-100 text-accent-700'
                           : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
@@ -149,7 +149,7 @@ export function DatabaseBackupsSection({ isDark }: { isDark: boolean }) {
                       {t(`databaseBackups.kind.${b.kind}`)}
                     </span>
                   </div>
-                  <div className={`mt-0.5 text-[0.7188rem] ${subtle}`}>
+                  <div className={`mt-0.5 text-[0.75rem] ${subtle}`}>
                     {new Date(b.createdAt).toLocaleString(activeLocale())} · {formatBytes(b.sizeBytes)}
                   </div>
                   <div className={`mt-0.5 text-[0.6875rem] font-mono break-all ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>

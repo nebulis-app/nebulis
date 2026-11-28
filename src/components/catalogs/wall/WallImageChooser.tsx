@@ -67,7 +67,7 @@ export function WallImageChooser({ tile, span, value, accent, onChange, onClose 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('wall.edit.chooseImage')}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('wall.edit.chooseImage')}>
       <BodyScrollLock />
       <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl bg-slate-950 ring-1 ring-white/15 sm:rounded-3xl">
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
@@ -82,7 +82,7 @@ export function WallImageChooser({ tile, span, value, accent, onChange, onClose 
 
         <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-5 md:grid-cols-[1fr_13rem]">
           <div className="min-w-0">
-            <p className="mb-2 text-xs text-white/55">{t('wall.edit.focusHint')}</p>
+            <p className="mb-2 text-xs text-white/60">{t('wall.edit.focusHint')}</p>
             {current ? (
               <ImageFramer
                 key={current}
@@ -100,7 +100,7 @@ export function WallImageChooser({ tile, span, value, accent, onChange, onClose 
           </div>
 
           <div>
-            <p className="mb-2 text-xs text-white/55">{t('wall.edit.cropPreview', { cols: span.cols, rows: span.rows })}</p>
+            <p className="mb-2 text-xs text-white/60">{t('wall.edit.cropPreview', { cols: span.cols, rows: span.rows })}</p>
             {current && (
               <div
                 className="relative overflow-hidden rounded-lg bg-black ring-1 ring-white/15 [container-type:size]"
@@ -132,7 +132,7 @@ export function WallImageChooser({ tile, span, value, accent, onChange, onClose 
                   style={active ? { boxShadow: `0 0 0 2px ${accent}` } : undefined}
                 >
                   <img src={getLibraryFileThumbnailUrl(c.path, 200, 200)} alt="" className="h-full w-full object-cover" loading="lazy" />
-                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-1 py-0.5 text-center text-[0.5rem] font-semibold uppercase tracking-wide text-white/85">
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-1 py-0.5 text-center text-[0.625rem] font-semibold text-white/90">
                     {(c.path.split('.').pop() ?? '').toUpperCase()} · {c.kind === 'processed' ? t('wall.processed') : t('wall.telescope')}
                   </span>
                 </button>

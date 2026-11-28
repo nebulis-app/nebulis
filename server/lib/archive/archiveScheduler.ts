@@ -9,7 +9,7 @@
  * fired inside a `±1 minute` window and therefore silently skipped the whole batch
  * for the day whenever the process was asleep, throttled, or GC-paused across those
  * two minutes — a laptop lid, a container. "Has it run since the target time today"
- * runs as soon as the process is awake, which for a nightly job is the behaviour
+ * runs as soon as the process is awake, which for a nightly job is the behavior
  * anyone would expect. The interval mode gets the same treatment for free by
  * measuring elapsed time rather than waiting for a slot.
  *
@@ -206,7 +206,7 @@ function skip(reason: ArchiveTickSkip): ArchiveTickOutcome {
 /** How long a scheduled tick waits after a refusal before it tries again. */
 export const REFUSAL_BACKOFF_MS = 60 * 60_000;
 
-/** Kept in memory: a restart tries once more, which is the behaviour anyone
+/** Kept in memory: a restart tries once more, which is the behavior anyone
  *  would want after fixing whatever the refusal was about. */
 let backoff: { until: number; reason: ArchiveTickSkip; key: string } | null = null;
 

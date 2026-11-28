@@ -213,6 +213,21 @@ test.describe('Object Detail — Processed Images .fit toggle', () => {
     await expect(page.getByRole('button', { name: 'FIT (1)' })).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText('stacked-16.fits')).toHaveCount(0);
   });
+
+  test('opening a processed image uses the gallery viewer chrome', async ({ page }) => {
+    // The image label sits outside the hover overlay, so this is a real user
+    // click rather than a forced click through it.
+    await page.getByText('stacked.jpg').click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    // Chrome that only the Gallery viewer has: the details toggle, the
+    // overflow menu, and the Fit zoom pill. The old object viewer had a
+    // different toolbar of direct icon buttons.
+    await expect(dialog.getByRole('button', { name: 'Details' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'More actions' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Zoom options' })).toBeVisible();
+  });
 });
 
 test.describe('Object Detail — banner description', () => {

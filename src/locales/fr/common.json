@@ -1,4 +1,9 @@
 {
+  "notFoundPage": {
+    "title": "Page introuvable",
+    "body": "Il n'y a rien à cette adresse.",
+    "back": "Aller à la bibliothèque"
+  },
   "settings": {
     "language": {
       "title": "Langue",
@@ -12,6 +17,7 @@
     "observations": "Observations",
     "forecast": "Prévisions",
     "planner": "Planificateur",
+    "control": "Pilotage",
     "explore": "Explorer",
     "catalogs": "Catalogues",
     "calibrations": "Calibrations",
@@ -30,12 +36,25 @@
   "auth": {
     "title": "Connexion à Nebulis",
     "username": "Nom d'utilisateur",
+    "subtitle": "Connectez-vous à votre bibliothèque",
     "usernamePlaceholder": "Votre nom d'utilisateur",
     "password": "Mot de passe",
+    "passwordPlaceholder": "Votre mot de passe",
     "signIn": "Se connecter",
     "signingIn": "Connexion en cours…",
     "forgotPassword": "Mot de passe oublié ?",
-    "loginFailed": "Ce nom d'utilisateur et ce mot de passe ne correspondent pas. Réessayez."
+    "loginFailed": "Ce nom d'utilisateur et ce mot de passe ne correspondent pas. Réessayez.",
+    "ssoDivider": "ou",
+    "ssoButton": "Se connecter avec {{label}}",
+    "oidcError": {
+      "not_linked": "Cette connexion n'est liée à aucun compte Nebulis. Votre compte Nebulis doit avoir le même e-mail que votre compte chez le fournisseur, ou vous pouvez vous connecter avec votre mot de passe et la lier dans les Réglages.",
+      "state_mismatch": "La connexion a expiré. Veuillez réessayer.",
+      "provider_error": "Votre fournisseur de connexion a renvoyé une erreur. Veuillez réessayer.",
+      "oidc_disabled": "L'authentification unique est désactivée sur ce serveur.",
+      "invalid_grant": "La connexion a expiré. Veuillez réessayer.",
+      "already_linked": "Ce compte est déjà lié à un autre utilisateur Nebulis.",
+      "wrong_address": "L'authentification unique est configurée pour une autre adresse. Ouvrez Nebulis à cette adresse (Réglages, Compte, Authentification unique, URL publique) et réessayez."
+    }
   },
   "onboarding": {
     "usernameRequired": "Le nom d'utilisateur est obligatoire",
@@ -214,6 +233,8 @@
     "switchSite": "Changer de site d'observation",
     "manageSites": "Gérer les sites d'observation",
     "observingSites": "Sites d'observation",
+    "addLocation": "Ajouter un lieu",
+    "chooseLocation": "Choisir un lieu",
     "manageLocations": "Gérer les emplacements..."
   },
   "altitudeChart": {
@@ -222,7 +243,20 @@
     "peakAtTime": "Maximum à {{time}}",
     "currentAltitude": "Altitude actuelle",
     "moonLabel": "Lune",
-    "moonStripSpan": "Interférence lunaire de {{start}} à {{end}}"
+    "moonStripSpan": "Interférence lunaire de {{start}} à {{end}}",
+    "moonNotUp": "pas levée pendant la nuit noire",
+    "moonClosest": "Au plus près {{deg}}°",
+    "moonCaptionLabel": "Lune {{illum}} %",
+    "moonCaptionHours": "de {{start}} à {{end}}",
+    "moonCaption": {
+      "warning": "trop proche pour {{band}}",
+      "caution": "se rapproche pour {{band}}",
+      "ok": "levée, mais assez loin de la cible"
+    },
+    "band": {
+      "broadband": "large bande",
+      "narrowband": "bande étroite"
+    }
   },
   "connectionError": {
     "title": "Impossible de joindre le serveur Nebulis",

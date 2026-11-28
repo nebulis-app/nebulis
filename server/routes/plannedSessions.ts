@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { requireAdmin } from '../middleware/auth.js';
 import * as PlannedSessions from '../lib/plannedSessions.js';
 import { computePlanOutcomes, summarizePlanByNight, type PlanOutcome } from '../lib/planOutcome.js';
+import { wantsLightPollutionFilter } from '../lib/seestar/planBlocks.js';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
 import { log } from '../lib/logger.js';
 
@@ -99,7 +100,9 @@ router.get('/', (req: Request, res: Response) => {
   const { from, to, outcomes } = parsed.data;
   const range = from && to ? { from, to } : null;
   const sessions = range ? PlannedSessions.getInRange(range.from, range.to) : PlannedSessions.getAll();
-  res.apiSuccess(outcomes === '0' ? sessions : withOutcomes(sessions, range));
+  const rows = outcomes === '0' ? sessions : withOutcomes(sessions, range);
+  // Derived on read, never stored: whether the telescope's LP filter goes in when this block is sent in a plan.
+  res.apiSuccess(rows.map(row => ({ ...row, lightPollutionFilter: wantsLightPollutionFilter(row) })));
 });
 
 const NightsQuerySchema = z.object({

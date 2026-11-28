@@ -14,7 +14,7 @@
  */
 import type { ObservationSummary } from './api/observations';
 import { cleanCatalogId, formatObjectName } from './utils';
-import { formatDate, formatTime24, weekdayLabels } from './formatLocale';
+import { formatDate, formatClock, weekdayLabels } from './formatLocale';
 
 export interface CalendarShareDay {
   date: string; // YYYY-MM-DD
@@ -74,7 +74,7 @@ function formatTime(timestamp: string | null): string | null {
   if (m) return `${m[1]}:${m[2]}`;
   const d = new Date(timestamp);
   if (Number.isNaN(d.getTime())) return null;
-  return formatTime24(d);
+  return formatClock(d);
 }
 
 /** Time range for a single observation, e.g. "20:14 – 21:30" or "20:14". */

@@ -102,6 +102,14 @@
     "precip": "Precipitación"
   },
   "imagingWindow": {
+    "dewFrom": "Riesgo de rocío desde las {{time}}: prepara un calefactor anti-rocío.",
+    "dewWatchFrom": "Rocío posible desde las {{time}}: el aire se acerca a 5 °C del punto de rocío.",
+    "colJet": "Corriente en chorro",
+    "colMargin": "Diferencia de rocío",
+    "colPrecip": "Lluvia",
+    "jetNote": "Viento en altura (500 hPa). Por encima de unos 80 km/h (50 mph) suele desenfocar las estrellas.",
+    "marginNote": "Temperatura del aire menos punto de rocío. Por debajo de unos 5 °C (9 °F) conviene vigilarlo; por debajo de 3 °C (5 °F) la app avisa de rocío.",
+    "seeingNote": "Una estimación aproximada del modelo meteorológico de 7Timer. Tómala como orientación, no como una medición.",
     "ariaLabel": "Ventana de captura de esta noche",
     "title": "Ventana de captura de esta noche",
     "astronomicalDark": "Oscuridad astronómica",
@@ -116,6 +124,7 @@
     "colWind": "Viento",
     "colTemp": "Temp.",
     "colDew": "Rocío",
+    "swipeHint": "Desliza hacia los lados para ver más columnas.",
     "moonDown": "Baja",
     "dewRisk": "Riesgo",
     "moonSummary": "Luna iluminada al {{percent}}%.",

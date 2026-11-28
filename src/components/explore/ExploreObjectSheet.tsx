@@ -20,7 +20,7 @@ interface Props {
   onSetPriority: (id: string, priority: WishlistPriority) => void;
   onSetNotes: (id: string, notes: string) => void;
   onRemove: (id: string) => void;
-  planOnNight: (row: ExploreRow, date: string) => Promise<PlanResult>;
+  planOnNight: (row: ExploreRow, date: string, minutes?: number) => Promise<PlanResult>;
 }
 
 /**
@@ -94,7 +94,7 @@ export function ExploreObjectSheet({
           row={row}
           siteId={siteId}
           isDark={isDark}
-          plan={date => planOnNight(row, date)}
+          plan={(date, minutes) => planOnNight(row, date, minutes)}
           onClose={() => setPlanning(false)}
         />
       )}

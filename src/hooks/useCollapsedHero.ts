@@ -15,10 +15,12 @@ function storageKey(page: string): string {
 
 const COMPACT_KEY = 'nebulis-compact-banners';
 const PREF_EVENT = 'nebulis-hero-pref';
+/** Banners start minimized until the user turns the setting off. */
+const DEFAULT_COMPACT = true;
 
 /** The Settings -> General switch: banners start folded on every page that has
- *  no choice of its own. Null when it was never set, so a page's own default
- *  can apply; an explicit "off" still means every banner starts open. */
+ *  no choice of its own. Null when it was never set; that now counts as "on"
+ *  (banners default to minimized). An explicit "off" means every banner starts open. */
 function readCompact(): boolean | null {
   try {
     const v = localStorage.getItem(COMPACT_KEY);
@@ -26,12 +28,12 @@ function readCompact(): boolean | null {
   } catch { return null; }
 }
 
-function read(page: string, startsCollapsed: boolean): boolean {
+function read(page: string): boolean {
   try {
     const own = localStorage.getItem(storageKey(page));
     if (own !== null) return own === '1';
   } catch { /* fall through to the default */ }
-  return readCompact() ?? startsCollapsed;
+  return readCompact() ?? DEFAULT_COMPACT;
 }
 
 /** Turn "compact banners" on or off for every page. Per-page choices are
@@ -47,22 +49,22 @@ export function setCompactBanners(on: boolean): void {
 }
 
 export function useCompactBanners(): [boolean, (on: boolean) => void] {
-  const [compact, setCompact] = useState(() => readCompact() ?? false);
+  const [compact, setCompact] = useState(() => readCompact() ?? DEFAULT_COMPACT);
   useEffect(() => {
-    const sync = () => setCompact(readCompact() ?? false);
+    const sync = () => setCompact(readCompact() ?? DEFAULT_COMPACT);
     window.addEventListener(PREF_EVENT, sync);
     return () => window.removeEventListener(PREF_EVENT, sync);
   }, []);
   return [compact, setCompactBanners];
 }
 
-export function useCollapsedHero(page: string, startsCollapsed = false): [boolean, (next: boolean) => void] {
-  const [collapsed, setCollapsedState] = useState(() => read(page, startsCollapsed));
+export function useCollapsedHero(page: string): [boolean, (next: boolean) => void] {
+  const [collapsed, setCollapsedState] = useState(() => read(page));
   useEffect(() => {
-    const sync = () => setCollapsedState(read(page, startsCollapsed));
+    const sync = () => setCollapsedState(read(page));
     window.addEventListener(PREF_EVENT, sync);
     return () => window.removeEventListener(PREF_EVENT, sync);
-  }, [page, startsCollapsed]);
+  }, [page]);
   const setCollapsed = useCallback((next: boolean) => {
     setCollapsedState(next);
     try { localStorage.setItem(storageKey(page), next ? '1' : '0'); } catch { /* the choice just won't persist */ }

@@ -13,9 +13,12 @@
  * left as dead space. The canvas is dark in every theme: it is a picture of
  * the night, like the Sky Forecast hero.
  */
+import { formatHourLabel } from '../../lib/timeFormat';
+import { browserHourCycle } from '../../lib/formatLocale';
 import { forwardRef, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { Moon, Plus } from 'lucide-react';
+import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { Trans, useTranslation } from 'react-i18next';
 import { formatObjectName } from '../../lib/utils';
 import { scoreHex, calculateVisibilityScore } from '../../lib/forecastScore';
@@ -35,6 +38,16 @@ import type { PlannedSession } from '../../lib/api/plannedSessions';
 import type { ForecastHour } from '../../lib/api/planner';
 import type { BlockVisibilityResult } from '../../lib/visibilityCheck';
 import type { MoonProximityResult } from '../../lib/moonProximity';
+
+/** A target worth putting in an empty stretch: shown as an outlined chip in the stretch, added in one click. */
+export interface GapSuggestion {
+  id: string;
+  name: string;
+  /** Catalog id and size, for the picture. */
+  majorAxisArcmin: number | null;
+  /** When it is highest tonight, epoch ms, so the stretch it peaks in can offer it first. */
+  peakMs: number | null;
+}
 
 interface ScheduleTimelineProps {
   nightStart: Date;
@@ -65,7 +78,11 @@ interface ScheduleTimelineProps {
   /** Empty stretches of the dark window worth offering to fill. */
   gaps?: NightGap[];
   onFillGap?: (gap: NightGap) => void;
-  /** Minutes booked inside the dark window, summarised in the header. */
+  /** Targets to offer inside an empty stretch, best first. */
+  suggestions?: GapSuggestion[];
+  /** Adds one suggestion inside the stretch it was offered in. */
+  onAddSuggestion?: (id: string, gap: NightGap) => void;
+  /** Minutes booked inside the dark window, summarized in the header. */
   plannedMinutes?: number;
   targetCount?: number;
   /** The forecast's longest usable run, named in the header rather than
@@ -165,6 +182,8 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
     moonIntervals = [],
     gaps = [],
     onFillGap,
+    suggestions = [],
+    onAddSuggestion,
     plannedMinutes = 0,
     targetCount = 0,
     bestWindow,
@@ -179,7 +198,11 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
   ref,
 ) {
   const { t } = useTranslation('planner');
-  const { isNight } = useTheme();
+  const { isNight, isDark } = useTheme();
+  // The timeline's sky is lifted to a mid blue in the light theme, where the quiet white text needs to be stronger to read.
+  const dimText = isDark || isNight ? 'text-white/65' : 'text-white/90';
+  // The header row carries the night's summary and its actions, so it reads one step stronger than the labels on the canvas.
+  const headText = isDark || isNight ? 'text-white/70' : 'text-white/90';
   const fmtHm = (d: Date) => formatHm(d, observerTimezone);
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: 'schedule' });
 
@@ -271,7 +294,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
     else if (ref) ref.current = el;
   };
 
-  const background = twilightGradientCss(twilight, startMs, totalMs, 'to bottom', isNight);
+  const background = twilightGradientCss(twilight, startMs, totalMs, 'to bottom', isNight, !isDark && !isNight);
   const darkMinutes = darkStart && darkEnd ? Math.max(0, Math.round(minutesBetween(darkStart, darkEnd))) : 0;
 
   return (
@@ -279,7 +302,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
       {/* One slim row: how much of the dark is booked, as a bar and a number.
           The title and the dark window are not repeated here, because the
           dashed window and the hour ticks below already draw them. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 bg-slate-950/80 px-4 py-2 backdrop-blur">
+      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2 backdrop-blur ${isDark || isNight ? 'bg-slate-950/80' : 'bg-[#56729f]'}`}>
         <div className="flex min-w-0 items-center gap-3">
           {darkMinutes > 0 && (
             <>
@@ -289,26 +312,26 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.min(100, Math.round((plannedMinutes / darkMinutes) * 100))}
-                className="h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-white/10"
+                className="h-2 w-40 shrink-0 overflow-hidden rounded-full bg-white/15"
               >
                 <span
                   className="block h-full rounded-full bg-accent-500 transition-[width]"
                   style={{ width: `${Math.min(100, (plannedMinutes / darkMinutes) * 100)}%` }}
                 />
               </span>
-              <span className="truncate text-[0.6875rem] text-white/45 tabular-nums">
+              <span className={`truncate text-xs tabular-nums ${headText}`}>
                 <Trans
                   i18nKey="scheduleTimeline.plannedOfDark"
                   ns="planner"
                   values={{ planned: formatDuration(plannedMinutes), dark: formatDuration(darkMinutes) }}
-                  components={{ 1: <span className="font-medium text-white/75" /> }}
+                  components={{ 1: <span className="font-semibold text-white" /> }}
                 />
                 {targetCount > 0 && ` · ${t('scheduleTimeline.targetCount', { count: targetCount })}`}
               </span>
             </>
           )}
         </div>
-        <div className="flex items-center gap-3 text-[0.6875rem] text-white/45 tabular-nums">
+        <div className={`flex items-center gap-3 text-xs tabular-nums ${headText}`}>
           {bestWindow && (
             <span className="hidden md:inline">
               {t('scheduleTimeline.clearest', { start: fmtHm(bestWindow.start), end: fmtHm(bestWindow.end) })}
@@ -325,7 +348,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
           style={{ height: `${totalHeight}px` }}
           data-testid="schedule-drop-zone"
         >
-          {/* Weather gutter: one band per forecast hour, in its rating colour. */}
+          {/* Weather gutter: one band per forecast hour, in its rating color. */}
           {weatherBands.map(b => {
             const top = Math.max(0, yFor(b.from));
             const bottom = Math.min(totalHeight, yFor(b.to));
@@ -341,7 +364,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                 style={{
                   top: `${top + 1}px`,
                   height: `${Math.max(2, bottom - top - 2)}px`,
-                  left: `${TIMELINE_GUTTER_PX - 14}px`,
+                  left: `${TIMELINE_GUTTER_PX - 9}px`,
                   width: '5px',
                   background: scoreHex(b.vis.score, isNight),
                   opacity: 0.85,
@@ -397,24 +420,31 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                 className="absolute left-0 right-0 border-t border-white/[0.07]"
                 style={{ top: `${top}px` }}
               >
-                <span className="absolute -top-2 left-2 px-1 text-[0.625rem] text-white/40 tabular-nums">
-                  {fmtHm(t)}
+                {/* Kept left of the weather stripe (GUTTER - 9px): labels used to end under it. */}
+                <span className={`absolute -top-2 left-1 px-0.5 text-[0.6875rem] tabular-nums ${dimText}`}>
+                  {/* The gutter is narrow: the whole hour ("11 PM", or "23:00"), not "11:00 PM". */}
+                  {browserHourCycle() === 'h12' ? formatHourLabel(t, observerTimezone) : fmtHm(t)}
                 </span>
               </div>
             );
           })}
 
-          {/* Empty stretches of the dark window, offered rather than left blank. */}
+          {/* Empty stretches of the dark window, offered rather than left blank. The whole stretch still opens the auto-planner when
+              clicked; the label inside is the real button for the keyboard. Targets worth putting here show as outlined chips (always when
+              the night is empty, on hover once something is planned) and add in one click, inside this stretch. */}
           {gaps.map(gap => {
             const top = yFor(gap.start);
             const height = yFor(gap.end) - top;
             if (height < 26) return null;
+            const peaksIn = (s: GapSuggestion) => s.peakMs != null && s.peakMs >= gap.start && s.peakMs <= gap.end;
+            const offered = onAddSuggestion && height > 150
+              ? [...suggestions].sort((x, y) => Number(peaksIn(y)) - Number(peaksIn(x))).slice(0, 3)
+              : [];
             return (
-              <button
+              <div
                 key={`gap-${gap.start}`}
-                onClick={() => onFillGap?.(gap)}
-                disabled={!onFillGap}
-                className="group absolute flex items-center justify-center rounded-xl border border-dashed border-white/15 text-white/40 transition hover:border-accent-400/60 hover:bg-accent-400/[0.07] hover:text-accent-300 disabled:pointer-events-none"
+                onClick={onFillGap ? () => onFillGap(gap) : undefined}
+                className={`group absolute flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-white/15 ${dimText} transition hover:border-accent-400/60 hover:bg-accent-400/[0.07] ${onFillGap ? 'cursor-pointer' : ''}`}
                 style={{
                   top: `${top + 8}px`,
                   height: `${height - 16}px`,
@@ -423,12 +453,46 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                 }}
                 title={t('scheduleTimeline.fillGapTitle', { duration: formatDuration(gap.minutes), time: fmtHm(new Date(gap.start)) })}
               >
-                <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onFillGap?.(gap); }}
+                  disabled={!onFillGap}
+                  className="inline-flex items-center gap-1.5 rounded-lg text-[0.6875rem] font-medium transition hover:text-accent-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/60 disabled:pointer-events-none"
+                >
                   <Plus className="h-3.5 w-3.5" />
                   {t('scheduleTimeline.freeDuration', { duration: formatDuration(gap.minutes) })}
                   <span className={`hidden transition sm:inline ${sessions.length === 0 ? '' : 'opacity-0 group-hover:opacity-100'}`}>{t('scheduleTimeline.fillIt')}</span>
-                </span>
-              </button>
+                </button>
+                {offered.length > 0 && (
+                  <div className={`flex max-w-full flex-col items-center gap-2 px-3 transition ${sessions.length === 0 ? '' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`}>
+                    <span className="text-[0.6875rem] text-white/50">{t('scheduleTimeline.suggested')}</span>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {offered.map(sug => (
+                        <button
+                          key={sug.id}
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); onAddSuggestion?.(sug.id, gap); }}
+                          aria-label={t('scheduleTimeline.addSuggestion', { name: formatObjectName(sug.id, sug.name) })}
+                          className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/40 py-1 pl-1 pr-3 text-[0.6875rem] text-white/90 transition hover:border-accent-400 hover:bg-accent-400/10 hover:text-accent-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/60"
+                        >
+                          <img
+                            src={getCatalogThumbnailUrl(sug.id, sug.majorAxisArcmin)}
+                            alt=""
+                            className="h-6 w-6 rounded-full object-cover ring-1 ring-inset ring-white/15"
+                            loading="lazy"
+                            draggable={false}
+                          />
+                          <span className="max-w-[10rem] truncate font-medium">{formatObjectName(sug.id, sug.name)}</span>
+                          {sug.peakMs != null && (
+                            <span className="tabular-nums text-white/50">{t('scheduleTimeline.peaksAt', { time: fmtHm(new Date(sug.peakMs)) })}</span>
+                          )}
+                          <Plus className="h-3 w-3 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             );
           })}
 

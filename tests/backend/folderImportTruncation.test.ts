@@ -23,8 +23,8 @@ vi.mock('../../server/lib/library/folderScan', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../server/lib/library/folderScan')>();
   return {
     ...actual,
-    walkObjectFiles: (...args: Parameters<typeof actual.walkObjectFiles>) => {
-      const result = actual.walkObjectFiles(...args);
+    walkObjectFiles: async (...args: Parameters<typeof actual.walkObjectFiles>) => {
+      const result = await actual.walkObjectFiles(...args);
       if (args[0].folderName === 'M42') return { ...result, truncated: true };
       return result;
     },

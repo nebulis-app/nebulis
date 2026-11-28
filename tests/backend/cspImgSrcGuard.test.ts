@@ -10,14 +10,13 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { CSP_DIRECTIVES } from '../../server/lib/csp';
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 function imgSrcSources(): string[] {
-  const match = /imgSrc:\s*\[([^\]]*)\]/.exec(read('server/index.ts'));
-  expect(match, 'server/index.ts must declare imgSrc in the helmet CSP').toBeTruthy();
-  return [...match![1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  return [...CSP_DIRECTIVES.imgSrc];
 }
 
 describe('Content Security Policy img-src', () => {

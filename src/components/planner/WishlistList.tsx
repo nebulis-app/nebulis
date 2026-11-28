@@ -22,6 +22,9 @@ import type { WishlistItem, WishlistPriority } from '../../lib/api/wishlist';
 import type { PlannerTarget } from '../../lib/api/planner';
 import { WishlistObjectModal } from './WishlistObjectModal';
 import { WishlistCard } from './WishlistCard';
+import { useAuth } from '../../contexts/AuthContext';
+import { choiceSelected } from '../filters/selection';
+import { SortMenu } from '../filters/SortMenu';
 
 export interface WishlistListProps {
   items: WishlistItem[];
@@ -33,9 +36,20 @@ export interface WishlistListProps {
    *  tonight and to feed "add to plan" real coordinates. An item not in here
    *  either isn't visible tonight or the site/night hasn't loaded yet. */
   targets: PlannerTarget[];
+  /** The wishlist itself has not arrived, so `items` is `[]` without meaning "nothing on your wishlist". */
+  itemsPending?: boolean;
+  /** Tonight's targets have not arrived, so an item missing from `targets` is not yet known to be
+   *  invisible: no "Not visible tonight" and no "Add 0 to tonight's plan" until they do. */
+  targetsPending?: boolean;
   /** Object ids already on tonight's timeline, so a scheduled item shows a
    *  check instead of an add button. */
   scheduledIds: Set<string>;
+  /** When each scheduled object is on the night ("22:30–00:00"), shown on a grid card so it says where its block landed. */
+  scheduledTimes?: Map<string, string>;
+  /** Opens a night picker for one item; adds "Plan another night…" to a grid card's menu. */
+  onPlanAnotherNight?: (item: WishlistItem) => void;
+  /** How long "Plan tonight" will book for an object (its goal's remaining time, else the default), in minutes. */
+  planMinutesFor?: (objectId: string) => number;
   observerLat: number | null;
   observerLon: number | null;
   minAlt: number;
@@ -97,7 +111,12 @@ export function WishlistList({
   items,
   layout = 'list',
   targets,
+  itemsPending = false,
+  targetsPending = false,
   scheduledIds,
+  scheduledTimes,
+  onPlanAnotherNight,
+  planMinutesFor,
   observerLat,
   observerLon,
   minAlt,
@@ -119,6 +138,10 @@ export function WishlistList({
   const [sortKey, setSortKey] = useState<SortKey>('priority');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
+  // Set when the card's "Set goal" opened the detail view, so it lands in the goal editor; cleared on any other open.
+  const [editGoals, setEditGoals] = useState(false);
+  const { isAdmin } = useAuth();
+  const openItemById = (id: string | null) => { setEditGoals(false); setOpenId(id); };
 
   const targetsById = useMemo(() => {
     const map = new Map<string, PlannerTarget>();
@@ -204,11 +227,21 @@ export function WishlistList({
       <div className={`pb-2.5 border-b ${border} flex flex-wrap items-center gap-2 ${
         layout === 'list' ? `sticky top-0 z-10 pt-3 ${isDark ? 'bg-slate-900' : 'bg-white'}` : ''
       }`}>
-        <label className={`flex shrink-0 items-center gap-1.5 text-xs ${subtle}`}>
-          <input type="checkbox" checked={allFilteredSelected} onChange={toggleSelectAll} className="rounded" />
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={allFilteredSelected}
+          onClick={toggleSelectAll}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition ${
+            allFilteredSelected
+              ? `${choiceSelected(isDark)} ring-transparent`
+              : isDark ? 'text-slate-300 ring-slate-700 hover:bg-slate-800' : 'text-slate-600 ring-slate-300 hover:bg-slate-100'
+          }`}
+        >
+          {allFilteredSelected && <Check className="h-3 w-3" strokeWidth={3} />}
           {t('wishlistPanel.selectAll')}
-        </label>
-        <div className="relative flex-1 min-w-[140px] max-w-xs">
+        </button>
+        <div className="relative ml-auto flex-1 min-w-[140px] max-w-xs">
           <Search className={`absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${subtle}`} />
           <input
             type="text"
@@ -217,43 +250,20 @@ export function WishlistList({
             placeholder={t('wishlistPanel.searchPlaceholder')}
             className={`w-full rounded-lg pl-8 pr-3 py-1.5 text-sm outline-none transition ${
               isDark
-                ? 'border border-slate-700 bg-slate-900 text-slate-100 placeholder:text-slate-500 focus:border-amber-500'
-                : 'border border-slate-200 bg-slate-100 text-slate-900 placeholder:text-slate-500 focus:border-amber-500'
+                ? 'border border-slate-700 bg-slate-900 text-slate-100 placeholder:text-slate-500 focus:border-accent-500'
+                : 'border border-slate-200 bg-slate-100 text-slate-900 placeholder:text-slate-500 focus:border-accent-500'
             }`}
           />
         </div>
 
-        {layout === 'list' ? (
-          <label className={`flex items-center gap-1.5 text-xs ${subtle}`}>
-            {t('wishlistPanel.sortLabel')}
-            <select
-              value={sortKey}
-              onChange={(e) => setSortKey(e.target.value as SortKey)}
-              className={`rounded-lg px-2 py-1 text-xs outline-none ${isDark ? 'border border-slate-700 bg-slate-900 text-slate-100' : 'border border-slate-200 bg-slate-100 text-slate-900'}`}
-            >
-              {SORT_ORDER.map(key => <option key={key} value={key}>{t(SORT_LABEL_KEY[key])}</option>)}
-            </select>
-          </label>
-        ) : (
-        <div className="flex items-center gap-1">
-          <span className={`text-xs mr-1 ${subtle}`}>{t('wishlistPanel.sortLabel')}</span>
-          {SORT_ORDER.map(key => (
-            <button
-              key={key}
-              onClick={() => setSortKey(key)}
-              className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                sortKey === key
-                  ? 'bg-amber-500 text-white'
-                  : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {t(SORT_LABEL_KEY[key])}
-            </button>
-          ))}
-        </div>
-        )}
-
-        <div className="ml-auto flex items-center gap-2">
+        <SortMenu
+          isDark={isDark}
+          value={sortKey}
+          options={SORT_ORDER.map(key => ({ value: key, label: t(SORT_LABEL_KEY[key]) }))}
+          onChange={setSortKey}
+          ariaLabel={`${t('wishlistPanel.sortLabel').replace(/:$/, '')}: ${t(SORT_LABEL_KEY[sortKey])}`}
+        />
+        <div className="flex items-center gap-2">
           {selected.size > 0 && (
             <button
               onClick={removeSelected}
@@ -265,14 +275,16 @@ export function WishlistList({
           )}
           <button
             onClick={() => onAddAllVisibleToPlan(schedulableTonight)}
-            disabled={schedulableTonight.length === 0 || addingAll}
-            title={schedulableTonight.length === 0 ? t('wishlistPanel.nothingToAddTonight') : undefined}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold bg-amber-500 hover:bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-white transition"
+            disabled={schedulableTonight.length === 0 || addingAll || targetsPending}
+            title={!targetsPending && schedulableTonight.length === 0 ? t('wishlistPanel.nothingToAddTonight') : undefined}
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold bg-action hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed text-action-ink transition"
           >
             <Sparkles className="w-3.5 h-3.5" />
             {addingAll
               ? t('wishlistPanel.addingAll')
-              : t('wishlistPanel.addAllVisibleTonight', { count: schedulableTonight.length })}
+              : targetsPending
+                ? t('wishlistPanel.checkingTonight')
+                : t('wishlistPanel.addAllVisibleTonight', { count: schedulableTonight.length })}
           </button>
           {toolbarEnd}
         </div>
@@ -284,7 +296,7 @@ export function WishlistList({
           <div className={`text-center py-16 ${subtle}`}>
             <Star className="w-8 h-8 mx-auto mb-3 opacity-40" />
             <p className="text-sm max-w-sm mx-auto">
-              {items.length === 0 ? t('wishlistPanel.empty') : t('wishlistPanel.noSearchMatch')}
+              {itemsPending ? '\u00a0' : items.length === 0 ? t('wishlistPanel.empty') : t('wishlistPanel.noSearchMatch')}
             </p>
           </div>
         ) : (
@@ -297,6 +309,8 @@ export function WishlistList({
                   target={targetsById.get(item.objectId)}
                   isImaged={libraryIdByObjectId.has(item.objectId)}
                   isScheduled={scheduledIds.has(item.objectId)}
+                  scheduledLabel={scheduledTimes?.get(item.objectId)}
+                  onPlanAnotherNight={onPlanAnotherNight}
                   selected={selected.has(item.id)}
                   observerTimezone={observerTimezone}
                   observerLat={observerLat}
@@ -305,7 +319,9 @@ export function WishlistList({
                   isDark={isDark}
                   isNight={isNight}
                   isSpace={isSpace}
-                  onOpen={setOpenId}
+                  onOpen={openItemById}
+                  planMinutes={planMinutesFor?.(item.objectId)}
+                  onEditGoals={isAdmin ? (it) => { setEditGoals(true); setOpenId(it.id); } : undefined}
                   onToggleSelected={toggleSelected}
                   onSetPriority={onSetPriority}
                   onRemove={onRemove}
@@ -338,7 +354,7 @@ export function WishlistList({
                         checked={selected.has(item.id)}
                         onChange={() => toggleSelected(item.id)}
                         onClick={(e) => e.stopPropagation()}
-                        className="rounded shrink-0"
+                        className="rounded-lg shrink-0"
                         aria-label={t('wishlistPanel.selectItem', { name: item.name })}
                       />
                       <div className="relative shrink-0">
@@ -379,7 +395,7 @@ export function WishlistList({
                             <ArrowUp className="h-2.5 w-2.5" />
                             {peakAt ? t('wishlistPanel.visibleTonightAt', { deg: Math.round(target.maxAlt), time: peakAt }) : t('wishlistPanel.visibleTonight', { deg: Math.round(target.maxAlt) })}
                           </span>
-                        ) : (
+                        ) : targetsPending ? null : (
                           <span className={`text-[0.625rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                             {t('wishlistPanel.notVisibleTonight')}
                           </span>
@@ -441,11 +457,12 @@ export function WishlistList({
           onSetPriority={onSetPriority}
           onSetNotes={onSetNotes}
           onRemove={onRemove}
-          onClose={() => setOpenId(null)}
+          onClose={() => openItemById(null)}
+          editGoalsOnOpen={editGoals}
           hasPrev={openIndex > 0}
           hasNext={openIndex < sorted.length - 1}
-          onPrev={() => setOpenId(sorted[Math.max(0, openIndex - 1)].id)}
-          onNext={() => setOpenId(sorted[Math.min(sorted.length - 1, openIndex + 1)].id)}
+          onPrev={() => openItemById(sorted[Math.max(0, openIndex - 1)].id)}
+          onNext={() => openItemById(sorted[Math.min(sorted.length - 1, openIndex + 1)].id)}
         />
       )}
     </div>

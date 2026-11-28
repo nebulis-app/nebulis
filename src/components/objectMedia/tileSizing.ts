@@ -7,8 +7,9 @@ export const TILE_MIN = 110;
 export const TILE_MAX = 320;
 export const TILE_STEP = 10;
 export const TILE_DEFAULT = 170;
-/** The compact size the "All" tab uses for sub-frames. */
-export const TILE_COMPACT = 120;
+/** The compact size the "All" tab uses for sub-frames and FITS files: wide enough for the night's date in the
+ *  corner (TILE_DATE_FROM), which is the one thing that tells two stacks of the same target apart. */
+export const TILE_COMPACT = 150;
 /** From this width a tile has room for its date in the corner beside the format tag. */
 export const TILE_DATE_FROM = 150;
 /** From this width tiles switch from square to 4:3 so a wide picture isn't cropped hard. */
@@ -29,4 +30,15 @@ export function parseTileSize(raw: string | null): TileSize | null {
 export function opensInViewer(item: MediaItem): boolean {
   if (item.kind === 'project' || item.kind === 'video') return false;
   return item.previewable && (item.isImage || item.isFits);
+}
+
+/** A telescope item is never a sub-frame (those are their own kind), so a FITS here is a stack or integration, which
+ *  can be a finished picture. */
+export function canMarkAsProcessed(item: MediaItem): boolean {
+  return item.kind === 'telescope' && (item.isImage || item.isFits) && !!item.date;
+}
+
+/** An XISF or PSD result has no picture to move back to a night, so it is left out. */
+export function canUnmarkAsProcessed(item: MediaItem): boolean {
+  return item.kind === 'processed' && (item.isImage || item.isFits) && !!item.recordId && !!item.date;
 }

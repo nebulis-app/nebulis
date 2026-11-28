@@ -56,7 +56,7 @@ describe('seeingAdjustment', () => {
     expect(seeingAdjustment(good, galaxy)).toBe(16);
     expect(seeingAdjustment(poor, galaxy)).toBe(-16);
   });
-  it('barely moves large nebulae and ignores missing seeing', () => {
+  it('barely moves large nebulas and ignores missing seeing', () => {
     const nebula = { majorAxisArcmin: 120, type: 'Emission Nebula' };
     expect(seeingAdjustment(good, nebula)).toBe(4);
     expect(seeingAdjustment({ ...good, seeing: null }, nebula)).toBe(0);

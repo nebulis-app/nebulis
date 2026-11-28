@@ -19,6 +19,7 @@ import {
   type StackingLayout,
   type StackingPlanGroup,
 } from '../lib/api/library';
+import { segment, segmentGroup } from './filters/selection';
 
 /** Which calibration row an issue belongs to. */
 const ISSUE_ROW: Record<StackingIssue['code'], 'dark' | 'flat' | 'flatDark' | 'bias' | null> = {
@@ -43,11 +44,16 @@ const nightLabel = (night: string) => formatDate(new Date(`${night}T12:00:00`), 
  * sub-frames is selected to start with. The plan is shown first so missing
  * or doubtful calibration is visible before downloading gigabytes.
  */
-export function StackingExportModal({ objectId, onClose }: { objectId: string; onClose: () => void }) {
+export function StackingExportModal({ objectId, initialNights, onClose }: {
+  objectId: string;
+  /** Start with only these nights ticked (opened from one night's review); every night otherwise. */
+  initialNights?: string[];
+  onClose: () => void;
+}) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
   // null = every night (the default); a set once the user unticks one.
-  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const [picked, setPicked] = useState<Set<string> | null>(() => (initialNights && initialNights.length > 0 ? new Set(initialNights) : null));
   const [includeNotKept, setIncludeNotKept] = useState(false);
   const [precalibrated, setPrecalibrated] = useState(false);
   const [layout, setLayout] = useState<StackingLayout>('wbpp');
@@ -96,12 +102,6 @@ export function StackingExportModal({ objectId, onClose }: { objectId: string; o
 
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const strong = isDark ? 'text-slate-100' : 'text-slate-800';
-  const segment = (active: boolean) => `px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
-    active
-      ? isDark ? 'bg-accent-500/15 text-accent-300' : 'bg-accent-50 text-accent-700'
-      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
-  }`;
-  const segmentGroup = `inline-flex overflow-hidden rounded-lg border ${isDark ? 'border-slate-700' : 'border-slate-200'}`;
 
   const running = job.phase === 'running';
   const pct = job.status && job.status.filesTotal > 0 ? Math.round((job.status.filesDone / job.status.filesTotal) * 100) : 0;
@@ -174,11 +174,11 @@ export function StackingExportModal({ objectId, onClose }: { objectId: string; o
         </fieldset>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <div className={segmentGroup} role="group" aria-label={t('stackingExport.layout')}>
-            <button type="button" className={segment(layout === 'wbpp')} aria-pressed={layout === 'wbpp'} onClick={() => setLayout('wbpp')}>
+          <div className={segmentGroup(isDark)} role="group" aria-label={t('stackingExport.layout')}>
+            <button type="button" className={segment(isDark, layout === 'wbpp')} aria-pressed={layout === 'wbpp'} onClick={() => setLayout('wbpp')}>
               {t('stackingExport.wbpp')}
             </button>
-            <button type="button" className={segment(layout === 'siril')} aria-pressed={layout === 'siril'} onClick={() => setLayout('siril')}>
+            <button type="button" className={segment(isDark, layout === 'siril')} aria-pressed={layout === 'siril'} onClick={() => setLayout('siril')}>
               {t('stackingExport.siril')}
             </button>
           </div>
@@ -308,7 +308,7 @@ export function StackingExportModal({ objectId, onClose }: { objectId: string; o
               type="button"
               disabled={!plan || dates.length === 0 || plan.totals.lights === 0 || isFetching || quality.measuring}
               onClick={() => void job.start(() => startStackingExport(objectId, dates, includeNotKept, layout, precalibrated))}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-accent-600 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-action px-3.5 py-2 text-xs font-semibold text-action-ink transition hover:bg-action-hover disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
               {t('stackingExport.download')}
@@ -337,7 +337,7 @@ function GroupCard({ group: g, includeNotKept, multiNight }: { group: StackingPl
     <section className={`rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50/60'}`}>
       <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
         {multiNight && <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{nightLabel(g.night)}</span>}
-        <span className={`rounded px-1.5 py-0.5 font-semibold ${isDark ? 'bg-slate-800 text-slate-100' : 'bg-white text-slate-800 ring-1 ring-slate-200'}`}>
+        <span className={`rounded-lg px-1.5 py-0.5 font-semibold ${isDark ? 'bg-slate-800 text-slate-100' : 'bg-white text-slate-800 ring-1 ring-slate-200'}`}>
           {g.filter ?? t('stackingExport.noFilter')}
         </span>
         <span className={muted}>{settings}</span>

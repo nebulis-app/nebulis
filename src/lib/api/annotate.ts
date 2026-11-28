@@ -10,7 +10,7 @@ export interface FrameAnnotation {
   typeCode: string;
   type: string;
   magnitude: number | null;
-  /** Centre and draw radius, in pixels of the `imageWidth` x `imageHeight` grid. */
+  /** Center and draw radius, in pixels of the `imageWidth` x `imageHeight` grid. */
   x: number;
   y: number;
   r: number;

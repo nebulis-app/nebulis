@@ -14,7 +14,7 @@ describe('classifyType', () => {
     expect(classifyType('spiral galaxy')).toBe('galaxy');
   });
 
-  it('classifies nebulae', () => {
+  it('classifies nebulas', () => {
     expect(classifyType('Emission Nebula')).toBe('nebula');
     expect(classifyType('Planetary Nebula')).toBe('nebula');
     expect(classifyType('Supernova Remnant')).toBe('nebula');

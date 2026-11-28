@@ -44,7 +44,7 @@ function BreakdownBar({ label, value, detail, isDark }: {
       <div className={`h-1.5 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
         <div className={`h-full rounded-full ${barColor} transition-all duration-500 ease-out`} style={{ width: `${value}%` }} />
       </div>
-      <span className={`mt-1 block text-[0.6562rem] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>{detail}</span>
+      <span className={`mt-1 block text-[0.6875rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{detail}</span>
     </div>
   );
 }
@@ -98,7 +98,7 @@ export function HourDetail({
         <ScoreDial score={vis.score} size={104} label={scoreLabel(vis.score, t)} />
 
         <div className="min-w-[16rem] flex-1">
-          <div className={`text-[0.6875rem] font-medium uppercase tracking-[0.16em] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          <div className={`text-[0.6875rem] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             {formatTime(hour.time, timeZone)}
           </div>
           <div className="mt-1.5 flex items-start gap-2">
@@ -133,7 +133,7 @@ export function HourDetail({
 
       <div className="relative mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <BreakdownBar isDark={isDark} label={t('hourDetail.clouds')} value={vis.breakdown.clouds} detail={t('hourDetail.coverPercent', { percent: hour.cloudCover })} />
-        <BreakdownBar isDark={isDark} label={t('hourDetail.seeing')} value={vis.breakdown.seeing} detail={hour.seeing ? t(`hourDetail.seeingName.${SEEING_KEYS[hour.seeing]}`) : t('hourDetail.noData')} />
+        <BreakdownBar isDark={isDark} label={t('hourDetail.seeing')} value={vis.breakdown.seeing} detail={hour.seeing ? t(`hourDetail.seeingName.${SEEING_KEYS[hour.seeing] || 'average'}`) : t('hourDetail.noData')} />
         <BreakdownBar isDark={isDark} label={t('hourDetail.moon')} value={vis.breakdown.moon} detail={t('hourDetail.litPercent', { percent: moonIllumination })} />
         <BreakdownBar isDark={isDark} label={t('hourDetail.transparency')} value={vis.breakdown.transparency} detail={t('hourDetail.humidityPercent', { percent: hour.humidity })} />
       </div>

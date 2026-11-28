@@ -10,7 +10,7 @@
  *    be mounted at the configured path, which is the external archive feature's
  *    highest-ranked risk.
  *
- * Modelled on `libraryPath.ts`'s library marker, with one deliberate difference.
+ * Modeled on `libraryPath.ts`'s library marker, with one deliberate difference.
  * That parser returns `null` for both "absent" and "invalid", which is enough for
  * its boolean `isLibraryAvailable()` check. Here the states have to be
  * distinguishable, because they call for different responses:
@@ -18,7 +18,7 @@
  *   absent     set up a new archive
  *   match      proceed
  *   foreign    offer to adopt it, naming what was found
- *   invalid    refuse, and tell the user the marker is not one we recognise
+ *   invalid    refuse, and tell the user the marker is not one we recognize
  *   unreadable refuse; something is wrong with the file itself
  *
  * Collapsing `invalid` into `absent` would be the dangerous one: a disk holding
@@ -77,7 +77,7 @@ function readAppVersion(): string {
 
 /**
  * Build an ArchiveMarker from marker-file text, or null if this is not a marker
- * we recognise.
+ * we recognize.
  *
  * Every field is copied through a type check rather than the parsed blob being
  * asserted. The file lives on removable media that any other machine can write,

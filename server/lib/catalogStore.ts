@@ -42,7 +42,7 @@ export type CatalogProgram =
 export interface CuratedRecord {
   /** The single ID images, sky-cache and catalogCache rows are keyed under. */
   canonicalId: string;
-  /** Every spelling a user or a telescope folder might produce, normalised.
+  /** Every spelling a user or a telescope folder might produce, normalized.
    *  Includes canonicalId. Authoritative source of the alias index. */
   designations: string[];
   /** Display name. Falls back to canonicalId when the object has no name. */
@@ -382,7 +382,7 @@ export function getAllCuratedRecords(): readonly CuratedRecord[] {
   return store.records;
 }
 
-/** The derived alias index (normalised designation → canonical id). */
+/** The derived alias index (normalized designation → canonical id). */
 export function getDerivedAliasIndex(): ReadonlyMap<string, string> {
   return store.aliasIndex;
 }

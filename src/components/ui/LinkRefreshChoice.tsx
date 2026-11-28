@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { REFRESH_CHOICES } from '../../lib/linkRefresh';
+import { Select } from './Select';
 
 /**
  * One-time or ongoing, and how often. Shared by the link wizard's last screen and the Linked folders
@@ -13,7 +14,6 @@ export function LinkRefreshChoice({
   onOngoingChange,
   onMinutesChange,
   isDark,
-  inputCls,
   disabled = false,
 }: {
   ongoing: boolean;
@@ -21,7 +21,6 @@ export function LinkRefreshChoice({
   onOngoingChange: (ongoing: boolean) => void;
   onMinutesChange: (minutes: number) => void;
   isDark: boolean;
-  inputCls: string;
   disabled?: boolean;
 }) {
   const { t } = useTranslation('library');
@@ -69,16 +68,16 @@ export function LinkRefreshChoice({
       {ongoing && (
         <label className="block">
           <span className={`text-xs font-medium ${subText}`}>{t('linkFolderWizard.refreshFrequency')}</span>
-          <select
+          <Select
             value={minutes}
             disabled={disabled}
             onChange={e => onMinutesChange(Number(e.target.value))}
-            className={`${inputCls} w-full mt-1`}
+            isDark={isDark} className="mt-1"
           >
             {REFRESH_CHOICES.map(c => (
               <option key={c.minutes} value={c.minutes}>{t(c.labelKey)}</option>
             ))}
-          </select>
+          </Select>
           <span className={`block text-xs mt-1 ${mutedText}`}>{t('linkFolderWizard.refreshOfflineHint')}</span>
         </label>
       )}

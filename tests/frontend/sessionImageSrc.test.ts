@@ -5,7 +5,9 @@ import {
   previewSrcFor,
   isPoorHeroCandidate,
   canPreviewImage,
+  pickStackedHero,
 } from '../../src/lib/sessionImageSrc';
+import type { SessionFile } from '../../src/types';
 
 /**
  * Guards the fix for a real crash: a Dwarf's `img_stacked_all.tif` is a ~100 MB
@@ -148,5 +150,22 @@ describe('canPreviewImage', () => {
     // Even a JPEG, if the server ever marks one unrenderable.
     expect(isPoorHeroCandidate({ name: 'stacked.jpg', previewable: false })).toBe(true);
     expect(isPoorHeroCandidate({ name: 'stacked.jpg', previewable: true })).toBe(false);
+  });
+});
+
+describe('pickStackedHero', () => {
+  const stack = (name: string, frameCount: number | null = null) =>
+    ({ name, frameCount, previewable: true, fileType: 'stacked', type: 'image' }) as SessionFile;
+
+  // Tadpoles, Nov 21 2026: the 20-frame stack was shown over the 323-frame one.
+  it('shows the stack with the most frames', () => {
+    expect(pickStackedHero([stack('Stacked_20_a.jpg', 20), stack('Stacked_323_b.jpg', 323)])?.name).toBe('Stacked_323_b.jpg');
+  });
+
+  // Elephant Trunk, Jul 5 2026 (DWARF): the 100 MB TIFF kept the spinner turning while a PNG was there.
+  it('takes a JPEG, then a PNG, before a TIFF', () => {
+    expect(pickStackedHero([stack('img_stacked_all.tif'), stack('stacked-16.png')])?.name).toBe('stacked-16.png');
+    expect(pickStackedHero([stack('stacked-16.png', 500), stack('stacked.jpg', 10)])?.name).toBe('stacked.jpg');
+    expect(pickStackedHero([stack('img_stacked_all.tif')])?.name).toBe('img_stacked_all.tif');
   });
 });

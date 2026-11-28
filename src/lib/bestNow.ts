@@ -1,0 +1,115 @@
+/**
+ * "Best right now" for the control page: the Planner's own "Best tonight" order, narrowed to what is high enough to shoot this minute.
+ * The rule is rule 5 of the planner ranking notes; `server/lib/bestNowScore.ts` is the reference copy and
+ * `tests/backend/bestNowScore.test.ts` pins this one to it. Keep the numbers equal.
+ */
+import type { PlannerTarget } from './api/planner';
+
+/** Lowest altitude offered when the site gives none, degrees. A site's own minimum altitude replaces it. */
+export const BEST_NOW_MIN_ALT = 30;
+/** An object must stay above the minimum altitude this many minutes more, so a run is not cut off by the horizon. */
+export const BEST_NOW_MIN_LEFT_MIN = 45;
+export const BEST_NOW_URGENT_WITHIN_MIN = 180;
+export const BEST_NOW_RANK_WEIGHT = 0.6;
+export const BEST_NOW_ALTITUDE_WEIGHT = 0.3;
+export const BEST_NOW_URGENCY_WEIGHT = 0.1;
+/** Fit to the telescope's field: see `sizeFit` and the reference copy for what each number means. */
+export const BEST_NOW_FIT_FLOOR = 0.4;
+export const BEST_NOW_DEFAULT_FOV_ARCMIN = 76.8;
+export const BEST_NOW_FIT_MIN_RATIO = 0.03;
+export const BEST_NOW_FIT_FULL_RATIO = 0.12;
+export const BEST_NOW_FIT_MOSAIC_RATIO = 3;
+export const BEST_NOW_FIT_UNKNOWN = 0.7;
+
+export type BestNowPhase = 'rising' | 'setting' | 'peaking';
+
+export interface BestNowRow {
+  target: PlannerTarget;
+  /** Still climbing toward its highest point tonight, past it, or within 20 minutes of it. */
+  phase: BestNowPhase;
+}
+
+/**
+ * Minutes the object stays above the minimum altitude; Infinity when it never sets (or the set time is not ahead).
+ * The Planner clips `setsAt` to the end of the dark window, so a `setsAt` equal to `darkEnd` is the window closing, not the object
+ * setting: it counts as not setting. Otherwise every object would drop out of the list in the last 45 minutes of the dark.
+ */
+export function minutesLeftUp(setsAt: string | null, nowMs: number, darkEnd?: string | null): number {
+  if (setsAt && darkEnd && setsAt === darkEnd) return Infinity;
+  const set = setsAt ? Date.parse(setsAt) : NaN;
+  return Number.isFinite(set) && set > nowMs ? (set - nowMs) / 60_000 : Infinity;
+}
+
+/** 0 to 1: how well the object's length suits a field `fovLongArcmin` long. Too small or too large (a mosaic) both lose. */
+export function sizeFit(majorAxisArcmin: number | null | undefined, fovLongArcmin: number = BEST_NOW_DEFAULT_FOV_ARCMIN): number {
+  if (majorAxisArcmin == null || !(majorAxisArcmin > 0) || !(fovLongArcmin > 0)) return BEST_NOW_FIT_UNKNOWN;
+  const ratio = majorAxisArcmin / fovLongArcmin;
+  if (ratio < BEST_NOW_FIT_FULL_RATIO) {
+    return Math.max(0, Math.min(1, (ratio - BEST_NOW_FIT_MIN_RATIO) / (BEST_NOW_FIT_FULL_RATIO - BEST_NOW_FIT_MIN_RATIO)));
+  }
+  if (ratio <= 1) return 1;
+  return Math.max(0, 1 - (ratio - 1) / (BEST_NOW_FIT_MOSAIC_RATIO - 1));
+}
+
+export function bestNowScore(t: PlannerTarget, nowMs: number, darkEnd?: string | null, fovLongArcmin: number = BEST_NOW_DEFAULT_FOV_ARCMIN): number {
+  const rank = t.tonightRank ?? t.bestTonightScore ?? 0;
+  const altitude = Math.max(0, Math.min(90, t.altNow)) / 90;
+  const left = minutesLeftUp(t.setsAt, nowMs, darkEnd);
+  const urgency = Number.isFinite(left)
+    ? Math.max(0, Math.min(1, 1 - (left - BEST_NOW_MIN_LEFT_MIN) / (BEST_NOW_URGENT_WITHIN_MIN - BEST_NOW_MIN_LEFT_MIN)))
+    : 0;
+  const fit = BEST_NOW_FIT_FLOOR + (1 - BEST_NOW_FIT_FLOOR) * sizeFit(t.majorAxisArcmin, fovLongArcmin);
+  return (BEST_NOW_RANK_WEIGHT * rank + BEST_NOW_ALTITUDE_WEIGHT * altitude + BEST_NOW_URGENCY_WEIGHT * urgency) * fit;
+}
+
+const PEAK_WINDOW_MS = 20 * 60_000;
+
+function phaseOf(target: PlannerTarget, nowMs: number): BestNowPhase {
+  const peak = target.maxAltTime ? Date.parse(target.maxAltTime) : NaN;
+  if (!Number.isFinite(peak)) return 'peaking';
+  if (Math.abs(peak - nowMs) <= PEAK_WINDOW_MS) return 'peaking';
+  return peak > nowMs ? 'rising' : 'setting';
+}
+
+export type BestNowKind = 'galaxy' | 'nebula' | 'cluster';
+
+/** The broad kind of an object, from its catalog type text. Null for the rest (stars, asterisms, and so on). */
+export function bestNowKind(type: string | null | undefined): BestNowKind | null {
+  const t = (type ?? '').toLowerCase();
+  if (t.includes('galax')) return 'galaxy';
+  if (t.includes('cluster')) return 'cluster';
+  if (t.includes('nebula') || t.includes('supernova') || t.includes('hii') || t.includes('remnant')) return 'nebula';
+  return null;
+}
+
+export interface BestNowOptions {
+  limit?: number;
+  minAlt?: number;
+  /** End of the dark window (the planner's `nightEnd`). A `setsAt` equal to it is the window closing, not the object setting. */
+  darkEnd?: string | null;
+  /** Only these kinds. Empty or absent means every kind. */
+  kinds?: readonly BestNowKind[];
+  /** Leave out what is already imaged. */
+  hideImaged?: boolean;
+  /** Long side of the telescope's field, arcminutes. Absent means a Seestar S50's. */
+  fovLongArcmin?: number;
+  /** True when the object has an integration goal with time still to shoot. */
+  hasGoalTimeLeft?: (target: PlannerTarget) => boolean;
+}
+
+/**
+ * The best objects to shoot now. `nowMs` is the time of the reading the altitudes came from.
+ * Only what is above `minAlt` and stays there for BEST_NOW_MIN_LEFT_MIN more minutes is offered. Whatever is on the wishlist or has goal
+ * time left comes first; inside each group the order is `bestNowScore`.
+ */
+export function selectBestNow(targets: readonly PlannerTarget[], nowMs: number, options: BestNowOptions = {}): BestNowRow[] {
+  const { limit = 8, minAlt = BEST_NOW_MIN_ALT, kinds = [], hideImaged = false, hasGoalTimeLeft, darkEnd, fovLongArcmin = BEST_NOW_DEFAULT_FOV_ARCMIN } = options;
+  return targets
+    .filter(t => t.altNow >= minAlt && minutesLeftUp(t.setsAt, nowMs, darkEnd) >= BEST_NOW_MIN_LEFT_MIN)
+    .filter(t => kinds.length === 0 || kinds.includes(bestNowKind(t.type) as BestNowKind))
+    .filter(t => !hideImaged || !t.isAlreadyImaged)
+    .map(target => ({ target, wanted: target.isInWishlist || (hasGoalTimeLeft?.(target) ?? false), score: bestNowScore(target, nowMs, darkEnd, fovLongArcmin) }))
+    .sort((a, b) => Number(b.wanted) - Number(a.wanted) || b.score - a.score || b.target.altNow - a.target.altNow)
+    .slice(0, limit)
+    .map(({ target }) => ({ target, phase: phaseOf(target, nowMs) }));
+}

@@ -218,7 +218,7 @@ export function CatalogPlanModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
       <BodyScrollLock />
@@ -349,7 +349,7 @@ export function CatalogPlanModal({
           <button
             onClick={handleCreate}
             disabled={blocks.length === 0 || creating || blocksLoading}
-            className="ml-auto px-5 py-2 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white inline-flex items-center gap-2"
+            className="ml-auto px-5 py-2 rounded-xl text-sm font-semibold bg-action hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed text-action-ink inline-flex items-center gap-2"
           >
             {creating ? t('catalogPlanModal.creating') : t('catalogPlanModal.createPlan', { count: blocks.length })}
           </button>

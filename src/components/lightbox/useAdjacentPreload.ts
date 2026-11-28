@@ -5,7 +5,7 @@ import { useEffect } from 'react';
  *
  * Without this every next/prev is a cold fetch and the pane sits empty for as
  * long as a full-size stacked JPEG takes to arrive. Decoding is done off the
- * render path via `decode()` where available, so arriving at the neighbour is
+ * render path via `decode()` where available, so arriving at the neighbor is
  * a cache hit with the bitmap already prepared.
  *
  * `radius` is deliberately small. These are full-resolution astro frames and
@@ -27,7 +27,7 @@ export function useAdjacentPreload(
     }
     if (targets.length === 0) return;
 
-    let cancelled = false;
+    let canceled = false;
     const images: HTMLImageElement[] = [];
     for (const src of targets) {
       const img = new Image();
@@ -39,13 +39,13 @@ export function useAdjacentPreload(
     }
 
     return () => {
-      cancelled = true;
-      // Dropping src aborts an in-flight fetch for a neighbour the user has
+      canceled = true;
+      // Dropping src aborts an in-flight fetch for a neighbor the user has
       // already navigated past, so it cannot compete with the image they want.
-      if (cancelled) for (const img of images) img.src = '';
+      if (canceled) for (const img of images) img.src = '';
     };
     // `srcs` is rebuilt each render by callers; keying on the specific
-    // neighbours avoids re-running when unrelated entries change.
+    // neighbors avoids re-running when unrelated entries change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, radius, srcs[index - 1], srcs[index + 1]]);
 }

@@ -55,6 +55,19 @@ const STRINGS = {
     dewLikely: 'Dew likely from {time}',
     dewPossible: 'Dew possible from {time}',
     dewLow: 'Low {temp}. Start your dew heater.',
+    stalledTitle: 'Imaging stopped: {target}',
+    stalledBody: 'No new frame for {minutes} minutes. The telescope may have stopped: clouds, lost tracking, or its app was closed.',
+    stalledFrames: '{frames} frames tonight',
+    storageTitle: 'Storage nearly full: {telescope}',
+    storageBody: 'About {minutes} minutes of imaging left on the telescope ({free} GB free). Imaging stops saving frames when it is full.',
+    batteryTitle: 'Low battery: {telescope}',
+    batteryBody: '{percent}% left and it is not charging. It may stop before the night is over.',
+    batteryMinutes: 'About {minutes} minutes at this rate.',
+    droppingTitle: 'Frames being thrown away: {target}',
+    droppingBody: '{dropped} of {total} frames dropped ({percent}%). Check focus, tracking and cloud.',
+    cloudsTitle: 'Clouds arriving: {site}',
+    cloudsBody: '{percent}% cloud forecast from {time}. The telescope is imaging now.',
+    thisTelescope: 'the telescope',
     seeing1: 'excellent', seeing2: 'good', seeing3: 'average', seeing4: 'poor', seeing5: 'bad',
     updateTitle: 'Nebulis {version} is available',
     updateBody: 'You are on {current}. Open Settings to update.',
@@ -90,6 +103,19 @@ const STRINGS = {
     dewLikely: 'Rosée probable dès {time}',
     dewPossible: 'Rosée possible dès {time}',
     dewLow: 'Minimum {temp}. Allumez votre résistance anti-buée.',
+    stalledTitle: 'Imagerie arrêtée : {target}',
+    stalledBody: 'Aucune nouvelle image depuis {minutes} minutes. Le télescope s\'est peut-être arrêté : nuages, suivi perdu ou appli fermée.',
+    stalledFrames: '{frames} images cette nuit',
+    storageTitle: 'Stockage presque plein : {telescope}',
+    storageBody: 'Il reste environ {minutes} minutes de prise de vue sur le télescope ({free} Go libres). L\'enregistrement des images s\'arrête quand il est plein.',
+    batteryTitle: 'Batterie faible : {telescope}',
+    batteryBody: 'Il reste {percent} % et elle ne charge pas. Le télescope peut s\'arrêter avant la fin de la nuit.',
+    batteryMinutes: 'Environ {minutes} minutes à ce rythme.',
+    droppingTitle: 'Images écartées : {target}',
+    droppingBody: '{dropped} images sur {total} écartées ({percent} %). Vérifiez la mise au point, le suivi et les nuages.',
+    cloudsTitle: 'Nuages en approche : {site}',
+    cloudsBody: '{percent} % de nuages prévus dès {time}. Le télescope prend des images en ce moment.',
+    thisTelescope: 'le télescope',
     seeing1: 'excellent', seeing2: 'bon', seeing3: 'moyen', seeing4: 'médiocre', seeing5: 'mauvais',
     updateTitle: 'Nebulis {version} est disponible',
     updateBody: 'Version installée : {current}. Ouvrez les paramètres pour mettre à jour.',
@@ -125,6 +151,19 @@ const STRINGS = {
     dewLikely: 'Tau wahrscheinlich ab {time}',
     dewPossible: 'Tau möglich ab {time}',
     dewLow: 'Tiefstwert {temp}. Schalten Sie Ihre Tauheizung ein.',
+    stalledTitle: 'Aufnahme gestoppt: {target}',
+    stalledBody: 'Seit {minutes} Minuten kein neues Bild. Das Teleskop hat möglicherweise angehalten: Wolken, verlorene Nachführung oder seine App wurde geschlossen.',
+    stalledFrames: '{frames} Bilder heute Nacht',
+    storageTitle: 'Speicher fast voll: {telescope}',
+    storageBody: 'Noch etwa {minutes} Minuten Aufnahme auf dem Teleskop ({free} GB frei). Ist es voll, werden keine Bilder mehr gespeichert.',
+    batteryTitle: 'Akku schwach: {telescope}',
+    batteryBody: 'Noch {percent} % und er lädt nicht. Das Teleskop könnte vor Ende der Nacht ausgehen.',
+    batteryMinutes: 'Etwa {minutes} Minuten bei diesem Verbrauch.',
+    droppingTitle: 'Bilder werden verworfen: {target}',
+    droppingBody: '{dropped} von {total} Bildern verworfen ({percent} %). Prüfen Sie Fokus, Nachführung und Wolken.',
+    cloudsTitle: 'Wolken ziehen auf: {site}',
+    cloudsBody: '{percent} % Bewölkung ab {time} vorhergesagt. Das Teleskop nimmt gerade auf.',
+    thisTelescope: 'das Teleskop',
     seeing1: 'ausgezeichnet', seeing2: 'gut', seeing3: 'mittel', seeing4: 'schlecht', seeing5: 'sehr schlecht',
     updateTitle: 'Nebulis {version} ist verfügbar',
     updateBody: 'Installiert ist {current}. Öffnen Sie die Einstellungen zum Aktualisieren.',
@@ -160,6 +199,19 @@ const STRINGS = {
     dewLikely: 'Rocío probable desde las {time}',
     dewPossible: 'Rocío posible desde las {time}',
     dewLow: 'Mínima de {temp}. Enciende tu calefactor anticondensación.',
+    stalledTitle: 'Captura detenida: {target}',
+    stalledBody: 'Sin fotogramas nuevos desde hace {minutes} minutos. Puede que el telescopio se haya detenido: nubes, seguimiento perdido o su app cerrada.',
+    stalledFrames: '{frames} fotogramas esta noche',
+    storageTitle: 'Almacenamiento casi lleno: {telescope}',
+    storageBody: 'Quedan unos {minutes} minutos de captura en el telescopio ({free} GB libres). Cuando se llena, deja de guardar fotogramas.',
+    batteryTitle: 'Batería baja: {telescope}',
+    batteryBody: 'Queda un {percent} % y no se está cargando. Puede apagarse antes de que acabe la noche.',
+    batteryMinutes: 'Unos {minutes} minutos a este ritmo.',
+    droppingTitle: 'Fotogramas descartados: {target}',
+    droppingBody: '{dropped} de {total} fotogramas descartados ({percent} %). Revisa el enfoque, el seguimiento y las nubes.',
+    cloudsTitle: 'Llegan nubes: {site}',
+    cloudsBody: 'Nubosidad del {percent} % prevista desde las {time}. El telescopio está capturando ahora.',
+    thisTelescope: 'el telescopio',
     seeing1: 'excelente', seeing2: 'bueno', seeing3: 'medio', seeing4: 'malo', seeing5: 'muy malo',
     updateTitle: 'Nebulis {version} está disponible',
     updateBody: 'Versión instalada: {current}. Abre Configuración para actualizar.',
@@ -195,6 +247,19 @@ const STRINGS = {
     dewLikely: 'Dauw waarschijnlijk vanaf {time}',
     dewPossible: 'Dauw mogelijk vanaf {time}',
     dewLow: 'Laagste temperatuur {temp}. Zet je dauwverwarming aan.',
+    stalledTitle: 'Opname gestopt: {target}',
+    stalledBody: 'Al {minutes} minuten geen nieuwe opname. De telescoop is mogelijk gestopt: wolken, verloren tracking of zijn app is gesloten.',
+    stalledFrames: '{frames} opnamen vannacht',
+    storageTitle: 'Opslag bijna vol: {telescope}',
+    storageBody: 'Nog ongeveer {minutes} minuten opnemen op de telescoop ({free} GB vrij). Als hij vol is, worden geen beelden meer opgeslagen.',
+    batteryTitle: 'Accu bijna leeg: {telescope}',
+    batteryBody: 'Nog {percent}% en hij laadt niet op. De telescoop kan stoppen voordat de nacht voorbij is.',
+    batteryMinutes: 'Ongeveer {minutes} minuten bij dit verbruik.',
+    droppingTitle: 'Beelden worden verworpen: {target}',
+    droppingBody: '{dropped} van {total} beelden verworpen ({percent}%). Controleer focus, tracking en wolken.',
+    cloudsTitle: 'Wolken trekken op: {site}',
+    cloudsBody: '{percent}% bewolking voorspeld vanaf {time}. De telescoop neemt nu op.',
+    thisTelescope: 'de telescoop',
     seeing1: 'uitstekend', seeing2: 'goed', seeing3: 'gemiddeld', seeing4: 'slecht', seeing5: 'zeer slecht',
     updateTitle: 'Nebulis {version} is beschikbaar',
     updateBody: 'Geïnstalleerd: {current}. Open Instellingen om bij te werken.',
@@ -362,6 +427,33 @@ export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: Ale
       if (d.lowTempC !== null) lines.push(fill(s.dewLow, { temp: formatTemperature(d.lowTempC, options.temperatureUnit ?? 'celsius') }));
       // The first line is the point of the warning, so a phone shows it under the title.
       return { title: fill(s.dewTitle, { site: d.siteName }), body: lines.join('\n'), tags: ['droplet'], url: null, lead: lines[0] ?? null };
+    }
+    case 'imaging.stalled': {
+      const d = event.data;
+      const lines = [fill(s.stalledBody, { minutes: d.minutes })];
+      if (d.frames > 0) lines.push(fill(s.stalledFrames, { frames: d.frames }));
+      return { title: fill(s.stalledTitle, { target: d.target }), body: lines.join('\n'), tags: ['warning'], url: null, lead: lines[0] ?? null };
+    }
+    case 'storage.low': {
+      const d = event.data;
+      const body = fill(s.storageBody, { minutes: d.minutes, free: d.freeGb.toFixed(1) });
+      return { title: fill(s.storageTitle, { telescope: d.telescopeName }), body, tags: ['warning'], url: null, lead: body };
+    }
+    case 'battery.low': {
+      const d = event.data;
+      const lines = [fill(s.batteryBody, { percent: Math.round(d.percent) })];
+      if (d.minutesLeft !== null) lines.push(fill(s.batteryMinutes, { minutes: d.minutesLeft }));
+      return { title: fill(s.batteryTitle, { telescope: d.telescopeName }), body: lines.join('\n'), tags: ['battery'], url: null, lead: lines[0] ?? null };
+    }
+    case 'frames.dropping': {
+      const d = event.data;
+      const body = fill(s.droppingBody, { dropped: d.dropped, total: d.total, percent: d.percent });
+      return { title: fill(s.droppingTitle, { target: d.target ?? s.thisTelescope }), body, tags: ['warning'], url: null, lead: body };
+    }
+    case 'clouds.arriving': {
+      const d = event.data;
+      const body = fill(s.cloudsBody, { percent: Math.round(d.percent), time: formatClock(d.from, d.timeZone) });
+      return { title: fill(s.cloudsTitle, { site: d.siteName }), body, tags: ['cloud'], url: null, lead: body };
     }
     case 'update.available':
       return {

@@ -31,7 +31,8 @@
     "sites": "Sitios de observación",
     "sectionEquipment": "Equipo",
     "sectionSystem": "Sistema",
-    "sectionAdvanced": "Avanzado"
+    "sectionAdvanced": "Avanzado",
+    "sso": "Inicio de sesión único"
   },
   "page": {
     "viewOnlyBanner": "Modo de solo lectura. Contacta con un administrador para hacer cambios.",
@@ -48,7 +49,7 @@
     "users_one": "Usuario",
     "users_other": "Usuarios",
     "telescopesOnline": "Telescopios en línea",
-    "librarySize": "Tamaño de la biblioteca",
+    "appData": "Datos de la aplicación",
     "diskFree": "Espacio libre en disco",
     "lastSync": "Última sincronización",
     "build": "Compilación {{number}}"
@@ -83,7 +84,7 @@
     },
     "compactBanners": {
       "label": "Banners de página compactos",
-      "description": "Pliega el banner de la parte superior de cada página en una fila delgada con las cifras clave. La flecha del banner sigue abriéndolo. Al activar o desactivar esto, cada página se restablece en consecuencia."
+      "description": "Pliega el banner de las páginas Calibraciones y Estado de la copia de seguridad en una fila delgada con las cifras clave. La flecha del banner sigue abriéndolo. Al activar o desactivar esto, ambas páginas se restablecen en consecuencia."
     }
   },
   "navigation": {
@@ -211,7 +212,15 @@
       "forecast": {
         "label": "Condiciones listas al abrir",
         "description": "Actualiza la caché de clima y seeing."
+      },
+      "libraryIndex": {
+        "label": "Comprobación del índice de la biblioteca",
+        "description": "Compara las carpetas de tu biblioteca con el índice. Un escaneo completo se ejecuta cada semana."
       }
+    },
+    "frameAnalysis": {
+      "label": "Analizar de noche las imágenes sin medir",
+      "description": "Después de las demás tareas nocturnas, mide cada imagen en bruto de la biblioteca que aún no tiene medición, empezando por la importación más antigua, de una en una. Termina en su propio presupuesto de tiempo, nunca se ejecuta junto a una importación, y una imagen que no se puede leer se reintenta en noches posteriores, hasta cinco veces. Solo se ejecuta si el mantenimiento nocturno está activado."
     }
   },
   "about": {
@@ -379,6 +388,8 @@
     "installing": "Instalando…",
     "starting": "Iniciando…",
     "installNow": "Instalar ahora",
+    "installUnansweredWindows": "La aplicación de Nebulis de la bandeja del sistema no respondió. Comprueba que esté en ejecución en el PC servidor e inténtalo de nuevo.",
+    "installUnansweredMac": "La aplicación de Nebulis de la barra de menús no respondió. Comprueba que esté en ejecución en el Mac servidor e inténtalo de nuevo.",
     "upToDate_stable": "Tienes la última versión estable",
     "upToDate_beta": "Tienes la última versión beta",
     "lastCheckFailed": "La última comprobación no se pudo completar: {{error}}",
@@ -386,7 +397,8 @@
     "updateStartFailed": "No se pudo iniciar la actualización. Revisa el registro del servidor e inténtalo de nuevo.",
     "autoUpdate": {
       "label": "Buscar actualizaciones automáticamente",
-      "description": "Las actualizaciones se descargan en segundo plano para instalarse más rápido."
+      "description": "Las actualizaciones se descargan en segundo plano para instalarse más rápido.",
+      "descriptionMac": "Nebulis busca en segundo plano y pregunta antes de descargar o instalar."
     },
     "channel": {
       "label": "Canal de actualización",
@@ -488,15 +500,14 @@
       "astronomyDatabases": "Bases de datos astronómicas",
       "skyImages": "Imágenes del cielo",
       "weatherForecasting": "Clima y pronóstico",
-      "satelliteTracking": "Seguimiento de satélites",
       "maps": "Mapas",
       "lightPollution": "Contaminación lumínica",
       "nebulisServers": "Servidores de Nebulis"
     },
     "cache": {
       "bundledWithApp": "Incluido con la aplicación",
-      "cachedToDisk": "Almacenado en caché en disco",
-      "cached24h": "Almacenado en caché 24 horas"
+      "cached24h": "En caché durante 24 horas",
+      "cachedToDisk": "Almacenado en caché en disco"
     },
     "descriptions": {
       "openngc": "Nombres, posiciones, magnitudes y tipos de unos 12.000 objetos de cielo profundo",
@@ -509,7 +520,6 @@
       "openMeteo": "Previsión y tiempo pasado de tus lugares, más la búsqueda de lugares",
       "sevenTimer": "Pronósticos de seeing y transparencia para noches de fotografiado",
       "sunCalc": "Fase lunar, crepúsculo y posiciones del sol y la luna para tus sitios",
-      "celestrak": "Elementos orbitales de satélites activos, usados en la comprobación de rastros",
       "esri": "Teselas de mapa para el visor de ubicaciones de observación",
       "darkskysites": "Devuelve la clase Bortle de tu ubicación a partir del compuesto satelital VIIRS mensual. Nebulis envía las coordenadas del lugar de observación seleccionado y guarda la respuesta en caché durante 24 horas.",
       "sdss": "Imágenes del cielo de respaldo cuando no se puede acceder al sondeo DSS2. Cubre solo parte del cielo.",
@@ -600,33 +610,6 @@
       }
     }
   },
-  "tleCatalog": {
-    "title": "Catálogo de satélites",
-    "description": "Elementos orbitales para la identificación de rastros de satélites, obtenidos de CelesTrak.",
-    "stale": "Desactualizado",
-    "current": "Actualizado",
-    "notLoaded": "No cargado",
-    "satelliteCount": "{{count}} satélites de CelesTrak, actualizados cada 24 horas.",
-    "lastDownload": "Última descarga: {{date}}",
-    "archiveRange_one": "Archivo histórico: {{oldest}} – {{newest}} ({{count}} instantánea diaria)",
-    "archiveRange_other": "Archivo histórico: {{oldest}} – {{newest}} ({{count}} instantáneas diarias)",
-    "noArchiveYet": "Aún no hay archivo histórico. Las instantáneas se guardan a diario después de cada descarga.",
-    "usingSeed": "Aún no se ha completado ninguna descarga en este servidor. Usando la instantánea incluida del {{date}}.",
-    "downloadFailed": "La última descarga falló. {{error}}",
-    "retryInMinutes": "Próximo intento automático en unos {{time}}. La identificación de rastros sigue funcionando con el catálogo en caché.",
-    "retryMinutesUnit": "{{count}} min",
-    "retryHoursUnit": "{{count}} h",
-    "rateLimitHint": "Un 403 o tiempos de espera repetidos suelen indicar que CelesTrak ha limitado la tasa de peticiones para la IP de este servidor. Consulta con menos frecuencia, o contacta con CelesTrak para que revisen la IP.",
-    "refreshNowTitle": "Obtener ahora los últimos elementos orbitales de CelesTrak",
-    "refreshing": "Actualizando…",
-    "refreshNow": "Actualizar ahora",
-    "clearing": "Borrando…",
-    "clearDetectionCache": "Borrar caché de detección",
-    "catalogRefreshed": "Catálogo actualizado",
-    "refreshFailed": "Error al actualizar",
-    "cacheCleared": "Caché borrada",
-    "clearFailed": "Error al borrar"
-  },
   "libraryLocation": {
     "title": "Ubicación de la biblioteca",
     "description": "Dónde se almacenan tus imágenes y subtomas importadas.",
@@ -689,7 +672,7 @@
   },
   "storageDashboard": {
     "title": "Almacenamiento",
-    "subtitle": "Uso de disco de tu servidor local y telescopio SeeStar",
+    "subtitle": "Uso de disco de tu servidor y tus telescopios",
     "loadingTitle": "Panel de almacenamiento",
     "loadFailed": "No se pudieron cargar los datos de almacenamiento",
     "unexpectedError": "Se produjo un error inesperado",
@@ -751,6 +734,10 @@
   "connectionSection": {
     "title": "Telescopios",
     "description": "Cada telescopio importa de forma independiente. Haz clic en una tarjeta para editar su conexión, color o configuración de importación automática.",
+    "autofocus": {
+      "label": "Enfoque automático al ir a un objetivo",
+      "description": "El telescopio se enfoca solo después de cada desplazamiento a un objetivo, ya se envíe desde esta página o desde una app. Desactívalo para elegir cada vez. Una vista de la Luna, el Sol o un planeta nunca se enfoca automáticamente."
+    },
     "confirmTitle": "Confirmar",
     "confirmLabel": "Confirmar",
     "updateFailed": "Error al actualizar el telescopio. Inténtalo de nuevo.",
@@ -794,7 +781,8 @@
     "pillOffline": "{{detail}}: configurado, pero este {{noun}} no es accesible ahora mismo",
     "pillPinned": "{{detail}}: fijado manualmente como el transporte a usar",
     "pillActive": "{{detail}}: transporte activo para este {{noun}} ahora mismo",
-    "pillInactive": "{{detail}}: configurado pero no es el transporte activo ahora mismo"
+    "pillInactive": "{{detail}}: configurado pero no es el transporte activo ahora mismo",
+    "controlTelescope": "Controlar este telescopio"
   },
   "addTelescopeModal": {
     "editTitle": "Editar {{name}}",
@@ -1013,7 +1001,8 @@
     "libraryGallery": "Lo que muestra la página Galería al abrirse.",
     "librarySlideshow": "Cómo se reproduce la presentación y qué muestra.",
     "maintenance": "Tareas que el servidor ejecuta por sí solo cada noche.",
-    "catalogs": "Imágenes sin conexión y datos de satélites guardados en este servidor."
+    "catalogs": "Imágenes sin conexión y datos de satélites guardados en este servidor.",
+    "sso": "Permite iniciar sesión con tu proveedor de identidad (OIDC)"
   },
   "transportEditor": {
     "kindLabel": {
@@ -1161,7 +1150,10 @@
     "resetPasswordButton": "Restablecer contraseña",
     "saveFailed": "No se pudieron guardar tus cambios. Siguen en este formulario. Inténtalo de nuevo.",
     "resetPasswordConfirmTitle": "¿Restablecer contraseña?",
-    "resetPasswordConfirmMessage": "Los dispositivos conectados de {{name}}, incluido cualquier Apple TV o teléfono emparejado, cerrarán sesión y deberán volver a emparejarse."
+    "resetPasswordConfirmMessage": "Se cerrará la sesión de {{name}} en todas partes. Los dispositivos emparejados, las cuentas de inicio de sesión único vinculadas y las claves API se eliminan, así que habrá que configurarlos de nuevo. Una cuenta que nunca tuvo contraseña conserva su vínculo de inicio de sesión único y sus claves.",
+    "linkedSignIns": "Inicio de sesión único",
+    "unlinkAccount": "Desvincular {{account}}",
+    "unlinkFailed": "No se pudo desvincular. Inténtalo de nuevo."
   },
   "linkDevicePage": {
     "signInFirst": "Inicia sesión en tu cuenta de Nebulis y vuelve aquí para vincular tu TV.",
@@ -1693,6 +1685,41 @@
           "label": "Actualización disponible",
           "help": "Una vez por cada nueva versión de Nebulis."
         }
+      },
+      "imaging": {
+        "stalled": {
+          "short": "Captura detenida",
+          "label": "Captura detenida",
+          "help": "Se envía cuando un Seestar que estaba captando deja de guardar fotogramas durante unos cinco minutos (nubes, seguimiento perdido o su app cerrada), una vez por parada. No se envía con el telescopio aparcado."
+        }
+      },
+      "storage": {
+        "low": {
+          "short": "Almacenamiento lleno",
+          "label": "Almacenamiento casi lleno",
+          "help": "Se envía mientras un Seestar captura y el espacio que le queda durará unos diez minutos más, una vez por llenado. Cuando se llena, deja de guardar fotogramas."
+        }
+      },
+      "battery": {
+        "low": {
+          "short": "Batería baja",
+          "label": "Batería baja",
+          "help": "Se envía una vez mientras un Seestar captura y su batería está al 20 % o menos y no se carga."
+        }
+      },
+      "frames": {
+        "dropping": {
+          "short": "Fotogramas descartados",
+          "label": "Muchos fotogramas descartados",
+          "help": "Se envía una vez por sesión cuando se ha descartado el 40 % o más de al menos 30 fotogramas, por ejemplo por estrellas arrastradas o nubes."
+        }
+      },
+      "clouds": {
+        "arriving": {
+          "short": "Llegan nubes",
+          "label": "Llegan nubes",
+          "help": "Se envía una vez mientras un Seestar captura cuando la previsión de la próxima hora es de un 70 % de nubes o más y la hora actual está más despejada."
+        }
       }
     },
     "language": "Idioma de los mensajes",
@@ -1781,5 +1808,1704 @@
     "placeholder": "Buscar ajustes…",
     "clear": "Borrar búsqueda",
     "noResults": "Ningún ajuste coincide"
+  },
+  "telescopeControl": {
+    "intro": {
+      "title": "Acerca de Control",
+      "beta": "BETA",
+      "close": "Cerrar",
+      "gotIt": "Entendido",
+      "verified": "Verificado en un Seestar S50 Pro. Debería funcionar con cualquier modelo Seestar con firmware 7.18 o posterior.",
+      "canTitle": "Qué puedes hacer",
+      "canImage": "Elige un objeto. El telescopio va hacia él, lo centra y empieza a apilar.",
+      "canPlan": "Envía al telescopio el plan de esta noche desde el Planificador.",
+      "canWatch": "Sigue el apilado en directo, con reenfoque automático y calefactor antirrocío automático opcionales.",
+      "beforeTitle": "Antes de empezar",
+      "before": "Nebulis necesita la clave de conexión del archivo de la app de Seestar. La importas una sola vez.",
+      "whyTitle": "Por qué funciona así",
+      "why": "Había varias formas de hacerlo. Nebulis usa los controles nativos del propio Seestar porque ese enfoque tenía menos inconvenientes. Llegarán más funciones y el diseño puede cambiar.",
+      "bugs": "¿Has encontrado un error? Escribe a"
+    },
+    "notFound": "No se encontró el telescopio.",
+    "notSeestar": "El control en vivo solo está disponible para telescopios Seestar.",
+    "viewOnly": "Solo lectura. Inicia sesión como administrador para controlar el telescopio.",
+    "unreachableHelp": "Nebulis no puede conectar con el telescopio en {{host}}. Comprueba que está encendido y en la misma red.",
+    "connect": "Conectar",
+    "connecting": "Conectando...",
+    "disconnect": "Desconectar",
+    "stop": "Parar",
+    "status": {
+      "checking": "Comprobando...",
+      "unreachable": "No accesible",
+      "disconnected": "Sin conexión",
+      "connected": "Conectado",
+      "unverifiedHint": "Las lecturas están verificadas en este telescopio. Los comandos de movimiento (ir a, aparcar, plan, apilar) aún no han pasado la lista de verificación de hardware."
+    },
+    "mount": {
+      "title": "Montura",
+      "ra": "Ascensión recta",
+      "dec": "Declinación",
+      "tracking": "Seguimiento",
+      "notTracking": "Sin seguimiento",
+      "raShort": "AR",
+      "decShort": "Dec",
+      "slewing": "En movimiento",
+      "focusing": "Enfocando",
+      "solving": "Resolviendo el campo",
+      "darks": "Tomando darks",
+      "lockedHint": "Detén primero la captura. El telescopio lo rechaza mientras captura.",
+      "openArmFirst": "Abre primero el brazo.",
+      "armClosed": "Brazo cerrado",
+      "openArm": "Abrir brazo",
+      "closeArm": "Cerrar brazo",
+      "openArmHint": "Levanta el brazo para que el telescopio pueda moverse.",
+      "closeArmHint": "Pliega el brazo. El telescopio no se mueve hasta que se abra de nuevo.",
+      "altShort": "Alt",
+      "azShort": "Az"
+    },
+    "goto": {
+      "title": "Ir a",
+      "searchPlaceholder": "Buscar M31, NGC 7000...",
+      "searchLabel": "Buscar un objeto",
+      "clearPick": "Quitar la selección",
+      "noResults": "No hay objetos que coincidan.",
+      "solar": {
+        "moon": "Luna",
+        "sun": "Sol",
+        "planet": "Planeta",
+        "magnitude": "mag {{value}}",
+        "up": "{{altitude}}° sobre el horizonte",
+        "down": "Bajo el horizonte"
+      },
+      "invalid": "Introduce AR en horas (05h 35m 16s) y Dec en grados (-05° 23′ 23″).",
+      "go": "Ir a",
+      "imageOnlyHint": "Elige un objetivo y pulsa Fotografiar. El telescopio va hasta él, centra, enfoca y empieza a apilar.",
+      "unparkFirst": "Abre primero el brazo: el telescopio pliega el brazo al aparcar y no puede girar desde ahí.",
+      "enterCoordinates": "Introducir coordenadas",
+      "goOnly": "Solo ir allí, sin fotografiar"
+    },
+    "nudge": {
+      "title": "Movimiento manual",
+      "speed": "Velocidad",
+      "duration": "Duración",
+      "slow": "Lenta",
+      "medium": "Media",
+      "fast": "Rápida",
+      "seconds": "{{value}} s",
+      "up": "Mover arriba",
+      "down": "Mover abajo",
+      "left": "Mover a la izquierda",
+      "right": "Mover a la derecha",
+      "unavailable": "La montura no informó de sus velocidades, así que el movimiento manual está desactivado."
+    },
+    "focus": {
+      "title": "Enfoque",
+      "moving": "En movimiento",
+      "target": "Posición",
+      "go": "Mover",
+      "unknownRange": "Se desconoce el rango del enfocador, así que los movimientos de enfoque están desactivados."
+    },
+    "camera": {
+      "title": "Cámara",
+      "temperature": "Temperatura del sensor",
+      "state": "Estado",
+      "states": {
+        "idle": "Inactiva",
+        "waiting": "En espera",
+        "exposing": "Exponiendo",
+        "reading": "Leyendo",
+        "download": "Descargando",
+        "error": "Error"
+      },
+      "fan": "Velocidad del ventilador",
+      "dewHeater": "Calefactor anticondensación",
+      "on": "Activado",
+      "off": "Desactivado",
+      "gain": "Ganancia (de {{min}} a {{max}})",
+      "setGain": "Fijar ganancia"
+    },
+    "filter": {
+      "title": "Rueda de filtros"
+    },
+    "liveStack": {
+      "title": "Apilado en vivo",
+      "intro": "Muestra el apilado que tu Seestar está construyendo, tal como lo construye su propia app. Cuando no está apilando, muestra la imagen que el telescopio está viendo. Empieza al abrir esta página y se actualiza cada 20 segundos.",
+      "error": "No se pudo obtener el apilado del telescopio: {{message}}",
+      "newTarget": "Moviéndose a {{target}}. La imagen vuelve con el primer fotograma nuevo.",
+      "waitingForScope": "Esperando la imagen del telescopio. La envía cuando su cámara está en marcha o su propia app está apilando.",
+      "waitingForWide": "Esperando la cámara gran angular. Algunos telescopios y versiones de firmware no envían su imagen por la red, y entonces esto sigue vacío.",
+      "noWidePicture": "El telescopio indica que su cámara gran angular no tiene imagen ahora mismo. Solo envía una mientras esa cámara está en marcha. La imagen aparece sola en cuanto la cámara se activa.",
+      "wideIntro": "La cámara gran angular del telescopio, que encuadra el cielo y ayuda a apuntar. Se actualiza cada pocos segundos. Algunos telescopios y versiones de firmware no comparten esta cámara por la red, así que puede quedarse vacío.",
+      "liveIntro": "La vista en vivo del telescopio: la imagen que su cámara toma ahora mismo, sin apilar. Se actualiza cada pocos segundos y muestra lo que ve una sola exposición, así que sale oscura y con ruido en objetos débiles.",
+      "waitingForLive": "Esperando la imagen en vivo. El telescopio envía una mientras su cámara está en marcha.",
+      "previewStart": "Iniciar vista previa",
+      "previewStop": "Detener vista previa",
+      "previewHint": "Enciende la cámara del telescopio donde apunta, sin apilar y sin guardar nada, para que la vista en vivo tenga imágenes. Se detiene al empezar a fotografiar, enviar un plan, pulsar Detener o salir de esta página.",
+      "updated": "El apilado del telescopio cambió por última vez a las {{time}}",
+      "imageAlt": "El apilado que está construyendo el telescopio",
+      "source": {
+        "label": "Fuente de la imagen",
+        "scope": "Apilado del telescopio",
+        "wide": "Cámara gran angular",
+        "live": "Vista en vivo",
+        "capture": "Captura de Nebulis",
+        "centring": "Centrado"
+      },
+      "waitingForCapture": "Tomando el primer fotograma. El apilado aparece aquí cuando tenga estrellas que alinear.",
+      "captureIntro": "Este es el apilado que Nebulis construye con los fotogramas que toma. Se actualiza después de cada fotograma.",
+      "waitingForCentring": "Tomando la primera imagen. Aparece aquí en cuanto se toma.",
+      "centringIntro": "La imagen que acaba de tomar el centrado. La cruz es el centro del encuadre, hacia donde apunta el telescopio. Cuando la imagen está resuelta, el anillo muestra dónde está el objetivo, o una flecha en el borde apunta hacia él.",
+      "centringSlewing": "Ronda {{round}} de {{max}}: moviendo el telescopio. Esta es la última imagen tomada.",
+      "centringUnsolved": "No se pudo resolver esta imagen. Puede tener muy pocas estrellas o estar demasiado lejos del objetivo.",
+      "centringSolving": "Ronda {{round}}: resolviendo esta imagen.",
+      "centringOutside": "Resuelta. El objetivo está fuera de este encuadre. La flecha apunta hacia él.",
+      "centringSolved": "Ronda {{round}}: resuelta. El anillo marca el objetivo.",
+      "chip": {
+        "label": "Estado de la captura",
+        "frames": "{{stacked}}/{{wanted}} fotogramas",
+        "integration": "{{time}} de integración",
+        "exposure": "{{seconds}} s cada uno",
+        "rejected": "{{n}} descartados",
+        "stars": "Estrellas {{n}}",
+        "fwhm": "Tamaño de estrella {{size}} px"
+      },
+      "hideMarks": "Ocultar marcas",
+      "showMarks": "Mostrar marcas",
+      "progress": {
+        "label": "Progreso de ir a y centrar",
+        "step": {
+          "slew": "Moviendo",
+          "expose": "Tomando imagen",
+          "solve": "Resolviendo",
+          "adjust": "Ajustando",
+          "done": "Centrado"
+        },
+        "slewing": "Moviendo el telescopio hacia el objetivo.",
+        "exposing": "Tomando una imagen (ronda {{round}} de {{max}}).",
+        "solving": "Resolviendo la imagen para saber hacia dónde apunta el telescopio (ronda {{round}}).",
+        "adjusting": "A {{offset}} del objetivo. Ajustando la puntería (ronda {{round}} de {{max}}).",
+        "measured": "El centro del encuadre está a {{offset}} del objetivo.",
+        "centered": "Centrado en el objetivo, a menos de {{offset}}.",
+        "offTarget": "Detenido a {{offset}} del objetivo tras {{max}} rondas.",
+        "failed": "El centrado falló: {{message}}",
+        "canceled": "Se canceló el centrado.",
+        "solvingNative": "Resolviendo para comprobar hacia dónde apunta el telescopio.",
+        "adjustingNative": "Ajustando la puntería (corrección {{n}}).",
+        "centeredNative": "Centrado en el objetivo."
+      },
+      "state": {
+        "live": "En vivo",
+        "stale": "Sin imagen nueva desde las {{time}}"
+      },
+      "parked": {
+        "title": "El telescopio está aparcado",
+        "hint": "No apunta al cielo. Abre el brazo para ver una imagen en vivo."
+      },
+      "cover": {
+        "finding": "Buscando {{target}}",
+        "focusing": "Enfocando automáticamente",
+        "darks": "Tomando fotogramas oscuros",
+        "arm": "Abriendo el brazo"
+      },
+      "banner": {
+        "slewing": "Moviéndose a {{target}}",
+        "toGo": "faltan {{degrees}}°",
+        "solving": "Resolviendo la placa",
+        "solved": "{{stars}} estrellas identificadas",
+        "focusing": "Enfocando",
+        "focuserAt": "Enfocador en {{position}} de {{max}}",
+        "refocus": "Reenfocando: las estrellas crecieron un {{percent}}%",
+        "darks": "Tomando fotogramas oscuros",
+        "arm": "Abriendo el brazo",
+        "frame": "Fotograma {{count}}",
+        "next": "siguiente en {{seconds}} s",
+        "dropped": "Fotograma descartado",
+        "stepsLabel": "Pasos del inicio",
+        "steps": {
+          "arm": "Brazo",
+          "goto": "Ir a",
+          "solve": "Resolver",
+          "focus": "Enfoque",
+          "stack": "Apilar"
+        }
+      },
+      "adminStart": "Un administrador puede iniciar la vista en vivo. Podrás verla cuando esté en marcha."
+    },
+    "target": {
+      "figures": {
+        "dropped": "Descartados",
+        "droppedValue": "{{dropped}} de {{total}} ({{percent}}%)",
+        "droppedHint": "Fotogramas que el telescopio descartó, por ejemplo por estrellas arrastradas o nubes.",
+        "battery": "Batería",
+        "batteryCharging": "Cargando",
+        "batteryLasts": "Dura toda la sesión",
+        "batteryShort": "Se agota a las {{time}}",
+        "batteryShortHint": "La batería se agota unos {{minutes}} min antes de que la sesión tenga que terminar (el objetivo se pone o amanece).",
+        "goal": "Meta",
+        "goalValue": "{{done}} de {{goal}}"
+      },
+      "imagingNow": "Captando ahora",
+      "pointingAt": "Apuntando a",
+      "pointingHint": "El objeto del catálogo más cercano al centro de hacia donde apunta la montura. El telescopio no está guardando fotogramas ahora.",
+      "starTrails": "Trazas estelares",
+      "wideCapturing": "Capturando",
+      "wideCamera": "Cámara gran angular",
+      "wideFact": "Cámara gran angular · {{time}}",
+      "frames": "Fotogramas esta noche",
+      "integration": "Integración",
+      "exposure": "Exposición",
+      "filter": "Filtro",
+      "lastFrame": "Último fotograma",
+      "magnitude": "mag {{value}}",
+      "offset": "La montura está a {{distance}} de la posición de catálogo de {{name}}.",
+      "offsetShort": "A {{distance}} del objetivo",
+      "aboutObject": "Acerca de {{name}}",
+      "title": "Sesión",
+      "shareUnavailable": "No se puede leer el recurso compartido del telescopio, así que no se pueden contar las tomas de esta noche."
+    },
+    "state": {
+      "unreachable": "Inaccesible",
+      "disconnected": "Sin conexión",
+      "slewing": "Moviéndose",
+      "solving": "Localizando",
+      "focusing": "Enfocando",
+      "darks": "Tomando darks",
+      "parked": "Aparcado",
+      "capturing": "Captando {{target}}",
+      "exposing": "Exponiendo",
+      "tracking": "Siguiendo",
+      "idle": "En reposo",
+      "plan": "Plan {{index}} de {{total}}: {{target}}"
+    },
+    "health": {
+      "title": "Estado de la sesión",
+      "ended": "Cómo fue {{name}}",
+      "status": {
+        "good": "Va bien",
+        "watch": "Vigilar",
+        "poor": "Mal",
+        "unknown": "Midiendo"
+      },
+      "measuring": "Midiendo fotogramas: {{count}} hasta ahora. Una tendencia necesita unos seis.",
+      "waiting": "Midiendo el tamaño y el número de estrellas. Los primeros fotogramas tardan uno o dos minutos en salir del telescopio.",
+      "steady": "El tamaño y el número de estrellas se mantienen desde el inicio de la noche.",
+      "starSize": "Tamaño de estrellas",
+      "stars": "Estrellas",
+      "px": "{{value}} px",
+      "legend": "Un punto por fotograma medido: verde bueno, ámbar regular, rojo malo. La línea discontinua es el nivel al empezar la noche.",
+      "pending": "Faltan {{count}} por medir.",
+      "reasons": {
+        "focus": "Las estrellas son un {{percent}}% más grandes que al empezar la noche, y su número se mantiene. El enfoque puede haberse desplazado: considera reenfocar.",
+        "clouds": "Un {{percent}}% menos de estrellas que al empezar la noche. Es probable que haya nubes o bruma.",
+        "trails": "Las estrellas están alargadas (relación {{value}}). Revisa el viento, el seguimiento o el nivel de la montura.",
+        "noStars": "Los últimos fotogramas casi no muestran estrellas."
+      }
+    },
+    "conditions": {
+      "seeingNote": "Una estimación aproximada del modelo meteorológico de 7Timer. Tómala como orientación, no como una medición.",
+      "title": "Cielo ahora",
+      "clouds": "Nubes",
+      "dew": "Rocío",
+      "dewRisk": {
+        "none": "Ninguno",
+        "possible": "Posible",
+        "likely": "Probable"
+      },
+      "dewMargin": "{{margin}} sobre el punto de rocío, {{humidity}}% de humedad",
+      "wind": "Viento",
+      "seeing": "Seeing (aprox.)",
+      "seeingLevels": {
+        "1": "Excelente",
+        "2": "Bueno",
+        "3": "Medio",
+        "4": "Malo",
+        "5": "Muy malo"
+      },
+      "moon": "Luna",
+      "moonUp": "{{illum}}% iluminada, a {{alt}}° de altura",
+      "moonDown": "{{illum}}% iluminada, oculta",
+      "moonSeparation": "A {{sep}}° del objetivo. {{verdict}}.",
+      "verdict": {
+        "ok": "Lejos",
+        "caution": "Cerca",
+        "warning": "Demasiado cerca"
+      }
+    },
+    "stalled": "Sin fotogramas nuevos desde hace {{minutes}} minutos. Puede que el telescopio haya dejado de captar: nubes, seguimiento perdido o su app cerrada.",
+    "capture": {
+      "title": "Sesión de captura",
+      "intro": "Fotografía un objetivo con la cámara del telescopio: si quieres, primero centra, enfoca y ajusta la ganancia, y luego toma exposiciones y las apila a medida que llegan. La app propia del telescopio no puede estar captando al mismo tiempo.",
+      "exposure": "Exposición",
+      "frames": "Fotogramas",
+      "untilStopped": "Hasta detenerla",
+      "seconds": "{{count}} s",
+      "start": "Iniciar captura",
+      "stop": "Detener",
+      "progress": "Progreso de la captura",
+      "needsConnection": "Conecta primero el telescopio.",
+      "willName": "Los archivos se nombran como {{name}}.",
+      "savedTo": "Guardado en el servidor en:",
+      "phase": {
+        "exposing": "Exponiendo el fotograma {{number}}",
+        "processing": "Guardando y apilando el fotograma",
+        "finishing": "Terminando el fotograma actual y deteniendo",
+        "done_one": "Listo. {{count}} fotograma guardado.",
+        "done_other": "Listo. {{count}} fotogramas guardados.",
+        "stopped_one": "Detenido. {{count}} fotograma guardado.",
+        "stopped_other": "Detenido. {{count}} fotogramas guardados.",
+        "failed": "Se detuvo: {{message}}",
+        "centring": "Centrando en el objetivo",
+        "focusing": "Enfocando",
+        "gain": "Ajustando la ganancia"
+      },
+      "stat": {
+        "taken": "Tomados",
+        "stacked": "Apilados",
+        "integration": "Integración",
+        "stars": "Estrellas",
+        "rejected": "Descartados",
+        "fwhm": "Tamaño de estrella",
+        "elapsed": "Transcurrido",
+        "left": "Falta"
+      },
+      "rejected_one": "{{count}} fotograma se guardó pero quedó fuera del apilado.",
+      "rejected_other": "{{count}} fotogramas se guardaron pero quedaron fuera del apilado.",
+      "rejection": {
+        "noStars": "{{n}} tenían muy pocas estrellas (nubes o desenfoque).",
+        "noAlignment": "{{n}} no coincidían con las estrellas del primero.",
+        "poorFit": "{{n}} no se pudieron alinear con suficiente precisión.",
+        "size": "{{n}} tenían otro tamaño."
+      },
+      "option": {
+        "centre": "Centrar en el objetivo",
+        "centreOn": "Centrar en {{name}}",
+        "thePosition": "la posición de Ir a",
+        "centreHint": "Introduce primero una posición en Ir a.",
+        "autofocus": "Enfocar automáticamente antes",
+        "autoGain": "Ajustar la ganancia automáticamente",
+        "subframes": "Guardar también cada fotograma como archivo FITS",
+        "subframesHint": "Unos 17 MB por fotograma. El apilado combinado siempre se guarda."
+      },
+      "step": {
+        "centre": {
+          "title": "Centrar en el objetivo",
+          "centred": "Centrado, a {{distance}} del objetivo.",
+          "close": "Se llegó a {{distance}} del objetivo.",
+          "slewedOnly": "Movido al objetivo. El resolvedor de placas no está instalado, así que no se centró."
+        },
+        "autofocus": {
+          "title": "Autoenfoque",
+          "focused": "Tamaño de estrella {{before}} a {{after}} px. Enfoque {{from}} a {{to}} en {{seconds}} s.",
+          "unchanged": "Ya está enfocado. Se dejó en {{position}}.",
+          "no-stars": "No hay estrellas para enfocar. El enfoque quedó donde estaba.",
+          "no-minimum": "No se encontró un punto más nítido. El enfoque quedó donde estaba."
+        }
+      },
+      "combined": "Apilado combinado: {{file}}",
+      "subframesIn": "Cada fotograma está en la carpeta {{folder}}.",
+      "downloadJpg": "Descargar JPG",
+      "downloadFits": "Descargar FITS"
+    },
+    "autofocus": {
+      "start": "Autoenfoque",
+      "cancel": "Detener",
+      "hint": "Encuentra el enfoque más nítido por el tamaño de las estrellas en unas pocas exposiciones cortas. Necesita estrellas a la vista.",
+      "running": "Probando el enfoque, {{count}} hasta ahora.",
+      "cancelled": "Detenido. El enfoque se devolvió a su sitio.",
+      "curve": "Tamaño de estrella en cada posición de enfoque probada",
+      "nativeDone": "Enfoque {{from}} → {{to}} en {{seconds}} s."
+    },
+    "history": {
+      "freeSubs": {
+        "present": "El telescopio aún guarda {{size}} de subfotogramas de este objetivo ({{count}} archivos).",
+        "notCopied": "{{count}} de esos archivos aún no tienen copia en tu biblioteca.",
+        "button": "Liberar {{size}}",
+        "confirm": "¿Borrar estos subfotogramas del telescopio? No se puede deshacer.",
+        "delete": "Borrar {{size}}",
+        "keep": "Conservar",
+        "done": "Se liberaron {{size}} en el telescopio."
+      },
+      "page": {
+        "title": "Sesiones",
+        "empty": "Aún no hay sesiones terminadas. Una sesión aparece aquí cuando el telescopio termina de captar un objetivo.",
+        "frames": "{{stacked}} apiladas, {{dropped}} descartadas",
+        "parts_one": "{{count}} parte",
+        "parts_other": "{{count}} partes",
+        "nightOf": "Noche del {{date}}",
+        "targets_one": "{{count}} objetivo",
+        "targets_other": "{{count}} objetivos",
+        "storageFull_one": "Almacenamiento lleno en {{count}} sesión",
+        "storageFull_other": "Almacenamiento lleno en {{count}} sesiones",
+        "showEarlier": "Mostrar noches anteriores ({{count}})",
+        "handRecording": "Grabación manual",
+        "noTarget": "Sesión sin objetivo",
+        "libraryFrames_one": "{{count}} subfotograma en tu biblioteca",
+        "libraryFrames_other": "{{count}} subfotogramas en tu biblioteca",
+        "whenCol": "Hora",
+        "filter": "Filtro {{name}}",
+        "mosaic": "Mosaico de Nebulis",
+        "mosaicPanels_one": "{{count}} panel",
+        "mosaicPanels_other": "{{count}} paneles",
+        "reason": {
+          "manual": "Manual",
+          "plan": "Plan",
+          "capture": "Captura"
+        },
+        "integrated": "Integrado",
+        "framesCol": "Apiladas / descartadas",
+        "imaging": "{{time}} capturando",
+        "emptyHidden_one": "Mostrar {{count}} más sin nada apilado",
+        "emptyHidden_other": "Mostrar {{count}} más sin nada apilado"
+      },
+      "last": {
+        "line": "Última sesión: {{target}}, {{date}}",
+        "view": "Ver historial"
+      },
+      "title": "Sesiones de esta noche",
+      "readings": "Lecturas de la sesión",
+      "close": "Cerrar",
+      "listLabel": "Sesiones terminadas",
+      "complete": "Completa",
+      "integration": "{{time}} de integración",
+      "syncing": "Sincronizando",
+      "inLibrary": "En la biblioteca",
+      "syncedToLibrary": "Sincronizado con la biblioteca",
+      "syncAgain": "Sincronizar de nuevo",
+      "syncFailed": "La sincronización falló: {{message}}",
+      "pictureAlt": "Último apilado de {{name}}",
+      "noPicture": "No se guardó imagen. El apilado no estaba en pantalla durante esta sesión.",
+      "when": "Noche del {{night}}, de {{start}} a {{end}}",
+      "notMeasured": "No se midió el tamaño de las estrellas. Solo se mide mientras la página de control está abierta durante la sesión.",
+      "includeSubFrames": "Incluir subfotogramas",
+      "sync": "Sincronizar {{name}} con la biblioteca",
+      "openInLibrary": "Abrir en la biblioteca",
+      "csv": "Descargar CSV",
+      "outOfSpaceShort": "Almacenamiento del telescopio lleno",
+      "outOfSpace": "El almacenamiento del telescopio estaba casi lleno ({{free}} MB libres). Entonces deja de guardar fotogramas, así que esta sesión probablemente terminó antes, hacia las {{time}}. Libera espacio antes del próximo plan.",
+      "syncHelp": "Copia este objeto desde el telescopio con la sincronización habitual: todas sus noches, fotos y vídeos incluidos. Se omiten los archivos que ya están en la biblioteca.",
+      "progress": "Sincronizando {{done}} de {{total}}",
+      "pluggedIn": "Conectado, {{percent}} %",
+      "figures": {
+        "battery": "Batería",
+        "filter": "Filtro",
+        "temperature": "Temperatura máxima del telescopio",
+        "wifi": "Wi-Fi más débil",
+        "integration": "Integración",
+        "frames": "Apiladas / descartadas",
+        "libraryFrames": "Subfotogramas en la biblioteca",
+        "exposure": "Exposición",
+        "duration": "Duración",
+        "starSize": "Tamaño de estrellas",
+        "stars": "Estrellas",
+        "roundness": "Redondez",
+        "verdict": "Calidad de los fotogramas"
+      },
+      "verdict": {
+        "unknown": "Muy pocos para juzgar",
+        "good": "Todo bien",
+        "watch": "Merece un vistazo",
+        "poor": "Malo"
+      },
+      "partsTitle": "Partes",
+      "panelsTitle": "Paneles",
+      "syncShort": "Sincronizar",
+      "deleteSession": "Eliminar sesión",
+      "confirmDeleteSession": "Pulsa de nuevo para eliminar",
+      "deleteNote": "Quita esta sesión y sus lecturas del historial. Las imágenes de tu biblioteca no se tocan."
+    },
+    "scope": {
+      "title": "Herramientas del telescopio",
+      "key": {
+        "title": "Clave de conexión de Seestar",
+        "landing": {
+          "title": "Conecta tu Seestar",
+          "lead": "Nebulis necesita una clave de la app Seestar de ZWO para poder controlar tu telescopio. Dos pasos, y solo se hace una vez.",
+          "downloadTitle": "Descargar",
+          "stepLabel": "Paso {{n}}",
+          "downloadBody": "Consigue el archivo de la app Seestar en ZWO.",
+          "downloadHint": "En la página de ZWO, en Seestar, elige <b>Google Drive Download</b>, no Google Play, y guarda el archivo.",
+          "whyLabel": "¿Por qué hace falta una clave?",
+          "whyText": "Tu Seestar solo acepta algunos comandos, como mover el brazo o la alineación polar, si están firmados con una clave. ZWO incluye esa clave en su app Seestar, así que Nebulis la lee del archivo de la app. Solo se guarda la clave, nada más de la app.",
+          "downloadButton": "Abrir la página de ZWO",
+          "uploadTitle": "Subir",
+          "uploadBody": "Elige el archivo que guardaste. Nebulis solo conserva la clave."
+        },
+        "explain": "Conectarse al Seestar requiere una clave que ZWO integra en su app Seestar. Descarga la app más abajo e impórtala. Una vez importada, puedes borrar el archivo que descargaste.",
+        "steps": {
+          "download": "Descarga el archivo de la app Seestar",
+          "upload": "Súbelo aquí",
+          "uploadBody": "Elige el archivo .apk o .xapk que guardaste. Nebulis solo conserva la clave.",
+          "done": "Listo",
+          "pending": "El brazo, la batería y la alineación polar se activan en cuanto se lee la clave."
+        },
+        "ready": "Clave de conexión lista:",
+        "choose": "Elegir el archivo de la app Seestar",
+        "reading": "Leyendo el archivo",
+        "replace": "Usar otro archivo",
+        "remove": "Quitar la clave",
+        "getLink": "Abrir la página de descarga de ZWO",
+        "getHelp": "En Seestar, usa la descarga de Android marcada como «Google Drive Download», no el enlace de Google Play, y guarda el archivo."
+      },
+      "battery": "Energía y brazo",
+      "charge": "Batería",
+      "charging": "Cargando",
+      "arm": {
+        "label": "Brazo",
+        "open": "Abierto",
+        "closed": "Cerrado",
+        "openButton": "Abrir brazo",
+        "closeButton": "Cerrar brazo",
+        "eqPark": "Cerrar para una cuña (modo EQ)"
+      },
+      "mode": {
+        "label": "Modo de montura",
+        "eq": "EQ (sobre cuña)",
+        "altAz": "Alt-Az"
+      },
+      "heater": {
+        "label": "Calefactor anticondensación",
+        "offOnArmClose": "Apagar el calefactor anti-rocío al cerrar el brazo"
+      },
+      "polar": {
+        "title": "Alineación polar",
+        "needEq": "La alineación polar necesita el telescopio en modo EQ sobre una cuña. Cierra antes el brazo con la casilla EQ marcada.",
+        "band": "Medir en",
+        "bands": {
+          "2": "30° al sur del cenit",
+          "3": "Cenit",
+          "4": "30° al norte del cenit"
+        },
+        "start": "Iniciar",
+        "again": "Medir de nuevo",
+        "stop": "Detener",
+        "steps": {
+          "starting": "Iniciando",
+          "moving-first": "Moviéndose al primer punto",
+          "solving-first": "Resolviendo el primer punto",
+          "moving-second": "Girando al segundo punto",
+          "solving-second": "Resolviendo el segundo punto",
+          "solving-third": "Resolviendo el tercer punto",
+          "measuring": "Midiendo el error"
+        },
+        "result": "Acimut {{az}}°, altitud {{alt}}°.",
+        "advice": "Mueve la cuña la misma cantidad en sentido contrario y pulsa Medir de nuevo."
+      },
+      "power": {
+        "reboot": "Reiniciar",
+        "confirmReboot": "Confirmar reinicio",
+        "shutdown": "Apagar",
+        "confirmShutdown": "Confirmar apagado"
+      },
+      "dark": {
+        "label": "Biblioteca de oscuros",
+        "building": "Creando…",
+        "build": "Crear oscuros",
+        "stop": "Detener oscuros",
+        "warning": "Mientras se crean los darks no se puede capturar.",
+        "idle": "Inactiva"
+      }
+    },
+    "ops": {
+      "level": {
+        "ok": "OK",
+        "warn": "Revisar",
+        "fail": "Problema",
+        "info": "Nota"
+      },
+      "tabs": {
+        "label": "Secciones del centro de control",
+        "history": "Historial",
+        "operate": "Operar",
+        "instruments": "Instrumentos",
+        "setup": "Configuración"
+      },
+      "strip": {
+        "short": {
+          "battery": "Batería",
+          "temperature": "Equipo",
+          "wifi": "Wi-Fi",
+          "storage": "Disco",
+          "readiness": "Listo",
+          "toCheck": "revisar"
+        },
+        "label": "Indicadores del telescopio",
+        "battery": "Batería",
+        "temperature": "Temperatura",
+        "wifi": "Wi-Fi",
+        "storage": "Almacenamiento",
+        "mount": "Montura",
+        "readiness": "Preparación",
+        "full": "Llena",
+        "onBattery": "Con batería",
+        "left": "quedan unas {{time}}",
+        "batteryTemp": "Batería {{value}}",
+        "band": "{{band}} GHz",
+        "freeOf": "libres de {{total}}",
+        "storageNone": "Lleno",
+        "storageLeftTip": "Unos {{time}} de captura antes de que el telescopio deje de guardar (necesita 1 GB libre).",
+        "storageRate": "{{rate}} MB por minuto, según las últimas {{count}} sesiones de este telescopio.",
+        "storageRateEstimate": "Unos {{rate}} MB por minuto, estimado por el tamaño de un fotograma.",
+        "tracking": "Siguiendo",
+        "notTracking": "Sin seguimiento",
+        "working": "Trabajando: {{jobs}}",
+        "allClear": "Todo en orden",
+        "batteryTrend": "Nivel de batería desde que se abrió esta página",
+        "temperatureTrend": "Temperatura desde que se abrió esta página",
+        "wifiTrend": "Señal Wi-Fi desde que se abrió esta página",
+        "trend": "De {{minutes}} min de lecturas."
+      },
+      "signal": {
+        "excellent": "Excelente",
+        "good": "Buena",
+        "fair": "Regular",
+        "weak": "Débil"
+      },
+      "verdict": {
+        "ready": "Listo para fotografiar",
+        "check": "{{count}} por revisar",
+        "blocked": "No está listo",
+        "unknown": "Comprobando"
+      },
+      "readiness": {
+        "title": "Preparación",
+        "hide": "Ocultar comprobaciones superadas",
+        "show": "Mostrar {{count}} comprobaciones superadas",
+        "allPass": "Las {{count}} comprobaciones están bien",
+        "openSetup": "Abrir Configuración",
+        "checks": {
+          "link": {
+            "title": "Conexión con el telescopio",
+            "hint": "Nebulis no llega al telescopio, o no está conectado. Pulsa Conectar arriba."
+          },
+          "control": {
+            "title": "Canal de control",
+            "hint": "Hace falta para el brazo, la batería, la alineación polar y las lecturas de esta página. Importa el archivo de la app Seestar en Configuración."
+          },
+          "battery": {
+            "title": "Batería",
+            "hint": "La batería está baja. Conecta el telescopio a la corriente antes de una sesión larga."
+          },
+          "storage": {
+            "title": "Espacio libre en el telescopio",
+            "hint": "Queda poco espacio. Copia las fotos del telescopio y libera espacio."
+          },
+          "wifi": {
+            "title": "Señal Wi-Fi",
+            "hint": "Una señal débil pierde fotogramas y órdenes. Acerca el telescopio o el router."
+          },
+          "arm": {
+            "title": "Brazo",
+            "hint": "El brazo está plegado. Ábrelo antes de fotografiar."
+          },
+          "polar": {
+            "title": "Alineación polar",
+            "hint": "Haz o repite la alineación polar en Configuración para exposiciones largas nítidas."
+          },
+          "filter": {
+            "title": "Rueda de filtros",
+            "hint": "La rueda está en Dark y las fotos saldrían negras. Elige IR o LP."
+          },
+          "clock": {
+            "title": "Reloj del telescopio",
+            "hint": "El reloj está desajustado, y eso altera el apuntado y el seguimiento. Sincronízalo desde la app Seestar."
+          },
+          "thermal": {
+            "title": "Temperatura",
+            "hint": "El telescopio se está calentando. Déjalo enfriar a la sombra."
+          },
+          "busy": {
+            "title": "Actividad del telescopio",
+            "hint": "El telescopio está ocupado con su propia tarea. Espera a que termine o deténla primero."
+          },
+          "location": {
+            "title": "Posición del telescopio",
+            "hint": "El telescopio cree estar en un lugar distinto al de tu sitio de observación. Corrige su ubicación en la app Seestar."
+          }
+        }
+      },
+      "compass": {
+        "n": "N",
+        "e": "E",
+        "s": "S",
+        "w": "O"
+      },
+      "horizon": "horizonte",
+      "pointing": {
+        "title": "Apuntado",
+        "azimuth": "Acimut",
+        "altitude": "Altitud",
+        "ra": "Ascensión recta",
+        "dec": "Declinación",
+        "moving": "En movimiento",
+        "tilt": "Ángulo del sensor de inclinación",
+        "gravity": "Gravedad (x, y, z)"
+      },
+      "optics": {
+        "title": "Óptica y campo de visión",
+        "fieldLabel": "El campo de visión del telescopio a escala junto a la Luna llena",
+        "moon": "Luna",
+        "configured": "Distancia focal configurada",
+        "measured": "Medida por resolución astrométrica",
+        "plateScale": "Escala de imagen por píxel",
+        "field": "Campo de visión",
+        "lastSolve": "Última resolución astrométrica",
+        "noSolve": "El telescopio aún no ha resuelto ninguna imagen.",
+        "where": "Apuntaba a",
+        "stars": "Estrellas identificadas",
+        "rotation": "Rotación",
+        "lastSolveAt": "Visto por última vez",
+        "solveNow": "Resolver ahora",
+        "solving": "Resolviendo…",
+        "solveHint": "Pide al telescopio que resuelva la placa del cuadro actual. Este comando aún no está verificado en hardware."
+      },
+      "hardware": {
+        "title": "Hardware",
+        "sensor": "Sensor (píxeles)",
+        "pixel": "Tamaño de píxel",
+        "focal": "Distancia focal",
+        "ratio": "Relación focal",
+        "pattern": "Patrón de color",
+        "gain": "Ganancia",
+        "hotPixels": "Píxeles calientes mapeados",
+        "model": "Modelo",
+        "firmware": "Firmware",
+        "system": "Compilación de la app",
+        "mainCamera": "Cámara principal",
+        "wideCamera": "Cámara gran angular",
+        "focusers": "Enfocadores",
+        "mainFocuser": "Enfocador principal",
+        "wideFocuser": "Enfocador gran angular",
+        "wheel": "Rueda de filtros",
+        "testExposure": "{{seconds}} s de prueba",
+        "testExposureTitle": "Exposición que usa el telescopio para las tomas de prueba con este filtro",
+        "features": "Funciones de este modelo"
+      },
+      "system": {
+        "title": "Constantes vitales",
+        "window": "últimos {{minutes}} min",
+        "range": "{{low}} a {{high}}",
+        "power": "Energía y temperatura",
+        "battery": "Batería",
+        "charger": "Cargador",
+        "cpuTemp": "Temperatura del telescopio",
+        "batteryTemp": "Temperatura de la batería",
+        "batteryTrend": "Evolución de la batería",
+        "tempTrend": "Evolución de la temperatura",
+        "network": "Red",
+        "signal": "Señal",
+        "quality": "Calidad",
+        "band": "Banda",
+        "frequency": "Frecuencia",
+        "signalTrend": "Evolución de la señal Wi-Fi",
+        "storage": "Almacenamiento",
+        "freeOf": "libres de {{total}}",
+        "used": "{{percent}} % usado",
+        "savingHere": "aquí se guardan las fotos",
+        "usb": "Hay una unidad USB conectada.",
+        "clock": "Reloj y posición",
+        "scopeTime": "Reloj del telescopio",
+        "zone": "Zona horaria",
+        "drift": "Reloj",
+        "inSync": "Sincronizado",
+        "off": "Desfase de {{seconds}} s",
+        "position": "Posición del telescopio",
+        "site": "Sitio de observación",
+        "matchesSite": "Coincide con {{site}}",
+        "apartFromSite": "a {{degrees}}° de {{site}}",
+        "syncClock": "Sincronizar reloj",
+        "syncingClock": "Ajustando el reloj…",
+        "clockSynced": "Reloj ajustado.",
+        "sendLocation": "Enviar ubicación",
+        "sendingLocation": "Enviando ubicación…",
+        "locationSent": "Ubicación enviada."
+      },
+      "cleanup": {
+        "button": "Liberar espacio",
+        "buttonTip": "Buscar y borrar los fotogramas en bruto guardados en el telescopio",
+        "title": "Liberar espacio en el Seestar",
+        "intro": "Esto busca en el telescopio sus carpetas de fotogramas, las que terminan en _sub. Guardan los fotogramas en bruto junto a las imágenes apiladas de cada objetivo y suelen ocupar la mayor parte del almacenamiento. Puedes borrar una carpeta o todas.",
+        "permanent": "Al borrar se eliminan los archivos del Seestar. No se puede deshacer.",
+        "notSyncing": "Nebulis no copia fotogramas de este telescopio (Importar fotogramas está desactivado), así que lo que borres aquí se pierde para siempre.",
+        "enableSubs": "Activar la importación de fotogramas",
+        "enablingSubs": "Activando...",
+        "enableCost": "Esto copia unos {{size}} a Nebulis en la próxima sincronización y seguirá copiando los fotogramas nuevos en cada sincronización posterior.",
+        "enabledNote": "La importación de fotogramas está activada. Sincronizar primero ahora los copia a Nebulis.",
+        "openSettings": "Abrir ajustes",
+        "syncFirst": "Sincronizar primero",
+        "syncing": "Sincronizando...",
+        "syncFirstHint": "Copia los archivos de este telescopio a Nebulis antes de borrar nada.",
+        "syncDone": "Sincronización terminada. La lista de abajo está actualizada.",
+        "scanning": "Analizando el telescopio...",
+        "scanFailed": "No se pudo leer el almacenamiento del telescopio: {{message}}",
+        "rescan": "Analizar de nuevo",
+        "none": "No hay carpetas de fotogramas en el telescopio. Nada que liberar.",
+        "total": "Carpetas: {{count}}, {{size}}",
+        "files": "Archivos: {{count}}",
+        "delete": "Borrar",
+        "hasFolders": "Contiene otras carpetas, así que no se toca.",
+        "confirmTitle": "¿Borrar del Seestar?",
+        "confirmOne": "Esto borra {{name}} del Seestar de forma permanente: {{size}} en {{files}} archivos. No se puede deshacer.",
+        "confirmAll": "Esto borra {{count}} carpetas del Seestar de forma permanente: {{size}} en {{files}} archivos. No se puede deshacer.",
+        "confirmButton": "Borrar {{size}}",
+        "freed": "Se liberaron {{size}} en el Seestar.",
+        "failedFolder": "{{name}}: {{error}}",
+        "notFound": "no se encontró en el telescopio",
+        "busyImport": "Hay una sincronización en curso. Podrás borrar cuando termine.",
+        "close": "Cerrar",
+        "allCopied_one": "Este archivo está en tu biblioteca.",
+        "allCopied_other": "Los {{count}} archivos están en tu biblioteca.",
+        "someNotCopied_one": "{{count}} archivo ({{size}}) no está en tu biblioteca. Al eliminarlo se pierde la única copia.",
+        "someNotCopied_other": "{{count}} archivos ({{size}}) no están en tu biblioteca. Al eliminarlos se pierden las únicas copias.",
+        "select": "Seleccionar {{name}}",
+        "deleteSelected": "Eliminar seleccionadas ({{count}})",
+        "untickedHint": "Las carpetas con archivos que no están en tu biblioteca empiezan sin marcar. Aun así, puedes seleccionarlas y eliminarlas.",
+        "confirmUncopied_one": "{{count}} de estos archivos no está en tu biblioteca ({{size}}). Al eliminarlo se pierde la única copia.",
+        "confirmUncopied_other": "{{count}} de estos archivos no están en tu biblioteca ({{size}}). Al eliminarlos se pierden las únicas copias.",
+        "confirmAnyway": "Eliminar de todos modos ({{size}})"
+      },
+      "events": {
+        "title": "Eventos del telescopio",
+        "empty": "Nada desde que Nebulis se conectó al telescopio. Sus tareas aparecen aquí mientras trabaja; las anteriores están en Historial.",
+        "routineOnly": "Por ahora solo avisos rutinarios de fotogramas."
+      },
+      "jump": {
+        "label": "Secciones de esta página"
+      },
+      "armPower": {
+        "title": "Brazo y modo"
+      },
+      "powerStrip": {
+        "text": "Reiniciar o apagar el telescopio. Cada uno necesita una segunda pulsación."
+      },
+      "setup": {
+        "sections": {
+          "telescope": "Telescopio",
+          "alignment": "Alineación y enfoque",
+          "storage": "Almacenamiento y ajustes",
+          "power": "Energía"
+        },
+        "locked": "Bloqueado mientras se captura"
+      },
+      "on": "Activado",
+      "off": "Desactivado",
+      "polar": {
+        "targetLabel": "Diana de alineación polar: el punto es hacia donde apunta el eje de la montura y el centro es el polo",
+        "total": "Error total",
+        "azimuth": "Error de acimut",
+        "altitude": "Error de altitud",
+        "noResult": "No hay ninguna alineación polar guardada.",
+        "lastSeen": "Última alineación: {{time}}"
+      },
+      "settings": {
+        "title": "Ajustes del telescopio",
+        "expand": "Mostrar",
+        "collapse": "Ocultar",
+        "readOnly": "Solo lectura aquí. Cámbialos en la app Seestar.",
+        "none": "El telescopio no informó de ningún ajuste.",
+        "sections": {
+          "goto": "Apuntado y enfoque",
+          "saving": "Apilado y guardado",
+          "telescope": "Telescopio"
+        },
+        "groups": {
+          "preview": "Vista previa",
+          "stack": "Apilado",
+          "timelapse": "Lapso de tiempo",
+          "motion_monitor": "Monitor de movimiento",
+          "mosaic": "Mosaico",
+          "sequence": "Secuencia del plan",
+          "other": "Otros"
+        },
+        "labels": {
+          "auto_af": "Autoenfoque tras apuntar",
+          "stack_after_goto": "Apilar tras apuntar",
+          "plan_target_af": "Autoenfoque en cada objetivo del plan",
+          "viewplan_gohome": "Volver al inicio tras el plan",
+          "heater_enable": "Calefactor anticondensación",
+          "auto_power_off": "Apagado automático",
+          "stack_save_discrete_frame": "Guardar cada fotograma",
+          "stack_save_discrete_ok_frame": "Guardar los fotogramas válidos",
+          "stack_dbe": "Extracción de fondo",
+          "stack_drizzle2x": "Drizzle 2x",
+          "auto_master_dark": "Master dark automático",
+          "enable_dark_library": "Biblioteca de darks",
+          "beep_volume": "Volumen del pitido",
+          "light_brightness": "Brillo de la luz de estado",
+          "expert_mode": "Modo experto",
+          "connect_lock": "Bloqueo de conexión",
+          "guest_mode": "Modo invitado",
+          "preview_image_transfer_mode": "Transferencia de imagen"
+        },
+        "editable": "Los interruptores y casillas cambian el telescopio. Todo lo demás es de solo lectura.",
+        "saving": "Guardando…"
+      },
+      "storage": {
+        "title": "Almacenamiento",
+        "intro": "Copia lo que fotografías del telescopio a tu biblioteca sin pulsar Sincronizar. Cada interruptor se aplica solo a este telescopio.",
+        "viewOnly": "Solo un administrador puede cambiar esto.",
+        "switches": {
+          "syncAfterPlanTarget": {
+            "label": "Sincronizar cuando termine un objetivo del plan",
+            "hint": "Sincroniza un objetivo cuando el telescopio lo termina. Un objetivo detenido para volver a enfocar no está terminado, así que se sincroniza cuando se completa."
+          },
+          "syncAfterManualRun": {
+            "label": "Sincronizar cuando detengo una sesión manual",
+            "hint": "Sincroniza cuando pulsas Detener o cuando el telescopio termina el apilado. No cuando una sesión falla."
+          },
+          "syncSubFrames": {
+            "label": "Sincronizar también los subframes",
+            "hint": "Copia también los archivos de subframes, para las dos sincronizaciones de arriba. Son grandes. No depende del ajuste de subframes del propio telescopio."
+          }
+        }
+      },
+      "dewHeater": {
+        "title": "Calefactor anti-rocío",
+        "summary": "Calienta a menos de {{on}} del punto de rocío, se detiene a {{off}}",
+        "adjust": "Ajustar",
+        "hide": "Ocultar",
+        "intro": "Calienta la óptica cuando se acerca al punto de rocío. Actívalo desde la tarjeta de misión o el cuadro Ejecutar plan.",
+        "viewOnly": "Solo un administrador puede cambiarlos.",
+        "loading": "Cargando",
+        "reset": "Valores por defecto",
+        "default": "Por defecto: {{value}} {{unit}}.",
+        "sections": {
+          "trigger": "Cuándo calentar",
+          "limits": "Límites"
+        },
+        "fields": {
+          "onMarginC": {
+            "label": "Calentar a esta distancia del rocío",
+            "unit": "°C",
+            "hint": "El calefactor se enciende cuando la óptica está a este número de grados o menos por encima del punto de rocío. En una noche clara y en calma se estima que la óptica queda unos grados por debajo del aire."
+          },
+          "offMarginC": {
+            "label": "Parar a esta distancia del rocío",
+            "unit": "°C",
+            "hint": "El calefactor solo se apaga cuando la óptica está al menos a esta distancia por encima del punto de rocío. Queda por encima del primer valor para que no cambie sin parar."
+          },
+          "lookAheadMin": {
+            "label": "Anticipación",
+            "unit": "min",
+            "hint": "También se revisa la previsión de dentro de estos minutos, para que el calefactor esté caliente antes de que llegue el rocío. 0 lo desactiva."
+          },
+          "minOnMin": {
+            "label": "Tiempo mínimo encendido",
+            "unit": "min",
+            "hint": "Una vez que la vigilancia lo enciende, el calefactor sigue encendido al menos este tiempo."
+          },
+          "batteryFloorPercent": {
+            "label": "Mínimo de batería",
+            "unit": "%",
+            "hint": "Por debajo de este nivel de batería, sin carga, el calefactor sigue apagado. 0 lo desactiva."
+          }
+        }
+      },
+      "focusGuard": {
+        "title": "Reenfoque automático",
+        "intro": "Reenfoca durante una captura cuando las estrellas se ablandan. Actívalo desde la tarjeta de misión al empezar a captar.",
+        "viewOnly": "Solo un administrador puede cambiar esto.",
+        "loading": "Cargando",
+        "reset": "Valores por defecto",
+        "default": "Por defecto: {{value}} {{unit}}.",
+        "sections": {
+          "trigger": "Cuándo reenfocar",
+          "retry": "Si el enfoque falla",
+          "limits": "Límites"
+        },
+        "fields": {
+          "softerPercent": {
+            "label": "Estrellas este porcentaje mayores",
+            "unit": "%",
+            "hint": "Reenfocar cuando las estrellas son tanto más grandes que al empezar la sesión. Las estrellas también se hinchan con nubes, así que una caída en su número nunca provoca un reenfoque."
+          },
+          "confirmFrames": {
+            "label": "Imágenes comparadas",
+            "unit": "imágenes",
+            "hint": "Cuántas de las imágenes más recientes se leen juntas. Más imágenes significan menos falsas alarmas y una reacción más lenta."
+          },
+          "cooldownMin": {
+            "label": "Espera entre reenfoques",
+            "unit": "min",
+            "hint": "El menor tiempo entre dos reenfoques."
+          },
+          "retries": {
+            "label": "Reintentos",
+            "unit": "",
+            "hint": "Intentos extra cuando el enfoque falla, normalmente porque las nubes ocultan las estrellas."
+          },
+          "retryWaitMin": {
+            "label": "Primera espera antes de reintentar",
+            "unit": "min",
+            "hint": "Cada espera siguiente dura el doble, hasta 15 minutos."
+          },
+          "maxRecoveryMin": {
+            "label": "Rendirse tras",
+            "unit": "min",
+            "hint": "Toda la recuperación, reintentos incluidos. Si no consigue enfocar en este tiempo, se detiene y deja el telescopio parado."
+          },
+          "maxRefocuses": {
+            "label": "Máximo de reenfoques por sesión",
+            "unit": "",
+            "hint": "Tras este número el guardián deja de vigilar y lo dice, porque probablemente falla algo distinto del enfoque."
+          }
+        },
+        "summary": "Reenfocar cuando las estrellas crecen un {{percent}} %, como máximo {{max}} veces por captura",
+        "adjust": "Ajustar",
+        "hide": "Ocultar"
+      },
+      "keyBanner": "Algunas funciones necesitan la clave de conexión de Seestar.",
+      "keyBannerButton": "Abrir Configuración",
+      "needKey": "Importa el archivo de la app Seestar en Configuración para ver lo que informa el telescopio.",
+      "noTelemetry": "El telescopio aún no ha respondido en su canal de control.",
+      "log": {
+        "title": "Registro de sesiones",
+        "recording": "Grabando",
+        "explain": "Mientras Nebulis captura o ejecuta un plan, registra cada 15 segundos la batería, la temperatura, la señal Wi-Fi, el espacio libre y el apuntado del telescopio, y anota dónde estaba al empezar. Activa la grabación a mano para una noche con la app Seestar.",
+        "settingsIntro": "Mientras Nebulis captura o ejecuta un plan, registra cada 15 segundos la batería, la temperatura, la señal Wi-Fi, el espacio libre y el apuntado del telescopio, y anota dónde estaba al empezar. Las lecturas de cada sesión están en sus detalles, en la pestaña Historial.",
+        "recordNow": "Grabar ahora",
+        "showAll": "Mostrar todo ({{count}})",
+        "showFewer": "Mostrar menos",
+        "events": "Eventos ({{count}})",
+        "polarStart": "Alineación polar al inicio: {{total}} (medida {{when}})",
+        "keep": {
+          "label": "Conservar registros",
+          "d30": "1 mes",
+          "d90": "3 meses",
+          "d180": "6 meses",
+          "d365": "1 año",
+          "d0": "Siempre",
+          "note": "Las sesiones terminadas más antiguas se borran automáticamente."
+        },
+        "stopRecording": "Detener la grabación",
+        "loading": "Cargando las lecturas",
+        "trends": {
+          "battery": "Batería",
+          "temperature": "Temperatura del telescopio",
+          "signal": "Señal Wi-Fi",
+          "free": "Espacio libre",
+          "stacked": "Fotogramas apilados",
+          "altitude": "Altura",
+          "focuser": "Posición del enfocador",
+          "tilt": "Inclinación",
+          "cloud": "Nubosidad (previsión)",
+          "dewpoint": "Punto de rocío (previsión)",
+          "wind": "Viento (previsión)"
+        },
+        "chart": {
+          "label": "Lecturas de la sesión a lo largo del tiempo. Pasa el cursor para ver las cifras de un momento.",
+          "legend": "Mostrar en el gráfico",
+          "tooFew": "Aún no hay suficientes lecturas para dibujar un gráfico."
+        },
+        "frames": "{{stacked}} de {{taken}} fotogramas apilados"
+      }
+    },
+    "center": {
+      "sideBySide": "Lado a lado",
+      "sideBySideTest": "Lado a lado (mismo telescopio, prueba)",
+      "singleView": "Vista única",
+      "switcher": "Telescopios",
+      "online": "En línea",
+      "offline": "Sin conexión",
+      "checking": "Comprobando",
+      "manage": "Gestionar telescopios",
+      "emptyTitle": "Aún no hay ningún Seestar configurado",
+      "emptyBody": "El centro de control funciona con un Seestar de tu red. Añade uno en Ajustes y vuelve aquí.",
+      "emptyButton": "Abrir Ajustes"
+    },
+    "stage": {
+      "tools": "Controles manuales",
+      "close": "Cerrar",
+      "move": "Mover",
+      "focus": "Enfoque",
+      "camera": "Cámara",
+      "sky": "Cielo",
+      "enlarge": "Ampliar imagen",
+      "resetZoom": "Restablecer el zoom",
+      "enlargedTitle": "Imagen en vivo, ampliada",
+      "planetBar": "Controles del planeta",
+      "planetTune": "Enfoque y ganancia",
+      "planetCenter": "Centrar",
+      "planetAdjust": "Ajustar",
+      "planetPhoto": "Foto",
+      "planetVideo": "Vídeo",
+      "planetStop": "Parar",
+      "closeEnlarged": "Cerrar la imagen ampliada",
+      "framesStacked": "Fotogramas apilados",
+      "dropped": "{{count}} descartados",
+      "stats": "Datos de la captura",
+      "sizeTrend": "Tamaño de estrellas durante la sesión",
+      "title": "Imagen en vivo"
+    },
+    "quick": {
+      "title": "Ahora mismo",
+      "filter": "Filtro",
+      "heater": "Calefactor antirrocío",
+      "focus": "Enfoque",
+      "focusing": "Enfocando…",
+      "autofocus": "Autoenfoque",
+      "autofocusBusy": "El autoenfoque está desactivado mientras una sesión apila. Detén la sesión para enfocar.",
+      "gain": "Ganancia",
+      "cancelAutofocus": "Cancelar autofoco",
+      "filterLocked": "El telescopio rechaza cambiar el filtro mientras captura. Detén primero la captura."
+    },
+    "mission": {
+      "title": "Misión de captura",
+      "mode": {
+        "label": "Modo",
+        "target": "Un objeto",
+        "plan": "Plan de esta noche",
+        "best": "Lo mejor ahora",
+        "sky": "Cielo",
+        "short": {
+          "target": "Objeto",
+          "best": "Lo mejor",
+          "plan": "Plan"
+        }
+      },
+      "aim": {
+        "title": "Apuntar",
+        "empty": "Elige un objeto o escribe una posición"
+      },
+      "prep": {
+        "title": "Preparar",
+        "none": "Nada antes del primer fotograma",
+        "centre": "Centrar",
+        "focus": "Autoenfoque",
+        "gain": "Ganancia automática"
+      },
+      "shoot": {
+        "title": "Capturar",
+        "stopAfter": "Parar después de",
+        "frames": "{{count}} fotogramas"
+      },
+      "start": "Empezar a capturar {{name}}",
+      "flow": {
+        "centre": "Centrar",
+        "focus": "Enfocar",
+        "gain": "Ganancia",
+        "capture": "Capturar",
+        "save": "Guardar"
+      },
+      "plan": {
+        "noneTitle": "Ningún plan en marcha",
+        "noneBody": "El plan de esta noche se inicia desde el Planificador. Cuando está en marcha, cada objeto aparece aquí con su hora de inicio y lo que hace el telescopio.",
+        "openPlanner": "Abrir el Planificador",
+        "running": "Plan de esta noche en marcha",
+        "range": "{{from}} a {{to}}",
+        "progress": "Objetivo {{current}} de {{total}}",
+        "nextUp": "Siguiente: {{name}} a las {{time}}",
+        "nextUpNoTime": "Siguiente: {{name}}",
+        "readyTitle": "Plan de esta noche",
+        "readyBody_one": "{{count}} bloque listo para enviar al telescopio.",
+        "readyBody_other": "{{count}} bloques listos para enviar al telescopio.",
+        "send": "Enviar al telescopio",
+        "telescopeRunning": "Plan en el telescopio",
+        "count_one": "{{count}} objetivo",
+        "count_other": "{{count}} objetivos",
+        "status": {
+          "done": "Hecho",
+          "now": "Fotografiando ahora",
+          "next": "Siguiente",
+          "skipped": "Omitido"
+        },
+        "frames": "{{count}} imágenes",
+        "lpFilter": "Filtro LP",
+        "belowHorizon": "Bajo el horizonte",
+        "altitudeRising": "{{alt}}° y subiendo",
+        "altitudeSetting": "{{alt}}° y bajando"
+      },
+      "native": {
+        "prep": {
+          "focus": "Autoenfoque",
+          "lp": "Filtro LP",
+          "focusLabel": "Autoenfoque tras el goto",
+          "focusHint": "El telescopio se enfoca solo al llegar al objetivo.",
+          "focusAlwaysHint": "Siempre activo. Se cambia en Ajustes, Telescopios.",
+          "lpLabel": "Usar el filtro de contaminación lumínica",
+          "lpRecommended": "Recomendado"
+        },
+        "shoot": {
+          "note": "El telescopio apila hasta que lo detengas y guarda sus propios archivos. Nebulis los recoge en la próxima importación."
+        },
+        "flow": {
+          "aim": "Ir a › Resolver › Enfocar › Apilar",
+          "here": "Apilar donde ya apunta"
+        },
+        "phase": {
+          "idle": "Listo",
+          "arm": "Levantando el brazo",
+          "aiming": "Yendo a {{target}} y resolviendo",
+          "stacking": "Apilando {{target}}",
+          "live": "Observando {{target}}",
+          "stopped": "Detenido",
+          "failed": "No se pudo iniciar",
+          "ended": "Apilado detenido a las {{time}}",
+          "stackingPlain": "Apilando"
+        },
+        "running": "El telescopio lo hace por sí mismo. La imagen en vivo es su propio apilado.",
+        "again": "Fotografiar otra cosa",
+        "solar": {
+          "leave": "Elegir otro objetivo",
+          "moon": "Luna",
+          "sun": "Sol",
+          "mercury": "Mercurio",
+          "venus": "Venus",
+          "mars": "Marte",
+          "jupiter": "Júpiter",
+          "saturn": "Saturno",
+          "uranus": "Urano",
+          "neptune": "Neptuno",
+          "planetHint": "El telescopio muestra el planeta en directo. Su primer apuntado busca estrellas con las que comparar y una imagen de planeta no tiene ninguna, así que un fallo del solve al principio es normal.",
+          "hint": "El telescopio apunta hacia él y muestra su cámara en directo. Detener lo finaliza.",
+          "sunHint": "Solo con un filtro solar puesto. Nunca mires al Sol por el telescopio.",
+          "confirm": "He colocado el filtro solar en el telescopio."
+        },
+        "camera": {
+          "label": "Cámara",
+          "main": "Principal",
+          "wide": "Gran angular",
+          "hint": "Cambia entre la cámara principal y la cámara gran angular, como el botón de cámara de la app Seestar."
+        },
+        "planet": {
+          "autofocus": "Autoenfoque",
+          "autofocusStop": "Detener enfoque",
+          "autofocusHint": "Ejecuta el autoenfoque del telescopio. Mide el tamaño de las estrellas, así que necesita estrellas a la vista.",
+          "center": "Centrar en el objetivo",
+          "centered": "Centrado en el objetivo",
+          "centerHint": "El telescopio corrige su apuntado continuamente para mantener el planeta en el centro del encuadre.",
+          "zoom": "Zoom",
+          "zoomHint": "Cuánto de la vista en directo muestra la transmisión. Más alto es más cerca.",
+          "zoomStep": "{{scale}}x",
+          "photo": "Guardar imagen",
+          "recordVideo": "Grabar vídeo",
+          "recordRaw": "Grabar en bruto",
+          "recordRawHint": "Guarda los fotogramas en bruto en lugar de un mp4.",
+          "view": "Vista",
+          "capture": "Capturar",
+          "scanConfirm": "¿Está {{name}} en el encuadre?",
+          "scanConfirmYes": "Sí, seguirlo",
+          "scanConfirmHint": "El telescopio lo está buscando. Cuando lo veas en la imagen, confírmalo y empezará a seguirlo.",
+          "stopRecording": "Detener grabación",
+          "stopRecordingRaw": "Detener grabación en bruto",
+          "saved": "Guardado en el telescopio: {{path}}"
+        },
+        "next": "Siguiente",
+        "busy": "La captura de Nebulis está en marcha. Deténla primero.",
+        "image": "Fotografiar {{name}}",
+        "watch": {
+          "moved": "La montura apunta a {{offset}} del objetivo.",
+          "dropping": "El apilado está descartando imágenes y no añade ninguna. Puede que hayan golpeado el telescopio, o pasan nubes.",
+          "stackEnded": "El apilado del telescopio ya no está en marcha.",
+          "trackingRestored": "El seguimiento se había detenido. Se volvió a activar."
+        },
+        "exposureLocked": "Se elige antes de empezar. El telescopio no lo cambia mientras apila, así que detén la captura para cambiarlo.",
+        "stack": {
+          "label": "Apiladas / descartadas",
+          "value": "{{stacked}} / {{dropped}}"
+        },
+        "stopStacking": "Detener el apilado y mantener la vista",
+        "mosaic": {
+          "label": "Mosaico",
+          "off": "Toma única",
+          "scale": "{{scale}}×",
+          "rotation": "Rotación",
+          "hint": "El telescopio distribuye y solapa los paneles por sí mismo; tarda más que una sola toma."
+        },
+        "dewHeater": {
+          "label": "Calefactor anti-rocío automático",
+          "hint": "Enciende y apaga solo el calefactor anti-rocío según la previsión del sitio mientras dura la sesión. Los límites están en Ajustes.",
+          "status": {
+            "heating": {
+              "margin": "Calefactor encendido al {{power}} %: la óptica está {{margin}} °C por encima del punto de rocío.",
+              "humidity": "Calefactor encendido al {{power}} %: el aire está muy húmedo.",
+              "lookAhead": "Calefactor encendido al {{power}} %: el punto de rocío se acerca en la próxima hora.",
+              "hold": "Calefactor encendido al {{power}} %. Se mantiene encendido el tiempo mínimo."
+            },
+            "off": "La vigilancia del calefactor está activa. La óptica está {{margin}} °C por encima del punto de rocío, así que aún no hace falta calor.",
+            "manual": "Has accionado el calefactor tú mismo, así que la vigilancia se ha detenido.",
+            "alreadyOn": "El calefactor ya estaba encendido al empezar la sesión, así que la vigilancia no lo toca."
+          },
+          "warning": {
+            "noWeather": "No hay previsión para el sitio de observación, así que la vigilancia no puede decidir. Revisa la posición del sitio en Ajustes.",
+            "commandFailed": "El telescopio no aceptó la orden del calefactor. Se reintentará en la próxima comprobación.",
+            "batteryLow": "La batería está baja y no se carga, así que el calefactor sigue apagado."
+          }
+        },
+        "focusGuard": {
+          "label": "Reenfoque automático",
+          "hint": "Vigila el tamaño de las estrellas mientras apila. Si el enfoque se desvía, se detiene, vuelve a enfocar y empieza de nuevo. Los límites están en Configuración.",
+          "status": {
+            "collecting": "El reenfoque automático está aprendiendo el tamaño de las estrellas ({{have}} de {{need}} imágenes).",
+            "watching": "El reenfoque automático está activo. Las estrellas miden {{recent}} px; lo más nítido hasta ahora fue {{baseline}} px.",
+            "cloudy": "El reenfoque automático está activo y espera: menos estrellas, probablemente nubes.",
+            "refocusing": "Detenido para reenfocar. Intento {{attempt}}.",
+            "waiting": "No hay estrellas para enfocar. Nuevo intento a las {{time}}.",
+            "seeing": "Las estrellas son más grandes ({{recent}} px frente a {{baseline}} px), pero el telescopio no ha cambiado de temperatura, así que probablemente es el aire o la altura del objetivo, no el enfoque.",
+            "trails": "Las estrellas salen alargadas, probablemente por viento o seguimiento, así que la guardia no vuelve a enfocar."
+          },
+          "stopped": {
+            "maxRefocuses_one": "El reenfoque automático dejó de vigilar tras {{count}} reenfoque. La captura sigue; revisa el enfoque.",
+            "maxRefocuses_other": "El reenfoque automático dejó de vigilar tras {{count}} reenfoques. La captura sigue; revisa el enfoque.",
+            "noStars": "No se pudo reenfocar: no hay estrellas, probablemente nubes. La captura está detenida.",
+            "focusFailed": "No se pudo reenfocar. La captura está detenida.",
+            "timeout": "Se renunció a reenfocar al llegar al límite de tiempo. La captura está detenida.",
+            "stopFailed": "No se pudo detener el apilado para reenfocar. Revisa el telescopio.",
+            "restartFailed": "Se reenfocó, pero la captura no volvió a empezar. Inícialo desde aquí.",
+            "noRequest": "El reenfoque automático no puede reiniciar esta sesión, así que está apagado."
+          },
+          "refocused_one": "Reenfocado {{count}} vez. Última a las {{time}}, las estrellas eran un {{percent}} % mayores.",
+          "refocused_other": "Reenfocado {{count}} veces. Última a las {{time}}, las estrellas eran un {{percent}} % mayores.",
+          "warning": {
+            "noFrames": "El reenfoque automático no ve ninguna imagen. Comprueba que el telescopio guarde los sub-frames (el ajuste del Seestar para guardar cada imagen) o no podrá vigilar el enfoque.",
+            "stalled": "Hace rato que no llegan imágenes nuevas, así que el reenfoque automático no tiene qué juzgar. Revisa el telescopio.",
+            "shareUnreadable": "El reenfoque automático no puede leer los archivos del telescopio. Revisa su recurso de red."
+          },
+          "resumed": {
+            "noStars": "No se pudo volver a enfocar: no se encontraron estrellas, probablemente por nubes. La captura se reinició con el enfoque anterior y la guardia queda apagada en esta sesión.",
+            "focusFailed": "No se pudo volver a enfocar. La captura se reinició con el enfoque anterior y la guardia queda apagada en esta sesión.",
+            "timeout": "Se dejó de intentar enfocar al llegar al límite de tiempo. La captura se reinició con el enfoque anterior y la guardia queda apagada en esta sesión."
+          },
+          "notHelped": "El último reenfoque no redujo el tamaño de las estrellas. Revisa el enfoque tú mismo.",
+          "planStopped": {
+            "restartFailed": "Se reenfocó, pero el plan no volvió a empezar. Envíalo de nuevo desde el Planificador.",
+            "stopFailed": "No se pudo detener el plan para reenfocar. Revisa el telescopio."
+          }
+        },
+        "stopImaging": "Detener captura"
+      },
+      "method": {
+        "label": "Captura",
+        "nebulis": "Nebulis",
+        "telescope": "Telescopio",
+        "nebulisHelp": "Nebulis enfoca, apila y guarda los archivos, así que tienes estadísticas por fotograma y cualquier exposición.",
+        "telescopeHelp": "El telescopio va al objetivo, enfoca, apila y guarda sus propios archivos. Nebulis solo observa.",
+        "needsKey": "Necesita la clave de la app Seestar. Impórtala en Configuración."
+      }
+    },
+    "best": {
+      "loading": "Cargando.",
+      "noLocation": "Define tu lugar de observación para ver qué merece la pena ahora.",
+      "failed": "No se pudo cargar la lista. Inténtalo de nuevo en un momento.",
+      "none": "Ahora mismo no hay nada que merezca la pena sobre el límite del horizonte.",
+      "imaged": "Fotografiado",
+      "details": "Ver detalles",
+      "close": "Cerrar",
+      "noDescription": "No hay descripción disponible.",
+      "tonight": "Ahora {{now}}°. Sale a las {{riseTime}}, máxima {{peak}}° hacia las {{peakTime}}, se pone a las {{setTime}}.",
+      "filters": "Filtrar la lista",
+      "hideImaged": "Aún sin fotografiar",
+      "noneFiltered": "Ahora mismo nada coincide con estos filtros.",
+      "kind": {
+        "galaxy": "Galaxias",
+        "nebula": "Nebulosas",
+        "cluster": "Cúmulos"
+      },
+      "altitudeLabel": "Altura ahora {{now}} grados, máxima esta noche {{peak}} grados",
+      "phase": {
+        "rising": "Aún sube. Máxima de {{peak}}° hacia las {{peakTime}}.",
+        "setting": "Ya pasó su máximo, se pone a las {{setTime}}.",
+        "peaking": "En su punto más alto, {{peak}}° hacia las {{peakTime}}."
+      },
+      "imageHint": "Va hasta él, centra, enfoca y empieza a apilar",
+      "goHint": "Va hasta él con la montura",
+      "image": "Fotografiar",
+      "imageTarget": "Fotografiar {{name}}",
+      "goTo": "Ir a",
+      "notReady": "Conecta el telescopio y abre su brazo para usar esto.",
+      "parked": "El brazo está cerrado. Ábrelo para fotografiar.",
+      "busy": "El telescopio ya está captando. Detén esa captura primero para fotografiar otra cosa.",
+      "imageNow": "Fotografiar ahora"
+    },
+    "bar": {
+      "label": "Lo que está haciendo el telescopio",
+      "stopAll": "Detener todo",
+      "stopHint": "Detiene todo lo que hace el telescopio: movimiento, enfoque, captura y cualquier plan.",
+      "storageLow": "Al telescopio le quedan unos {{minutes}} min de almacenamiento. Libera espacio o dejará de guardar fotogramas.",
+      "dismiss": "Descartar",
+      "showMessages": "Mostrar mensajes ({{count}})",
+      "ended": "El apilado del telescopio se detuvo a las {{time}}. No se detuvo desde aquí, así que revisa las nubes, el seguimiento o la app del telescopio.",
+      "short": {
+        "command": "Falló el comando",
+        "telemetry": "Sin lecturas",
+        "stalled": "Sin imágenes hace {{minutes}} min",
+        "storage": "Almacenamiento: quedan {{minutes}} min",
+        "ended": "Apilado detenido {{time}}"
+      }
+    },
+    "insights": {
+      "tonight": {
+        "title": "{{name}} esta noche",
+        "chart": "Altura de {{name}} durante la noche",
+        "peak": "Máximo {{alt}}°",
+        "drops": "Demasiado bajo",
+        "rises": "Ya alto",
+        "highestAtDawn": "Más alto al amanecer",
+        "highestAtDusk": "Más alto al anochecer",
+        "above": "Sobre {{alt}}°",
+        "restOfNight": "Resto de la noche",
+        "notTonight": "Esta noche no",
+        "inTime": "en {{time}}",
+        "nightEnds": "Fin de la noche",
+        "limitHint": "Por debajo de {{alt}}° el aire es denso y el horizonte suele estorbar.",
+        "now": "{{alt}}° ahora"
+      },
+      "lasts": {
+        "title": "¿Llegará?",
+        "battery": "Batería",
+        "storage": "Almacenamiento",
+        "fine": "Más allá del fin de la noche",
+        "short": "Se agota a las {{time}}, {{minutes}} min antes",
+        "measuring": "Midiendo",
+        "charging": "Cargando"
+      },
+      "sky": {
+        "title": "Nubosidad esta noche",
+        "average": "Nubes: {{percent}} % de media",
+        "chart": "Nubosidad por hora",
+        "hour": "{{time}}: {{percent}} % de nubes",
+        "skyTitle": "Tiempo",
+        "clearUntil": "Despejado hasta las {{time}}"
+      },
+      "next": {
+        "title": "Otros buenos objetivos ahora",
+        "inPlan": "Sigue en el plan: {{name}}",
+        "pickHint": "Lo pone en el formulario de objetivo para la próxima sesión. El telescopio no se mueve."
+      },
+      "activity": {
+        "title": "Actividad reciente",
+        "frames_one": "{{count}} imagen añadida",
+        "frames_other": "{{count}} imágenes añadidas",
+        "line": "{{subject}}: {{state}}",
+        "subject": {
+          "stack": "Apilado",
+          "view": "Vista de captura",
+          "wide": "Cámara gran angular",
+          "autofocus": "Autoenfoque",
+          "goto": "Ir a",
+          "solve": "Resolución de placa",
+          "save": "Guardar imagen",
+          "darks": "Tomas oscuras",
+          "exposure": "Exposición"
+        },
+        "state": {
+          "started": "iniciado",
+          "finished": "terminado",
+          "canceled": "cancelado",
+          "failed": "falló"
+        }
+      }
+    },
+    "link": {
+      "checking": "Comprobando…",
+      "live": "Conectado",
+      "stale": "Última respuesta hace {{age}}",
+      "offline": "Sin respuesta",
+      "offlineSince": "Sin respuesta · última respuesta hace {{age}}",
+      "hint": {
+        "checking": "Pidiendo al telescopio su primera lectura.",
+        "live": "El servidor leyó el telescopio hace un momento. Todo lo de abajo viene de esa lectura.",
+        "stale": "El telescopio no ha respondido a las últimas comprobaciones. Lo de abajo es lo último que informó, así que puede estar desactualizado.",
+        "offline": "El telescopio no responde. Las tarjetas de abajo lo están esperando."
+      }
+    },
+    "placeholder": {
+      "session": {
+        "title": "Sesión",
+        "hint": "Lo que fotografía el telescopio, cuando responda."
+      },
+      "controls": {
+        "title": "Filtro, enfoque y ganancia",
+        "hint": "Aparece cuando el telescopio se conecta."
+      },
+      "mount": {
+        "title": "Montura",
+        "hint": "Posición, seguimiento y estacionamiento, cuando responda."
+      }
+    },
+    "disconnectHint": "Deja de leer y mostrar el telescopio. Una toma en curso continúa; su propia comprobación de progreso sigue cada 30 segundos.",
+    "skyLauncher": {
+      "title": "Explorar el cielo",
+      "intro": "Abre Stellarium Web en una ventana sobre esta página, centrada en el punto al que apunta tu telescopio. Desplázate y haz zoom para encontrar un objetivo.",
+      "use": "Arrastra el marco sobre un objetivo y pulsa Go to. Eso rellena el formulario de apuntado con el objetivo. El telescopio no se mueve hasta que actúes allí.",
+      "data": "Los datos del cielo se cargan mientras navegas. La primera vez que miras una zona, tu servidor de Nebulis los descarga de los servidores de Stellarium, así que necesita conexión a internet. Después quedan en caché.",
+      "credit": "Stellarium Web es obra del equipo de Stellarium y es software libre y gratuito. Nebulis sirve su propia copia.",
+      "ack": "Entendido",
+      "launch": "Abrir la vista del cielo",
+      "howItWorks": "Cómo funciona",
+      "powered": "Con tecnología de Stellarium Web"
+    },
+    "slewing": {
+      "title": "Moviendo el telescopio",
+      "to": "Moviéndose a {{target}}…",
+      "theTarget": "el objetivo"
+    },
+    "tonight": {
+      "title": "Esta noche",
+      "plan_one": "{{count}} bloque planificado, primero {{name}} a las {{time}}",
+      "plan_other": "{{count}} bloques planificados, primero {{name}} a las {{time}}",
+      "noPlan": "No hay nada planificado para esta noche.",
+      "best": "Lo mejor ahora"
+    },
+    "startCheck": {
+      "title": "Antes de empezar",
+      "intro": "Nebulis ha notado algunas cosas. Aún puedes empezar.",
+      "batteryShort": "La batería debería durar unos {{minutes}} min, {{shortMinutes}} min menos de lo que hace falta hasta el final de esta sesión (el objetivo se pone o amanece).",
+      "targetLow": "{{name}} está ahora a {{alt}}°, por debajo de tu límite de {{minAlt}}°.",
+      "targetSetting": "{{name}} baja de {{minAlt}}° en unos {{minutes}} min.",
+      "cloudy": "Se prevé un {{percent}} % de nubes en las próximas dos horas.",
+      "dewLikely": "Es probable que haya rocío y el calefactor está apagado.",
+      "polarOff": "La alineación polar tiene {{degrees}}° de error, así que las estrellas pueden salir arrastradas.",
+      "proceed": "Empezar de todos modos",
+      "cancel": "Cancelar"
+    },
+    "storagePrompt": {
+      "title": "Poco espacio en el telescopio",
+      "bodyLow": "En el telescopio caben unos {{minutes}} minutos de captura ({{free}} GB libres). Cuando se llena, dejan de guardarse los fotogramas.",
+      "bodyFull": "El telescopio tiene {{free}} GB libres y deja de guardar fotogramas por debajo de 1 GB. Libera espacio antes de fotografiar.",
+      "freeUp": "Liberar espacio",
+      "startAnyway": "Empezar de todos modos",
+      "cancel": "Cancelar"
+    },
+    "imagePrompt": {
+      "title": "¿Detener la sesión actual?",
+      "body": "El telescopio está fotografiando {{current}}. ¿Detenerlo y fotografiar {{next}} en su lugar?",
+      "theTarget": "el objetivo",
+      "keep": "Seguir fotografiando",
+      "stopAndImage": "Detener y fotografiar",
+      "stopping": "Deteniendo..."
+    },
+    "goToPrompt": {
+      "title": "¿Detener la sesión actual?",
+      "body": "El telescopio está fotografiando {{target}}. ¿Detenerlo e ir al nuevo campo?",
+      "theTarget": "el objetivo actual",
+      "keep": "Seguir fotografiando",
+      "stopAndGo": "Detener e ir",
+      "stopping": "Deteniendo..."
+    },
+    "sky": {
+      "title": "Explorar el cielo",
+      "frameTitle": "Stellarium Web",
+      "openInBrowser": "Abrir en el navegador",
+      "close": "Cerrar",
+      "centeredOn": "centrado en {{name}}",
+      "atTelescope": "en el punto al que apunta el telescopio",
+      "noSite": "Primero define un lugar de observación.",
+      "reading": "Leyendo el cielo…",
+      "field": "Marco",
+      "view": "Vista",
+      "hint": "Arrastra el asa naranja para colocar el marco sobre tu objetivo. Si el marco queda fuera de la pantalla, pulsa Centrar marco para llevarlo al centro de la vista. Después pulsa Go to: el objetivo pasa al formulario de apuntado, donde eliges una exposición y pulsas Fotografiar. El telescopio no se mueve hasta entonces.",
+      "goTo": "Go to",
+      "goToHint": "Envía este marco al formulario de apuntado y cierra la vista del cielo. El telescopio todavía no se mueve.",
+      "centerFrame": "Centrar marco",
+      "centerFrameHint": "Mueve el marco al centro de lo que estás viendo. El telescopio no se mueve.",
+      "selected": "{{name}} seleccionado",
+      "useObject": "Usar {{name}}",
+      "useObjectHint": "Rellena el formulario de apuntado con {{name}} en su propia posición. El telescopio aún no se mueve.",
+      "useObjectNoPosition": "La vista del cielo no pudo leer la posición de este objeto. Llévalo al centro de la vista y pulsa Ir a."
+    }
+  },
+  "libraryIndex": {
+    "title": "Índice de la biblioteca",
+    "description": "Nebulis mantiene una lista de cada archivo de tu biblioteca para que las páginas abran rápido, sin importar cuánto crezca. Vuelve a escanear si cambiaste archivos fuera de la app.",
+    "foldersIndexed": "Carpetas indexadas",
+    "foldersValue": "{{done}} de {{total}}",
+    "filesIndexed": "Archivos indexados",
+    "filesMissing": "Archivos ausentes",
+    "lastCheck": "Última comprobación {{time}}",
+    "neverChecked": "Aún no comprobado",
+    "lastFull": "Último escaneo completo {{time}}",
+    "indexing": "Indexando la biblioteca: {{done}} de {{total}} carpetas",
+    "unreachable": "No se pudo leer la carpeta de la biblioteca, así que no se cambió nada. Los archivos siguen listados como estaban.",
+    "missingNote": "Los archivos ausentes se dejan fuera de los recuentos y las listas. Vuelven si los archivos vuelven.",
+    "rescan": "Volver a escanear la biblioteca",
+    "rescanning": "Escaneando...",
+    "started": "Escaneo iniciado. Se ejecuta en segundo plano.",
+    "failed": "No se pudo iniciar el escaneo.",
+    "missing": {
+      "view": "Ver qué archivos faltan",
+      "modalTitle": "Archivos que faltan",
+      "modalIntro": "El índice lista estos archivos, pero el último escaneo no los encontró en el disco. Quedan fuera de los recuentos y las listas hasta que vuelvan. Vuelve a escanear cuando la unidad esté conectada o termine una importación.",
+      "loading": "Cargando la lista...",
+      "loadFailed": "No se pudo cargar la lista.",
+      "empty": "No falta ningún archivo.",
+      "showing": "Mostrando {{shown}} de {{total}}",
+      "since": "Falta desde {{time}}",
+      "files_one": "{{count}} archivo",
+      "files_other": "{{count}} archivos",
+      "copyPath": "Copiar ruta",
+      "close": "Cerrar"
+    }
+  },
+  "sso": {
+    "title": "Inicio de sesión único (OIDC)",
+    "description": "Las contraseñas siguen funcionando. El inicio de sesión con tu proveedor se añade junto a ellas.",
+    "enabled": "Activar el inicio de sesión único",
+    "issuerUrl": "URL del emisor",
+    "issuerUrlHelp": "La dirección del proveedor, por ejemplo https://auth.example.com/application/o/nebulis/",
+    "clientId": "ID de cliente",
+    "clientSecret": "Secreto de cliente",
+    "clientSecretSaved": "Guardado. Déjalo en blanco para conservarlo.",
+    "publicBaseUrl": "URL pública de este servidor",
+    "publicBaseUrlHelp": "La dirección en la que se abre Nebulis. Tu proveedor envía a la gente de vuelta aquí.",
+    "buttonLabel": "Texto del botón",
+    "scopes": "Ámbitos",
+    "autoCreate": "Crear cuentas para nuevos inicios de sesión (como Observador)",
+    "autoCreateHelp": "Si está desactivado, solo pueden entrar así las personas ya vinculadas a una cuenta de Nebulis. Si está activado, cualquiera que pueda iniciar sesión en este proveedor obtiene una cuenta, así que déjalo desactivado con proveedores públicos como Google.",
+    "redirectUri": "URI de redirección",
+    "redirectUriHelp": "Regístrala en tu proveedor.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "test": "Probar conexión",
+    "testing": "Probando…",
+    "testOk": "Proveedor encontrado en {{issuer}}. El ID de cliente, el secreto y la URI de redirección se comprueban en el primer inicio de sesión.",
+    "testFailed": "No se pudo contactar con el proveedor: {{message}}",
+    "insecure": "Este proveedor usa http sin cifrar. Usa https salvo que solo sea accesible en tu red doméstica.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Guardado",
+    "matchByEmail": "Iniciar sesión por correo coincidente",
+    "matchByEmailHelp": "Inicia sesión en la cuenta cuyo correo es el mismo que informa tu proveedor, cuando el proveedor lo marca como verificado, y vincula ambos. Esto incluye las cuentas de administrador. Actívalo solo si tu proveedor comprueba que las personas poseen el correo con el que se registran: con registro abierto y sin comprobación, cualquiera puede reclamar una dirección, incluida la de un administrador. Cada correo solo puede pertenecer a una cuenta de Nebulis, y tu propia cuenta necesita un correo antes de poder activarlo.",
+    "noEmailNote_one": "{{count}} cuenta no tiene correo y no podrá entrar así hasta que se añada uno en Cuenta, Usuarios.",
+    "noEmailNote_other": "{{count}} cuentas no tienen correo y no podrán entrar así hasta que se añada uno en Cuenta, Usuarios.",
+    "matchByEmailWarning": "Déjalo activado solo si tu proveedor comprueba que las personas son dueñas de su correo. Si no, alguien podría registrar la dirección de otra persona, incluida la de un administrador, e iniciar sesión como ella.",
+    "matchByEmailHttp": "La coincidencia por correo no se usa con un proveedor sin https. Usa https o vincula las cuentas a mano.",
+    "lockoutNote_one": "{{count}} cuenta no tiene contraseña y no podrá iniciar sesión tras este cambio hasta que un administrador le ponga una.",
+    "lockoutNote_other": "{{count}} cuentas no tienen contraseña y no podrán iniciar sesión tras este cambio hasta que un administrador les ponga una."
+  },
+  "signIn": {
+    "title": "Tu inicio de sesión",
+    "description": "Vincula tu cuenta de {{label}} para iniciar sesión sin contraseña.",
+    "link": "Vincular cuenta de {{label}}",
+    "unlink": "Desvincular",
+    "none": "Aún no hay cuentas vinculadas.",
+    "lastUsed": "Último uso {{when}}",
+    "never": "Sin usar todavía",
+    "linked": "Cuenta vinculada.",
+    "off": "El inicio de sesión único no está activado en este servidor.",
+    "linkedAccount": "{{account}} vinculada.",
+    "lastSignIn": "Es la única forma de entrar en tu cuenta. Pide a un administrador que establezca una contraseña antes de desvincularla."
+  },
+  "tleCatalog": {
+    "title": "Catálogo de satélites",
+    "description": "Datos orbitales de satélites (TLE), descargados de CelesTrak.",
+    "stale": "Desactualizado",
+    "current": "Actualizado",
+    "notLoaded": "No cargado",
+    "satelliteCount": "{{count}} satélites de CelesTrak, actualizados cada 24 horas.",
+    "lastDownload": "Última descarga: {{date}}",
+    "archiveRange_one": "Archivo histórico: {{oldest}} – {{newest}} ({{count}} instantánea diaria)",
+    "archiveRange_other": "Archivo histórico: {{oldest}} – {{newest}} ({{count}} instantáneas diarias)",
+    "noArchiveYet": "Aún no hay archivo histórico. Las instantáneas se guardan a diario después de cada descarga.",
+    "usingSeed": "Aún no se ha completado ninguna descarga en este servidor. Usando la instantánea incluida del {{date}}.",
+    "downloadFailed": "La última descarga falló. {{error}}",
+    "retryInMinutes": "Próximo intento automático en unos {{time}}. El catálogo en caché sigue disponible.",
+    "retryMinutesUnit": "{{count}} min",
+    "retryHoursUnit": "{{count}} h",
+    "rateLimitHint": "Un 403 o tiempos de espera repetidos suelen indicar que CelesTrak ha limitado la tasa de peticiones para la IP de este servidor. Consulta con menos frecuencia, o contacta con CelesTrak para que revisen la IP.",
+    "refreshNowTitle": "Obtener ahora los últimos elementos orbitales de CelesTrak",
+    "refreshing": "Actualizando…",
+    "refreshNow": "Actualizar ahora",
+    "catalogRefreshed": "Catálogo actualizado",
+    "refreshFailed": "Error al actualizar"
   }
 }

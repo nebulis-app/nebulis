@@ -102,7 +102,7 @@ test.describe('Image viewer fullscreen mode', () => {
     expect(Math.abs(fullscreenPaneBox!.height - fullscreenDialogBox!.height)).toBeLessThan(1);
 
     // The header, zoom toolbar, and thumbnail strip are gone.
-    await expect(dialog.getByRole('button', { name: 'Fit' })).toBeHidden();
+    await expect(dialog.getByRole('button', { name: 'Zoom options' })).toBeHidden();
     await expect(dialog.getByRole('button', { name: 'View fullscreen' })).toBeHidden();
     await expect(dialog.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible();
 
@@ -119,7 +119,7 @@ test.describe('Image viewer fullscreen mode', () => {
     await dialog.getByRole('button', { name: 'Exit fullscreen' }).click();
 
     await expect(dialog.getByRole('button', { name: 'View fullscreen' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Fit' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Zoom options' })).toBeVisible();
   });
 
   test('Escape while fullscreen backs out to the windowed view, not out of the viewer entirely', async ({ page }) => {
@@ -142,7 +142,8 @@ test.describe('Image viewer fullscreen mode', () => {
   test('zoom state carries over unchanged across the fullscreen transition', async ({ page }) => {
     const { dialog, img } = await openViewer(page);
 
-    await dialog.getByRole('button', { name: 'Actual size' }).click();
+    await dialog.getByRole('button', { name: 'Zoom options' }).click();
+    await page.getByRole('menuitem', { name: '100%' }).click();
     await expect
       .poll(async () => Math.round((await img.boundingBox())?.width ?? 0), { timeout: 5000 })
       .toBe(WIDE);

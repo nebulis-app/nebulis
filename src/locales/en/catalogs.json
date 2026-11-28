@@ -6,14 +6,20 @@
     "allImaged": "Every object in this selection has been imaged.",
     "nothingToShow": "Nothing to show for the current filters.",
     "clearFilters": "Clear filters",
-    "noneObservable": "No objects in this catalog are observable from your site at the current minimum altitude."
+    "noneObservable": "No objects in this catalog are observable from your site at the current minimum altitude.",
+    "catalogs": "Catalogs",
+    "imaged": "Imaged",
+    "planTonightTitle": "Plan tonight from un-imaged {{label}} objects",
+    "planTonight": "Plan tonight",
+    "inFrameNote_one": "Includes {{count}} imaged in another object's frame",
+    "inFrameNote_other": "Includes {{count}} imaged in other objects' frames",
+    "myCatalog": "My {{label}} Catalog"
   },
   "catalogsHero": {
-    "percentImagedAriaLabel": "{{percent}}% of catalog objects imaged",
+    "closest": "Closest to done",
     "imaged": "Imaged",
     "catalogObjects": "Catalog objects",
     "title": "Catalogs",
-    "subtitle": "Track your imaging progress through classic observing programs.",
     "filterLabel": "Show catalogs",
     "filterEmpty": "No catalogs selected. Choose at least one to see its progress.",
     "filterShowAll": "Show all",
@@ -38,7 +44,7 @@
     },
     "sharpless": {
       "label": "Sharpless",
-      "tagline": "313 clouds of glowing hydrogen, the emission nebulae behind many of the sky's familiar names.",
+      "tagline": "313 clouds of glowing hydrogen, the emission nebulas behind many of the sky's familiar names.",
       "blurb": "Stewart Sharpless cataloged 313 HII regions from the National Geographic sky survey plates. These are the hydrogen-alpha clouds narrowband imagers chase: large, faint, and full of structure. Some carry familiar names like the Cave, the Wizard, and the Pacman, but plenty are unnamed fields waiting for a long exposure."
     },
     "rasc": {
@@ -47,8 +53,8 @@
       "blurb": "The RASC Finest NGC list is the Canadian society's answer to Messier: 110 of the best non-Messier NGC objects, from the Double Cluster to the Sculptor Galaxy. It is a visual list first, but every object is also a fine imaging target, and a 200 mm scope is the traditional recommendation."
     },
     "abell": {
-      "label": "Abell Planetary Nebulae",
-      "tagline": "80 faint, ancient planetary nebulae from George Abell's Palomar survey.",
+      "label": "Abell Planetary Nebulas",
+      "tagline": "80 faint, ancient planetary nebulas from George Abell's Palomar survey.",
       "blurb": "George Abell found these 80 planetaries on Palomar Sky Survey plates, mostly large and very faint. They reward OIII filters, dark skies and long exposures; the Medusa, Abell 31 and Abell 39 are the showpieces."
     },
     "berkeley": {
@@ -59,25 +65,12 @@
   },
   "objectClass": {
     "galaxy": "Galaxies",
-    "nebula": "Nebulae",
+    "nebula": "Nebulas",
     "cluster": "Clusters",
     "other": "Other"
   },
-  "catalogHero": {
-    "catalogs": "Catalogs",
-    "breadcrumb": "Catalog navigation",
-    "imaged": "imaged",
-    "toGo": "to go",
-    "programComplete": "Program complete",
-    "stillToImage_one": "{{count}} still to image",
-    "stillToImage_other": "{{count}} still to image",
-    "planTonightTitle": "Plan tonight from un-imaged {{label}} objects",
-    "planTonight": "Plan tonight",
-    "inFrameNote_one": "Includes {{count}} imaged in another object's frame",
-    "inFrameNote_other": "Includes {{count}} imaged in other objects' frames",
-    "myCatalog": "My {{label}} Catalog"
-  },
   "catalogPanel": {
+    "nothingImaged": "Nothing imaged yet",
     "ariaLabel": "{{label}} catalog, {{imaged}} of {{total}} objects imaged",
     "objectsCount_one": "{{count}} object",
     "objectsCount_other": "{{count}} objects",
@@ -122,12 +115,15 @@
     "searchAriaLabel": "Search this catalog",
     "clearSearch": "Clear search",
     "sortObjects": "Sort objects",
-    "observableOnly": "Observable",
+    "observableOnly": "Rises above {{deg}}°",
     "observableOnlyHelp": "Hide objects that never rise above {{deg}}° from your site",
     "observableOnlyNoLocation": "Set a site location to filter by visibility",
-    "filters": "Filters"
+    "filters": "Filters",
+    "filterType": "Type",
+    "allTypes": "All types"
   },
   "catalogObjectModal": {
+    "minAltLabel": "min {{deg}}°",
     "maxAltitudeHeading": "Max altitude during darkness, next 12 months",
     "bestSingle": "Best: {{date}}",
     "bestRange": "Best: {{start}} – {{end}}",
@@ -244,6 +240,7 @@
     "close": "Close",
     "skyFieldAlt": "Sky field around {{objectName}}",
     "skyImageUnavailable": "Sky image unavailable",
+    "fetchingImage": "Fetching image",
     "frameRotation": "Frame rotation",
     "reset": "Reset",
     "telescope": "Telescope",
@@ -273,6 +270,9 @@
     "plateScaleValue": "{{value}}″/px",
     "verdict": "Verdict",
     "mosaic": "Mosaic",
+    "nativeMosaic": "Telescope mosaic",
+    "nativeMosaicOff": "Off",
+    "nativeMosaicHint": "The telescope lays out the panels itself. The frame in the preview shows the area it will cover.",
     "autoFitTitle": "Set the smallest mosaic that covers this object",
     "autoFit": "Auto-fit",
     "columns": "Columns",
@@ -284,11 +284,23 @@
     "objectSize": "Object size",
     "saveFraming": "Save framing to this session",
     "framingSaved": "Saved",
-    "fovDisclaimer": "Field of view values are approximate. Smart telescopes are alt-az, so the true frame angle rotates during a session."
+    "fovDisclaimer": "Field of view values are approximate. Smart telescopes are alt-az, so the true frame angle rotates during a session.",
+    "imageNow": "Image now",
+    "imageMosaic": "Image now at {{scale}}",
+    "skyOrientation": "Sky orientation",
+    "skyAsItSits": "As it sits now",
+    "northUp": "North up",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "dragHint": "Drag the picture to turn the frame. North is up.",
+    "dragHintSits": "Drag the picture to turn the frame. The sky is turned the way it sits overhead now, as in the Seestar app."
   },
   "wall": {
+    "layoutAria": "Wall layout",
     "title": "My {{label}} Catalog",
     "backToBoard": "{{label}} board",
+    "imaged": "Imaged",
+    "complete": "Complete",
     "filterAria": "Show images",
     "filter": {
       "all": "All",
@@ -332,8 +344,10 @@
       "saveFailed": "Could not save your layout. Try again."
     },
     "poster": {
-      "open": "Share poster",
-      "title": "Share poster",
+      "printSize": "{{w}} × {{h}} cm at 300 dpi",
+      "fileType": "File type",
+      "open": "Export poster",
+      "title": "Export poster",
       "previewAlt": "Poster preview",
       "format": "Format",
       "formats": {
@@ -344,7 +358,6 @@
       },
       "imagedOnly": "Only objects I have imaged",
       "labels": "Show catalog numbers",
-      "jpeg": "Save as JPG instead of PNG",
       "titleField": "Title",
       "subtitleField": "Subtitle",
       "subtitlePlaceholder": "Your name, location or year",
@@ -366,10 +379,7 @@
   },
   "explore": {
     "hero": {
-      "title": "Explore",
-      "subtitle": "Find something worth photographing. Search any name or catalog number, or browse the sky by kind.",
-      "site": "Observing site",
-      "setLocation": "Set your location to see what you can shoot"
+      "title": "Explore"
     },
     "search": {
       "label": "Search the sky",
@@ -404,8 +414,10 @@
       "added": "Added",
       "add": "Wishlist",
       "planTonight": "Plan tonight",
+      "addAnother": "Add another",
+      "addAnotherTitle": "Add another block at its highest free point tonight",
+      "scheduledAt": "On tonight: {{range}}",
       "notUpTonight": "Not up tonight from your site",
-      "planned": "Added to tonight",
       "noRoom": "No free slot tonight",
       "planFailed": "Could not plan",
       "openPlanner": "Open in Planner",
@@ -424,7 +436,7 @@
       },
       "galaxies": {
         "label": "Galaxies",
-        "blurb": "Spirals, ellipticals and edge-on discs",
+        "blurb": "Spirals, ellipticals and edge-on disks",
         "intro": "Other star cities. The big, bright ones come first. Faint galaxies need many hours, so check size and brightness before you give up a night."
       },
       "galaxy-groups": {
@@ -433,12 +445,12 @@
         "intro": "Galaxies that sit close together on the sky. They make small fields that suit a short focal length."
       },
       "emission-nebulae": {
-        "label": "Emission nebulae",
+        "label": "Emission nebulas",
         "blurb": "Glowing hydrogen clouds and star nurseries",
         "intro": "Clouds of gas lit up by young stars. They glow red in hydrogen-alpha, so a dual-band filter helps a lot under a bright sky."
       },
       "planetary-nebulae": {
-        "label": "Planetary nebulae",
+        "label": "Planetary nebulas",
         "blurb": "Shells of gas around dying stars",
         "intro": "Small, bright and often colorful. Many are tiny, so a longer focal length shows the most detail."
       },
@@ -448,9 +460,9 @@
         "intro": "Fine, wispy filaments from stars that exploded. They are faint, so they reward long exposures under dark skies."
       },
       "dark-reflection": {
-        "label": "Dark and reflection nebulae",
+        "label": "Dark and reflection nebulas",
         "blurb": "Dust clouds, lit and unlit",
-        "intro": "Dust that blocks or scatters starlight. Blue reflection nebulae show from almost any sky. Dark ones need a bright backdrop behind them."
+        "intro": "Dust that blocks or scatters starlight. Blue reflection nebulas show from almost any sky. Dark ones need a bright backdrop behind them."
       },
       "clusters": {
         "label": "Star clusters",
@@ -480,6 +492,7 @@
       "bestOn": "Best on {{date}}",
       "breadcrumb": "Where you are",
       "categories": "Categories",
+      "loadError": "Couldn't load these objects. Check that the Nebulis server is running, then refresh.",
       "inCatalog": "{{catalog}} objects"
     },
     "catalogs": {
@@ -494,7 +507,7 @@
       "ngc": "The New General Catalog",
       "ic": "Supplement to the NGC",
       "caldwell": "Patrick Moore's 109 favorites",
-      "sharpless": "Emission nebulae survey"
+      "sharpless": "Emission nebula survey"
     },
     "filters": {
       "visibility": "Show",
@@ -518,6 +531,9 @@
       "name": "Name"
     },
     "planNight": {
+      "lengthAuto": "Automatic",
+      "length": "Block length",
+      "plannedAt": "Planned {{start}}–{{end}}",
       "title": "Plan {{name}}",
       "subtitle": "The next 30 nights from your site. Stars mark the best three.",
       "loading": "Checking the next 30 nights",
@@ -554,7 +570,9 @@
       "summary_one": "{{total}} target, {{visible}} visible tonight",
       "summary_other": "{{total}} targets, {{visible}} visible tonight",
       "highPriority_one": "{{formatted}} high priority",
-      "highPriority_other": "{{formatted}} high priority"
+      "highPriority_other": "{{formatted}} high priority",
+      "summaryPending_one": "{{total}} target",
+      "summaryPending_other": "{{total}} targets"
     }
   }
 }

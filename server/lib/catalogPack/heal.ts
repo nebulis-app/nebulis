@@ -54,7 +54,7 @@ export function findStaleHubbleMasters(
  */
 export function purgeResizedThumbnails(skyCacheDir: string, canonicalId: string, source: string): number {
   const resizedDir = path.join(skyCacheDir, 'resized');
-  // Same normalisation as resizedImagePath() in catalogPrefetch.ts, which this
+  // Same normalization as resizedImagePath() in catalogPrefetch.ts, which this
   // module cannot import without a cycle.
   const normalized = canonicalId.replace(/\s+/g, '').toUpperCase().replace(/[^A-Z0-9_.-]/g, '_');
   const prefix = `${normalized}_${source}_`;

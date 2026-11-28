@@ -5,11 +5,13 @@ import fs from 'fs';
 import path from 'path';
 import sharp from '../lib/sharp-optional.js';
 import { assertSafeRaster } from '../lib/imageSniff.js';
-import { getCatalogEntry, searchCatalog, getAllCatalogEntries, getAlsoKnownAs } from '../lib/catalogLookup.js';
+import { getCatalogEntry, resolveCatalogId, searchCatalog, getAllCatalogEntries, getAlsoKnownAs } from '../lib/catalogLookup.js';
 import { parsePagination, paginate } from '../middleware/pagination.js';
 import { raToDegs, decToDegs } from '../lib/astroCalc.js';
 import { queryString } from '../lib/queryHelpers.js';
 import { normalizeCatalogId } from '../lib/telescopeFiles.js';
+import { nearestObject } from '../lib/seestar/nowImaging.js';
+import { recordFor } from '../lib/dsoCatalogData.js';
 import { CATALOG_TIERS } from '../lib/catalogPack/manifest.js';
 import {
   startPrefetch,
@@ -72,7 +74,12 @@ function formatDistance(ly: number): string {
 // same directory that the catalog prefetch job reads from. On Windows the
 // installed app's cwd is the install directory, not the data directory.
 const SKY_CACHE_DIR = path.join(DATA_DIR, 'sky-cache');
-try { fs.mkdirSync(SKY_CACHE_DIR, { recursive: true }); } catch {}
+try { fs.mkdirSync(SKY_CACHE_DIR, { recursive: true }); } catch (err) {
+  // Keep booting: the on-demand fetch will fail with a clearer error when it
+  // cannot write, but say here why, instead of letting the first cache write
+  // fail with no trace of the permission problem.
+  console.warn(`[catalog] Could not create the sky image cache at ${SKY_CACHE_DIR}:`, err);
+}
 
 // List all catalog entries with optional search and pagination
 router.get('/', (req: Request, res: Response) => {
@@ -108,6 +115,25 @@ router.get('/search', (req: Request, res: Response) => {
   const result = paginate(results, pagination);
 
   res.apiSuccess(result.items, { pagination: result.pagination, query: q });
+});
+
+// The catalog object nearest a position, for a field the owner picked in the sky.
+router.get('/nearest', (req: Request, res: Response) => {
+  const ra = Number(req.query.ra);
+  const dec = Number(req.query.dec);
+  const fov = Number(req.query.fov);
+  if (!Number.isFinite(ra) || ra < 0 || ra >= 24 || !Number.isFinite(dec) || dec < -90 || dec > 90) {
+    res.apiError(400, 'BAD_COORDINATES', 'ra (hours) and dec (degrees) are required');
+    return;
+  }
+  const longSide = Number.isFinite(fov) && fov > 0 ? Math.min(Math.max(fov, 0.5), 20) : 3;
+  const near = nearestObject({ raDeg: ra * 15, decDeg: dec }, longSide);
+  if (!near) {
+    res.apiSuccess(null);
+    return;
+  }
+  const record = recordFor(near.id);
+  res.apiSuccess(record ? { id: record.id, name: record.name, type: record.type } : { id: near.id, name: near.label, type: null });
 });
 
 // In-flight resize lock — prevents duplicate Sharp work and clobbering writes
@@ -259,7 +285,7 @@ async function runResize(
  * the canonical id, so there is exactly one master per object.
  */
 router.get('/:id/image', async (req: Request, res: Response) => {
-  const rawId = normalizeCatalogId(String(req.params.id));
+  const rawId = normalizeCatalogId(resolveCatalogId(String(req.params.id)));
   // Resolve Caldwell C-numbers once — everything below uses the canonical id.
   const id = caldwellToNgcId(rawId) ?? rawId;
 
@@ -283,7 +309,7 @@ router.get('/:id/image', async (req: Request, res: Response) => {
       ? requestedSource
       : null;
 
-  // With no explicit `?source=`, honour a master the user pinned for this
+  // With no explicit `?source=`, honor a master the user pinned for this
   // object on its library page (the gallery image picker's "use this variant").
   // Without this the catalog browser kept showing Hubble/Wikipedia for an
   // object whose object page shows the DSS2 plate the user chose. Only affects
@@ -334,7 +360,7 @@ router.get('/:id/image', async (req: Request, res: Response) => {
         decDegs = caldwellFallback.dec;
       }
 
-      // Sharpless emission nebulae are absent from the DSO/OpenNGC catalog.
+      // Sharpless emission nebulas are absent from the DSO/OpenNGC catalog.
       // Fall back to the Sharpless catalog's own coordinates (stored in decimal
       // degrees) so a cold cache can still fetch a DSS2 master.
       const sh2Fallback = (raDegs == null || decDegs == null) ? getSharplessEntry(id) : null;
@@ -435,7 +461,8 @@ router.get('/:id/image', async (req: Request, res: Response) => {
 });
 
 /** Resolve an object's RA/Dec to decimal degrees (DSO catalog → library DB →
- *  Caldwell fallback). Mirrors the resolution in the /:id/image route. */
+ *  Caldwell and Sharpless fallbacks). Mirrors the resolution in the /:id/image
+ *  route, including the Sharpless fallback a cold image fetch has always had. */
 function resolveObjectRaDecDegs(id: string, rawId: string): { ra: number; dec: number } | null {
   const dsoEntry = getDsoById(id);
   let raDegs: number | undefined = dsoEntry?.ra != null ? dsoEntry.ra * 15 : undefined;
@@ -453,6 +480,11 @@ function resolveObjectRaDecDegs(id: string, rawId: string): { ra: number; dec: n
     if (fallback) { raDegs = fallback.ra * 15; decDegs = fallback.dec; }
   }
 
+  if (raDegs == null || decDegs == null) {
+    const sh2 = getSharplessEntry(id);
+    if (sh2) { raDegs = sh2.raDeg; decDegs = sh2.decDeg; }
+  }
+
   if (raDegs == null || decDegs == null) return null;
   return { ra: raDegs, dec: decDegs };
 }
@@ -464,6 +496,48 @@ function resolveObjectRaDecDegs(id: string, rawId: string): { ra: number; dec: n
 // object, cached per FOV bucket. The framing/mosaic modal uses it so the sky
 // fills the background at any zoom level. Public (see auth bypass list) so a
 // plain <img> tag can load it without an Authorization header.
+
+/**
+ * The same square cutout centred on a position rather than an object, for a mosaic whose centre is a patch of sky
+ * between catalog objects. `ra` is decimal hours, `dec` decimal degrees, `fov` the whole square's width in degrees.
+ */
+router.get('/sky', strictRateLimiter, async (req: Request, res: Response) => {
+  const raHours = Number(req.query.ra);
+  const dec = Number(req.query.dec);
+  const fovDeg = Number(req.query.fov);
+  if (!Number.isFinite(raHours) || raHours < 0 || raHours >= 24 || !Number.isFinite(dec) || dec < -90 || dec > 90) {
+    res.apiError(400, 'BAD_COORDINATES', 'ra (hours, 0 to 24) and dec (degrees, -90 to 90) are required.');
+    return;
+  }
+  if (!Number.isFinite(fovDeg) || fovDeg <= 0 || fovDeg > 30) {
+    res.apiError(400, 'BAD_FOV', 'A fov from 0 to 30 degrees is required.');
+    return;
+  }
+  const sizePx = Number(req.query.size) || 800;
+  const file = await fetchSkyCutout({
+    id: `sky_${raHours.toFixed(4)}_${dec.toFixed(4)}`,
+    ra: raHours * 15,
+    dec,
+    fovDeg,
+    sizePx,
+  });
+  if (!file) {
+    res.apiError(404, 'NOT_CACHED', 'No sky image available for that position.');
+    return;
+  }
+  try {
+    const stat = fs.statSync(file);
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Content-Length', String(stat.size));
+    res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    const s = fs.createReadStream(file);
+    s.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    s.pipe(res);
+  } catch {
+    res.apiError(404, 'NOT_CACHED', 'No sky image available for that position.');
+  }
+});
+
 router.get('/:id/sky', strictRateLimiter, async (req: Request, res: Response) => {
   const rawId = normalizeCatalogId(String(req.params.id));
   const id = caldwellToNgcId(rawId) ?? rawId;
@@ -589,7 +663,7 @@ router.post('/:id/prefetch', requireAdmin, async (req: Request, res: Response) =
 const wikiLookupsTried = new Set<string>();
 
 router.get('/:id/info', (_req: Request, res: Response) => {
-  const id = String(_req.params.id);
+  const id = resolveCatalogId(String(_req.params.id));
 
   // Try library DB first (pre-enriched during import)
   const obj = getObjectInfo(id);
@@ -766,9 +840,10 @@ router.get('/credits/:id', (req: Request, res: Response) => {
 
 // ─── Catalog prefetch job routes ─────────────────────────────────────────
 
-// Unauthenticated diagnostic endpoint — walks each pack install step and
-// reports exactly where the process fails without modifying any state.
-router.get('/prefetch/pack-debug', async (_req: Request, res: Response) => {
+// Admin-only diagnostic endpoint — walks each pack install step and reports
+// exactly where the process fails without modifying any state. It makes two
+// outbound downloads per call, so it is not public.
+router.get('/prefetch/pack-debug', requireAdmin, async (_req: Request, res: Response) => {
   const PACK_INDEX_URL = 'https://downloads.nebulis.app/catalog/v1/index.json';
   const PACK_INDEX_SIG_URL = 'https://downloads.nebulis.app/catalog/v1/index.json.sig';
   const { verifyManifestSignature } = await import('../lib/catalogPack/verify.js');

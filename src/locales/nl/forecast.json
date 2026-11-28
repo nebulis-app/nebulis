@@ -102,6 +102,14 @@
     "precip": "Neerslagkans"
   },
   "imagingWindow": {
+    "dewFrom": "Dauwrisico vanaf {{time}}: plan een dauwverwarming in.",
+    "dewWatchFrom": "Dauw mogelijk vanaf {{time}}: de lucht komt binnen 5 °C van het dauwpunt.",
+    "colJet": "Straalstroom",
+    "colMargin": "Dauwverschil",
+    "colPrecip": "Regen",
+    "jetNote": "Wind op grote hoogte (500 hPa). Boven ongeveer 80 km/u (50 mph) maakt hij sterren doorgaans wazig.",
+    "marginNote": "Luchttemperatuur min dauwpunt. Onder ongeveer 5 °C (9 °F) is het het volgen waard; onder 3 °C (5 °F) waarschuwt de app voor dauw.",
+    "seeingNote": "Een grove schatting van het weermodel van 7Timer. Zie het als richtlijn, niet als meting.",
     "ariaLabel": "Opnameperiode voor vannacht",
     "title": "Opnameperiode voor vannacht",
     "astronomicalDark": "Astronomische duisternis",
@@ -116,6 +124,7 @@
     "colWind": "Wind",
     "colTemp": "Temp.",
     "colDew": "Dauw",
+    "swipeHint": "Veeg opzij voor meer kolommen.",
     "moonDown": "Onder de horizon",
     "dewRisk": "Risico",
     "moonSummary": "De maan is {{percent}}% verlicht.",

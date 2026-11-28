@@ -25,7 +25,7 @@ const media = {
 };
 
 /** The red value of the pixel in the middle of the preview canvas. */
-async function centreRed(page: Page): Promise<number> {
+async function centerRed(page: Page): Promise<number> {
   return page.locator('[data-image-editor] canvas').evaluate((el) => {
     const canvas = el as HTMLCanvasElement;
     const ctx = canvas.getContext('2d')!;
@@ -39,19 +39,21 @@ test.describe('Image editor: adjust sliders', () => {
   test.beforeEach(async ({ page }) => {
     await mockAdminAuth(page);
     await mockAllRoutes(page);
-    const grey = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 100, g: 100, b: 100 } } }).jpeg().toBuffer();
-    await page.route('**/api/library/file?path=**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
-    await page.route('**/api/library/image-edit/preview**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
+    const gray = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 100, g: 100, b: 100 } } }).jpeg().toBuffer();
+    await page.route('**/api/library/file?path=**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
+    await page.route('**/api/library/image-edit/preview**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
     await page.route('**/api/library/objects/*/media**', r => r.fulfill(json(ok(media))));
     await page.goto('/object/M42?view=media');
     await page.getByRole('button', { name: 'Telescope image, Mar 15, 2024' }).click();
     await page.getByRole('button', { name: 'Edit image' }).click();
     await expect(page.getByText('Edit Image', { exact: true })).toBeVisible();
-    await expect.poll(() => centreRed(page)).toBeGreaterThan(0);
+    await expect.poll(() => centerRed(page)).toBeGreaterThan(0);
+    // The editor grows out of the viewer. Until that finishes its edges are clipped, and a click there lands on nothing.
+    await page.locator('[data-image-editor] .hero-panel').evaluate(el => Promise.all(el.getAnimations().map(an => an.finished)));
   });
 
   test('the picture does not change while the thumb is being dragged, and does once it is let go', async ({ page }) => {
-    const before = await centreRed(page);
+    const before = await centerRed(page);
     const brightness = page.locator('[data-image-editor] input[type="range"]').first();
     const box = (await brightness.boundingBox())!;
 
@@ -63,25 +65,25 @@ test.describe('Image editor: adjust sliders', () => {
     await expect(page.getByText(/^\+\d+$/).first()).toBeVisible();
     // ...but nothing has been redrawn yet.
     await page.waitForTimeout(250);
-    expect(await centreRed(page)).toBe(before);
+    expect(await centerRed(page)).toBe(before);
 
     await page.mouse.up();
-    await expect.poll(() => centreRed(page)).toBeGreaterThan(before + 40);
+    await expect.poll(() => centerRed(page)).toBeGreaterThan(before + 40);
   });
 
   test('a click on the track applies straight away', async ({ page }) => {
-    const before = await centreRed(page);
+    const before = await centerRed(page);
     const brightness = page.locator('[data-image-editor] input[type="range"]').first();
     const box = (await brightness.boundingBox())!;
     await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
-    await expect.poll(() => centreRed(page)).toBeGreaterThan(before + 40);
+    await expect.poll(() => centerRed(page)).toBeGreaterThan(before + 40);
   });
 
   test('a key press applies without waiting for a pointer', async ({ page }) => {
-    const before = await centreRed(page);
+    const before = await centerRed(page);
     const brightness = page.locator('[data-image-editor] input[type="range"]').first();
     await brightness.focus();
     await page.keyboard.press('End');
-    await expect.poll(() => centreRed(page)).toBeGreaterThan(before + 40);
+    await expect.poll(() => centerRed(page)).toBeGreaterThan(before + 40);
   });
 });

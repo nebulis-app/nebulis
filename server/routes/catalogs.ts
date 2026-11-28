@@ -78,7 +78,7 @@ const CATALOG_CONFIGS: Record<string, CatalogDef> = {
     },
   },
   abell: {
-    label: 'Abell Planetary Nebulae',
+    label: 'Abell Planetary Nebulas',
     buildIds(): string[] {
       return [...ABELL_IDS];
     },
@@ -340,6 +340,33 @@ export interface WallTile {
  * sky-survey or reference image: an object without a photo of the user's own
  * comes back with `image: null`.
  */
+// GET /api/v1/catalogs/:catalog/cover: one picture of the user's own for the hub
+// card's "My catalog" pill. The wall resolves a picture for every imaged object,
+// which is far too much work for a 24px circle, so this stops at the first
+// processed image (or settles for the first telescope frame after a short look).
+const COVER_MAX_LOOKUPS = 25;
+router.get('/:catalog/cover', async (req: Request, res: Response) => {
+  const resolved = resolveCatalog(req, res);
+  if (!resolved) return;
+  try {
+    const progress = computeCatalogProgress(resolved.catalogKey, resolved.def);
+    let fallback: WallImage | null = null;
+    let lookups = 0;
+    for (const o of progress.objects) {
+      if (!o.isImaged || o.imagedVia || !o.libraryObjectId) continue;
+      if (lookups++ >= COVER_MAX_LOOKUPS) break;
+      const image = await resolveWallImage(o.libraryObjectId).catch(() => null);
+      if (!image) continue;
+      if (image.kind === 'processed') { fallback = image; break; }
+      fallback ??= image;
+    }
+    res.apiSuccess({ image: fallback });
+  } catch (err) {
+    console.error('[catalogs] cover failed:', err);
+    res.apiError(500, 'COVER_FAILED', 'Could not pick a cover picture');
+  }
+});
+
 router.get('/:catalog/wall', async (req: Request, res: Response) => {
   const resolved = resolveCatalog(req, res);
   if (!resolved) return;
@@ -460,12 +487,22 @@ router.get('/wall/images/:objectId', async (req: Request, res: Response) => {
   res.apiSuccess({ images: await listWallImageChoices(String(req.params.objectId)) });
 });
 
+const PROGRESS_WARM_INTERVAL_MS = 10 * 60_000;
+const lastProgressWarmAt = new Map<string, number>();
+
 router.get('/:catalog/progress', (req: Request, res: Response) => {
   const resolved = resolveCatalog(req, res);
   if (!resolved) return;
   const { catalogKey, def } = resolved;
   const ids = def.buildIds();
   res.apiSuccess(computeCatalogProgress(catalogKey, def));
+
+  // The warm-up below walks every object in the catalog. The hub asks for all
+  // catalogs at once, so running it on each request slowed the answers the
+  // page is waiting on. Once per catalog every few minutes is enough.
+  const now = Date.now();
+  if (now - (lastProgressWarmAt.get(catalogKey) ?? 0) < PROGRESS_WARM_INTERVAL_MS) return;
+  lastProgressWarmAt.set(catalogKey, now);
 
   // Fire-and-forget: pre-warm thumbnails for objects that already have a
   // cached master, and — for Caldwell — trigger the image download phase if

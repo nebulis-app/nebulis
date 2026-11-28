@@ -87,14 +87,14 @@ export function AltitudeBandChart({
   twilight,
 }: AltitudeBandChartProps) {
   const { t } = useTranslation('planner');
-  const { isNight } = useTheme();
+  const { isNight, isDark } = useTheme();
   // The chart sits directly under the schedule on the same night canvas, so its
   // palette is night-side in every theme rather than following the app theme
   // — except the astronomy red-light theme, which twilightGradientCss carves
   // out explicitly (see its own comment).
   const background = useMemo(
-    () => twilightGradientCss(twilight, nightStart.getTime(), nightEnd.getTime() - nightStart.getTime(), 'to right', isNight),
-    [twilight, nightStart, nightEnd, isNight],
+    () => twilightGradientCss(twilight, nightStart.getTime(), nightEnd.getTime() - nightStart.getTime(), 'to right', isNight, !isDark && !isNight),
+    [twilight, nightStart, nightEnd, isNight, isDark],
   );
 
   // Compute one altitude curve per scheduled block, clipped to its time band.

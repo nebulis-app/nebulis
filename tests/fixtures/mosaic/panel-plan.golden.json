@@ -1,0 +1,416 @@
+{
+  "date" : "2026-11-22",
+  "panels" : [
+    {
+      "decDegrees" : 42.59874966528152,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c6",
+      "raHours" : 21.268075012316448,
+      "startMinute" : 1230
+    },
+    {
+      "decDegrees" : 42.48498243421199,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c5",
+      "raHours" : 21.212932040282805,
+      "startMinute" : 1250
+    },
+    {
+      "decDegrees" : 42.36524656799633,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c4",
+      "raHours" : 21.157975184684645,
+      "startMinute" : 1270
+    },
+    {
+      "decDegrees" : 42.239613285360704,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c3",
+      "raHours" : 21.103226133471694,
+      "startMinute" : 1290
+    },
+    {
+      "decDegrees" : 42.10816120029317,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c2",
+      "raHours" : 21.048706069624615,
+      "startMinute" : 1310
+    },
+    {
+      "decDegrees" : 41.97097608240381,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c1",
+      "raHours" : 20.99443562638065,
+      "startMinute" : 1330
+    },
+    {
+      "decDegrees" : 43.02936857531245,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c1",
+      "raHours" : 20.971963059652943,
+      "startMinute" : 1350
+    },
+    {
+      "decDegrees" : 43.1692096991593,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c2",
+      "raHours" : 21.027128808660603,
+      "startMinute" : 1370
+    },
+    {
+      "decDegrees" : 43.30310664834161,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c3",
+      "raHours" : 21.082561832266077,
+      "startMinute" : 1390
+    },
+    {
+      "decDegrees" : 43.43096916567647,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c4",
+      "raHours" : 21.138240567627115,
+      "startMinute" : 1410
+    },
+    {
+      "decDegrees" : 43.5527145008989,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c5",
+      "raHours" : 21.194142842984597,
+      "startMinute" : 1430
+    },
+    {
+      "decDegrees" : 43.66826767101869,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c6",
+      "raHours" : 21.2502459254653,
+      "startMinute" : 1450
+    },
+    {
+      "decDegrees" : 44.73752454379542,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c6",
+      "raHours" : 21.231763285503227,
+      "startMinute" : 1470
+    },
+    {
+      "decDegrees" : 44.620113760013744,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c5",
+      "raHours" : 21.17466887154641,
+      "startMinute" : 1490
+    },
+    {
+      "decDegrees" : 44.4962846328078,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c4",
+      "raHours" : 21.117791181441927,
+      "startMinute" : 1510
+    },
+    {
+      "decDegrees" : 44.36611618266292,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c3",
+      "raHours" : 21.06115405227363,
+      "startMinute" : 1530
+    },
+    {
+      "decDegrees" : 44.22969557850505,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c2",
+      "raHours" : 21.004780697160548,
+      "startMinute" : 1550
+    },
+    {
+      "decDegrees" : 44.087117854542214,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c1",
+      "raHours" : 20.94869365425569,
+      "startMinute" : 1570
+    },
+    {
+      "decDegrees" : 45.14338548838706,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c1",
+      "raHours" : 20.92458608618793,
+      "startMinute" : 1590
+    },
+    {
+      "decDegrees" : 45.28878365685755,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c2",
+      "raHours" : 20.981621291112205,
+      "startMinute" : 1610
+    },
+    {
+      "decDegrees" : 45.4278102424016,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c3",
+      "raHours" : 21.0389633546351,
+      "startMinute" : 1630
+    },
+    {
+      "decDegrees" : 45.56036512179248,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c4",
+      "raHours" : 21.096588716130565,
+      "startMinute" : 1650
+    },
+    {
+      "decDegrees" : 45.68635640185212,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c5",
+      "raHours" : 21.15447306621284,
+      "startMinute" : 1670
+    },
+    {
+      "decDegrees" : 45.805700727730425,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c6",
+      "raHours" : 21.212591401101182,
+      "startMinute" : 1690
+    }
+  ],
+  "planName" : "Nebulis mosaic",
+  "targets" : [
+    {
+      "decDegrees" : 42.59874966528152,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c6",
+      "raHours" : 21.268075012316448,
+      "startMinute" : 1230,
+      "targetId" : 1400000000
+    },
+    {
+      "decDegrees" : 42.48498243421199,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c5",
+      "raHours" : 21.212932040282805,
+      "startMinute" : 1250,
+      "targetId" : 1400000001
+    },
+    {
+      "decDegrees" : 42.36524656799633,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c4",
+      "raHours" : 21.157975184684645,
+      "startMinute" : 1270,
+      "targetId" : 1400000002
+    },
+    {
+      "decDegrees" : 42.239613285360704,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c3",
+      "raHours" : 21.103226133471694,
+      "startMinute" : 1290,
+      "targetId" : 1400000003
+    },
+    {
+      "decDegrees" : 42.10816120029317,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c2",
+      "raHours" : 21.048706069624615,
+      "startMinute" : 1310,
+      "targetId" : 1400000004
+    },
+    {
+      "decDegrees" : 41.97097608240381,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c1",
+      "raHours" : 20.99443562638065,
+      "startMinute" : 1330,
+      "targetId" : 1400000005
+    },
+    {
+      "decDegrees" : 43.02936857531245,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c1",
+      "raHours" : 20.971963059652943,
+      "startMinute" : 1350,
+      "targetId" : 1400000006
+    },
+    {
+      "decDegrees" : 43.1692096991593,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c2",
+      "raHours" : 21.027128808660603,
+      "startMinute" : 1370,
+      "targetId" : 1400000007
+    },
+    {
+      "decDegrees" : 43.30310664834161,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c3",
+      "raHours" : 21.082561832266077,
+      "startMinute" : 1390,
+      "targetId" : 1400000008
+    },
+    {
+      "decDegrees" : 43.43096916567647,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c4",
+      "raHours" : 21.138240567627115,
+      "startMinute" : 1410,
+      "targetId" : 1400000009
+    },
+    {
+      "decDegrees" : 43.5527145008989,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c5",
+      "raHours" : 21.194142842984597,
+      "startMinute" : 1430,
+      "targetId" : 1400000010
+    },
+    {
+      "decDegrees" : 43.66826767101869,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r2c6",
+      "raHours" : 21.2502459254653,
+      "startMinute" : 1450,
+      "targetId" : 1400000011
+    },
+    {
+      "decDegrees" : 44.73752454379542,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c6",
+      "raHours" : 21.231763285503227,
+      "startMinute" : 1470,
+      "targetId" : 1400000012
+    },
+    {
+      "decDegrees" : 44.620113760013744,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c5",
+      "raHours" : 21.17466887154641,
+      "startMinute" : 1490,
+      "targetId" : 1400000013
+    },
+    {
+      "decDegrees" : 44.4962846328078,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c4",
+      "raHours" : 21.117791181441927,
+      "startMinute" : 1510,
+      "targetId" : 1400000014
+    },
+    {
+      "decDegrees" : 44.36611618266292,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c3",
+      "raHours" : 21.06115405227363,
+      "startMinute" : 1530,
+      "targetId" : 1400000015
+    },
+    {
+      "decDegrees" : 44.22969557850505,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c2",
+      "raHours" : 21.004780697160548,
+      "startMinute" : 1550,
+      "targetId" : 1400000016
+    },
+    {
+      "decDegrees" : 44.087117854542214,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r3c1",
+      "raHours" : 20.94869365425569,
+      "startMinute" : 1570,
+      "targetId" : 1400000017
+    },
+    {
+      "decDegrees" : 45.14338548838706,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c1",
+      "raHours" : 20.92458608618793,
+      "startMinute" : 1590,
+      "targetId" : 1400000018
+    },
+    {
+      "decDegrees" : 45.28878365685755,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c2",
+      "raHours" : 20.981621291112205,
+      "startMinute" : 1610,
+      "targetId" : 1400000019
+    },
+    {
+      "decDegrees" : 45.4278102424016,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c3",
+      "raHours" : 21.0389633546351,
+      "startMinute" : 1630,
+      "targetId" : 1400000020
+    },
+    {
+      "decDegrees" : 45.56036512179248,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c4",
+      "raHours" : 21.096588716130565,
+      "startMinute" : 1650,
+      "targetId" : 1400000021
+    },
+    {
+      "decDegrees" : 45.68635640185212,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c5",
+      "raHours" : 21.15447306621284,
+      "startMinute" : 1670,
+      "targetId" : 1400000022
+    },
+    {
+      "decDegrees" : 45.805700727730425,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r4c6",
+      "raHours" : 21.212591401101182,
+      "startMinute" : 1690,
+      "targetId" : 1400000023
+    }
+  ]
+}

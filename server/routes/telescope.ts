@@ -29,7 +29,8 @@ import {
   getObjectFolderName,
   resolveContainedObjectDir,
 } from '../lib/localLibrary.js';
-import { listObjectFiles, getObjectLayout } from '../lib/library/libraryLayout.js';
+import { getObjectLayout } from '../lib/library/libraryLayout.js';
+import { listIndexedEntries, objectFolderPresent } from '../lib/library/libraryIndex.js';
 import { resolverFor } from '../lib/library/libraryFiles.js';
 
 const router = Router();
@@ -101,7 +102,7 @@ router.get('/objects/:objectId', (req: Request, res: Response) => {
       return;
     }
 
-    if (!fs.existsSync(objDir)) {
+    if (!objectFolderPresent(objectId, objDir)) {
       res.apiError(404, 'NOT_FOUND', 'Object not found in local library. Run a sync to import it.');
       return;
     }
@@ -112,7 +113,7 @@ router.get('/objects/:objectId', (req: Request, res: Response) => {
     // Layout-aware, with session membership from the recorded rows: a nested
     // object's files live one level down and keep names that carry no date.
     const identity = resolverFor(objectId);
-    const files = listObjectFiles(objDir, getObjectLayout(objectId))
+    const files = listIndexedEntries(objectId, objDir, getObjectLayout(objectId))
       .filter(e => isRealFile(e.fileName));
     const sessions = new Map<string, { count: number; latestTimestamp: string }>();
 
@@ -459,7 +460,9 @@ router.get('/file', (req: Request, res: Response) => {
   const ext = path.extname(filePath).toLowerCase();
   res.set('Content-Type', mimeTypeForExtension(ext));
   res.set('Cache-Control', 'public, max-age=3600');
-  res.sendFile(localPath);
+  // Absolute path: sendFile's default `dotfiles: 'ignore'` 404s any dot-prefixed segment in it, so a
+  // library relocated under a dot-prefixed folder must opt in explicitly.
+  res.sendFile(localPath, { dotfiles: 'allow' });
 });
 
 router.delete('/file', requireAdmin, (req: Request, res: Response) => {

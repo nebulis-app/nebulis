@@ -85,7 +85,7 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
           <button
             type="button"
             onClick={() => { setName(''); setCreating(true); setFresh(null); }}
-            className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-[0.8125rem] font-medium bg-accent-500 text-white hover:bg-accent-600 transition-colors shadow-sm"
+            className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors shadow-sm"
           >
             <Plus className="w-4 h-4" />
             {t('apiKeys.newKey')}
@@ -153,7 +153,7 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
                 <button
                   type="submit"
                   disabled={create.isPending}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[0.8125rem] font-medium bg-accent-500 text-white hover:bg-accent-600 transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors disabled:opacity-50"
                 >
                   {create.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Key className="w-4 h-4" />}
                   {t('apiKeys.create')}
@@ -197,7 +197,7 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
                   <div className="flex-1 min-w-0">
                     <div className={`text-sm font-medium truncate ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
                       {k.name}
-                      <code className={`ml-2 text-[0.6875rem] px-1.5 py-0.5 rounded font-mono ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>{k.keyPrefix}</code>
+                      <code className={`ml-2 text-[0.6875rem] px-1.5 py-0.5 rounded-lg font-mono ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>{k.keyPrefix}</code>
                       {scope === 'all' && (
                         <span className={`ml-2 text-xs font-normal ${muted}`}>
                           · {k.ownerUsername

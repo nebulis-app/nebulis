@@ -29,6 +29,9 @@ export function SettingsNav({
 }: Props) {
   const { t } = useTranslation('settings');
   const visible = visibleSettingsNav(isAdmin);
+  // The heading above these groups is only drawn when a section starts, so the
+  // active group's section is what decides whether that heading looks current.
+  const activeSection = visible.find(g => g.id === activeGroupId)?.section;
 
   // Same query key as SoftwareUpdateCard / the top nav's Settings badge, so
   // this rides their cache instead of firing its own request.
@@ -48,7 +51,8 @@ export function SettingsNav({
         <div className="mb-4 px-0.5">
           <SettingsSearch isDark={isDark} isAdmin={isAdmin} onSelect={onSearchSelect} />
         </div>
-        <ul className="space-y-0.5">
+        {/* Scrolls on its own when the window is too short for the whole list, since a sticky sidebar cannot scroll with the page. */}
+        <ul className="max-h-[calc(100dvh-10.5rem)] space-y-0.5 overflow-y-auto">
           {visible.map((group, index) => {
             const startsSection = index > 0 && group.section !== visible[index - 1].section;
             const sectionLabelKey = SETTINGS_SECTION_LABELS[group.section];
@@ -56,17 +60,22 @@ export function SettingsNav({
             const isActive = group.id === activeGroupId;
             const isDanger = group.danger;
             return (
-              <li key={group.id} className={startsSection ? 'mt-3' : undefined}>
-                {startsSection && (
-                  sectionLabelKey ? (
-                    <div className={`px-2.5 pb-1 pt-1 text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${
-                      isDark ? 'text-slate-500' : 'text-slate-500'
-                    }`}>
-                      {t(sectionLabelKey)}
-                    </div>
-                  ) : (
-                    <div aria-hidden className={`mx-2.5 mb-2 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`} />
-                  )
+              <li
+                key={group.id}
+                className={
+                  startsSection
+                    ? `border-t pt-4 ${isDark ? 'border-slate-800' : 'border-slate-200'}`
+                    : undefined
+                }
+              >
+                {startsSection && sectionLabelKey && (
+                  <div className={`px-2.5 pb-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] ${
+                    group.section === activeSection
+                      ? isDark ? 'text-slate-300' : 'text-slate-700'
+                      : 'text-slate-500'
+                  }`}>
+                    {t(sectionLabelKey)}
+                  </div>
                 )}
                 <TourAnchor id={`settings-nav-${group.id}`}>
                 <button
@@ -104,7 +113,7 @@ export function SettingsNav({
                         <li key={item.id}>
                           <button
                             onClick={() => onNavigateItem(item.id)}
-                            className={`block w-full rounded-md px-2.5 py-1.5 text-left text-[0.7812rem] font-medium transition-colors ${
+                            className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-[0.8125rem] font-medium transition-colors ${
                               itemActive
                                 ? isDark ? 'text-accent-400' : 'text-accent-700'
                                 : isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-500 hover:text-slate-800'
@@ -127,7 +136,8 @@ export function SettingsNav({
           old top-tab design. A second strip of sub-tabs appears under it when
           the active group has items — this is the "top tabs + sub-tabs"
           layout kept alive as the responsive fallback for the sidebar above. */}
-      <div className="lg:hidden">
+      {/* `contents`, so the strip below sticks across the whole settings page, not only inside this wrapper. */}
+      <div className="contents lg:hidden">
         <div className="pb-3">
           <SettingsSearch isDark={isDark} isAdmin={isAdmin} onSelect={onSearchSelect} />
         </div>
@@ -217,7 +227,7 @@ function TabStrip({
       }`}
     >
       <div
-        className={`relative flex items-center gap-1 overflow-x-auto ${compact ? 'h-9 border-b' : 'h-12'} ${
+        className={`relative flex items-center gap-1 overflow-x-auto no-scrollbar max-lg:pr-8 max-lg:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] ${compact ? 'h-9 border-b' : 'h-12'} ${
           compact ? (isDark ? 'border-slate-800/70' : 'border-slate-100') : ''
         }`}
       >
@@ -244,7 +254,7 @@ function TabStrip({
               {Icon && <Icon className="w-4 h-4" />}
               {item.label}
               {item.badge && (
-                <span className="absolute top-1.5 right-1.5 flex items-center justify-center w-3.5 h-3.5 rounded-full bg-red-500 text-white text-[0.5625rem] font-bold leading-none">
+                <span className="absolute top-1.5 right-1.5 flex items-center justify-center w-3.5 h-3.5 rounded-full bg-red-500 text-white text-[0.625rem] font-bold leading-none">
                   1
                 </span>
               )}

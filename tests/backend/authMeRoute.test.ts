@@ -62,6 +62,28 @@ describe('GET /auth/me', () => {
     expect(body.error?.code).toBe('SESSION_INVALIDATED');
   });
 
+  it('sets an httpOnly session cookie on login and accepts it on /me', async () => {
+    await registerUser('cookieuser', 'password123');
+    const login = await fetch(`${baseUrl}/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'cookieuser', password: 'password123' }),
+    });
+    expect(login.status).toBe(200);
+    const setCookie = login.headers.get('set-cookie') ?? '';
+    expect(setCookie).toContain('nebulis_session=');
+    expect(setCookie).toContain('HttpOnly');
+    expect(setCookie).toContain('SameSite=Strict');
+    const cookie = setCookie.split(';')[0];
+    const me = await fetch(`${baseUrl}/me`, { headers: { cookie } });
+    expect(me.status).toBe(200);
+    expect((await me.json() as { data: { username: string } }).data.username).toBe('cookieuser');
+
+    const out = await fetch(`${baseUrl}/logout`, { method: 'POST', headers: { cookie } });
+    expect(out.status).toBe(200);
+    expect(out.headers.get('set-cookie') ?? '').toMatch(/nebulis_session=;/);
+  });
+
   it('rejects a request with no token', async () => {
     const res = await fetch(`${baseUrl}/me`);
     expect(res.status).toBe(401);

@@ -35,7 +35,7 @@ export type FitsThumbnailTier = 'thumb' | 'preview';
 // pipeline change that doesn't also change the *request URL* never reaches a
 // client that already has the old image cached — it'll keep serving the
 // stale render indefinitely regardless of what regenerates on disk.
-export const FITS_THUMBNAIL_PIPELINE_VERSION = 'v5';
+export const FITS_THUMBNAIL_PIPELINE_VERSION = 'v6';
 
 const TIERS: Record<FitsThumbnailTier, { size: number; suffix: string }> = {
   thumb: { size: 256, suffix: `.${FITS_THUMBNAIL_PIPELINE_VERSION}.jpg` },
@@ -169,7 +169,7 @@ export async function fitsThumbnailIsStale(
 }
 
 /**
- * Generate a square JPEG thumbnail for a FITS subframe and save it to a
+ * Generate a JPEG thumbnail for a FITS subframe, at the frame's own aspect within `size`, and save it to a
  * `.thumbs/` subdirectory next to the source file. No-ops while the existing
  * render is newer than the source. Throws on parse or write failure.
  *
@@ -206,7 +206,7 @@ export async function generateFitsThumbnail(
   // is read sparsely.
   const reduced = renderReducedFits(nodeBuffer, size, !/stack/i.test(path.basename(fitsPath)));
   if (reduced) {
-    await sharp(reduced.rgb, { raw: { width: size, height: size, channels: 3 } })
+    await sharp(reduced.rgb, { raw: { width: reduced.width, height: reduced.height, channels: 3 } })
       .jpeg({ quality: 85 })
       .toFile(thumbPath);
     await writeRenderStamp(thumbPath, sourceStat);
@@ -226,9 +226,9 @@ export async function generateFitsThumbnail(
     throw new Error('FITS file has zero dimensions or no pixel data');
   }
 
-  const rgb = renderToRgbBuffer(parsed, size);
+  const { rgb, width, height } = renderToRgbBuffer(parsed, size);
 
-  await sharp(rgb, { raw: { width: size, height: size, channels: 3 } })
+  await sharp(rgb, { raw: { width, height, channels: 3 } })
     .jpeg({ quality: 85 })
     .toFile(thumbPath);
   await writeRenderStamp(thumbPath, sourceStat);
@@ -304,7 +304,7 @@ function parseFitsPixels(buffer: ArrayBuffer): FitsPixels {
   // about NAXIS1/NAXIS2 used to allocate `count` floats (a 30000x30000 claim is
   // a 3.6 GB Float32Array) and then fill the missing tail with zeros via the
   // `break` in readPlane, producing a plausible-looking half-black thumbnail
-  // instead of an error. trailDetector.ts applies the same guard to its decode.
+  // instead of an error.
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     throw new Error(`Invalid FITS: no usable image dimensions (NAXIS1=${width}, NAXIS2=${height})`);
   }
@@ -387,7 +387,7 @@ function debayerSuperpixel(mosaic: Float32Array, width: number, height: number, 
   return { r, g, b, width: w2, height: h2 };
 }
 
-// ─── Render to a square RGB Buffer ────────────────────────────────────────────
+// ─── Render to an RGB Buffer at the frame's own aspect ───────────────────────
 
 /**
  * 3x3 box blur, edge-clamped. Used only to derive autostretch statistics, never
@@ -423,7 +423,7 @@ function smoothForStats(plane: Float32Array, width: number, height: number): Flo
   return out;
 }
 
-function renderToRgbBuffer(parsed: FitsPixels, size: number): Buffer {
+function renderToRgbBuffer(parsed: FitsPixels, size: number): { rgb: Buffer; width: number; height: number } {
   // Pick the color source: cube planes, debayered mosaic, or mono.
   const planes = parsed.rgb
     ?? (parsed.bayerPattern
@@ -437,14 +437,14 @@ function renderToRgbBuffer(parsed: FitsPixels, size: number): Buffer {
   const srcW = planes ? planes.width : parsed.width;
   const srcH = planes ? planes.height : parsed.height;
 
-  // Scale to fit within the square, black letterboxing (mirrors renderFitsThumbnail)
+  // Scale to fit within `size` on the long side, at the frame's own aspect. Earlier versions letterboxed into a
+  // black square (v5 and before), which every grid then showed as black bars beside a portrait Seestar stack;
+  // the picture is now the whole file and the tile decides how to crop it.
   const scale = Math.min(size / srcW, size / srcH);
   const dstW  = Math.max(1, Math.round(srcW * scale));
   const dstH  = Math.max(1, Math.round(srcH * scale));
-  const offX  = Math.floor((size - dstW) / 2);
-  const offY  = Math.floor((size - dstH) / 2);
 
-  const rgb = Buffer.alloc(size * size * 3, 0); // black background
+  const rgb = Buffer.alloc(dstW * dstH * 3, 0);
 
   if (planes) {
     const pr = computeAutoStretch(smoothForStats(planes.r, planes.width, planes.height));
@@ -455,7 +455,7 @@ function renderToRgbBuffer(parsed: FitsPixels, size: number): Buffer {
       const rowBase = (flip ? srcH - 1 - srcY : srcY) * srcW;
       for (let x = 0; x < dstW; x++) {
         const srcIdx = rowBase + Math.min(srcW - 1, Math.floor(x / scale));
-        const dstIdx = ((offY + y) * size + (offX + x)) * 3;
+        const dstIdx = (y * dstW + x) * 3;
         rgb[dstIdx]     = Math.round(applyStretch(planes.r[srcIdx], pr) * 255);
         rgb[dstIdx + 1] = Math.round(applyStretch(planes.g[srcIdx], pg) * 255);
         rgb[dstIdx + 2] = Math.round(applyStretch(planes.b[srcIdx], pb) * 255);
@@ -469,11 +469,11 @@ function renderToRgbBuffer(parsed: FitsPixels, size: number): Buffer {
       for (let x = 0; x < dstW; x++) {
         const srcIdx = rowBase + Math.min(srcW - 1, Math.floor(x / scale));
         const byte = Math.round(applyStretch(parsed.imageData[srcIdx], p) * 255);
-        const dstIdx = ((offY + y) * size + (offX + x)) * 3;
+        const dstIdx = (y * dstW + x) * 3;
         rgb[dstIdx] = rgb[dstIdx + 1] = rgb[dstIdx + 2] = byte;
       }
     }
   }
 
-  return rgb;
+  return { rgb, width: dstW, height: dstH };
 }

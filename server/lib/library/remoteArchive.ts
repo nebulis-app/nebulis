@@ -50,7 +50,7 @@ export function isMissingDirectoryError(err: unknown): boolean {
 }
 
 export interface RemoteArchiveWalkOptions {
-  /** Polled before every listing and between entries, so a cancelled sync
+  /** Polled before every listing and between entries, so a canceled sync
    *  stops the walk promptly instead of finishing the sweep. */
   shouldCancel?: () => boolean;
   /** Override MAX_DEPTH. Depth 0 is the folder being swept, so this counts
@@ -146,10 +146,9 @@ export async function collectRemoteArchiveCandidates(
 }
 
 /**
- * Download candidates straight into `archiveDir`, using the same
- * supportsStreamedCopy(profile) ? smbCopyFileTo : smbGetFile pattern the main
- * import loop uses for every other file. `shouldCancel` is polled between
- * files so a cancelled sync stops here too, keeping whatever already landed.
+ * Download candidates straight into `archiveDir`, using the same smbCopyFileTo path the main
+ * import loop uses for every other file. `shouldCancel` is polled between files so a canceled
+ * sync stops here too, keeping whatever already landed.
  */
 export async function downloadToArchive(
   profile: TelescopeProfile,
@@ -200,7 +199,20 @@ export async function downloadToArchive(
         opts.onFile?.(candidate.size);
         continue;
       }
-      await copyTransportFile(candidate.remotePath, destPath, profile);
+      // Into `<dest>.part`, size-checked, then renamed: a server stop or a short transfer must not
+      // leave a truncated file at the final name, because the next run would see a size mismatch
+      // and keep both, the truncated one forever and the full one as `name (1).ext`.
+      const partPath = `${destPath}.part`;
+      try {
+        const copied = await copyTransportFile(candidate.remotePath, partPath, profile, candidate.size);
+        if (candidate.size > 0 && copied !== candidate.size) {
+          throw new Error(`copied ${copied} of ${candidate.size} bytes`);
+        }
+        await fs.promises.rename(partPath, destPath);
+      } catch (copyErr) {
+        await fs.promises.rm(partPath, { force: true });
+        throw copyErr;
+      }
       result.copied++;
       result.bytesCopied += candidate.size;
       opts.onFile?.(candidate.size);
@@ -250,7 +262,7 @@ async function copyReplacingChanged(
 
   const partPath = `${destPath}.part`;
   try {
-    await copyTransportFile(candidate.remotePath, partPath, profile);
+    await copyTransportFile(candidate.remotePath, partPath, profile, candidate.size);
     const onDisk = (await fs.promises.stat(partPath)).size;
     if (candidate.size > 0 && onDisk !== candidate.size) {
       throw new Error(`copied ${onDisk} of ${candidate.size} bytes`);

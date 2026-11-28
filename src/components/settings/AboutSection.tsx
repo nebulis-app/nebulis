@@ -13,10 +13,10 @@ export function AboutSection({ isDark }: { isDark: boolean }) {
     <>
       <Sec title={t('about.title')} isDark={isDark}>
         <div className="p-5 space-y-4">
-          <p className={`text-[0.8438rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+          <p className={`text-[0.8125rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             {t('about.story1')}
           </p>
-          <p className={`text-[0.8438rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+          <p className={`text-[0.8125rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             {t('about.story2')}
           </p>
           <div>

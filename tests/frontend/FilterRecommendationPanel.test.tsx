@@ -43,8 +43,9 @@ describe('FilterRecommendationPanel', () => {
   });
 
   it('carries each rationale as the chip tooltip', () => {
+    // The chip's detail is a Tip (a bubble on hover and focus), with the same text in the page for screen readers.
     const html = render({ color: 'sho', mono: 'sho' });
-    expect(html).toContain(`title="${COPY.keys['sho'].rationale}"`);
+    expect(html).toContain(COPY.keys['sho'].rationale);
   });
 
   it('renders a dark-mode chip without touching the light palette', () => {

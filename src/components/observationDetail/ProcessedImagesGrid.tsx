@@ -181,14 +181,14 @@ export function ProcessedImagesGrid({
                       Only for renderable formats: the session image is drawn as
                       a thumbnail on the calendar and object pages. */}
                   {canRender && !procCompareSlot && (isProcSessionImage ? (
-                    <div className="absolute top-1 left-1 z-10 p-1 rounded-md bg-amber-400/90 text-white pointer-events-none">
+                    <div className="absolute top-1 left-1 z-10 p-1 rounded-lg bg-amber-400/90 text-white pointer-events-none">
                       <Crown className="w-3 h-3" />
                     </div>
                   ) : isAdmin && (
                     <button
                       onClick={e => { e.stopPropagation(); handleSetSessionImage(img.path); }}
                       disabled={settingSessionImage}
-                      className="absolute top-1 left-1 z-10 p-1 rounded-md bg-black/60 text-white/70 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80 hover:text-amber-400"
+                      className="absolute top-1 left-1 z-10 p-1 rounded-lg bg-black/60 text-white/70 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80 hover:text-amber-400"
                       title={t('observationDetail.processedImagesGrid.setAsSessionImage')}
                     >
                       <Crown className="w-3 h-3" />
@@ -262,7 +262,7 @@ export function ProcessedImagesGrid({
                     const label = processedFormatLabel(img.originalName);
                     if (!label) return null;
                     return (
-                      <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[0.5625rem] font-bold tracking-wide bg-black/60 text-white/80 pointer-events-none">
+                      <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-bold tracking-wide bg-black/60 text-white/80 pointer-events-none">
                         {label}
                       </div>
                     );
@@ -292,7 +292,7 @@ export function ProcessedImagesGrid({
                     {img.runDates && img.runDates.length > 1 && (
                       <span
                         title={t('observationDetail.processedImagesGrid.combinesNights', { count: img.runDates.length, list: img.runDates.join(', '), ...sun })}
-                        className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[0.5625rem] font-medium ${
+                        className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg text-[0.625rem] font-medium ${
                           isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
                         }`}
                       >

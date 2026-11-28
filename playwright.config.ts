@@ -7,6 +7,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
+  // The control page renders a lot of live cards; under a fully parallel local run a 5 s poll can lose the race with a busy CPU.
+  expect: { timeout: 10_000 },
 
   use: {
     baseURL: 'http://localhost:5173',

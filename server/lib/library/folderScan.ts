@@ -39,6 +39,8 @@ import {
 } from '../walkers/index.js';
 import type { TelescopeKind } from '../telescopes.js';
 import { log } from '../logger.js';
+import { withDeadline } from '../deadline.js';
+import { createYielder } from './sourceWalk.js';
 
 /** A source object discovered under the scan root: one library object built
  *  from one top-level folder (plus its `_sub` companion), or the root's own
@@ -202,6 +204,9 @@ export const UNSORTED_KEY = 'unknown';
 // server or exhaust memory. A real astrophotography library is well under this.
 const MAX_FILES_PER_OBJECT = 50_000;
 const MAX_DEPTH = 8;
+/** One filesystem call on the folder being imported. A stalled network mount ends the walk of that
+ *  directory instead of hanging the request. */
+const IO_DEADLINE_MS = 30_000;
 
 /** Top-level real filenames in a directory, or none if it cannot be read. */
 function readRealFileNames(dirPath: string): string[] {
@@ -233,14 +238,14 @@ const SOURCE_RANK: Record<DateSource, number> = {
  *
  * When `telescopeKind` is known, this first checks whether the given root is
  * actually the *device's* root (e.g. a Dwarf volume mount) rather than the
- * folder that directly contains object folders — recognisable because the
+ * folder that directly contains object folders — recognizable because the
  * vendor's base path (`Astronomy` for every Dwarf model) exists as a direct
  * child. If so, it descends into that child before classifying anything as
  * an object folder. Without this, pointing the wizard at a Dwarf volume root
  * finds one child ("Astronomy"), which passes as a single object folder and
  * swallows every target's every session into one pseudo-object. Omitting
  * `telescopeKind` (the wizard's "Not sure / mixed sources" case) preserves
- * the previous behaviour exactly: the given root's direct children are
+ * the previous behavior exactly: the given root's direct children are
  * always the object level.
  */
 /** Case-insensitive child-directory lookup. ASIAIR's own casing is consistent,
@@ -523,7 +528,7 @@ function collectLevel(
       excludedFolders: allDirs.filter(e => isNonObjectFolder(e.name)).map(e => relPrefix + e.name).sort(),
     };
   }
-  // Hand-organised trees group objects under category folders ("1. Caldwell
+  // Hand-organized trees group objects under category folders ("1. Caldwell
   // Objects") and telescope folders ("1. Seestar S50"). Those are containers,
   // not objects: descend into them so the object level is found at any depth.
   const containerDirs = depth < MAX_CONTAINER_DEPTH
@@ -729,27 +734,33 @@ function collectLevel(
 /** Walk an object's source dirs, gating by import settings and deriving a
  *  session date for every kept file. `timeZone` is the site's zone for FITS
  *  UTC times and mtimes (callers pass activeSiteTimeZone()). */
-export function walkObjectFiles(
+export async function walkObjectFiles(
   source: ObjectSource,
   settings: Record<string, unknown>,
   timeZone?: string,
-): { files: WalkedFile[]; truncated: boolean; skipped: SkipTally } {
+): Promise<{ files: WalkedFile[]; truncated: boolean; skipped: SkipTally }> {
   const files: WalkedFile[] = [];
   const skipped: SkipTally = new Map();
   let truncated = false;
+  // Reads go through fs.promises with a deadline, and the walk hands the event loop a turn every so
+  // often. It used to be synchronous, so a folder of tens of thousands of files (or a stalled network
+  // mount) froze every other request, including the Control page's polling and /health, for as long
+  // as the walk took. The linked-folder walker (sourceWalk.ts) already works this way.
+  const yielder = createYielder(100);
 
   /** `inSub` is sticky: once we are under a `_sub` dir everything below it is a
    *  sub-frame, so a nested layout (M 27/M 27_sub/2025-10-01/...) is gated the
    *  same as a sibling one. */
-  const visit = (baseDir: string, current: string, depth: number, inSub: boolean): void => {
+  const visit = async (baseDir: string, current: string, depth: number, inSub: boolean): Promise<void> => {
     if (truncated) return;
     let dirents: fs.Dirent[];
     try {
-      dirents = fs.readdirSync(current, { withFileTypes: true });
+      dirents = await withDeadline(fs.promises.readdir(current, { withFileTypes: true }), IO_DEADLINE_MS, 'readdir');
     } catch {
       return;
     }
     for (const ent of dirents) {
+      await yielder.tick();
       if (files.length >= MAX_FILES_PER_OBJECT) { truncated = true; return; }
       if (ent.name.startsWith('.')) continue;
       const abs = path.join(current, ent.name);
@@ -760,7 +771,7 @@ export function walkObjectFiles(
         // for, so it is skipped normally. Archive mode wants a complete copy, so
         // it is walked then.
         if (/^thumbnails?$/i.test(ent.name) && settings.archiveAllFiles !== true) continue;
-        visit(baseDir, abs, depth + 1, inSub || isSubFolder(ent.name));
+        await visit(baseDir, abs, depth + 1, inSub || isSubFolder(ent.name));
         continue;
       }
       if (!ent.isFile()) continue;
@@ -774,14 +785,14 @@ export function walkObjectFiles(
         // which is what makes "turn on archiving?" an informed choice. A stat
         // on a local file is the same order of cost as the readdir above.
         let skippedBytes = 0;
-        try { skippedBytes = fs.statSync(abs).size; } catch { /* size unknown */ }
+        try { skippedBytes = (await withDeadline(fs.promises.stat(abs), IO_DEADLINE_MS, 'stat')).size; } catch { /* size unknown */ }
         countSkip(skipped, decision.reason, 1, skippedBytes,
           [path.relative(baseDir, abs).split(path.sep).join('/')]);
         continue;
       }
       let stat: fs.Stats;
       try {
-        stat = fs.statSync(abs);
+        stat = await withDeadline(fs.promises.stat(abs), IO_DEADLINE_MS, 'stat');
       } catch {
         continue;
       }
@@ -806,7 +817,7 @@ export function walkObjectFiles(
     // the day it was copied.
     const isStartrailsCapture = isStartrailsFolder(path.basename(path.dirname(dir)));
     const baseDir = isDwarfSessionFolder(path.basename(dir)) || isStartrailsCapture ? path.dirname(dir) : dir;
-    visit(baseDir, dir, 0, isSubFolder(path.basename(dir)));
+    await visit(baseDir, dir, 0, isSubFolder(path.basename(dir)));
   }
   return { files, truncated, skipped };
 }
@@ -833,7 +844,7 @@ export function summarizeSessions(files: WalkedFile[]): {
       unsortedBytes += file.size;
       continue;
     }
-    const night = observingNightDate(file.derived.date, file.derived.time);
+    const night = observingNightDate(file.derived.date, file.derived.time, file.name);
     const existing = map.get(night);
     if (existing) {
       existing.fileCount++;
@@ -876,12 +887,12 @@ export function matchCatalog(folderName: string): CatalogMatch | null {
 }
 
 /** Scan a folder and produce the import plan. Read-only. */
-export function scanImportFolder(
+export async function scanImportFolder(
   rootPath: string,
   settings: Record<string, unknown>,
   telescopeKind?: TelescopeKind,
   timeZone?: string,
-): ScanResult {
+): Promise<ScanResult> {
   const { sources, excludedFolders, basePathDetected } = collectObjectSources(rootPath, telescopeKind);
   const objects: ScannedObject[] = [];
   const skipTotals: SkipTally = new Map();
@@ -900,7 +911,7 @@ export function scanImportFolder(
   }
 
   for (const source of sources) {
-    const { files, truncated: t, skipped } = walkObjectFiles(source, settings, timeZone);
+    const { files, truncated: t, skipped } = await walkObjectFiles(source, settings, timeZone);
     if (t) truncated = true;
     // Tallied before the empty check: an object that is *entirely* skipped is
     // exactly the case the user most needs explained.

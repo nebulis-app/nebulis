@@ -55,7 +55,7 @@ export function NightStrip({ nights, selectedKey, onSelect, onStep, onOpenCalend
     : 'bg-white text-slate-500 ring-slate-200 hover:bg-slate-100 hover:text-slate-700';
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <StepButton label={t('nightStrip.previousNight')} onClick={() => onStep(-1)} className={stepClass}>
         <ChevronLeft className="h-4 w-4" />
       </StepButton>
@@ -66,7 +66,7 @@ export function NightStrip({ nights, selectedKey, onSelect, onStep, onOpenCalend
           content also stops the arrows drifting to opposite screen edges.
           Widths are whole chips: 3, then 5, then 7, so a chip is never sliced
           in half by the container. */}
-      <div className="flex w-[14.5rem] max-w-full gap-2 overflow-x-auto pb-0.5 lg:w-[24.5rem] xl:w-[34.5rem] no-scrollbar">
+      <div className="flex w-[14.5rem] min-w-0 max-w-full gap-2 snap-x snap-mandatory overflow-x-auto pb-0.5 lg:w-[24.5rem] xl:w-[34.5rem] no-scrollbar">
         {nights.map(night => {
           const selected = night.key === selectedKey;
           const hex = night.score != null ? scoreHex(night.score, isNight) : null;
@@ -76,7 +76,7 @@ export function NightStrip({ nights, selectedKey, onSelect, onStep, onOpenCalend
               ref={selected ? selectedRef : undefined}
               onClick={() => onSelect(night.date)}
               aria-current={selected ? 'date' : undefined}
-              className={`relative w-[72px] shrink-0 rounded-xl px-1.5 pb-1.5 pt-2 text-center ring-1 ring-inset transition ${
+              className={`relative w-[72px] shrink-0 snap-start rounded-xl px-1.5 pb-1.5 pt-2 text-center ring-1 ring-inset transition ${
                 selected
                   ? isDark
                     ? 'bg-slate-800 ring-accent-500/60'
@@ -91,7 +91,7 @@ export function NightStrip({ nights, selectedKey, onSelect, onStep, onOpenCalend
                 night.plannedCount > 0 ? t('nightStrip.blocksPlanned', { count: night.plannedCount }) : null,
               ].filter(Boolean).join(' · ')}
             >
-              <div className={`text-[0.5938rem] font-medium uppercase tracking-[0.06em] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+              <div className={`text-[0.625rem] font-medium uppercase tracking-[0.06em] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
                 {night.isToday ? t('nightStrip.tonight') : formatDate(night.date, { weekday: 'short' })}
               </div>
               <div className="mt-0.5 flex items-center justify-center gap-1">

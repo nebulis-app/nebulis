@@ -212,7 +212,7 @@ function setPlantedObjectId(objectId: string): void {
 // The Planner computes nothing without coordinates, so the tour's planner step
 // on a fresh install would otherwise land on the "Location not set" setup
 // prompt. Filling in a site for the length of the tour lets the real Planner
-// render — real night window, real target altitudes, real visibility colours —
+// render — real night window, real target altitudes, real visibility colors —
 // instead of a mock-up of it.
 //
 // The site is renamed while it is borrowed so nobody mistakes it for their own,
@@ -439,7 +439,7 @@ export async function plantSampleObject(): Promise<TourDemoState> {
 }
 
 /** Every table that carries user-owned rows keyed by objectId. The demo object
- *  is reachable from the tour, so a user can favourite it, note it, or drop it
+ *  is reachable from the tour, so a user can favorite it, note it, or drop it
  *  on the planner before the tour ends — all of which must go with it.
  *
  *  `catalogCache` is deliberately absent: it caches the real M31 catalog
@@ -448,6 +448,7 @@ export async function plantSampleObject(): Promise<TourDemoState> {
 const OBJECT_SCOPED_TABLES = [
   'librarySessions',
   'libraryDeletedSessions',
+  'libraryDeletedFiles',
   'libraryFiles',
   'captureInfo',
   'favorites',

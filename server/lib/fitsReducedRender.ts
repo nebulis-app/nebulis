@@ -3,13 +3,13 @@
  *
  * Each output pixel is the mean of the block of source pixels under it, accumulated as the file is read one row at
  * a time, so memory is the size of the thumbnail and the cost is one pass over the pixels that are read. A Bayer
- * mosaic is averaged per colour (each block gives a red, a green and a blue), which is the debayer. This is the
+ * mosaic is averaged per color (each block gives a red, a green and a blue), which is the debayer. This is the
  * approach of the macOS app's `FITSDecode.decodeReduced`, and the stretch is the same shared autostretch.
  *
  * It replaces decoding all three planes at full resolution, blurring each one for its statistics and then
  * sampling a few hundred pixels back out, which cost about a second for a 50 MB frame whatever the thumbnail size.
  *
- * `sparse` reads only the first row of every block (two for a Bayer mosaic, so every colour is seen). Raw
+ * `sparse` reads only the first row of every block (two for a Bayer mosaic, so every color is seen). Raw
  * sub-frames are looked at as a reminder of the frame, so a quarter of the file at 8:1 is enough; a stack is
  * looked at, so it is averaged in full.
  */
@@ -23,8 +23,10 @@ const SUPPORTED_BITPIX = new Set([8, 16, 32, -32, -64]);
 const MIN_REDUCTION = 2;
 
 export interface ReducedRender {
-  /** `size` x `size` RGB bytes, the picture letterboxed on black. */
+  /** `width` x `height` RGB bytes: the whole picture at its own shape, the long side `size`. No black bars. */
   rgb: Buffer;
+  width: number;
+  height: number;
 }
 
 type RowReader = (buf: Buffer, byteStart: number, count: number, out: Float32Array) => void;
@@ -112,7 +114,7 @@ export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): R
   const colOf = new Int32Array(width);
   for (let x = 0; x < width; x++) colOf[x] = Math.min(outW - 1, Math.floor(x / stepX));
 
-  // Colour of each cell of the 2 x 2 pattern: 0 red, 1 green, 2 blue.
+  // Color of each cell of the 2 x 2 pattern: 0 red, 1 green, 2 blue.
   const cellColor = bayer ? [...bayer].map(c => (c === 'R' ? 0 : c === 'B' ? 2 : 1)) : [0, 0, 0, 0];
   const channels = bayer || cube ? 3 : 1;
   const out = Array.from({ length: channels }, () => new Float32Array(outW * outH));
@@ -134,7 +136,7 @@ export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): R
 
       let first = r0, last = r1;
       if (sparse && r1 - r0 >= 4) {
-        // A mosaic needs both rows of a cell pair to see every colour; anything else needs one.
+        // A mosaic needs both rows of a cell pair to see every color; anything else needs one.
         first = bayer ? r0 + (r0 & 1) : r0;
         last = Math.min(r1, first + (bayer ? 2 : 1));
       }
@@ -174,13 +176,11 @@ export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): R
   // Stretch each channel from the reduced picture, which is already smooth: no separate blur is needed.
   const sampleRate = Math.max(1, Math.floor((outW * outH) / 60_000));
   const params = out.map(ch => computeAutoStretch(ch, sampleRate));
-  const offX = Math.floor((size - outW) / 2);
-  const offY = Math.floor((size - outH) / 2);
-  const rgb = Buffer.alloc(size * size * 3, 0);
+  const rgb = Buffer.alloc(outW * outH * 3, 0);
   for (let y = 0; y < outH; y++) {
     const srcRow = (flip ? outH - 1 - y : y) * outW;
     for (let x = 0; x < outW; x++) {
-      const dst = ((offY + y) * size + (offX + x)) * 3;
+      const dst = (y * outW + x) * 3;
       const i = srcRow + x;
       if (channels === 3) {
         rgb[dst] = Math.round(applyStretch(out[0][i], params[0]) * 255);
@@ -191,5 +191,5 @@ export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): R
       }
     }
   }
-  return { rgb };
+  return { rgb, width: outW, height: outH };
 }

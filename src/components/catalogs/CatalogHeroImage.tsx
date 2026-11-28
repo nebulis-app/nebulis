@@ -14,7 +14,7 @@ interface Props {
   /** Requested crop size. Pick the aspect the container actually uses. */
   width: number;
   height: number;
-  /** Extra classes for filters and hover behaviour. */
+  /** Extra classes for filters and hover behavior. */
   className?: string;
 }
 

@@ -117,5 +117,16 @@ describe('catalog data', () => {
       // Zero-padded NGC.
       expect(searchCatalog('NGC0224')[0]?.id).toBe('M31');
     });
+
+    it('lists a Messier object once, under its designation, never as a bare number', () => {
+      for (const q of ['m45', 'm 45', 'pleiades', 'm31', 'orion']) {
+        const ids = searchCatalog(q).map(e => e.id);
+        expect(ids.filter(id => /^\d+$/.test(id)), `"${q}" returned a bare number`).toEqual([]);
+        const keys = ids.map(id => id.toUpperCase().replace(/\s+/g, ''));
+        expect(new Set(keys).size, `"${q}" listed something twice: ${ids.join(', ')}`).toBe(keys.length);
+      }
+      expect(searchCatalog('m45').filter(e => e.name === 'Pleiades')).toHaveLength(1);
+      expect(searchCatalog('m45')[0]?.id).toBe('M45');
+    });
   });
 });

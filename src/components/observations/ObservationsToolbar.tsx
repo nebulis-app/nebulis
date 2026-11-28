@@ -19,6 +19,7 @@ import {
 import type { TelescopeProfile } from '../../lib/api/telescopes';
 import { MonthYearMenu } from './MonthYearMenu';
 import { formatFocal } from '../../lib/rigLabel';
+import { FILTER_ON, segment } from '../filters/selection';
 
 export type ObservationsView = 'calendar' | 'list' | 'map';
 
@@ -85,7 +86,7 @@ export function ObservationsToolbar({
         <div
           role="group"
           aria-label={t('toolbar.viewGroup')}
-          className={`inline-flex items-center gap-0.5 self-start rounded-full p-0.5 ring-1 ring-inset sm:justify-self-start ${
+          className={`inline-flex items-center gap-0.5 self-start rounded-xl p-0.5 ring-1 ring-inset sm:justify-self-start ${
             isDark ? 'bg-slate-900/70 ring-slate-700/60' : 'bg-white ring-slate-200'
           }`}
         >
@@ -93,25 +94,12 @@ export function ObservationsToolbar({
             const active = view === id;
             // The active pill is filled in light mode and tinted in dark, rather
             // than tinted in both. A tint reads well on a dark surface, but
-            // `text-accent-700` on `bg-accent-500/15` over a light page measures
-            // 4.18:1, under AA. Filled uses light mode's darkened accent-500
-            // against white and clears it comfortably. Both values are re-mapped
-            // by the .night and .space blocks, so the pill follows the theme.
             return (
               <button
                 key={id}
                 onClick={() => onViewChange(id)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40
-                  ${active
-                    ? isDark
-                      ? 'bg-accent-500/15 text-accent-400'
-                      : 'bg-accent-500 text-white'
-                    : isDark
-                      ? 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
-                  }`}
+                className={`${segment(isDark, active)} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {t(labelKey)}
@@ -148,7 +136,7 @@ export function ObservationsToolbar({
             {!isCurrentMonth && (
               <button
                 onClick={onGoToToday}
-                className={`ml-1 rounded-full px-3 py-1.5 text-xs font-medium transition ${todayBtn}`}
+                className={`ml-1 rounded-xl px-3 py-2 text-xs font-medium transition ${todayBtn}`}
               >
                 {t('toolbar.today')}
               </button>
@@ -162,7 +150,7 @@ export function ObservationsToolbar({
         <div className="flex flex-wrap items-center gap-2 sm:justify-self-end">
           {telescopes.length > 0 && (
             /**
-             * `appearance-none` is load-bearing. A native select honours
+             * `appearance-none` is load-bearing. A native select honors
              * `padding-left` in Chromium but clamps it in Safari, so the leading
              * icon ended up sitting on top of the first word of the label there
              * however much padding was set. Stripping the native appearance makes
@@ -179,7 +167,7 @@ export function ObservationsToolbar({
                 value={telescopeFilter}
                 onChange={e => onTelescopeFilterChange(e.target.value)}
                 aria-label={t('toolbar.filterByTelescope')}
-                className={`cursor-pointer appearance-none rounded-full py-1.5 pl-9 pr-8 text-xs ring-1 ring-inset transition
+                className={`cursor-pointer appearance-none rounded-xl py-2 pl-9 pr-8 text-xs ring-1 ring-inset transition
                   focus:outline-none focus:ring-2 focus:ring-accent-500/40 ${controlBase}`}
               >
                 <option value={ALL_TELESCOPES_FILTER}>{t('toolbar.allTelescopes')}</option>
@@ -216,10 +204,10 @@ export function ObservationsToolbar({
               aria-checked={showPlanned.value}
               onClick={() => showPlanned.onChange(!showPlanned.value)}
               title={t('toolbar.showPlannedTitle')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
                 showPlanned.value
-                  ? 'bg-accent-500/15 text-accent-400 ring-accent-500/40'
+                  ? FILTER_ON
                   : isDark
                     ? 'bg-slate-900/70 text-slate-400 ring-slate-700/60 hover:bg-slate-800'
                     : 'bg-white text-slate-500 ring-slate-200 hover:bg-slate-100'
@@ -234,7 +222,7 @@ export function ObservationsToolbar({
             <button
               onClick={onShare}
               title={shareTitle}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
                 isDark
                   ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800'

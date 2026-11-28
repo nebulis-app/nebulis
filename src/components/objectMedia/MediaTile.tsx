@@ -9,7 +9,7 @@ import { localDateKeyOfTimestamp } from '../../lib/nightWindow';
 import { formatBytes } from '../../lib/utils';
 import { variantBadgeClass, variantLabelOf } from '../../lib/variantLabel';
 import type { MediaItem } from '../../lib/api/library';
-import { opensInViewer, TILE_DATE_FROM, TILE_WIDE_FROM, type TileSize } from './tileSizing';
+import { canMarkAsProcessed, canUnmarkAsProcessed, opensInViewer, TILE_DATE_FROM, TILE_WIDE_FROM, type TileSize } from './tileSizing';
 
 function nightLabel(date: string | null): string | null {
   if (!date) return null;
@@ -23,10 +23,16 @@ function nightLabel(date: string | null): string | null {
  * finished image), and the rest appears on hover.
  */
 export const MediaTile = memo(function MediaTile({
-  item, size, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed,
+  item, size, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, fill = false, hiRes = false,
 }: {
   item: MediaItem;
   size: TileSize;
+  /** Draw the larger preview tier (2048 px) instead of the 400 px grid thumbnail, for tiles shown far bigger than
+   *  a grid cell. Falls back to the thumbnail when the item has no preview. */
+  hiRes?: boolean;
+  /** Fill the grid cell's height instead of keeping the tile's own aspect, for the pictures that stand beside the
+   *  featured one and take their height from its rows. */
+  fill?: boolean;
   onOpen: (item: MediaItem) => void;
   onToggleFavorite: (item: MediaItem) => void;
   /** Admin only. Offered on the telescope's own pictures, which can be promoted to a processed image. */
@@ -40,19 +46,15 @@ export const MediaTile = memo(function MediaTile({
 
   const viewer = opensInViewer(item);
   const isVideo = item.kind === 'video';
-  const aspect = size >= TILE_WIDE_FROM ? 'aspect-[4/3]' : 'aspect-square';
+  const aspect = fill ? 'h-full min-h-0' : size >= TILE_WIDE_FROM ? 'aspect-[4/3]' : 'aspect-square';
   const kindLabel = t(`objectMedia.kind.${item.kind}`);
   const night = nightLabel(item.date);
   // The small date in the corner: the night, else the day a processed file or project was added. Left off the compact tiles.
   const cornerDate = size >= TILE_DATE_FROM ? nightLabel(item.date ?? localDateKeyOfTimestamp(item.capturedAt)) : null;
   const label = [kindLabel, night, item.telescope?.name].filter(Boolean).join(', ');
   const showFormat = item.format === 'FITS' || item.format === 'TIFF';
-  // The names the night page uses: JPG, PNG, TIFF, FIT.
-  const formatText = item.format === 'JPEG' ? 'JPG' : item.format === 'FITS' ? 'FIT' : item.format;
-  // A telescope item is never a sub-frame (those are their own kind), so a FITS here is a stack or integration, which
-  // can be a finished picture. An XISF or PSD result has no picture to move back to a night, so it is left out.
-  const canMarkProcessed = !!onMarkProcessed && item.kind === 'telescope' && (item.isImage || item.isFits) && !!item.date;
-  const canMarkUnprocessed = !!onMarkUnprocessed && item.kind === 'processed' && (item.isImage || item.isFits) && !!item.recordId && !!item.date;
+  const canMarkProcessed = !!onMarkProcessed && canMarkAsProcessed(item);
+  const canMarkUnprocessed = !!onMarkUnprocessed && canUnmarkAsProcessed(item);
   // A variant is its own object (`M31_mosaic`, `M16_Ha`), so its pictures are known by the owning object's id.
   const variant = variantLabelOf(item.objectId);
   const isMosaic = variant === 'Mosaic';
@@ -72,13 +74,16 @@ export const MediaTile = memo(function MediaTile({
     </div>
   );
 
+  // A 400 px thumbnail stretched across a featured tile (about 1000 px wide, twice that on a retina screen) is soft.
+  const pictureUrl = hiRes && item.previewUrl ? item.previewUrl : item.thumbUrl;
+
   let picture: React.ReactNode;
-  if (item.isFits && item.thumbUrl) {
-    picture = <FitsThumbnail url={item.downloadUrl} thumbUrl={item.thumbUrl} stretch={1.0} isDark={isDark} />;
-  } else if (!isVideo && item.thumbUrl && !imgFailed && (item.isImage || item.previewable)) {
+  if (item.isFits && pictureUrl) {
+    picture = <FitsThumbnail url={item.downloadUrl} thumbUrl={pictureUrl} stretch={1.0} isDark={isDark} />;
+  } else if (!isVideo && pictureUrl && !imgFailed && (item.isImage || item.previewable)) {
     picture = (
       <img
-        src={item.thumbUrl}
+        src={pictureUrl}
         alt=""
         loading="lazy"
         decoding="async"
@@ -91,26 +96,16 @@ export const MediaTile = memo(function MediaTile({
     picture = fileCard;
   }
 
-  const hoverBar = (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2 pt-6 text-[0.6875rem] leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-      <div className="flex items-center gap-1.5">
-        {item.telescope && (
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(item.telescope.color, isNight) }} />
-        )}
-        <span className="truncate font-medium">{item.title || night || item.name}</span>
-      </div>
-      {(item.exposure || item.filter || item.size > 0) && (
-        <div className="truncate text-white/70">
-          {[item.exposure, item.filter, item.size ? formatBytes(item.size) : null].filter(Boolean).join(' · ')}
-        </div>
+  // One line on hover: which picture (title, else the night) and which light filter. Exposure, size and format are in
+  // the viewer. A small tile gets no line at all: it sits in a night's row that already says these things, and has
+  // room only for its buttons.
+  const hoverName = item.title || cornerDate || item.name;
+  const hoverBar = size >= TILE_DATE_FROM && (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/75 to-transparent p-2 pt-6 text-[0.6875rem] leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+      {item.telescope && (
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(item.telescope.color, isNight) }} />
       )}
-      {/* The file type, small and dull, last in the bar so it sits at the bottom left. The always-visible corner
-          label (FITS, TIFF) hides on hover, so the two never show together. */}
-      {item.format && (
-        <span className="mt-1 inline-block rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.5625rem] font-medium tracking-wide text-white/50">
-          {formatText}
-        </span>
-      )}
+      <span className="truncate font-medium">{[hoverName, item.filter].filter(Boolean).join(' · ')}</span>
     </div>
   );
 
@@ -120,10 +115,12 @@ export const MediaTile = memo(function MediaTile({
   return (
     // Nothing in a tile is meant to be dragged out. The page is also an upload drop zone, so a dragged FITS preview
     // (an image the browser will hand over as a file) used to land on it and upload as a JPEG copy of the preview.
-    <div className="group relative" onDragStart={e => e.preventDefault()}>
+    <div className={`group relative ${fill ? 'h-full' : ''}`} onDragStart={e => e.preventDefault()}>
       {viewer ? (
         <button type="button" onClick={() => onOpen(item)} aria-label={label} className={tileClass}>
-          {picture}
+          {/* Filling a cell whose height the grid sets: the picture must not contribute a height of its own, or a
+              portrait image grows its row to its full size. */}
+          {fill ? <div className="absolute inset-0">{picture}</div> : picture}
           {hoverBar}
         </button>
       ) : (
@@ -135,19 +132,19 @@ export const MediaTile = memo(function MediaTile({
           aria-label={label}
           className={tileClass}
         >
-          {picture}
+          {fill ? <div className="absolute inset-0">{picture}</div> : picture}
           {hoverBar}
         </a>
       )}
 
       {showFormat && (
-        <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[0.5625rem] font-bold tracking-wide text-white/90 group-hover:opacity-0">
-          {formatText}
+        <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-lg bg-black/55 px-1.5 py-0.5 font-mono text-[0.625rem] font-bold tracking-wide text-white/90 group-hover:opacity-0">
+          {item.format}
         </span>
       )}
 
       {cornerDate && (
-        <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[0.5625rem] font-medium tabular-nums text-white/90 group-hover:opacity-0">
+        <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-lg bg-black/55 px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums text-white/90 group-hover:opacity-0">
           {cornerDate}
         </span>
       )}

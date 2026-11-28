@@ -10,8 +10,8 @@ const capture = (over: Partial<SessionCaptureSummary>): SessionCaptureSummary =>
 const stacked = (over: Record<string, unknown> = {}): SessionFile => ({ fileType: 'stacked', ...over }) as unknown as SessionFile;
 const sub = (): SessionFile => ({ fileType: 'sub' }) as unknown as SessionFile;
 
-const build = (over: { capture?: SessionCaptureSummary | null; files?: SessionFile[]; tempUnit?: 'celsius' | 'fahrenheit' }) =>
-  buildCaptureMetrics({ capture: over.capture ?? null, files: over.files ?? [], tempUnit: over.tempUnit ?? 'celsius', t });
+const build = (over: { capture?: SessionCaptureSummary | null; files?: SessionFile[]; tempUnit?: 'celsius' | 'fahrenheit'; night?: { integrationSec: number | null; framesStacked: number | null } | null }) =>
+  buildCaptureMetrics({ capture: over.capture ?? null, files: over.files ?? [], tempUnit: over.tempUnit ?? 'celsius', night: over.night ?? null, t });
 const byKey = (metrics: ReturnType<typeof build>) => Object.fromEntries(metrics.map(m => [m.key, m]));
 
 describe('formatDuration (seconds)', () => {
@@ -116,4 +116,15 @@ describe('buildCaptureMetrics', () => {
     }).map(m => m.key);
     expect(keys).toEqual(['integration', 'frames', 'exposure', 'gain', 'filter', 'sensor', 'subs']);
   });
+
+  // Tadpoles, Nov 21 2026: two stacks (20 and 323 frames). The first one alone read 10m beside 2h 51m on the object page.
+  it("uses the night's own totals, the same the object page shows, over the first stack's name", () => {
+    const m = byKey(build({
+      files: [stacked({ frameCount: 20, exposure: '30.0s' }), stacked({ frameCount: 323, exposure: '30.0s' })],
+      night: { integrationSec: 10_290, framesStacked: 343 },
+    }));
+    expect(m.integration.value).toBe('2h 51m');
+    expect(m.frames.value).toBe('343');
+  });
 });
+

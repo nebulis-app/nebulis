@@ -15,7 +15,7 @@ import {
   COLOR_BY_KIND,
   kindFromModel,
 } from './types/telescopeKind.js';
-import { encrypt, decrypt } from './crypto/secretBox.js';
+import { encrypt, decrypt, looksSealed } from './crypto/secretBox.js';
 import {
   addTransport,
   getTransportsForProfile,
@@ -154,12 +154,6 @@ const profileStmts = {
   findByDeviceId: db.prepare<[string], TelescopeProfileRow>(
     'SELECT * FROM telescopeProfiles WHERE deviceId = ?',
   ),
-  bulkReassignSessions: db.prepare(
-    'UPDATE librarySessions SET telescopeId = ? WHERE telescopeId = ?'
-  ),
-  bulkReassignObjects: db.prepare(
-    'UPDATE libraryObjects SET primaryTelescopeId = ? WHERE primaryTelescopeId = ?'
-  ),
 };
 
 const appSettingsStmts = {
@@ -170,7 +164,7 @@ const appSettingsStmts = {
     minAlt = ?, horizonProfile = ?,
     syncEnabled = ?, syncJpg = ?, syncFits = ?, syncThumbnails = ?,
     syncSubFrames = ?, syncVideos = ?,
-    autoImport = ?, autoImportInterval = ?,
+    autoImportInterval = ?,
     importJpg = ?, importFits = ?, importThumbnails = ?,
     importSubFrames = ?, importVideos = ?, archiveAllFiles = ?,
     onboardingCompleted = ?,
@@ -202,7 +196,9 @@ const appSettingsStmts = {
     pixinsightEnabled = ?,
     objectPageLayout = ?,
     annotateAutoSolve = ?,
-    autoMeasureFrames = ?
+    autoMeasureFrames = ?,
+    nightlyFrameAnalysis = ?,
+    autofocusAfterGoto = ?
     WHERE id = 1`),
   setApiKey: db.prepare('UPDATE appSettings SET apiKey = ? WHERE id = 1'),
 };
@@ -219,13 +215,13 @@ const appSettingsStmts = {
  *  500ing on every read. */
 function decryptTolerant(sealed: string, context: string): string {
   if (!sealed) return '';
+  // A value that is not in the sealed format is a plaintext credential from
+  // before encryption was introduced, so it is used as-is.
+  if (!looksSealed(sealed)) return sealed;
   try {
     return decrypt(sealed);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    if (msg === 'Invalid encrypted blob: expected 3 dot-separated parts') {
-      return sealed;
-    }
     console.warn(`[telescopes] Failed to decrypt ${context}: ${msg}`);
     return '';
   }
@@ -239,14 +235,14 @@ function rowToProfile(row: TelescopeProfileRow): TelescopeProfile {
   // from the UI instead.
   let decryptedPassword = '';
   if (row.password) {
-    try {
-      decryptedPassword = decrypt(row.password);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg === 'Invalid encrypted blob: expected 3 dot-separated parts') {
-        // Plaintext password stored before encryption was introduced — use as-is.
-        decryptedPassword = row.password;
-      } else {
+    if (!looksSealed(row.password)) {
+      // Plaintext password stored before encryption was introduced — use as-is.
+      decryptedPassword = row.password;
+    } else {
+      try {
+        decryptedPassword = decrypt(row.password);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
         console.warn(`[telescopes] Failed to decrypt password for profile ${row.id}: ${msg}`);
       }
     }
@@ -339,6 +335,8 @@ interface AppSettingsRow {
   objectPageLayout: string; // 'nights' (Classic) | 'media' (Combined)
   annotateAutoSolve: number;
   autoMeasureFrames: number;
+  nightlyFrameAnalysis: number;
+  autofocusAfterGoto: number;
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -412,6 +410,8 @@ function rowToSettings(row: AppSettingsRow): Record<string, unknown> {
     objectPageLayout: isObjectPageLayout(row.objectPageLayout) ? row.objectPageLayout : 'media',
     annotateAutoSolve: Boolean(row.annotateAutoSolve ?? 1),
     autoMeasureFrames: Boolean(row.autoMeasureFrames ?? 0),
+    nightlyFrameAnalysis: Boolean(row.nightlyFrameAnalysis ?? 0),
+    autofocusAfterGoto: Boolean(row.autofocusAfterGoto ?? 1),
   };
 }
 
@@ -433,7 +433,7 @@ function saveSettingsRow(data: Record<string, unknown>): void {
     boolToInt(data.syncEnabled, 1), boolToInt(data.syncJpg, 1),
     boolToInt(data.syncFits, 1), boolToInt(data.syncThumbnails, 1),
     boolToInt(data.syncSubFrames, 0), boolToInt(data.syncVideos, 0),
-    boolToInt(data.autoImport, 0), num(data.autoImportInterval, 60),
+    num(data.autoImportInterval, 60),
     boolToInt(data.importJpg, 1), boolToInt(data.importFits, 1),
     boolToInt(data.importThumbnails, 0), boolToInt(data.importSubFrames, 0),
     boolToInt(data.importVideos, 0), boolToInt(data.archiveAllFiles, 0),
@@ -471,6 +471,8 @@ function saveSettingsRow(data: Record<string, unknown>): void {
     isObjectPageLayout(data.objectPageLayout) ? data.objectPageLayout : 'media',
     boolToInt(data.annotateAutoSolve, 1),
     boolToInt(data.autoMeasureFrames, 0),
+    boolToInt(data.nightlyFrameAnalysis, 0),
+    boolToInt(data.autofocusAfterGoto, 1),
   );
   settingsCache = null;
 }
@@ -779,7 +781,7 @@ export function getProfileByDeviceId(deviceId: string): TelescopeProfile | null 
 /** Pick the telescope that single-target legacy routes should hit when they
  *  don't carry an explicit profile id (e.g. the StorageDashboard's SMB list,
  *  the /telescope/test endpoint). Prefers Seestar-shaped scopes since those
- *  surfaces are labelled "SeeStar Telescope". Returns the profile with its
+ *  surfaces are labeled "SeeStar Telescope". Returns the profile with its
  *  legacy connection fields overridden by the currently-active transport so
  *  the SMB layer reads the right hostname even if the user added a USB
  *  transport via the new endpoint. */
@@ -799,32 +801,6 @@ export function pickDefaultTarget(): TelescopeProfile | null {
     password: t.password,
     localPath: t.localPath,
   };
-}
-
-export interface BulkReassignResult {
-  sessionsUpdated: number;
-  objectsUpdated: number;
-}
-
-/**
- * Move every session attributed to `fromId` over to `toId`. Updates
- * `librarySessions.telescopeId` *and* `libraryObjects.primaryTelescopeId`
- * (which the gallery uses for the per-object accent color) inside a single
- * transaction so the UI never sees a half-migrated state.
- *
- * Caller is responsible for ensuring both ids exist. Same-id is a no-op.
- */
-export function bulkReassignTelescope(fromId: string, toId: string): BulkReassignResult {
-  if (fromId === toId) return { sessionsUpdated: 0, objectsUpdated: 0 };
-  const tx = db.transaction((from: string, to: string) => {
-    const sessions = profileStmts.bulkReassignSessions.run(to, from);
-    const objects = profileStmts.bulkReassignObjects.run(to, from);
-    return {
-      sessionsUpdated: Number(sessions.changes ?? 0),
-      objectsUpdated: Number(objects.changes ?? 0),
-    };
-  });
-  return tx(fromId, toId);
 }
 
 // ─── App Settings helpers (columnar SQL) ────────────────────────────────────

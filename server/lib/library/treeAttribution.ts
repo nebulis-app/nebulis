@@ -5,7 +5,7 @@
  * `folderScan.ts`'s `collectObjectSources` decides which *folders* are objects,
  * then takes everything under them. That works when the object level is always
  * exactly one hop below the chosen root, which is true of a telescope's own
- * output but not of a library a user has organised by hand: a real report had
+ * output but not of a library a user has organized by hand: a real report had
  * `MyWorks/1. Seestar S50/1. Caldwell Objects/C 1 - Polarissima Cluster/...`,
  * three folders deep, and the old logic read the root's direct children —
  * "1. Seestar S50" — as the objects.
@@ -51,7 +51,7 @@ export interface AttributedFile {
   /** Nearest device-model ancestor folder's kind, e.g. from "Seestar S50 Pro". */
   telescopeKind: TelescopeKind | null;
   /** Set when a folder-identified file's own filename names a different
-   *  object. The folder wins (policy: the user's own organisation over the
+   *  object. The folder wins (policy: the user's own organization over the
    *  device's filename), but the disagreement is surfaced rather than
    *  silently dropped. */
   disagreement: { folderObjectId: string; filenameObjectId: string } | null;
@@ -72,7 +72,7 @@ export interface AttributionResult {
   /** Folder names that identified each object, for learning nicknames from
    *  ("C 1 - Polarissima Cluster"). Folder-identified objects only. */
   folderNames: Map<string, Set<string>>;
-  /** Human name for each custom (uncatalogued) objectId, keyed by that id. The
+  /** Human name for each custom (uncataloged) objectId, keyed by that id. The
    *  id itself is space-free, because the library's boot migration strips
    *  spaces from any objectId and would otherwise rename it out from under a
    *  rescan; the folder's own spelling survives here for display. */
@@ -267,7 +267,7 @@ export function attributeFiles(
     }
 
     // Neither signal resolved. Left as tentatively unresolved; the
-    // container/custom pass below decides its fate from its neighbours.
+    // container/custom pass below decides its fate from its neighbors.
     return {
       relPath, dirPath, fileName, telescopeKind,
       objectId: null, source: null, disagreement: null, excluded: false,
@@ -328,7 +328,7 @@ export function attributeFiles(
     }
 
     // Zero resolved descendants at this level: this folder (or the scan root,
-    // for dir === '') is its own uncatalogued object. Every session folder of
+    // for dir === '') is its own uncataloged object. Every session folder of
     // one Dwarf target is the same object, so those share a key (and the
     // target is the display name) instead of one object per session.
     const dwarfTarget = nearestDwarfTarget(file.dirPath);

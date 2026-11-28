@@ -18,6 +18,7 @@ import { ObservationCard, type ObservationCardModel } from './ObservationCard';
 import { formatDuration } from '../../lib/captureMetrics';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { useTheme } from '../../hooks/useTheme';
+import { segment, segmentGroup } from '../filters/selection';
 
 type GroupBy = 'year' | 'rig';
 const GROUP_BY_KEY = 'nebulis.objectDetail.observationsGroupBy';
@@ -114,9 +115,7 @@ export function ObservationsSection({
             <div
               role="radiogroup"
               aria-label={t('objectDetail.observationsSection.groupBy')}
-              className={`inline-flex rounded-lg border p-0.5 text-[0.75rem] font-medium ${
-                isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-100/70'
-              }`}
+              className={segmentGroup(isDark)}
             >
               {(['year', 'rig'] as const).map(g => (
                 <button
@@ -125,11 +124,7 @@ export function ObservationsSection({
                   role="radio"
                   aria-checked={groupBy === g}
                   onClick={() => chooseGroupBy(g)}
-                  className={`rounded-md px-2.5 py-1 transition-colors ${
-                    groupBy === g
-                      ? isDark ? 'bg-slate-800 text-white shadow-sm' : 'bg-white text-slate-900 shadow-sm'
-                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
-                  }`}
+                  className={segment(isDark, groupBy === g)}
                 >
                   {t(`objectDetail.observationsSection.groupBy_${g}`)}
                 </button>
@@ -167,7 +162,7 @@ export function ObservationsSection({
             }`}>
               <div className="img-placeholder h-44" />
               <div className="p-4">
-                <div className={`h-4 w-2/3 rounded ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`} />
+                <div className={`h-4 w-2/3 rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`} />
               </div>
             </div>
           ))}

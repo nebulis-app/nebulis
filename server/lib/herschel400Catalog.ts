@@ -4,14 +4,14 @@
  * original catalog of discoveries.
  *
  * Source: Astronomical League Herschel 400 Observing Program, cross-referenced
- * with the Wikipedia Herschel 400 Catalogue article and the OpenNGC rows.
+ * with the Wikipedia Herschel 400 Catalog article and the OpenNGC rows.
  *
  * All IDs are normalized: uppercase, no whitespace (e.g. "NGC891").
  * Objects in this list may overlap with Messier, Caldwell, or the popular/
  * extended image-pack tiers — that is intentional. This is the complete
  * observing-program list, independent of image-pack tier membership.
  *
- * Breakdown: ~231 galaxies, ~130 clusters (open + globular), ~39 nebulae/PN
+ * Breakdown: ~231 galaxies, ~130 clusters (open + globular), ~39 nebulas/PN
  */
 
 export const HERSCHEL400_IDS: readonly string[] = [

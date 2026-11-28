@@ -34,7 +34,7 @@ export function LibraryViewMenu({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   useClickOutside(wrapRef, () => setOpen(false), { enabled: open, closeOnEscape: true });
 
-  const customised = order !== DEFAULT_ORDER || hideBlocked || varied || scope !== DEFAULT_SCOPE;
+  const customized = order !== DEFAULT_ORDER || hideBlocked || varied || scope !== DEFAULT_SCOPE;
   const reset = () => {
     onOrderChange(DEFAULT_ORDER);
     onScopeChange(DEFAULT_SCOPE);
@@ -101,7 +101,7 @@ export function LibraryViewMenu({
   );
 
   const heading = (text: string) => (
-    <div className={`px-2 pb-0.5 pt-1.5 text-[0.625rem] font-semibold uppercase tracking-wide ${muted}`}>{text}</div>
+    <div className={`px-2 pb-0.5 pt-1.5 text-[0.625rem] font-semibold ${muted}`}>{text}</div>
   );
 
   return (
@@ -114,16 +114,14 @@ export function LibraryViewMenu({
         aria-label={t('libraryPanel.viewLabel')}
         title={t('libraryPanel.viewTitle')}
         className={`relative flex h-full items-center rounded-xl border px-3 transition ${
-          open || customised
-            ? 'border-accent-500 text-accent-500'
-            : isDark
-              ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-slate-100'
-              : 'border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900'
+          isDark
+            ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-slate-100'
+            : 'border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900'
         }`}
       >
         <SlidersHorizontal className="h-4 w-4" />
         <span className="ml-1.5 hidden text-xs @min-[26rem]:inline">{t('libraryPanel.viewButton')}</span>
-        {customised && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent-500" />}
+        {customized && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent-500" />}
       </button>
       {open && (
         <div
@@ -135,12 +133,12 @@ export function LibraryViewMenu({
         >
           <div className="flex items-center justify-between">
             {heading(t('libraryPanel.viewShow'))}
-            {customised && (
+            {customized && (
               <button
                 type="button"
                 role="menuitem"
                 onClick={reset}
-                className={`mr-1 mt-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium transition ${
+                className={`mr-1 mt-1 rounded-lg px-1.5 py-0.5 text-[0.6875rem] font-medium transition ${
                   isDark ? 'text-accent-400 hover:bg-slate-800' : 'text-accent-600 hover:bg-slate-100'
                 }`}
               >

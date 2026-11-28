@@ -29,7 +29,8 @@ const RING_CLASS: Record<RingKind, string> = {
  */
 export function AnnotationOverlay({ data, zp, selectedId, onSelect }: {
   data: AnnotationData;
-  zp: ZoomPan;
+  /** How the picture is shown: a viewer's zoom engine, or a fixed fit (`fixedFit`) for a picture that cannot zoom. */
+  zp: Pick<ZoomPan, 'zoom' | 'fitZoom' | 'natural' | 'rotation'>;
   /** The ring whose details card is open. */
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -53,9 +54,14 @@ export function AnnotationOverlay({ data, zp, selectedId, onSelect }: {
 
   return (
     <>
+    {/* Clipped to the picture. A ring whose object sits partly off the frame is cut at the edge, which still
+        says "it carries on past here", rather than drawn across the empty panel, the nav arrows and the strip,
+        where it would mark sky the frame does not contain. Rounded like the picture (`rounded-xl` in LightboxImage). Labels
+        and (i) buttons are held inside already. */}
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden rounded-xl"
+      data-annotation-overlay=""
       aria-hidden="true"
     >
       {data.annotations.map(a => (
@@ -125,11 +131,11 @@ export function AnnotationOverlay({ data, zp, selectedId, onSelect }: {
               height: INFO_BTN_PX,
               transform: `translate(-50%, -50%) rotate(${-zp.rotation}deg)`,
             }}
-            className={`pointer-events-auto absolute inline-flex items-center justify-center rounded-full ring-1 ring-inset
+            className={`on-photo pointer-events-auto absolute inline-flex items-center justify-center rounded-full ring-1 ring-inset
               outline-none backdrop-blur-sm transition focus-visible:ring-2 focus-visible:ring-white/70 ${
               open
                 ? 'bg-accent-500 text-black ring-accent-300'
-                : 'bg-black/65 text-white/85 ring-white/35 hover:bg-white/25 hover:text-white'
+                : 'bg-black/65 text-white/90 ring-white/35 hover:bg-white/25 hover:text-white'
             }`}
           >
             <Info className="h-3.5 w-3.5" aria-hidden="true" />

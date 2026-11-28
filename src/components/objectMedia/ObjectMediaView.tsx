@@ -4,49 +4,53 @@
  * in one filterable grid. Nights are only a way to group it. The By-night page
  * (`ObservationsSection`) is the alternative, picked in Settings → Library.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Calendar, ImagePlus, LayoutGrid, List, Loader2, RotateCcw } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, Calendar, ImagePlus, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
+import { useHoldScrollOnSwitch } from '../../hooks/useHoldScrollOnSwitch';
 import { GalleryModal, type GalleryItem } from '../GalleryModal';
+import { ImageViewer } from '../gallery/ImageViewer';
 import { ObjectImageEditor } from '../objectDetail/ObjectImageEditor';
 import { editRequestFor, type ObjectEditRequest } from '../objectDetail/objectEditRequest';
 import {
-  deleteObjectProcessedImage, markFileAsProcessed, unmarkProcessedImage, setGalleryImage, toggleImageFavorite, uploadObjectProcessedImage,
-  type MediaItem,
+  deleteObjectProcessedImage, deleteLibraryFile, markFileAsProcessed, unmarkProcessedImage, setGalleryImage, toggleImageFavorite, uploadObjectProcessedImage,
+  getLibraryFileThumbnailUrl, type LibraryImage, type MediaItem,
 } from '../../lib/api/library';
+import { getObjectMedia } from '../../lib/api/library';
+import { isLinkedPath } from '../../lib/linkedPaths';
 import { PROCESSED_UPLOAD_EXTENSIONS } from '../../lib/processedFormats';
-import { FrameAnalysisModal } from '../FrameAnalysisModal';
 import { ConfirmModal } from '../ConfirmModal';
 import { MediaGroupSection } from './MediaGroup';
-import { FeaturedProcessed } from './FeaturedProcessed';
+import { isCompactNight } from './nightLayout';
+import { FEATURED_MAX, FeaturedProcessed } from './FeaturedProcessed';
 import { SubframeNights } from './SubframeNights';
+import { NightStepper } from './NightStepper';
 import { NightsList } from './NightsList';
-import { isSunObject } from '../../lib/solarObject';
+import { ObjectNightTimeline } from './ObjectNightTimeline';
+import { isDiscTarget, isSunObject } from '../../lib/solarObject';
 import { SolarObjectContext } from './solarObjectContext';
 import { ObjectProjectArchivesSection } from '../objectDetail/ObjectProjectArchivesSection';
-import { MediaFilterChips, MediaTabs, MediaToolbar } from './MediaToolbar';
-import { TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
+import { mediaAside } from './mediaAside';
+import { groupUsesTileSize } from './nightLayout';
+import { MediaFilterChips, MediaTabs, MediaToolbar, type NightsLayout } from './MediaToolbar';
+import { canMarkAsProcessed, canUnmarkAsProcessed, TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
 import { useObjectMedia } from './useObjectMedia';
 import type { ProcessedImage } from '../../types';
 
 const SIZE_KEY = 'nebulis_media_tile_size';
-const SUBS_VIEW_KEY = 'nebulis_media_subs_view';
 const HIDE_FITS_KEY = 'nebulis_media_hide_fits';
+const NIGHTS_LAYOUT_KEY = 'nebulis_media_nights_layout';
 
-type SubsView = 'grid' | 'list';
-
-/** The user's own pick for how sub-frames are shown, or null when they have not chosen. */
-function readSubsView(): SubsView | null {
-  try {
-    const v = localStorage.getItem(SUBS_VIEW_KEY);
-    return v === 'grid' || v === 'list' ? v : null;
-  } catch { return null; }
+/** FITS files start folded: seven black data tiles under the pictures said nothing a count does not. A choice the
+ *  viewer made stays. */
+function readHideFits(): boolean {
+  try { return localStorage.getItem(HIDE_FITS_KEY) !== '0'; } catch { return true; }
 }
 
-function readHideFits(): boolean {
-  try { return localStorage.getItem(HIDE_FITS_KEY) === '1'; } catch { return false; }
+function readNightsLayout(): NightsLayout {
+  try { return localStorage.getItem(NIGHTS_LAYOUT_KEY) === 'grid' ? 'grid' : 'list'; } catch { return 'list'; }
 }
 
 function readSize(): TileSize {
@@ -66,15 +70,42 @@ interface Props {
   onAddObservation: (() => void) | null;
   trashCount: number;
   onOpenTrash: (() => void) | null;
+  /** Pulls the sub-frames from the telescope. Null when no telescope could supply them, or for a viewer. */
+  onSyncSubframes: (() => void) | null;
+  /** The telescope the sync would reach, for the button's label. */
+  syncTelescopeName: string | null;
+  /** Integration known without sub-frames (sidecar or stacked file names), for the goals card. */
+  fallbackIntegrationSec: number | null;
+  /** Opens the integration goals editor. Null for a viewer. */
+  onSetGoal: (() => void) | null;
+  /** The integration card. Sits in the column beside the content (every tab but Projects), else at the bottom. */
+  integration?: ReactNode;
+  /** Opens stacking export, set to these nights. Offered on a night whose frames are all decided. */
+  onStackingExport?: ((dates: string[]) => void) | null;
 }
 
-export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservation, trashCount, onOpenTrash }: Props) {
+export function ObjectMediaView({
+  objectId, objectName, isAdmin, onAddObservation, trashCount, onOpenTrash, onSyncSubframes, syncTelescopeName, fallbackIntegrationSec, onSetGoal,
+  integration = null, onStackingExport = null,
+}: Props) {
   const { t } = useTranslation('library');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
   const media = useObjectMedia(objectId);
   const solar = isSunObject(objectId);
+  const disc = isDiscTarget(objectId);
   const { state, groups } = media;
+  // The Nights panel beside the pictures covers the whole object, whatever the tab or filter. On the unfiltered All
+  // tab grouped by night those are the page's own groups; anywhere else it asks the server, one row of items only.
+  const ownNightGroups = state.tab === 'all' && media.activeFilterCount === 0 && state.group === 'night';
+  const wantsNightGroups = state.tab !== 'project' && !ownNightGroups;
+  const { data: nightGroupData } = useQuery({
+    queryKey: ['object-media-night-groups', objectId],
+    queryFn: () => getObjectMedia(objectId, { kind: 'all', group: 'night', sort: 'newest', limit: 1 }),
+    enabled: !!objectId && wantsNightGroups,
+    staleTime: 15_000,
+  });
+  const timelineNights = ownNightGroups ? groups : (nightGroupData?.groups ?? []);
   // All is the pictures and videos: processed ones, the telescope's own and its stacked files. Sub-frames and project
   // archives each have a tab of their own, so they are left out here.
   const items = useMemo(
@@ -82,27 +113,12 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
     [media.items, state.tab],
   );
   const tabCounts = useMemo(
-    () => (media.counts
-      ? { ...media.counts, all: Math.max(0, media.counts.all - media.counts.sub - media.counts.project) }
-      : media.counts),
-    [media.counts],
+    () => (media.totals
+      ? { ...media.totals, all: Math.max(0, media.totals.all - media.totals.sub - media.totals.project) }
+      : media.totals),
+    [media.totals],
   );
 
-  const [analysisOpen, setAnalysisOpen] = useState(false);
-  const subNights = media.facets?.nights ?? [];
-
-  // The list is the default: scores and flags are what tell frames apart, and 150 near-identical star fields
-  // are not. A choice the user made always wins.
-  const [subsViewPref, setSubsViewPref] = useState<SubsView | null>(readSubsView);
-  const subsView: SubsView = subsViewPref ?? 'list';
-  const listMode = state.tab === 'sub' && subsView === 'list';
-  const chooseSubsView = useCallback((next: SubsView) => {
-    setSubsViewPref(next);
-    try { localStorage.setItem(SUBS_VIEW_KEY, next); } catch { /* per-viewer convenience only */ }
-  }, []);
-
-  // Quality analysis reads raw FITS frames, so it is offered on the Subframes tab, and only to admins (it is CPU work).
-  const canAnalyze = isAdmin && state.tab === 'sub' && subNights.length > 0;
 
   const [hideFits, setHideFits] = useState(readHideFits);
   const toggleHideFits = useCallback(() => {
@@ -111,6 +127,12 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
       try { localStorage.setItem(HIDE_FITS_KEY, next ? '1' : '0'); } catch { /* per-viewer convenience only */ }
       return next;
     });
+  }, []);
+
+  const [nightsLayout, setNightsLayout] = useState<NightsLayout>(readNightsLayout);
+  const changeNightsLayout = useCallback((next: NightsLayout) => {
+    setNightsLayout(next);
+    try { localStorage.setItem(NIGHTS_LAYOUT_KEY, next); } catch { /* per-viewer convenience only */ }
   }, []);
 
   const [size, setSize] = useState<TileSize>(readSize);
@@ -130,18 +152,88 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
     if (i.file) return [{ kind: 'file', file: i.file }];
     return [];
   }), [viewerItems]);
+
+  // The Gallery viewer handles ordinary pictures; the old GalleryModal stays
+  // for FITS, which the image viewer cannot render. `previewUrl` falls back to
+  // the original for older media payloads that did not carry the 2048px tier.
+  // The arrows stay within the kind of picture that was opened: a finished image never pages into the telescope's
+  // own JPEGs, and a telescope JPEG never pages into the finished ones.
+  const [viewerProcessed, setViewerProcessed] = useState(false);
+  const imageViewerItems = useMemo(
+    () => viewerItems.filter(i => i.isImage && !i.isFits && (i.kind === 'processed') === viewerProcessed),
+    [viewerItems, viewerProcessed],
+  );
+  const imageViewerImages = useMemo<LibraryImage[]>(() => imageViewerItems.map(i => ({
+    name: i.name,
+    path: i.path,
+    date: i.date ?? 'unknown',
+    objectId: i.objectId,
+    objectName,
+    objectType: null,
+    distanceLy: null,
+    downloadUrl: i.downloadUrl,
+    thumbUrl: i.thumbUrl ?? getLibraryFileThumbnailUrl(i.path, 160, 160),
+    previewUrl: i.previewUrl ?? i.downloadUrl,
+    isFavorite: i.isFavorite,
+    isProcessed: i.kind === 'processed',
+    isEdited: i.hasHistory,
+    hasHistory: i.hasHistory,
+    recordId: i.recordId ?? null,
+  })), [imageViewerItems, objectName]);
+  const fitsViewerItems = useMemo<GalleryItem[]>(() => viewerItems.flatMap((i): GalleryItem[] => {
+    if (!i.isFits) return [];
+    if (i.kind === 'processed' && i.processed) return [{ kind: 'processed', img: i.processed }];
+    if (i.file) return [{ kind: 'file', file: i.file }];
+    return [];
+  }), [viewerItems]);
+
+  const [imageViewerIndex, setImageViewerIndex] = useState<number | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const openItem = useCallback((item: MediaItem) => {
-    const idx = viewerItems.findIndex(i => i.id === item.id);
-    if (idx >= 0) setViewerIndex(idx);
+    if (item.isImage && !item.isFits) {
+      const processed = item.kind === 'processed';
+      const scoped = viewerItems.filter(i => i.isImage && !i.isFits && (i.kind === 'processed') === processed);
+      const imageIdx = scoped.findIndex(i => i.id === item.id);
+      if (imageIdx >= 0) {
+        setViewerProcessed(processed);
+        setImageViewerIndex(imageIdx);
+        return;
+      }
+    }
+    const fitsIdx = viewerItems.filter(i => i.isFits).findIndex(i => i.id === item.id);
+    if (fitsIdx >= 0) setViewerIndex(fitsIdx);
   }, [viewerItems]);
 
+  const [follow, setFollow] = useState<{ recordId: string } | { path: string } | null>(null);
   const closeViewer = useCallback(() => {
+    setImageViewerIndex(null);
     setViewerIndex(null);
+    setFollow(null);
     // A delete or cover change in the viewer must show up behind it.
     refresh();
   }, [refresh]);
+
+  // Marking moves a picture between the telescope and processed sets, and a viewer pages through one of them. So the
+  // viewer that asked follows the picture: once the refetched list has it, it reopens there.
+  const [viewerKey, setViewerKey] = useState(0);
+  const followed = follow
+    ? viewerItems.find(i => ('recordId' in follow
+      ? i.kind === 'processed' && i.recordId === follow.recordId
+      : i.kind === 'telescope' && i.path === follow.path))
+    : undefined;
+  if (followed) {
+    setFollow(null);
+    setViewerKey(k => k + 1);
+    if (imageViewerIndex !== null) {
+      const processed = followed.kind === 'processed';
+      setViewerProcessed(processed);
+      setImageViewerIndex(viewerItems
+        .filter(i => i.isImage && !i.isFits && (i.kind === 'processed') === processed).indexOf(followed));
+    } else if (viewerIndex !== null) {
+      setViewerIndex(viewerItems.filter(i => i.isFits).indexOf(followed));
+    }
+  }
 
   const [editRequest, setEditRequest] = useState<ObjectEditRequest | null>(null);
   const openEditor = useCallback((
@@ -151,6 +243,7 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
     setEditRequest(editRequestFor(galleryItems, objectId, url, name, sourceKind, overwriteTarget, owner));
   }, [galleryItems, viewerItems, objectId]);
 
+  const [markError, setMarkError] = useState<string | null>(null);
   const [settingCoverId, setSettingCoverId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -161,8 +254,9 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
       await setGalleryImage(objectId, img.path);
       void queryClient.invalidateQueries({ queryKey: ['gallery-image', objectId] });
       void queryClient.invalidateQueries({ queryKey: ['library-objects'] });
-    } catch { /* best-effort, same as the processed section */ }
-    finally { setSettingCoverId(null); }
+    } catch (err) {
+      setMarkError(err instanceof Error ? err.message : String(err));
+    } finally { setSettingCoverId(null); }
   }, [objectId, settingCoverId, queryClient]);
 
   const deleteProcessed = useCallback(async (id: string) => {
@@ -175,8 +269,9 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
       void queryClient.invalidateQueries({ queryKey: ['all-library-images'] });
       setViewerIndex(null);
       refresh();
-    } catch { /* best-effort */ }
-    finally { setDeletingId(null); }
+    } catch (err) {
+      setMarkError(err instanceof Error ? err.message : String(err));
+    } finally { setDeletingId(null); }
   }, [deletingId, items, objectId, queryClient, refresh]);
 
   // ── Favorites ─────────────────────────────────────────────────────────────
@@ -192,30 +287,42 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
 
   // ── Mark a telescope picture as processed (admin) ─────────────────────────
   const [markCandidate, setMarkCandidate] = useState<MediaItem | null>(null);
-  const [markError, setMarkError] = useState<string | null>(null);
   const markProcessed = useMutation({
-    mutationFn: (item: MediaItem) => markFileAsProcessed(objectId, item.date ?? '', item.path),
-    onSuccess: () => {
+    // The item's own object: a folded variant (mosaic, narrowband) belongs to its variant's id, not the card's.
+    mutationFn: (item: MediaItem) => markFileAsProcessed(item.objectId, item.date ?? '', item.path),
+    onSuccess: (_data, item) => {
       setMarkError(null);
       refresh();
-      void queryClient.invalidateQueries({ queryKey: ['processed-images-all', objectId] });
+      void queryClient.invalidateQueries({ queryKey: ['processed-images-all', item.objectId] });
       void queryClient.invalidateQueries({ queryKey: ['all-library-images'] });
     },
     onError: err => setMarkError(err instanceof Error ? err.message : t('objectMedia.tile.markProcessedFailed')),
   });
   const [unmarkCandidate, setUnmarkCandidate] = useState<MediaItem | null>(null);
   const markUnprocessed = useMutation({
-    mutationFn: (item: MediaItem) => unmarkProcessedImage(objectId, item.date ?? '', item.recordId ?? ''),
-    onSuccess: () => {
+    mutationFn: (item: MediaItem) => unmarkProcessedImage(item.objectId, item.date ?? '', item.recordId ?? ''),
+    onSuccess: (_data, item) => {
       setMarkError(null);
       refresh();
-      void queryClient.invalidateQueries({ queryKey: ['processed-images-all', objectId] });
+      void queryClient.invalidateQueries({ queryKey: ['processed-images-all', item.objectId] });
       void queryClient.invalidateQueries({ queryKey: ['all-library-images'] });
     },
     onError: err => setMarkError(err instanceof Error ? err.message : t('objectMedia.tile.markUnprocessedFailed')),
   });
   const askMarkUnprocessed = useCallback((item: MediaItem) => setUnmarkCandidate(item), []);
   const askMarkProcessed = useCallback((item: MediaItem) => setMarkCandidate(item), []);
+
+  const viewerMarkAction = (path: string) => {
+    const item = isAdmin ? viewerItems.find(i => i.path === path) : undefined;
+    if (!item) return null;
+    if (canMarkAsProcessed(item)) {
+      return { undo: false, run: async () => { const { id } = await markProcessed.mutateAsync(item); setFollow({ recordId: id }); } };
+    }
+    if (canUnmarkAsProcessed(item)) {
+      return { undo: true, run: async () => { const moved = await markUnprocessed.mutateAsync(item); setFollow({ path: moved.path }); } };
+    }
+    return null;
+  };
 
   // ── Upload (admin) ────────────────────────────────────────────────────────
   const fileInput = useRef<HTMLInputElement>(null);
@@ -259,14 +366,20 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
 
   // ── Grouping ──────────────────────────────────────────────────────────────
-  // A flat, unfiltered All tab leads with the finished pictures, large. They come first in the
-  // list already (the server orders by kind), and the grid below leaves them out.
-  const FEATURED_MAX = 4;
-  const showFeatured = state.tab === 'all' && state.group === 'none' && media.activeFilterCount === 0;
-  const featured = useMemo(
-    () => (showFeatured ? items.filter(i => i.kind === 'processed' && (i.isImage || i.isFits)).slice(0, FEATURED_MAX) : []),
-    [items, showFeatured],
-  );
+  // An unfiltered All tab leads with the finished pictures, large, however the rest is grouped. Pictures come before
+  // FITS results, so a stretched data file never takes the lead tile from a finished image. The groups below leave
+  // the featured ones out.
+  const showFeatured = state.tab === 'all' && media.activeFilterCount === 0;
+  const featured = useMemo(() => {
+    if (!showFeatured) return [];
+    const processed = items.filter(i => i.kind === 'processed' && (i.isImage || i.isFits));
+    return [...processed.filter(i => !i.isFits), ...processed.filter(i => i.isFits)].slice(0, FEATURED_MAX);
+  }, [items, showFeatured]);
+  // The campaign beside the pictures: only on the plain All tab, where there is a night story to tell.
+  const aside = mediaAside({
+    tab: state.tab, filtered: media.activeFilterCount > 0,
+    hasNights: timelineNights.some(g => g.date), hasIntegration: !!integration,
+  });
   const byGroup = useMemo(() => {
     const featuredIds = new Set(featured.map(i => i.id));
     const m = new Map<string, MediaItem[]>();
@@ -278,18 +391,108 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
     return m;
   }, [items, featured]);
   const visibleGroups = groups.filter(g => byGroup.has(g.key));
+  // How many files a group lists. The loaded items say it exactly, except for the group the next page continues,
+  // where the server's count stands in.
+  const lastLoadedKey = media.items[media.items.length - 1]?.groupKey;
+  const filesIn = (g: (typeof groups)[number]) => (media.hasNextPage && g.key === lastLoadedKey
+    ? g.count - g.subCount - featured.filter(i => i.groupKey === g.key).length
+    : (byGroup.get(g.key) ?? []).filter(i => i.kind !== 'sub' && i.kind !== 'project').length);
+  // Everything under the divider, for a view with no group headings to carry the numbers.
+  const filesBelow = media.counts ? media.counts.all - media.counts.sub - media.counts.project - featured.length : 0;
 
-  const showAllSubs = useCallback((date: string) => media.update({ tab: 'sub', night: date }), [media]);
+  // A tab change never moves the page, however short the new tab is.
+  const { panel, holdStyle, hold } = useHoldScrollOnSwitch();
+  const { update: updateMedia, state: mediaState } = media;
+  const updateView = useCallback((patch: Parameters<typeof updateMedia>[0]) => {
+    if (patch.tab !== undefined && patch.tab !== mediaState.tab) hold();
+    updateMedia(patch);
+  }, [updateMedia, mediaState.tab, hold]);
+
+  const showAllSubs = useCallback((date: string) => updateView({ tab: 'sub', night: date }), [updateView]);
 
   const nothingAtAll = !media.isLoading && (tabCounts?.all ?? 0) === 0 && media.activeFilterCount === 0 && state.tab === 'all';
   // The Subframes tab opens on a list of nights; a night's frames are one click in, with a way back.
   const subEmpty = !media.isLoading && state.tab === 'sub' && (media.counts?.sub ?? 0) === 0;
   // With a single night there is nothing to choose between, so it opens straight to its frames.
   const nightsWithSubs = groups.filter(g => g.subCount > 0);
-  const showNightOverview = state.tab === 'sub' && listMode && !state.night && state.group === 'night' && nightsWithSubs.length > 1;
+  // Once a night is picked the response holds only that night's group, so stepping between nights reads the
+  // tab's night facet, which ignores the night filter (newest first, as the index lists them).
+  const subNights = useMemo(
+    () => {
+      if (state.tab !== 'sub') return [];
+      const newestFirst = (media.facets?.nights ?? []).map(n => n.date);
+      // The stepper counts nights the way the index lists them.
+      return state.sort === 'oldest' ? [...newestFirst].reverse() : newestFirst;
+    },
+    [state.tab, state.sort, media.facets],
+  );
+  // One night of sub-frames is a page of its own: the heading and the stepper say which night, so the
+  // night chip would only repeat it.
+  const singleSubNight = state.tab === 'sub' && !!state.night;
+  const chipCount = media.activeFilterCount - (singleSubNight ? 1 : 0);
+  // One night needs no index: its frames are the answer. More than one night gets the index first, which is
+  // also the review queue, because each row says how much of it is left to decide.
+  const showNightOverview = state.tab === 'sub' && !state.night && state.group === 'night' && nightsWithSubs.length > 1;
   const overviewNights = showNightOverview ? nightsWithSubs : [];
-  const noMatch = !media.isLoading && items.length === 0 && !nothingAtAll && !subEmpty && state.tab !== 'project';
+  // The night index is the content of the Subframes tab, so an empty flat list underneath it is not
+  // "nothing matched": the nights it lists are the match.
+  const noMatch = !media.isLoading && items.length === 0 && !nothingAtAll && !subEmpty && !showNightOverview && state.tab !== 'project';
   const muted = 'text-slate-500';
+
+  const showGroups = !showNightOverview && state.tab !== 'nights' && state.tab !== 'project';
+  const nightsHeader = groups.length > 1 || singleSubNight;
+  // A rule and a label say where the finished pictures end and the rest begins, whatever the rest is grouped by.
+  const showDivider = showGroups && showFeatured && featured.length > 0 && visibleGroups.length > 0;
+  const showByNight = showDivider && state.group === 'night';
+  // Said once above the nights when every night's integration comes from the stacks, so a row leaves the words out.
+  const nightFigures = visibleGroups.filter(g => g.integrationSec);
+  const integrationFromStacks = showByNight && nightFigures.length > 0 && nightFigures.every(g => g.integrationSource === 'stacks');
+  // Runs of one-row nights, and each night that needs the whole line on its own.
+  const nightRuns: { compact: boolean; groups: typeof visibleGroups }[] = [];
+  if (showGroups) {
+    for (const g of visibleGroups) {
+      const compact = !singleSubNight && isCompactNight(byGroup.get(g.key) ?? [], g, state.tab === 'nights' ? 'all' : state.tab, state.group, nightsHeader);
+      const last = nightRuns[nightRuns.length - 1];
+      if (compact && last?.compact) last.groups.push(g);
+      else nightRuns.push({ compact, groups: [g] });
+    }
+  }
+  // The slider only resizes a picture grid, so it is offered while some group on screen draws one.
+  const tileSizeApplies = showGroups && visibleGroups.some(g =>
+    groupUsesTileSize(byGroup.get(g.key) ?? [], g, state.tab === 'nights' ? 'all' : state.tab, state.group, nightsHeader));
+  const renderGroup = (g: (typeof visibleGroups)[number]) => (
+    <MediaGroupSection
+      key={g.key}
+      showIntegration={!disc}
+      group={g}
+      items={byGroup.get(g.key) ?? []}
+      fileCount={filesIn(g)}
+      groupBy={state.group}
+      tab={state.tab === 'nights' ? 'all' : state.tab}
+      size={size}
+      showHeader={nightsHeader}
+      onOpen={openItem}
+      onToggleFavorite={onToggleFavorite}
+      onMarkProcessed={isAdmin ? askMarkProcessed : undefined}
+      onMarkUnprocessed={isAdmin ? askMarkUnprocessed : undefined}
+      fitsHidden={hideFits}
+      onToggleFits={toggleHideFits}
+      onShowAllSubs={showAllSubs}
+      list={{
+        objectId, objectName, isAdmin, onFramesDeleted: refresh,
+        onExportNight: onStackingExport ? date => onStackingExport([date]) : undefined,
+      }}
+      isAdmin={isAdmin}
+      // One night of sub-frames: the way back and the arrows to the next night sit in its heading.
+      headerLead={singleSubNight && state.night && subNights.length > 1 ? (
+        <NightStepper
+          nights={subNights}
+          current={state.night}
+          onGo={date => updateView({ night: date ?? '' })}
+        />
+      ) : undefined}
+    />
+  );
 
   return (
     <SolarObjectContext.Provider value={solar}>
@@ -307,62 +510,39 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
     >
       <MediaTabs
         state={state}
-        update={media.update}
+        update={updateView}
         counts={tabCounts}
         isAdmin={isAdmin}
         solar={solar}
-        // Projects are zip archives with their own drop zone: sorting, filtering and Add image do not apply.
-        trailing={state.tab !== 'project' ? (
+        // The Sun, Moon and planets have the tab only once they hold sub-frames; the banner's menu still syncs them.
+        canSyncSubframes={!!onSyncSubframes && !disc}
+        // Projects are zip archives with their own drop zone, and Subframes is the review, whose controls are its own:
+        // View and Filters do nothing there, so they are not offered.
+        trailing={state.tab !== 'project' && state.tab !== 'sub' ? (
           <MediaToolbar
             state={state}
-            update={media.update}
+            update={updateView}
             clearFilters={media.clearFilters}
-            activeFilterCount={media.activeFilterCount}
+            activeFilterCount={chipCount}
             counts={media.counts}
             facets={media.facets}
             size={size}
             onSizeChange={changeSize}
+            tileSizeApplies={tileSizeApplies}
             onUpload={isAdmin ? () => fileInput.current?.click() : null}
-            onReview={canAnalyze ? () => setAnalysisOpen(true) : null}
+            nightsLayout={nightsLayout}
+            onNightsLayoutChange={changeNightsLayout}
           />
         ) : undefined}
       />
-      <div className={`rounded-2xl border p-3 sm:p-4 ${
+      <div ref={panel} style={holdStyle} className={`rounded-2xl border p-3 sm:p-4 ${
         dragging
           ? isDark ? 'border-accent-500/60 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
           : isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-white/60'
       }`}>
-        {(media.activeFilterCount > 0 || state.tab === 'sub') && (
+        {chipCount > 0 && (
           <div className="mb-3 space-y-3">
-            <MediaFilterChips state={state} update={media.update} clearFilters={media.clearFilters} facets={media.facets} />
-            {state.tab === 'sub' && (
-              <div
-                  role="group"
-                  aria-label={t('objectMedia.subsView.label')}
-                  className={`flex overflow-hidden rounded-lg border ${isDark ? 'border-slate-700' : 'border-slate-200'}`}
-                >
-                  {(['grid', 'list'] as const).map(v => {
-                    const Icon = v === 'grid' ? LayoutGrid : List;
-                    return (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => chooseSubsView(v)}
-                        aria-pressed={subsView === v}
-                        title={t(`objectMedia.subsView.${v}Title`)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                          subsView === v
-                            ? isDark ? 'bg-slate-700 text-slate-100' : 'bg-slate-200 text-slate-800'
-                            : isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-50'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        {t(`objectMedia.subsView.${v}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-            )}
+            <MediaFilterChips state={state} update={updateView} clearFilters={media.clearFilters} facets={media.facets} hideNight={singleSubNight} />
           </div>
         )}
 
@@ -383,7 +563,8 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
           </p>
         )}
 
-        <div className={`mt-4 transition-opacity ${media.isPlaceholder ? 'opacity-60' : ''}`}>
+        <div className={`${chipCount > 0 || uploading || uploadError ? 'mt-4' : ''} transition-opacity ${media.isPlaceholder ? 'opacity-60' : ''} ${aside.show ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-5' : ''}`}>
+        <div className="min-w-0">
           {media.isLoading && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6" aria-busy="true" aria-label={t('objectMedia.loading')}>
               {Array.from({ length: 12 }, (_, i) => (
@@ -416,7 +597,7 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
                 <button
                   type="button"
                   onClick={onAddObservation}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-sm font-semibold text-white hover:bg-accent-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-action px-3 py-2 text-sm font-semibold text-action-ink hover:bg-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                 >
                   <Calendar className="h-4 w-4" />
                   {t('objectMedia.empty.add')}
@@ -424,6 +605,7 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
               )}
             </div>
           )}
+
 
           {noMatch && !media.isError && (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
@@ -446,60 +628,79 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
             onOpen={openItem}
             onToggleFavorite={onToggleFavorite}
             onMarkUnprocessed={isAdmin ? askMarkUnprocessed : undefined}
-            onShowAll={() => media.update({ tab: 'processed' })}
+            onShowAll={() => updateView({ tab: 'processed' })}
           />
 
           {subEmpty && (
-            <div className="flex flex-col items-center gap-1 py-12 text-center">
-              <p className={`text-sm ${muted}`}>{t('objectMedia.subNights.empty')}</p>
-              <p className={`max-w-md text-xs ${muted}`}>{t('objectMedia.subNights.emptyHint')}</p>
+            // The empty state does the thing it used to describe: one button to the sync, and what the frames
+            // bring once they are here.
+            <div className="flex flex-col items-center gap-3 py-8 text-center">
+              <p className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t('objectMedia.subNights.empty')}</p>
+              {onSyncSubframes ? (
+                <button
+                  type="button"
+                  onClick={onSyncSubframes}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-action px-3 py-2 text-sm font-semibold text-action-ink hover:bg-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  {syncTelescopeName
+                    ? t('objectMedia.subNights.syncFrom', { name: syncTelescopeName })
+                    : t('objectMedia.subNights.sync')}
+                </button>
+              ) : (
+                <p className={`max-w-md text-xs ${muted}`}>{t('objectMedia.subNights.emptyNoSync')}</p>
+              )}
+              <ul className={`mt-1 space-y-1 text-xs ${muted}`}>
+                <li>{t('objectMedia.subNights.why1')}</li>
+                <li>{t('objectMedia.subNights.why2')}</li>
+                <li>{t('objectMedia.subNights.why3')}</li>
+              </ul>
             </div>
           )}
 
-          {state.tab === 'sub' && state.night && subNights.length > 1 && (
-            <button
-              type="button"
-              onClick={() => media.update({ night: '' })}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                isDark ? 'text-accent-400 hover:bg-slate-800' : 'text-accent-600 hover:bg-slate-100'
-              }`}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {t(solar ? 'objectMedia.subNights.backDays' : 'objectMedia.subNights.back')}
-            </button>
-          )}
-
           {showNightOverview && (
-            <SubframeNights objectId={objectId} nights={overviewNights} onOpen={date => media.update({ night: date })} />
+            <SubframeNights
+              objectId={objectId}
+              nights={overviewNights}
+              isAdmin={isAdmin}
+              onOpen={date => updateView({ night: date })}
+              oldestFirst={state.sort === 'oldest'}
+              onOldestFirstChange={oldest => updateView({ sort: oldest ? 'oldest' : 'newest' })}
+            />
           )}
 
           {state.tab === 'nights' && (
-            <NightsList objectId={objectId} observations={groups.filter(g => g.date)} items={items} solar={solar} />
+            <NightsList objectId={objectId} observations={groups.filter(g => g.date)} items={items} solar={solar} layout={nightsLayout} showIntegration={!disc} />
           )}
 
           {state.tab === 'project' && (
             <ObjectProjectArchivesSection objectId={objectId} isAdmin={isAdmin} bare alwaysOpen />
           )}
 
-          {!showNightOverview && state.tab !== 'nights' && state.tab !== 'project' && visibleGroups.map(g => (
-            <MediaGroupSection
-              key={g.key}
-              group={g}
-              items={byGroup.get(g.key) ?? []}
-              groupBy={state.group}
-              tab={state.tab === 'nights' ? 'all' : state.tab}
-              size={size}
-              showHeader={groups.length > 1}
-              onOpen={openItem}
-              onToggleFavorite={onToggleFavorite}
-              onMarkProcessed={isAdmin ? askMarkProcessed : undefined}
-              onMarkUnprocessed={isAdmin ? askMarkUnprocessed : undefined}
-              fitsHidden={hideFits}
-              onToggleFits={toggleHideFits}
-              onShowAllSubs={showAllSubs}
-              list={listMode ? { objectId, objectName, isAdmin, onFramesDeleted: refresh } : undefined}
-            />
-          ))}
+          {/* The finished pictures above and the nights below are two sections; a label and a rule say where one ends. */}
+          {showDivider && (
+            <div className={`mb-1 mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-5 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+              <h3 className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {showByNight ? `${t('objectMedia.byNight')} · ${groups.filter(g => g.date).length}` : [t((media.counts?.video ?? 0) > 0 ? 'objectMedia.otherImagesAndVideos' : 'objectMedia.otherImages'), filesBelow > 0 ? filesBelow : null].filter(Boolean).join(' · ')}
+              </h3>
+              {showByNight && integrationFromStacks && (
+                <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{t('objectMedia.byNightFromStacks')}</span>
+              )}
+            </div>
+          )}
+
+          {/* One-row nights flow down two columns in a wide column; a full night takes the whole line between them. */}
+          <div className="@container">
+            {nightRuns.map(run => run.compact ? (
+              <div
+                key={run.groups[0].key}
+                // The rule between the columns uses the row dividers' colors, from the palette variables so Night mode dims it too.
+                className={`@[56rem]:columns-2 @[56rem]:gap-x-8 @[56rem]:[column-rule-width:1px] @[56rem]:[column-rule-style:solid] ${
+                  isDark ? '@[56rem]:[column-rule-color:color-mix(in_oklab,var(--color-slate-800)_70%,transparent)]' : '@[56rem]:[column-rule-color:var(--color-slate-200)]'
+                }`}
+              >{run.groups.map(renderGroup)}</div>
+            ) : run.groups.map(renderGroup))}
+          </div>
 
           {hasNextPage && !showNightOverview && state.tab !== 'nights' && state.tab !== 'project' && (
             <div ref={sentinel} className="flex justify-center py-4">
@@ -518,18 +719,37 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
           )}
         </div>
 
+        {aside.show && (
+          <ObjectNightTimeline
+            objectId={objectId}
+            nights={timelineNights}
+            isAdmin={isAdmin}
+            fallbackIntegrationSec={fallbackIntegrationSec}
+            onShowNights={() => updateView({ tab: 'nights' })}
+            onSetGoal={onSetGoal}
+            integration={integration}
+            nightList={aside.nightList}
+            solar={solar}
+            showIntegration={!disc}
+          />
+        )}
+        </div>
+
         {trashCount > 0 && onOpenTrash && (
           <div className="mt-2 text-center">
             <button
               type="button"
               onClick={onOpenTrash}
-              className="rounded text-xs font-medium text-slate-500 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+              className="rounded-lg text-xs font-medium text-slate-500 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
             >
               {t('objectMedia.deletedItems', { count: trashCount })}
             </button>
           </div>
         )}
       </div>
+
+      {/* No column (an object with no dated night): the card goes under the content. */}
+      {!aside.show && state.tab !== 'project' && integration}
 
       {markError && (
         <p role="alert" className="text-sm text-red-400">{markError}</p>
@@ -554,29 +774,50 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
         />
       )}
 
-      {analysisOpen && subNights.length > 0 && (
-        <FrameAnalysisModal
-          isOpen={analysisOpen}
-          onClose={() => {
-            setAnalysisOpen(false);
-            void queryClient.invalidateQueries({ queryKey: ['frame-analysis', objectId] });
+
+      {imageViewerIndex !== null && imageViewerImages.length > 0 && (
+        <ImageViewer
+          // The two viewers are siblings, so their keys must differ: with the same one React cannot remove either.
+          key={`image-${viewerKey}`}
+          markActionFor={img => viewerMarkAction(img.path)}
+          images={imageViewerImages}
+          initialIndex={imageViewerIndex}
+          isAdmin={isAdmin}
+          onClose={closeViewer}
+          onToggleFavorite={img => {
+            const item = imageViewerItems.find(i => i.path === img.path);
+            if (item) onToggleFavorite(item);
           }}
-          objectId={objectId}
-          objectName={objectName}
-          nights={subNights}
-          initialDate={state.night && subNights.some(n => n.date === state.night) ? state.night : subNights[0].date}
-          includeVariants
-          onFilesDeleted={() => {
-            refresh();
-            void queryClient.invalidateQueries({ queryKey: ['frame-analysis', objectId] });
+          onEditImage={img => {
+            const item = imageViewerItems.find(i => i.path === img.path);
+            if (!item) return;
+            const sourceKind = item.kind === 'processed' ? 'processed' : 'telescope';
+            const overwriteTarget = item.kind === 'processed' && item.processed
+              ? { kind: 'processed' as const, id: item.processed.id }
+              : item.kind !== 'processed' && /\.jpe?g$/i.test(item.name) && item.date
+                ? { kind: 'telescope' as const, path: item.path }
+                : undefined;
+            openEditor(img.downloadUrl, img.name, sourceKind, overwriteTarget);
           }}
-          isDark={isDark}
+          onDeleteImage={async img => {
+            const item = imageViewerItems.find(i => i.path === img.path);
+            if (!item) return;
+            if (item.kind === 'processed' && item.processed) {
+              await deleteProcessed(item.processed.id);
+            } else {
+              await deleteLibraryFile(item.path, { deleteLinked: isLinkedPath(item.path) });
+              void queryClient.invalidateQueries({ queryKey: ['all-library-images'] });
+              refresh();
+            }
+          }}
         />
       )}
 
       <GalleryModal
+        key={`fits-${viewerKey}`}
+        markActionFor={viewerMarkAction}
         isOpen={viewerIndex !== null}
-        items={galleryItems}
+        items={fitsViewerItems}
         defaultIndex={viewerIndex ?? 0}
         objectId={objectId}
         date=""
@@ -584,7 +825,6 @@ export function ObjectMediaView({ objectId, objectName, isAdmin, onAddObservatio
         objectName={objectName}
         onClose={closeViewer}
         onEditImage={openEditor}
-        onHeaderFileClick={() => {}}
         onSetAsGallery={setCover}
         onDeleteProcessed={deleteProcessed}
         settingGalleryId={settingCoverId}

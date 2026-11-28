@@ -9,7 +9,7 @@
  *   3. TV's poll on deviceCode flips from "pending" → "approved" and returns
  *      a JWT scoped to a freshly-created connectedDevices row.
  */
-import { randomBytes, randomUUID } from 'crypto';
+import { randomBytes, randomUUID, createHash } from 'crypto';
 import db from './db.js';
 import { generateDeviceToken, getUserById, type UserRole } from './auth.js';
 import { logEvent } from './systemLog.js';
@@ -32,6 +32,7 @@ interface PairingRow {
   userId: string | null;
   createdAt: number;
   expiresAt: number;
+  pkceChallenge: string | null;
 }
 
 interface DeviceRow {
@@ -56,6 +57,8 @@ const stmts = {
   approvePairing: db.prepare(
     "UPDATE devicePairings SET status = 'approved', userId = ? WHERE userCode = ? AND status = 'pending'"
   ),
+  setPairingChallenge: db.prepare('UPDATE devicePairings SET pkceChallenge = ? WHERE userCode = ?'),
+  rejectPairing: db.prepare("UPDATE devicePairings SET status = 'rejected' WHERE deviceCode = ? AND status = 'approved'"),
   consumePairing: db.prepare(
     "UPDATE devicePairings SET status = 'consumed' WHERE deviceCode = ? AND status = 'approved'"
   ),
@@ -169,7 +172,7 @@ export function startPairing(tvName: string): {
  * only ever shown to the already-authenticated user, so embedding it in a QR is
  * safe.
  */
-export function startApprovedPairing(userId: string, deviceName: string): {
+export function startApprovedPairing(userId: string, deviceName: string, opts: { pkceChallenge?: string } = {}): {
   deviceCode: string;
   expiresAt: number;
   pollIntervalSec: number;
@@ -187,6 +190,7 @@ export function startApprovedPairing(userId: string, deviceName: string): {
   // status machine stays in one place.
   stmts.insertPairing.run(userCode, deviceCode, safeName, 'pending', now, expiresAt);
   stmts.approvePairing.run(userId, userCode);
+  if (opts.pkceChallenge) stmts.setPairingChallenge.run(opts.pkceChallenge, userCode);
 
   return { deviceCode, expiresAt, pollIntervalSec: POLL_INTERVAL_SEC };
 }
@@ -237,9 +241,26 @@ export type PollResult =
   | { status: 'rejected' }
   | { status: 'approved'; token: string; user: { id: string; username: string; displayName: string; role: UserRole }; deviceId: string };
 
-export function pollPairing(deviceCode: string): PollResult {
+/** True when the pairing was made by an app's single sign-on and needs its PKCE verifier to redeem. */
+export function isPkceBoundPairing(deviceCode: string): boolean {
+  return !!stmts.getPairingByDeviceCode.get(deviceCode)?.pkceChallenge;
+}
+
+/**
+ * `codeVerifier` is for a pairing made by an app's single sign-on (it carries a PKCE challenge). Such a row is never
+ * redeemable without the verifier, and a wrong one rejects it, so a code read off an intercepted redirect is useless.
+ */
+export function pollPairing(deviceCode: string, opts: { codeVerifier?: string } = {}): PollResult {
   const row = stmts.getPairingByDeviceCode.get(deviceCode);
   if (!row) return { status: 'expired' };
+  if (row.pkceChallenge) {
+    if (!opts.codeVerifier) return { status: 'expired' };
+    const presented = createHash('sha256').update(opts.codeVerifier).digest('base64url');
+    if (presented !== row.pkceChallenge) {
+      stmts.rejectPairing.run(deviceCode);
+      return { status: 'rejected' };
+    }
+  }
   if (row.expiresAt < Date.now() && row.status === 'pending') return { status: 'expired' };
 
   if (row.status === 'pending') return { status: 'pending' };

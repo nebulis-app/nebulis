@@ -97,10 +97,88 @@ test.describe('Gallery', () => {
     await expect(page.getByText('Andromeda Galaxy')).not.toBeVisible();
   });
 
+  test('Favorites combines with the type filter instead of replacing it', async ({ page }) => {
+    await page.route('**/api/library/objects', r => r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true,
+        data: MOCK.objects.map(o => ({ ...o, isFavorite: o.name !== 'North America Nebula' })),
+      }),
+    }));
+    await page.goto('/');
+    const favorites = page.getByRole('button', { name: 'Favorites', exact: true });
+    const filters = page.getByRole('button', { name: /^Filters/ });
+
+    await filters.click();
+    await page.getByRole('button', { name: /^nebula\b/i }).click();
+    await favorites.click();
+
+    // Favorite nebulae only: the favorite galaxy and the other nebula are both out.
+    await expect(page.getByText('Orion Nebula')).toBeVisible();
+    await expect(page.getByText('Andromeda Galaxy')).not.toBeVisible();
+    await expect(page.getByText('North America Nebula')).not.toBeVisible();
+
+    // Turning Favorites off leaves the type filter in place.
+    await favorites.click();
+    await expect(favorites).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByText('North America Nebula')).toBeVisible();
+    await expect(page.getByText('Andromeda Galaxy')).not.toBeVisible();
+  });
+
+  test('Favorites that matches nothing under a type says no matches, not no favorites', async ({ page }) => {
+    await page.route('**/api/library/objects', r => r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true,
+        data: MOCK.objects.map(o => ({ ...o, isFavorite: o.name === 'Andromeda Galaxy' })),
+      }),
+    }));
+    await page.goto('/');
+
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    await page.getByRole('button', { name: /^nebula\b/i }).click();
+    await page.getByRole('button', { name: 'Favorites', exact: true }).click();
+
+    await expect(page.getByText(/no objects match your search/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).last().click();
+    await expect(page.getByText('Orion Nebula')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Favorites', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('empty search result shows no-results state', async ({ page }) => {
     await page.getByPlaceholder(/search/i).fill('XYZNOTFOUND');
     // gallery.noSearchMatches: "No objects match your search".
     await expect(page.getByText(/no objects match your search/i)).toBeVisible();
+  });
+
+  test('a failed load says what to check and can retry, with the server text behind Details', async ({ page }) => {
+    let calls = 0;
+    await page.route('**/api/library/objects', r => {
+      calls += 1;
+      return r.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: false, error: { code: 'INTERNAL', message: 'Internal error' } }),
+      });
+    });
+    await page.goto('/');
+
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText("Nebulis can't reach its library");
+    await expect(alert).toContainText('Check that Nebulis is running');
+    await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(alert.getByRole('link', { name: 'Open System Log' }))
+      .toHaveAttribute('href', '/settings?tab=log');
+    // The raw server string is a detail, not the headline.
+    await expect(alert.getByText('Internal error')).toBeHidden();
+    await alert.getByText('Details', { exact: true }).click();
+    await expect(alert.getByText('Internal error')).toBeVisible();
+
+    const before = calls;
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(() => calls).toBeGreaterThan(before);
   });
 
   test('clicking an object card navigates to object detail', async ({ page }) => {
@@ -171,8 +249,12 @@ test.describe('Gallery', () => {
     await expect(page.getByRole('link', { name: 'Explore', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Wishlist', exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Catalogs', exact: true })).toBeVisible();
+    // Settings is an icon button in the bar; Help is a row in the profile menu.
     await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Help', exact: true })).toHaveCount(0);
+    await page.getByTitle('Profile & settings').click();
     await expect(page.getByRole('link', { name: 'Help', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('link', { name: 'Forecast', exact: true })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Calibrations', exact: true })).toBeHidden();
   });

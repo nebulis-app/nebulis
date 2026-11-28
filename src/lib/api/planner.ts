@@ -195,6 +195,10 @@ export const getPlannerTargets = (opts?: {
   return fetchJSON<PlannerResponse>(`/planner/tonight${qs ? `?${qs}` : ''}`);
 };
 
+/** A catalog object's height through tonight, at the active site. */
+export const getPlannerCurve = (objectId: string) =>
+  fetchJSON<{ entry?: DsoEntry; curve: Array<{ time: string; alt: number; az: number }>; nightStart: string; nightEnd: string }>(`/planner/curve/${encodeURIComponent(objectId)}`);
+
 export const searchDsoCatalog = (q: string, limit = 20) =>
   fetchJSON<{ results: DsoEntry[]; total: number }>(`/dso?q=${encodeURIComponent(q)}&limit=${limit}`);
 
@@ -220,14 +224,14 @@ export interface AutoPlanRequest {
   jitter?: number;
   /** Objects an earlier take showed, so a shuffle picks others (see server autoPlan avoidIds). */
   avoidIds?: string[];
-  /** Skip cloudy slots and favour steady seeing for small targets. */
+  /** Skip cloudy slots and favor steady seeing for small targets. */
   useForecast?: boolean;
   /** Cloud cover (%) above which a slot is skipped (server default 60). */
   maxCloudCover?: number;
-  /** Favour objects with time left toward their goals (candidates' `goals`)
+  /** Favor objects with time left toward their goals (candidates' `goals`)
    *  and leave out finished ones. */
   favorGoals?: boolean;
-  /** Judge emission nebulae against the narrowband Moon limit. Omit to let a narrowband filter in Gear decide. */
+  /** Judge emission nebulas against the narrowband Moon limit. Omit to let a narrowband filter in Gear decide. */
   narrowbandCapable?: boolean;
 }
 

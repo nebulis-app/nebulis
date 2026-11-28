@@ -4,7 +4,7 @@
  *
  * Only a custom rig (`other` / `asiair`) carries saved settings: nothing about
  * its camera or filters can be known. A smart telescope (SeeStar, Dwarf) is a
- * colour camera with fixed hardware, so it has no row; the names of the filters
+ * color camera with fixed hardware, so it has no row; the names of the filters
  * it really used are read back from its own frames instead of being written
  * down here, which keeps this file free of per-model hardware claims that would
  * have to be checked against spec sheets.
@@ -81,7 +81,7 @@ export function setRig(profileId: string, rig: TelescopeRig): TelescopeRig {
 
 /**
  * Filter names this telescope has really shot through, most used first,
- * normalised like the library's own filter rows so a goal set on one lands on
+ * normalized like the library's own filter rows so a goal set on one lands on
  * the other. Read from the sidecar record of each session; empty for a
  * telescope with nothing imported yet.
  */

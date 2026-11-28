@@ -3,6 +3,7 @@
     "noObservingSiteSelected": "Kein Beobachtungsort ausgewählt",
     "failedToSaveSkyMap": "Himmelskarte konnte nicht gespeichert werden",
     "copyPrevNightFailed": "Die letzte Nacht konnte nicht kopiert werden. Einige Blöcke wurden möglicherweise nicht hinzugefügt.",
+    "addAllWishlistFailed": "Nicht alle Wunschlisten-Ziele konnten hinzugefügt werden. Einige Blöcke fehlen möglicherweise.",
     "loading": "Planer wird geladen...",
     "tonight": "Heute Nacht",
     "noObservableWindow": "Für diesen Ort und dieses Datum ist kein beobachtbares Nachtfenster verfügbar.",
@@ -51,7 +52,8 @@
       "unset": "Nicht gesetzt",
       "broadband": "Breitband",
       "narrowband": "Schmalband"
-    }
+    },
+    "loadFailed": "Die Ziele für heute Nacht konnten nicht geladen werden."
   },
   "nightHero": {
     "collapse": "Kopfbereich einklappen",
@@ -80,6 +82,9 @@
     }
   },
   "scheduleTimeline": {
+    "suggested": "Vorschläge",
+    "addSuggestion": "{{name}} zum Plan hinzufügen",
+    "peaksAt": "Höhepunkt {{time}}",
     "nightSchedule": "Nachtplan",
     "plannedOfDark": "<1>{{planned}}</1> von {{dark}} geplant",
     "targetCount_one": "{{count}} Ziel",
@@ -122,7 +127,8 @@
     "bandShort": {
       "broadband": "BB",
       "narrowband": "SB"
-    }
+    },
+    "nativeMosaic": "{{scale}}× Mosaik"
   },
   "libraryPanel": {
     "filterAll": "Alle",
@@ -224,9 +230,29 @@
     "wishlistTitle": "Alles auf Ihrer Wunschliste anzeigen und verwalten",
     "run": "Ausführen",
     "runTitle": "Den Plan dieser Nacht auf einem Teleskop ausführen",
-    "nothingToRun": "Noch nichts zum Ausführen geplant"
+    "nothingToRun": "Noch nichts zum Ausführen geplant",
+    "optimize": "Plan optimieren",
+    "optimizeTitle": "Diese Blöcke neu anordnen und lückenlos durch die besten Stunden für Höhe, Mond und Himmel laufen lassen",
+    "optimizing": "Optimieren...",
+    "optimizeNeedsTwo": "Mindestens zwei noch ausstehende Blöcke sind nötig, um den Plan zu optimieren",
+    "optimizeTooLong": "Diese Blöcke sind länger als der Rest der Nacht und können nicht zusammengepackt werden",
+    "optimizeDone": "Auf {{duration}} gepackt",
+    "optimizeAlreadyTidy": "Diese Blöcke liegen bereits in ihren besten aufeinanderfolgenden Stunden",
+    "optimizeFailed": "Nicht alle Blöcke konnten verschoben werden. Prüfen Sie den Plan und versuchen Sie es erneut.",
+    "undo": "Rückgängig"
   },
   "wishlistPanel": {
+    "priorityMenu": "Priorität: {{priority}}. Ändern",
+    "editGoalTitle": "Ziel für {{name}} bearbeiten",
+    "setGoal": "Ziel festlegen …",
+    "planTonightTitle": "Heute planen: {{length}} am höchsten freien Punkt",
+    "planAnotherNight": "Andere Nacht planen …",
+    "openPlanner": "Planer öffnen",
+    "scheduledToastMany": "{{count}} Ziele für heute Nacht eingeplant",
+    "scheduledToast": "{{name}} eingeplant für {{start}}–{{end}}",
+    "scheduledAt": "Geplant {{range}}",
+    "cardActions": "Weitere Aktionen für {{name}}",
+    "findSimilarShort": "Mehr davon finden",
     "title": "Wunschliste",
     "subtitle_one": "{{count}} Ziel",
     "subtitle_other": "{{count}} Ziele",
@@ -262,20 +288,21 @@
     "duration": "Dauer",
     "magnitude": "Helligkeit",
     "noSearchMatch": "Keine Ziele auf der Wunschliste entsprechen dieser Suche.",
-    "addAllVisibleTonight_one": "{{count}} zum Plan für heute Nacht hinzufügen",
-    "addAllVisibleTonight_other": "{{count}} zum Plan für heute Nacht hinzufügen",
+    "addAllVisibleTonight_one": "{{count}} für heute Nacht einplanen",
+    "addAllVisibleTonight_other": "Alle {{count}} für heute Nacht einplanen",
     "addingAll": "Wird hinzugefügt...",
     "nothingToAddTonight": "Nichts auf Ihrer Wunschliste ist heute Nacht sowohl sichtbar als auch ungeplant",
     "scheduled": "Geplant",
     "addAnother": "Weiteren hinzufügen",
-    "schedule": "Einplanen",
+    "schedule": "Heute planen",
     "scheduleAtHighest": "Am höchsten freien Punkt einplanen",
     "scheduleAtHighestOn": "Am höchsten freien Punkt einplanen, am {{date}}",
     "loadingWindow": "Prüfe, wann dies sichtbar ist...",
     "windowUnavailable": "Koordinaten für dieses Objekt nicht gefunden.",
     "setLocationForWindow": "Legen Sie Ihren Standort in den Einstellungen fest, um das beste Aufnahmefenster zu sehen.",
     "openInPlanner": "{{name}} im Planer öffnen",
-    "findSimilar": "Mehr wie {{name}} in Entdecken finden"
+    "findSimilar": "Mehr wie {{name}} in Entdecken finden",
+    "checkingTonight": "Heute Nacht wird geprüft..."
   },
   "wishlistPage": {
     "findThingsToImage": "Motive zum Aufnehmen finden",
@@ -311,6 +338,8 @@
     "moreActions": "Weitere Wunschlisten-Aktionen"
   },
   "wishlistObjectModal": {
+    "more": "Mehr",
+    "priorityLabel": "Priorität",
     "close": "Schließen",
     "previousObject": "Vorheriges Objekt",
     "nextObject": "Nächstes Objekt",
@@ -479,6 +508,8 @@
     "centreHelp": "Macht nach jedem Anfahren eine kurze Aufnahme, löst sie und korrigiert die Ausrichtung. Braucht den Plate-Solver und das Filterrad auf IR oder LP.",
     "park": "Nach dem Plan parken",
     "parkHelp": "Fährt das Teleskop nach dem letzten Block in seine Parkposition.",
+    "focusEach": "Bei jedem Ziel fokussieren",
+    "focusEachHelp": "Das Teleskop fokussiert selbst, wenn es zu jedem Ziel fährt.",
     "checks": "Prüfungen",
     "checking": "Teleskop und Plan werden geprüft...",
     "checkFailed": "Die Prüfung konnte nicht laufen: {{message}}",
@@ -503,7 +534,11 @@
       "blockMoon": "Der Mond ({{illumination}}% beleuchtet) kommt bis auf {{separation}}° an {{object}} heran.",
       "overlap": "{{object}} läuft in den nächsten Block hinein. Das nächste Ziel übernimmt zu seiner Startzeit.",
       "clouds": "Die Vorhersage zeigt etwa {{cloud}}% Bewölkung über diesen Plan.",
-      "noSite": "Der Standort hat keine Position, daher wurden die Höhen- und Mondprüfungen übersprungen."
+      "noSite": "Der Standort hat keine Position, daher wurden die Höhen- und Mondprüfungen übersprungen.",
+      "noSpace": "Das Teleskop hat nur noch {{freeMb}} MB frei. Es würde aufhören zu speichern, daher wurde der Plan nicht gesendet. Schaffen Sie zuerst Platz.",
+      "lowSpace": "Das Teleskop hat nur noch {{freeMb}} MB frei. Ein langer Plan wird eventuell nicht fertig gespeichert.",
+      "storageShort": "Das Teleskop hat Platz für etwa {{minutesLeft}} Min. Aufnahme, dieser Plan braucht etwa {{needMinutes}} Min. Schaffen Sie Platz, sonst wird das Ende des Plans eventuell nicht gespeichert.",
+      "alreadySent": "Genau dieser Plan ist bereits auf dem Teleskop. Erneutes Senden ersetzt diese Kopie."
     },
     "bar": {
       "label": "Plan läuft auf {{telescope}}",
@@ -541,6 +576,22 @@
       "skip": "Überspringen",
       "stop": "Stopp"
     },
-    "timeRange": "{{start}} bis {{end}}"
+    "timeRange": "{{start}} bis {{end}}",
+    "method": {
+      "label": "Ausführen mit",
+      "nebulis": "Nebulis",
+      "telescope": "Teleskop",
+      "nebulisHelp": "Nebulis richtet das Teleskop nacheinander auf jedes Objekt und kann pausieren, überspringen oder stoppen. Es hält an, wenn dieser Server oder Ihr Netzwerk ausfällt.",
+      "telescopeHelp": "Das Teleskop führt den ganzen Plan selbst aus und macht weiter, auch wenn Nebulis oder Ihr Netzwerk ausfällt. Sie können es nur stoppen, nicht pausieren oder überspringen.",
+      "notSent": "Der Plan wurde nicht gesendet: Eine Prüfung blockiert ihn.",
+      "needsKey": "Braucht den Seestar-App-Schlüssel. Importieren Sie ihn unter Einrichtung.",
+      "openControl": "Steuerung öffnen",
+      "sent": "{{count}} Ziele an das Teleskop gesendet. Es führt den Plan selbst aus; verfolgen Sie ihn auf der Steuerungsseite."
+    },
+    "monitorFocus": "Fokus während des Laufs überwachen",
+    "monitorFocusHelp": "Beobachtet die Sterngröße und fokussiert neu, wenn die Sterne weicher werden.",
+    "monitorFocusWarning": "Werden die Sterne weicher, stoppt Nebulis den Plan, fokussiert neu und sendet den Rest erneut. Das Teleskop startet einen Plan von vorn, deshalb kann ein Ziel als mehr als ein Bild enden. Der Verlauf zeigt alles von einem Ziel als einen Lauf.",
+    "dewHeater": "Automatische Taupunkt-Heizung",
+    "dewHeaterHelp": "Schaltet die Taupunkt-Heizung bis zum Ende des Plans anhand der Wettervorhersage selbst ein und aus. Eine Heizung, die schon an war, bleibt unberührt."
   }
 }

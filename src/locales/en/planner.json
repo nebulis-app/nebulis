@@ -3,6 +3,7 @@
     "noObservingSiteSelected": "No observing site selected",
     "failedToSaveSkyMap": "Failed to save sky map",
     "copyPrevNightFailed": "Could not copy last night. Some blocks may not have been added.",
+    "addAllWishlistFailed": "Could not add every wishlist target. Some blocks may be missing.",
     "loading": "Loading planner...",
     "tonight": "Tonight",
     "noObservableWindow": "No observable night window is available for this location and date.",
@@ -51,7 +52,8 @@
       "unset": "Not set",
       "broadband": "Broadband",
       "narrowband": "Narrowband"
-    }
+    },
+    "loadFailed": "Could not load tonight's targets."
   },
   "nightHero": {
     "collapse": "Collapse header",
@@ -80,6 +82,9 @@
     }
   },
   "scheduleTimeline": {
+    "suggested": "Suggested",
+    "addSuggestion": "Add {{name}} to the plan",
+    "peaksAt": "peaks {{time}}",
     "nightSchedule": "Night schedule",
     "plannedOfDark": "<1>{{planned}}</1> of {{dark}} planned",
     "targetCount_one": "{{count}} target",
@@ -109,6 +114,7 @@
     "showObjectDetails": "Show object details",
     "showDetails": "Show details",
     "showFraming": "Show saved framing",
+    "nativeMosaic": "{{scale}}× mosaic",
     "removeScheduledBlock": "Remove scheduled block",
     "remove": "Remove",
     "resizeTop": "Resize top",
@@ -127,7 +133,7 @@
   "libraryPanel": {
     "filterAll": "All",
     "filterGalaxies": "Galaxies",
-    "filterNebulae": "Nebulae",
+    "filterNebulae": "Nebulas",
     "filterClusters": "Clusters",
     "filterWishlist": "Wishlist",
     "notObservableTonight": "Not observable on this night",
@@ -175,7 +181,7 @@
     "unobservableTitle": "Not observable on this night, so it cannot be added to your plan",
     "magnitude": "mag {{value}}",
     "variedMix": "Varied mix",
-    "variedMixTitle": "Spread the list across nebulae, galaxies and clusters instead of showing the best-scoring targets in a row",
+    "variedMixTitle": "Spread the list across nebulas, galaxies and clusters instead of showing the best-scoring targets in a row",
     "addToWishlist": "Add to wishlist",
     "removeFromWishlist": "Remove from wishlist",
     "addToWishlistFor": "Add {{name}} to wishlist",
@@ -224,9 +230,29 @@
     "wishlistTitle": "See and manage everything on your wishlist",
     "run": "Run",
     "runTitle": "Run this night's plan on a telescope",
-    "nothingToRun": "Nothing scheduled to run yet"
+    "nothingToRun": "Nothing scheduled to run yet",
+    "optimize": "Optimize plan",
+    "optimizeTitle": "Reorder these blocks and run them back-to-back through the best hours for altitude, Moon and sky",
+    "optimizing": "Optimizing...",
+    "optimizeNeedsTwo": "At least two blocks still ahead are needed to optimize the plan",
+    "optimizeTooLong": "These blocks are longer than what is left of the night, so they cannot be packed together",
+    "optimizeDone": "Packed into {{duration}}",
+    "optimizeAlreadyTidy": "These blocks are already in their best back-to-back hours",
+    "optimizeFailed": "Could not move every block. Check the schedule and try again.",
+    "undo": "Undo"
   },
   "wishlistPanel": {
+    "priorityMenu": "Priority: {{priority}}. Change",
+    "editGoalTitle": "Edit the goal for {{name}}",
+    "setGoal": "Set goal…",
+    "planTonightTitle": "Plan tonight: {{length}} at its highest free point",
+    "planAnotherNight": "Plan another night…",
+    "openPlanner": "Open Planner",
+    "scheduledToastMany": "{{count}} targets planned for tonight",
+    "scheduledToast": "{{name}} planned for {{start}}–{{end}}",
+    "scheduledAt": "Scheduled {{range}}",
+    "cardActions": "More actions for {{name}}",
+    "findSimilarShort": "Find more like this",
     "title": "Wishlist",
     "subtitle_one": "{{count}} target",
     "subtitle_other": "{{count}} targets",
@@ -262,20 +288,21 @@
     "duration": "Duration",
     "magnitude": "Magnitude",
     "noSearchMatch": "No wishlist targets match that search.",
-    "addAllVisibleTonight_one": "Add {{count}} to tonight's plan",
-    "addAllVisibleTonight_other": "Add {{count}} to tonight's plan",
+    "addAllVisibleTonight_one": "Plan {{count}} tonight",
+    "addAllVisibleTonight_other": "Plan all {{count}} tonight",
     "addingAll": "Adding...",
     "nothingToAddTonight": "Nothing on your wishlist is both visible tonight and unscheduled",
     "scheduled": "Scheduled",
     "addAnother": "Add another",
-    "schedule": "Schedule",
+    "schedule": "Plan tonight",
     "scheduleAtHighest": "Schedule at its highest free point",
     "scheduleAtHighestOn": "Schedule at its highest free point on {{date}}",
     "loadingWindow": "Checking when this is visible...",
     "windowUnavailable": "Couldn't find this object's coordinates.",
     "setLocationForWindow": "Set your location in Settings to see the best imaging window.",
     "openInPlanner": "Open {{name}} in the Planner",
-    "findSimilar": "Find more like {{name}} in Explore"
+    "findSimilar": "Find more like {{name}} in Explore",
+    "checkingTonight": "Checking tonight..."
   },
   "wishlistPage": {
     "findThingsToImage": "Find things to image",
@@ -311,6 +338,8 @@
     "moreActions": "More wishlist actions"
   },
   "wishlistObjectModal": {
+    "more": "More",
+    "priorityLabel": "Priority",
     "close": "Close",
     "previousObject": "Previous object",
     "nextObject": "Next object",
@@ -361,7 +390,7 @@
   "autoPlanModal": {
     "focusAnything": "Anything",
     "focusGalaxies": "Galaxies",
-    "focusNebulae": "Nebulae",
+    "focusNebulae": "Nebulas",
     "focusClusters": "Clusters",
     "buildFailed": "Could not build a plan",
     "applyFailed": "Could not apply the plan. Some blocks may not have been added.",
@@ -479,6 +508,8 @@
     "centreHelp": "Takes a short exposure after each go-to, plate solves it and corrects the aim. Needs the plate solver and the filter wheel on IR or LP.",
     "park": "Park when the plan is done",
     "parkHelp": "Moves the telescope to its park position after the last block.",
+    "focusEach": "Focus at each target",
+    "focusEachHelp": "The telescope runs its own autofocus when it moves to each target.",
     "checks": "Checks",
     "checking": "Checking the telescope and the plan...",
     "checkFailed": "The check could not run: {{message}}",
@@ -503,7 +534,11 @@
       "blockMoon": "The Moon ({{illumination}}% lit) comes within {{separation}}° of {{object}}.",
       "overlap": "{{object}} runs into the next block. The next target takes over at its start time.",
       "clouds": "The forecast shows about {{cloud}}% cloud across this plan.",
-      "noSite": "The site has no position, so the altitude and Moon checks were skipped."
+      "noSite": "The site has no position, so the altitude and Moon checks were skipped.",
+      "noSpace": "The telescope has only {{freeMb}} MB free. It would stop saving frames, so the plan was not sent. Free up space first.",
+      "lowSpace": "The telescope has only {{freeMb}} MB free. A long plan may not finish saving.",
+      "storageShort": "The telescope has room for about {{minutesLeft}} min of imaging, and this plan needs about {{needMinutes}} min. Free up space or the end of the plan may not be saved.",
+      "alreadySent": "This exact plan is already on the telescope. Sending it again replaces that copy."
     },
     "bar": {
       "label": "Plan running on {{telescope}}",
@@ -541,6 +576,22 @@
       "skip": "Skip",
       "stop": "Stop"
     },
-    "timeRange": "{{start}} to {{end}}"
+    "timeRange": "{{start}} to {{end}}",
+    "method": {
+      "label": "Run with",
+      "nebulis": "Nebulis",
+      "telescope": "Telescope",
+      "nebulisHelp": "Nebulis points the telescope at each target in turn and can pause, skip or stop. It stops if this server or your network drops.",
+      "telescopeHelp": "The telescope runs the whole plan by itself, and keeps going if Nebulis or your network goes away. You can only stop it, not pause or skip.",
+      "notSent": "The plan was not sent: a check blocks it.",
+      "needsKey": "Needs the Seestar app key. Import it in Setup.",
+      "openControl": "Open Control",
+      "sent": "Sent {{count}} targets to the telescope. It runs the plan by itself; follow it on the Control page."
+    },
+    "monitorFocus": "Monitor focus during the run",
+    "monitorFocusHelp": "Watches the star size and refocuses if the stars soften.",
+    "monitorFocusWarning": "If the stars soften, Nebulis stops the plan, refocuses and sends the rest of it again. The telescope starts a plan from the beginning, so a target can end up as more than one image. History shows everything from one target as one run.",
+    "dewHeater": "Auto dew heater",
+    "dewHeaterHelp": "Turns the dew heater on and off by itself from the site forecast until the plan ends. It leaves a heater that was already on alone."
   }
 }

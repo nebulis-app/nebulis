@@ -1,9 +1,9 @@
 /**
  * Circular readout for a 0-100 visibility score. The arc is drawn in the
- * score's own band colour with a matching bloom behind it, so the rating reads
+ * score's own band color with a matching bloom behind it, so the rating reads
  * before the number does.
  */
-import { scoreHex } from '../../lib/forecastScore';
+import { scoreHex, scoreInkHex } from '../../lib/forecastScore';
 import { useTheme } from '../../hooks/useTheme';
 
 interface Props {
@@ -19,8 +19,10 @@ interface Props {
 }
 
 export function ScoreDial({ score, size = 132, showLabel = true, label, className = '' }: Props) {
-  const { isNight } = useTheme();
-  const hex = scoreHex(score, isNight);
+  const { isNight, isDark } = useTheme();
+  // On a light surface the band colors written for a dark one are too pale to read, so the dial takes the darker ink of its band.
+  const onLight = !isDark && !isNight;
+  const hex = onLight ? scoreInkHex(score) : scoreHex(score, isNight);
   const R = 46;
   const circumference = 2 * Math.PI * R;
   const offset = circumference * (1 - Math.min(100, Math.max(0, score)) / 100);
@@ -32,14 +34,14 @@ export function ScoreDial({ score, size = 132, showLabel = true, label, classNam
         style={{ background: `radial-gradient(circle, ${hex}2e 0%, transparent 68%)` }}
       />
       <svg viewBox="0 0 110 110" width={size} height={size} className="-rotate-90 relative">
-        <circle cx="55" cy="55" r={R} fill="none" strokeWidth="6" stroke={isNight ? 'rgba(204,51,51,0.09)' : 'rgba(255,255,255,0.09)'} />
+        <circle cx="55" cy="55" r={R} fill="none" strokeWidth="6" stroke={isNight ? 'rgba(204,51,51,0.09)' : onLight ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.09)'} />
         <circle
           cx="55" cy="55" r={R} fill="none" strokeWidth="6" strokeLinecap="round"
           stroke={hex}
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           style={{
-            filter: `drop-shadow(0 0 7px ${hex}99)`,
+            filter: onLight ? undefined : `drop-shadow(0 0 7px ${hex}99)`,
             transition: 'stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
@@ -47,7 +49,7 @@ export function ScoreDial({ score, size = 132, showLabel = true, label, classNam
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span
           className="font-display font-bold tabular-nums"
-          style={{ color: hex, fontSize: size * 0.30, textShadow: `0 0 22px ${hex}59` }}
+          style={{ color: hex, fontSize: size * 0.30, textShadow: onLight ? 'none' : `0 0 22px ${hex}59` }}
         >
           {score}
         </span>

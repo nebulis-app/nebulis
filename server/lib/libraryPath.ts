@@ -138,7 +138,7 @@ export function refreshLibraryConfig(): void {
 /**
  * Races a promise against a timeout so a stale network mount can't block
  * forever. A stat/read against a stuck SMB share can hang far longer than any
- * reasonable request; this bounds the wait without cancelling the underlying
+ * reasonable request; this bounds the wait without canceling the underlying
  * libuv threadpool call (Node has no way to abort an in-flight fs syscall).
  * Exported for reuse by any other library code that touches a file under
  * getLibraryDir() from a request handler or background job — see callers in
@@ -180,17 +180,6 @@ export const LIBRARY_IO_TIMEOUT_MS = NETWORK_STAT_TIMEOUT_MS;
  *  beats a 503 the client renders as a broken image. */
 export const LIBRARY_SERVE_IO_TIMEOUT_MS = 20_000;
 
-/** Longer bound still, for the periodic background walk that sums the whole
- *  library tree (Settings -> Storage's "Library Size" tile). This never gates
- *  a request: it runs off a setInterval and serves a cache. A library with
- *  tens of thousands of sub-frames on a Docker bind-mount, a network share, or
- *  a spun-down external drive can push individual stat() calls well past 5s
- *  without anything being broken, and the 5s bound silently dropped those
- *  files' bytes from the total (while still counting them into fileCount),
- *  understating "Library Size" against the drive's real usage. Correctness
- *  matters far more than latency for a background total, so give it room. */
-export const LIBRARY_STATS_IO_TIMEOUT_MS = 60_000;
-
 /**
  * `stat` a file under the library for a read-and-serve route.
  *
@@ -212,8 +201,21 @@ export async function statLibraryFileForServe(absPath: string): Promise<fs.Stats
 }
 
 /**
+ * {@link statLibraryFileForServe} for a caller asking "is it there?": null when it is not.
+ * A slow network share still throws `TimeoutError`, because "no answer" is not "no file".
+ */
+export async function statLibraryFileIfPresent(absPath: string): Promise<fs.Stats | null> {
+  try {
+    return await statLibraryFileForServe(absPath);
+  } catch (err) {
+    if (err instanceof TimeoutError) throw err;
+    return null;
+  }
+}
+
+/**
  * Build a LibraryMarker out of marker-file text, or null if the file isn't a
- * marker we recognise.
+ * marker we recognize.
  *
  * This is the check that decides whether a directory is OUR library, and the
  * file it reads lives on removable media or a network share that any other

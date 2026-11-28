@@ -141,7 +141,7 @@ function packMosaic(input: PackItem[], aspect = 1.5): PackLayout {
   return { placements, width, height };
 }
 
-/** Sorted by size, cut into short runs of neighbours, and the runs shuffled: each run is like-sized tiles, and the runs
+/** Sorted by size, cut into short runs of neighbors, and the runs shuffled: each run is like-sized tiles, and the runs
  *  (big ones included) land in different places on the wall. */
 function shuffledBySize(input: PackItem[], salt: number): PackItem[] {
   const bySize = [...input].sort((a, b) => (a.area !== b.area ? b.area - a.area : a.id < b.id ? -1 : 1));

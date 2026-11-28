@@ -3,6 +3,7 @@
     "noObservingSiteSelected": "Ningún sitio de observación seleccionado",
     "failedToSaveSkyMap": "No se pudo guardar el mapa del cielo",
     "copyPrevNightFailed": "No se pudo copiar la noche anterior. Puede que algunos bloques no se hayan añadido.",
+    "addAllWishlistFailed": "No se pudieron añadir todos los objetivos de la lista de deseos. Puede que falten algunos bloques.",
     "loading": "Cargando planificador...",
     "tonight": "Esta noche",
     "noObservableWindow": "No hay ninguna ventana nocturna observable disponible para esta ubicación y fecha.",
@@ -51,7 +52,8 @@
       "unset": "Sin definir",
       "broadband": "Banda ancha",
       "narrowband": "Banda estrecha"
-    }
+    },
+    "loadFailed": "No se pudieron cargar los objetivos de esta noche."
   },
   "nightHero": {
     "collapse": "Contraer cabecera",
@@ -80,6 +82,9 @@
     }
   },
   "scheduleTimeline": {
+    "suggested": "Sugeridos",
+    "addSuggestion": "Añadir {{name}} al plan",
+    "peaksAt": "máximo {{time}}",
     "nightSchedule": "Horario nocturno",
     "plannedOfDark": "<1>{{planned}}</1> de {{dark}} planificado",
     "targetCount_one": "{{count}} objetivo",
@@ -122,7 +127,8 @@
     "bandShort": {
       "broadband": "BA",
       "narrowband": "BE"
-    }
+    },
+    "nativeMosaic": "Mosaico {{scale}}×"
   },
   "libraryPanel": {
     "filterAll": "Todos",
@@ -224,9 +230,29 @@
     "wishlistTitle": "Ver y gestionar todo lo de tu lista de deseos",
     "run": "Ejecutar",
     "runTitle": "Ejecutar el plan de esta noche en un telescopio",
-    "nothingToRun": "Aún no hay nada programado para ejecutar"
+    "nothingToRun": "Aún no hay nada programado para ejecutar",
+    "optimize": "Optimizar plan",
+    "optimizeTitle": "Reordena estos bloques y ejecútalos seguidos por las mejores horas según altitud, Luna y cielo",
+    "optimizing": "Optimizando...",
+    "optimizeNeedsTwo": "Se necesitan al menos dos bloques aún pendientes para optimizar el plan",
+    "optimizeTooLong": "Estos bloques son más largos que lo que queda de la noche, así que no se pueden juntar",
+    "optimizeDone": "Compactado en {{duration}}",
+    "optimizeAlreadyTidy": "Estos bloques ya están en sus mejores horas consecutivas",
+    "optimizeFailed": "No se pudieron mover todos los bloques. Revisa el plan e inténtalo de nuevo.",
+    "undo": "Deshacer"
   },
   "wishlistPanel": {
+    "priorityMenu": "Prioridad: {{priority}}. Cambiar",
+    "editGoalTitle": "Editar el objetivo de {{name}}",
+    "setGoal": "Fijar objetivo…",
+    "planTonightTitle": "Planificar hoy: {{length}} en su punto más alto disponible",
+    "planAnotherNight": "Planificar otra noche…",
+    "openPlanner": "Abrir el planificador",
+    "scheduledToastMany": "{{count}} objetos planificados para esta noche",
+    "scheduledToast": "{{name}} planificado de {{start}} a {{end}}",
+    "scheduledAt": "Programado {{range}}",
+    "cardActions": "Más acciones para {{name}}",
+    "findSimilarShort": "Buscar más como este",
     "title": "Lista de deseos",
     "subtitle_one": "{{count}} objetivo",
     "subtitle_other": "{{count}} objetivos",
@@ -262,20 +288,21 @@
     "duration": "Duración",
     "magnitude": "Magnitud",
     "noSearchMatch": "Ningún objetivo de tu lista de deseos coincide con esa búsqueda.",
-    "addAllVisibleTonight_one": "Añadir {{count}} al plan de esta noche",
-    "addAllVisibleTonight_other": "Añadir {{count}} al plan de esta noche",
+    "addAllVisibleTonight_one": "Planificar {{count}} para esta noche",
+    "addAllVisibleTonight_other": "Planificar las {{count}} para esta noche",
     "addingAll": "Añadiendo...",
     "nothingToAddTonight": "Nada de tu lista de deseos está a la vez visible esta noche y sin programar",
     "scheduled": "Programado",
     "addAnother": "Añadir otro",
-    "schedule": "Programar",
+    "schedule": "Planificar hoy",
     "scheduleAtHighest": "Programar en su punto más alto disponible",
     "scheduleAtHighestOn": "Programar en su punto más alto disponible, el {{date}}",
     "loadingWindow": "Comprobando cuándo es visible...",
     "windowUnavailable": "No se encontraron las coordenadas de este objeto.",
     "setLocationForWindow": "Configura tu ubicación en Ajustes para ver la mejor ventana de captura.",
     "openInPlanner": "Abrir {{name}} en el planificador",
-    "findSimilar": "Encontrar más como {{name}} en Explorar"
+    "findSimilar": "Encontrar más como {{name}} en Explorar",
+    "checkingTonight": "Comprobando esta noche..."
   },
   "wishlistPage": {
     "findThingsToImage": "Encuentra motivos para fotografiar",
@@ -311,6 +338,8 @@
     "moreActions": "Más acciones de la lista de deseos"
   },
   "wishlistObjectModal": {
+    "more": "Más",
+    "priorityLabel": "Prioridad",
     "close": "Cerrar",
     "previousObject": "Objeto anterior",
     "nextObject": "Objeto siguiente",
@@ -479,6 +508,8 @@
     "centreHelp": "Hace una exposición corta tras cada apuntado, la resuelve y corrige la puntería. Necesita el resolutor de placas y la rueda de filtros en IR o LP.",
     "park": "Aparcar al terminar el plan",
     "parkHelp": "Mueve el telescopio a su posición de aparcado tras el último bloque.",
+    "focusEach": "Enfocar en cada objetivo",
+    "focusEachHelp": "El telescopio hace su propio enfoque al ir a cada objetivo.",
     "checks": "Comprobaciones",
     "checking": "Comprobando el telescopio y el plan...",
     "checkFailed": "No se pudo hacer la comprobación: {{message}}",
@@ -503,7 +534,11 @@
       "blockMoon": "La Luna ({{illumination}}% iluminada) se acerca a {{separation}}° de {{object}}.",
       "overlap": "{{object}} se solapa con el siguiente bloque. El siguiente objetivo toma el relevo a su hora de inicio.",
       "clouds": "El pronóstico muestra un {{cloud}}% de nubes en este plan.",
-      "noSite": "El sitio no tiene posición, así que se omitieron las comprobaciones de altura y de Luna."
+      "noSite": "El sitio no tiene posición, así que se omitieron las comprobaciones de altura y de Luna.",
+      "noSpace": "Al telescopio solo le quedan {{freeMb}} MB libres. Dejaría de guardar fotogramas, así que el plan no se envió. Libera espacio primero.",
+      "lowSpace": "Al telescopio solo le quedan {{freeMb}} MB libres. Un plan largo podría no guardarse completo.",
+      "storageShort": "El telescopio tiene espacio para unos {{minutesLeft}} min de captura y este plan necesita unos {{needMinutes}} min. Libera espacio o el final del plan podría no guardarse.",
+      "alreadySent": "Este mismo plan ya está en el telescopio. Enviarlo de nuevo reemplaza esa copia."
     },
     "bar": {
       "label": "Plan en ejecución en {{telescope}}",
@@ -541,6 +576,22 @@
       "skip": "Omitir",
       "stop": "Detener"
     },
-    "timeRange": "{{start}} a {{end}}"
+    "timeRange": "{{start}} a {{end}}",
+    "method": {
+      "label": "Ejecutar con",
+      "nebulis": "Nebulis",
+      "telescope": "Telescopio",
+      "nebulisHelp": "Nebulis apunta el telescopio a cada objeto por turno y puede pausar, saltar o detener. Se detiene si este servidor o tu red se cae.",
+      "telescopeHelp": "El telescopio ejecuta todo el plan por sí mismo y sigue aunque Nebulis o tu red se caigan. Solo puedes detenerlo, no pausar ni saltar.",
+      "notSent": "El plan no se envió: una comprobación lo bloquea.",
+      "needsKey": "Necesita la clave de la app Seestar. Impórtala en Configuración.",
+      "openControl": "Abrir el control",
+      "sent": "Se enviaron {{count}} objetivos al telescopio. Ejecuta el plan por sí mismo; síguelo en la página Control."
+    },
+    "monitorFocus": "Vigilar el enfoque durante la sesión",
+    "monitorFocusHelp": "Vigila el tamaño de las estrellas y vuelve a enfocar si se ablandan.",
+    "monitorFocusWarning": "Si las estrellas se ablandan, Nebulis detiene el plan, vuelve a enfocar y envía el resto de nuevo. El telescopio empieza un plan desde el principio, así que un objetivo puede acabar en más de una imagen. El historial muestra todo lo de un objetivo como una sola sesión.",
+    "dewHeater": "Calefactor anti-rocío automático",
+    "dewHeaterHelp": "Enciende y apaga solo el calefactor anti-rocío según la previsión del sitio hasta que termine el plan. Un calefactor que ya estaba encendido no se toca."
   }
 }

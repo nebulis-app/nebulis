@@ -344,7 +344,7 @@ describe('folder-import wizard, nested', () => {
   }
 
   async function commitMirror(root: string): Promise<void> {
-    const scan = scanImportFolder(root, { importJpg: true, importFits: true });
+    const scan = await scanImportFolder(root, { importJpg: true, importFits: true });
     await commitFolderImport({
       rootPath: root,
       objects: scan.objects.map(o => ({

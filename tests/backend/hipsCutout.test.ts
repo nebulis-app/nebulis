@@ -102,14 +102,14 @@ describe('renderHipsCutout against real tiles', () => {
     // the same field, the same size, the same way round.
     const out = await render();
     const size = FIXTURE_FIELD.sizePx;
-    const grey = async (buffer: Buffer): Promise<Float64Array> => {
-      const { data } = await sharp(buffer).resize(size, size, { fit: 'fill' }).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const gray = async (buffer: Buffer): Promise<Float64Array> => {
+      const { data } = await sharp(buffer).resize(size, size, { fit: 'fill' }).grayscale().raw().toBuffer({ resolveWithObject: true });
       const values = new Float64Array(size * size);
       for (let i = 0; i < values.length; i++) values[i] = data[i];
       return values;
     };
-    const ours = await grey(out!.buffer);
-    const reference = await grey(await sharp(path.join(__dirname, 'fixtures/skyview-1deg-heart.jpg')).toBuffer());
+    const ours = await gray(out!.buffer);
+    const reference = await gray(await sharp(path.join(__dirname, 'fixtures/skyview-1deg-heart.jpg')).toBuffer());
     const correlation = (dx: number, dy: number): number => {
       let sumA = 0, sumB = 0, sumAA = 0, sumBB = 0, sumAB = 0, n = 0;
       for (let y = 8; y < size - 8; y++) {

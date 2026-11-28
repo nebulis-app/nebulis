@@ -28,6 +28,8 @@ export interface TelescopeCardModel {
   /** Finish time of the most recent successful sync for this telescope, from
    *  sync history. Null when it has never completed one. */
   lastSyncAt: string | null;
+  /** The history has not arrived yet, so `lastSyncAt` being null does not mean "never". */
+  lastSyncPending?: boolean;
   /** Scheduler settings from the telescope profile. Undefined while the profile
    *  list is still loading, which reads as "not shown" rather than "off". */
   autoSync?: { enabled: boolean; intervalMinutes: number };
@@ -123,7 +125,7 @@ export function TelescopeCard({
               ? (isDark ? 'bg-slate-800/60 text-slate-500 border-slate-700/60' : 'bg-slate-100 text-slate-400 border-slate-200')
               : tel.transportKind === 'local'
                 ? (isDark ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-amber-50 text-amber-700 border-amber-200')
-                : (isDark ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-sky-50 text-sky-700 border-sky-200')
+                : (isDark ? 'bg-slate-800/70 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200')
           }`}>
             {tel.transportKind === 'local' ? <Usb className="h-2.5 w-2.5" /> : <Network className="h-2.5 w-2.5" />}
             {formatTransport(tel.transportKind)}
@@ -132,7 +134,9 @@ export function TelescopeCard({
 
         <span className="inline-flex items-center gap-1">
           <History className="h-3 w-3" />
-          {tel.lastSyncAt ? t('telescopeCard.syncedAt', { time: formatRelativeTime(tel.lastSyncAt) }) : t('telescopeCard.neverSynced')}
+          {tel.lastSyncAt
+            ? t('telescopeCard.syncedAt', { time: formatRelativeTime(tel.lastSyncAt) })
+            : tel.lastSyncPending ? '\u2026' : t('telescopeCard.neverSynced')}
         </span>
 
         {tel.autoSync && (

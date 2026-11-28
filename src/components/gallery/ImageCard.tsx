@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Heart, Images, Pencil, Sparkles } from 'lucide-react';
 import type { LibraryImage } from '../../lib/api/library';
 import { formatDate } from '../../lib/formatLocale';
+import { ObjectIdentity } from '../ui/ObjectIdentity';
 
 interface ImageCardProps {
   image: LibraryImage;
@@ -19,7 +20,7 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
   const { t } = useTranslation('library');
   const [imgError, setImgError] = useState(false);
   return (
-    <div className={`group relative overflow-hidden rounded-xl border transition-all ${
+    <div className={`group relative overflow-hidden rounded-2xl border transition-all ${
       isDark ? 'bg-slate-900 border-slate-800 hover:border-accent-400'
              : 'bg-white border-slate-200 hover:border-accent-400 shadow-sm hover:shadow-md'
     }`}>
@@ -60,10 +61,10 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
         title={image.isFavorite ? t('imageCard.removeFromFavorites') : t('imageCard.addToFavorites')}
         className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-sm transition-all ${
           image.isFavorite
-            ? 'opacity-100 bg-rose-500/90 text-white hover:bg-rose-600'
+            ? 'opacity-100 bg-accent-500/90 text-white hover:bg-accent-600'
             : `max-md:opacity-100 opacity-0 group-hover:opacity-100 ${isDark
                 ? 'bg-black/50 text-white/70 hover:bg-black/70 hover:text-white'
-                : 'bg-white/70 text-slate-500 hover:bg-white hover:text-rose-500'}`
+                : 'bg-white/70 text-slate-500 hover:bg-white hover:text-accent-600'}`
         }`}
       >
         <Heart className={`w-4 h-4 ${image.isFavorite ? 'fill-current' : ''}`} />
@@ -71,14 +72,20 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
 
       <Link to={`/object/${encodeURIComponent(image.objectId)}`}
         className="block px-3 py-2.5 hover:bg-accent-500/5 transition-colors">
-        <p className={`text-sm font-semibold truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-          {image.objectName}
-        </p>
-        <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-          {image.date !== 'unknown'
+        <ObjectIdentity
+          as="p"
+          designation={image.objectId}
+          name={image.objectName || image.objectId}
+          hideDesignationFromAT
+          size="sm"
+          nameClassName={isDark ? 'text-slate-200' : 'text-slate-800'}
+          designationClassName={isDark ? 'text-slate-400' : 'text-slate-500'}
+          meta={image.date !== 'unknown'
             ? formatDate(new Date(image.date + 'T12:00:00'), { month: 'short', day: 'numeric', year: 'numeric' })
             : t('imageCard.unknownDate')}
-        </p>
+          metaClassName={isDark ? 'text-slate-400' : 'text-slate-500'}
+          title={image.objectName}
+        />
       </Link>
     </div>
   );

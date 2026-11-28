@@ -19,6 +19,18 @@ interface Props {
   className?: string;
 }
 
+/** The nearside seas as [cx, cy, rx, ry], laid out roughly as they sit: Procellarum down the western limb, Imbrium above it,
+ *  Serenitatis and Tranquillitatis across the middle, Crisium alone near the east. */
+const MARIA: readonly (readonly [number, number, number, number])[] = [
+  [-25, -2, 15, 25],
+  [-11, -25, 14, 11],
+  [8, -19, 9, 8],
+  [18, -6, 11, 10],
+  [31, -20, 6, 5],
+  [-7, 19, 12, 9],
+  [-25, 24, 8, 6],
+];
+
 export function MoonDisk({ illumination, phase, size = 72, className = '' }: Props) {
   const { t } = useTranslation('common');
   const { isNight } = useTheme();
@@ -54,10 +66,10 @@ export function MoonDisk({ illumination, phase, size = 72, className = '' }: Pro
         </radialGradient>
         {/* Shading for the unlit disk. Flat fill made a new moon read as a hole
             rather than a sphere, and against a busy panel it read as nothing at
-            all. Off-centre so the shading agrees with the lit gradient above. */}
+            all. Off-center so the shading agrees with the lit gradient above. */}
         <radialGradient id={`${gid}-dark`} cx="38%" cy="32%" r="80%">
-          <stop offset="0%" stopColor={isNight ? '#2a0808' : '#232c44'} />
-          <stop offset="100%" stopColor={isNight ? '#000000' : '#0c1020'} />
+          <stop offset="0%" stopColor={isNight ? '#2a0808' : '#2f3b5c'} />
+          <stop offset="100%" stopColor={isNight ? '#000000' : '#121a31'} />
         </radialGradient>
         {/* Maria are clipped to the lit region, not the whole disk, so they
             never show as smudges on the shadowed side. The transform goes on
@@ -83,7 +95,11 @@ export function MoonDisk({ illumination, phase, size = 72, className = '' }: Pro
           gained artwork. It has to stay readable against a textured background
           without ever looking like light on the Moon itself. */}
       <circle cx="0" cy="0" r={R} fill={`url(#${gid}-dark)`} />
-      <circle cx="0" cy="0" r={R} fill="none" stroke={isNight ? 'rgba(204,51,51,0.30)' : 'rgba(226,232,240,0.30)'} strokeWidth="1.5" />
+      <circle cx="0" cy="0" r={R} fill="none" stroke={isNight ? 'rgba(204,51,51,0.45)' : 'rgba(226,232,240,0.50)'} strokeWidth="2" />
+      {/* Earthshine: the nearside seas faintly visible across the whole disk, so a new moon reads as the Moon and not as a hole. */}
+      <g fill={isNight ? 'rgba(204,51,51,0.10)' : 'rgba(148,163,184,0.16)'} filter={`url(#${gid}-soft)`}>
+        {MARIA.map(([cx, cy, rx, ry]) => <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} />)}
+      </g>
 
       {f > 0.005 && (
         <path d={litPath} transform={waning ? 'scale(-1,1)' : undefined} fill={`url(#${gid}-lit)`} />
@@ -93,13 +109,7 @@ export function MoonDisk({ illumination, phase, size = 72, className = '' }: Pro
           down the western limb, Imbrium above it, Serenitatis and
           Tranquillitatis across the middle, Crisium alone near the east. */}
       <g fill={isNight ? 'rgba(102,26,26,0.35)' : 'rgba(88,81,66,0.30)'} clipPath={`url(#${gid}-clip)`} filter={`url(#${gid}-soft)`}>
-        <ellipse cx="-25" cy="-2" rx="15" ry="25" />
-        <ellipse cx="-11" cy="-25" rx="14" ry="11" />
-        <ellipse cx="8" cy="-19" rx="9" ry="8" />
-        <ellipse cx="18" cy="-6" rx="11" ry="10" />
-        <ellipse cx="31" cy="-20" rx="6" ry="5" />
-        <ellipse cx="-7" cy="19" rx="12" ry="9" />
-        <ellipse cx="-25" cy="24" rx="8" ry="6" />
+        {MARIA.map(([cx, cy, rx, ry]) => <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} />)}
       </g>
     </svg>
   );

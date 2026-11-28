@@ -5,6 +5,7 @@ import { getApiKey } from '../lib/telescopes.js';
 import { isDeviceActive, touchDevice } from '../lib/devicePairing.js';
 import { parseClientPlatform, type ClientApp } from '../lib/clientApp.js';
 import { verifyDownloadToken } from '../lib/downloadToken.js';
+import { sessionToken } from '../lib/sessionCookie.js';
 
 /** Constant-time string comparison for the API key check below, so a wrong
  *  guess can't be distinguished from a right one by response timing.
@@ -106,7 +107,9 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
 export function apiAuth(req: Request, res: Response, next: NextFunction) {
   // Skip auth for public auth endpoints only.
   // User-management routes (/auth/users*) still require a valid token.
-  const PUBLIC_AUTH = ['/auth/login', '/auth/register', '/auth/status'];
+  // Single sign-on: /start and /callback are browser navigations before any session exists, and /native/exchange is how an
+  // app trades its one-time code (plus PKCE verifier) for a device token. /auth/oidc/link and the settings stay authenticated.
+  const PUBLIC_AUTH = ['/auth/login', '/auth/register', '/auth/status', '/auth/oidc/start', '/auth/oidc/callback', '/auth/oidc/native/confirm', '/auth/oidc/native/exchange'];
   if (PUBLIC_AUTH.some(p => req.path === p || req.path.startsWith(p + '?'))) {
     return next();
   }
@@ -206,10 +209,15 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
       req.path.match(/^\/library\/download\/tmp\//) ||
       req.path.match(/^\/telescope\/files(\?|\/|$)/) ||
       req.path.match(/^\/telescope\/objects\/[^/]+\/thumbnail(\?|\/|$)/) ||
+      // The same thumbnail through the deprecated `/seestar/*` alias, so the rewrite
+      // does not turn an unauthenticated <img> request into a 401. Mirrors the line
+      // above; remove it with the alias in server/routes/seestarLegacy.ts.
+      req.path.match(/^\/seestar\/objects\/[^/]+\/thumbnail(\?|\/|$)/) ||
       req.path.match(/^\/reports\/session\//) ||
       req.path.match(/^\/catalog\/[^/]+\/image(\?|\/|$)/) ||
       req.path.match(/^\/catalog\/[^/]+\/sky(\?|\/|$)/) ||
-      req.path.match(/^\/catalog\/prefetch\/pack-debug(\?|$)/)
+      // A sky cutout at a position rather than an object: same rendering, same read-only rule, for the mosaic builder.
+      req.path.match(/^\/catalog\/sky(\?|$)/)
     )
   ) {
     return next();
@@ -221,8 +229,9 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
   // client-controlled header. \S+ for the token is disjoint from \s+ (a JWT
   // never contains whitespace anyway), which removes the ambiguity entirely.
   const bearerMatch = (req.headers.authorization || '').match(/^Bearer\s+(\S+)$/i);
-  if (bearerMatch) {
-    const token = bearerMatch[1];
+  // The web session lives in an httpOnly cookie; native clients keep using the Bearer token.
+  const token = bearerMatch ? bearerMatch[1] : sessionToken(req);
+  if (token) {
 
     // Try as JWT first
     try {
@@ -312,13 +321,13 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
   // If no API key configured AND no users exist, allow open access for SAFE
   // requests only (GETs + the auth/pair/health bootstrap surface). State-
   // changing methods are denied so a LAN-exposed fresh install can't be
-  // mutated by an unauthenticated network neighbour. The onboarding flow
+  // mutated by an unauthenticated network neighbor. The onboarding flow
   // calls POST /auth/register first (which is in the PUBLIC_AUTH list above
   // and bypasses this branch), then attaches the issued Bearer token to
   // every subsequent write.
   //
   // The role granted here is `viewer`, NOT `admin`. Admin-on-reads meant that
-  // any LAN neighbour could hit the admin-gated GETs on an unconfigured
+  // any LAN neighbor could hit the admin-gated GETs on an unconfigured
   // install: `GET /storage/browse` alone is an arbitrary-filesystem directory
   // listing, alongside /storage/volumes, /storage/db-backups, /devices/admin/all
   // and /auth/users. Nothing in the first-run flow needs those before the first

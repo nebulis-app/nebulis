@@ -89,7 +89,7 @@ export function ObjectTrashModal({
 
         {deletedObjects.length > 0 && (
           <div>
-            <h4 className={`text-[0.6875rem] font-semibold uppercase tracking-widest mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <h4 className={`text-[0.6875rem] font-semibold mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('objectDetail.trashModal.object')}
             </h4>
             <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
@@ -118,7 +118,7 @@ export function ObjectTrashModal({
 
         {deletedSessions.length > 0 && (
           <div>
-            <h4 className={`text-[0.6875rem] font-semibold uppercase tracking-widest mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <h4 className={`text-[0.6875rem] font-semibold mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('objectDetail.trashModal.observations')}
             </h4>
             <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>

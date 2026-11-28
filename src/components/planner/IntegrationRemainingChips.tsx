@@ -14,7 +14,7 @@ import { formatDuration } from '../../lib/captureMetrics';
  *
  * `tone`:
  *   - 'surface': on a normal light/dark card
- *   - 'block':   on a coloured timeline block (white-on-colour, like its chips)
+ *   - 'block':   on a colored timeline block (white-on-color, like its chips)
  */
 const MAX_CHIPS = 3;
 

@@ -95,7 +95,10 @@ describe('parseProcessingReport', () => {
     json.stages[0].decision = 'maybe';
     expect('error' in parseProcessingReport(JSON.stringify(json))).toBe(true);
     expect(parseProcessingReport('{not json')).toEqual({ error: 'report.json is not valid JSON' });
-    expect('error' in parseProcessingReport('{"format":"something-else","version":1}')).toBe(true);
+    // Another tool's report.json is not a broken Nebulis report.
+    expect(parseProcessingReport('{"format":"something-else","version":1}')).toEqual({ foreign: true });
+    expect(parseProcessingReport('{"target":"M20","stages":[]}')).toEqual({ foreign: true });
+    expect(parseProcessingReport('[1,2]')).toEqual({ foreign: true });
   });
 });
 
@@ -177,6 +180,39 @@ describe('readArchiveContents', () => {
     expect(c.finals.map(f => f.path)).toEqual(['final/IC1396.jpg']);
     expect(c.log?.text).toBe('log text');
     expect(c.entries).toHaveLength(3);
+  });
+
+  // astroagent writes its own report.json at the root of every archive: target, stages with status/why, outputs.
+  const ASTROAGENT_REPORT = JSON.stringify({
+    target: 'M20', date: '2026-11-20', palette: 'SHO', summary: '76 subs',
+    stages: [{ n: 2, name: 'Sub review', status: 'skipped', decision: 'skipped', why: 'Covered later' }],
+    outputs: ['output/final/M20.jpg'],
+  });
+
+  it("passes over another tool's report.json without a warning, and lists it as a plain file", async () => {
+    const record = storeArchive('M20', [
+      { name: 'report.json', data: ASTROAGENT_REPORT },
+      { name: 'final/M20_SHO.jpg', data: PNG },
+    ]);
+    const c = await readArchiveContents(record.id, 'M20', archivePath(record));
+    expect(c.report).toBeNull();
+    expect(c.reportError).toBeNull();
+    expect(c.reportPath).toBeNull();
+    expect(c.finalsSource).toBe('convention');
+    expect(c.finals.map(f => f.path)).toEqual(['final/M20_SHO.jpg']);
+    expect(c.entries.find(e => e.path === 'report.json')?.kind).toBe('other');
+  });
+
+  it("finds a Nebulis report below another tool's report.json", async () => {
+    const record = storeArchive('M20', [
+      { name: 'report.json', data: ASTROAGENT_REPORT },
+      { name: 'nebulis/report.json', data: REPORT_FIXTURE },
+    ]);
+    const c = await readArchiveContents(record.id, 'M20', archivePath(record));
+    expect(c.reportError).toBeNull();
+    expect(c.reportPath).toBe('nebulis/report.json');
+    expect(c.report?.stages.length).toBeGreaterThan(0);
+    expect(c.entries.find(e => e.path === 'nebulis/report.json')?.kind).toBe('report');
   });
 
   it('leaves out entries with traversal names and ignores report paths that escape', async () => {

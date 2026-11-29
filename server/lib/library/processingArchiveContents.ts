@@ -83,8 +83,12 @@ export interface ProcessingReportView extends Omit<ProcessingReport, 'stages' | 
   stages: (Omit<ProcessingReport['stages'][number], 'preview'> & { preview: string | null })[];
 }
 
-/** Parse a report.json body. Returns the report, or the reason it was refused. */
-export function parseProcessingReport(raw: string): { report: ProcessingReport } | { error: string } {
+/**
+ * Parse a report.json body. Returns the report, the reason it was refused, or `foreign` for a report.json that does
+ * not declare this format: processing tools write their own report.json (astroagent does), and that file is not a
+ * broken Nebulis report but someone else's, so it is listed as a plain file with no warning.
+ */
+export function parseProcessingReport(raw: string): { report: ProcessingReport } | { error: string } | { foreign: true } {
   let json: unknown;
   try {
     json = JSON.parse(raw);
@@ -94,6 +98,7 @@ export function parseProcessingReport(raw: string): { report: ProcessingReport }
   // Answer "wrong version" plainly instead of listing every field a newer
   // format might have moved.
   const head = z.object({ format: z.unknown(), version: z.unknown() }).partial().safeParse(json);
+  if (!head.success || head.data.format !== PROCESSING_REPORT_FORMAT) return { foreign: true };
   if (head.success && head.data.format === PROCESSING_REPORT_FORMAT
       && typeof head.data.version === 'number' && head.data.version !== PROCESSING_REPORT_VERSION) {
     return { error: `report.json is format version ${head.data.version}; this Nebulis reads version ${PROCESSING_REPORT_VERSION}` };
@@ -306,25 +311,26 @@ export async function readArchiveContents(archiveId: string, objectId: string, f
   const { entries, skipped, truncated } = await listSafeEntries(filePath);
   const byPath = new Map(entries.map(e => [e.path, e.entry]));
 
-  // The shallowest report.json: a zipped folder puts everything under one
-  // top-level directory, so the report is rarely at the very root.
-  const reportCandidate = entries
+  // The shallowest report.json in this format: a zipped folder puts everything under one top-level directory, so the
+  // report is rarely at the very root, and a tool's own report.json (another format) is passed over, not refused.
+  const reportCandidates = entries
     .filter(e => baseName(e.path).toLowerCase() === 'report.json')
-    .sort((a, b) => depth(a.path) - depth(b.path))[0];
+    .sort((a, b) => depth(a.path) - depth(b.path));
 
   let report: ProcessingReport | null = null;
   let reportError: string | null = null;
-  const reportPath = reportCandidate?.path ?? null;
-  const reportDir = reportPath && reportPath.includes('/') ? reportPath.slice(0, reportPath.lastIndexOf('/') + 1) : '';
-  if (reportCandidate) {
-    if (reportCandidate.entry.size > MAX_REPORT_BYTES) {
+  let reportPath: string | null = null;
+  for (const candidate of reportCandidates) {
+    // Unreadable or oversized: whose format it is cannot be told, so say why rather than guess.
+    if (candidate.entry.size > MAX_REPORT_BYTES) {
       reportError = 'report.json is larger than 1 MB';
-    } else if (!isReadableEntry(reportCandidate.entry)) {
+    } else if (!isReadableEntry(candidate.entry)) {
       reportError = 'report.json cannot be read (encrypted or unsupported compression)';
     } else {
       try {
-        const { data } = await readZipEntryHead(filePath, reportCandidate.entry, MAX_REPORT_BYTES);
+        const { data } = await readZipEntryHead(filePath, candidate.entry, MAX_REPORT_BYTES);
         const parsed = parseProcessingReport(data.toString('utf8'));
+        if ('foreign' in parsed) continue;
         if ('report' in parsed) report = parsed.report;
         else reportError = parsed.error;
       } catch {
@@ -332,7 +338,10 @@ export async function readArchiveContents(archiveId: string, objectId: string, f
         reportError = 'report.json could not be read from the archive';
       }
     }
+    reportPath = candidate.path;
+    break;
   }
+  const reportDir = reportPath && reportPath.includes('/') ? reportPath.slice(0, reportPath.lastIndexOf('/') + 1) : '';
 
   const refer = (ref: string | undefined): string | null => {
     if (!ref) return null;
@@ -411,7 +420,7 @@ export async function readArchiveContents(archiveId: string, objectId: string, f
     entries: entries.map(({ path: p, entry }) => ({
       path: p,
       size: entry.size,
-      kind: kindOf(p),
+      kind: kindOf(p) === 'report' && p !== reportPath ? 'other' : kindOf(p),
       readable: isReadableEntry(entry),
       previewable: previewMimeType(p) !== null && isReadableEntry(entry) && entry.size <= MAX_PREVIEW_BYTES,
     })),

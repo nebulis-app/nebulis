@@ -13,7 +13,7 @@ Nebulis reads the zip's central directory and streams only the file you open, so
 
 ## The report format, version 1
 
-Put a `report.json` in the archive. It can sit at the root or in a folder. If there is more than one, Nebulis uses the one closest to the root. Paths inside the report are relative to the folder that holds `report.json` and use `/`.
+Put a `report.json` in the archive. It can sit at the root or in a folder. If there is more than one, Nebulis uses the one closest to the root that declares `"format": "nebulis-processing-report"`. A `report.json` without that header belongs to some other tool: Nebulis lists it as a plain file and shows no warning, so a tool can keep its own `report.json` and put this one in a subfolder. Paths inside the report are relative to the folder that holds `report.json` and use `/`.
 
 ```json
 {

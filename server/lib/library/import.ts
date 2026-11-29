@@ -100,6 +100,7 @@ import {
 import { isContainerFolder, groupByTarget, stripCaptureModeSuffix } from './objectDiscovery.js';
 import { isCalibrationFolderName, SEESTAR_DARK_LIBRARY_FOLDER } from './calibrationFolders.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
+import { deriveFromFits } from './dateDerivation.js';
 import {
   collectObjectSources,
   walkObjectFiles,
@@ -1038,7 +1039,7 @@ export async function runImport(
         // night too, or the session list claims it while the night opens without it.
         const sessionDate = parsed.date
           ? null
-          : file.date ?? (/\.jpe?g$/i.test(file.localName) ? exifNight(localPath) : null);
+          : file.date ?? undatedFileNight(file.localName, localPath);
         pendingFileRows.push({
           objectId: objIdNormalized,
           folderName: objFolderName,
@@ -1130,8 +1131,8 @@ export async function runImport(
           recordFile(file, outcome.bytes, outcome.localPath);
           if (file.date) {
             sessionSet.add(file.date);
-          } else if (/\.jpe?g$/i.test(file.localName)) {
-            const d = exifNight(outcome.localPath);
+          } else {
+            const d = undatedFileNight(file.localName, outcome.localPath);
             if (d) sessionSet.add(d);
           }
           return;
@@ -1163,10 +1164,10 @@ export async function runImport(
         if (file.date) {
           sessionSet.add(file.date);
           recordTouchedSession(file.date);
-        } else if (/\.jpe?g$/i.test(file.localName)) {
-          // Streamed copies never held the bytes in memory — read the EXIF
-          // date back off disk instead of a Buffer we don't have.
-          const d = exifNight(localPath);
+        } else {
+          // Streamed copies never held the bytes in memory — read the date
+          // back off disk (EXIF, or a FITS header) instead of a Buffer we don't have.
+          const d = undatedFileNight(file.localName, localPath);
           if (d) { sessionSet.add(d); recordTouchedSession(d); }
         }
       };
@@ -1224,8 +1225,8 @@ export async function runImport(
           const night = identity.session(entry.relPath);
           if (night) {
             sessionSet.add(night);
-          } else if (/\.jpe?g$/i.test(entry.fileName)) {
-            const d = exifNight(path.join(objLocalDir, entry.relPath));
+          } else {
+            const d = undatedFileNight(entry.fileName, path.join(objLocalDir, entry.relPath));
             if (d) sessionSet.add(d);
           }
         }
@@ -2384,6 +2385,21 @@ export function getImportLockStartedAt(): string | null {
 function exifNight(filePath: string): string | null {
   const taken = exifDateTimeFromFile(filePath);
   return taken && observingNightDate(taken.date, taken.time);
+}
+
+/**
+ * The night of a copied file whose name carries no date: a JPEG's EXIF, or a FITS frame's DATE-OBS (UTC, turned
+ * into the site's local time by deriveFromFits) rolled to its observing night. Folder imports already fall back to
+ * the header through deriveFileDate; telescope imports read the date from the name only, so an ASIAIR frame whose
+ * name did not parse lost its night, landed at object level and made no session. Null when neither says.
+ */
+export function undatedFileNight(fileName: string, filePath: string): string | null {
+  if (/\.jpe?g$/i.test(fileName)) return exifNight(filePath);
+  if (/\.(?:fits?|fts)$/i.test(fileName)) {
+    const taken = deriveFromFits(filePath, activeSiteTimeZone() ?? undefined);
+    return taken?.date ? observingNightDate(taken.date, taken.time) : null;
+  }
+  return null;
 }
 
 /**

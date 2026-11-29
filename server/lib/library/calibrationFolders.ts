@@ -231,7 +231,8 @@ function parseSeestarMasterCalibrationFilename(name: string): CalibrationFrameIn
  * `parseFilename` documents the validated shape in full, including the two
  * quirks confirmed against real hardware this pattern mirrors: decimal points
  * come out as underscores, and `_<n>deg_` is the real "Camera Angle" field,
- * not a temperature. This module needs the additional gain/binning/
+ * not a temperature. Like there, an optional Custom Suffix (`TEST_1`) may sit
+ * between the temperature and the sequence number. This module needs the additional gain/binning/
  * temperature/angle fields a light frame's parser has no reason to expose
  * (it only needs target/exposure/filter/timestamp), so the pattern is
  * duplicated here rather than shared — but it is intentionally kept in
@@ -257,7 +258,7 @@ function parseSeestarMasterCalibrationFilename(name: string): CalibrationFrameIn
  * tightening the ambiguity away some other way.
  */
 const CALIBRATION_FILENAME_RE =
-  /^[A-Za-z]+_(?<exp>\d+(?:[._]\d+)?)(?<unit>m?s)_Bin(?<bin>\d+)(?<middle>(?:_[A-Za-z0-9+-]+)*?)_(?<date>\d{8})-(?<time>\d{6})\d*(?:_(?<angle>-?\d+(?:[._]\d+)?)deg)?(?:_(?<temp>-?\d+(?:[._]\d+)?)C)?(?:_(?<seq>\d+))?\.[^.]+$/i;
+  /^[A-Za-z]+_(?<exp>\d+(?:[._]\d+)?)(?<unit>m?s)_Bin(?<bin>\d+)(?<middle>(?:_[A-Za-z0-9+-]+)*?)_(?<date>\d{8})-(?<time>\d{6})\d*(?:_(?<angle>-?\d+(?:[._]\d+)?)deg)?(?:_(?<temp>-?\d+(?:[._]\d+)?)C)?(?:_[A-Za-z0-9_]{1,12}?)??(?:_(?<seq>\d+))?\.[^.]+$/i;
 
 function parseAsiairCalibrationFilename(name: string): CalibrationFrameInfo | null {
   const m = CALIBRATION_FILENAME_RE.exec(name);

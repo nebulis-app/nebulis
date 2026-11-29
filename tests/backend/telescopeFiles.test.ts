@@ -410,6 +410,21 @@ describe('parseFilename — ASIAIR', () => {
     expect(result.subIndex).toBeGreaterThan(0);
   });
 
+  // The app's Customize File Name screen has a Custom Suffix field (up to 12 letters, digits, underscores). Its own
+  // preview, read on 2026-11-29 with "TEST_1" typed in, puts it after the temperature and before the sequence.
+  it.each([
+    ['the app preview, no suffix', 'Light_M31_180s_Bin1_R_gain100_20111128-080808_180.0deg_-20C_0001.fit', 1],
+    ['the app preview with suffix TEST_1', 'Light_M31_180s_Bin1_R_gain100_20111128-080808_180.0deg_-20C_TEST_1_0001.fit', 1],
+    ['an all-digit suffix', 'Light_M31_180s_Bin1_R_gain100_20111128-080808_180.0deg_-20C_2026_0001.fit', 1],
+    ['a 12-character suffix with underscores', 'Light_M31_180s_Bin1_R_gain100_20111128-080808_180.0deg_-20C_A_B_C_D_E_F_0042.fit', 42],
+    ['a suffix with angle and temperature off', 'Light_M31_180s_Bin1_R_gain100_20111128-080808_NB_0007.fit', 7],
+    ['angle and temperature off, no suffix', 'Light_M31_180s_Bin1_R_gain100_20111128-080808_0001.fit', 1],
+  ])('parses %s', (_label, name, seq) => {
+    expect(parseFilename(name)).toMatchObject({
+      type: 'sub', target: 'M31', filter: 'R', date: '2011-11-28', timestamp: '20111128-080808', subIndex: seq,
+    });
+  });
+
   it('still parses a negative or whole camera angle', () => {
     expect(parseFilename('Light_M31_180s_Bin1_R_gain100_20111128-080808_-12.5deg_-20C_0001.fit')).toMatchObject({ type: 'sub', date: '2011-11-28', subIndex: 1 });
     expect(parseFilename('Light_NGC 891_150.0s_Bin1_None_gain100_20260924-010719_186deg_-7.8C_0002.fit')).toMatchObject({ type: 'sub', date: '2026-09-24', subIndex: 2 });

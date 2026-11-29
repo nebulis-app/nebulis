@@ -253,11 +253,14 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   }
 
   // ZWO ASIAIR frames. Validated against real captured frames (IC 5146
-  // session, 2026-09-04) and against the device's own "Customize File Name"
-  // settings screen (Settings → camera icon), which lists five independently
-  // toggleable fields between Bin<n> and the sequence number: ASI Camera
-  // Model, Filter, Gain, Timestamp, Camera Angle and Temperature.
-  //   Light_M31_180s_Bin1_R_gain100_20111128-080808_180deg_-20C_0001.fit
+  // session, 2026-09-04; NGC 869 with a ZWO CAA, 2026-11-28) and against the
+  // device's own "Customize File Name" screen (Settings → camera icon), read
+  // off the app on 2026-11-29. It has four switches, ASI Camera Model, Gain,
+  // Temperature and Camera Angle, and a Custom Suffix text field (up to 12
+  // letters, digits and underscores). The filter and the timestamp have no
+  // switch: they are always written. The app's own preview:
+  //   Light_M31_180s_Bin1_R_gain100_20111128-080808_180.0deg_-20C_0001.fit
+  //   Light_M31_180s_Bin1_R_gain100_20111128-080808_180.0deg_-20C_TEST_1_0001.fit  (suffix "TEST_1")
   //   Light_M31_180s_Bin1_R_6200MC_gain100_20111128-080808_180deg_-20C_0001.fit  (camera model on)
   //   Light_IC_5146_120_0s_Bin1_None_gain100_20260904-051928_2deg_-8_0C_0207.fit
   //   Light_M42_240.0s_Bin1_ISO1600_20230212-195555_0001.FIT   (no temperature, ISO gain)
@@ -275,6 +278,12 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   //      rotator (ZWO CAA) the angle carries a decimal (`_16.0deg_`, seen on
   //      real frames 2026-11-28), so it takes the same separators as the
   //      temperature.
+  //   3. The Custom Suffix sits after the temperature and before the sequence
+  //      number, and may itself hold underscores and digits (`TEST_1`). Its
+  //      group is lazy and optional (`??`), so a name without one keeps its
+  //      last number as the sequence, and a suffix never swallows the
+  //      sequence: the sequence is always the last `_<digits>` before the
+  //      extension.
   //
   // `_Bin<n>_` is the discriminator: no SeeStar or Dwarf name carries it, and
   // every ASIAIR name does. Everything else is optional because firmware
@@ -292,7 +301,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   // The length cap keeps the lazy groups below from backtracking over a crafted
   // name; no real ASIAIR filename comes close to it.
   const asiairMatch = withoutCopySuffix.length > 300 ? null : withoutCopySuffix.match(
-    /^(Light|Dark|Flat|Bias)_(?:(.+?)_)?(\d+(?:[._]\d+)?m?s)_Bin\d+((?:_[A-Za-z0-9+-]+)*?)_(\d{8})-(\d{6})\d*(?:_-?\d+(?:[._]\d+)?deg)?(?:_-?\d+(?:[._]\d+)?C)?(?:_(\d+))?\.[^.]+$/i,
+    /^(Light|Dark|Flat|Bias)_(?:(.+?)_)?(\d+(?:[._]\d+)?m?s)_Bin\d+((?:_[A-Za-z0-9+-]+)*?)_(\d{8})-(\d{6})\d*(?:_-?\d+(?:[._]\d+)?deg)?(?:_-?\d+(?:[._]\d+)?C)?(?:_[A-Za-z0-9_]{1,12}?)??(?:_(\d+))?\.[^.]+$/i,
   );
   if (asiairMatch) {
     const [, frameType, target, exposure, middle, datePart, timePart, seq] = asiairMatch;

@@ -20,14 +20,26 @@ export function positionAt(rows: readonly EphemerisRow[], at: Date): { ra: numbe
   return null;
 }
 
+/**
+ * Where a block's moving body is at the middle of the block's times, or null when the object is not a moving body
+ * or the time is outside the rows (then the block keeps the position it has).
+ */
+export function bodyPositionFor(
+  objectId: string,
+  startTime: string,
+  endTime: string,
+  rowsById: ReadonlyMap<string, readonly EphemerisRow[]>,
+): { ra: number; dec: number } | null {
+  const rows = rowsById.get(objectId);
+  if (!rows || rows.length === 0) return null;
+  return positionAt(rows, new Date((new Date(startTime).getTime() + new Date(endTime).getTime()) / 2));
+}
+
 /** A block's object placed where a moving body is at the block's middle; anything else, or a time outside the rows, unchanged. */
 export function placeMovingBody<T extends { objectId: string; ra: number; dec: number; startTime: string; endTime: string }>(
   block: T,
   rowsById: ReadonlyMap<string, readonly EphemerisRow[]>,
 ): T {
-  const rows = rowsById.get(block.objectId);
-  if (!rows || rows.length === 0) return block;
-  const middle = new Date((new Date(block.startTime).getTime() + new Date(block.endTime).getTime()) / 2);
-  const pos = positionAt(rows, middle);
+  const pos = bodyPositionFor(block.objectId, block.startTime, block.endTime, rowsById);
   return pos ? { ...block, ra: pos.ra, dec: pos.dec } : block;
 }

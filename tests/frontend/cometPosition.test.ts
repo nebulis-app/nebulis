@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeMovingBody, positionAt } from '../../src/lib/cometPosition';
+import { bodyPositionFor, placeMovingBody, positionAt } from '../../src/lib/cometPosition';
 import type { EphemerisRow } from '../../src/lib/api/planner';
 
 // C/2023 A3 from Paris on 14 October 2024, as Horizons gave it (tests/fixtures/horizons/a3-3days.json).
@@ -39,5 +39,20 @@ describe('placeMovingBody', () => {
     expect(placeMovingBody({ ...block, objectId: 'M42' }, new Map([['C/2023 A3', ROWS]]))).toEqual({ ...block, objectId: 'M42' });
     const late = { ...block, startTime: '2024-10-15T02:00:00.000Z', endTime: '2024-10-15T03:00:00.000Z' };
     expect(placeMovingBody(late, new Map([['C/2023 A3', ROWS]]))).toBe(late);
+  });
+});
+
+describe('bodyPositionFor', () => {
+  const rows = new Map([['C/2023 A3', ROWS]]);
+
+  it("is the comet's position at the middle of the new times", () => {
+    const p = bodyPositionFor('C/2023 A3', '2024-10-14T18:30:00.000Z', '2024-10-14T20:00:00.000Z', rows)!;
+    expect(p.ra).toBeCloseTo(ROWS[1].ra + 0.25 * (ROWS[2].ra - ROWS[1].ra), 10);
+    expect(p.dec).toBeCloseTo(ROWS[1].dec + 0.25 * (ROWS[2].dec - ROWS[1].dec), 10);
+  });
+
+  it('is null for a fixed object and for times outside the rows', () => {
+    expect(bodyPositionFor('M42', '2024-10-14T18:30:00.000Z', '2024-10-14T19:30:00.000Z', rows)).toBeNull();
+    expect(bodyPositionFor('C/2023 A3', '2024-10-15T02:00:00.000Z', '2024-10-15T03:00:00.000Z', rows)).toBeNull();
   });
 });

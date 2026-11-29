@@ -3839,6 +3839,8 @@ export const spec = {
           filterBand:   nullable({ type: 'string', enum: ['broadband', 'narrowband'] }),
           filter:       nullable({ type: 'string' }),
           skipped:      { type: 'boolean' },
+          ra:           { type: 'number', minimum: 0, exclusiveMaximum: 24, description: 'Hours. A new position, for a comet or asteroid block moved to another time.' },
+          dec:          { type: 'number', minimum: -90, maximum: 90, description: 'Degrees.' },
         },
       },
       PlannedSessionDeleted: {

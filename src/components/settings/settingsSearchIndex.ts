@@ -42,6 +42,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'library', section: 'organization', labelKey: 'librarySection.filterAliases.title', keywords: 'filter names narrowband' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoSolve.label', keywords: 'plate solve astrometry' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoMeasure.label', keywords: 'fwhm hfr quality analyze' },
+  { group: 'library', section: 'processing', labelKey: 'librarySection.organization.comets.label', keywords: 'comet asteroid jpl horizons ephemeris planner' },
 
   // Equipment
   { group: 'hardware', labelKey: 'connectionSection.title', keywords: 'seestar dwarf connect add telescope import' },

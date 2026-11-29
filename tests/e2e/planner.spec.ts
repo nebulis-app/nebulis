@@ -407,6 +407,46 @@ test.describe('Planner Page', () => {
       expect(block.dec).toBeCloseTo(20 + hours * 0.05, 3);
     });
 
+    test("Optimize plan puts a moved comet block at the comet's new position, and Undo puts it back", async ({ page }) => {
+      const t0 = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000;
+      const at = (hours: number) => new Date(t0 + hours * 3_600_000).toISOString();
+      // The comet block sits late in the night at its position then; M42 leaves a gap before it.
+      let sessions = [
+        { id: 1, objectId: 'M42', objectName: 'Orion Nebula', ra: 5.59, dec: -5.39, startTime: at(2), endTime: at(3), notes: '', framingSetup: null, createdAt: at(0), updatedAt: at(0) },
+        { id: 2, objectId: 'C/2023 A3', objectName: 'C/2023 A3 (Tsuchinshan-ATLAS)', ra: 10 + 8.5 * 0.1, dec: 20 + 8.5 * 0.05, startTime: at(8), endTime: at(9), notes: '', framingSetup: null, createdAt: at(0), updatedAt: at(0) },
+      ];
+      const patches: { id: number; startTime?: string; endTime?: string; ra?: number; dec?: number }[] = [];
+      await page.route('**/api/planner/comets**', route => route.fulfill(json(cometData())));
+      await page.route('**/api/planned-sessions**', async route => {
+        const request = route.request();
+        if (request.method() === 'GET') return route.fulfill(json(ok(sessions)));
+        const id = Number(new URL(request.url()).pathname.split('/').pop());
+        const patch = request.postDataJSON() as (typeof patches)[number];
+        patches.push({ id, ...patch });
+        sessions = sessions.map(s => (s.id === id ? { ...s, ...patch } : s));
+        return route.fulfill(json(ok(sessions.find(s => s.id === id))));
+      });
+      await page.reload();
+
+      await page.getByRole('button', { name: 'Optimize plan' }).click();
+      await expect(page.getByText(/Packed into/)).toBeVisible();
+      const comet = patches.find(p => p.id === 2 && p.startTime !== at(8));
+      expect(comet).toBeDefined();
+      const hours = ((new Date(comet!.startTime!).getTime() + new Date(comet!.endTime ?? at(9)).getTime()) / 2 - t0) / 3_600_000;
+      expect(comet!.ra).toBeCloseTo(10 + hours * 0.1, 3);
+      expect(comet!.dec).toBeCloseTo(20 + hours * 0.05, 3);
+      // A fixed object moves without a position.
+      for (const p of patches.filter(q => q.id === 1)) expect(p.ra).toBeUndefined();
+
+      const before = patches.length;
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(page.getByText(/Packed into/)).toBeHidden();
+      const undone = patches.slice(before).find(p => p.id === 2);
+      expect(undone).toMatchObject({ startTime: at(8), endTime: at(9) });
+      expect(undone!.ra).toBeCloseTo(10 + 8.5 * 0.1, 6);
+      expect(undone!.dec).toBeCloseTo(20 + 8.5 * 0.05, 6);
+    });
+
     test('says how to turn it on when the setting is off', async ({ page }) => {
       await openComets(page, false);
       await expect(page.locator('[data-comets-panel]')).toContainText('Turn on Comets and asteroids in Settings → Library');

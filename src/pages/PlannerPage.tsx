@@ -63,7 +63,7 @@ import { FRAMING_MOSAIC_ENABLED } from '../lib/framingMosaic';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { flipInBlock, flipSettingsFor, type BlockFlip } from '../lib/meridianFlip';
 import { listTelescopes } from '../lib/api/telescopes';
-import { placeMovingBody } from '../lib/cometPosition';
+import { bodyPositionFor, placeMovingBody } from '../lib/cometPosition';
 import { CometsPanel } from '../components/planner/CometsPanel';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin, TELESCOPE_PROFILE_PREFIX } from '../lib/telescopeFov';
 import { FitBadge } from '../components/FitBadge';
@@ -230,6 +230,13 @@ export function PlannerPage() {
     bodyRowsRef.current = new Map((comets?.bodies ?? []).filter(b => b.tonight.length > 0).map(b => [b.body.designation, b.tonight]));
   }, [comets]);
   const placeBody = useCallback(<T extends PlannedSessionCreate>(block: T): T => placeMovingBody(block, bodyRowsRef.current), []);
+  // The same for a block moved to other times (drag, resize, Optimize plan, its Undo): the position to save with the
+  // new times, or nothing for a fixed object.
+  const movedBodyPosition = useCallback(
+    (objectId: string, startTime: string, endTime: string): { ra: number; dec: number } | Record<string, never> =>
+      bodyPositionFor(objectId, startTime, endTime, bodyRowsRef.current) ?? {},
+    [],
+  );
   useEffect(() => {
     if (!observerTimezone || dateTouched) return;
     setSelectedDate(plannerToday(new Date(), observerTimezone));
@@ -471,7 +478,7 @@ export function PlannerPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['planned-sessions'] }),
   });
   const updateMut = useMutation({
-    mutationFn: (vars: { id: number; patch: { startTime?: string; endTime?: string; framingSetup?: string; filterBand?: FilterBand | null; filter?: string | null } }) =>
+    mutationFn: (vars: { id: number; patch: { startTime?: string; endTime?: string; framingSetup?: string; filterBand?: FilterBand | null; filter?: string | null; ra?: number; dec?: number } }) =>
       updatePlannedSession(vars.id, vars.patch),
     onMutate: async (vars) => {
       await queryClient.cancelQueries({ queryKey: ['planned-sessions'] });
@@ -535,7 +542,7 @@ export function PlannerPage() {
   const [arrangingPlan, setArrangingPlan] = useState(false);
   const [arrangeNotice, setArrangeNotice] = useState<string | null>(null);
   const [arrangeUndo, setArrangeUndo] = useState<
-    { id: number; startTime: string; endTime: string }[] | null
+    { id: number; startTime: string; endTime: string; ra?: number; dec?: number }[] | null
   >(null);
   // handleQuickAdd (the target list's "+" button, the only way to schedule on
   // a phone where drag-and-drop isn't available) used to fail several of its
@@ -686,9 +693,16 @@ export function PlannerPage() {
       const newStart = new Date(clampedStart);
       const newEnd = new Date(clampedStart + originalDuration);
       if (minutesBetween(newStart, newEnd) < MIN_BLOCK_MINUTES) return;
-      updateMutate({ id, patch: { startTime: newStart.toISOString(), endTime: newEnd.toISOString() } });
+      updateMutate({
+        id,
+        patch: {
+          startTime: newStart.toISOString(),
+          endTime: newEnd.toISOString(),
+          ...movedBodyPosition(session.objectId, newStart.toISOString(), newEnd.toISOString()),
+        },
+      });
     }
-  }, [createMutate, updateMutate, sessions, timelineStartIso, timelineEndIso]);
+  }, [createMutate, updateMutate, sessions, timelineStartIso, timelineEndIso, movedBodyPosition]);
 
   const handleResize = useCallback(
     (id: number, edge: 'top' | 'bottom', deltaMinutes: number, commit: boolean) => {
@@ -722,10 +736,13 @@ export function PlannerPage() {
       if (minutesBetween(newStart, newEnd) < MIN_BLOCK_MINUTES) return;
       updateMutate({
         id,
-        patch: edge === 'top' ? { startTime: newStart.toISOString() } : { endTime: newEnd.toISOString() },
+        patch: {
+          ...(edge === 'top' ? { startTime: newStart.toISOString() } : { endTime: newEnd.toISOString() }),
+          ...movedBodyPosition(session.objectId, newStart.toISOString(), newEnd.toISOString()),
+        },
       });
     },
-    [sessions, timelineStartIso, timelineEndIso, updateMutate],
+    [sessions, timelineStartIso, timelineEndIso, updateMutate, movedBodyPosition],
   );
 
   const handleCopyFromPrevNight = useCallback(async () => {
@@ -1260,9 +1277,16 @@ export function PlannerPage() {
       return;
     }
 
+    // A comet's block moved to other times is at the comet's position then; Undo puts back the old position too.
+    const positionById = new Map(changes.flatMap(b => {
+      const s = previousById.get(b.id);
+      return s ? [[b.id, movedBodyPosition(s.objectId, b.start.toISOString(), b.end.toISOString())] as const] : [];
+    }));
     const undo = changes.flatMap(b => {
       const s = previousById.get(b.id);
-      return s ? [{ id: s.id, startTime: s.startTime, endTime: s.endTime }] : [];
+      if (!s) return [];
+      const moved = 'ra' in (positionById.get(b.id) ?? {});
+      return [{ id: s.id, startTime: s.startTime, endTime: s.endTime, ...(moved ? { ra: s.ra, dec: s.dec } : {}) }];
     });
 
     setArrangingPlan(true);
@@ -1277,7 +1301,7 @@ export function PlannerPage() {
         ? old.map(s => {
             const arranged = arrangedById.get(s.id);
             return arranged
-              ? { ...s, startTime: arranged.start.toISOString(), endTime: arranged.end.toISOString() }
+              ? { ...s, startTime: arranged.start.toISOString(), endTime: arranged.end.toISOString(), ...positionById.get(s.id) }
               : s;
           })
         : old,
@@ -1288,6 +1312,7 @@ export function PlannerPage() {
         await updatePlannedSession(change.id, {
           startTime: change.start.toISOString(),
           endTime: change.end.toISOString(),
+          ...positionById.get(change.id),
         });
       }
       const first = result.blocks[0];
@@ -1319,6 +1344,7 @@ export function PlannerPage() {
     nightForecastHours,
     queryClient,
     t,
+    movedBodyPosition,
   ]);
 
   const handleUndoArrange = useCallback(async () => {
@@ -1331,6 +1357,7 @@ export function PlannerPage() {
         await updatePlannedSession(previous.id, {
           startTime: previous.startTime,
           endTime: previous.endTime,
+          ...(previous.ra != null && previous.dec != null ? { ra: previous.ra, dec: previous.dec } : {}),
         });
       }
       setArrangeUndo(null);

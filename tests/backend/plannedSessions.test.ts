@@ -118,3 +118,26 @@ describe('plannedSessions filter', () => {
     expect(update(row.id, { filter: null })?.filter).toBeNull();
   });
 });
+
+describe('plannedSessions position', () => {
+  beforeEach(() => {
+    db.prepare('DELETE FROM plannedSessions').run();
+  });
+  const comet = {
+    objectId: 'C/2023 A3', objectName: 'C/2023 A3 (Tsuchinshan-ATLAS)', ra: 14.89, dec: 0.15,
+    startTime: '2024-10-14T18:00:00.000Z', endTime: '2024-10-14T19:00:00.000Z',
+  };
+
+  it('takes a new ra and dec with new times, and keeps them through other patches', () => {
+    const row = create(comet);
+    const moved = update(row.id, { startTime: '2024-10-14T19:00:00.000Z', endTime: '2024-10-14T20:00:00.000Z', ra: 14.91, dec: 0.18 });
+    expect(moved).toMatchObject({ ra: 14.91, dec: 0.18, startTime: '2024-10-14T19:00:00.000Z' });
+    expect(update(row.id, { notes: 'moved' })).toMatchObject({ ra: 14.91, dec: 0.18 });
+  });
+
+  it('leaves the position alone when a patch has none, and changes only the one given', () => {
+    const row = create(comet);
+    expect(update(row.id, { startTime: '2024-10-14T18:30:00.000Z' })).toMatchObject({ ra: 14.89, dec: 0.15 });
+    expect(update(row.id, { dec: -1 })).toMatchObject({ ra: 14.89, dec: -1 });
+  });
+});

@@ -50,7 +50,7 @@ export async function darkLevelFor(
   const values = stacking.readHeaderValues(lightAbs);
   const settings = stacking.readLightSettings(lightAbs, lightName, values);
   const rig = stacking.rigFromHeader(values);
-  const lightOffset = typeof values['OFFSET'] === 'number' ? values['OFFSET'] : null;
+  const offset = stacking.offsetFromHeader(values);
   if (!candidates && (!candidatesCache || Date.now() - candidatesCache.at > CANDIDATES_TTL_MS)) {
     const list = stacking.listCalibrationCandidates();
     const entry = { at: Date.now(), list };
@@ -59,19 +59,21 @@ export async function darkLevelFor(
     list.catch(() => { if (candidatesCache === entry) candidatesCache = null; });
   }
   const all = candidates ?? await candidatesCache!.list;
-  const group: LightGroupInput = { night: '', scope: null, rig, ...settings };
+  const group: LightGroupInput = { night: '', scope: null, rig, offset, ...settings };
   // pickDark hands back the candidate it was given, so its files come with it.
   const picked = pickDark(group, all).pick?.candidate;
   const dark = picked ? all.find(c => c === picked) : undefined;
   const bias = dark ? undefined : all.find(c => c.type === 'bias' && sameCamera(c.rig, rig)
     && (c.gain === null || settings.gain === null || c.gain === settings.gain)
-    && (c.binning === null || settings.binning === null || c.binning === settings.binning));
+    && (c.binning === null || settings.binning === null || c.binning === settings.binning)
+    && (c.offset == null || offset === null || c.offset === offset));
   const chosen = dark ?? bias;
   if (!chosen) return null;
   const file = chosen.files.find(f => /\.(fits?|fts)$/i.test(f.name));
   if (!file) return null;
-  const darkOffset = stacking.readHeaderValues(file.path)['OFFSET'];
-  if (lightOffset !== null && typeof darkOffset === 'number' && darkOffset !== lightOffset) return null;
+  // A bundle's offset is read from one of its files, so the file measured here is checked again.
+  const darkOffset = stacking.offsetFromHeader(stacking.readHeaderValues(file.path));
+  if (offset !== null && darkOffset !== null && darkOffset !== offset) return null;
 
   const mtimeMs = Date.parse(file.modifiedAt) || 0;
   const hit = getLevel.get(file.path);

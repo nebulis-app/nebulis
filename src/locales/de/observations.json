@@ -827,6 +827,7 @@
       "dark_expired": "Älter als die in den Einstellungen festgelegte Dark/Bias-Gültigkeit",
       "no_flat": "Keine Flats für {{filter}}",
       "flat_other_night": "{{days}} T von dieser Nacht entfernt aufgenommen: prüfen, ob sich im optischen Zug etwas bewegt hat",
+      "flat_other_angle": "Die verwendeten Flats sind um {{delta}}° gegenüber diesen Lights gedreht ({{bundle}}): nach einem Meridian-Flip unbedenklich, nicht aber wenn die Kamera gedreht wurde",
       "no_flat_calibration": "Weder Flat-Darks noch Bias zum Kalibrieren der Flats",
       "bias_expired": "Bias älter als die in den Einstellungen festgelegte Dark/Bias-Gültigkeit",
       "unknown_settings": "Belichtungszeit weder im FITS-Header noch im Dateinamen gefunden: Darks passen evtl. nicht"

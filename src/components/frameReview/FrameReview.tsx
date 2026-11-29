@@ -22,6 +22,7 @@ import { Tip } from '../ui/Tip';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatTimeAuto } from '../../lib/formatLocale';
 import { formatDuration } from '../../lib/captureMetrics';
+import { formatObservationDate } from '../../lib/observationDisplay';
 import {
   getFrameAnalysis, measureAllFrames, queueFrameMeasuring, retryFrame, setFrameReview,
   downloadFrameAnalysisCsv,
@@ -705,7 +706,7 @@ export function FrameReview({
             : t(`${MODAL}.nightSkyAdu`, { value: formatNumber(nightSky.aduPerSecond, { maximumFractionDigits: 1 }) })}
           {nightSky.electronsPerSecondPerArcsec2 !== null && ` ${t(`${MODAL}.nightSkyArcsec`, { value: formatNumber(nightSky.electronsPerSecondPerArcsec2, { maximumFractionDigits: 3 }) })}`}
           {nightSky.darkest && nightSky.magnitudesBrighter !== null && ` ${nightSky.magnitudesBrighter > 0.05
-            ? t(`${MODAL}.nightSkyBrighter`, { mag: formatNumber(nightSky.magnitudesBrighter, { maximumFractionDigits: 1 }), night: nightSky.darkest.night })
+            ? t(`${MODAL}.nightSkyBrighter`, { mag: formatNumber(nightSky.magnitudesBrighter, { maximumFractionDigits: 1 }), night: formatObservationDate(nightSky.darkest.night) })
             : t(`${MODAL}.nightSkyDarkest`)}`}
         </p>
       )}

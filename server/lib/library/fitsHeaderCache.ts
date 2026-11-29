@@ -15,8 +15,9 @@ const HEADER_BYTES = 2880 * 10;
 const KEYS = [
   'NAXIS1', 'NAXIS2', 'XPIXSZ', 'PIXSIZE1', 'XBINNING', 'INSTRUME', 'TELESCOP', 'PROC', 'CALSTAT',
   'EXPTIME', 'EXPOSURE', 'GAIN', 'CCD-TEMP', 'TEMPERAT', 'FILTER',
+  'CREATOR', 'FOCALLEN', 'OFFSET', 'BLKLEVEL', 'ROTATOR',
 ];
-const KEYS_VERSION = 1;
+const KEYS_VERSION = 2;
 
 const getStmt = db.prepare<[string], { bytes: number; mtimeMs: number; version: number; keywords: string }>(
   'SELECT bytes, mtimeMs, version, keywords FROM fitsHeaderCache WHERE path = ?',

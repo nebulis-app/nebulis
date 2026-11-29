@@ -11,13 +11,17 @@ import { isRecord } from '../typeGuards.js';
 import { getCatalogEntry } from '../catalogLookup.js';
 import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
 import { getLibraryObjectNames } from '../library/objects.js';
+import { getLibraryFileRow, sessionDateForRow } from '../library/libraryFiles.js';
+import { opticalConfigsByProfile, sessionTrainKey } from '../library/sessionOptics.js';
 import { normalizeCatalogId, parseFilename } from '../telescopeFiles.js';
 import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type FrameSky, type TargetSpec } from './measure.js';
 import { coerceMetrics } from './metricsRecord.js';
 import { bumpFrameAnalysisCache, forgetFrameRows, frameAnalysisGeneration } from './cache.js';
-import { getLibraryFileRow, sessionDateForRow } from '../library/libraryFiles.js';
+import { borrowedWcsFor, type PointingSolver } from './pointingWcs.js';
+import { getSolverStatus, solve } from '../annotate/astap.js';
 import { darkLevelFor } from './darkLevel.js';
 import { magnitudesBrighter, median as medianOf, skyFromDark } from './skyBackground.js';
+import { log } from '../logger.js';
 import { measureOffThread } from './measureOffThread.js';
 import { isDiscTarget } from '../discTargets.js';
 import { rankNight, isFrameKept, type FrameReference, type FrameVerdict, type NightFrame } from './ranking.js';
@@ -111,16 +115,65 @@ async function skyFor(metrics: FrameMetrics, abs: string, relPath: string) {
   try {
     const dark = await darkLevelFor(abs, relPath.split('/').pop() ?? relPath);
     return dark ? skyFromDark(metrics, dark.level, dark.bundle) : null;
-  } catch {
+  } catch (err) {
+    log.warn({ err, relPath }, '[frame-analysis] sky background not worked out');
     return null;
   }
 }
 
+/** A frame that had no matching dark is looked at again after this long, matching how often the darks are rescanned. */
+const SKY_RETRY_MS = 10 * 60_000;
+const skyTriedAt = new Map<string, number>();
+let skyFill: Promise<void> = Promise.resolve();
+
+/**
+ * Gives stored measurements the sky value they could not have when they were taken: darks are often added to the
+ * Calibration Library after the lights were measured. Nothing is measured again. Runs one pass at a time.
+ */
+export function fillMissingSky(paths: readonly string[]): Promise<void> {
+  const now = Date.now();
+  const due = paths.filter(p => now - (skyTriedAt.get(p) ?? 0) >= SKY_RETRY_MS);
+  if (due.length === 0) return skyFill;
+  for (const p of due) skyTriedAt.set(p, now);
+  skyFill = skyFill.then(async () => {
+    for (const relPath of due) {
+      try {
+        const file = statLibraryFile(relPath);
+        const stored = readStored(relPath, file.size, file.mtimeMs);
+        if (!stored || stored.sky) continue;
+        const sky = await skyFor(stored, file.abs, relPath);
+        if (!sky) continue;
+        // Read again: the frame can have been measured anew while the dark was being read.
+        const latest = readStored(relPath, file.size, file.mtimeMs);
+        if (latest && !latest.sky) writeStored(relPath, file.size, file.mtimeMs, { ...latest, sky });
+      } catch (err) {
+        log.warn({ err, relPath }, '[frame-analysis] sky background not filled in');
+      }
+    }
+  });
+  return skyFill;
+}
+
+
+/** ASTAP, when it is installed, to solve one frame of a field nothing else can place (see pointingWcs.ts). */
+function astapSolver(): PointingSolver | null {
+  if (!getSolverStatus().ready) return null;
+  return async (abs, p) => {
+    const longSideDeg = p.scale !== null ? (p.scale * Math.max(p.width, p.height)) / 3600 : undefined;
+    const wcs = await solve({ kind: 'fits', abs, width: p.width, height: p.height }, { raDeg: p.ra, decDeg: p.dec, longSideDeg });
+    return { crval1: wcs.crval1, crval2: wcs.crval2, crpix1: wcs.crpix1, crpix2: wcs.crpix2, cd: [wcs.cd.cd11, wcs.cd.cd12, wcs.cd.cd21, wcs.cd.cd22] };
+  };
+}
 /**
  * The measurement of one library file, from the store when the file is unchanged, otherwise read and stored.
  * The reading and the star search run on a worker thread; this thread only touches the database.
  */
-export async function measureLibraryFile(relPath: string, force = false): Promise<{ metrics: FrameMetrics; cached: boolean }> {
+export async function measureLibraryFile(
+  relPath: string,
+  force = false,
+  /** `solve` lets ASTAP run. Only for frames someone asked for: the background passes after an import never solve. */
+  { solve: maySolve = false }: { solve?: boolean } = {},
+): Promise<{ metrics: FrameMetrics; cached: boolean }> {
   const file = statLibraryFile(relPath);
   if (!force) {
     const hit = readStored(relPath, file.size, file.mtimeMs);
@@ -130,7 +183,15 @@ export async function measureLibraryFile(relPath: string, force = false): Promis
   try {
     let target: TargetSpec | null = null;
     try { target = targetForFile(relPath); } catch { /* no catalog place: measured without a target */ }
-    metrics = await measureOffThread(file.abs, target);
+    // A frame with no plate solution of its own borrows one from its night's frames of the same field, so the object
+    // can be found off-center (pointingWcs.ts).
+    let borrowed = null;
+    try {
+      borrowed = target ? await borrowedWcsFor(file.abs, target, maySolve ? astapSolver() : null) : null;
+    } catch (err) {
+      log.warn({ err, relPath }, '[frame-analysis] no plate solution borrowed');
+    }
+    metrics = await measureOffThread(file.abs, target, borrowed);
     metrics = { ...metrics, sky: await skyFor(metrics, file.abs, relPath) };
   } catch (err) {
     if (err instanceof FrameDecodeError) throw new FrameFileError('UNREADABLE', err.message);
@@ -309,6 +370,18 @@ function prune<T extends { at: number }>(cache: Map<string, T>, now: number): vo
 /** Re-exported so a caller that changes the measured set from outside this module has one door. */
 export { bumpFrameAnalysisCache } from './cache.js';
 
+/** The train of each (object, night) a report touches, looked up once. */
+function trainLookup(): (objectId: string, date: string | null) => string | null {
+  const configs = opticalConfigsByProfile();
+  const cache = new Map<string, string | null>();
+  return (objectId, date) => {
+    if (!date) return null;
+    const key = `${objectId}|${date}`;
+    if (!cache.has(key)) cache.set(key, sessionTrainKey(objectId, date, configs));
+    return cache.get(key) ?? null;
+  };
+}
+
 /**
  * The stored measurements of the objects' frames from other nights, read straight from the store (no file is
  * opened). A frame measured by an older analyzer is left out, as it would be re-measured.
@@ -331,6 +404,7 @@ function otherNightsMetrics(objectIds: string[], exclude: Set<string>): OtherNig
 
 /** The uncached read behind `otherNightsMetrics`. */
 function readOtherNights(objectIds: string[]): OtherNightFrame[] {
+  const trainOf = trainLookup();
   const out: OtherNightFrame[] = [];
   const folders = new Set<string>();
   const wanted = new Set(objectIds);
@@ -345,10 +419,13 @@ function readOtherNights(objectIds: string[]): OtherNightFrame[] {
       let metrics: FrameMetrics | null = null;
       try { metrics = coerceMetrics(JSON.parse(row.metricsJson)); } catch { metrics = null; }
       if (!metrics) continue;
-      // `path` rides along so a caller can exclude the night it is building; ranking ignores it. `night` is the
-      // frame's night, when it has a library row, for the sky comparison.
+      // `path` rides along so a caller can exclude the night it is building; ranking ignores it. The train is the
+      // one recorded for the frame's own night (null when there is none, or the frame has no library row).
       const fileRow = getLibraryFileRow(row.relPath);
-      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, path: row.relPath, night: fileRow ? sessionDateForRow(fileRow) : null });
+      const night = fileRow ? sessionDateForRow(fileRow) : null;
+      const train = fileRow ? trainOf(fileRow.objectId, night) : null;
+      // `night` is for the sky comparison.
+      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, train, night, path: row.relPath });
     }
   }
   return out;
@@ -462,8 +539,17 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
   });
 
   const measuredRows = frames.filter(r => r.metrics !== null);
+  const withoutSky = measuredRows.filter(r => !r.metrics!.sky && r.metrics!.sensor?.exposureSec).map(r => r.path);
+  if (withoutSky.length > 0) void fillMissingSky(withoutSky);
   const otherNights = otherNightsMetrics(objectIds, new Set(frames.map(f => f.path)));
-  const ranked = rankNight(measuredRows.map(r => ({ filter: r.file.filter, exposure: r.file.exposure, metrics: r.metrics! })), otherNights);
+  const trainOf = trainLookup();
+  const objectOfPath = new Map(perObject.flatMap(o => o.files.map(f => [f.path, o.id] as const)));
+  const ranked = rankNight(measuredRows.map(r => ({
+    filter: r.file.filter,
+    exposure: r.file.exposure,
+    metrics: r.metrics!,
+    train: trainOf(objectOfPath.get(r.path) ?? objectIds[0] ?? '', date),
+  })), otherNights);
   measuredRows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; });
   const reference: FrameReference | null = ranked.reference;
   // The sky line describes the night's main set, against the other nights of that same set.

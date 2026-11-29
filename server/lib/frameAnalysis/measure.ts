@@ -8,6 +8,7 @@
  */
 import { fitsDataOffset, parseFitsHeader } from '../fitsParser.js';
 import { blockMedians, findSpots, measureTarget, type FrameSpot, type FrameTarget, type GridWcs, type TargetSpec } from './field.js';
+export type { GridWcs } from './field.js';
 
 export type { FrameSpot, FrameTarget, TargetSpec } from './field.js';
 
@@ -102,7 +103,16 @@ export interface FrameMetrics {
   sensor?: FrameSensor | null;
   /** The absolute sky background, when a matching dark was found. Added by the service, not by the measurement. */
   sky?: FrameSky | null;
+  /**
+   * Where the plate solution that placed the object came from: the frame's own header, or one borrowed from another
+   * frame of the same night and pointing (pointingWcs.ts). Null when there was none (the object, if measured, was taken
+   * to be at the center of a frame pointed at it). Absent on older results.
+   */
+  wcsSource?: 'header' | 'borrowed' | null;
 }
+
+/** A plate solution in the file's own pixels (FITS, 1-based), as a header would carry it: one to lend a frame without one. */
+export type FileWcs = Omit<GridWcs, 'bin'>;
 
 /** Bump when a change here makes the same file measure differently, so stored results are dropped on upgrade. */
 export const FRAME_METRICS_VERSION = 9;
@@ -140,6 +150,7 @@ export interface Grid {
   date: number | null;
   /** The header's plate solution, mapped onto this grid. */
   wcs: GridWcs | null;
+  wcsSource?: 'header' | 'borrowed' | null;
   rig: FrameRig;
   sensor?: FrameSensor | null;
 }
@@ -156,7 +167,7 @@ function headerNumber(values: Record<string, string | number | boolean>, key: st
  * 2 by 2 so each value holds one of every color; very large pictures are binned too. Nothing at full size is
  * held: each output pixel is accumulated from the file, so an 8 MP frame costs about 2 MP of floats.
  */
-export function decodeGrid(buf: Buffer): Grid {
+export function decodeGrid(buf: Buffer, borrowed: FileWcs | null = null): Grid {
   const header = parseFitsHeader(buf);
   const v = header.values;
   const bitpix = headerNumber(v, 'BITPIX') ?? 16;
@@ -251,12 +262,15 @@ export function decodeGrid(buf: Buffer): Grid {
   const located = ra !== null && dec !== null && ra >= 0 && ra <= 360 && dec >= -90 && dec <= 90;
   const exposure = headerNumber(v, 'EXPTIME') ?? headerNumber(v, 'EXPOSURE');
   const egain = headerNumber(v, 'EGAIN');
+  const own = readWcs(v, bin ? 2 : 1);
   return {
     data: out, width: ow, height: oh,
     ceiling: bitpix === 8 ? 255 : bitpix === 16 ? 65535 : null,
     ra: located ? ra : null, dec: located ? dec : null,
     date: readCaptureTime(v),
-    wcs: readWcs(v, bin ? 2 : 1),
+    // The header's own solution always wins: a borrowed one is only for a frame that has none.
+    wcs: own ?? (borrowed ? { ...borrowed, bin: bin ? 2 : 1 } : null),
+    wcsSource: own ? 'header' : borrowed ? 'borrowed' : null,
     rig: readRig(v, bin ? 2 : 1),
     sensor: {
       exposureSec: exposure !== null && exposure > 0 ? exposure : null,
@@ -882,12 +896,13 @@ function measureGrid(g: Grid, target?: TargetSpec | null): FrameMetrics {
     rig: g.rig,
     ...pointing,
     sensor: g.sensor ?? null,
+    wcsSource: g.wcsSource ?? null,
   };
 }
 
 /** Measure one raw sub-frame from the bytes of its FITS file. Throws FrameDecodeError for a file that is not a readable image. */
-export function measureFrame(buf: Buffer, target?: TargetSpec | null): FrameMetrics {
-  return measureGrid(decodeGrid(buf), target);
+export function measureFrame(buf: Buffer, target?: TargetSpec | null, borrowedWcs: FileWcs | null = null): FrameMetrics {
+  return measureGrid(decodeGrid(buf, borrowedWcs), target);
 }
 
 /** Exposed for tests: measure a grid built in memory. */

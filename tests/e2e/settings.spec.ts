@@ -158,6 +158,24 @@ test.describe('Settings Page', () => {
     expect((putBody as { temperatureUnit?: string }).temperatureUnit).toBe('celsius');
   });
 
+  test('the installation time zone says what an unset one means, and is sent on save', async ({ page }) => {
+    let putBody: Record<string, unknown> | null = null;
+    await page.route('**/api/settings', async r => {
+      if (r.request().method() === 'PUT') putBody = r.request().postDataJSON() as Record<string, unknown>;
+      r.fulfill(json({ ...MOCK.settings, scheduleTimeZone: '', scheduleTimeZoneInUse: { timeZone: 'UTC', source: 'server' }, serverTimeZone: 'UTC' }));
+    });
+    await page.reload();
+
+    const field = page.getByRole('combobox', { name: 'Schedules run in' });
+    await expect(field).toHaveValue('');
+    await expect(page.getByText(/Not chosen: schedules use the server’s own zone \(UTC\)/)).toBeVisible();
+
+    await field.fill('Europe/Paris');
+    await page.getByRole('button', { name: /save/i }).click();
+    await expect.poll(() => putBody).not.toBeNull();
+    expect(putBody).toMatchObject({ scheduleTimeZone: 'Europe/Paris' });
+  });
+
   // ─── Observer location ────────────────────────────────────────────────────
   // Latitude/longitude left the top level of Settings and now belong to an
   // observing site, edited from Settings → Sky → Observing sites.
@@ -352,5 +370,51 @@ test.describe('Settings Page', () => {
     // Triggering an import is now per telescope, from its row in Settings →
     // Telescopes.
     await expect(page.getByRole('button', { name: /sync now/i })).toBeVisible();
+  });
+});
+
+test.describe('Telescope rig: mount and meridian flip', () => {
+  const ASIAIR = {
+    ...ACTIVE_TELESCOPE,
+    id: 'rig-1', name: 'Garden rig', model: 'ASIAIR', kind: 'asiair', connectionType: 'local',
+    opticalConfigs: [], activeOpticalConfigId: null,
+    rig: { sensorType: 'mono', filters: ['Ha'], mount: null, flipPauseMinutes: null },
+  };
+
+  test('an ASIAIR is assumed equatorial, and the mount and pause are saved with the rig', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/settings');
+    await page.route('**/api/telescopes', r => r.fulfill(json([ASIAIR])));
+    let putBody: Record<string, unknown> | null = null;
+    await page.route('**/api/telescopes/rig-1/rig', r => {
+      putBody = r.request().postDataJSON() as Record<string, unknown>;
+      return r.fulfill(json({ ...ASIAIR.rig, mount: 'equatorial', flipPauseMinutes: 5 }));
+    });
+    await page.reload();
+    await openTelescopeEditor(page, 'Import');
+
+    const mount = page.getByRole('group', { name: 'Mount' });
+    await expect(mount.getByRole('button', { name: 'Not said (equatorial assumed)' })).toHaveAttribute('aria-pressed', 'true');
+    const pause = page.getByLabel('Pause at the flip (minutes)');
+    await expect(pause).toBeVisible();
+
+    await mount.getByRole('button', { name: 'Alt-az', exact: true }).click();
+    await expect(pause).toHaveCount(0);
+
+    await mount.getByRole('button', { name: 'Equatorial', exact: true }).click();
+    await page.getByLabel('Pause at the flip (minutes)').fill('5');
+    await page.getByRole('button', { name: 'Save', exact: true }).last().click();
+    await expect.poll(() => putBody).not.toBeNull();
+    expect(putBody).toMatchObject({ sensorType: 'mono', filters: ['Ha'], mount: 'equatorial', flipPauseMinutes: 5 });
+  });
+
+  test('a pause outside 0 to 60 minutes cannot be saved', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/settings');
+    await page.route('**/api/telescopes', r => r.fulfill(json([ASIAIR])));
+    await page.reload();
+    await openTelescopeEditor(page, 'Import');
+    await page.getByLabel('Pause at the flip (minutes)').fill('90');
+    await expect(page.getByText('A whole number of minutes from 0 to 60, or blank for 10.')).toBeVisible();
   });
 });

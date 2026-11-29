@@ -39,7 +39,7 @@ async function drain(): Promise<void> {
       queued.delete(path);
       inflight = path;
       try {
-        await measureLibraryFile(path, forced.delete(path));
+        await measureLibraryFile(path, forced.delete(path), { solve: true });
         // A frame that reads now is no longer a failure: otherwise the list would keep saying it could
         // not be read long after it was.
         clearFrameFailure(path);

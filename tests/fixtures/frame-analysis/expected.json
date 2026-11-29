@@ -34,7 +34,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 1
-        }
+        },
+        "wcsSource": null
       }
     },
     "trailed.fits": {
@@ -70,7 +71,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 1
-        }
+        },
+        "wcsSource": null
       }
     },
     "streak.fits": {
@@ -109,7 +111,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 1
-        }
+        },
+        "wcsSource": null
       }
     },
     "sparse.fits": {
@@ -145,7 +148,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 1
-        }
+        },
+        "wcsSource": null
       }
     },
     "bayer-pointed.fits": {
@@ -181,7 +185,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 2
-        }
+        },
+        "wcsSource": null
       }
     },
     "shadow.fits": {
@@ -224,7 +229,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 1
-        }
+        },
+        "wcsSource": null
       }
     },
     "target-solved.fits": {
@@ -271,7 +277,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 1
-        }
+        },
+        "wcsSource": "header"
       }
     },
     "target-pointed.fits": {
@@ -318,7 +325,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 1
-        }
+        },
+        "wcsSource": null
       }
     },
     "target-pointed-of-date.fits": {
@@ -365,7 +373,8 @@
           "temperatureC": null,
           "aduStep": 1,
           "binning": 1
-        }
+        },
+        "wcsSource": null
       }
     }
   }

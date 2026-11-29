@@ -119,6 +119,13 @@ describe('parseCalibrationFilename', () => {
     expect(info?.cameraAngleDeg).toBeUndefined();
   });
 
+  it('reads a decimal camera angle from a rotator, with a dot or an underscore', () => {
+    expect(parseCalibrationFilename('Flat_80.0ms_Bin1_None_gain100_20261129-063000_16.0deg_-8.0C_0001.fit')).toMatchObject({
+      cameraAngleDeg: 16, sensorTempC: -8, sequence: 1, exposureSec: 0.08,
+    });
+    expect(parseCalibrationFilename('Flat_80_0ms_Bin1_None_gain100_20261129-063000_15_9deg_-8_0C_0002.fit')?.cameraAngleDeg).toBeCloseTo(15.9, 10);
+  });
+
   it('skips an ASI Camera Model token and still finds gain and filter correctly', () => {
     const info = parseCalibrationFilename('Dark_180s_Bin1_R_6200MC_gain100_20111128-080808_180deg_-20C_0001.fit');
     expect(info?.filterLabel).toBe('R');

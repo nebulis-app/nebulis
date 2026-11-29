@@ -271,7 +271,10 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   //      Both separators are accepted since older captures/tooling may still
   //      produce a literal dot.
   //   2. `_<n>deg_` is the Camera Angle field, a real toggleable field, not
-  //      noise — it sits between the timestamp and the temperature.
+  //      noise — it sits between the timestamp and the temperature. With a
+  //      rotator (ZWO CAA) the angle carries a decimal (`_16.0deg_`, seen on
+  //      real frames 2026-11-28), so it takes the same separators as the
+  //      temperature.
   //
   // `_Bin<n>_` is the discriminator: no SeeStar or Dwarf name carries it, and
   // every ASIAIR name does. Everything else is optional because firmware
@@ -289,7 +292,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   // The length cap keeps the lazy groups below from backtracking over a crafted
   // name; no real ASIAIR filename comes close to it.
   const asiairMatch = withoutCopySuffix.length > 300 ? null : withoutCopySuffix.match(
-    /^(Light|Dark|Flat|Bias)_(?:(.+?)_)?(\d+(?:[._]\d+)?m?s)_Bin\d+((?:_[A-Za-z0-9+-]+)*?)_(\d{8})-(\d{6})\d*(?:_\d+deg)?(?:_-?\d+(?:[._]\d+)?C)?(?:_(\d+))?\.[^.]+$/i,
+    /^(Light|Dark|Flat|Bias)_(?:(.+?)_)?(\d+(?:[._]\d+)?m?s)_Bin\d+((?:_[A-Za-z0-9+-]+)*?)_(\d{8})-(\d{6})\d*(?:_-?\d+(?:[._]\d+)?deg)?(?:_-?\d+(?:[._]\d+)?C)?(?:_(\d+))?\.[^.]+$/i,
   );
   if (asiairMatch) {
     const [, frameType, target, exposure, middle, datePart, timePart, seq] = asiairMatch;

@@ -257,7 +257,7 @@ function parseSeestarMasterCalibrationFilename(name: string): CalibrationFrameIn
  * tightening the ambiguity away some other way.
  */
 const CALIBRATION_FILENAME_RE =
-  /^[A-Za-z]+_(?<exp>\d+(?:[._]\d+)?)(?<unit>m?s)_Bin(?<bin>\d+)(?<middle>(?:_[A-Za-z0-9+-]+)*?)_(?<date>\d{8})-(?<time>\d{6})\d*(?:_(?<angle>\d+)deg)?(?:_(?<temp>-?\d+(?:[._]\d+)?)C)?(?:_(?<seq>\d+))?\.[^.]+$/i;
+  /^[A-Za-z]+_(?<exp>\d+(?:[._]\d+)?)(?<unit>m?s)_Bin(?<bin>\d+)(?<middle>(?:_[A-Za-z0-9+-]+)*?)_(?<date>\d{8})-(?<time>\d{6})\d*(?:_(?<angle>-?\d+(?:[._]\d+)?)deg)?(?:_(?<temp>-?\d+(?:[._]\d+)?)C)?(?:_(?<seq>\d+))?\.[^.]+$/i;
 
 function parseAsiairCalibrationFilename(name: string): CalibrationFrameInfo | null {
   const m = CALIBRATION_FILENAME_RE.exec(name);
@@ -281,7 +281,7 @@ function parseAsiairCalibrationFilename(name: string): CalibrationFrameInfo | nu
   const filterToken = tokens.find(t => !/^(?:gain\d+|ISO\d+)$/i.test(t));
   if (filterToken) info.filterLabel = filterToken;
 
-  if (g.angle !== undefined) info.cameraAngleDeg = Number(g.angle);
+  if (g.angle !== undefined) info.cameraAngleDeg = toDecimal(g.angle);
   if (g.temp !== undefined) info.sensorTempC = toDecimal(g.temp);
   if (g.seq !== undefined) info.sequence = Number(g.seq);
 

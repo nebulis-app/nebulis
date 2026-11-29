@@ -393,6 +393,27 @@ describe('parseFilename — ASIAIR', () => {
     expect(result.timestamp).toBe('20111128-080808');
     expect(result.date).toBe('2011-11-28');
   });
+
+  // With a ZWO CAA rotator the angle carries a decimal. Real frames from 2026-11-28 (NGC 869, ASIAIR Plan/Light):
+  // before the fix they parsed as 'other', with no date, so the import made no session for the night.
+  it.each([
+    'Light_NGC 869_60.0s_Bin1_None_gain100_20261128-231524_16.0deg_-8.1C_0001.fit',
+    'Light_NGC 869_60.0s_Bin1_None_gain100_20261129-000009_15.9deg_-8.0C_0015.fit',
+    'Light_NGC 869_60_0s_Bin1_None_gain100_20261128-231524_16_0deg_-8_1C_0001.fit',
+  ])('parses a frame with a decimal camera angle: %s', name => {
+    const result = parseFilename(name);
+    expect(result.type).toBe('sub');
+    expect(result.target).toBe('NGC 869');
+    expect(result.filter).toBe('None');
+    expect(result.timestamp).toMatch(/^2026112[89]-\d{6}$/);
+    expect(result.date).toMatch(/^2026-11-2[89]$/);
+    expect(result.subIndex).toBeGreaterThan(0);
+  });
+
+  it('still parses a negative or whole camera angle', () => {
+    expect(parseFilename('Light_M31_180s_Bin1_R_gain100_20111128-080808_-12.5deg_-20C_0001.fit')).toMatchObject({ type: 'sub', date: '2011-11-28', subIndex: 1 });
+    expect(parseFilename('Light_NGC 891_150.0s_Bin1_None_gain100_20260924-010719_186deg_-7.8C_0002.fit')).toMatchObject({ type: 'sub', date: '2026-09-24', subIndex: 2 });
+  });
 });
 
 // ─── getSessionKey ──────────────────────────────────────────────

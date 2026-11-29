@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockAllRoutes, ok, json } from './fixtures/mocks';
+import { MOCK, mockAllRoutes, ok, json } from './fixtures/mocks';
 import { lstHours } from '../../src/lib/altaz';
 
 // The planner is a split-pane layout: a searchable object library on the left
@@ -445,6 +445,34 @@ test.describe('Planner Page', () => {
       expect(undone).toMatchObject({ startTime: at(8), endTime: at(9) });
       expect(undone!.ra).toBeCloseTo(10 + 8.5 * 0.1, 6);
       expect(undone!.dec).toBeCloseTo(20 + 8.5 * 0.05, 6);
+    });
+
+    test('shows the comets after turning the setting on in Settings, without waiting for the cache', async ({ page }) => {
+      // The Comets tab is first seen with the setting off (its answer is cached for ten minutes). Saving Settings must
+      // make the planner ask again.
+      let enabled = false;
+      let calls = 0;
+      await page.route('**/api/planner/comets**', route => { calls++; return route.fulfill(json(cometData(enabled))); });
+      await page.route('**/api/settings', route => {
+        if (route.request().method() === 'PUT' || route.request().method() === 'PATCH') enabled = true;
+        return route.fulfill(json(ok({ ...MOCK.settings, cometEphemerides: enabled })));
+      });
+      await page.reload();
+      await page.getByRole('button', { name: 'Comets', exact: true }).click();
+      await expect(page.locator('[data-comets-panel]')).toContainText('Turn on Comets and asteroids');
+      const before = calls;
+
+      await page.getByRole('link', { name: /settings/i }).first().click();
+      await page.getByRole('button', { name: 'Library', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Processing', exact: true }).first().click();
+      await page.getByRole('switch', { name: 'Comets and asteroids in the planner' }).click();
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+      await expect.poll(() => enabled).toBe(true);
+
+      await page.getByRole('link', { name: 'Planner', exact: true }).first().click();
+      await expect.poll(() => calls, { message: 'the planner asks again for the comets' }).toBeGreaterThan(before);
+      await page.getByRole('button', { name: 'Comets', exact: true }).click();
+      await expect(page.locator('[data-comet="C/2023 A3"]')).toContainText(/Tonight: up to 41°/);
     });
 
     test('says how to turn it on when the setting is off', async ({ page }) => {

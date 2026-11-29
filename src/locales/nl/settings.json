@@ -107,7 +107,7 @@
   },
   "scheduleTimeZone": {
     "title": "Tijdzone",
-    "description": "De tijdzone van alle planningen: het archief op schijf, de Google Drive-back-up en het nachtelijk onderhoud. Waarneemlocaties houden hun eigen tijdzone voor schemering en weersverwachting.",
+    "description": "De tijdzone van alle planningen: het archief op schijf en het nachtelijk onderhoud. Waarneemlocaties houden hun eigen tijdzone voor schemering en weersverwachting.",
     "label": "Planningen volgen",
     "placeholder": "bijv. Europe/Paris",
     "useBrowser": "Die van deze browser gebruiken ({{zone}})",

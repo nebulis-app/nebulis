@@ -630,6 +630,16 @@
         "spotsOtherNights_other": "{{count}} runde Schatten, die andere Nächte nicht haben: Tau oder Reif nahe am Sensor. Zu anderer Zeit aufgenommene Flats korrigieren sie nicht.",
         "spotsThisNight_one": "Ein runder Schatten, den die meisten Aufnahmen dieser Nacht nicht haben: Tau oder Reif nahe am Sensor, der kam und ging.",
         "spotsThisNight_other": "{{count}} runde Schatten, die die meisten Aufnahmen dieser Nacht nicht haben: Tau oder Reif nahe am Sensor, der kam und ging."
+      },
+      "nightSky": "Himmelshintergrund in dieser Nacht: {{value}} e⁻/s pro Pixel",
+      "nightSkyArcsec": "({{value}} e⁻/s pro Bogensekunde²)",
+      "nightSkyBrighter": "{{mag}} mag heller als am {{night}}, der dunkelsten Nacht mit diesem Filter, dieser Belichtung und diesem Teleskop.",
+      "nightSkyDarkest": "Die dunkelste Nacht mit diesem Filter, dieser Belichtung und diesem Teleskop.",
+      "nightSkyAdu": "Himmelshintergrund in dieser Nacht: {{value}} ADU/s pro Pixel über dem Dark (keine Elektronen: die Wandlertiefe dieser Kamera ist nicht bekannt)",
+      "sky": {
+        "value": "{{value}} e⁻/s",
+        "adu": "{{value}} ADU/s",
+        "title": "Himmelshintergrund in Elektronen pro Sekunde und Pixel, Pegel von {{bundle}} abgezogen"
       }
     },
     "frameList": {
@@ -817,6 +827,7 @@
       "dark_expired": "Älter als die in den Einstellungen festgelegte Dark/Bias-Gültigkeit",
       "no_flat": "Keine Flats für {{filter}}",
       "flat_other_night": "{{days}} T von dieser Nacht entfernt aufgenommen: prüfen, ob sich im optischen Zug etwas bewegt hat",
+      "flat_other_angle": "Die verwendeten Flats sind um {{delta}}° gegenüber diesen Lights gedreht ({{bundle}}): nach einem Meridian-Flip unbedenklich, nicht aber wenn die Kamera gedreht wurde",
       "no_flat_calibration": "Weder Flat-Darks noch Bias zum Kalibrieren der Flats",
       "bias_expired": "Bias älter als die in den Einstellungen festgelegte Dark/Bias-Gültigkeit",
       "unknown_settings": "Belichtungszeit weder im FITS-Header noch im Dateinamen gefunden: Darks passen evtl. nicht"

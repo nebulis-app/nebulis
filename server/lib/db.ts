@@ -1501,6 +1501,11 @@ db.exec(`
     db.prepare('ALTER TABLE appSettings ADD COLUMN curatedDescriptionBackfillVersion INTEGER NOT NULL DEFAULT 0').run();
   }
 
+  // Whether objects that already had a processing project have been moved to 'processing' (objects.ts, once).
+  if (!asColsForCurated.some(c => c.name === 'projectStatusBackfillDone')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN projectStatusBackfillDone INTEGER NOT NULL DEFAULT 0').run();
+  }
+
   const lsCols = db.prepare<[], { name: string }>('PRAGMA table_info(librarySessions)').all();
   if (!lsCols.some(c => c.name === 'telescopeId')) {
     db.prepare('ALTER TABLE librarySessions ADD COLUMN telescopeId TEXT').run();
@@ -1753,7 +1758,7 @@ db.exec(`
 }
 
 // Settings → General → "Time zone". The zone every scheduler runs in (disk archive,
-// Google Drive backup, nightly maintenance); see scheduleTimeZone.ts. Before it, the
+// nightly maintenance); see scheduleTimeZone.ts. Before it, the
 // schedulers read the default site's saved zone, empty for a site made from typed-in
 // coordinates, so a Docker server ran every schedule in UTC. An existing install
 // starts from that zone when it had one, else the one its coordinates give, else TZ.

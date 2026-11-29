@@ -95,6 +95,8 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
         controller.signal,
       );
       await queryClient.invalidateQueries({ queryKey: ['project-archives', objectId] });
+      // The upload can move the object's status to Processing.
+      void queryClient.invalidateQueries({ queryKey: ['library-objects'] });
       onClose();
     } catch (err) {
       // A user-initiated cancel (the Cancel button below) is not a failure —

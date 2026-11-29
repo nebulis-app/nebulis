@@ -107,7 +107,7 @@
   },
   "scheduleTimeZone": {
     "title": "Zeitzone",
-    "description": "Die Zeitzone aller Zeitpläne: Archiv auf Datenträger, Google-Drive-Sicherung und nächtliche Wartung. Beobachtungsorte behalten ihre eigene Zeitzone für Dämmerung und Wettervorhersage.",
+    "description": "Die Zeitzone aller Zeitpläne: Archiv auf Datenträger und nächtliche Wartung. Beobachtungsorte behalten ihre eigene Zeitzone für Dämmerung und Wettervorhersage.",
     "label": "Zeitpläne laufen in",
     "placeholder": "z. B. Europe/Paris",
     "useBrowser": "Die dieses Browsers verwenden ({{zone}})",

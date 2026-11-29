@@ -14,9 +14,9 @@ import path from 'path';
 import { parseFilename } from '../../server/lib/telescopeFiles';
 import { parseCalibrationFilename } from '../../server/lib/library/calibrationFolders';
 import { parseFitsHeader } from '../../server/lib/fitsParser';
-import { readLightSettings, rigFromHeader } from '../../server/lib/library/stackingExport';
+import { cameraAngleOf, offsetFromHeader, readLightSettings, rigFromHeader } from '../../server/lib/library/stackingExport';
 import { deriveFromFits } from '../../server/lib/library/dateDerivation';
-import { matchGroup, pickDark, pickFlat, type CalCandidate, type LightGroupInput } from '../../server/lib/stackingMatch';
+import { angleGroups, matchGroup, pickDark, pickFlat, type CalCandidate, type LightGroupInput } from '../../server/lib/stackingMatch';
 import { ASIAIR_FRAMES, writeAsiairFits, type AsiairFrame } from './helpers/asiairFixtures';
 
 /**
@@ -28,8 +28,9 @@ import { ASIAIR_FRAMES, writeAsiairFits, type AsiairFrame } from './helpers/asia
 afterAll(() => fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true }));
 
 const dir = path.join(TEST_DATA_DIR, 'frames');
-const headerOf = (frame: AsiairFrame) =>
-  parseFitsHeader(fs.readFileSync(writeAsiairFits(dir, frame))).values;
+type Variant = { drop?: string[]; set?: Record<string, string> };
+const headerOf = (frame: AsiairFrame, variant: Variant = {}) =>
+  parseFitsHeader(fs.readFileSync(writeAsiairFits(dir, frame, variant))).values;
 const settingsOf = (frame: AsiairFrame) => {
   const abs = writeAsiairFits(dir, frame);
   return readLightSettings(abs, path.basename(abs));
@@ -92,9 +93,29 @@ describe('ASIAIR headers', () => {
     expect(s.sensorTempC).toBe(-8);
   });
 
-  it('name the camera, and the mount as the telescope', () => {
-    expect(rigFromHeader(headerOf('lightH'))).toMatchObject({ camera: 'ZWO ASI585MC Air', telescope: 'ZWO AM3N' });
-    expect(rigFromHeader(headerOf('flat'))).toMatchObject({ camera: 'ZWO ASI585MC Air', telescope: 'ZWO AM3N' });
+  it('name the camera and the mount, and leave the telescope to the focal length', () => {
+    // TELESCOP holds the mount on an ASIAIR: it is not the optics.
+    expect(rigFromHeader(headerOf('lightH'))).toMatchObject({
+      camera: 'ZWO ASI585MC Air', telescope: null, mount: 'ZWO AM3N', focalLengthMm: 610,
+    });
+    expect(rigFromHeader(headerOf('flat'))).toMatchObject({
+      camera: 'ZWO ASI585MC Air', telescope: null, mount: 'ZWO AM3N', focalLengthMm: 609,
+    });
+    // Without the ASIAIR's CREATOR, TELESCOP is the telescope, as for every other capture app.
+    const other = rigFromHeader(headerOf('lightH', { drop: ['CREATOR'] }));
+    expect(other).toMatchObject({ telescope: 'ZWO AM3N', focalLengthMm: 610 });
+    expect(other).not.toHaveProperty('mount');
+  });
+
+  it('give the offset and the camera angle', () => {
+    expect(offsetFromHeader(headerOf('lightH'))).toBe(15);
+    expect(offsetFromHeader(headerOf('lightH', { drop: ['OFFSET'], set: { BLKLEVEL: '20' } }))).toBe(20);
+    expect(offsetFromHeader(headerOf('lightH', { drop: ['OFFSET'] }))).toBeNull();
+    expect(cameraAngleOf(headerOf('lightH'), ASIAIR_FRAMES.lightH)).toBe(3);
+    // The header wins over the name; the name stands in when the header has no ROTATOR.
+    expect(cameraAngleOf(headerOf('lightH', { set: { ROTATOR: '184' } }), ASIAIR_FRAMES.lightH)).toBe(184);
+    expect(cameraAngleOf(headerOf('lightH', { drop: ['ROTATOR'] }), 'Light_SH2-131_180.0s_Bin1_H_20260807-223833_184deg_0001.fit')).toBe(184);
+    expect(cameraAngleOf(headerOf('lightH', { drop: ['ROTATOR'] }), 'Light_M31_180.0s_Bin1_H_20260807-223833_0001.fit')).toBeNull();
   });
 
   it('date a light in local time: DATE-OBS is UTC, the name is local', () => {
@@ -105,21 +126,25 @@ describe('ASIAIR headers', () => {
 });
 
 describe('Calibration matching with ASIAIR headers', () => {
-  const calibration = (frame: AsiairFrame, type: CalCandidate['type']): CalCandidate => {
-    const info = parseCalibrationFilename(`${ASIAIR_FRAMES[frame]}.fit`)!;
+  const calibration = (frame: AsiairFrame, type: CalCandidate['type'], variant: Variant = {}, name: string = ASIAIR_FRAMES[frame]): CalCandidate => {
+    const info = parseCalibrationFilename(`${name}.fit`)!;
+    const header = headerOf(frame, variant);
     return {
       type, scope: null, folderName: 'Askar 91F', key: frame, name: ASIAIR_FRAMES[frame],
       exposureSec: info.exposureSec ?? null, gain: info.gain ?? null, binning: info.binning ?? null,
       sensorTempC: info.sensorTempC ?? null, filter: type === 'flat' ? info.filterLabel ?? null : null,
       capturedAt: info.capturedAt ?? null, isExpired: false, fileCount: 20, bytes: 0,
-      rig: rigFromHeader(headerOf(frame)),
+      rig: rigFromHeader(header), offset: offsetFromHeader(header),
+      ...(type === 'flat' ? { cameraAngleDeg: info.cameraAngleDeg ?? cameraAngleOf(header, `${name}.fit`) } : {}),
     };
   };
-  const group = (frame: AsiairFrame, night: string): LightGroupInput => {
+  const group = (frame: AsiairFrame, night: string, variant: Variant = {}): LightGroupInput => {
     const s = settingsOf(frame);
+    const header = headerOf(frame, variant);
     return {
       night, filter: s.filter, exposureSec: s.exposureSec, gain: s.gain, binning: s.binning, sensorTempC: s.sensorTempC,
-      scope: null, rig: rigFromHeader(headerOf(frame)),
+      scope: null, rig: rigFromHeader(header), offset: offsetFromHeader(header),
+      cameraAngleDeg: cameraAngleOf(header, ASIAIR_FRAMES[frame]),
     };
   };
 
@@ -147,5 +172,122 @@ describe('Calibration matching with ASIAIR headers', () => {
     expect(matchGroup(group('lightNone', '2026-09-23'), [bias], [], 1).bias?.candidate.key).toBe('bias');
     // Gain 200 lights get no gain-100 bias.
     expect(matchGroup(group('lightH', '2026-09-11'), [bias], [], 1).bias).toBeNull();
+  });
+
+  describe('camera angle', () => {
+    it('keeps the angle to a tenth of a degree, from the header or a name with a decimal', () => {
+      expect(cameraAngleOf({ ROTATOR: 15.8000001907349 }, 'x.fit')).toBe(15.8);
+      expect(cameraAngleOf({}, 'Light_NGC 869_60.0s_Bin1_None_gain100_20261128-231524_16.0deg_-8.1C_0001.fit')).toBe(16);
+      expect(cameraAngleOf({}, 'Light_NGC 869_60_0s_Bin1_None_gain100_20261128-231524_15_9deg_-8_1C_0001.fit')).toBe(15.9);
+    });
+
+    // The flat of 2026-11-08 at 4°, and the same flat renamed and re-headed as if shot at 184° and at 7°.
+    const flatAt = (angle: number) => calibration('flat', 'flat', { set: { ROTATOR: String(angle) } },
+      ASIAIR_FRAMES.flat.replace('_4deg_', `_${angle}deg_`));
+    const lightsAt = (angle: number) => group('lightNone', '2026-11-07', { set: { ROTATOR: String(angle) } });
+
+    it('picks the flat at the lights\' angle over one at another', () => {
+      const at4 = { ...flatAt(4), key: 'at4' };
+      const at184 = { ...flatAt(184), key: 'at184' };
+      expect(pickFlat(lightsAt(184), [at4, at184], [], 1).pick?.candidate.key).toBe('at184');
+      expect(pickFlat(lightsAt(4), [at184, at4], [], 1).pick?.candidate.key).toBe('at4');
+      // Attached flats at another angle give way too.
+      expect(pickFlat(lightsAt(184), [at184], [at4], 1).pick).toMatchObject({ source: 'matched', candidate: { key: 'at184' } });
+    });
+
+    it('uses a flat 180° away with a warning, since a meridian flip turns the angle and not the camera', () => {
+      // Real NGC 891 frames of one night: 186deg before the flip, 5deg after, with the plate solution's CD matrix
+      // flipping sign. The image turned on the sky; the camera did not turn on the telescope, so the 4° flat fits.
+      const { pick, issues } = pickFlat(lightsAt(184), [flatAt(4)], [], 1);
+      expect(pick).toMatchObject({ source: 'matched', candidate: { cameraAngleDeg: 4 } });
+      expect(issues).toEqual([{ code: 'flat_other_angle', severity: 'warning', params: { bundle: ASIAIR_FRAMES.flat, delta: 180 } }]);
+    });
+
+    it('allows a rotator landing within the tolerance, not past it', () => {
+      expect(pickFlat(lightsAt(6), [flatAt(4)], [], 1).pick).not.toBeNull();
+      expect(pickFlat(lightsAt(2), [flatAt(4)], [], 1).pick).not.toBeNull();
+      expect(pickFlat(lightsAt(359), [flatAt(1)], [], 1).pick).not.toBeNull();
+      expect(pickFlat(lightsAt(6), [flatAt(4)], [], 1).issues).toEqual([]);
+      const { pick, issues } = pickFlat(lightsAt(4), [flatAt(7)], [], 1);
+      expect(pick).not.toBeNull();
+      expect(issues[0]).toMatchObject({ code: 'flat_other_angle', severity: 'warning', params: { delta: 3 } });
+    });
+
+    it('matches as before when either side has no angle', () => {
+      const noAngle = { ...calibration('flat', 'flat', { drop: ['ROTATOR'] }, ASIAIR_FRAMES.flat.replace('_4deg', '')), key: 'none' };
+      expect(noAngle.cameraAngleDeg).toBeNull();
+      expect(pickFlat(lightsAt(184), [noAngle], [], 1).pick?.candidate.key).toBe('none');
+      // Lights with neither ROTATOR nor an angle in the name: as if the code had never read one.
+      const angle = cameraAngleOf(headerOf('lightNone', { drop: ['ROTATOR'] }), ASIAIR_FRAMES.lightNone.replace('_6deg', ''));
+      expect(angle).toBeNull();
+      const unknown = { ...lightsAt(0), cameraAngleDeg: angle };
+      const withoutAngle: CalCandidate = { ...flatAt(184) };
+      delete withoutAngle.cameraAngleDeg;
+      const withAngle = pickFlat(unknown, [flatAt(184)], [], 1);
+      const before = pickFlat(unknown, [withoutAngle], [], 1);
+      expect(withAngle.pick).not.toBeNull();
+      expect({ ...withAngle.pick, candidate: withAngle.pick?.candidate.key }).toEqual({ ...before.pick, candidate: before.pick?.candidate.key });
+      expect(withAngle.issues).toEqual(before.issues);
+    });
+
+    it('splits a night of lights by rotation, within the tolerance', () => {
+      expect(angleGroups([184, 3, 185, null, 4, 2])).toEqual([184, 2, 184, null, 2, 2]);
+      expect(angleGroups([359, 1])).toEqual([1, 1]);
+      expect(angleGroups([null, null])).toEqual([null, null]);
+    });
+  });
+
+  describe('offset', () => {
+    const lights120 = (variant: Variant = {}) => ({ ...group('lightNone', '2026-09-23', variant), exposureSec: 120 });
+
+    it('refuses darks and bias shot at another offset', () => {
+      const dark30 = calibration('dark', 'dark', { set: { OFFSET: '30' } });
+      const bias30 = calibration('bias', 'bias', { set: { OFFSET: '30' } });
+      expect(dark30.offset).toBe(30);
+      expect(pickDark(lights120(), [dark30])).toEqual({ pick: null, issues: [{ code: 'no_dark', severity: 'error' }] });
+      expect(matchGroup(lights120(), [bias30], [], 1).bias).toBeNull();
+      // The same offset matches.
+      expect(pickDark(lights120(), [dark30, dark120]).pick?.candidate.key).toBe('dark');
+      expect(matchGroup(lights120(), [bias30, bias], [], 1).bias?.candidate.key).toBe('bias');
+    });
+
+    it('never blocks a match when either side does not know it', () => {
+      const darkUnknown = calibration('dark', 'dark', { drop: ['OFFSET'] });
+      const biasUnknown = calibration('bias', 'bias', { drop: ['OFFSET'] });
+      expect(darkUnknown.offset).toBeNull();
+      expect(pickDark(lights120(), [darkUnknown]).pick).not.toBeNull();
+      expect(matchGroup(lights120(), [biasUnknown], [], 1).bias).not.toBeNull();
+      const lightsUnknown = lights120({ drop: ['OFFSET'] });
+      expect(lightsUnknown.offset).toBeNull();
+      expect(pickDark(lightsUnknown, [calibration('dark', 'dark', { set: { OFFSET: '30' } })]).pick).not.toBeNull();
+      expect(matchGroup(lightsUnknown, [calibration('bias', 'bias', { set: { OFFSET: '30' } })], [], 1).bias).not.toBeNull();
+    });
+  });
+
+  describe('optics', () => {
+    const lights = (variant: Variant = {}) => group('lightNone', '2026-11-07', variant);
+
+    it('keeps two telescopes on the same AM3N mount apart by focal length', () => {
+      // A 250 mm refractor on the same mount: TELESCOP still says ZWO AM3N.
+      const wideFlat = calibration('flat', 'flat', { set: { FOCALLEN: '250' } });
+      expect(wideFlat.rig).toMatchObject({ mount: 'ZWO AM3N', focalLengthMm: 250 });
+      expect(pickFlat(lights(), [wideFlat], [], 1)).toEqual({ pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: 'None' } }] });
+      expect(pickFlat(lights({ set: { FOCALLEN: '250' } }), [wideFlat, flat], [], 1).pick?.candidate.key).toBe('flat');
+      // 609 mm flats for 610 mm lights: the same telescope, within 5 %.
+      expect(pickFlat(lights(), [flat], [], 1).pick?.candidate.key).toBe('flat');
+      expect(pickFlat(lights({ set: { FOCALLEN: '580' } }), [flat], [], 1).pick).not.toBeNull();
+      expect(pickFlat(lights({ set: { FOCALLEN: '570' } }), [flat], [], 1).pick).toBeNull();
+      // An unknown focal length never blocks.
+      expect(pickFlat(lights({ drop: ['FOCALLEN'] }), [wideFlat], [], 1).pick).not.toBeNull();
+    });
+
+    it('reads TELESCOP as the telescope for other capture apps, as before', () => {
+      // Not an ASIAIR: the focal length is not compared, the names are.
+      const other = { drop: ['CREATOR'] };
+      const named = (telescope: string, focal: string) =>
+        calibration('flat', 'flat', { drop: ['CREATOR'], set: { TELESCOP: `'${telescope}'`, FOCALLEN: focal } });
+      expect(pickFlat(lights(other), [named('ZWO AM3N', '250')], [], 1).pick).not.toBeNull();
+      expect(pickFlat(lights(other), [named('Askar 91F', '609')], [], 1).pick).toBeNull();
+    });
   });
 });

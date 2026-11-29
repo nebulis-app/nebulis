@@ -95,7 +95,7 @@ export interface Settings {
   nightlyFrameAnalysis: boolean;
   /** Focus the telescope after every go to a target, whatever the per-run box says. Default on. */
   autofocusAfterGoto: boolean;
-  /** IANA zone every scheduler runs in (disk archive, Drive backup, nightly maintenance). Empty: not chosen. */
+  /** IANA zone every scheduler runs in (disk archive, nightly maintenance). Empty: not chosen. */
   scheduleTimeZone: string;
   /** Read-only: the zone schedules use now, and where it comes from. */
   scheduleTimeZoneInUse?: { timeZone: string; source: 'installation' | 'site' | 'server' };

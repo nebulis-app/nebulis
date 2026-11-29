@@ -17,6 +17,7 @@ import path from 'path';
 import { parseFitsHeader } from '../fitsParser.js';
 import { parseFilename } from '../telescopeFiles.js';
 import {
+  angleGroups,
   matchGroup,
   type CalCandidate,
   type CalPick,
@@ -77,6 +78,12 @@ export interface LightInfo {
   kept: boolean;
   /** Camera and telescope from the header. */
   rig: RigInfo | null;
+  /** Camera offset from the header (see offsetFromHeader). */
+  offset: number | null;
+  /** The camera angle of the night's lights this one is stacked with: its own
+   *  (see cameraAngleOf), or the first of the night's within the flat
+   *  tolerance of it, so a rotator landing a degree off does not split a group. */
+  cameraAngleDeg: number | null;
   /** The header says the frame is already calibrated (see isPrecalibrated). */
   precalibrated: boolean;
 }
@@ -87,7 +94,7 @@ const num = (v: unknown): number | null => {
 };
 
 /** The primary header's keywords; empty when the file has none or cannot be read. */
-function readHeaderValues(abs: string): HeaderValues {
+export function readHeaderValues(abs: string): HeaderValues {
   try {
     const fd = fs.openSync(abs, 'r');
     try {
@@ -104,20 +111,48 @@ function readHeaderValues(abs: string): HeaderValues {
 
 const text = (v: unknown): string | null => (v === undefined || v === null ? null : String(v).trim() || null);
 
+/** A frame an ASIAIR wrote: it signs CREATOR with the camera (`ZWO 585AIR`). */
+const isAsiairHeader = (values: HeaderValues) => /^(zwo\b|asiair)/i.test(text(values['CREATOR']) ?? '');
+
 /** Camera and telescope from a header: INSTRUME, TELESCOP, the full sensor
- *  size (NAXIS1/2 × binning) and the unbinned pixel size. Null with none. */
+ *  size (NAXIS1/2 × binning), the unbinned pixel size and FOCALLEN. An ASIAIR
+ *  writes the mount in TELESCOP, so there it is the mount and the telescope
+ *  is unknown. Null with none. */
 export function rigFromHeader(values: HeaderValues): RigInfo | null {
   const bin = num(values['XBINNING']) ?? 1;
   const w = num(values['NAXIS1']);
   const h = num(values['NAXIS2']);
   const pixel = num(values['XPIXSZ'] ?? values['PIXSIZE1']);
+  const focal = num(values['FOCALLEN']);
+  const telescop = text(values['TELESCOP']);
+  const asiair = isAsiairHeader(values);
   const rig: RigInfo = {
     camera: text(values['INSTRUME']),
-    telescope: text(values['TELESCOP']),
+    telescope: asiair ? null : telescop,
     sensorPx: w && h ? [Math.max(w, h) * bin, Math.min(w, h) * bin] : null,
     pixelUm: pixel && pixel > 0 ? pixel / bin : null,
+    ...(asiair && telescop ? { mount: telescop } : {}),
+    ...(focal !== null && focal > 0 ? { focalLengthMm: focal } : {}),
   };
-  return rig.camera || rig.telescope || rig.sensorPx || rig.pixelUm ? rig : null;
+  return rig.camera || rig.telescope || rig.sensorPx || rig.pixelUm || rig.mount || rig.focalLengthMm ? rig : null;
+}
+
+/** Camera offset: OFFSET (ZWO cameras, NINA, ASIAIR), or BLKLEVEL, which some
+ *  capture apps write instead. Null when the header has neither. */
+export function offsetFromHeader(values: HeaderValues): number | null {
+  return num(values['OFFSET'] ?? values['BLKLEVEL']);
+}
+
+/** Camera angle on a rotator: ROTATOR in the header (a ZWO CAA on an ASIAIR,
+ *  NINA), else the ASIAIR name's `_<angle>deg` token. Null without a rotator. */
+export function cameraAngleOf(values: HeaderValues, fileName: string): number | null {
+  // Kept to a tenth of a degree: the ASIAIR stores ROTATOR as a float (16. comes back as 15.8000001907349), and the
+  // angle is shown in the export dialog and written into flat folder names.
+  const tenth = (v: number) => Math.round(v * 10) / 10;
+  const fromHeader = num(values['ROTATOR']);
+  if (fromHeader !== null) return tenth(fromHeader);
+  const m = /_(-?\d+(?:[._]\d+)?)deg(?:_|\.)/i.exec(fileName);
+  return m ? tenth(Number.parseFloat(m[1].replace('_', '.'))) : null;
 }
 
 /** Lights already calibrated by a pipeline: Telescope.live and other remote
@@ -186,10 +221,15 @@ async function nightLights(objectId: string, night: string, normalize: FilterNor
       filter: normalize(settings.filter),
       kept: row.kept,
       rig: rigFromHeader(header),
+      offset: offsetFromHeader(header),
+      cameraAngleDeg: cameraAngleOf(header, row.name),
       precalibrated: isPrecalibrated(header),
     };
   });
-  return { lights: read.filter((light): light is LightInfo => light !== null), unmeasured: report.graded ? report.total - report.measured : 0 };
+  const lights = read.filter((light): light is LightInfo => light !== null);
+  // One night can hold two rotations (a meridian flip turns the camera by 180°): each gets its own group and flats.
+  angleGroups(lights.map(light => light.cameraAngleDeg)).forEach((angle, i) => { lights[i].cameraAngleDeg = angle; });
+  return { lights, unmeasured: report.graded ? report.total - report.measured : 0 };
 }
 
 // ─── Calibration candidates ─────────────────────────────────────────────────
@@ -199,17 +239,20 @@ export interface CandidateWithFiles extends CalCandidate {
 }
 
 /** One candidate: a Calibration Library bundle, or for flats one filter's
- *  share of it (see listCalibrationCandidates). */
-type CandidateRef = { scope: string | null; folderName: string; key: string; filter: string | null };
-const candidateId = (c: CandidateRef) => `${c.scope ?? ''}\u0000${c.folderName}\u0000${c.key}\u0000${c.filter ?? ''}`;
+ *  and one camera angle's share of it (see listCalibrationCandidates). */
+type CandidateRef = { scope: string | null; folderName: string; key: string; filter: string | null; cameraAngleDeg?: number | null };
+const candidateId = (c: CandidateRef) => `${c.scope ?? ''}\u0000${c.folderName}\u0000${c.key}\u0000${c.filter ?? ''}`
+  + (c.cameraAngleDeg === undefined || c.cameraAngleDeg === null ? '' : `\u0000${c.cameraAngleDeg}`);
 /** The bundle a candidate came from, which is what attachments point at. */
 const bundleId = (scope: string | null, folderName: string, key: string) => `${scope ?? ''}\u0000${folderName}\u0000${key}`;
 
-/** The rig of a bundle, from the header of its first FITS file. */
-async function bundleRig(files: CalibrationFile[]): Promise<RigInfo | null> {
+/** The header of a bundle's first FITS file, which stands for the bundle: its
+ *  rig, offset and camera angle, none of which every name carries. Empty
+ *  without one. */
+async function bundleHeader(files: CalibrationFile[]): Promise<{ values: HeaderValues; name: string }> {
   const fits = files.find(f => /\.(fits?|fts)$/i.test(f.name));
-  if (!fits) return null;
-  return rigFromHeader(await headerValuesOf(fits.path, { size: fits.size, mtimeMs: Date.parse(fits.modifiedAt) || 0 }));
+  if (!fits) return { values: {}, name: files[0]?.name ?? '' };
+  return { values: await headerValuesOf(fits.path, { size: fits.size, mtimeMs: Date.parse(fits.modifiedAt) || 0 }), name: fits.name };
 }
 
 function sumBytes(files: CalibrationFile[]): number {
@@ -224,9 +267,12 @@ function sumBytes(files: CalibrationFile[]): number {
  * bundle there. Each filter's flats are split into a candidate of their own
  * here (named `<bundle>_<filter>`), or every filter would be calibrated with
  * all of them. Filter labels go through the same aliases as the integration
- * breakdown.
+ * breakdown. Flats are split by camera angle the same way (named
+ * `<bundle>_<angle>deg`), from the angle in their names: the library does not
+ * group by it, and a night's flats before and after a meridian flip are 180°
+ * apart.
  */
-async function listCalibrationCandidates(normalize: FilterNormalizer = filterNormalizer()): Promise<CandidateWithFiles[]> {
+export async function listCalibrationCandidates(normalize: FilterNormalizer = filterNormalizer()): Promise<CandidateWithFiles[]> {
   const out: CandidateWithFiles[] = [];
   for (const group of listCalibrationLibrary()) {
     for (const set of group.settingsGroups) {
@@ -252,16 +298,29 @@ async function listCalibrationCandidates(normalize: FilterNormalizer = filterNor
         if (list) list.push(f); else byFilter.set(k, [f]);
       }
       const split = byFilter.size > 1;
-      for (const [filter, files] of byFilter) {
-        out.push({
-          ...base,
-          rig: await bundleRig(files),
-          name: split && filter ? `${base.name}_${filter}` : base.name,
-          filter: filter || null,
-          fileCount: files.length,
-          bytes: sumBytes(files),
-          files,
+      for (const [filter, filterFiles] of byFilter) {
+        const byAngle = new Map<number | null, CalibrationFile[]>();
+        const angles = type === 'flat' ? angleGroups(filterFiles.map(f => f.info?.cameraAngleDeg ?? null)) : filterFiles.map(() => null);
+        filterFiles.forEach((f, i) => {
+          const list = byAngle.get(angles[i]);
+          if (list) list.push(f); else byAngle.set(angles[i], [f]);
         });
+        const splitAngle = byAngle.size > 1;
+        for (const [nameAngle, files] of byAngle) {
+          const header = await bundleHeader(files);
+          const name = split && filter ? `${base.name}_${filter}` : base.name;
+          out.push({
+            ...base,
+            rig: rigFromHeader(header.values),
+            offset: offsetFromHeader(header.values),
+            ...(type === 'flat' ? { cameraAngleDeg: nameAngle ?? cameraAngleOf(header.values, header.name) } : {}),
+            name: splitAngle && nameAngle !== null ? `${name}_${nameAngle}deg` : name,
+            filter: filter || null,
+            fileCount: files.length,
+            bytes: sumBytes(files),
+            files,
+          });
+        }
       }
     }
   }
@@ -286,6 +345,8 @@ export interface PlanCalibration {
   filter: string | null;
   capturedAt: string | null;
   isExpired: boolean;
+  /** Flats: the camera angle they were shot at, when known. */
+  cameraAngleDeg?: number | null;
   deltaTempC?: number;
   deltaDays?: number;
 }
@@ -301,6 +362,11 @@ export interface PlanGroup {
   /** INSTRUME / TELESCOP of the lights, when the headers say. */
   camera: string | null;
   telescope: string | null;
+  /** The mount, for ASIAIR lights, whose TELESCOP names it (`telescope` is then null). */
+  mount?: string;
+  /** Camera offset and camera angle of the lights, when known. */
+  offset: number | null;
+  cameraAngleDeg: number | null;
   /** The lights are already calibrated (header, or asked for): no calibration frames are matched or exported. */
   precalibrated: boolean;
   frames: number;
@@ -348,13 +414,19 @@ function toPlanCalibration(pick: CalPick | null): PlanCalibration | null {
     type: c.type, name: c.name, scope: c.scope, folderName: c.folderName, key: c.key, source: pick.source,
     fileCount: c.fileCount, bytes: c.bytes, exposureSec: c.exposureSec, gain: c.gain, binning: c.binning,
     sensorTempC: c.sensorTempC, filter: c.filter, capturedAt: c.capturedAt, isExpired: c.isExpired,
+    ...(c.cameraAngleDeg !== undefined ? { cameraAngleDeg: c.cameraAngleDeg } : {}),
     ...(pick.deltaTempC !== undefined ? { deltaTempC: pick.deltaTempC } : {}),
     ...(pick.deltaDays !== undefined ? { deltaDays: pick.deltaDays } : {}),
   };
 }
 
-/** Lights that are stacked together: same night, filter, exposure, gain, binning and camera. */
-const groupKey = (f: LightInfo) => [f.filter ?? '', f.exposureSec ?? '', f.gain ?? '', f.binning ?? '', f.rig?.camera ?? ''].join('|');
+/** Lights that are stacked together: same night, filter, exposure, gain, binning and camera, and the same offset
+ *  and camera angle when the headers say (each needs its own darks, or flats). */
+const groupKey = (f: LightInfo) => [
+  f.filter ?? '', f.exposureSec ?? '', f.gain ?? '', f.binning ?? '', f.rig?.camera ?? '',
+  ...(f.offset !== null ? [`o${f.offset}`] : []),
+  ...(f.cameraAngleDeg !== null ? [`${f.cameraAngleDeg}deg`] : []),
+].join('|');
 
 const median = (xs: number[]) => {
   if (xs.length === 0) return null;
@@ -409,6 +481,8 @@ export async function buildStackingPlan(
         sensorTempC: median(frames.map(f => f.sensorTempC).filter((t): t is number => t !== null)),
         scope,
         rig: first.rig,
+        offset: first.offset,
+        cameraAngleDeg: first.cameraAngleDeg,
       };
       const precalibrated = allPrecalibrated || frames.every(f => f.precalibrated);
       const match = precalibrated
@@ -421,6 +495,9 @@ export async function buildStackingPlan(
         ...settings,
         camera: rig?.camera ?? null,
         telescope: rig?.telescope ?? null,
+        ...(rig?.mount ? { mount: rig.mount } : {}),
+        offset: input.offset ?? null,
+        cameraAngleDeg: input.cameraAngleDeg ?? null,
         precalibrated,
         frames: frames.length,
         kept: frames.filter(f => f.kept).length,
@@ -574,7 +651,7 @@ function readme(plan: StackingPlan, layout: StackingLayout): string {
   lines.push(`Lights: ${plan.totals.lights}${plan.totals.excluded ? ` (${plan.totals.excluded} not kept, listed in not-kept.txt)` : ''}`);
   lines.push('');
   for (const g of plan.groups) {
-    lines.push(`${g.night} · ${g.filter ?? 'no filter'} · ${fmtExp(g.exposureSec)} · gain ${g.gain ?? '?'} · bin ${g.binning ?? '?'} · ${g.sensorTempC ?? '?'}°C${g.camera ? ` · ${g.camera}` : ''} — ${plan.includeNotKept ? g.frames : g.kept} lights`);
+    lines.push(`${g.night} · ${g.filter ?? 'no filter'} · ${fmtExp(g.exposureSec)} · gain ${g.gain ?? '?'} · bin ${g.binning ?? '?'} · ${g.sensorTempC ?? '?'}°C${g.cameraAngleDeg !== null ? ` · ${g.cameraAngleDeg}°` : ''}${g.camera ? ` · ${g.camera}` : ''} — ${plan.includeNotKept ? g.frames : g.kept} lights`);
     if (g.precalibrated) {
       lines.push('  already calibrated: no calibration frames');
       continue;

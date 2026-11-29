@@ -320,7 +320,7 @@ export function GeneralSection({
 
 /**
  * Settings → General → Time zone: the zone every scheduler runs in (disk archive,
- * Google Drive backup, nightly maintenance). It belongs to the installation, not to
+ * nightly maintenance). It belongs to the installation, not to
  * an observing site, because schedules run once for the whole server.
  */
 function ScheduleTimeZoneSection({
@@ -370,15 +370,18 @@ function ScheduleTimeZoneSection({
           )}
         </div>
       </Row>
-      <div className="space-y-1 px-5 pb-4 text-[0.75rem]">
-        {unknown && <p className="text-red-500">{tSettings('scheduleTimeZone.unknown')}</p>}
-        {!unknown && value === '' && inUse?.source === 'site' && (
-          <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>{tSettings('scheduleTimeZone.fromSite', { zone: inUse.timeZone })}</p>
-        )}
-        {!unknown && value === '' && inUse?.source !== 'site' && (
-          <p className="text-amber-500">{tSettings('scheduleTimeZone.fromServer', { zone: server })}</p>
-        )}
-      </div>
+      {/* Only when there is something to say: an empty block here still drew a divider and a blank strip. */}
+      {(unknown || value === '') && (
+        <div className="px-5 py-3 text-[0.75rem]">
+          {unknown && <p className={isDark ? 'text-red-400' : 'text-red-600'}>{tSettings('scheduleTimeZone.unknown')}</p>}
+          {!unknown && inUse?.source === 'site' && (
+            <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>{tSettings('scheduleTimeZone.fromSite', { zone: inUse.timeZone })}</p>
+          )}
+          {!unknown && inUse?.source !== 'site' && (
+            <p className={isDark ? 'text-amber-300' : 'text-amber-700'}>{tSettings('scheduleTimeZone.fromServer', { zone: server })}</p>
+          )}
+        </div>
+      )}
     </Sec>
   );
 }

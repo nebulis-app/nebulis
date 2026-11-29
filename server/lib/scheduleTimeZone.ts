@@ -1,6 +1,6 @@
 /**
- * The time zone every scheduler runs in: the disk archive, the Google Drive backup
- * and the nightly maintenance.
+ * The time zone every scheduler runs in: the disk archive and the
+ * nightly maintenance.
  *
  * It is a setting of the installation (Settings → General), not of the observing
  * site. Schedules run once for the whole server, and a site is about astronomy:

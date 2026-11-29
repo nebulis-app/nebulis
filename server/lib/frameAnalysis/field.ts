@@ -236,13 +236,23 @@ function placeTarget(g: Grid, spec: TargetSpec): { at: { x: number; y: number };
   }
   const scale = g.rig.scale;
   if (scale === null || !(scale > 0) || g.ra === null || g.dec === null) return null;
-  let offset = separationArcsec(g.ra, g.dec, spec.ra, spec.dec);
-  if (g.date !== null) {
-    const ofDate = precessFromJ2000({ ra: spec.ra / 15, dec: spec.dec }, new Date(g.date));
-    offset = Math.min(offset, separationArcsec(g.ra, g.dec, ofDate.ra * 15, ofDate.dec));
-  }
-  if (offset > Math.max(spec.radiusArcmin * 60 * 0.2, 4 * scale * BLOCK)) return null;
+  if (!pointedAtTarget(scale, g.ra, g.dec, spec, g.date)) return null;
   return { at: { x: g.width / 2, y: g.height / 2 }, scale };
+}
+
+/**
+ * Whether a frame without a plate solution was pointed at the object closely enough to take it at the centre: within
+ * a fifth of the object's radius, or 4 blocks of sky for a small one. `scale` is arcseconds per grid pixel. `date` is
+ * the frame's `DATE-OBS` (ms, UTC): with it the pointing is also compared with the catalog position brought forward to
+ * that date, and the nearer one counts (see `placeTarget`).
+ */
+export function pointedAtTarget(scale: number, ra: number, dec: number, spec: TargetSpec, date: number | null = null): boolean {
+  let offset = separationArcsec(ra, dec, spec.ra, spec.dec);
+  if (date !== null) {
+    const ofDate = precessFromJ2000({ ra: spec.ra / 15, dec: spec.dec }, new Date(date));
+    offset = Math.min(offset, separationArcsec(ra, dec, ofDate.ra * 15, ofDate.dec));
+  }
+  return offset <= Math.max(spec.radiusArcmin * 60 * 0.2, 4 * scale * BLOCK);
 }
 
 /**

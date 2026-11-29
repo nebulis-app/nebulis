@@ -37,6 +37,10 @@ build/Release/
 .DS_Store
 *.sw?
 
+# AI assistant settings
+.claude/
+.cursor/
+
 # Test output
 test-results/
 playwright-report/

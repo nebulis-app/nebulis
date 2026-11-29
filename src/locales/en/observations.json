@@ -817,6 +817,7 @@
       "dark_expired": "Older than the dark/bias validity set in Settings",
       "no_flat": "No flats for {{filter}}",
       "flat_other_night": "Shot {{days}} d from this night: check that nothing moved in the optical train",
+      "flat_other_angle": "Flats used are turned {{delta}}° from these lights ({{bundle}}): fine after a meridian flip, not if the camera was turned",
       "no_flat_calibration": "No flat darks or bias to calibrate the flats",
       "bias_expired": "Bias older than the dark/bias validity set in Settings",
       "unknown_settings": "Exposure not found in the FITS header or the file name: darks may not match"

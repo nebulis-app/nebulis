@@ -817,6 +817,7 @@
       "dark_expired": "Más antiguos que la validez de dark/bias definida en Ajustes",
       "no_flat": "No hay flats para {{filter}}",
       "flat_other_night": "Tomados a {{days}} d de esta noche: comprueba que nada se movió en el tren óptico",
+      "flat_other_angle": "Los flats usados están girados {{delta}}° respecto a estos lights ({{bundle}}): sin problema tras un giro de meridiano, pero no si se giró la cámara",
       "no_flat_calibration": "Ni flat darks ni bias para calibrar los flats",
       "bias_expired": "Bias más antiguo que la validez de dark/bias definida en Ajustes",
       "unknown_settings": "No se encontró la exposición en la cabecera FITS ni en el nombre: puede que los darks no coincidan"

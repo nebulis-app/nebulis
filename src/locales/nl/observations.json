@@ -817,6 +817,7 @@
       "dark_expired": "Ouder dan de dark/bias-geldigheid in Instellingen",
       "no_flat": "Geen flats voor {{filter}}",
       "flat_other_night": "Genomen {{days}} d van deze nacht: controleer of er niets in de optische trein verschoven is",
+      "flat_other_angle": "De gebruikte flats zijn {{delta}}° gedraaid ten opzichte van deze lights ({{bundle}}): geen probleem na een meridiaanflip, wel als de camera gedraaid is",
       "no_flat_calibration": "Geen flat darks of bias om de flats te kalibreren",
       "bias_expired": "Bias ouder dan de dark/bias-geldigheid in Instellingen",
       "unknown_settings": "Belichtingstijd niet gevonden in de FITS-header of de bestandsnaam: darks passen misschien niet"

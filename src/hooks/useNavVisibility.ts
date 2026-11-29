@@ -7,6 +7,7 @@ export type NavItemId =
   | 'observations'
   | 'forecast'
   | 'planner'
+  | 'sky'
   | 'control'
   | 'explore'
   | 'catalogs'
@@ -26,6 +27,7 @@ export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'observations',  labelKey: 'nav.observations' },
   { id: 'forecast',      labelKey: 'nav.forecast' },
   { id: 'planner',       labelKey: 'nav.planner' },
+  { id: 'sky',           labelKey: 'nav.sky' },
   { id: 'control',       labelKey: 'nav.control' },
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'catalogs',      labelKey: 'nav.catalogs' },
@@ -64,6 +66,8 @@ const ORDER_STORAGE_KEY = 'nebulis-nav-order';
 const DEFAULT_HIDDEN_SEEDS: { id: NavItemId; seededKey: string }[] = [
   { id: 'forecast',     seededKey: 'nebulis-nav-forecast-default-seeded-v1' },
   { id: 'calibrations', seededKey: 'nebulis-nav-calibrations-default-seeded-v1' },
+  // The sky map is also one click from the Gallery header, so the bar does not grow for everyone.
+  { id: 'sky',          seededKey: 'nebulis-nav-sky-default-seeded-v1' },
 ];
 
 /** The mirror case: an item whose default flipped the other way, from hidden

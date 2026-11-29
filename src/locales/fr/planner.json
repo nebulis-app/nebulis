@@ -600,5 +600,64 @@
     "monitorFocusWarning": "Si les étoiles s'adoucissent, Nebulis arrête le plan, refait la mise au point et renvoie le reste. Le télescope relance un plan depuis le début, donc une cible peut donner plus d'une image. L'historique regroupe tout ce qui vient d'une cible en une seule session.",
     "dewHeater": "Chauffage anti-buée automatique",
     "dewHeaterHelp": "Allume et éteint tout seul le chauffage anti-buée selon les prévisions du site jusqu’à la fin du plan. Un chauffage déjà allumé n’est pas touché."
+  },
+  "skyMap": {
+    "title": "Carte du ciel",
+    "subtitle": "Le ciel de cette nuit au-dessus de {{site}} : ce que vous avez photographié, ce qui est dans votre liste d'envies, et le reste du catalogue.",
+    "subtitleNoSite": "Le ciel de cette nuit : ce que vous avez photographié, ce qui est dans votre liste d'envies, et le reste du catalogue.",
+    "locationPrompt": "Indiquez votre position pour voir votre ciel.",
+    "loading": "Chargement du ciel…",
+    "loadFailed": "Impossible de charger vos objets. Les étoiles restent affichées.",
+    "filterLabel": "Afficher sur la carte",
+    "status": {
+      "imaged": "Photographiés",
+      "wishlist": "Liste d'envies",
+      "catalog": "Catalogue"
+    },
+    "resetView": "Réinitialiser la vue",
+    "nightMode": "Mode nuit",
+    "canvasLabel": "Carte du ciel de {{site}} à {{time}}. La liste de vos objets à côté de la carte permet de les choisir au clavier.",
+    "hint": "Faites glisser pour vous déplacer, pincez ou faites défiler pour zoomer, touchez un objet pour ses détails.",
+    "time": {
+      "label": "Heure de la nuit",
+      "now": "Maintenant",
+      "shownAt": "Ciel à {{time}}"
+    },
+    "marks": {
+      "sunset": "Coucher",
+      "nightFalls": "Nuit",
+      "nightEnds": "Aube",
+      "sunrise": "Lever",
+      "imagingWindow": "Fenêtre d'imagerie",
+      "imagingWindowRange": "Fenêtre d'imagerie de {{from}} à {{to}}"
+    },
+    "moonUp": "Lune éclairée à {{percent}} %, à {{alt}}° de hauteur. Le cercle ombré autour d'elle est la zone où elle noie une cible à large bande.",
+    "moonDown": "Lune éclairée à {{percent}} %, sous l'horizon.",
+    "fov": {
+      "show": "Champ de vue",
+      "rig": "{{rig}} : {{width}} × {{height}}",
+      "rotation": "Rotation {{deg}}°",
+      "columns": "Colonnes de la mosaïque",
+      "rows": "Lignes de la mosaïque"
+    },
+    "panel": {
+      "empty": "Touchez un objet sur la carte, ou choisissez-en un dans la liste, pour voir où il se trouve et le cadrer.",
+      "close": "Fermer",
+      "type": "Type",
+      "magnitude": "Magnitude",
+      "altitude": "Hauteur",
+      "azimuth": "Azimut",
+      "status": "Statut",
+      "at": "À",
+      "belowHorizon": "Sous l'horizon à cette heure.",
+      "blocked": "Levé, mais derrière votre horizon ou hors de votre ciel visible.",
+      "openObject": "Ouvrir la page de l'objet",
+      "openCatalog": "Ouvrir la page du catalogue"
+    },
+    "list": {
+      "title": "Vos objets levés à {{time}}",
+      "empty": "Aucun de vos objets photographiés ou de votre liste d'envies n'est au-dessus de l'horizon à cette heure.",
+      "alt": "{{alt}}°"
+    }
   }
 }

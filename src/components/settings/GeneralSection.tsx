@@ -9,7 +9,7 @@ import { useNavVisibility, type NavItemId } from '../../hooks/useNavVisibility';
 import type { Settings as SettingsType } from '../../types';
 import { Sec, Row, Seg, RadioCard, Toggle, getInputClass } from './SettingsUI';
 import { browserTimeZone, knownTimeZones } from '../../lib/timeZones';
-import { Library, Images, Calendar, CloudMoon, Crosshair, Compass, BookOpen, Aperture, Telescope, Settings as SettingsIcon, HelpCircle, GripVertical, Lock } from 'lucide-react';
+import { Library, Images, Calendar, CloudMoon, Crosshair, Map as MapIcon, Compass, BookOpen, Aperture, Telescope, Settings as SettingsIcon, HelpCircle, GripVertical, Lock } from 'lucide-react';
 import { Select } from '../ui/Select';
 
 const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
@@ -18,6 +18,7 @@ const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
   observations:  <Calendar className="w-4 h-4" />,
   forecast:      <CloudMoon className="w-4 h-4" />,
   planner:       <Crosshair className="w-4 h-4" />,
+  sky:           <MapIcon className="w-4 h-4" />,
   control:       <Telescope className="w-4 h-4" />,
   explore:       <Compass className="w-4 h-4" />,
   catalogs:      <BookOpen className="w-4 h-4" />,

@@ -600,5 +600,64 @@
     "monitorFocusWarning": "If the stars soften, Nebulis stops the plan, refocuses and sends the rest of it again. The telescope starts a plan from the beginning, so a target can end up as more than one image. History shows everything from one target as one run.",
     "dewHeater": "Auto dew heater",
     "dewHeaterHelp": "Turns the dew heater on and off by itself from the site forecast until the plan ends. It leaves a heater that was already on alone."
+  },
+  "skyMap": {
+    "title": "Sky map",
+    "subtitle": "Tonight's sky over {{site}}: what you have imaged, what is on your wishlist, and the rest of the catalog.",
+    "subtitleNoSite": "Tonight's sky: what you have imaged, what is on your wishlist, and the rest of the catalog.",
+    "locationPrompt": "Set your location to see your sky.",
+    "loading": "Loading the sky…",
+    "loadFailed": "Could not load your objects. The stars are still shown.",
+    "filterLabel": "Show on the map",
+    "status": {
+      "imaged": "Imaged",
+      "wishlist": "Wishlist",
+      "catalog": "Catalog"
+    },
+    "resetView": "Reset view",
+    "nightMode": "Night mode",
+    "canvasLabel": "Sky map of {{site}} at {{time}}. The list of your objects beside the map selects them by keyboard.",
+    "hint": "Drag to move, pinch or scroll to zoom, tap an object for its details.",
+    "time": {
+      "label": "Time of night",
+      "now": "Now",
+      "shownAt": "Sky at {{time}}"
+    },
+    "marks": {
+      "sunset": "Sunset",
+      "nightFalls": "Dark",
+      "nightEnds": "Dawn",
+      "sunrise": "Sunrise",
+      "imagingWindow": "Imaging window",
+      "imagingWindowRange": "Imaging window from {{from}} to {{to}}"
+    },
+    "moonUp": "Moon {{percent}}% lit, {{alt}}° up. The shaded circle around it is where it washes out a broadband target.",
+    "moonDown": "Moon {{percent}}% lit, below the horizon.",
+    "fov": {
+      "show": "Field of view",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Rotation {{deg}}°",
+      "columns": "Mosaic columns",
+      "rows": "Mosaic rows"
+    },
+    "panel": {
+      "empty": "Tap an object on the map, or pick one from the list, to see where it is and frame it.",
+      "close": "Close",
+      "type": "Type",
+      "magnitude": "Magnitude",
+      "altitude": "Altitude",
+      "azimuth": "Azimuth",
+      "status": "Status",
+      "at": "At",
+      "belowHorizon": "Below the horizon at this time.",
+      "blocked": "Up, but behind your horizon or outside your visible sky.",
+      "openObject": "Open object page",
+      "openCatalog": "Open catalog page"
+    },
+    "list": {
+      "title": "Your objects up at {{time}}",
+      "empty": "None of your imaged or wishlist objects is above the horizon at this time.",
+      "alt": "{{alt}}°"
+    }
   }
 }

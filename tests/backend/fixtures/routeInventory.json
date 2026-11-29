@@ -479,6 +479,13 @@
   },
   {
     "method": "GET",
+    "path": "/catalog/skydome",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/catalogs/:catalog/cover",
     "guards": [
       "<anonymous>"

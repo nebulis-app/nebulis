@@ -600,5 +600,64 @@
     "monitorFocusWarning": "Werden die Sterne weicher, stoppt Nebulis den Plan, fokussiert neu und sendet den Rest erneut. Das Teleskop startet einen Plan von vorn, deshalb kann ein Ziel als mehr als ein Bild enden. Der Verlauf zeigt alles von einem Ziel als einen Lauf.",
     "dewHeater": "Automatische Taupunkt-Heizung",
     "dewHeaterHelp": "Schaltet die Taupunkt-Heizung bis zum Ende des Plans anhand der Wettervorhersage selbst ein und aus. Eine Heizung, die schon an war, bleibt unberührt."
+  },
+  "skyMap": {
+    "title": "Himmelskarte",
+    "subtitle": "Der Himmel heute Nacht über {{site}}: was du fotografiert hast, was auf deiner Wunschliste steht und der Rest des Katalogs.",
+    "subtitleNoSite": "Der Himmel heute Nacht: was du fotografiert hast, was auf deiner Wunschliste steht und der Rest des Katalogs.",
+    "locationPrompt": "Lege deinen Standort fest, um deinen Himmel zu sehen.",
+    "loading": "Himmel wird geladen…",
+    "loadFailed": "Deine Objekte konnten nicht geladen werden. Die Sterne werden weiter angezeigt.",
+    "filterLabel": "Auf der Karte zeigen",
+    "status": {
+      "imaged": "Fotografiert",
+      "wishlist": "Wunschliste",
+      "catalog": "Katalog"
+    },
+    "resetView": "Ansicht zurücksetzen",
+    "nightMode": "Nachtmodus",
+    "canvasLabel": "Himmelskarte von {{site}} um {{time}}. Mit der Liste deiner Objekte neben der Karte wählst du sie per Tastatur aus.",
+    "hint": "Ziehen zum Verschieben, mit zwei Fingern oder dem Mausrad zoomen, ein Objekt antippen für Details.",
+    "time": {
+      "label": "Uhrzeit in der Nacht",
+      "now": "Jetzt",
+      "shownAt": "Himmel um {{time}}"
+    },
+    "marks": {
+      "sunset": "Sonnenuntergang",
+      "nightFalls": "Dunkel",
+      "nightEnds": "Morgen",
+      "sunrise": "Sonnenaufgang",
+      "imagingWindow": "Aufnahmefenster",
+      "imagingWindowRange": "Aufnahmefenster von {{from}} bis {{to}}"
+    },
+    "moonUp": "Mond zu {{percent}} % beleuchtet, {{alt}}° hoch. Der schattierte Kreis um ihn zeigt, wo er ein Breitbandziel überstrahlt.",
+    "moonDown": "Mond zu {{percent}} % beleuchtet, unter dem Horizont.",
+    "fov": {
+      "show": "Bildfeld",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Drehung {{deg}}°",
+      "columns": "Mosaikspalten",
+      "rows": "Mosaikzeilen"
+    },
+    "panel": {
+      "empty": "Tippe ein Objekt auf der Karte an oder wähle eines aus der Liste, um zu sehen, wo es steht, und es einzurahmen.",
+      "close": "Schließen",
+      "type": "Typ",
+      "magnitude": "Helligkeit",
+      "altitude": "Höhe",
+      "azimuth": "Azimut",
+      "status": "Status",
+      "at": "Um",
+      "belowHorizon": "Zu dieser Zeit unter dem Horizont.",
+      "blocked": "Aufgegangen, aber hinter deinem Horizont oder außerhalb deines sichtbaren Himmels.",
+      "openObject": "Objektseite öffnen",
+      "openCatalog": "Katalogseite öffnen"
+    },
+    "list": {
+      "title": "Deine Objekte am Himmel um {{time}}",
+      "empty": "Keines deiner fotografierten Objekte oder Wunschziele steht zu dieser Zeit über dem Horizont.",
+      "alt": "{{alt}}°"
+    }
   }
 }

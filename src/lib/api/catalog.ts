@@ -38,6 +38,35 @@ export interface NearestCatalogObject {
 export const getNearestCatalogObject = (raHours: number, decDeg: number, fovDeg = 3) =>
   fetchJSON<NearestCatalogObject | null>(`/catalog/nearest?ra=${raHours}&dec=${decDeg}&fov=${fovDeg}`);
 
+/** What an object on the sky map is to the user. Mirrors server/lib/skyDome.ts. */
+export type SkyDomeStatus = 'imaged' | 'wishlist' | 'catalog';
+
+export interface SkyDomeObject {
+  id: string;
+  name: string;
+  type: string;
+  typeCode: string;
+  constellation: string | null;
+  /** Hours, J2000. */
+  ra: number;
+  /** Degrees, J2000. */
+  dec: number;
+  magnitude: number | null;
+  sizeArcmin: number | null;
+  status: SkyDomeStatus;
+  libraryObjectId: string | null;
+  thumbnailUrl: string | null;
+}
+
+export interface SkyDomePayload {
+  magnitudeLimit: number;
+  counts: Record<SkyDomeStatus, number>;
+  objects: SkyDomeObject[];
+}
+
+/** The sky map's objects: the catalog to magnitude 11.5 plus everything imaged or wishlisted. Site-independent. */
+export const getSkyDome = () => fetchJSON<SkyDomePayload>('/catalog/skydome');
+
 // Catalog object info (fetched lazily from library DB / catalogCache / static catalog)
 interface CatalogObjectInfo {
   name: string;

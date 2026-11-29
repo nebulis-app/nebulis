@@ -34,7 +34,6 @@ import {
 import { isOnSameDevice, isWithinRoot } from '../lib/archive/archivePath.js';
 import { retireArchiveManifest } from '../lib/archive/archiveManifest.js';
 import { uploadSnapshotsToGdriveInBackground } from '../lib/archive/gdrive/driveArchive.js';
-import { registerGdriveBackupRoutes } from './storageGdrive.js';
 import zlib from 'zlib';
 import { requireAdmin } from '../middleware/auth.js';
 import { strictRateLimiter } from '../middleware/rateLimit.js';
@@ -1833,8 +1832,5 @@ router.post('/archive/restore', requireAdmin, strictRateLimiter, async (req: Req
 
   res.apiSuccess({ ...summary });
 });
-
-// The Google Drive backup, a destination of its own next to the disk archive.
-registerGdriveBackupRoutes(router);
 
 export { router as storageRouter };

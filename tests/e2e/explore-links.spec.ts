@@ -32,7 +32,8 @@ async function openPlanner(page: Page) {
 
 /** The target names in the order the Planner lists them. */
 async function listed(page: Page): Promise<string[]> {
-  const text = await page.getByText(/(Alpha|Bravo|Charlie) Target/).allInnerTexts();
+  // The target list only: the empty night also offers suggestions of its own, in their own order.
+  const text = await page.locator('[aria-roledescription="draggable"]').getByText(/(Alpha|Bravo|Charlie) Target/).allInnerTexts();
   return text.map(t => /(Alpha|Bravo|Charlie)/.exec(t)?.[1] ?? t);
 }
 
@@ -165,9 +166,8 @@ test('a wishlist card links to the Planner and to the Explore tile it belongs to
   await page.goto('/explore?tab=wishlist');
   await expect(page.getByText('Orion Nebula')).toBeVisible();
   // Orion Nebula is an emission nebula: its "Find similar" is that tile.
-  // The card's small actions appear on hover.
-  await page.getByText('Orion Nebula').first().hover();
-  // Exact, because the card is itself a button whose name contains its inner buttons' labels.
-  await page.getByRole('button', { name: 'Find more like Orion Nebula in Explore', exact: true }).click();
+  // The card's secondary actions live behind its "more" button.
+  await page.getByRole('button', { name: /^More actions for Orion Nebula/ }).click();
+  await page.getByRole('menuitem', { name: 'Find more like Orion Nebula in Explore' }).click();
   await expect(page).toHaveURL(/\/explore\/emission-nebulae$/);
 });

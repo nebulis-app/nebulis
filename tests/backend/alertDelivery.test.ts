@@ -319,7 +319,7 @@ describe('sending', () => {
     expect(received.map(r => r.url)).toEqual(['/yes']);
   });
 
-  it('alerts on an import that brought files or failed, not on an empty or cancelled one', async () => {
+  it('alerts on an import that brought files or failed, not on an empty or canceled one', async () => {
     createAlertChannel({ name: 'all', kind: 'webhook', url: `${base}/all`, events: ['import.finished', 'import.failed'] });
     const status = (over: Partial<ImportStatus>) => ({
       startedAt: new Date().toISOString(), objectsTotal: 1, filesTotal: 1, bytesTotal: 0, error: null,

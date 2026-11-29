@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useDeferredValue } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { useQuery, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,10 @@ import { MosaicWall, type MosaicTile } from '../components/mosaic/MosaicWall';
 import { mosaicScore } from '../lib/mosaic/mosaicPacker';
 import { PROCESSING_STATUS_ORDER, processingStatusLabel } from '../lib/processingStatus';
 import type { ProcessingStatus } from '../types';
-import { LibraryHero } from '../components/library/LibraryHero';
+import { LibraryHeader } from '../components/library/LibraryHeader';
+import { summarizeLibrary } from '../lib/librarySummary';
+import { formatNumber } from '../lib/formatLocale';
+import { LoadFailure } from '../components/library/LoadFailure';
 import { ImportModal } from '../components/ImportModal';
 import { FolderImportWizard } from '../components/folderImport/FolderImportWizard';
 import { LinkFolderWizard } from '../components/folderImport/LinkFolderWizard';
@@ -21,6 +24,7 @@ import { useTheme } from '../hooks/useTheme';
 import { nightSafeColor } from '../lib/nightSafeColor';
 import { useAuth } from '../contexts/AuthContext';
 import { useClickOutside } from '../hooks/useClickOutside';
+import { useProgressiveList } from '../hooks/useProgressiveList';
 import { NewObservationModal } from '../components/NewObservationModal';
 import { TourAnchor } from '../components/tour/TourAnchor';
 import { FilterSection, Pill, TypeFilterSection, ActiveFilterChips, PopoverResetButton } from '../components/filters/toolbarParts';
@@ -29,6 +33,7 @@ import { buildTypeFilters, countGroupChips, matchesFilter, ALL_FILTER_ID, FAVORI
 import { isOptionValue } from '../lib/typeGuards';
 import { isObjectFavoriteVars, type ObjectFavoriteVars } from '../lib/favoriteMutations';
 import { compareDesignations, catalogFamilyOf, CATALOG_FAMILY_ORDER, type CatalogFamily } from '../lib/designationSort';
+import { FILTER_ON, toolbarIdle } from '../components/filters/selection';
 
 type SortKey = 'catalog-asc' | 'name-asc' | 'name-desc' | 'session-date-desc' | 'session-date-asc' | 'session-count-desc' | 'import-desc';
 
@@ -114,6 +119,11 @@ const CATALOG_FAMILY_LABELS: Record<CatalogFamily, string> = {
 };
 
 const ALL_TELESCOPES_FILTER = '__all__';
+/** Cards mounted per step of the flat grid. Divisible by every column count from 2 to 10 except 7 and 9, so a step
+ *  usually ends on a full row. */
+const GRID_RENDER_STEP = 120;
+/** One stable empty list while the objects load: a fresh `[]` each render would read as a new list every time. */
+const NO_OBJECTS: never[] = [];
 // 2 columns on phones; from sm up the slider's --lib-cols takes over.
 const GRID_CLASS = 'grid grid-cols-2 sm:[grid-template-columns:repeat(var(--lib-cols),minmax(0,1fr))] gap-3 sm:gap-6';
 const ALL_PROCESSING_FILTER = '__all__';
@@ -130,14 +140,12 @@ const CATALOG_FAMILIES: { name: string; prefix: string; test: (id: string) => bo
 
 export function Gallery() {
   const { t } = useTranslation('library');
-  const { isDark, isNight, isSpace } = useTheme();
-  // The hero is night-side in every theme (a picture of the sky), so it takes
-  // the bright accent hex directly rather than the light-mode-darkened token,
-  // matching the Observations, Planner and Catalog banners.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
+  const { isDark, isNight } = useTheme();
   const { isAdmin } = useAuth();
   const [search, setSearch] = useState('');
   const [activeFilterId, setActiveFilterId] = useState<string>(ALL_FILTER_ID);
+  // Its own switch, not a type: it narrows whatever Type, Scope and Status already picked.
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [telescopeFilter, setTelescopeFilter] = useState<string>(ALL_TELESCOPES_FILTER);
   const [processingFilter, setProcessingFilter] = useState<ProcessingStatus | typeof ALL_PROCESSING_FILTER>(ALL_PROCESSING_FILTER);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -166,7 +174,7 @@ export function Gallery() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const { data: objects, isLoading, error } = useQuery({
+  const { data: objects, isLoading, isFetching, error, refetch: refetchObjects } = useQuery({
     queryKey: ['library-objects'],
     queryFn: getLibraryObjects,
     // Building this list does a DB read plus a stat per object server-side, so
@@ -232,7 +240,6 @@ export function Gallery() {
   // corrective setState-in-effect).
   const effectiveFilterId =
     activeFilterId === ALL_FILTER_ID ||
-    activeFilterId === FAVORITES_FILTER_ID ||
     chips.some(c => c.id === activeFilterId) ||
     typeFilters.some(tf => tf.id === activeFilterId)
       ? activeFilterId
@@ -370,7 +377,9 @@ export function Gallery() {
         processingFilter === ALL_PROCESSING_FILTER ||
         (obj.processingStatus ?? 'unprocessed') === processingFilter;
 
-      return matchesSearch && matchesType && matchesTelescope && matchesProcessing;
+      const matchesFavorites = !favoritesOnly || Boolean(obj.isFavorite);
+
+      return matchesSearch && matchesType && matchesFavorites && matchesTelescope && matchesProcessing;
     });
 
     if (!list) return list;
@@ -400,7 +409,7 @@ export function Gallery() {
         }
       }
     });
-  }, [objectsWithPendingFavorites, deferredSearch, effectiveFilterId, effectiveTelescopeFilter, processingFilter, objectFilters, sortKey]);
+  }, [objectsWithPendingFavorites, deferredSearch, effectiveFilterId, favoritesOnly, effectiveTelescopeFilter, processingFilter, objectFilters, sortKey]);
 
   // Sections for Group-by. Applied after filter + sort, so each section keeps
   // the active sort order. Every object lands in exactly one section (M31 is
@@ -417,22 +426,24 @@ export function Gallery() {
     for (const obj of filtered) {
       if (groupKey === 'catalog') {
         const fam = catalogFamilyOf(obj.catalogId);
-        put(`catalog:${fam}`, CATALOG_FAMILY_LABELS[fam], CATALOG_FAMILY_ORDER.indexOf(fam), obj);
+        put(`catalog:${fam}`, fam === 'Other' ? t('gallery.groupOther') : CATALOG_FAMILY_LABELS[fam], CATALOG_FAMILY_ORDER.indexOf(fam), obj);
       } else if (groupKey === 'type') {
         const idx = typeGroups.findIndex(g => obj.filterTags?.includes(g.id));
         if (idx >= 0) put(`type:${typeGroups[idx].id}`, typeGroups[idx].label, idx, obj);
-        else put('type:other', 'Other', Number.MAX_SAFE_INTEGER, obj);
+        else put('type:other', t('gallery.groupOther'), Number.MAX_SAFE_INTEGER, obj);
       } else {
         const c = obj.constellation?.trim();
-        put(`constellation:${c || 'unknown'}`, c || 'Unknown', c ? 0 : 1, obj);
+        put(`constellation:${c || 'unknown'}`, c || t('gallery.groupUnknown'), c ? 0 : 1, obj);
       }
     }
     return [...sections.values()].sort((a, b) =>
       a.order - b.order || a.label.localeCompare(b.label));
-  }, [filtered, groupKey, objectFilters]);
+  }, [filtered, groupKey, objectFilters, t]);
 
-  // The Mosaic sizes each object by how much has been done with it. Only fetched once the layout is chosen; if the
-  // totals cannot be loaded the wall still shows, sized by the number of nights.
+  // The Mosaic sizes each object by how much has been done with it. Only fetched once the layout is chosen, and
+  // preloaded as soon as the layout control is hovered or focused, so switching normally finds the totals already in
+  // hand. The wall waits for them instead of being packed twice (see clusterReady below). If the totals cannot be
+  // loaded the wall still shows, sized by the number of nights.
   const mosaicOn = layoutMode === 'mosaic';
   const { data: clusterStats, isError: clusterFailed } = useQuery({
     queryKey: ['library-cluster'],
@@ -440,9 +451,16 @@ export function Gallery() {
     enabled: mosaicOn,
     staleTime: 60_000,
   });
+  // The wall is packed from final sizes only: showing it from night counts first moved, resized and re-fetched every
+  // tile the moment the totals landed, which is what made switching to Mosaic feel slow.
+  const clusterReady = clusterStats !== undefined || clusterFailed;
+  const prefetchCluster = useCallback(() => {
+    if (clusterReady) return;
+    void queryClient.prefetchQuery({ queryKey: ['library-cluster'], queryFn: getLibraryCluster, staleTime: 60_000 });
+  }, [clusterReady, queryClient]);
 
   const mosaicTiles = useMemo<MosaicTile[]>(() => {
-    if (!mosaicOn || !filtered) return [];
+    if (!mosaicOn || !filtered || !clusterReady) return [];
     const byObject = new Map((clusterStats ?? []).map(c => [c.objectId, c]));
     const tiles: MosaicTile[] = [];
     for (const obj of filtered) {
@@ -483,14 +501,17 @@ export function Gallery() {
       });
     }
     return tiles;
-  }, [mosaicOn, filtered, clusterStats, clusterFailed, t]);
-  const mosaicHidden = mosaicOn && filtered ? filtered.length - mosaicTiles.length : 0;
+  }, [mosaicOn, filtered, clusterReady, clusterStats, clusterFailed, t]);
+  const mosaicHidden = mosaicOn && clusterReady && filtered ? filtered.length - mosaicTiles.length : 0;
+
+  // The flat grid mounts a few screens of cards and adds more as the page scrolls.
+  const { visible: gridObjects, hasMore: gridHasMore, setSentinel: setGridSentinel } = useProgressiveList(filtered ?? NO_OBJECTS, GRID_RENDER_STEP);
 
   const compact = columns >= COMPACT_FROM_COLUMNS;
   // Custom properties aren't in CSSProperties; the intersection names this one.
   const gridStyle: React.CSSProperties & { '--lib-cols': number } = { '--lib-cols': columns };
 
-  // The hero describes the whole library, so it ignores the search box and the
+  // The header describes the whole library, so it ignores the search box and the
   // type chips. It does honor the telescope facet (a persistent lens on the
   // collection), and says so via filteredLabel when one is active.
   const heroObjects = useMemo(() => {
@@ -501,6 +522,9 @@ export function Gallery() {
     effectiveTelescopeFilter === ALL_TELESCOPES_FILTER
       ? null
       : telescopes.find(scope => scope.id === effectiveTelescopeFilter)?.name ?? null;
+
+  // Totals for the header and the Favorites chip.
+  const summary = useMemo(() => summarizeLibrary(heroObjects), [heroObjects]);
 
   const isImporting = importStatus?.running ?? false;
 
@@ -520,19 +544,25 @@ export function Gallery() {
     setActiveFilterId(ALL_FILTER_ID);
     setTelescopeFilter(ALL_TELESCOPES_FILTER);
     setProcessingFilter(ALL_PROCESSING_FILTER);
+    setFavoritesOnly(false);
   }
+
+  // "No favorites yet" is only true when nothing is starred; a starred object hidden by another filter is a plain miss.
+  const noFavoritesAtAll = favoritesOnly && !(objectsWithPendingFavorites ?? []).some(o => o.isFavorite);
+  const isNarrowed =
+    Boolean(search) || favoritesOnly || effectiveFilterId !== ALL_FILTER_ID || processingFilter !== ALL_PROCESSING_FILTER;
 
   return (
     <div className="space-y-6">
       <TourAnchor id="library" className="block space-y-6">
-        <LibraryHero objects={heroObjects} accent={accent} filteredLabel={heroFilteredLabel} />
+        <LibraryHeader summary={summary} isDark={isDark} filteredLabel={heroFilteredLabel} pending={isLoading || !!error} />
 
       {/* Import failure, either a synchronous rejection (e.g. lock conflict)
           or a backend-reported error from a run that already finished. A
-          cancelled run is deliberately excluded: the user just did that
+          canceled run is deliberately excluded: the user just did that
           themselves, so it needs no banner here — it's recorded in Sync
-          History (Backup Status page) as "Cancelled" instead. */}
-      {!isImporting && (importMutation.isError || (importStatus?.error && !importStatus.cancelled)) && (
+          History (Backup Status page) as "Canceled" instead. */}
+      {!isImporting && (importMutation.isError || (importStatus?.error && !importStatus.canceled)) && (
         <div className={`flex items-center gap-3 px-5 py-3 rounded-xl border ${
           isDark ? 'bg-red-500/5 border-red-500/20 text-red-400' : 'bg-red-50 border-red-200 text-red-700'
         }`}>
@@ -559,10 +589,10 @@ export function Gallery() {
             placeholder={t('gallery.searchPlaceholder')}
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className={`w-full pl-11 pr-4 py-2.5 rounded-full text-sm ring-1 ring-inset transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
+            className={`w-full pl-11 pr-4 py-2.5 rounded-xl text-sm ring-1 ring-inset transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
               isDark
-                ? 'bg-slate-900/70 ring-slate-700/60 placeholder-slate-600'
-                : 'bg-white ring-slate-200 placeholder-slate-400'
+                ? 'bg-slate-900/70 ring-slate-700/60 placeholder-slate-400'
+                : 'bg-white ring-slate-200 placeholder-slate-500'
             }`}
           />
         </div>
@@ -575,23 +605,24 @@ export function Gallery() {
               onClick={() => setFiltersOpen(o => !o)}
               aria-haspopup="dialog"
               aria-expanded={filtersOpen}
+              aria-label={t('gallery.filters')}
               className={`${TOOLBAR_BTN} ${
                 activeFilterCount > 0
-                  ? isDark ? 'bg-accent-500/15 text-accent-400 ring-accent-500/30' : 'bg-accent-500 text-white ring-accent-500'
-                  : isDark ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100'
+                  ? FILTER_ON
+                  : toolbarIdle(isDark)
               }`}
             >
               <Filter className="w-4 h-4" />
-              {t('gallery.filters')}
+              <span className="hidden sm:inline">{t('gallery.filters')}</span>
               {activeFilterCount > 0 && (
-                <span className={`min-w-[1.25rem] px-1 rounded-full text-xs text-center ${isDark ? 'bg-accent-500/25' : 'bg-white/25'}`}>
+                <span className={`hidden min-w-[1.25rem] rounded-full px-1 text-center text-xs sm:inline bg-accent-500/25`}>
                   {activeFilterCount}
                 </span>
               )}
             </button>
             {filtersOpen && (
               <div className={`${POPOVER} w-[22rem] max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto p-4 space-y-4 ${popoverSurface(isDark)}`}>
-                <PopoverResetButton isDark={isDark} label={t('gallery.reset')} disabled={activeFilterCount === 0 && effectiveFilterId !== FAVORITES_FILTER_ID} onReset={clearAllActive} />
+                <PopoverResetButton isDark={isDark} label={t('gallery.reset')} disabled={activeFilterCount === 0 && !favoritesOnly} onReset={clearAllActive} />
                 <TypeFilterSection
                   isDark={isDark}
                   activeId={effectiveFilterId}
@@ -637,77 +668,66 @@ export function Gallery() {
             )}
           </div>
 
-          {/* Favorites: a single star toggle instead of a two-chip Favorites/All pair. */}
+          {/* Favorites: a toggle chip with the count, in the toolbar so one click narrows the list. The label hides
+              below lg so the row fits beside the search; the aria-label keeps the name. */}
           <button
             type="button"
-            onClick={() => setActiveFilterId(effectiveFilterId === FAVORITES_FILTER_ID ? ALL_FILTER_ID : FAVORITES_FILTER_ID)}
-            aria-pressed={effectiveFilterId === FAVORITES_FILTER_ID}
+            onClick={() => setFavoritesOnly(on => !on)}
+            aria-pressed={favoritesOnly}
             aria-label={t('gallery.favorites')}
             title={t('gallery.favorites')}
-            className={`flex items-center justify-center w-10 h-10 rounded-full ring-1 ring-inset transition-colors ${
-              effectiveFilterId === FAVORITES_FILTER_ID
-                ? isDark ? 'bg-amber-500/15 text-amber-400 ring-amber-500/30' : 'bg-amber-100 text-amber-700 ring-amber-300'
-                : isDark ? 'bg-slate-900/70 text-slate-400 ring-slate-700/60 hover:bg-slate-800' : 'bg-white text-slate-500 ring-slate-200 hover:bg-slate-100'
+            className={`${TOOLBAR_BTN} h-10 ${
+              favoritesOnly
+                ? FILTER_ON
+                : toolbarIdle(isDark)
             }`}
           >
-            <Star className={`w-4 h-4 ${effectiveFilterId === FAVORITES_FILTER_ID ? 'fill-current' : ''}`} />
+            <Star className={`w-4 h-4 ${favoritesOnly ? 'fill-current' : ''}`} aria-hidden="true" />
+            <span className="hidden lg:inline">{t('gallery.favorites')}</span>
+            {!isLoading && !error && summary.favorites > 0 && <span className="text-xs tabular-nums opacity-60" aria-hidden="true">{formatNumber(summary.favorites)}</span>}
           </button>
 
-          {/* Grid or Mosaic: the same objects, laid out as cards or as one wall of pictures. */}
-          <div role="group" aria-label={t('mosaic.layout')} className={`flex items-center p-0.5 rounded-full ring-1 ring-inset ${
-            isDark ? 'bg-slate-900/70 ring-slate-700/60' : 'bg-white ring-slate-200'
-          }`}>
-            {([
-              { mode: 'grid' as const, icon: LayoutGrid, label: t('mosaic.grid') },
-              { mode: 'mosaic' as const, icon: LayoutDashboard, label: t('mosaic.mosaic') },
-            ]).map(opt => (
-              <button
-                key={opt.mode}
-                type="button"
-                onClick={() => applyLayout(opt.mode)}
-                aria-pressed={layoutMode === opt.mode}
-                aria-label={opt.label}
-                title={opt.label}
-                className={`flex items-center justify-center w-9 h-9 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
-                  layoutMode === opt.mode
-                    ? isDark ? 'bg-accent-500/20 text-accent-400' : 'bg-accent-500 text-white'
-                    : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <opt.icon className="w-4 h-4" />
-              </button>
-            ))}
-          </div>
-
-          {/* View: layout only (grouping, sort, grid size). */}
+          {/* View: layout (Grid or Mosaic), grouping, sort, grid size. Hovering or focusing the button preloads the work
+              totals the Mosaic wall is sized by, so switching usually has them ready. */}
           <div ref={viewRef} className="relative">
             <button
               type="button"
+              onPointerEnter={prefetchCluster}
+              onFocus={prefetchCluster}
               onClick={() => setViewOpen(o => !o)}
               aria-haspopup="dialog"
               aria-expanded={viewOpen}
-              className={`${TOOLBAR_BTN} ${
-                isDark ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100'
-              }`}
+              aria-label={t('gallery.view')}
+              className={`${TOOLBAR_BTN} ${toolbarIdle(isDark)}`}
             >
               <SlidersHorizontal className="w-4 h-4" />
-              {t('gallery.view')}
-              {groupKey !== DEFAULT_GROUP && <span className="w-1.5 h-1.5 rounded-full bg-accent-400" aria-hidden="true" />}
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${viewOpen ? 'rotate-180' : ''}`} />
+              <span className="hidden sm:inline">{t('gallery.view')}</span>
+              {(groupKey !== DEFAULT_GROUP || mosaicOn) && <span className="w-1.5 h-1.5 rounded-full bg-accent-400" aria-hidden="true" />}
             </button>
             {viewOpen && (
               <div className={`${POPOVER} w-[22rem] max-w-[calc(100vw-2rem)] p-4 space-y-4 ${popoverSurface(isDark)}`}>
                 <PopoverResetButton isDark={isDark} label={t('gallery.reset')} disabled={!viewIsCustom} onReset={resetView} />
+                <FilterSection title={t('mosaic.layout')} isDark={isDark}>
+                  {([
+                    { mode: 'grid' as const, icon: LayoutGrid, label: t('mosaic.grid') },
+                    { mode: 'mosaic' as const, icon: LayoutDashboard, label: t('mosaic.mosaic') },
+                  ]).map(opt => (
+                    <Pill kind="choice" key={opt.mode} active={layoutMode === opt.mode} isDark={isDark} onClick={() => applyLayout(opt.mode)}>
+                      <opt.icon className="w-3.5 h-3.5 inline -mt-0.5 mr-1.5" aria-hidden="true" />
+                      {opt.label}
+                    </Pill>
+                  ))}
+                </FilterSection>
                 <FilterSection title={t('gallery.groupBy')} isDark={isDark}>
                   {GROUP_OPTIONS.map(opt => (
-                    <Pill key={opt.value} active={groupKey === opt.value} isDark={isDark} onClick={() => applyGroup(opt.value)}>
+                    <Pill kind="choice" key={opt.value} active={groupKey === opt.value} isDark={isDark} onClick={() => applyGroup(opt.value)}>
                       {t(opt.labelKey)}
                     </Pill>
                   ))}
                 </FilterSection>
                 <FilterSection title={t('gallery.sortBy')} isDark={isDark}>
                   {SORT_OPTIONS.map(opt => (
-                    <Pill key={opt.value} active={sortKey === opt.value} isDark={isDark} onClick={() => applySort(opt.value)}>
+                    <Pill kind="choice" key={opt.value} active={sortKey === opt.value} isDark={isDark} onClick={() => applySort(opt.value)}>
                       {t(opt.labelKey)}
                     </Pill>
                   ))}
@@ -743,14 +763,16 @@ export function Gallery() {
                 onClick={() => setAddOpen(o => !o)}
                 aria-haspopup="menu"
                 aria-expanded={addOpen}
+                aria-label={t('gallery.add')}
                 className={`${TOOLBAR_BTN} font-semibold ${
                   isDark
                     ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 ring-accent-500/30'
-                    : 'bg-accent-500 text-white hover:bg-accent-600 ring-accent-500'
+                    : 'bg-action text-action-ink hover:bg-action-hover ring-accent-500'
                 }`}
               >
                 <PlusCircle className="w-4 h-4" />
-                {t('gallery.add')}
+                {/* Word hidden on a phone so the toolbar stays on one row. */}
+                <span className="hidden sm:inline">{t('gallery.add')}</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${addOpen ? 'rotate-180' : ''}`} />
               </button>
               {addOpen && (
@@ -800,29 +822,29 @@ export function Gallery() {
             >
               <div className="h-28 sm:h-48 img-placeholder" />
               <div className="p-5 space-y-3">
-                <div className={`h-5 rounded w-3/4 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`} />
-                <div className={`h-4 rounded w-1/2 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`} />
+                <div className={`h-5 rounded-lg w-3/4 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`} />
+                <div className={`h-4 rounded-lg w-1/2 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`} />
               </div>
             </div>
           ))}
         </div>
       ) : error ? (
-        <div className={`text-center py-16 space-y-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          <AlertCircle className="w-12 h-12 mx-auto text-accent-500/50" />
-          <div>
-            <p className={`text-lg font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-              {t('gallery.unableToLoad')}
-            </p>
-            <p className="mt-1 text-sm">
-              {error instanceof Error ? error.message : t('gallery.loadErrorFallback')}
-            </p>
-          </div>
-        </div>
+        <LoadFailure
+          isDark={isDark}
+          isFetching={isFetching}
+          message={error instanceof Error ? error.message : t('gallery.loadErrorFallback')}
+          onRetry={() => void refetchObjects()}
+          showLog={isAdmin}
+        />
       ) : filtered && filtered.length > 0 ? (
         <>
-          <p className={`text-sm ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            {t('gallery.objectCount', { count: filtered.length })}
-          </p>
+          {/* The header already states the library total, so only show the count
+              when search or filters have narrowed the list. */}
+          {filtered.length !== objectsWithPendingFavorites?.length && (
+            <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              {t('gallery.objectCount', { count: filtered.length })}
+            </p>
+          )}
           {mosaicOn ? (
             <div className="space-y-2">
               {clusterFailed && (
@@ -830,15 +852,18 @@ export function Gallery() {
               )}
               <MosaicWall
                 tiles={mosaicTiles}
+                loading={!clusterReady}
                 onOpen={id => navigate(`/object/${encodeURIComponent(id)}`)}
                 labelsStorageKey={MOSAIC_LABELS_STORAGE_KEY}
                 ariaLabel={t('mosaic.objectsLabel')}
                 shareFileBase="nebulis-library"
               />
-              <p className="text-xs text-slate-500">
-                {t('mosaic.hint')}
-                {mosaicHidden > 0 && ` ${t('mosaic.hiddenNoPicture', { count: mosaicHidden })}`}
-              </p>
+              {clusterReady && (
+                <p className="text-xs text-slate-500">
+                  {t('mosaic.hint')}
+                  {mosaicHidden > 0 && ` ${t('mosaic.hiddenNoPicture', { count: mosaicHidden })}`}
+                </p>
+              )}
             </div>
           ) : groups ? (
             <div className="space-y-6">
@@ -849,7 +874,7 @@ export function Gallery() {
                     <button
                       onClick={() => toggleGroupCollapsed(g.id)}
                       aria-expanded={!collapsed}
-                      className={`sticky top-0 z-10 w-full flex items-center gap-2 py-2 px-1 text-left backdrop-blur ${
+                      className={`sticky top-16 z-10 w-full flex items-center gap-2 py-2 px-1 text-left backdrop-blur ${
                         isDark ? 'bg-slate-950/85 text-slate-200' : 'bg-slate-50/90 text-slate-700'
                       }`}
                     >
@@ -869,11 +894,14 @@ export function Gallery() {
               })}
             </div>
           ) : (
-            <div className={GRID_CLASS} style={gridStyle}>
-              {filtered.map(obj => (
-                <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} />
-              ))}
-            </div>
+            <>
+              <div className={GRID_CLASS} style={gridStyle}>
+                {gridObjects.map(obj => (
+                  <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} />
+                ))}
+              </div>
+              {gridHasMore && <div ref={setGridSentinel} aria-hidden="true" className="h-px" />}
+            </>
           )}
         </>
       ) : (
@@ -883,41 +911,39 @@ export function Gallery() {
           </div>
           <div className="space-y-2">
             <p className={`text-xl font-semibold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-              {effectiveFilterId === FAVORITES_FILTER_ID
+              {noFavoritesAtAll
                 ? t('gallery.noFavoritesYet')
-                : search || effectiveFilterId !== ALL_FILTER_ID || processingFilter !== ALL_PROCESSING_FILTER
+                : isNarrowed
                   ? t('gallery.noSearchMatches')
                   : t('gallery.libraryEmpty')}
             </p>
-            {effectiveFilterId === FAVORITES_FILTER_ID && (
+            {noFavoritesAtAll && (
               <p className="text-sm max-w-sm mx-auto">
                 {t('gallery.noFavoritesHint')}
               </p>
             )}
-            {(search || effectiveFilterId !== ALL_FILTER_ID || effectiveTelescopeFilter !== ALL_TELESCOPES_FILTER || processingFilter !== ALL_PROCESSING_FILTER) && (
+            {(isNarrowed || effectiveTelescopeFilter !== ALL_TELESCOPES_FILTER) && (
               <button
                 type="button"
-                onClick={() => { setSearch(''); clearAllActive(); setActiveFilterId(ALL_FILTER_ID); }}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium ring-1 ring-inset transition-colors ${
-                  isDark ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100'
-                }`}
+                onClick={() => { setSearch(''); clearAllActive(); }}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium ring-1 ring-inset transition-colors ${toolbarIdle(isDark)}`}
               >
                 <X className="w-4 h-4" />
                 {t('gallery.clearFilters')}
               </button>
             )}
-            {!search && effectiveFilterId === ALL_FILTER_ID && processingFilter === ALL_PROCESSING_FILTER && (
+            {!isNarrowed && (
               <p className="text-sm max-w-sm mx-auto">
                 {t('gallery.libraryEmptyHint')}
               </p>
             )}
           </div>
-          {!search && effectiveFilterId === ALL_FILTER_ID && processingFilter === ALL_PROCESSING_FILTER && isAdmin && (
+          {!isNarrowed && isAdmin && (
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 onClick={() => importMutation.mutate()}
                 disabled={isImporting || importMutation.isPending}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent-500 text-white font-medium text-sm hover:bg-accent-600 transition disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-action text-action-ink font-medium text-sm hover:bg-action-hover transition disabled:opacity-50"
               >
                 {isImporting ? <RotateCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 {importsAllScopes ? t('gallery.importFromAllTelescopes', { count: enabledTelescopes.length }) : t('gallery.importFromTelescope')}

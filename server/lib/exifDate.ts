@@ -12,12 +12,19 @@ const MAX_HEADER_BYTES = 65536;
 
 /** Read DateTimeOriginal from a JPEG file on disk (reads first 64 KB only). */
 export function exifDateFromFile(filePath: string): string | null {
+  return exifDateTimeFromFile(filePath)?.date ?? null;
+}
+
+/** DateTimeOriginal as a date and, when written, an HHMMSS time: the time decides which observing night it is. */
+export interface ExifDateTime { date: string; time: string | null }
+
+export function exifDateTimeFromFile(filePath: string): ExifDateTime | null {
   let fd: number | null = null;
   try {
     fd = fs.openSync(filePath, 'r');
     const buf = Buffer.allocUnsafe(MAX_HEADER_BYTES);
     const n = fs.readSync(fd, buf, 0, MAX_HEADER_BYTES, 0);
-    return exifDateFromBuffer(buf.subarray(0, n));
+    return exifDateTimeFromBuffer(buf.subarray(0, n));
   } catch {
     return null;
   } finally {
@@ -30,6 +37,10 @@ export function exifDateFromFile(filePath: string): string | null {
  * Passing the full download buffer works — EXIF is always near the start.
  */
 export function exifDateFromBuffer(buf: Buffer): string | null {
+  return exifDateTimeFromBuffer(buf)?.date ?? null;
+}
+
+function exifDateTimeFromBuffer(buf: Buffer): ExifDateTime | null {
   if (buf.length < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8) return null;
 
   let pos = 2;
@@ -57,7 +68,7 @@ export function exifDateFromBuffer(buf: Buffer): string | null {
 
 // ── TIFF/EXIF internals ──────────────────────────────────────────────────────
 
-function parseTiff(buf: Buffer, tiffStart: number): string | null {
+function parseTiff(buf: Buffer, tiffStart: number): ExifDateTime | null {
   if (tiffStart + 8 > buf.length) return null;
 
   const order = buf.toString('ascii', tiffStart, tiffStart + 2);
@@ -99,7 +110,7 @@ function ifdAsciiValue(
   buf: Buffer, tiffStart: number, ifdStart: number,
   r16: (o: number) => number, r32: (o: number) => number,
   tag: number,
-): string | null {
+): ExifDateTime | null {
   if (ifdStart + 2 > buf.length) return null;
   const count = r16(ifdStart);
   for (let i = 0; i < count; i++) {
@@ -114,7 +125,7 @@ function ifdAsciiValue(
     if (dataStart + len > buf.length) return null;
 
     const raw = buf.toString('ascii', dataStart, dataStart + len - 1); // strip null terminator
-    const m = raw.match(/^(\d{4}):(\d{2}):(\d{2})/);
+    const m = raw.match(/^(\d{4}):(\d{2}):(\d{2})(?: ([01]\d|2[0-3]):([0-5]\d):([0-5]\d))?/);
     if (!m || m[1] === '0000') return null;
     // DateTimeOriginal is written by the camera, so the components are only
     // shape-checked by the regex above: "2024:02:30" would otherwise leave this
@@ -135,7 +146,7 @@ function ifdAsciiValue(
     ) {
       return null;
     }
-    return `${m[1]}-${m[2]}-${m[3]}`;
+    return { date: `${m[1]}-${m[2]}-${m[3]}`, time: m[4] ? `${m[4]}${m[5]}${m[6]}` : null };
   }
   return null;
 }

@@ -33,7 +33,7 @@ export function SessionPanel({ title, icon: Icon, aside, children, className = '
     >
       {!hideHeader && <div className="mb-4 flex items-center gap-2">
         <Icon className={`h-4 w-4 shrink-0 ${accentText}`} />
-        <h2 className={`font-display text-[0.9375rem] font-semibold tracking-tight ${
+        <h2 className={`font-display text-[0.875rem] font-semibold tracking-tight ${
           isDark ? 'text-white' : 'text-slate-900'
         }`}>
           {title}
@@ -55,7 +55,7 @@ export function Fact({ label, value, hint, forceDark = false }: {
   value: ReactNode;
   hint?: string;
   /** For a fact standing on a surface that is dark in every theme (the object
-   *  hero), where the theme's own light-mode colours would be unreadable. */
+   *  hero), where the theme's own light-mode colors would be unreadable. */
   forceDark?: boolean;
 }) {
   const { isDark: themeDark } = useTheme();
@@ -64,7 +64,7 @@ export function Fact({ label, value, hint, forceDark = false }: {
     <div className="min-w-0">
       <dt
         title={hint}
-        className={`truncate text-[0.6562rem] font-medium uppercase tracking-[0.12em] ${
+        className={`truncate text-[0.6875rem] font-medium ${
           hint ? 'cursor-help underline decoration-dotted underline-offset-2' : ''
         } ${isDark ? 'text-slate-500' : 'text-slate-400'}`}
       >

@@ -406,7 +406,7 @@ export function SkyChart({ objectName, ra, dec, lat, lon, time, isDark }: SkyCha
       ctx.font = 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       const labelY = reticle.y < 28 ? reticle.y + 26 : reticle.y - 16;
-      // Kept inside the chart: the object can sit near an edge, where its centred name would be cut off.
+      // Kept inside the chart: the object can sit near an edge, where its centered name would be cut off.
       const nameHalf = ctx.measureText(objectName).width / 2;
       ctx.fillText(objectName, Math.min(W - 4 - nameHalf, Math.max(4 + nameHalf, reticle.x)), labelY);
       ctx.textAlign = 'left';

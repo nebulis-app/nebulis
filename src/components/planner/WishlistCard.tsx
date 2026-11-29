@@ -1,13 +1,14 @@
 /**
- * One wishlist target in the full page's grid. A card, not an overlaid photo
- * tile like CatalogTile: this is a management surface as much as a browse
- * one, so priority and schedule stay visible without a hover, and only the
- * remove button and select checkbox stay hover/selection-gated.
+ * One wishlist target in the full page's grid. It is the Explore card's shape
+ * (picture with the name over it, a flat row of facts, one schedule action) so
+ * the same object looks the same on both tabs. This is a management surface as
+ * much as a browse one, so priority and schedule stay visible without a hover,
+ * and only the remove button and select checkbox stay hover/selection-gated.
  */
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, Check, Compass, Crosshair, EyeOff, Trash2 } from 'lucide-react';
+import { CalendarPlus, Check, ChevronDown, Compass, Crosshair, Ellipsis, Hourglass, Telescope, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IntegrationRemainingChips } from './IntegrationRemainingChips';
 import { formatObjectName } from '../../lib/utils';
@@ -16,7 +17,7 @@ import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { formatHm } from '../../lib/timeFormat';
 import { formatPlannerDate } from '../../lib/nightWindow';
 import { formatDuration } from '../../lib/plannerNight';
-import { StatCell } from '../ui/StatCell';
+import { useClickOutside } from '../../hooks/useClickOutside';
 import { BestImagingChart } from '../ui/BestImagingChart';
 import { computeBestImagingWindow } from '../../lib/bestImagingWindow';
 import { useActiveWindowPrefs } from '../../hooks/useActiveWindowPrefs';
@@ -39,6 +40,13 @@ interface Props {
   target?: PlannerTarget;
   isImaged: boolean;
   isScheduled: boolean;
+  /** "22:30–00:00" for the block this object has tonight, so the card says where it landed. */
+  scheduledLabel?: string;
+  onPlanAnotherNight?: (item: WishlistItem) => void;
+  /** Minutes "Plan tonight" will book (the goal's remaining time, else the default), for the button's tooltip. */
+  planMinutes?: number;
+  /** Opens the detail view in its goal editor. Omitted for a viewer who cannot edit goals. */
+  onEditGoals?: (item: WishlistItem) => void;
   selected: boolean;
   observerTimezone?: string;
   observerLat: number | null;
@@ -59,6 +67,10 @@ export const WishlistCard = memo(function WishlistCard({
   target,
   isImaged,
   isScheduled,
+  scheduledLabel,
+  onPlanAnotherNight,
+  planMinutes,
+  onEditGoals,
   selected,
   observerTimezone,
   observerLat,
@@ -75,12 +87,17 @@ export const WishlistCard = memo(function WishlistCard({
 }: Props) {
   const { t } = useTranslation('planner');
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useClickOutside(menuRef, () => setMenuOpen(false), { enabled: menuOpen, closeOnEscape: true });
+  const [priorityOpen, setPriorityOpen] = useState(false);
+  const priorityRef = useRef<HTMLDivElement>(null);
+  useClickOutside(priorityRef, () => setPriorityOpen(false), { enabled: priorityOpen, closeOnEscape: true });
   // The Explore tile this object is listed under, for "Find similar".
   const similarCategory = exploreCategoryForType(item.type);
   const { t: tCatalogs } = useTranslation('catalogs');
   const border = isDark ? 'border-slate-800' : 'border-slate-200';
   const subtle = isDark ? 'text-slate-400' : 'text-slate-600';
-  const accentColor = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
   // The night this schedules into if you click it: whichever night `target`
   // was computed for (tonight on the standalone page, or whatever night the
   // Planner popup currently has open). Spelled out in the tooltip since the
@@ -127,176 +144,170 @@ export const WishlistCard = memo(function WishlistCard({
     [target, hasLocation, ra, dec, observerLat, observerLon, minAlt, observerTimezone, windowPrefs],
   );
 
+  const hairline = isDark ? 'border-slate-800' : 'border-slate-200';
+  const menuItem = `flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${isDark ? 'text-slate-200 hover:bg-slate-800' : 'text-slate-700 hover:bg-slate-100'}`;
+  const facts = [item.type, item.constellation, !target && item.magnitude != null ? t('wishlistPanel.mag', { value: item.magnitude.toFixed(1) }) : null]
+    .filter(Boolean).join(' · ');
+
   return (
     <div
       onClick={() => onOpen(item.id)}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter') onOpen(item.id); }}
-      className={`group flex h-full flex-col cursor-pointer overflow-hidden rounded-2xl border ${border} ${
-        isDark ? 'bg-slate-900/60 hover:bg-slate-900' : 'bg-white hover:shadow-md'
+      className={`group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border ${border} ${
+        isDark ? 'bg-slate-900 hover:border-slate-700' : 'bg-white hover:shadow-md'
       } transition`}
     >
-      <div className="relative aspect-[4/3] shrink-0 bg-slate-950">
+      <div className="relative aspect-[16/10] shrink-0 overflow-hidden bg-slate-950">
         <img
           src={getCatalogThumbnailUrl(item.objectId, item.majorAxisArcmin)}
           alt=""
           loading="lazy"
           className={`h-full w-full object-cover transition ${!target ? 'opacity-80' : ''}`}
         />
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={() => onToggleSelected(item.id)}
-          onClick={(e) => e.stopPropagation()}
-          className="absolute left-2 top-2 z-10 rounded"
-          aria-label={t('wishlistPanel.selectItem', { name: item.name })}
-        />
-        {isImaged && (
-          <span
-            className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white shadow"
-            title={t('wishlistObjectModal.imaged')}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+
+        <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
+          {/* Selection: a quiet box that appears on hover or focus, and stays once checked. */}
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={selected}
+            aria-label={t('wishlistPanel.selectItem', { name: item.name })}
+            onClick={(e) => { e.stopPropagation(); onToggleSelected(item.id); }}
+            className={`flex h-5 w-5 items-center justify-center rounded-lg border transition focus-visible:opacity-100 ${
+              selected
+                ? 'border-white bg-white text-slate-900 opacity-100'
+                : 'border-white/60 bg-black/40 text-transparent opacity-100 hover:border-white sm:opacity-0 sm:group-hover:opacity-100'
+            }`}
           >
-            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            <Check className="h-3 w-3" strokeWidth={3} />
+          </button>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-white ring-1 ring-inset ring-white/15">
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${target ? 'bg-emerald-400' : 'bg-slate-500'}`} aria-hidden="true" />
+            {target ? tCatalogs('explore.visibility.tonight') : t('wishlistPanel.notVisibleTonight')}
           </span>
-        )}
+          {isScheduled && (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15"
+              title={scheduledLabel ? t('wishlistPanel.scheduledAt', { range: scheduledLabel }) : undefined}
+            >
+              <Check className="h-3 w-3" strokeWidth={3} />
+              {scheduledLabel ?? t('wishlistPanel.scheduled')}
+            </span>
+          )}
+        </div>
+
+        {/* The goal's remaining time rides on the picture, so the card body is the same height for every object
+            and a row of cards lines up. Clicking it opens the goal editor. */}
+        <div className="absolute right-2.5 top-2.5 flex max-w-[65%] flex-wrap items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); if (onEditGoals) onEditGoals(item); else onOpen(item.id); }}
+            title={t('wishlistPanel.editGoalTitle', { name: item.name })}
+            className="flex flex-wrap items-center justify-end gap-1 rounded-full empty:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <IntegrationRemainingChips objectId={item.objectId} isDark={isDark} tone="block" />
+          </button>
+          {isImaged && (
+            <span
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-950/70 text-white/90 ring-1 ring-inset ring-white/15"
+              title={t('wishlistObjectModal.imaged')}
+            >
+              <Telescope className="h-3 w-3" />
+            </span>
+          )}
+        </div>
+
+        <div className="absolute inset-x-3 bottom-2.5">
+          <div className="truncate font-display text-base font-semibold leading-tight text-white drop-shadow">{formatObjectName(item.objectId, item.name)}</div>
+        </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-3">
-        <div className="flex items-start justify-between gap-2">
-          <span className="min-w-0 truncate text-sm font-semibold">{formatObjectName(item.objectId, item.name)}</span>
-          <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+      <div className="flex flex-1 flex-col gap-2.5 p-3">
+        <div className="flex items-center gap-2">
+          <div className={`min-w-0 flex-1 truncate text-xs ${subtle}`}>{facts}</div>
+          {/* One pill for the current priority; the other two are a click away, not eighteen buttons on six cards. */}
+          <div ref={priorityRef} className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
             <button
-              onClick={(e) => { e.stopPropagation(); navigate('/planner', { state: { searchQuery: item.objectId } }); }}
-              className={`rounded-lg p-1 transition ${isDark ? 'text-slate-500 hover:text-slate-100 hover:bg-white/5' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
-              aria-label={t('wishlistPanel.openInPlanner', { name: item.name })}
-              title={t('wishlistPanel.openInPlanner', { name: item.name })}
-            >
-              <Crosshair className="h-3.5 w-3.5" />
-            </button>
-            {similarCategory && (
-              <button
-                onClick={(e) => { e.stopPropagation(); navigate(`/explore/${similarCategory}`); }}
-                className={`rounded-lg p-1 transition ${isDark ? 'text-slate-500 hover:text-slate-100 hover:bg-white/5' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
-                aria-label={t('wishlistPanel.findSimilar', { name: item.name })}
-                title={t('wishlistPanel.findSimilar', { name: item.name })}
-              >
-                <Compass className="h-3.5 w-3.5" />
-              </button>
-            )}
-          <button
-            onClick={(e) => { e.stopPropagation(); onRemove(item.id); }}
-            className={`rounded-lg p-1 transition ${
-              isDark ? 'text-slate-500 hover:text-red-400 hover:bg-white/5' : 'text-slate-400 hover:text-red-500 hover:bg-slate-100'
-            }`}
-            aria-label={t('wishlistPanel.remove', { name: item.name })}
-            title={t('wishlistPanel.remove', { name: item.name })}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-          </div>
-        </div>
-        <div className={`truncate text-xs ${subtle}`}>
-          {[item.type, item.constellation, !target && item.magnitude != null ? t('wishlistPanel.mag', { value: item.magnitude.toFixed(1) }) : null]
-            .filter(Boolean).join(' · ')}
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
-          <IntegrationRemainingChips objectId={item.objectId} isDark={isDark} />
-        </div>
-
-        <div className="mt-2 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-          {WISHLIST_PRIORITIES.map(p => (
-            <button
-              key={p}
-              onClick={() => onSetPriority(item.id, p)}
-              aria-pressed={item.priority === p}
-              title={t(PRIORITY_LABEL_KEY[p])}
-              className={`flex h-5 w-5 items-center justify-center rounded-full transition ${
-                item.priority === p
-                  ? isDark ? 'ring-2 ring-slate-500' : 'ring-2 ring-slate-400'
-                  : 'opacity-40 hover:opacity-80'
+              type="button"
+              onClick={() => setPriorityOpen(o => !o)}
+              aria-haspopup="menu"
+              aria-expanded={priorityOpen}
+              aria-label={t('wishlistPanel.priorityMenu', { priority: t(PRIORITY_LABEL_KEY[item.priority]) })}
+              className={`flex items-center gap-1 rounded-full py-0.5 pl-2 pr-1.5 text-[0.6875rem] font-medium transition ${
+                isDark ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              <span className={`h-2.5 w-2.5 rounded-full ${PRIORITY_DOT[p]}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOT[item.priority]}`} aria-hidden="true" />
+              {t(PRIORITY_LABEL_KEY[item.priority])}
+              <ChevronDown className="h-3 w-3 opacity-60" aria-hidden />
             </button>
-          ))}
+            {priorityOpen && (
+              <div
+                role="menu"
+                className={`absolute right-0 top-full z-20 mt-1 w-32 rounded-xl border p-1 shadow-xl ${
+                  isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
+                }`}
+              >
+                {WISHLIST_PRIORITIES.map(p => (
+                  <button
+                    key={p}
+                    role="menuitemradio"
+                    aria-checked={item.priority === p}
+                    onClick={() => { setPriorityOpen(false); onSetPriority(item.id, p); }}
+                    className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                      item.priority === p
+                        ? isDark ? 'bg-slate-800 text-slate-100' : 'bg-slate-100 text-slate-900'
+                        : isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOT[p]}`} aria-hidden="true" />
+                    {t(PRIORITY_LABEL_KEY[p])}
+                    {item.priority === p && <Check className="ml-auto h-3 w-3" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-
-        {target ? (
-          <>
-            <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-              <StatCell label={t('wishlistPanel.maxAlt')} value={<span className={altColor}>{Math.round(target.maxAlt)}°</span>} isDark={isDark} />
-              <StatCell label={t('wishlistPanel.window')} value={<span className="tabular-nums">{windowLabel}</span>} isDark={isDark} />
-              <StatCell label={t('wishlistPanel.duration')} value={durationValue} isDark={isDark} />
-              <StatCell
-                label={t('wishlistPanel.magnitude')}
-                value={item.magnitude != null ? item.magnitude.toFixed(1) : <span className={isDark ? 'text-slate-600' : 'text-slate-400'}>–</span>}
-                isDark={isDark}
-              />
-            </div>
-
-            <div className="mt-2 flex justify-end" onClick={(e) => e.stopPropagation()}>
-              {isScheduled ? (
-                <span className="flex items-center gap-2">
-                  <span className={`flex items-center gap-1 text-[0.625rem] font-medium ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
-                    <Check className="h-3 w-3" />
-                    {t('wishlistPanel.scheduled')}
-                  </span>
-                  {onQuickAdd && (
-                <button
-                  onClick={() => onQuickAdd(target)}
-                  className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-medium border border-accent-500/50 text-accent-400 hover:bg-accent-500/10 transition"
-                  title={scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
-                >
-                  <CalendarPlus className="h-2.5 w-2.5" />
-                  {t('wishlistPanel.addAnother')}
-                </button>
-                  )}
-                </span>
-              ) : onQuickAdd ? (
-                <button
-                  onClick={() => onQuickAdd(target)}
-                  className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-medium bg-accent-500 text-white hover:bg-accent-600 transition"
-                  title={scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
-                >
-                  <CalendarPlus className="h-2.5 w-2.5" />
-                  {t('wishlistPanel.schedule')}
-                </button>
-              ) : null}
-            </div>
-          </>
-        ) : (
-          <div className={`mt-2.5 flex flex-1 flex-col rounded-lg p-2 ${
-            isDark ? 'bg-slate-800/30' : 'bg-slate-100/60'
-          }`}>
-            {/* "Not visible tonight" alone left the obvious follow-up ("so when
-                is it?") unanswered without opening the card. Where the object
-                does clear the horizon at some point, the month chart answers it
-                in place: the caption carries the verdict and the season, the
-                chart carries the shape of the year. */}
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <EyeOff className={`h-3 w-3 shrink-0 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
-              <span className={`min-w-0 truncate text-[0.625rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                {t('wishlistPanel.notVisibleTonight')}
-              </span>
+        {/* Everything below sits at the bottom of the card, so a row of cards lines up
+            whether or not an object has an extra chip above. */}
+        <div className="mt-auto space-y-2.5">
+          {target ? (
+            <dl className={`grid grid-cols-2 gap-x-3 gap-y-2 border-t pt-2.5 ${hairline}`}>
+              {[
+                { label: t('wishlistPanel.maxAlt'), value: <span className={altColor}>{Math.round(target.maxAlt)}°</span> },
+                { label: t('wishlistPanel.window'), value: <span className="tabular-nums">{windowLabel}</span> },
+                { label: t('wishlistPanel.duration'), value: durationValue },
+                { label: t('wishlistPanel.magnitude'), value: item.magnitude != null ? item.magnitude.toFixed(1) : '–' },
+              ].map(st => (
+                <div key={st.label} className="min-w-0">
+                  <dt className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-slate-500">{st.label}</dt>
+                  <dd className={`font-display break-words text-xs font-semibold tabular-nums ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>{st.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <div className={`border-t pt-2.5 ${hairline}`}>
+              {/* The chip on the picture already says it is not up tonight; the follow-up ("so when is it?") is
+                  answered here, in place: the season in words, and the shape of the year as a chart. */}
               {bestWindow?.windowStart && bestWindow.windowEnd && (
-                <span className="ml-auto shrink-0 text-[0.625rem] font-semibold" style={{ color: accentColor }}>
+                <p className={`text-[0.625rem] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   {bestWindow.windowStart === bestWindow.windowEnd
                     ? tCatalogs('catalogObjectModal.bestSingle', { date: bestWindow.windowStart })
                     : tCatalogs('catalogObjectModal.bestRange', { start: bestWindow.windowStart, end: bestWindow.windowEnd })}
-                </span>
+                </p>
               )}
-            </div>
-            {/* An object that never clears the observer's minimum altitude has
-                no season to chart, and one that never rises at all draws twelve
-                zero-height bars, i.e. an empty box. Say it in words instead. */}
-            {bestWindow && !bestWindow.everVisible ? (
-              <p className={`mt-1 text-[0.625rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                {t('wishlistPanel.neverAboveMinimum', { deg: minAlt })}
-              </p>
-            ) : bestWindow ? (
-              <div className="mt-1 flex flex-1 items-center">
-                <div className="w-full">
+              {/* An object that never clears the observer's minimum altitude has no season to chart, and one that never
+                  rises at all draws twelve zero-height bars, i.e. an empty box. Say it in words instead. */}
+              {bestWindow && !bestWindow.everVisible ? (
+                <p className={`mt-1 text-[0.625rem] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                  {t('wishlistPanel.neverAboveMinimum', { deg: minAlt })}
+                </p>
+              ) : bestWindow ? (
+                <div className="mt-1.5">
                   <BestImagingChart
                     compact
                     months={bestWindow.months}
@@ -308,16 +319,106 @@ export const WishlistCard = memo(function WishlistCard({
                     isSpace={isSpace}
                   />
                 </div>
-              </div>
-            ) : null}
-          </div>
-        )}
+              ) : null}
+            </div>
+          )}
 
-        {item.notes && (
-          <p className={`mt-2 truncate text-[0.6875rem] italic ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            {item.notes}
-          </p>
-        )}
+          {item.notes && (
+            <p className={`truncate text-[0.6875rem] italic ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{item.notes}</p>
+          )}
+
+          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            {target && onQuickAdd ? (
+              <button
+                onClick={() => onQuickAdd(target)}
+                className={`flex h-[30px] min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-medium ring-1 ring-inset transition ${
+                  isDark ? 'text-slate-300 ring-slate-700 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-600 ring-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+                title={planMinutes ? t('wishlistPanel.planTonightTitle', { length: formatDuration(planMinutes) }) : scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
+              >
+                <CalendarPlus className="h-3.5 w-3.5" />
+                {isScheduled ? t('wishlistPanel.addAnother') : t('wishlistPanel.schedule')}
+              </button>
+            ) : (
+              <span className="flex-1" />
+            )}
+            <div ref={menuRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setMenuOpen(o => !o)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label={t('wishlistPanel.cardActions', { name: item.name })}
+                title={t('wishlistPanel.cardActions', { name: item.name })}
+                className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg ring-1 ring-inset transition ${
+                  menuOpen
+                    ? isDark ? 'bg-slate-800 text-slate-100 ring-slate-600' : 'bg-slate-100 text-slate-900 ring-slate-300'
+                    : isDark ? 'text-slate-300 ring-slate-700 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-600 ring-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <Ellipsis className="h-4 w-4" />
+              </button>
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className={`absolute bottom-full right-0 z-20 mb-1.5 w-52 rounded-xl border p-1 shadow-xl ${
+                    isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  <button
+                    role="menuitem"
+                    className={menuItem}
+                    aria-label={t('wishlistPanel.openInPlanner', { name: item.name })}
+                    onClick={() => { setMenuOpen(false); navigate('/planner', { state: { searchQuery: item.objectId } }); }}
+                  >
+                    <Crosshair className="h-3.5 w-3.5" />
+                    {tCatalogs('catalogObjectModal.openInPlanner')}
+                  </button>
+                  {onEditGoals && (
+                    <button
+                      role="menuitem"
+                      className={menuItem}
+                      onClick={() => { setMenuOpen(false); onEditGoals(item); }}
+                    >
+                      <Hourglass className="h-3.5 w-3.5" />
+                      {t('wishlistPanel.setGoal')}
+                    </button>
+                  )}
+                  {onPlanAnotherNight && (
+                    <button
+                      role="menuitem"
+                      className={menuItem}
+                      onClick={() => { setMenuOpen(false); onPlanAnotherNight(item); }}
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5" />
+                      {t('wishlistPanel.planAnotherNight')}
+                    </button>
+                  )}
+                  {similarCategory && (
+                    <button
+                      role="menuitem"
+                      className={menuItem}
+                      aria-label={t('wishlistPanel.findSimilar', { name: item.name })}
+                      onClick={() => { setMenuOpen(false); navigate(`/explore/${similarCategory}`); }}
+                    >
+                      <Compass className="h-3.5 w-3.5" />
+                      {t('wishlistPanel.findSimilarShort')}
+                    </button>
+                  )}
+                  <button
+                    role="menuitem"
+                    className={`${menuItem} ${isDark ? 'hover:!text-red-400' : 'hover:!text-red-600'}`}
+                    aria-label={t('wishlistPanel.remove', { name: item.name })}
+                    onClick={() => { setMenuOpen(false); onRemove(item.id); }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t('wishlistObjectModal.removeFromWishlist')}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

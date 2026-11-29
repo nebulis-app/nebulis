@@ -40,8 +40,8 @@ vi.mock('../../server/lib/appUpdate/platform', async (orig) => {
 vi.mock('../../server/lib/telescopes', () => ({ getSettingsData: m.settings }));
 vi.mock('../../server/lib/systemLog', () => ({ logEvent: m.logEvent }));
 
-import { runUpdateCheck, stopAppUpdateChecker } from '../../server/lib/appUpdate/updater';
-import { getUpdateStatus, setUpdateStatus, UPDATES_DIR } from '../../server/lib/appUpdate/state';
+import { runUpdateCheck, startAppUpdateChecker, stopAppUpdateChecker } from '../../server/lib/appUpdate/updater';
+import { getUpdateStatus, setUpdateStatus, requestApply, APPLY_UNANSWERED_MS, UPDATES_DIR } from '../../server/lib/appUpdate/state';
 
 const SHA = 'b'.repeat(64);
 const URL_WIN = 'https://downloads.example/app/Nebulis-Setup-2.2.0.exe';
@@ -239,5 +239,101 @@ describe('runUpdateCheck: Windows staging', () => {
     await Promise.all([a, b]);
     expect(m.downloadToFile).toHaveBeenCalledTimes(1);
     expect(m.fetchJson).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a newer release supersedes the staged installer', () => {
+  const NEXT_URL = 'https://downloads.example/app/Nebulis-Setup-2.3.0.exe';
+  const nextManifest = () => manifest({ version: '2.3.0', build: 340 }, { 'win-x64': { url: NEXT_URL, sha256: 'c'.repeat(64), bytes: 10 } });
+
+  it('stops offering Install while the newer installer is still downloading', async () => {
+    await runUpdateCheck();
+    expect(getUpdateStatus().staged).toBe(true);
+
+    m.fetchJson.mockResolvedValue(nextManifest());
+    m.verifySha.mockImplementation((p: string) => fs.existsSync(p));
+    let release!: () => void;
+    m.downloadToFile.mockImplementation((_u: string, dest: string) => new Promise<void>(r => {
+      release = () => { fs.writeFileSync(dest, 'next'); r(); };
+    }));
+    const check = runUpdateCheck();
+    await vi.waitFor(() => expect(m.downloadToFile).toHaveBeenCalledTimes(2));
+
+    expect(getUpdateStatus()).toMatchObject({ latestVersion: '2.3.0', staged: false, stagedPath: null });
+    expect(requestApply()).toBe(false);
+
+    release();
+    await check;
+    expect(getUpdateStatus().stagedPath).toBe(path.join(UPDATES_DIR, 'Nebulis-Setup-2.3.0.exe'));
+  });
+
+  it('leaves nothing marked staged when the newer download fails', async () => {
+    await runUpdateCheck();
+    m.fetchJson.mockResolvedValue(nextManifest());
+    m.downloadToFile.mockRejectedValue(new Error('ECONNRESET'));
+    await runUpdateCheck();
+    expect(getUpdateStatus()).toMatchObject({ staged: false, stagedPath: null, stagedSha256: null, lastError: 'ECONNRESET' });
+  });
+
+  it('drops an apply request that points at the superseded installer', async () => {
+    await runUpdateCheck();
+    expect(requestApply()).toBe(true);
+    m.fetchJson.mockResolvedValue(nextManifest());
+    m.verifySha.mockImplementation((p: string) => fs.existsSync(p));
+    await runUpdateCheck();
+    expect(getUpdateStatus().applyRequested).toBe(false);
+  });
+
+  it('forgets the staged installer when the release is yanked', async () => {
+    await runUpdateCheck();
+    m.fetchJson.mockResolvedValue(manifest({ yanked: true }));
+    await runUpdateCheck();
+    expect(getUpdateStatus()).toMatchObject({ updateAvailable: false, staged: false, stagedPath: null });
+  });
+
+  it('keeps the staged installer through an unchanged re-check', async () => {
+    await runUpdateCheck();
+    requestApply();
+    await runUpdateCheck();
+    expect(getUpdateStatus()).toMatchObject({ staged: true, applyRequested: true });
+  });
+});
+
+describe('apply marker', () => {
+  const marker = () => JSON.parse(fs.readFileSync(path.join(UPDATES_DIR, 'apply.json'), 'utf8'));
+
+  it('refuses to queue an installer that is no longer on disk', async () => {
+    await runUpdateCheck();
+    fs.unlinkSync(getUpdateStatus().stagedPath!);
+    expect(requestApply()).toBe(false);
+    expect(getUpdateStatus()).toMatchObject({ staged: false, applyRequested: false });
+  });
+
+  it('carries the build number so the tray can tell two betas apart', async () => {
+    await runUpdateCheck();
+    requestApply();
+    expect(marker()).toMatchObject({ version: '2.2.0', build: 300 });
+  });
+
+  it('reports a request nothing picked up', async () => {
+    await runUpdateCheck();
+    requestApply();
+    expect(getUpdateStatus().applyUnanswered).toBe(false);
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + APPLY_UNANSWERED_MS + 1_000);
+    expect(getUpdateStatus().applyUnanswered).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['already installed', { version: '2.1.2', build: 295 }, false],
+    ['older than the running build', { version: '2.0.0', build: 200 }, false],
+    ['still newer than the running build', { version: '2.2.0', build: 300 }, true],
+    ['a newer build of the running version', { version: '2.1.2', build: 296 }, true],
+  ])('at startup, handles a leftover request that is %s', (_label, left, kept) => {
+    fs.mkdirSync(UPDATES_DIR, { recursive: true });
+    fs.writeFileSync(path.join(UPDATES_DIR, 'apply.json'), JSON.stringify(left));
+    startAppUpdateChecker();
+    expect(fs.existsSync(path.join(UPDATES_DIR, 'apply.json'))).toBe(kept);
   });
 });

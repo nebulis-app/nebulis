@@ -22,7 +22,7 @@ const STACKED_LABEL: Record<SessionFile['fileType'], string | null> = {
   other: null,
 };
 
-function formatTimestamp(ts: string | null): string | null {
+export function formatTimestamp(ts: string | null): string | null {
   if (!ts) return null;
   const d = new Date(ts.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(ts) ? ts : `${ts}Z`);
   if (Number.isNaN(d.getTime())) return null;
@@ -37,6 +37,9 @@ export interface ItemMeta {
   title: string;
   /** Secondary line: the capture facts, then the filename. */
   detail: string;
+  /** The same line without the filename, for a viewer whose Details panel already names the file. A note the person
+   *  wrote on a processed image is not a filename, so it stays. */
+  summary: string;
 }
 
 /** "20.0s" as a number of seconds, or null when it is not in that shape. */
@@ -78,6 +81,7 @@ export function sessionFileMeta(file: SessionFile, objectName?: string): ItemMet
   return {
     title: titleParts.length > 0 ? titleParts.join(' · ') : file.name,
     detail: [facts.join(' · '), file.name].filter(Boolean).join(' — '),
+    summary: facts.join(' · '),
   };
 }
 
@@ -91,5 +95,6 @@ export function processedImageMeta(img: ProcessedImage): ItemMeta {
   return {
     title: img.title || img.originalName,
     detail: [facts.join(' · '), img.notes || img.originalName].filter(Boolean).join(' — '),
+    summary: [facts.join(' · '), img.notes].filter(Boolean).join(' — '),
   };
 }

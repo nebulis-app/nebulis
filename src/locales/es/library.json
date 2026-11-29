@@ -22,7 +22,8 @@
       "bias": "Bias",
       "dark": "Dark",
       "flat": "Flat",
-      "flatDark": "Flat dark"
+      "flatDark": "Flat dark",
+      "mixed": "Mixto"
     },
     "loading": "Cargando…",
     "loadError": "No se pudo cargar la biblioteca de calibraciones.",
@@ -30,7 +31,8 @@
     "stats": {
       "frames": "Tomas",
       "totalSize": "Tamaño total",
-      "frameTypes": "Tipos de toma"
+      "frameTypes_one": "Tipo de toma",
+      "frameTypes_other": "Tipos de toma"
     },
     "table": {
       "exposure": "Exposición",
@@ -94,7 +96,7 @@
     }
   },
   "processingStatus": {
-    "unprocessed": "Sin procesar",
+    "unprocessed": "Aún sin procesar",
     "processing": "En proceso",
     "processed": "Procesado",
     "changeStatus": "Cambiar estado de procesamiento",
@@ -110,6 +112,7 @@
     "fit": "Ajustar a la ventana",
     "objectsLabel": "Mosaico de tus objetos",
     "picturesLabel": "Mosaico de tus imágenes",
+    "loading": "Cargando imágenes…",
     "processed_one": "{{count}} procesada",
     "processed_other": "{{count}} procesadas",
     "stacks_one": "{{count}} apilado",
@@ -159,6 +162,12 @@
     "filters": "Filtros",
     "unableToLoad": "No se pudo cargar la biblioteca",
     "loadErrorFallback": "No pudimos conectar con tu biblioteca. Comprueba que el servidor de Nebulis esté en ejecución y luego actualiza para volver a intentarlo.",
+    "loadFailureTitle": "Nebulis no puede conectar con tu biblioteca",
+    "loadFailureBody": "Comprueba que Nebulis esté en ejecución y vuelve a intentarlo. Si sigue fallando, el mensaje del servidor está en Detalles.",
+    "retry": "Reintentar",
+    "retrying": "Reintentando…",
+    "openSystemLog": "Abrir el registro del sistema",
+    "errorDetails": "Detalles",
     "importStartFailed": "No se pudo iniciar la importación. Comprueba que el telescopio sea accesible e inténtalo de nuevo.",
     "objectCount_one": "{{count}} objeto en la biblioteca",
     "objectCount_other": "{{count}} objetos en la biblioteca",
@@ -199,9 +208,12 @@
     "clearFilters": "Borrar filtros",
     "moreTypes": "Más tipos ({{count}})",
     "fewerTypes": "Menos tipos",
-    "reset": "Restablecer valores predeterminados"
+    "reset": "Restablecer valores predeterminados",
+    "groupOther": "Otros",
+    "groupUnknown": "Desconocida"
   },
   "objectCard": {
+    "capturedWith": "Capturado con {{names}}",
     "removeFromFavorites": "Quitar de favoritos",
     "addToFavorites": "Añadir a favoritos",
     "observationCount_one": "{{count}} observación",
@@ -219,15 +231,22 @@
       "nebula_one": "nebulosa",
       "nebula_other": "nebulosas",
       "cluster_one": "cúmulo",
-      "cluster_other": "cúmulos"
+      "cluster_other": "cúmulos",
+      "other_one": "otros",
+      "other_other": "otros"
     },
     "stats": {
       "objects_one": "Objeto",
       "objects_other": "Objetos",
       "observations_one": "Observación",
       "observations_other": "Observaciones",
-      "favorites": "Favoritos",
-      "lastObservation": "Última observación"
+      "favorites": "Favoritos"
+    },
+    "lastObserved": {
+      "label": "Última observación",
+      "tonight": "esta noche",
+      "yesterday": "ayer",
+      "lastWeek": "la semana pasada"
     },
     "lastNight": {
       "tonight": "Esta noche",
@@ -306,7 +325,18 @@
       "stack_one": "Apilado",
       "stack_other": "Apilados",
       "processed": "Procesado",
-      "aYearAgo": "Hace un año"
+      "aYearAgo": "Hace un año",
+      "nights_one": "Noche",
+      "nights_other": "Noches",
+      "observationsHint_one": "{{count}} observación",
+      "observationsHint_other": "{{count}} observaciones",
+      "notMeasured": "Sin medir",
+      "notMeasuredHint": "No hay archivo auxiliar, subexposiciones sincronizadas ni recuento de tomas en los nombres de los apilados.",
+      "frames": "Tomas",
+      "subFramesHint_one": "{{count}} subexposición en disco",
+      "subFramesHint_other": "{{count}} subexposiciones en disco",
+      "stacksToProcess_one": "{{count}} apilado pendiente",
+      "stacksToProcess_other": "{{count}} apilados pendientes"
     },
     "observationsSection": {
       "heading": "Observaciones",
@@ -349,6 +379,7 @@
       "noCoords": "No hay coordenadas para este objeto, así que no se puede calcular su posición.",
       "setSite": "Configura un sitio de observación en <1>Configuración</1> para ver cuándo está visible.",
       "chooseSite": "Elegir un sitio",
+      "previewFrom": "Vista previa desde",
       "noDarkness": "No hay oscuridad astronómica esta noche en este sitio.",
       "climbsTo": "Sube hasta <1>{{deg}}°</1> hacia las <3>{{time}}</3>.",
       "risesButLow": "Sale esta noche, pero se mantiene por debajo de tu mínimo de {{minAlt}}°, así que no merece la pena prepararse para observarlo.",
@@ -361,7 +392,9 @@
       "monthsRange": "de {{start}} a {{end}}",
       "neverWellPlaced": "Nunca bien posicionado",
       "unknown": "Desconocido",
-      "bestMonthsHint": "El período de meses en que este objeto supera tu altitud mínima durante la oscuridad."
+      "bestMonthsHint": "El período de meses en que este objeto supera tu altitud mínima durante la oscuridad.",
+      "mostOfYear": "Casi todo el año",
+      "mostOfYearHint": "Supera tu altitud mínima durante la oscuridad todos los meses salvo {{months}}."
     },
     "trashModal": {
       "dateUnknown": "Fecha desconocida",
@@ -405,7 +438,7 @@
       "summary_other": "{{total}} · {{count}} filtros",
       "emptyHint": "Aún no hay subtomas. Importa o vincula tus lights para ver la integración por filtro, o fija objetivos para planificar una campaña.",
       "editGoals": "Objetivos",
-      "editHint": "Horas deseadas por filtro. Déjalo vacío o en 0 para quitar un objetivo.",
+      "editHint": "Horas por filtro. Déjalo vacío o en 0 para quitar.",
       "noFiltersYet": "Aún no hay filtros. Añade uno para fijar un objetivo antes de fotografiar.",
       "noFilter": "Sin filtro",
       "frames_one": "{{count}} toma",
@@ -444,7 +477,6 @@
           "deep": "Profundo",
           "showpiece": "Exhibición"
         },
-        "total": "{{hours}} h en total",
         "class": {
           "bright": "brillante",
           "moderate": "moderado",
@@ -470,9 +502,9 @@
         "setRigLink": "Abrir ajustes de telescopios",
         "title": "Objetivo sugerido",
         "hide": "Ocultar",
+        "why": "Por qué estas horas",
         "chipHours": "{{hours}} h",
         "chipHoursCapped": "{{hours}}+ h",
-        "totalSingle": "{{hours}} h · {{filter}}",
         "cappedBadge": "limitado",
         "eqBase": "objeto {{brightness}}",
         "eqStellar": "campo estelar",
@@ -481,7 +513,10 @@
         "cappedSky": "Desde Bortle {{bortle}} el cielo marca el límite. Un sitio más oscuro o un filtro de banda estrecha ayudan más que añadir horas.",
         "cappedSkyNarrowband": "Desde Bortle {{bortle}} el cielo marca el límite. Un sitio más oscuro ayuda más que añadir horas.",
         "cappedTotal": "Limitado a {{max}} h, un techo razonable para un objeto."
-      }
+      },
+      "notMeasured": "Sin medir. No hay subexposiciones sincronizadas.",
+      "summaryFromStacks": "{{total}} según los archivos apilados",
+      "setGoal": "Fijar un objetivo"
     },
     "projectArchivesSection": {
       "heading": "Proyectos de procesado",
@@ -519,10 +554,11 @@
       "progressStatus": "{{pct}}% · {{loaded}} de {{total}}"
     },
     "hero": {
-      "layoutSwitch": "Vista de la página del objeto",
-      "layoutByNight": "Clásica",
-      "layoutAllPhotos": "Combinada",
       "breadcrumb": "Ruta de navegación",
+      "revealColour": "Mostrar color",
+      "redLight": "Luz roja",
+      "revealColourTitle": "Mostrar los colores reales de la imagen",
+      "redLightTitle": "Volver a atenuar las imágenes con luz roja",
       "library": "Biblioteca",
       "chooseImageTitle": "Elige la imagen que representa a este objeto",
       "changeImage": "Cambiar imagen",
@@ -560,7 +596,13 @@
       "reclassifyObjectTitle": "Mover todo lo de aquí a otro objeto del catálogo",
       "deleteObject": "Eliminar objeto",
       "stackingExport": "Exportar para apilar",
-      "stackingExportTitle": "Lights conservados + darks, flats y bias correspondientes, para WBPP o Siril"
+      "stackingExportTitle": "Lights conservados + darks, flats y bias correspondientes, para WBPP o Siril",
+      "goalProgress": "{{pct}} % del objetivo de {{goal}}",
+      "goalOf": "{{pct}} % de {{goal}}",
+      "plan": "Planificar",
+      "reviewFrames_one": "Revisar 1 subfotograma",
+      "reviewFrames_other": "Revisar {{count}} subfotogramas",
+      "exportForStacking": "Exportar para apilar"
     }
   },
   "galleryPage": {
@@ -573,14 +615,13 @@
     "favorites": "Favoritos",
     "processedOnly": "Solo procesadas",
     "showProcessed": "Procesadas",
-    "showEitherHint": "Elige ambas para ver las imágenes de cualquiera de los dos tipos.",
-    "showEitherSuffix": " · Favoritas o procesadas",
     "all": "Todas",
     "count_one": "{{count}} imagen",
     "count_other": "{{count}} imágenes",
-    "favoritedSuffix": " favoritas",
-    "inLibrarySuffix": " en la biblioteca",
-    "processedOnlySuffix": " · Solo procesadas",
+    "countOf_one": "{{shown}} de {{total}} imagen",
+    "countOf_other": "{{shown}} de {{total}} imágenes",
+    "either": "{{a}} o {{b}}",
+    "loadingImages": "Cargando imágenes...",
     "unableToLoad": "No se pudieron cargar las imágenes",
     "loadErrorFallback": "No pudimos cargar tus imágenes en este momento. Actualiza para reintentarlo, o comprueba que el servidor de Nebulis esté en ejecución.",
     "noFavoritedYet": "Aún no hay imágenes favoritas",
@@ -592,7 +633,6 @@
     "importFromTelescopeHint": "Importa imágenes desde tu telescopio SeeStar para verlas aquí.",
     "filters": "Filtros",
     "filterType": "Tipo",
-    "filterShow": "Mostrar solo",
     "moreTypes": "Más tipos ({{count}})",
     "fewerTypes": "Menos tipos",
     "removeFilter": "Quitar el filtro {{name}}",
@@ -600,25 +640,20 @@
     "reset": "Restablecer valores predeterminados"
   },
   "galleryHero": {
-    "title": "Galería de imágenes",
-    "empty": "Aún no hay tomas. Las imágenes aparecen aquí en cuanto se importan las capturas de tu telescopio.",
-    "everyFrame": "Cada toma de tu biblioteca",
     "spanRange": "de {{from}} a {{to}}",
-    "planetarium": "Planetario",
+    "slideshow": "Presentación",
     "images_one": "Imagen",
     "images_other": "Imágenes",
     "objects_one": "Objeto",
-    "objects_other": "Objetos",
-    "processed": "Procesadas",
-    "favorites": "Favoritos"
+    "objects_other": "Objetos"
   },
-  "planetariumMode": {
+  "slideshowMode": {
     "distanceLy": "{{value}} años luz de la Tierra",
     "removeFromFavorites": "Quitar de favoritos",
     "addToFavorites": "Añadir a favoritos",
     "exitFullscreen": "Salir de pantalla completa (F)",
     "enterFullscreen": "Entrar en pantalla completa (F)",
-    "exit": "Salir del modo Planetario",
+    "exit": "Salir de la presentación",
     "allImages": "Todas las imágenes",
     "favorites": "Favoritos",
     "showingProcessedOnly": "Mostrando solo imágenes procesadas",
@@ -633,6 +668,7 @@
     "hint": "Mueve el ratón para mostrar los controles  ·  Espacio para pausar  ·  ← → para navegar  ·  Esc para salir"
   },
   "imageViewer": {
+    "processedBadge": "Procesada",
     "removeFromFavoritesKey": "Quitar de favoritos (L)",
     "addToFavoritesKey": "Añadir a favoritos (L)",
     "removeFromFavorites": "Quitar de favoritos",
@@ -640,11 +676,34 @@
     "share": "Compartir",
     "downloadKey": "Descargar (D)",
     "download": "Descargar",
+    "history": "Historial",
     "goTo": "Ir a {{name}}",
     "dialogTitle": "Visor de imágenes: {{name}}",
     "copiedImage": "Imagen copiada al portapapeles",
     "copiedLink": "Enlace copiado. Solo funciona en esta red.",
     "shareFailed": "No se pudo compartir esta imagen"
+  },
+  "imageHistoryPanel": {
+    "close": "Cerrar",
+    "title": "Historial de {{fileName}}",
+    "heading": "Versiones anteriores",
+    "original": "Original",
+    "state": "Versión anterior",
+    "restore": "Restaurar",
+    "current": "Actual",
+    "download": "Descargar esta versión",
+    "delete": "Eliminar esta versión",
+    "deleteConfirm": "Eliminar",
+    "deleteCancel": "Conservar",
+    "loading": "Cargando la lista...",
+    "loadFailed": "No se pudo cargar el historial.",
+    "empty": "Esta imagen no tiene versiones anteriores.",
+    "restoreFailed": "No se pudo restaurar esa versión.",
+    "deleteFailed": "No se pudo eliminar esa versión.",
+    "linkedConfirmBody": "Esta imagen está en una carpeta vinculada, así que Nebulis no la creó. ¿Restaurar la versión sobre ella? Su estado actual queda en el historial.",
+    "linkedConfirmYes": "Restaurar sobre el archivo",
+    "linkedConfirmNo": "Cancelar",
+    "footer": "Restaurar conserva lo que hay en pantalla, así que siempre puedes volver."
   },
   "imageCard": {
     "processedImage": "Imagen procesada",
@@ -691,7 +750,9 @@
     "allFiles_one": "Los {{count}} archivo",
     "allFiles_other": "Los {{count}} archivos",
     "new": "Nuevo",
-    "updated": "Actualizado"
+    "updated": "Actualizado",
+    "loading": "Cargando el historial de sincronización...",
+    "loadFailed": "No se pudo cargar el historial de sincronización."
   },
   "backupHero": {
     "title": "Estado de la copia de seguridad",
@@ -921,6 +982,7 @@
   },
   "imageEditorModal": {
     "header": {
+      "close": "Cerrar",
       "title": "Editar imagen",
       "namePrefix": "- {{name}}"
     },
@@ -932,7 +994,8 @@
       "select": "Seleccionar",
       "text": "Texto",
       "crop": "Recortar",
-      "adjust": "Ajustar"
+      "adjust": "Ajustar",
+      "marks": "Marcas"
     },
     "selectPanel": {
       "hint": "Haz clic en una etiqueta de texto para seleccionarla y arrastrarla. Pulsa Supr para eliminarla.",
@@ -953,7 +1016,14 @@
       "color": "Color",
       "styleAndAlign": "Estilo y alineación",
       "opacity": "Opacidad",
-      "deleteSelectedText": "Eliminar texto seleccionado"
+      "deleteSelectedText": "Eliminar texto seleccionado",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "alignLeft": "Alinear a la izquierda",
+      "alignCenter": "Centrar",
+      "alignRight": "Alinear a la derecha",
+      "smaller": "Más pequeño",
+      "larger": "Más grande"
     },
     "fonts": {
       "sansSerif": "Sin serifa",
@@ -1007,65 +1077,52 @@
       "auto": "Automático",
       "autoHint": "Ajustar brillo, contraste y saturación según la imagen",
       "compare": "Mantén para comparar",
-      "compareHint": "Mantén pulsado para ver el original sin ajustes (o mantén \\)"
+      "compareHint": "Mantén pulsado para ver el original sin ajustes (o mantén \\)",
+      "original": "Original",
+      "compareNothing": "Cambia el brillo, el contraste o la saturación para comparar"
     },
     "save": {
       "title": "Título",
-      "titleHint": "Se usa para una versión nueva. Guardar mantiene el nombre actual.",
+      "titleHint": "Nombra la copia que crea este guardado. Déjalo vacío para usar el nombre propio de la imagen.",
       "saving": "Guardando…",
       "save": "Guardar",
-      "saveAsNewVersion": "Guardar como nueva versión",
-      "editedSuffix": "(editada)",
+      "saveAsCopy": "Guardar una copia",
       "exportFailed": "Error al exportar",
       "saveFailed": "Error al guardar",
-      "footerOverwriteTelescope": "Guardar reemplaza este archivo. Nueva versión conserva el original y añade una copia editada.",
-      "footerOverwriteProcessed": "Guardar reemplaza esta imagen. Nueva versión conserva el original en Imágenes procesadas.",
-      "footerNewTelescope": "Se guarda junto a las imágenes originales del telescopio",
-      "footerNewProcessed": "Se guarda en Imágenes procesadas",
-      "linkedConfirmBody": "Esta imagen está en una carpeta vinculada, así que Nebulis no la creó. ¿Reemplazarla en su lugar? Nebulis guarda una copia del primer original.",
+      "footerOverwriteTelescope": "Guardar reemplaza esta imagen. Sus estados anteriores quedan en el historial.",
+      "footerOverwriteProcessed": "Guardar reemplaza esta imagen. Sus estados anteriores quedan en el historial.",
+      "footerNewTelescope": "Guarda una copia junto a las imágenes de la noche",
+      "footerNewProcessed": "Guarda una copia en Imágenes procesadas",
+      "linkedConfirmBody": "Esta imagen está en una carpeta vinculada, así que Nebulis no la creó. ¿Reemplazarla en su lugar? Su estado actual queda en el historial.",
       "linkedConfirmYes": "Reemplazar el archivo",
       "linkedConfirmNo": "Cancelar"
+    },
+    "marksPanel": {
+      "hint": "Añade una marca para señalar algo. Arrástrala, o su etiqueta, para moverla.",
+      "add": "Añadir marca",
+      "untitled": "Marca {{n}}",
+      "remove": "Quitar esta marca",
+      "crosshair": "Retícula",
+      "corner": "Esquina",
+      "label": "Etiqueta",
+      "size": "Tamaño",
+      "color": "Color",
+      "colors": {
+        "red": "Rojo",
+        "orange": "Naranja",
+        "yellow": "Amarillo",
+        "green": "Verde",
+        "cyan": "Cian",
+        "magenta": "Magenta",
+        "white": "Blanco"
+      }
     }
   },
   "fitsViewer": {
-    "detectionFailed": "Error en la detección",
-    "locationAccessDenied": "Se denegó el acceso a la ubicación. Configúrala en Ajustes en su lugar.",
-    "locationUnavailable": "No se pudo obtener tu ubicación. Configúrala en Ajustes en su lugar.",
     "loadingFitsData": "Cargando datos FITS...",
     "fit": "Ajustar",
     "stretch": "Contraste",
-    "dimensions": "{{width}} × {{height}} px",
-    "identifying": "Identificando...",
-    "viewResults": "Ver resultados",
-    "identifySatellite": "Identificar satélite",
-    "howDoesThisWork": "¿Cómo funciona esto?",
-    "scanning": "Escaneando...",
-    "noTrail": "Sin rastro",
-    "potentialCandidates": "Candidatos potenciales",
-    "satellitesCrossingFov": "Satélites que cruzan este campo de visión",
-    "exposureWindowLabel": "Ventana de exposición:",
-    "exposureSecondsSuffix": "({{seconds}}s)",
-    "nearMissExplanation": "No se confirmó ningún satélite catalogado dentro del campo de visión durante esta exposición. Estos satélites pasaron cerca y podrían ser la fuente: la precisión de los datos TLE se degrada con el tiempo, así que un paso cercano aún podría ser una coincidencia. El rastro también podría ser basura espacial clasificada o un objeto no catalogado.",
-    "duringExposure": "durante la exposición",
-    "noradId": "NORAD {{id}}",
-    "velocityDegPerSec": "{{value}}°/s",
-    "awayFromFov": "a {{deg}}° del campo de visión",
-    "missingHeaders": "No se puede identificar: faltan cabeceras FITS: {{headers}}",
-    "noCatalogedSatellites": "No se encontraron satélites catalogados que crucen este campo de visión durante la exposición.",
-    "close": "Cerrar",
-    "locationNeededTitle": "Se necesita la ubicación para identificar satélites",
-    "locationNeededBody": "Esta toma no incluye coordenadas del observador, y no hay ninguna ubicación guardada en Ajustes. Comparte tu ubicación para identificar qué satélite creó este rastro.",
-    "gettingLocation": "Obteniendo ubicación...",
-    "shareLocation": "Compartir ubicación",
-    "cancel": "Cancelar",
-    "howDetectionWorksTitle": "Cómo funciona la detección de satélites",
-    "step1Title": "Paso 1: Detección de rastros",
-    "step1Body": "La imagen FITS se escanea en busca de franjas rectas y brillantes mediante análisis de proyección en 180 ángulos. Primero se sustraen los gradientes de fondo y la nebulosidad, y las estrellas se enmascaran para que solo queden como candidatos los rasgos lineales.",
-    "step2Title": "Paso 2: Identificación del satélite",
-    "step2Body": "Si se encuentra un rastro, se lee la cabecera FITS para obtener la hora de inicio de la exposición y las coordenadas celestes (AR/Dec). Estas se usan para consultar un catálogo orbital (datos TLE) y calcular qué satélites cruzaron esa zona del cielo durante la ventana de exposición.",
-    "aboutResultsTitle": "Acerca de los resultados",
-    "aboutResultsBody": "Los satélites confirmados dentro del campo de visión durante la exposición se listan primero. Cuando no se encuentra una coincidencia exacta, se muestran candidatos cercanos: los datos orbitales TLE pierden precisión con el tiempo, así que un satélite que pasó cerca del borde aún podría ser la fuente. El rastro también podría ser basura espacial no catalogada.",
-    "gotIt": "Entendido"
+    "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
     "fitsHeader": "Encabezado FITS",
@@ -1080,7 +1137,24 @@
     "deleteFailed": "No se pudo eliminar",
     "deleteLinkedFileMessage": "{{name}} está en una carpeta vinculada. Se eliminará de tu disco y Nebulis no tiene otra copia. Esta acción no se puede deshacer.",
     "keepFrame": "Conservar esta imagen (K)",
-    "rejectFrame": "Rechazar esta imagen (X)"
+    "rejectFrame": "Rechazar esta imagen (X)",
+    "keep": "Conservar",
+    "reject": "Descartar",
+    "followGrade": "Seguir la nota",
+    "followGradeTitle": "Volver a seguir la nota",
+    "lastFrame": "No queda nada por decidir.",
+    "decisionFailed": "No se pudo guardar esa decisión.",
+    "notMeasured": "Sin medir",
+    "finished": {
+      "title_one": "La única imagen está decidida",
+      "title_other": "Las {{count}} imágenes están decididas",
+      "counts": "{{kept}} conservadas · {{rejected}} rechazadas",
+      "keptBad_one": "1 imagen calificada como mala está marcada como conservada.",
+      "keptBad_other": "{{count}} imágenes calificadas como malas están marcadas como conservadas.",
+      "back": "Volver a las imágenes",
+      "export": "Exportar para apilar",
+      "stay": "Seguir mirando"
+    }
   },
   "galleryImageModal": {
     "title": "Elegir imagen de galería",
@@ -1151,6 +1225,17 @@
     "zoomOutAria": "Alejar",
     "fitTitle": "Ajustar a la ventana (F)",
     "fitLabel": "Ajustar",
+    "moreActions": "Más acciones",
+    "zoomOptions": "Opciones de zoom",
+    "infoToggle": "Detalles",
+    "infoObject": "Objeto",
+    "infoType": "Tipo",
+    "infoDate": "Fecha",
+    "infoFile": "Archivo",
+    "copyFilePath": "Copiar ruta del archivo",
+    "copiedFilePath": "Copiado",
+    "copyFilePathFailed": "No se pudo copiar",
+    "infoSize": "Dimensiones",
     "zoomInTitle": "Acercar (+)",
     "zoomInAria": "Acercar",
     "actualSizeTitle": "Tamaño real, 1 píxel de imagen por píxel de pantalla (1)",
@@ -1163,7 +1248,37 @@
     "nextImageAria": "Imagen siguiente",
     "fullscreenTitle": "Ver a pantalla completa",
     "fullscreenAria": "Ver a pantalla completa",
-    "exitFullscreenAria": "Salir de pantalla completa"
+    "exitFullscreenAria": "Salir de pantalla completa",
+    "keepHint": "conservar",
+    "rejectHint": "descartar",
+    "undoHint": "deshacer",
+    "nextHint": "siguiente",
+    "spaceKey": "Espacio",
+    "helpHint": "todos los atajos",
+    "shortcutsTitle": "Atajos de teclado",
+    "shortcutsToggle": "Atajos de teclado (?)",
+    "shortcutsClose": "Cerrar atajos",
+    "groupDecide": "Decidir",
+    "groupNavigate": "Moverse",
+    "groupView": "Vista",
+    "keepRow": "Conservar y pasar a la siguiente",
+    "rejectRow": "Rechazar y pasar a la siguiente",
+    "stayRow": "Mantén Mayús para quedarte en la imagen",
+    "undoRow": "Deshacer la última decisión",
+    "nextRow": "Imagen siguiente",
+    "prevRow": "Imagen anterior",
+    "endsRow": "Primera o última imagen",
+    "fitRow": "Ajustar a la ventana",
+    "actualRow": "Tamaño real",
+    "zoomRow": "Acercar o alejar",
+    "editRow": "Editar imagen",
+    "favoriteRow": "Favorito",
+    "downloadRow": "Descargar",
+    "closeRow": "Cerrar el visor",
+    "helpRow": "Mostrar u ocultar esta tarjeta",
+    "leftToDecide": "{{count}} pendientes",
+    "upcomingTitle_one": "Siguiente imagen: {{grades}}",
+    "upcomingTitle_other": "Próximas {{count}} imágenes: {{grades}}"
   },
   "compareSessionsModal": {
     "title": "Comparar sesiones",
@@ -1360,15 +1475,35 @@
       "open": "Abrir la noche",
       "openDay": "Abrir el día",
       "showSettings": "Mostrar los {{count}} ajustes de exposición",
-      "hideSettings": "Ocultar los ajustes de exposición"
+      "hideSettings": "Ocultar los ajustes de exposición",
+      "fromStacks": "Según el recuento de tomas en el nombre del archivo apilado. Sincroniza las subexposiciones para una cifra medida.",
+      "qualityNeedsSubs": "La calidad se mide a partir de las subexposiciones. Sincronízalas desde el telescopio y luego abre una noche o usa Revisar subexposiciones.",
+      "processedCount_one": "{{count}} procesada",
+      "processedCount_other": "{{count}} procesadas",
+      "settingsCount_one": "{{count}} ajuste",
+      "settingsCount_other": "{{count}} ajustes",
+      "totalNights_one": "{{count}} noche",
+      "totalNights_other": "{{count}} noches",
+      "totalDays_one": "{{count}} día",
+      "totalDays_other": "{{count}} días"
     },
     "subNights": {
       "open": "Abrir fotogramas",
       "back": "Todas las noches",
       "backDays": "Todos los días",
       "empty": "Aún no hay subtomas.",
-      "emptyHint": "Usa «Sincronizar todas las subtomas» en el menú … de la parte superior de la página para traerlas desde tu telescopio."
+      "emptyHint": "Usa «Sincronizar todas las subtomas» en el menú … de la parte superior de la página para traerlas desde tu telescopio.",
+      "sync": "Sincronizar subexposiciones",
+      "syncFrom": "Sincronizar subexposiciones desde {{name}}",
+      "emptyNoSync": "Este objeto no tiene telescopio desde el que sincronizar. Las subexposiciones llegan con una importación o una carpeta vinculada.",
+      "why1": "Cada toma puntuada por nubes, trazas de estrellas y desenfoque",
+      "why2": "Integración por filtro, comparada con tus objetivos",
+      "why3": "Conserva o descarta tomas antes de apilar"
     },
+    "byNight": "Por noche",
+    "otherImages": "Otras imágenes",
+    "otherImagesAndVideos": "Otras imágenes y videos",
+    "byNightFromStacks": "La integración se toma de los apilados.",
     "featured": {
       "title": "Tus imágenes procesadas",
       "seeAll": "Ver las {{count}}"
@@ -1421,8 +1556,10 @@
       "sort": "Ordenar",
       "filters": "Filtros",
       "tileSize": "Tamaño de miniatura",
+      "tileSizeUnused": "No se usa en esta vista: las noches muestran aquí una miniatura fija. Agrupa por otra cosa que no sea noche o abre una noche con más imágenes.",
       "reviewFrames": "Revisar subtomas",
-      "addImage": "Añadir imagen"
+      "addImage": "Añadir imagen",
+      "layout": "Disposición"
     },
     "filters": {
       "telescope": "Telescopio",
@@ -1440,6 +1577,8 @@
       "showFits": "Mostrar los archivos FITS",
       "hideFitsShort": "Ocultar",
       "showFitsShort": "Mostrar",
+      "openFits_one": "Abrir archivo FITS",
+      "openFits_other": "Abrir {{count}} archivos FITS",
       "fitsFiles": "Archivos FITS",
       "across": "Varias noches",
       "across_sun": "Varios días",
@@ -1449,9 +1588,11 @@
       "noNight_sun": "Sin día",
       "noTelescope": "Telescopio desconocido",
       "noFilter": "Sin filtro",
-      "openNight": "Noche",
-      "openNight_sun": "Día",
+      "openNight": "Detalles de la noche",
+      "openNight_sun": "Detalles del día",
       "showAllSubs": "Mostrar todas",
+      "files_one": "{{count}} archivo",
+      "files_other": "{{count}} archivos",
       "frames_one": "{{count}} toma",
       "frames_other": "{{count}} tomas",
       "framesExposure": "{{count}} × {{exposure}}",
@@ -1492,6 +1633,72 @@
       "label": "Diseño de subfotogramas",
       "grid": "Cuadrícula",
       "list": "Lista"
+    },
+    "nightsLayout": {
+      "list": "Lista",
+      "grid": "Cuadrícula"
+    },
+    "timeline": {
+      "title_one": "{{count}} noche",
+      "title_other": "{{count}} noches",
+      "titleDays_one": "{{count}} día",
+      "titleDays_other": "{{count}} días",
+      "allNights": "Las {{count}} noches",
+      "allDays": "Los {{count}} días",
+      "goals": "Objetivos",
+      "done": "{{done}} de {{goal}}",
+      "fromStacks": "El progreso se lee de los archivos apilados hasta que se sincronicen las subexposiciones.",
+      "noGoal": "Sin objetivo. Un objetivo convierte las noches de arriba en progreso.",
+      "noGoalWithTotal": "{{total}} hasta ahora, sin objetivo.",
+      "setGoal": "Fijar un objetivo"
+    },
+    "nightIndex": {
+      "title": "{{frames}} imágenes en {{nights}} noches · {{toDecide}} por decidir",
+      "toDecide_one": "1 por decidir",
+      "toDecide_other": "{{count}} por decidir",
+      "allDecided": "Todo decidido",
+      "notMeasured": "Sin medir",
+      "measuring": "Midiendo {{done}} de {{total}}",
+      "partlyMeasured": "{{done}} de {{total}} medidas",
+      "checking": "Comprobando {{done}} de {{total}} noches",
+      "stepper": "Noche {{index}} de {{total}}",
+      "previous": "Noche anterior",
+      "after": "Noche siguiente",
+      "incomplete": "{{frames}} imágenes en {{nights}} noches · {{measured}} medidas hasta ahora",
+      "checkFailed": "No se pudo comprobar",
+      "allDone_one": "Todas las imágenes de 1 noche están decididas",
+      "allDone_other": "Todas las imágenes de {{count}} noches están decididas",
+      "toDecideWithBad_one": "1 por decidir · {{bad}} malas",
+      "toDecideWithBad_other": "{{count}} por decidir · {{bad}} malas",
+      "rejectAll_one": "Rechazar 1 imagen mala",
+      "rejectAll_other": "Rechazar las {{count}} imágenes malas",
+      "rejectAllTitle": "Rechazar todas las imágenes malas sin decisión, de todas las noches",
+      "rejectNight_one": "Rechazar 1 mala",
+      "rejectNight_other": "Rechazar {{count}} malas",
+      "rejectNightTitle": "Rechazar las imágenes malas de esta noche que aún no tienen decisión",
+      "rejectConfirmTitle_one": "¿Rechazar 1 imagen mala?",
+      "rejectConfirmTitle_other": "¿Rechazar {{count}} imágenes malas?",
+      "rejectConfirmMessage_one": "Cada imagen calificada como Mala sin decisión, en esta noche, se marca como rechazada. No se elimina nada. Puedes deshacerlo justo después o cambiar cualquier imagen más tarde.",
+      "rejectConfirmMessage_other": "Cada imagen calificada como Mala sin decisión, en {{nights}} noches, se marca como rechazada. No se elimina nada. Puedes deshacerlo justo después o cambiar cualquier imagen más tarde.",
+      "rejectConfirm_one": "Rechazar 1 imagen mala",
+      "rejectConfirm_other": "Rechazar {{count}} imágenes malas",
+      "rejected_one": "1 imagen mala rechazada",
+      "rejected_other": "{{count}} imágenes malas rechazadas",
+      "rejectPartial": "No se pudieron rechazar {{failed}} de {{total}} imágenes. El resto se guardó.",
+      "undo": "Deshacer",
+      "undone_one": "1 imagen restaurada",
+      "undone_other": "{{count}} imágenes restauradas",
+      "undoPartial": "No se pudieron restaurar {{failed}} de {{total}} imágenes."
+    },
+    "nightDetails": {
+      "loading": "Cargando la noche…",
+      "notes": "Notas",
+      "editNotes": "Editar notas",
+      "addNotes": "Añadir notas",
+      "noNotes": "No hay notas para esta noche.",
+      "noNotes_sun": "No hay notas para este día.",
+      "openPage": "Abrir la página de la noche",
+      "openPage_sun": "Abrir la página del día"
     }
   },
   "annotate": {

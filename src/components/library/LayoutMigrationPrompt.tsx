@@ -112,7 +112,7 @@ export function LayoutMigrationPrompt() {
 
   const text = isDark ? 'text-slate-300' : 'text-slate-600';
   const btn = 'px-4 py-2 rounded-xl text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed';
-  const primary = `${btn} bg-accent-500 text-white hover:bg-accent-600`;
+  const primary = `${btn} bg-action text-action-ink hover:bg-action-hover`;
   const secondary = `${btn} ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`;
 
   return (

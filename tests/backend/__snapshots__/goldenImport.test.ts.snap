@@ -112,7 +112,9 @@ exports[`golden import — commitFolderImport (wizard path) > the same Dwarf tre
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2026-08-01",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,
@@ -298,7 +300,9 @@ exports[`golden import — runImport (live telescope path) > asiairLayout is sta
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2024-03-20",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,
@@ -426,7 +430,9 @@ exports[`golden import — runImport (live telescope path) > dwarfNested is stab
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2026-08-01",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,
@@ -573,7 +579,9 @@ exports[`golden import — runImport (live telescope path) > dwarfWithCalibratio
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2026-08-01",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,
@@ -720,7 +728,9 @@ exports[`golden import — runImport (live telescope path) > dwarfWithRestacked 
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2026-08-01",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,
@@ -919,7 +929,9 @@ exports[`golden import — runImport (live telescope path) > genericSmbLayout is
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2026-04-26",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,
@@ -1047,7 +1059,9 @@ exports[`golden import — runImport (live telescope path) > seestarFlat is stab
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2026-04-07",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,
@@ -1225,7 +1239,9 @@ exports[`golden import — runImport (live telescope path) > seestarWithSubFolde
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2026-04-07",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,
@@ -1423,7 +1439,9 @@ exports[`golden import — syncSessionSubFrames > generic SMB session sub-frame 
   "librarySessions": [
     {
       "coordsResolved": 1,
+      "coordsSource": null,
       "date": "2026-04-26",
+      "elevationM": null,
       "fileFocalMm": null,
       "focalResolved": 1,
       "lat": null,

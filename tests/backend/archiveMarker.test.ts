@@ -20,7 +20,7 @@ import {
  * second library, or worse, how a retention pass ends up pruning a disk that
  * belongs to something else.
  *
- * Modelled on `libraryPath.ts`'s library marker, with one deliberate difference:
+ * Modeled on `libraryPath.ts`'s library marker, with one deliberate difference:
  * that parser returns `null` for both "absent" and "invalid", which is enough for
  * its `isLibraryAvailable()` check but not enough here. The contract requires the
  * states to be distinguishable, because they call for different responses:
@@ -109,7 +109,7 @@ describe('readArchiveMarker — the four states', () => {
     expect(readArchiveMarker(dir, '').state).toBe('foreign');
   });
 
-  it('reports invalid when the file exists but is not a marker we recognise', () => {
+  it('reports invalid when the file exists but is not a marker we recognize', () => {
     for (const text of ['not json', JSON.stringify({ archiveId: 42 }), JSON.stringify({})]) {
       fs.writeFileSync(path.join(dir, ARCHIVE_MARKER_FILENAME), text, 'utf8');
       expect(

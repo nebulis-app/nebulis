@@ -16,7 +16,7 @@ interface Spec {
   seed?: number;
   sky?: number;
   noise?: number;
-  /** Peak of the object above the sky, 0 for none. Centred, an ellipse 160 by 50 pixels at 30°. */
+  /** Peak of the object above the sky, 0 for none. Centered, an ellipse 160 by 50 pixels at 30°. */
   object?: number;
   /** Nebulosity: bright filaments with dark gaps between them over the frame's center, peak above the sky. */
   filaments?: number;
@@ -144,7 +144,8 @@ describe('round shadows near the sensor', () => {
   });
 });
 
-describe('comparing with the object\'s other nights', () => {
+// Each test here renders and measures 16 or more synthetic frames, which takes longer than the 5 s default on CI.
+describe('comparing with the object\'s other nights', { timeout: 30_000 }, () => {
   const metrics = (o: Spec, n: number, seed0: number): FrameMetrics[] =>
     Array.from({ length: n }, (_, i) => measureFrame(frame({ ...o, seed: seed0 + i }), TARGET));
 

@@ -85,7 +85,7 @@ describe('annotateFrame', () => {
     expect(Math.abs(found[0].y - 960)).toBeLessThan(120);
   });
 
-  it('keeps every ring centre on the picture and respects the cap', () => {
+  it('keeps every ring center on the picture and respects the cap', () => {
     const found = annotateFrame(M42, { targetId: 'M42', limit: 5 });
     expect(found.length).toBeLessThanOrEqual(5);
     for (const a of found) {

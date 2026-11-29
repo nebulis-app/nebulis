@@ -26,6 +26,24 @@ describe('getLocalObjects({ onlyIds })', () => {
     expect(rows.map(r => r.id).sort()).toEqual(['M31', 'M31_Mosaic']);
   });
 
+  it('reads sessions and favorites for the requested ids only', () => {
+    // The scoped read must not depend on objects outside the family, or a
+    // detail page would again be O(library) in sessions and favorites.
+    db.prepare("INSERT INTO librarySessions (objectId, date) VALUES ('M31', '2026-01-01')").run();
+    db.prepare("INSERT INTO librarySessions (objectId, date) VALUES ('M42', '2026-02-02')").run();
+    db.prepare("INSERT INTO favorites (objectId, userId) VALUES ('M42', '')").run();
+
+    const [m31] = getLocalObjects('', '', { onlyIds: new Set(['M31']) });
+    expect(m31.sessionCount).toBe(1);
+    expect(m31.lastSessionDate).toBe('2026-01-01');
+    expect(m31.isFavorite).toBe(false);
+
+    const [m42] = getLocalObjects('', '', { onlyIds: new Set(['M42']) });
+    expect(m42.sessionCount).toBe(1);
+    expect(m42.lastSessionDate).toBe('2026-02-02');
+    expect(m42.isFavorite).toBe(true);
+  });
+
   it('returns everything when no filter is given', () => {
     expect(getLocalObjects().length).toBe(4);
   });

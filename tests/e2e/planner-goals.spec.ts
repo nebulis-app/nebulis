@@ -78,7 +78,7 @@ test.describe('Plan My Night: goals', () => {
       await expect(page.getByLabel('Favor objects with time left toward their goals')).toBeChecked();
     });
 
-    test('building sends the goals with the candidates and asks the server to favour them', async ({ page }) => {
+    test('building sends the goals with the candidates and asks the server to favor them', async ({ page }) => {
       const posted = await mockPlan(page);
       await page.getByRole('button', { name: 'Build my plan' }).click();
       await expect(page.getByText('Add to', { exact: false }).first()).toBeVisible();
@@ -93,7 +93,7 @@ test.describe('Plan My Night: goals', () => {
       expect(targets.find(t => t.id === 'M45')?.goals).toBeUndefined();
     });
 
-    test('switching it off plans exactly as before: no goals sent, nothing favoured', async ({ page }) => {
+    test('switching it off plans exactly as before: no goals sent, nothing favored', async ({ page }) => {
       const posted = await mockPlan(page);
       await page.getByLabel('Favor objects with time left toward their goals').uncheck();
       await page.getByRole('button', { name: 'Build my plan' }).click();

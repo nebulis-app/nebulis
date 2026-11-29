@@ -64,10 +64,112 @@ describe('formatLabel', () => {
   });
 });
 
+describe('stack-derived frames and integration', () => {
+  it('reads frames and integration from the stacked files when a night has no sub-frames, counting a stack once', () => {
+    const r = buildObjectMedia([
+      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_120_M31_10.0s_IRCUT_20261005-220000.jpg', frameCount: 120, exposure: '10.0s' }),
+      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_120_M31_10.0s_IRCUT_20261005-220000.fit', frameCount: 120, exposure: '10.0s', format: 'FITS', isImage: false, isFits: true }),
+      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_30_M31_20.0s_IRCUT_20261005-230000.jpg', frameCount: 30, exposure: '20.0s' }),
+      item({ kind: 'processed', date: '2026-10-05', telescope: null }),
+    ], q({ group: 'night' }));
+    const night = r.groups.find(g => g.date === '2026-10-05');
+    expect(night).toMatchObject({ frames: 150, integrationSec: 1800, integrationSource: 'stacks', exposure: null, subCount: 0 });
+  });
+
+  it('says nothing for a stack whose name carries no frame count', () => {
+    const r = buildObjectMedia([item({ kind: 'telescope', date: '2026-10-05', frameCount: null })], q({ group: 'night' }));
+    expect(r.groups[0]).toMatchObject({ frames: 0, integrationSec: null, integrationSource: null });
+  });
+
+  const partNight = (stackFrames: number) => [
+    ...Array.from({ length: 2 }, () => item({ kind: 'sub', date: '2026-10-05', frameCount: 1 })),
+    item({ kind: 'telescope', date: '2026-10-05', frameCount: stackFrames }),
+  ];
+
+  it('reads the stacks when only some of the night\'s sub-frames were synced', () => {
+    const [night] = buildObjectMedia(partNight(100), q({ group: 'night' })).groups;
+    expect(night).toMatchObject({ frames: 100, integrationSec: 1000, integrationSource: 'stacks', subCount: 2 });
+  });
+
+  it('keeps the sub-frames when they add up to more than the stack', () => {
+    const [night] = buildObjectMedia(partNight(1), q({ group: 'night' })).groups;
+    expect(night).toMatchObject({ frames: 2, integrationSec: 20, integrationSource: 'subs' });
+  });
+
+  it("reads the device's own record of a night when it is the longer one", () => {
+    const record = new Map([['M31|2026-10-05', { frames: 45, integrationSec: 2700 }]]);
+    const items = [item({ kind: 'telescope', date: '2026-10-05', frameCount: null })];
+    for (const group of ['night', 'observation'] as const) {
+      const [night] = buildObjectMedia(items, q({ group }), record).groups;
+      expect(night).toMatchObject({ frames: 45, integrationSec: 2700, integrationSource: 'stacks' });
+    }
+  });
+
+  it('credits a re-stack with what is new, object by object', () => {
+    const stack = (objectId: string, name: string, frameCount: number) =>
+      item({ kind: 'telescope', objectId, date: '2026-10-05', name, frameCount });
+    const [night] = buildObjectMedia([
+      stack('M31', 'Stacked_120_M31_10.0s_IRCUT_20261005-220000.fit', 120),
+      stack('M31', 'DSO_Stacked_900_M31_10.0s_20261005_230000.fit', 900),
+      // The variant has only its re-stack for this night, so that is its record.
+      stack('M31_mosaic', 'DSO_Stacked_30_M31_10.0s_20261005_230000.fit', 30),
+    ], q({ group: 'night' })).groups;
+    expect(night).toMatchObject({ frames: 930, integrationSec: 9300 });
+  });
+
+  it('credits a re-stack whose exposure group is only part of a night', () => {
+    const r = buildObjectMedia([
+      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_10_M31_60.0s_IRCUT_20261005-220000.fit', frameCount: 10, exposure: '60s' }),
+      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_20_M31_30.0s_IRCUT_20261005-230000.fit', frameCount: 20, exposure: '30s' }),
+      item({ kind: 'telescope', date: '2026-10-05', name: 'DSO_Stacked_20_M31_30.0s_20261006_030000.fit', frameCount: 20, exposure: '30s' }),
+    ], q({ group: 'observation' }));
+    expect(r.groups.reduce((n, g) => n + (g.integrationSec ?? 0), 0)).toBe(1200);
+    expect(r.groups.reduce((n, g) => n + g.frames, 0)).toBe(30);
+  });
+
+  it('shows no time for a re-stack that only repeats the night before', () => {
+    const r = buildObjectMedia([
+      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_10_M31_10.0s_IRCUT_20261005-220000.fit', frameCount: 10 }),
+      item({ kind: 'telescope', date: '2026-10-06', name: 'DSO_Stacked_10_M31_10.0s_20261006_075300.fit', frameCount: 10 }),
+    ], q({ group: 'night' }));
+    expect(r.groups.map(g => [g.date, g.integrationSec])).toEqual([['2026-10-06', null], ['2026-10-05', 100]]);
+  });
+
+  it('works out each object of a night on its own, as the integration card does', () => {
+    const [night] = buildObjectMedia([
+      item({ kind: 'telescope', objectId: 'M31', date: '2026-10-05', frameCount: 100 }),
+      item({ kind: 'sub', objectId: 'M31_mosaic', date: '2026-10-05', frameCount: 200 }),
+    ], q({ group: 'night' })).groups;
+    // 1,000 s of stack for one and 2,000 s of sub-frames for the other. Not the larger of the two sums.
+    expect(night).toMatchObject({ frames: 300, integrationSec: 3000 });
+  });
+
+  it("takes the device's record over the stacks, as the integration card does", () => {
+    const record = new Map([['M31|2026-10-05', { frames: 50, integrationSec: 500 }]]);
+    const [night] = buildObjectMedia(
+      [item({ kind: 'telescope', date: '2026-10-05', frameCount: 100 })], q({ group: 'night' }), record,
+    ).groups;
+    expect(night).toMatchObject({ frames: 50, integrationSec: 500 });
+  });
+});
+
+
 describe('buildObjectMedia', () => {
   it('counts every kind, after filters, and sums to all', () => {
     const r = buildObjectMedia(sample(), q());
     expect(r.counts).toMatchObject({ all: 26, sub: 20, telescope: 2, processed: 2, project: 1, video: 1 });
+  });
+
+  it('keeps the tab totals for the whole object while a night filter narrows the counts', () => {
+    const whole = buildObjectMedia(sample(), q());
+    const night = [...new Set(sample().map(i => i.date).filter((d): d is string => !!d))][0];
+    const one = buildObjectMedia(sample(), q({ night }));
+    // Filtering to one night shrinks what is listed...
+    expect(one.counts.all).toBeLessThan(whole.counts.all);
+    // ...but not the tab badges, which describe the object: 113 frames on one night must not read as the object's total.
+    expect(one.totals).toEqual(whole.totals);
+    expect(one.totals.all).toBe(sample().length);
+    expect(Object.values(one.totals).reduce((sum, count, i) => (Object.keys(one.totals)[i] === 'all' ? sum : sum + count), 0)).toBe(one.totals.all);
   });
 
   it('caps sub-frames per group in the All tab but not in the Sub-frames tab', () => {

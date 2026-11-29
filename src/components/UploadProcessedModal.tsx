@@ -97,9 +97,10 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
       handleSelectFile(initialFile);
     } else {
       setUploadFile(null);
+      releasePreview();
       setUploadPreview(null);
     }
-  }, [isOpen, objectId, date, initialFile, handleSelectFile]);
+  }, [isOpen, objectId, date, initialFile, handleSelectFile, releasePreview]);
 
   function toggleDate(d: string) {
     setSelectedDates(prev => {
@@ -333,7 +334,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
             className={`px-4 py-2 rounded-lg text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 ${
               isDark
                 ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 border border-accent-500/30'
-                : 'bg-accent-500 text-white hover:bg-accent-600'
+                : 'bg-action text-action-ink hover:bg-action-hover'
             }`}
           >
             {isUploading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

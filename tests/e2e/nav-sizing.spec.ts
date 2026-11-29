@@ -1,20 +1,24 @@
 /**
- * Top nav sizing. The strip sits between the logo and the right-hand cluster,
- * so whether its labels fit at full size is a question about the room those two
- * leave, not about how many items are turned on. These tests pin that: the same
- * items render full size on a wide screen and compact on a narrow one.
+ * Top nav sizing. The strip follows the logo and the right-hand cluster sits at
+ * the far edge, so whether its labels fit at full size is a question about the
+ * room those two leave, not about how many items are turned on. These tests pin
+ * that: the same items render full size on a wide screen and compact on a
+ * narrow one. Settings and Help are not in the strip (Settings is an icon
+ * button in the cluster, Help is in the profile menu), so they never count.
  *
  * Regression notes, each covered below:
  *  - sizing used to be `visibleNavItems.length > 8`, which shrank the bar on a
  *    2560px screen that had room to spare.
  *  - the strip used to be judged against the room mirrored about the bar's
- *    centre. The logo is ~120px and the status cluster ~250px, so half the gap
+ *    center. The logo is ~120px and the status cluster ~250px, so half the gap
  *    went unused and full-size labels rendered compact at 1470px even though
  *    they fit with room to spare.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { mockAllRoutes } from './fixtures/mocks';
 
+/** Control is left out on purpose: it only appears once a Seestar is set up, which the default mocks do not have, so it never
+ *  adds to these widths. */
 const ALL_NAV_IDS = [
   'library', 'gallery', 'observations', 'forecast', 'planner',
   'explore', 'catalogs', 'calibrations', 'settings', 'help',
@@ -26,6 +30,9 @@ const ALL_NAV_IDS = [
  *  purpose. Changing which nine ids these are means re-checking that test's
  *  1470px expectations. */
 const DEFAULT_NAV_IDS = ALL_NAV_IDS.filter(id => id !== 'calibrations' && id !== 'explore');
+
+/** How many of `ids` are links in the strip: all but Settings and Help. */
+const stripCount = (ids: string[]) => ids.filter(id => id !== 'settings' && id !== 'help').length;
 
 /** Turn every nav item in `ids` on. `settings` is always visible regardless;
  *  the seeded keys mark each hidden-by-default item's one-time default as
@@ -57,9 +64,7 @@ interface NavMetrics {
 async function navMetrics(page: Page): Promise<NavMetrics> {
   return page.locator('nav.app-nav').evaluate(() => {
     const bar = document.querySelector('nav.app-nav div.relative.flex.items-center') as HTMLElement;
-    const strip = Array.from(bar.children).find(
-      el => (el as HTMLElement).className.includes('left-1/2'),
-    ) as HTMLElement;
+    const strip = bar.querySelector('[data-nav-strip]') as HTMLElement;
     const logo = bar.querySelector('a') as HTMLElement;
     const right = bar.lastElementChild as HTMLElement;
     const stripRect = strip.getBoundingClientRect();
@@ -80,7 +85,7 @@ test.describe('Top nav sizing', () => {
     await page.goto('/planner');
 
     const metrics = await navMetrics(page);
-    expect(metrics.items).toBe(ALL_NAV_IDS.length);
+    expect(metrics.items).toBe(stripCount(ALL_NAV_IDS));
     // text-sm (0.875rem), not the compact text-xs. Wide screens grow the root font (index.css), so 14px only holds at 1920px.
     const rootPx = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     expect(metrics.fontSize).toBeCloseTo(rootPx * 0.875, 1);
@@ -97,14 +102,13 @@ test.describe('Top nav sizing', () => {
     // The first commit renders at full size and the layout effect corrects it
     // before paint, so poll rather than read once.
     await expect.poll(async () => (await navMetrics(page)).fontSize).toBe(12);
-    expect((await navMetrics(page)).items).toBe(ALL_NAV_IDS.length);
+    expect((await navMetrics(page)).items).toBe(stripCount(ALL_NAV_IDS));
   });
 
-  test('stays full size when the labels fit the gap, even off-centre', async ({ page }) => {
+  test('stays full size when the labels fit the gap', async ({ page }) => {
     // 1470px laptop window, default nav set: the labels fit between the logo
-    // and the status cluster with ~80px to spare, but they do not fit the room
-    // mirrored about the bar's centre (the cluster is twice the logo's width).
-    // Measuring against the mirrored room made this render compact.
+    // and the status cluster. Judging the strip against the room mirrored
+    // about the bar's center once made this render compact.
     await seedNavItems(page, DEFAULT_NAV_IDS);
     await mockAllRoutes(page);
     await page.setViewportSize({ width: 1470, height: 900 });
@@ -112,27 +116,39 @@ test.describe('Top nav sizing', () => {
 
     await expect.poll(async () => (await navMetrics(page)).fontSize).toBe(14);
     const metrics = await navMetrics(page);
-    expect(metrics.items).toBe(DEFAULT_NAV_IDS.length);
-    // Full size has to clear both neighbours, so it slides off centre rather
-    // than overlapping the cluster it does not fit against symmetrically.
+    expect(metrics.items).toBe(stripCount(DEFAULT_NAV_IDS));
     expect(metrics.overlapLeft).toBeLessThan(-12);
     expect(metrics.overlapRight).toBeLessThan(0);
   });
 
-  test('a compact strip slides clear of the cluster instead of overlapping it', async ({ page }) => {
-    // Wide enough for the compact labels to fit the gap, too narrow for that
-    // gap to be split evenly around the bar's centre. Every item is on here
-    // (eleven, including the two that are off by default), which needs about
-    // 40px more than the ten it was first tuned against: 1400px overlaps the
-    // status cluster, 1440px clears it.
+  test('a compact strip stays clear of the logo and the cluster', async ({ page }) => {
+    // Every item on at the narrowest desktop width: too tight for full-size
+    // labels, and the compact ones still have to sit between their neighbors.
     await seedNavItems(page);
     await mockAllRoutes(page);
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto('/planner');
 
     await expect.poll(async () => (await navMetrics(page)).fontSize).toBe(12);
     const metrics = await navMetrics(page);
     expect(metrics.overlapLeft).toBeLessThan(0);
     expect(metrics.overlapRight).toBeLessThan(0);
+  });
+
+  test('Settings and Help are out of the strip but still reachable', async ({ page }) => {
+    await seedNavItems(page);
+    await mockAllRoutes(page);
+    await page.setViewportSize({ width: 1470, height: 900 });
+    await page.goto('/planner');
+
+    const strip = page.locator('[data-nav-strip]');
+    await expect(strip.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+    await expect(strip.getByRole('link', { name: 'Help' })).toHaveCount(0);
+
+    const nav = page.locator('nav.app-nav');
+    await expect(nav.getByRole('link', { name: 'Settings' })).toBeVisible();
+    await nav.getByTitle('Profile & settings').click();
+    await nav.getByRole('link', { name: 'Help' }).click();
+    await expect(page).toHaveURL(/\/help/);
   });
 });

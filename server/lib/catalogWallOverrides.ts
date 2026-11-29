@@ -1,6 +1,6 @@
 /**
  * Persistence for the edits a user makes on their "My Catalog" wall: a tile's
- * size, which of their own pictures it shows, and its crop (centre + zoom).
+ * size, which of their own pictures it shows, and its crop (center + zoom).
  *
  * Keyed by (catalog, tileId) so an object can be large in Messier and small in
  * Caldwell. Stored server-side so the layout follows the user across devices
@@ -11,7 +11,7 @@ import db from './db.js';
 export interface WallOverrideRecord {
   span?: { cols: number; rows: number };
   imagePath?: string;
-  /** Centre of the crop window (0-1 each axis). */
+  /** Center of the crop window (0-1 each axis). */
   focus?: { x: number; y: number };
   /** 1 = the whole cover window, higher zooms in on `focus`. */
   zoom?: number;

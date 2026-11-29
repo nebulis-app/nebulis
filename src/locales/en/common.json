@@ -1,4 +1,9 @@
 {
+  "notFoundPage": {
+    "title": "Page not found",
+    "body": "There is nothing at this address.",
+    "back": "Go to Library"
+  },
   "settings": {
     "language": {
       "title": "Language",
@@ -12,6 +17,7 @@
     "observations": "Observations",
     "forecast": "Forecast",
     "planner": "Planner",
+    "control": "Control",
     "explore": "Explore",
     "catalogs": "Catalogs",
     "calibrations": "Calibrations",
@@ -30,12 +36,25 @@
   "auth": {
     "title": "Sign in to Nebulis",
     "username": "Username",
+    "subtitle": "Sign in to your library",
     "usernamePlaceholder": "Your username",
     "password": "Password",
+    "passwordPlaceholder": "Your password",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
     "forgotPassword": "Forgot your password?",
-    "loginFailed": "That username and password don't match. Try again."
+    "loginFailed": "That username and password don't match. Try again.",
+    "ssoDivider": "or",
+    "ssoButton": "Sign in with {{label}}",
+    "oidcError": {
+      "not_linked": "This sign-in isn't linked to a Nebulis account. Your Nebulis account needs the same email as your provider account, or you can sign in with your password and link it in Settings.",
+      "state_mismatch": "Sign-in expired. Please try again.",
+      "provider_error": "Your sign-in provider returned an error. Please try again.",
+      "oidc_disabled": "Single sign-on is turned off on this server.",
+      "invalid_grant": "Sign-in expired. Please try again.",
+      "already_linked": "That account is already linked to another Nebulis user.",
+      "wrong_address": "Single sign-on is set up for a different address. Open Nebulis at that address (Settings, Account, Single sign-on, Public URL) and try again."
+    }
   },
   "onboarding": {
     "usernameRequired": "Username is required",
@@ -101,10 +120,10 @@
     "overcast": "Stay inside - overcast or very poor conditions.",
     "marginal": "Marginal - maybe bright planets through cloud gaps.",
     "partlyCloudy": "Partly cloudy - try bright targets like the Moon or planets.",
-    "brightMoon": "Bright Moon - great for planets, Moon detail, and star clusters. Avoid faint nebulae.",
-    "darkSkies": "Dark skies - ideal for deep sky: galaxies, nebulae, and faint targets.",
+    "brightMoon": "Bright Moon - great for planets, Moon detail, and star clusters. Avoid faint nebulas.",
+    "darkSkies": "Dark skies - ideal for deep sky: galaxies, nebulas, and faint targets.",
     "excellent": "Excellent conditions for any target - deep sky objects, planets, and wide-field.",
-    "good": "Good for most targets - galaxies and brighter nebulae will show well.",
+    "good": "Good for most targets - galaxies and brighter nebulas will show well.",
     "decent": "Decent conditions - stick to brighter targets like star clusters and planets.",
     "limited": "Limited - try bright planets or the Moon."
   },
@@ -214,6 +233,8 @@
     "switchSite": "Switch observing site",
     "manageSites": "Manage observing sites",
     "observingSites": "Observing sites",
+    "addLocation": "Add location",
+    "chooseLocation": "Choose location",
     "manageLocations": "Manage locations..."
   },
   "altitudeChart": {
@@ -222,7 +243,20 @@
     "peakAtTime": "Peak at {{time}}",
     "currentAltitude": "Current Altitude",
     "moonLabel": "Moon",
-    "moonStripSpan": "Moon interference, {{start}} to {{end}}"
+    "moonStripSpan": "Moon interference, {{start}} to {{end}}",
+    "moonNotUp": "not up while it is dark",
+    "moonClosest": "Closest {{deg}}°",
+    "moonCaptionLabel": "Moon {{illum}}%",
+    "moonCaptionHours": "{{start}} to {{end}}",
+    "moonCaption": {
+      "warning": "too close for {{band}}",
+      "caution": "getting close for {{band}}",
+      "ok": "up, but clear of the target"
+    },
+    "band": {
+      "broadband": "broadband",
+      "narrowband": "narrowband"
+    }
   },
   "connectionError": {
     "title": "Can't reach the Nebulis server",
@@ -238,7 +272,7 @@
     "dismiss": "Dismiss"
   },
   "syncSubframesModal": {
-    "title": "Sync Sub-Frames",
+    "title": "Sync Sub-frames",
     "minimize": "Minimize",
     "close": "Close",
     "cancel": "Cancel",

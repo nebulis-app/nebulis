@@ -101,7 +101,7 @@ describe('prefetch phase machine', () => {
     expect(startPrefetch({ packsOnly: true })).toEqual({ started: false, reason: 'already_running' });
   });
 
-  it('cancel reaches the cancelled state, stops installing further tiers, and is not overwritten by done', async () => {
+  it('cancel reaches the canceled state, stops installing further tiers, and is not overwritten by done', async () => {
     let release!: () => void;
     install.fn.mockImplementation((tiers: string[], signal: AbortSignal) => new Promise(resolve => {
       release = () => resolve(installed(tiers[0]));

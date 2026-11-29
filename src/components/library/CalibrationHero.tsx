@@ -21,8 +21,9 @@ import { formatNumber } from '../../lib/formatLocale';
 
 interface Props {
   accent: string;
-  /** Nothing archived yet, so the stat row (all zeros) would say nothing the
-   *  empty-state panel below the hero doesn't already say better. */
+  /** There is nothing to count: nothing archived, the list is still loading, or it failed. The stat row
+   *  (all zeros) would say nothing the panel below the hero doesn't already say better, and while loading
+   *  it would claim an empty archive. */
   empty: boolean;
   totalFiles: number;
   totalBytes: number;
@@ -37,7 +38,7 @@ export function CalibrationHero({ accent, empty, totalFiles, totalBytes, frameTy
   const stats: { value: string; label: string }[] = [
     { value: formatNumber(totalFiles), label: t('calibrations.stats.frames') },
     { value: formatBytes(totalBytes), label: t('calibrations.stats.totalSize') },
-    { value: formatNumber(frameTypeCount), label: t('calibrations.stats.frameTypes') },
+    { value: formatNumber(frameTypeCount), label: t('calibrations.stats.frameTypes', { count: frameTypeCount }) },
   ];
 
   return (
@@ -57,7 +58,7 @@ export function CalibrationHero({ accent, empty, totalFiles, totalBytes, frameTy
             {t('calibrations.pageTitle')}
           </h1>
 
-          <p className="mt-2 hidden text-[0.8125rem] text-white/55 sm:block">
+          <p className="mt-2 hidden text-[0.8125rem] text-white/60 sm:block">
             {t('calibrations.pageSubtitle')}
           </p>
 
@@ -68,7 +69,7 @@ export function CalibrationHero({ accent, empty, totalFiles, totalBytes, frameTy
                   <div className="font-display text-2xl font-bold leading-none tracking-tight tabular-nums text-white">
                     {value}
                   </div>
-                  <div className="mt-1.5 text-[0.625rem] font-medium uppercase tracking-[0.14em] text-white/45">
+                  <div className="mt-1.5 text-[0.625rem] font-medium text-white/50">
                     {label}
                   </div>
                 </div>

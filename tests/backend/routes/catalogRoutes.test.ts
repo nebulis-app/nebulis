@@ -181,7 +181,7 @@ describe('prefetch job routes', () => {
     expect(jobs.start).toHaveBeenCalledWith({ force: true, phase: 'wikipedia', scope: 'full', packsOnly: true });
   });
 
-  it('start falls back to the safe defaults for anything it does not recognise', async () => {
+  it('start falls back to the safe defaults for anything it does not recognize', async () => {
     await request(app).post('/prefetch/start?force=yes&phase=everything&scope=galaxy-wide');
     expect(jobs.start).toHaveBeenCalledWith({ force: false, phase: undefined, scope: 'curated', packsOnly: false });
   });

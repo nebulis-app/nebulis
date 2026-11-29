@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { useTranslation } from 'react-i18next';
 import { Info, Plus } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { segment, segmentGroup } from '../filters/selection';
 
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* Existing primitives — kept identical in shape so other sections still work. */
@@ -19,7 +20,7 @@ export function Toggle({
   /** Accessible name. A `role="switch"` with no name is announced as an anonymous
    *  switch, and it also forces tests to address it by position, which silently
    *  repoints them the moment another toggle is added above. */
-  label?: string;
+  label: string;
 }) {
   return (
     <button
@@ -56,18 +57,21 @@ export function Sec({
   isDark,
   children,
   actions,
+  fill = false,
 }: {
   title: string;
   description?: string;
   isDark: boolean;
   children: ReactNode;
   actions?: ReactNode;
+  /** Stretch to the height of the parent so side-by-side sections match. */
+  fill?: boolean;
 }) {
   return (
-    <section className="mt-10 first:mt-0" data-setting-label={title}>
+    <section className={`mt-10 first:mt-0${fill ? ' flex min-w-0 flex-1 flex-col' : ''}`} data-setting-label={title}>
       <div className="flex items-end justify-between gap-6 mb-3 px-1">
         <div className="min-w-0">
-          <h3 className={`text-[0.9375rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+          <h3 className={`text-[0.875rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
             {title}
           </h3>
           {description && (
@@ -84,7 +88,7 @@ export function Sec({
           solid fill plus a lighter border give each section a real edge,
           which matters once six of these are stacked on one page. */}
       <div
-        className={`rounded-2xl border ${
+        className={`rounded-2xl border ${fill ? 'flex-1 ' : ''}${
           isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'
         }`}
       >
@@ -292,7 +296,7 @@ export function RowGroup({
         isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50/70 border-slate-100'
       }`}
     >
-      <div className={`text-[0.625rem] font-semibold uppercase tracking-[0.1em] ${
+      <div className={`text-[0.625rem] font-semibold ${
         isDark ? 'text-slate-500' : 'text-slate-400'
       }`}>
         {label}
@@ -325,28 +329,18 @@ export function Seg<T extends string>({
   return (
     <div
       data-segmented
-      className={`inline-flex p-0.5 rounded-lg border ${
-        isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-100/70 border-slate-200'
-      } ${disabled ? 'opacity-60' : ''}`}
+      className={`${segmentGroup(isDark)} ${disabled ? 'opacity-60' : ''}`}
     >
       {options.map(opt => {
         const active = opt.id === value;
         return (
           <button
             key={opt.id}
+            type="button"
+            aria-pressed={active}
             onClick={() => onChange(opt.id)}
             disabled={disabled}
-            className={`px-3 py-1.5 rounded-md text-[0.75rem] font-medium transition-colors ${
-              disabled ? 'cursor-not-allowed' : ''
-            } ${
-              active
-                ? isDark
-                  ? 'bg-slate-800 text-white shadow-sm'
-                  : 'bg-white text-slate-900 shadow-sm'
-                : isDark
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-500 hover:text-slate-700'
-            }`}
+            className={segment(isDark, active)}
           >
             {opt.label}
           </button>

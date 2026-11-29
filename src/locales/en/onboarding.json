@@ -56,9 +56,9 @@
     "stackedImagesDescription": "Final stacked JPG from each session",
     "fitsFilesLabel": "FITS Files",
     "fitsFilesDescription": "Scientific data for processing and analysis",
-    "subframesLabel": "Subframes",
+    "subframesLabel": "Sub-frames",
     "subframesDescription": "Individual exposure frames for manual stacking",
-    "subframesWarning": "<1>Warning:</1> Subframes can consume very large amounts of storage. A single night of imaging can produce several gigabytes of subframe data."
+    "subframesWarning": "<1>Warning:</1> Sub-frames can consume very large amounts of storage. A single night of imaging can produce several gigabytes of sub-frame data."
   },
   "storageChoice": {
     "heading": "Storage location",

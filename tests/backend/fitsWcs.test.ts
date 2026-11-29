@@ -4,8 +4,6 @@ import {
   parseDecToDegs,
   headerNumber,
   readCdMatrix,
-  imageAngleToSkyPA,
-  sensorRotationFromCd,
 } from '../../server/lib/fitsWcs';
 
 /**
@@ -164,51 +162,5 @@ describe('readCdMatrix', () => {
 
   it('is null when the header carries no WCS at all', () => {
     expect(readCdMatrix({ NAXIS1: 1920 })).toBeNull();
-  });
-});
-
-describe('sensorRotationFromCd', () => {
-  it('reports 90 degrees (+x points east) for a CD matrix with east along +x', () => {
-    // This is the orientation satelliteTracker assumed unconditionally before
-    // rotation existed, so it must still come out of an east-aligned solution.
-    expect(sensorRotationFromCd({ cd11: 0.001, cd12: 0, cd21: 0, cd22: 0.001 })).toBeCloseTo(90, 6);
-  });
-
-  it('reports 0 degrees (+x points north) when the camera is turned a quarter turn', () => {
-    expect(sensorRotationFromCd({ cd11: 0, cd12: 0.001, cd21: 0.001, cd22: 0 })).toBeCloseTo(0, 6);
-  });
-
-  it('is always in [0, 360)', () => {
-    const pa = sensorRotationFromCd({ cd11: -0.001, cd12: 0, cd21: -0.001, cd22: 0 });
-    expect(pa).toBeGreaterThanOrEqual(0);
-    expect(pa).toBeLessThan(360);
-  });
-});
-
-describe('imageAngleToSkyPA', () => {
-  // trailDetector reports the trail's own direction (0 deg = +x), so a
-  // detector angle of 0 must map to the sky direction of the +x axis.
-  const eastAlongX = { cd11: 0.001, cd12: 0, cd21: 0, cd22: 0.001 };
-
-  it('maps a trail along +x to the sky PA of the +x axis', () => {
-    expect(imageAngleToSkyPA(0, eastAlongX)).toBeCloseTo(90, 6);
-    expect(imageAngleToSkyPA(0, eastAlongX)).toBeCloseTo(sensorRotationFromCd(eastAlongX), 6);
-  });
-
-  it('maps a trail along +y to north for an east-aligned sensor', () => {
-    expect(imageAngleToSkyPA(90, eastAlongX)).toBeCloseTo(0, 6);
-  });
-
-  it('follows the sensor rotation', () => {
-    const northAlongX = { cd11: 0, cd12: 0.001, cd21: 0.001, cd22: 0 };
-    expect(imageAngleToSkyPA(0, northAlongX)).toBeCloseTo(0, 6);
-  });
-
-  it('is always in [0, 360)', () => {
-    for (const a of [0, 45, 90, 135, 179]) {
-      const pa = imageAngleToSkyPA(a, eastAlongX);
-      expect(pa).toBeGreaterThanOrEqual(0);
-      expect(pa).toBeLessThan(360);
-    }
   });
 });

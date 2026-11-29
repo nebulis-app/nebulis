@@ -99,7 +99,7 @@ describe('cancelImport — scoped to a runId', () => {
     openGate();
     await runPromise;
 
-    expect(getImportStatus().error ?? '').not.toMatch(/cancelled/i);
+    expect(getImportStatus().error ?? '').not.toMatch(/canceled/i);
     expect(getImportStatus().cancelled).toBe(false);
   });
 
@@ -122,7 +122,7 @@ describe('cancelImport — scoped to a runId', () => {
     openGate();
     await runPromise;
 
-    expect(getImportStatus().error).toMatch(/cancelled/i);
+    expect(getImportStatus().error).toMatch(/canceled/i);
     expect(getImportStatus().cancelled).toBe(true);
 
     // Recorded in Sync History as a cancellation, not a generic failure, so

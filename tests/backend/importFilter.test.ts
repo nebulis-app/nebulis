@@ -89,7 +89,7 @@ describe('archive mode (archiveAllFiles)', () => {
 
   it('overrides every per-type toggle, because "everything" means everything', () => {
     // Archive mode is a hard override, not a relaxation of a few rules. A switch
-    // labelled "keep it all" that still silently dropped whole categories would
+    // labeled "keep it all" that still silently dropped whole categories would
     // be worse than not offering one.
     const allTypesOff = {
       archiveAllFiles: true,

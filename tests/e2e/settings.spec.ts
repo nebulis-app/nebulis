@@ -73,6 +73,21 @@ test.describe('Settings Page', () => {
     await expect(page.getByRole('heading', { name: /settings/i })).toBeVisible();
   });
 
+  test('every switch on the General and Library panes has an accessible name', async ({ page }) => {
+    // General always has switches. A Library pane may have none (Display is two button pairs), so only the total is required.
+    let total = 0;
+    for (const group of [null, 'Library', 'Gallery', 'Slideshow', 'Organization', 'Processing']) {
+      if (group) await page.getByRole('button', { name: group, exact: true }).first().click();
+      if (group === null) await expect(page.getByRole('switch').first()).toBeVisible();
+      const names = await page.getByRole('switch').evaluateAll(nodes =>
+        nodes.map(n => (n.getAttribute('aria-label') ?? n.textContent ?? '').trim()),
+      );
+      total += names.length;
+      expect(names.filter(name => name === '')).toEqual([]);
+    }
+    expect(total).toBeGreaterThan(0);
+  });
+
   // ─── Per-telescope connection ─────────────────────────────────────────────
   // The global SMB form (hostname/share/username) and its "Test connection"
   // button were removed from Settings. Connection details are now configured
@@ -312,23 +327,21 @@ test.describe('Settings Page', () => {
 
   // ─── Header ───────────────────────────────────────────────────────────────
 
-  test('the collapsed header keeps the version beside the Release notes button', async ({ page }) => {
-    // Expanded, the version is the large figure on the right; collapsed, the slim bar carries it as text beside the button.
-    await page.getByRole('button', { name: /collapse/i }).first().click();
-    const bar = page.locator('section').filter({ has: page.getByRole('button', { name: /expand/i }) }).first();
-    await expect(bar.getByRole('button', { name: 'Release notes' })).toBeVisible();
-    await expect(bar.getByText('v1.0.0')).toBeVisible();
-    await expect(bar.getByText('v1.0.0')).toHaveAttribute('title', /build 1/i);
-    // Expanding again brings the big figure back and takes the small one out of the bar.
-    await page.getByRole('button', { name: /expand/i }).first().click();
-    await expect(page.getByText('v1.0.0')).toHaveCount(1);
+  test('the header keeps the version beside the Release notes button', async ({ page }) => {
+    // One plain row: the install's version as text beside Release notes, which
+    // opens the changelog. There is no banner to fold any more.
+    const header = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Settings', exact: true }) });
+    await expect(header.getByRole('button', { name: 'Release notes' })).toBeVisible();
+    await expect(header.getByText('v1.0.0')).toBeVisible();
+    await expect(header.getByText('v1.0.0')).toHaveAttribute('title', /build 1/i);
+    await expect(page.getByRole('button', { name: /expand/i })).toHaveCount(0);
   });
 
   // ─── Import status ────────────────────────────────────────────────────────
 
   test('import status section shows last run', async ({ page }) => {
-    // The dedicated import-status card is gone; the Settings hero stat row now
-    // reports the last import run from GET /api/library/import/status.
+    // The dedicated import-status card is gone; the Settings header's figures
+    // report the last import run from GET /api/library/import/status.
     await expect(page.getByText(/last sync/i)).toBeVisible();
   });
 

@@ -97,7 +97,7 @@ describe('pinned LIBRARY_DIR with nothing mounted behind it', () => {
   });
 });
 
-describe('pinned LIBRARY_DIR that is mounted: behaviour is unchanged', () => {
+describe('pinned LIBRARY_DIR that is mounted: behavior is unchanged', () => {
   it('still finds and removes a record whose file is really gone', async () => {
     seed(names(3));
     fs.unlinkSync(abs(names(3)[0]));

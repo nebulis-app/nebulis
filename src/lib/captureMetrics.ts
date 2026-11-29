@@ -45,8 +45,10 @@ function filterDisplay(f: string, t: TFunc): string {
   return f;
 }
 
-export function buildCaptureMetrics({ capture, files, tempUnit, t }: {
+export function buildCaptureMetrics({ capture, files, tempUnit, night, t }: {
   capture: SessionCaptureSummary | null | undefined;
+  /** The night's totals as the object page counts them (sub-frames, the sidecar or every stack, re-stacks once). */
+  night?: { integrationSec: number | null; framesStacked: number | null } | null;
   files: SessionFile[];
   tempUnit: 'celsius' | 'fahrenheit';
   t: TFunc;
@@ -57,9 +59,9 @@ export function buildCaptureMetrics({ capture, files, tempUnit, t }: {
   const parsedExposure = stackedFile?.exposure ? parseFloat(stackedFile.exposure.replace('s', '')) : null;
   const parsedFrames = stackedFile?.frameCount ?? null;
 
-  const frames = capture?.framesStacked ?? parsedFrames;
+  const frames = night?.framesStacked ?? capture?.framesStacked ?? parsedFrames;
   const exposureSec = capture?.exposureSec ?? parsedExposure;
-  const integrationSec = capture?.integrationSec
+  const integrationSec = night?.integrationSec ?? capture?.integrationSec
     ?? (parsedFrames && parsedExposure ? parsedFrames * parsedExposure : null);
   const filter = capture?.filter ?? stackedFile?.filter ?? null;
   const hasRuns = (capture?.runs ?? 0) > 1;

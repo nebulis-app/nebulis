@@ -98,7 +98,7 @@ test.describe('Wishlist toolbar', () => {
     // No second row of page-level buttons, and no "Add target": the search is right above.
     await expect(page.getByRole('button', { name: 'Add target' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Your wishlist' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /to tonight's plan$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Plan (all )?\d+ tonight$/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'More wishlist actions' }).click();

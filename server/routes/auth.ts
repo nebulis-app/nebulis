@@ -1,8 +1,12 @@
-import { Router, Request, Response, NextFunction } from 'express';
-import { registerUser, loginUser, verifyToken, getUserById, getUserCount, getAllUsers, deleteUser, updateUserPassword, updateUserRole, updateUserProfile, getUserTokenVersion } from '../lib/auth.js';
+import { Router, Request, Response } from 'express';
+import { registerUser, loginUser, verifyToken, getUserById, getUserCount, getAllUsers, deleteUser, updateUserPassword, updateUserRole, updateUserProfile, getUserTokenVersion, isOnlyPasswordAdmin } from '../lib/auth.js';
+import { listIdentities, unlinkIdentity } from '../lib/oidc/identities.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { clearSessionCookie, sessionToken, setSessionCookie } from '../lib/sessionCookie.js';
 import { isDeviceActive, touchDevice, revokeAllDevicesForUser } from '../lib/devicePairing.js';
 import { logEvent } from '../lib/systemLog.js';
+import { getPublicOidcInfo } from '../lib/oidc/config.js';
+import { authRateLimit as rateLimit, clientIp, noteAuthFailure as noteFailure } from '../middleware/authRateLimit.js';
 import { isRecord } from '../lib/typeGuards.js';
 import {
   AuthCreateUserBodySchema,
@@ -14,78 +18,6 @@ import {
 } from '../lib/authSchemas.js';
 
 const router = Router();
-
-// ─── Lightweight in-memory rate limiter for auth endpoints ──────────────────
-// Limits failed attempts per source IP. Acceptable for a single-process LAN
-// server; not suitable behind a load balancer (state isn't shared).
-interface RateLimitBucket { failures: number; firstFailureAt: number; blockedUntil: number }
-const rateBuckets = new Map<string, RateLimitBucket>();
-const RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_FAILURES = 10;                // per window, per IP
-const LOCKOUT_MS = 15 * 60 * 1000;     // block duration after exceeding
-const MAX_BUCKETS = 10_000;             // hard cap — evicts oldest on overflow
-
-function clientIp(req: Request): string {
-  return req.ip ?? req.socket.remoteAddress ?? 'unknown';
-}
-
-function rateLimit(req: Request, res: Response, next: NextFunction): void {
-  const ip = clientIp(req);
-  const now = Date.now();
-  const bucket = rateBuckets.get(ip);
-  if (bucket) {
-    if (bucket.blockedUntil > now) {
-      res.setHeader('Retry-After', Math.ceil((bucket.blockedUntil - now) / 1000));
-      res.apiError(429, 'RATE_LIMITED', 'Too many attempts. Please wait a few minutes and try again.');
-      return;
-    }
-    // Reset window if expired
-    if (now - bucket.firstFailureAt > RATE_WINDOW_MS) {
-      rateBuckets.delete(ip);
-    }
-  }
-  next();
-}
-
-function noteFailure(req: Request): void {
-  const ip = clientIp(req);
-  const now = Date.now();
-  const bucket = rateBuckets.get(ip);
-  if (!bucket || now - bucket.firstFailureAt > RATE_WINDOW_MS) {
-    if (rateBuckets.size >= MAX_BUCKETS) {
-      const oldest = rateBuckets.keys().next();
-      if (!oldest.done) rateBuckets.delete(oldest.value);
-    }
-    rateBuckets.set(ip, { failures: 1, firstFailureAt: now, blockedUntil: 0 });
-    return;
-  }
-  bucket.failures++;
-  if (bucket.failures >= MAX_FAILURES && bucket.blockedUntil <= now) {
-    bucket.blockedUntil = now + LOCKOUT_MS;
-    logEvent({
-      category: 'auth',
-      event: 'rate_limited',
-      level: 'warning',
-      message: `Blocked further sign-in attempts from ${ip} after ${bucket.failures} failures.`,
-      ip,
-      metadata: { failures: bucket.failures, lockoutMs: LOCKOUT_MS },
-    });
-  }
-}
-
-// A successful sign-in deliberately does NOT clear the bucket: anyone holding one valid account (a family member's
-// viewer login) could otherwise reset the counter between nine guesses at the admin password, forever. Failures age
-// out with the window instead.
-
-// Periodic GC so the map doesn't grow unbounded.
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, b] of rateBuckets) {
-    if (b.blockedUntil < now && now - b.firstFailureAt > RATE_WINDOW_MS) {
-      rateBuckets.delete(ip);
-    }
-  }
-}, 5 * 60 * 1000).unref?.();
 
 // getUserCount() > 0 and the eventual insert inside registerUser() are
 // separated by an await (bcrypt.hash), so two concurrent first-registration
@@ -166,6 +98,7 @@ router.post('/login', rateLimit, async (req: Request, res: Response) => {
       username: result.user.username,
       ip,
     });
+    setSessionCookie(res, result.token);
     res.apiSuccess(result);
   } catch (err: unknown) {
     noteFailure(req);
@@ -183,6 +116,12 @@ router.post('/login', rateLimit, async (req: Request, res: Response) => {
     });
     res.apiError(401, 'LOGIN_FAILED', message);
   }
+});
+
+/** Clears the web session cookie. Native clients simply forget their Bearer token. */
+router.post('/logout', (_req: Request, res: Response) => {
+  clearSessionCookie(res);
+  res.apiSuccess({ ok: true });
 });
 
 // Get current user (validate token)
@@ -242,6 +181,7 @@ router.get('/status', (_req: Request, res: Response) => {
     hasUsers: count > 0,
     userCount: count,
     requiresSetup: count === 0,
+    oidc: getPublicOidcInfo(),
   });
 });
 
@@ -291,6 +231,10 @@ router.delete('/users/:id', requireAdmin, (req: Request, res: Response) => {
   }
   if (target.role === 'admin' && allUsers.filter(u => u.role === 'admin').length <= 1) {
     res.apiError(400, 'LAST_ADMIN', 'Cannot delete the last admin account');
+    return;
+  }
+  if (isOnlyPasswordAdmin(id)) {
+    res.apiError(400, 'LAST_ADMIN', 'This is the only administrator with a password. Give another administrator a password first.');
     return;
   }
   const deleted = deleteUser(id);
@@ -361,7 +305,13 @@ router.put('/users/:id/profile', requireAdmin, async (req: Request, res: Respons
   }
   const id = String(req.params.id);
   const { displayName, email } = parsed.data;
-  const updated = updateUserProfile(id, displayName, email ?? '');
+  let updated: boolean;
+  try {
+    updated = updateUserProfile(id, displayName, email ?? '');
+  } catch (err: unknown) {
+    res.apiError(409, 'EMAIL_IN_USE', err instanceof Error ? err.message : 'Email already in use');
+    return;
+  }
   if (updated) {
     res.apiSuccess(getAllUsers());
   } else {
@@ -385,6 +335,10 @@ router.put('/users/:id/role', requireAdmin, (req: Request, res: Response) => {
       res.apiError(400, 'LAST_ADMIN', 'Cannot remove admin role from the last admin account');
       return;
     }
+    if (isOnlyPasswordAdmin(id)) {
+      res.apiError(400, 'LAST_ADMIN', 'This is the only administrator with a password. Give another administrator a password first.');
+      return;
+    }
   }
   const updated = updateUserRole(id, role);
   if (updated) {
@@ -404,7 +358,34 @@ router.put('/users/:id/role', requireAdmin, (req: Request, res: Response) => {
   }
 });
 
+// Another account's linked single sign-on accounts, so an admin can see and remove one that should not be there.
+router.get('/users/:id/identities', requireAdmin, (req: Request, res: Response) => {
+  res.apiSuccess(listIdentities(String(req.params.id)));
+});
+
+router.delete('/users/:id/identities/:identityId', requireAdmin, (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const target = getUserById(id);
+  if (!target || !unlinkIdentity(id, String(req.params.identityId))) {
+    res.apiError(404, 'NOT_FOUND', 'No such linked sign-in.');
+    return;
+  }
+  logEvent({
+    category: 'auth',
+    event: 'oidc_unlinked',
+    level: 'warning',
+    message: `Unlinked a single sign-on account from "${target.username}" (admin action).`,
+    userId: req.userId,
+    username: req.username,
+    ip: clientIp(req),
+    metadata: { targetUsername: target.username, targetUserId: id },
+  });
+  res.apiSuccess({ ok: true });
+});
+
 function extractToken(req: Request): string | null {
+  const cookie = sessionToken(req);
+  if (cookie) return cookie;
   const authHeader = req.headers.authorization;
   if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
     return authHeader.slice(7);

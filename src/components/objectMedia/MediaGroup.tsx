@@ -1,16 +1,17 @@
-import { memo, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSunWording } from './solarObjectContext';
-import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import type { MediaGroup as MediaGroupModel, MediaGroupBy, MediaItem, MediaTabId, MediaTelescope } from '../../lib/api/library';
 import { MediaTile, ProjectCard } from './MediaTile';
-import { NightFrameList } from '../frameAnalysis/NightFrameList';
+import { NightFrameReview } from '../frameReview/NightFrameReview';
 import { TILE_COMPACT, type TileSize } from './tileSizing';
+import { NightDetailsPanel } from './NightDetailsPanel';
+import { isCompactNight, isTelescopeFits } from './nightLayout';
 
 interface Props {
   group: MediaGroupModel;
@@ -35,12 +36,20 @@ interface Props {
     objectName: string;
     isAdmin: boolean;
     onFramesDeleted: () => void;
+    /** Opens stacking export for one night, offered once the night's frames are all decided. */
+    onExportNight?: (date: string) => void;
   };
+  /** Shown at the start of the heading row: the way back to every night and the arrows to the next one. */
+  headerLead?: ReactNode;
+  /** The pictures and videos this group lists, sub-frames and projects aside. */
+  fileCount?: number;
+  isAdmin?: boolean;
+  /** False for the Sun, Moon and planets, which have no integration time to report. */
+  showIntegration?: boolean;
 }
 
-function isTelescopeFits(i: MediaItem): boolean {
-  return i.kind === 'telescope' && i.isFits;
-}
+/** The thumbnail of a one-row night. Under TILE_DATE_FROM, so the tile leaves its date badge off: the row names the date. */
+const COMPACT_THUMB = 100;
 
 function gridStyle(size: TileSize): React.CSSProperties {
   return { gridTemplateColumns: `repeat(auto-fill, minmax(${size}px, 1fr))` };
@@ -48,7 +57,15 @@ function gridStyle(size: TileSize): React.CSSProperties {
 
 export const MediaGroupSection = memo(function MediaGroupSection({
   group, items, groupBy, tab, size, showHeader, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, fitsHidden = false, onToggleFits, onShowAllSubs, list,
+  headerLead, isAdmin = false, fileCount, showIntegration = true,
 }: Props) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // The heading pins under the nav; whatever pins next (a night's filter strip) pins under the heading, so the heading's
+  // height is handed down as a variable rather than guessed (it grows when the telescope names and totals wrap).
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  // Where the night's review draws its status and main actions, so the heading is the night's one row of controls.
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   const { t } = useTranslation('library');
   const sun = useSunWording();
   const { isDark, isNight } = useTheme();
@@ -67,6 +84,16 @@ export const MediaGroupSection = memo(function MediaGroupSection({
     };
   }, [items, tab]);
 
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) { setHeaderHeight(0); return undefined; }
+    const measure = () => setHeaderHeight(Math.round(el.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [showHeader]);
+
   const title = groupTitle(group, groupBy, (key, opts) => t(key, { ...opts, ...sun }));
   // The night page that owns this group's files. A group can span variants, so
   // use the object a file in it really lives under.
@@ -79,42 +106,160 @@ export const MediaGroupSection = memo(function MediaGroupSection({
       ? t('objectMedia.group.framesExposure', { count: group.frames, exposure: group.exposure })
       : t('objectMedia.group.frames', { count: group.frames }));
   }
-  if (group.integrationSec) meta.push(t('objectMedia.group.integration', { time: formatDuration(group.integrationSec) }));
+  if (group.integrationSec && showIntegration) {
+    meta.push(t('objectMedia.group.integration', { time: formatDuration(group.integrationSec) }));
+  }
+  // A night with no sub-frames still knows its frames from the stacked file's name.
+  if (group.subCount === 0 && group.frames > 0) {
+    meta.unshift(group.exposure
+      ? t('objectMedia.group.framesExposure', { count: group.frames, exposure: group.exposure })
+      : t('objectMedia.group.frames', { count: group.frames }));
+  }
+
+  // The light filters sit after the frames: the row's thumbnails are too small to say them on hover.
+  if (groupBy === 'night') {
+    const filters = [...new Set(items.flatMap(i => i.filter ? [i.filter] : []))];
+    if (filters.length > 0) meta.splice(group.frames > 0 ? 1 : meta.length, 0, filters.join(', '));
+  }
+
+  // Frames are what went into the stacks, not what is listed below, so the heading says how many files that is.
+  // The Sub-frames tab's frames are its files.
+  if (fileCount && tab !== 'sub') meta.unshift(t('objectMedia.group.files', { count: fileCount }));
+
+  // On a night's row the telescope's FITS files are a chip that opens them: a tile of one outsized the night's own
+  // thumbnail and showed the same picture. Other groupings have no row to put it on, so they keep the block of tiles.
+  const fitsAsChip = groupBy === 'night' && showHeader && !!group.date && fitsFiles.length > 0;
+
+  const metaLine = (telescopes.length > 0 || meta.length > 0 || fitsAsChip) ? (
+    <p className={`mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs ${muted}`}>
+      {groupBy === 'night' && telescopes.map(scope => (
+        <span key={scope.id} className="inline-flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: nightSafeColor(scope.color, isNight) }} />
+          {scope.name}
+        </span>
+      ))}
+      {meta.map(m => <span key={m}>{m}</span>)}
+      {fitsAsChip && (
+        // The pseudo-element makes the hit area taller than the chip without making the row taller.
+        <button
+          type="button"
+          onClick={() => onOpen(fitsFiles[0])}
+          aria-label={t('objectMedia.group.openFits', { count: fitsFiles.length })}
+          title={t('objectMedia.group.openFits', { count: fitsFiles.length })}
+          className={`relative rounded-full border px-2 font-medium transition-colors before:absolute before:-inset-x-1 before:-inset-y-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+            isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          {fitsFiles.length > 1 ? `FITS · ${fitsFiles.length}` : 'FITS'}
+        </button>
+      )}
+    </p>
+  ) : null;
+
+  const openNightButton = group.date && nightObjectId && tab !== 'sub' ? (
+    <button
+      type="button"
+      onClick={() => setDetailsOpen(o => !o)}
+      aria-expanded={detailsOpen}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+        isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+      }`}
+    >
+      {t('objectMedia.group.openNight', sun)}
+      {detailsOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+    </button>
+  ) : null;
+
+  const fitsToggle = fitsFiles.length > 0 && !fitsAsChip ? (
+    onToggleFits ? (
+      <button
+        type="button"
+        onClick={onToggleFits}
+        aria-expanded={!fitsHidden}
+        title={fitsHidden ? t('objectMedia.group.showFits') : t('objectMedia.group.hideFits')}
+        className="inline-flex items-center gap-1 rounded-lg hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+      >
+        {fitsHidden ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        {t('objectMedia.group.fitsFiles')} · {fitsFiles.length}
+        <span className={`ml-1 normal-case tracking-normal ${isDark ? 'text-accent-400' : 'text-accent-600'}`}>
+          {fitsHidden ? t('objectMedia.group.showFitsShort') : t('objectMedia.group.hideFitsShort')}
+        </span>
+      </button>
+    ) : (
+      <>{t('objectMedia.group.fitsFiles')} · {fitsFiles.length}</>
+    )
+  ) : null;
+
+  const fitsGrid = fitsFiles.length > 0 && !fitsAsChip && !fitsHidden ? (
+    <div className="grid gap-2" style={gridStyle(TILE_COMPACT)}>
+      {fitsFiles.map(i => (
+        <MediaTile key={i.id} item={i} size={TILE_COMPACT} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} />
+      ))}
+    </div>
+  ) : null;
+
+  // Most nights have one picture, maybe two. A heading band over a full-width grid spent a third of a screen on a
+  // single 150px thumbnail, so such a night is one row: the pictures, then what the night was, then the way in.
+  // A night with more pictures, with sub-frames or with projects keeps the heading and the grid.
+  const compact = !headerLead && !!nightObjectId && isCompactNight(items, group, tab, groupBy, showHeader);
+
+  if (compact) {
+    // No `content-visibility` here. These rows flow through CSS columns (ObjectMediaView), which balance the columns
+    // from each row's height: a skipped row counts as its 120px placeholder, then paints at its real, taller height
+    // once scrolled into view, and the rows below it end up drawn over by the ones that shifted.
+    return (
+      <section aria-label={title} className={`min-w-0 break-inside-avoid border-b ${isDark ? 'border-slate-800/70' : 'border-slate-200'}`}>
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-3 py-3">
+          <div className="flex shrink-0 gap-2">
+            {pictures.map(i => (
+              <div key={i.id} className="w-[100px]">
+                <MediaTile item={i} size={COMPACT_THUMB} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} onMarkUnprocessed={onMarkUnprocessed} />
+              </div>
+            ))}
+          </div>
+          <div className="min-w-0 flex-1 basis-40 pt-1">
+            <h3 className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</h3>
+            {metaLine}
+            {fitsToggle && <div className={`mt-2 text-xs font-medium ${muted}`}>{fitsToggle}</div>}
+          </div>
+          {openNightButton}
+        </div>
+        {detailsOpen && group.date && nightObjectId && (
+          <NightDetailsPanel objectId={nightObjectId} date={group.date} isAdmin={isAdmin} />
+        )}
+        {fitsGrid && <div className="pb-4">{fitsGrid}</div>}
+      </section>
+    );
+  }
 
   return (
-    <section aria-label={title} className="[content-visibility:auto] [contain-intrinsic-size:auto_320px]">
+    <section
+      aria-label={title}
+      className="[content-visibility:auto] [contain-intrinsic-size:auto_320px]"
+      style={showHeader ? ({ '--frame-sticky-top': `calc(4rem + ${headerHeight}px)` } as CSSProperties) : undefined}
+    >
       {showHeader && (
-        <header className={`sticky top-16 z-20 -mx-1 flex items-center gap-3 px-1 py-2.5 backdrop-blur-md ${
+        <header ref={headerRef} className={`sticky top-16 z-20 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 py-2.5 backdrop-blur-md ${
           isDark ? 'bg-slate-950/80' : 'bg-slate-50/85'
         }`}>
+          {headerLead && (
+            <div className={`flex shrink-0 items-center border-r pr-4 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>{headerLead}</div>
+          )}
           <div className="min-w-0 flex-1">
             <h3 className={`truncate text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</h3>
-            {(telescopes.length > 0 || meta.length > 0) && (
-              <p className={`mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs ${muted}`}>
-                {groupBy === 'night' && telescopes.map(scope => (
-                  <span key={scope.id} className="inline-flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: nightSafeColor(scope.color, isNight) }} />
-                    {scope.name}
-                  </span>
-                ))}
-                {meta.map(m => <span key={m}>{m}</span>)}
-              </p>
-            )}
+            {metaLine}
           </div>
-          {group.date && nightObjectId && (
-            <Link
-              to={`/observations/${encodeURIComponent(nightObjectId)}/${encodeURIComponent(group.date)}`}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                isDark
-                  ? 'text-accent-400 ring-accent-500/30 hover:bg-accent-500/15'
-                  : 'text-accent-600 ring-accent-500/40 hover:bg-accent-500/10'
-              }`}
-            >
-              {t('objectMedia.group.openNight', sun)}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          )}
+          {/* One cluster of controls: the review's actions (drawn into the slot) and Night details, evenly spaced. Night
+              details is secondary, so it is a quiet outline and the review's button stays the one accent on the row. */}
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+            {list && tab === 'sub' && group.date && <div ref={setActionsSlot} className="flex items-center" />}
+            {/* The sub-frame view is for deciding frames, so it has no night details. */}
+            {openNightButton}
+          </div>
         </header>
+      )}
+      {showHeader && detailsOpen && group.date && nightObjectId && tab !== 'sub' && (
+        <NightDetailsPanel objectId={nightObjectId} date={group.date} isAdmin={isAdmin} />
       )}
 
       <div className="space-y-4 pb-6">
@@ -132,34 +277,10 @@ export const MediaGroupSection = memo(function MediaGroupSection({
           </div>
         )}
 
-        {fitsFiles.length > 0 && (
+        {fitsToggle && (
           <div className="space-y-2">
-            <h4 className={`text-xs font-medium uppercase tracking-wide ${muted}`}>
-              {onToggleFits ? (
-                <button
-                  type="button"
-                  onClick={onToggleFits}
-                  aria-expanded={!fitsHidden}
-                  title={fitsHidden ? t('objectMedia.group.showFits') : t('objectMedia.group.hideFits')}
-                  className="inline-flex items-center gap-1 rounded uppercase tracking-wide hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
-                >
-                  {fitsHidden ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                  {t('objectMedia.group.fitsFiles')} · {fitsFiles.length}
-                  <span className={`ml-1 normal-case tracking-normal ${isDark ? 'text-accent-400' : 'text-accent-600'}`}>
-                    {fitsHidden ? t('objectMedia.group.showFitsShort') : t('objectMedia.group.hideFitsShort')}
-                  </span>
-                </button>
-              ) : (
-                <>{t('objectMedia.group.fitsFiles')} · {fitsFiles.length}</>
-              )}
-            </h4>
-            {!fitsHidden && (
-              <div className="grid gap-2" style={gridStyle(TILE_COMPACT)}>
-                {fitsFiles.map(i => (
-                  <MediaTile key={i.id} item={i} size={TILE_COMPACT} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} />
-                ))}
-              </div>
-            )}
+            <h4 className={`text-xs font-medium ${muted}`}>{fitsToggle}</h4>
+            {fitsGrid}
           </div>
         )}
 
@@ -167,14 +288,14 @@ export const MediaGroupSection = memo(function MediaGroupSection({
           <div className="space-y-2">
             {tab === 'all' && (
               <div className="flex items-center gap-2">
-                <h4 className={`text-xs font-medium uppercase tracking-wide ${muted}`}>
+                <h4 className={`text-xs font-medium ${muted}`}>
                   {t('objectMedia.tab.sub')} · {group.subCount}
                 </h4>
                 {group.subCount > subs.length && group.date && (
                   <button
                     type="button"
                     onClick={() => { if (group.date) onShowAllSubs(group.date); }}
-                    className={`rounded text-xs font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${isDark ? 'text-accent-400' : 'text-accent-600'}`}
+                    className={`rounded-lg text-xs font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${isDark ? 'text-accent-400' : 'text-accent-600'}`}
                   >
                     {t('objectMedia.group.showAllSubs')}
                   </button>
@@ -182,13 +303,17 @@ export const MediaGroupSection = memo(function MediaGroupSection({
               </div>
             )}
             {list && tab === 'sub' && group.date ? (
-              <NightFrameList
+              <NightFrameReview
+                key={group.date}
                 objectId={list.objectId}
                 objectName={list.objectName}
                 date={group.date}
                 includeVariants
                 isAdmin={list.isAdmin}
                 onFramesDeleted={list.onFramesDeleted}
+                onExportForStacking={list.onExportNight && group.date ? () => list.onExportNight?.(group.date as string) : undefined}
+                headerSlot={showHeader ? actionsSlot : undefined}
+                variant="embedded"
               />
             ) : (
               <div className="grid gap-2" style={gridStyle(tab === 'all' ? TILE_COMPACT : size)}>
@@ -218,7 +343,8 @@ function groupTitle(group: MediaGroupModel, groupBy: MediaGroupBy, t: TFn): stri
             : t('objectMedia.group.all');
   }
   if (groupBy === 'night' && group.date) {
-    return formatDate(new Date(`${group.date}T12:00:00`), { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' });
+    // Short month, like the date in a tile's corner, so the page has one way of writing a night.
+    return formatDate(new Date(`${group.date}T12:00:00`), { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
   }
   if (groupBy === 'type') return t(`objectMedia.tab.${group.key}`);
   return group.label;

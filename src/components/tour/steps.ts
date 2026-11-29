@@ -134,7 +134,9 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'done',
-    anchorKey: 'nav-help',
+    // The profile button is always present, unlike Help (now inside its menu)
+    // and the other user-toggleable nav items.
+    anchorKey: 'top-nav-profile',
     placement: { side: 'bottom', align: 'end' },
     icon: 'sparkles',
   },

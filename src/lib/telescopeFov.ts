@@ -284,8 +284,8 @@ export interface CustomOptics {
 }
 
 /** Starting point for a first-time custom rig: a small OSC camera on a short
- *  APO refractor, with a common ZWO pixel pitch (matches the ASIAIR default
- *  in server/routes/satellite.ts) so the arcsec/pixel readout isn't 0 out of the box. */
+ *  APO refractor, with a common ZWO pixel pitch so the arcsec/pixel readout
+ *  isn't 0 out of the box. */
 export const DEFAULT_CUSTOM_OPTICS: CustomOptics = {
   focalMm: 250,
   sensorWMm: 5.6,

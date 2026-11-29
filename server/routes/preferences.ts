@@ -7,6 +7,8 @@ import {
   setLastSeenVersion,
   getSupportAskSeenAt,
   setSupportAskSeen,
+  getControlIntroSeenAt,
+  setControlIntroSeen,
   LastSeenVersionBodySchema,
   WatermarkPresetsBodySchema,
 } from '../lib/userPreferences.js';
@@ -67,4 +69,14 @@ preferencesRouter.put('/last-seen-version', (req, res) => {
   const userId = resolveUserId(req);
   setLastSeenVersion(userId, parsed.data.version);
   res.apiSuccess({ lastSeenVersion: parsed.data.version });
+});
+
+/** GET /preferences/control-intro — when this user dismissed the "About Control" popup, or null if they have not. */
+preferencesRouter.get('/control-intro', (req, res) => {
+  res.apiSuccess({ seenAt: getControlIntroSeenAt(resolveUserId(req)) });
+});
+
+/** PUT /preferences/control-intro — record that the popup was seen. Takes no body; the first call keeps its date. */
+preferencesRouter.put('/control-intro', (req, res) => {
+  res.apiSuccess({ seenAt: setControlIntroSeen(resolveUserId(req)) });
 });

@@ -6,14 +6,20 @@
     "allImaged": "Elk object in deze selectie is gefotografeerd.",
     "nothingToShow": "Geen objecten om weer te geven met de huidige filters.",
     "clearFilters": "Filters wissen",
-    "noneObservable": "Geen objecten in deze catalogus zijn vanaf uw locatie zichtbaar bij de huidige minimumhoogte."
+    "noneObservable": "Geen objecten in deze catalogus zijn vanaf uw locatie zichtbaar bij de huidige minimumhoogte.",
+    "catalogs": "Catalogi",
+    "imaged": "Gefotografeerd",
+    "planTonightTitle": "Plan vannacht met nog niet gefotografeerde {{label}}-objecten",
+    "planTonight": "Vannacht plannen",
+    "inFrameNote_one": "Inclusief {{count}} gefotografeerd in het beeld van een ander object",
+    "inFrameNote_other": "Inclusief {{count}} gefotografeerd in het beeld van andere objecten",
+    "myCatalog": "Mijn {{label}}-catalogus"
   },
   "catalogsHero": {
-    "percentImagedAriaLabel": "{{percent}}% van catalogusobjecten gefotografeerd",
+    "closest": "Bijna compleet",
     "imaged": "Gefotografeerd",
     "catalogObjects": "Catalogusobjecten",
     "title": "Catalogi",
-    "subtitle": "Houd bij welke objecten uit klassieke waarneemprogramma's je hebt gefotografeerd.",
     "filterLabel": "Catalogi tonen",
     "filterEmpty": "Geen catalogi geselecteerd. Kies er minstens één om de voortgang te zien.",
     "filterShowAll": "Alles tonen",
@@ -63,21 +69,8 @@
     "cluster": "Sterrenhopen",
     "other": "Overig"
   },
-  "catalogHero": {
-    "catalogs": "Catalogi",
-    "breadcrumb": "Cataloguspad",
-    "imaged": "gefotografeerd",
-    "toGo": "te gaan",
-    "programComplete": "Waarneemprogramma voltooid",
-    "stillToImage_one": "{{count}} nog te fotograferen",
-    "stillToImage_other": "{{count}} nog te fotograferen",
-    "planTonightTitle": "Plan vannacht met nog niet gefotografeerde {{label}}-objecten",
-    "planTonight": "Vannacht plannen",
-    "inFrameNote_one": "Inclusief {{count}} gefotografeerd in het beeld van een ander object",
-    "inFrameNote_other": "Inclusief {{count}} gefotografeerd in het beeld van andere objecten",
-    "myCatalog": "Mijn {{label}}-catalogus"
-  },
   "catalogPanel": {
+    "nothingImaged": "Nog niets vastgelegd",
     "ariaLabel": "{{label}}-catalogus, {{imaged}} van {{total}} objecten gefotografeerd",
     "objectsCount_one": "{{count}} object",
     "objectsCount_other": "{{count}} objecten",
@@ -122,12 +115,15 @@
     "searchAriaLabel": "Zoek in deze catalogus",
     "clearSearch": "Zoekopdracht wissen",
     "sortObjects": "Sorteer objecten",
-    "observableOnly": "Zichtbaar",
+    "observableOnly": "Komt boven {{deg}}°",
     "observableOnlyHelp": "Verberg objecten die vanaf uw locatie nooit boven {{deg}}° komen",
     "observableOnlyNoLocation": "Stel een locatie in om op zichtbaarheid te filteren",
-    "filters": "Filters"
+    "filters": "Filters",
+    "filterType": "Type",
+    "allTypes": "Alle typen"
   },
   "catalogObjectModal": {
+    "minAltLabel": "min. {{deg}}°",
     "maxAltitudeHeading": "Maximale hoogte tijdens duisternis – komende 12 maanden",
     "bestSingle": "Beste: {{date}}",
     "bestRange": "Beste: {{start}} – {{end}}",
@@ -244,6 +240,7 @@
     "close": "Sluiten",
     "skyFieldAlt": "Hemelgebied rond {{objectName}}",
     "skyImageUnavailable": "Hemelafbeelding niet beschikbaar",
+    "fetchingImage": "Afbeelding ophalen",
     "frameRotation": "Beeldveldrotatie",
     "reset": "Opnieuw instellen",
     "telescope": "Telescoop",
@@ -284,11 +281,26 @@
     "objectSize": "Schijnbare afmetingen",
     "saveFraming": "Kadrering opslaan bij deze sessie",
     "framingSaved": "Opgeslagen",
-    "fovDisclaimer": "Het gezichtsveld is bij benadering. Slimme telescopen hebben een altazimutale montering, waardoor het beeldveld tijdens een sessie draait."
+    "fovDisclaimer": "Het gezichtsveld is bij benadering. Slimme telescopen hebben een altazimutale montering, waardoor het beeldveld tijdens een sessie draait.",
+    "nativeMosaic": "Telescoopmozaïek",
+    "nativeMosaicOff": "Uit",
+    "nativeMosaicHint": "De telescoop legt de panelen zelf vast. Het kader in het voorbeeld toont het gebied dat hij dekt.",
+    "imageNow": "Nu opnemen",
+    "imageMosaic": "Nu opnemen op {{scale}}",
+    "skyOrientation": "Oriëntatie van de hemel",
+    "skyAsItSits": "Zoals nu",
+    "northUp": "Noord boven",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "dragHint": "Sleep de afbeelding om het kader te draaien. Noord is boven.",
+    "dragHintSits": "Sleep de afbeelding om het kader te draaien. De hemel is gedraaid zoals hij nu boven je staat, net als in de Seestar-app."
   },
   "wall": {
+    "layoutAria": "Wandindeling",
     "title": "Mijn {{label}}-catalogus",
     "backToBoard": "{{label}}-overzicht",
+    "imaged": "Gefotografeerd",
+    "complete": "Voltooid",
     "filterAria": "Afbeeldingen tonen",
     "filter": {
       "all": "Alle",
@@ -331,8 +343,10 @@
       "saveFailed": "Je indeling kon niet worden opgeslagen. Probeer het opnieuw."
     },
     "poster": {
-      "open": "Poster delen",
-      "title": "Poster delen",
+      "printSize": "{{w}} × {{h}} cm bij 300 dpi",
+      "fileType": "Bestandstype",
+      "open": "Poster exporteren",
+      "title": "Poster exporteren",
       "previewAlt": "Voorbeeld van de poster",
       "format": "Formaat",
       "formats": {
@@ -343,7 +357,6 @@
       },
       "imagedOnly": "Alleen objecten die ik heb gefotografeerd",
       "labels": "Catalogusnummers tonen",
-      "jpeg": "Opslaan als JPG in plaats van PNG",
       "titleField": "Titel",
       "subtitleField": "Ondertitel",
       "subtitlePlaceholder": "Je naam, locatie of jaar",
@@ -366,10 +379,7 @@
   },
   "explore": {
     "hero": {
-      "title": "Verkennen",
-      "subtitle": "Vind iets wat de moeite waard is om te fotograferen. Zoek op een naam of catalogusnummer, of blader door de hemel per soort object.",
-      "site": "Waarneemlocatie",
-      "setLocation": "Stel je locatie in om te zien wat je kunt fotograferen"
+      "title": "Verkennen"
     },
     "search": {
       "label": "De hemel doorzoeken",
@@ -404,8 +414,10 @@
       "added": "Toegevoegd",
       "add": "Verlanglijst",
       "planTonight": "Plan vannacht",
+      "addAnother": "Nog een toevoegen",
+      "addAnotherTitle": "Nog een blok toevoegen op het hoogste vrije punt vannacht",
+      "scheduledAt": "Vannacht: {{range}}",
       "notUpTonight": "Vannacht niet zichtbaar vanaf jouw locatie",
-      "planned": "Toegevoegd aan vannacht",
       "noRoom": "Vannacht geen vrij tijdvak",
       "planFailed": "Plannen mislukt",
       "openPlanner": "Openen in de planner",
@@ -480,6 +492,7 @@
       "bestOn": "Het beste op {{date}}",
       "breadcrumb": "Waar je bent",
       "categories": "Categorieën",
+      "loadError": "Deze objecten konden niet worden geladen. Controleer of de Nebulis-server draait en ververs de pagina.",
       "inCatalog": "{{catalog}}-objecten"
     },
     "catalogs": {
@@ -518,6 +531,9 @@
       "name": "Naam"
     },
     "planNight": {
+      "lengthAuto": "Automatisch",
+      "length": "Bloklengte",
+      "plannedAt": "Gepland {{start}}–{{end}}",
       "title": "{{name}} plannen",
       "subtitle": "De komende 30 nachten vanaf jouw locatie. Sterren markeren de beste drie.",
       "loading": "De komende 30 nachten worden bekeken",
@@ -554,7 +570,9 @@
       "summary_one": "{{total}} doel, {{visible}} vannacht zichtbaar",
       "summary_other": "{{total}} doelen, {{visible}} vannacht zichtbaar",
       "highPriority_one": "{{formatted}} met hoge prioriteit",
-      "highPriority_other": "{{formatted}} met hoge prioriteit"
+      "highPriority_other": "{{formatted}} met hoge prioriteit",
+      "summaryPending_one": "{{total}} doel",
+      "summaryPending_other": "{{total}} doelen"
     }
   }
 }

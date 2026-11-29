@@ -7,8 +7,8 @@
  * opens the Planner tab gets instant image responses with no live DSS2 fetches.
  *
  * Scheduler strategy: check every 60 seconds whether the current local time
- * matches the configured HH:MM. A `lastRanDate` guard (local YYYY-MM-DD)
- * prevents the job from firing more than once per calendar day.
+ * matches the configured HH:MM. The date it last ran (local YYYY-MM-DD,
+ * saved so a restart keeps it) prevents more than one run per calendar day.
  */
 
 import { getPlannerCatalog } from './dsoCatalog.js';
@@ -25,11 +25,11 @@ import { refreshForecastCache } from './forecastCache.js';
 import { checkAndUpdatePacks } from './catalogPack/updater.js';
 import { localDateKey, localParts } from './timezone.js';
 import { observingNightAnchor } from './telescopeFiles.js';
+import { getNightlyLastRanDate, setNightlyLastRanDate } from './nightlyState.js';
 
 // ─── Scheduler state ──────────────────────────────────────────────────────────
 
 let checkInterval: ReturnType<typeof setInterval> | null = null;
-let lastRanDate: string | null = null; // YYYY-MM-DD in observer's local timezone
 let isRunning = false; // Guards against overlapping scheduled + manual runs
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -78,7 +78,7 @@ export function triggerNightlyMaintenance(): boolean {
  * open (laptop lid, container throttle). "Have we run since the target time
  * today" catches up whenever the process wakes.
  *
- * `lastRanDate` is stamped only after every task has at least been attempted
+ * The run date is saved only after every task has at least been attempted
  * (not before the run starts): stamping it eagerly meant a run that threw
  * partway through was never retried until the next calendar day.
  */
@@ -106,13 +106,13 @@ function tick(): void {
   const now = new Date();
 
   // `!isRunning` guards against this tick firing twice while an attempt is
-  // still in flight and lastRanDate isn't stamped yet — runNightlyMaintenance()
+  // still in flight and the run date isn't saved yet — runNightlyMaintenance()
   // also no-ops on isRunning, so this just avoids the redundant call.
-  if (isNightlyBatchDue(now, timeStr, tz, lastRanDate) && !isRunning) {
+  if (isNightlyBatchDue(now, timeStr, tz, getNightlyLastRanDate()) && !isRunning) {
     const { dateStr } = localTime(now, tz);
     runNightlyMaintenance()
       .catch(err => console.error('[nightly] Scheduled run failed:', err))
-      .finally(() => { lastRanDate = dateStr; });
+      .finally(() => { setNightlyLastRanDate(dateStr); });
   }
 }
 

@@ -1,0 +1,9 @@
+{
+  "confirmFrames" : 4,
+  "cooldownMin" : 25,
+  "maxRecoveryMin" : 40,
+  "maxRefocuses" : 5,
+  "retries" : 2,
+  "retryWaitMin" : 3,
+  "softerPercent" : 30
+}

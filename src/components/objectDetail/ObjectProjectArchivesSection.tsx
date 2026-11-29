@@ -70,6 +70,7 @@ export function ObjectProjectArchivesSection({
   }
   const { isOpen: panelOpen, setOpen: setManualOpen } = usePanelHalfOpen('archives', hasArchives, [manualOpen, setOwnOpen]);
   const isOpen = alwaysOpen || panelOpen;
+  const compactEmpty = alwaysOpen && !hasArchives;
 
   const handleDelete = async (id: string) => {
     if (deletingId) return;
@@ -87,7 +88,8 @@ export function ObjectProjectArchivesSection({
       : `flex flex-col rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'} ${
         isOpen ? openClassName : closedClassName
       }`}>
-      <div className={`flex items-center gap-2 p-4 min-h-[68px] ${isOpen ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
+      {/* An empty project tab is one short block, not a header, a paragraph and a drop zone each taking a row. */}
+      <div className={`flex items-center gap-2 ${compactEmpty ? 'px-4 pt-3 pb-1' : 'p-4 min-h-[68px]'} ${isOpen && !compactEmpty ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
         <button
           type="button"
           onClick={() => setManualOpen(!isOpen)}
@@ -114,7 +116,7 @@ export function ObjectProjectArchivesSection({
             onClick={() => { setPendingFile(null); setUploadOpen(true); }}
             className={`shrink-0 inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg transition ${
               bare
-                ? isDark ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25' : 'bg-accent-500 text-white hover:bg-accent-600'
+                ? isDark ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25' : 'bg-action text-action-ink hover:bg-action-hover'
                 : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -127,8 +129,8 @@ export function ObjectProjectArchivesSection({
       {isOpen && (
         <>
           {!hasArchives && (
-            <div className="p-4 space-y-3">
-              <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            <div className={compactEmpty ? 'px-4 pb-3 pt-1 space-y-2' : 'p-4 space-y-3'}>
+              <p className={`${compactEmpty ? 'text-xs' : 'text-sm'} ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 {t('objectDetail.projectArchivesSection.emptyHint')}
               </p>
               {isAdmin ? (

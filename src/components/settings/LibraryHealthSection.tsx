@@ -77,7 +77,7 @@ export function LibraryHealthSection({ isDark }: { isDark: boolean }) {
 
   const subtle = isDark ? 'text-slate-400' : 'text-slate-600';
   const busy = scan.isPending || repair.isPending;
-  const btn = `px-3 py-1.5 rounded-lg text-[0.7812rem] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+  const btn = `px-3 py-1.5 rounded-lg text-[0.8125rem] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
     isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
   }`;
 
@@ -90,7 +90,7 @@ export function LibraryHealthSection({ isDark }: { isDark: boolean }) {
         <div className={`text-[0.8125rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
           {title} <span className={`tabular-nums ${subtle}`}>· {count.toLocaleString()}</span>
         </div>
-        <div className={`text-[0.7188rem] ${subtle}`}>{detail}</div>
+        <div className={`text-[0.75rem] ${subtle}`}>{detail}</div>
       </div>
       {count > 0 && extra && (
         <button onClick={extra.run} disabled={busy || extra.disabled} className={btn}>{extra.label}</button>
@@ -146,11 +146,11 @@ export function LibraryHealthSection({ isDark }: { isDark: boolean }) {
                 { label: listDupes.isPending ? t('libraryHealth.duplicates.loading') : t('libraryHealth.duplicates.view'), run: () => listDupes.mutate(), disabled: listDupes.isPending })}
               {dupes && (
                 <li key="duplicate-list" className="px-3.5 py-3 space-y-2">
-                  <div className={`text-[11.5px] ${subtle}`}>
+                  <div className={`text-[0.75rem] ${subtle}`}>
                     {t('libraryHealth.duplicates.listIntro', { count: dupes.count })}
                     {dupes.truncated && ` ${t('libraryHealth.duplicates.truncated', { shown: dupes.pairs.length })}`}
                   </div>
-                  <ul className="max-h-72 overflow-auto space-y-2 text-[11.5px] font-mono">
+                  <ul className="max-h-72 overflow-auto space-y-2 text-[0.75rem] font-mono">
                     {dupes.pairs.map(p => (
                       <li key={p.remove} className={isDark ? 'text-slate-300' : 'text-slate-700'}>
                         <div className="break-all"><span className="text-red-500">{t('libraryHealth.duplicates.remove')}</span> {p.remove}</div>
@@ -169,7 +169,7 @@ export function LibraryHealthSection({ isDark }: { isDark: boolean }) {
                 { label: t('libraryHealth.flat.fix'), run: () => startReorg.mutate(), disabled: renestRunning })}
             </ul>
             {result.missingObjects.length > 0 && (
-              <p className={`text-[0.7188rem] ${subtle}`}>
+              <p className={`text-[0.75rem] ${subtle}`}>
                 {t('libraryHealth.missing.list', { names: result.missingObjects.map(o => o.objectId).join(', ') })}
               </p>
             )}
@@ -178,7 +178,7 @@ export function LibraryHealthSection({ isDark }: { isDark: boolean }) {
                 {t('libraryHealth.unreadable', { count: result.unreadable })}
               </div>
             )}
-            <p className={`text-[0.7188rem] ${subtle}`}>{t('libraryHealth.note')}</p>
+            <p className={`text-[0.75rem] ${subtle}`}>{t('libraryHealth.note')}</p>
           </>
         )}
       </div>

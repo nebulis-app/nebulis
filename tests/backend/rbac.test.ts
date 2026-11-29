@@ -168,7 +168,7 @@ describe('updateUserRole', () => {
     updateUserRole(auth.user.id, 'viewer');
 
     // Old token still decodes as admin — server must not accept stale tokens
-    // in security-critical paths; this test documents the known behaviour.
+    // in security-critical paths; this test documents the known behavior.
     expect(verifyToken(auth.token).role).toBe('admin');
 
     // New login produces viewer token

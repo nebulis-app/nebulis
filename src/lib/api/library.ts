@@ -86,9 +86,11 @@ export interface ImportStatus {
   lastRun: string | null;
   error: string | null;
   /** True when `error` describes a user-requested cancellation rather than a
-   *  genuine failure — a cancelled run is expected, not something that needs
+   *  genuine failure — a canceled run is expected, not something that needs
    *  a "something went wrong" treatment. */
   cancelled: boolean;
+  /** The same value as `cancelled`, under its American spelling. */
+  canceled: boolean;
   startedAt: string | null;
   warmingThumbnails: { done: number; total: number } | null;
   /** Files this run copied into the library's archive folder, and where it is
@@ -386,6 +388,8 @@ export interface ImportHistoryEntry {
    *  genuine failure. False (including rows recorded before this existed)
    *  otherwise. */
   cancelled: boolean;
+  /** The same value as `cancelled`, under its American spelling. */
+  canceled: boolean;
   files: string[] | null;
   /** Telescope that ran this import (null for folder/upload imports). */
   telescopeId: string | null;
@@ -610,7 +614,7 @@ export interface ImportCommitPlan {
 }
 
 /** Phase 1: scan a server-readable folder and return the import plan.
- *  `telescopeId`, when passed, lets the scan recognise a device volume root
+ *  `telescopeId`, when passed, lets the scan recognize a device volume root
  *  and descend into that telescope's vendor base path automatically —
  *  otherwise identical to today's "Not sure / mixed sources" behavior. */
 export const scanImportFolder = (
@@ -832,7 +836,7 @@ export async function uploadFolderTemp(
 
   for (let bi = 0; bi < batches.length; bi++) {
     if (signal?.aborted) {
-      throw new DOMException('Upload cancelled', 'AbortError');
+      throw new DOMException('Upload canceled', 'AbortError');
     }
 
     const batch = batches[bi];
@@ -899,15 +903,8 @@ export async function uploadFolderTemp(
         }
       };
       xhr.onerror = () => reject(new Error('Network error'));
-      xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));
+      xhr.onabort = () => reject(new DOMException('Upload canceled', 'AbortError'));
       signal?.addEventListener('abort', () => xhr.abort(), { once: true });
-      // Temporary diagnostic for a live investigation into uploads landing
-      // server-side as Content-Length: 0. Sent as a header (not gated behind
-      // the debug-logging toggle, and delivered even if the body itself ends
-      // up empty/truncated) so we can tell whether the picked File objects
-      // still report their real size right at send() time, or have already
-      // gone stale between picking and uploading.
-      xhr.setRequestHeader('X-Diag-File-Sizes', batch.files.map(f => f.size).join(','));
       xhr.send(formData);
     }).catch((err: unknown) => {
       // A true stall fires neither onload nor onerror, so no breadcrumb lands
@@ -1169,7 +1166,7 @@ export function uploadProjectArchive(
 ): Promise<ProjectArchive> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new DOMException('Upload cancelled', 'AbortError'));
+      reject(new DOMException('Upload canceled', 'AbortError'));
       return;
     }
     const formData = new FormData();
@@ -1205,7 +1202,7 @@ export function uploadProjectArchive(
       }
     };
     xhr.onerror = () => reject(new Error('Network error'));
-    xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));
+    xhr.onabort = () => reject(new DOMException('Upload canceled', 'AbortError'));
     signal?.addEventListener('abort', () => xhr.abort(), { once: true });
     xhr.send(formData);
   });
@@ -1323,6 +1320,55 @@ export async function uploadLibraryFile(
   };
 }
 
+// ─── Image version history ───────────────────────────────────────────────────
+// The states every in-place overwrite preserved, newest first; see
+// server/lib/library/imageVersions.ts.
+
+export interface ImageVersionSummary {
+  id: string;
+  createdAt: string;
+  bytes: number;
+  mimeType: string;
+  /** True for the untouched state the first overwrite preserved. Never evicted,
+   *  and deleting it through the API is refused. */
+  isOriginal: boolean;
+  /** Same bytes as the picture has now: nothing to restore. */
+  isCurrent: boolean;
+}
+
+/** The versions of one picture: `key` is a library-relative path for a telescope
+ *  picture, a processed-image id for a processed one — the same kind+key pair the
+ *  editor preview takes. */
+export const fetchImageHistory = (kind: 'telescope' | 'processed', key: string) =>
+  fetchJSON<{ versions: ImageVersionSummary[] }>(
+    `/library/image-history?kind=${kind}&key=${encodeURIComponent(key)}`,
+  );
+
+/** The file of one version, as a download URL. Authenticated by the session cookie
+ *  like every picture route; never on the unauthenticated bypass. */
+export const imageVersionFileUrl = (id: string) =>
+  `${BASE}/library/image-history/${encodeURIComponent(id)}/file`;
+
+/** A bounded JPEG of one version, for the History panel's row previews. The full
+ *  file stays the download path. */
+export const imageVersionThumbnailUrl = (id: string) =>
+  `${BASE}/library/image-history/${encodeURIComponent(id)}/thumbnail`;
+
+/** Restore one version over its picture. The displaced current state is kept, so
+ *  this is reversible; identical live bytes are a no-op. */
+export const restoreImageVersion = (id: string, opts: { confirmLinked?: boolean } = {}) =>
+  fetchJSON<{ restored: boolean; bytes: number }>(
+    `/library/image-history/${encodeURIComponent(id)}/restore${opts.confirmLinked ? '?confirmLinked=1' : ''}`,
+    { method: 'POST' },
+  );
+
+/** Drop one prior state. The untouched original is refused server-side. */
+export const deleteImageVersion = (id: string) =>
+  fetchJSON<{ deleted: boolean; bytes: number }>(
+    `/library/image-history/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
+
 // Whole-object ZIP download (locally-imported files, no SMB).
 //
 // The ZIP route needs a credential the browser can attach to a plain
@@ -1438,6 +1484,11 @@ export interface LibraryImage {
   isProcessed: boolean;
   /** Made or changed in the image editor. */
   isEdited: boolean;
+  /** The picture has recoverable prior states, so the viewer offers History. */
+  hasHistory: boolean;
+  /** The processed image's row id (needed to address its history and offer an in-place
+   *  Save). Null for a raw telescope file. */
+  recordId: string | null;
 }
 
 /** Paginated response envelope for /library/all-images. */
@@ -1503,6 +1554,8 @@ export interface MediaItem {
   videoUrl?: string;
   isImage: boolean;
   isFits: boolean;
+  /** The picture has recoverable prior states, so the viewer offers History. */
+  hasHistory: boolean;
   groupKey: string;
   file?: SessionFile;
   processed?: ProcessedImage;
@@ -1521,11 +1574,16 @@ export interface MediaGroup {
   frames: number;
   exposure: string | null;
   integrationSec: number | null;
+  /** Where the frames and integration come from: synced sub-frames, or the frame count and exposure in the stacked
+   *  file's name. Null when neither is known. */
+  integrationSource: 'subs' | 'stacks' | null;
   pinned: boolean;
 }
 
 export interface ObjectMedia {
   counts: Record<MediaTabId, number>;
+  /** The same counts for the whole object, ignoring every filter (the tab badges). Absent on older servers. */
+  totals?: Record<MediaTabId, number>;
   nightCount: number;
   facets: {
     telescopes: Array<MediaTelescope & { count: number }>;
@@ -1565,6 +1623,10 @@ export function getObjectMedia(objectId: string, params: ObjectMediaParams): Pro
 
 // ─── File location ("where do these files live") ─────────────────────────────
 
+/** The full path of one library file on the server's machine, for "Copy file path". */
+export const getLibraryFileLocation = (path: string) =>
+  fetchJSON<{ path: string }>(`/library/file-location?path=${encodeURIComponent(path)}`);
+
 export interface DiskLocation {
   relPath: string;
   path: string;
@@ -1591,7 +1653,7 @@ export const getObjectLocation = (objectId: string, date?: string) =>
 
 // ─── Integration per filter + goals ──────────────────────────────────────────
 // Mirrors server/lib/library/integration.ts. `filter: null` is the "no filter"
-// bucket (one-shot colour camera without a wheel, or no FILTER keyword).
+// bucket (one-shot color camera without a wheel, or no FILTER keyword).
 
 export interface NightIntegration {
   date: string;
@@ -1626,7 +1688,7 @@ export interface FilterAlias {
 }
 
 export const getIntegrationByFilter = (objectId: string) =>
-  fetchJSON<IntegrationBreakdown>(`/library/objects/${encodeURIComponent(objectId)}/integration/filters`);
+  fetchJSON<IntegrationBreakdown>(`/library/objects/${encodeURIComponent(objectId)}/integration/filters?includeVariants=true`);
 
 export const saveIntegrationGoals = (objectId: string, goals: IntegrationGoal[]) =>
   fetchJSON<IntegrationGoal[]>(
@@ -1735,3 +1797,42 @@ export const startStackingExport = (objectId: string, dates: string[], includeNo
     method: 'POST',
     body: JSON.stringify({ dates, includeNotKept, precalibrated, layout }),
   });
+
+
+// ─── Library index ───────────────────────────────────────────────────────────
+
+/** Mirrors LibraryIndexStatus in server/lib/library/libraryIndex.ts. */
+export interface LibraryIndexStatus {
+  running: boolean;
+  objectsTotal: number;
+  objectsIndexed: number;
+  filesIndexed: number;
+  filesMissing: number;
+  lastQuickAt: string | null;
+  lastFullAt: string | null;
+  lastResult: 'ok' | 'partial' | 'unreachable' | 'busy' | null;
+  lastError: string | null;
+  rootReachable: boolean;
+  progress: { done: number; total: number } | null;
+}
+
+export const getLibraryIndexStatus = () => fetchJSON<LibraryIndexStatus>('/library/index-status');
+
+/** Mirrors MissingFilesList in server/lib/library/libraryIndex.ts. */
+export interface LibraryMissingFile {
+  objectId: string;
+  relPath: string;
+  fileName: string;
+  bytes: number;
+  missingSince: string;
+}
+export interface LibraryMissingFiles {
+  files: LibraryMissingFile[];
+  total: number;
+}
+
+/** The files behind the index's "Missing files" count. */
+export const getLibraryMissingFiles = () => fetchJSON<LibraryMissingFiles>('/library/missing-files');
+
+/** Start a full rescan of the library against the disk. Runs in the background. */
+export const startLibraryRescan = () => fetchJSON<{ started: boolean }>('/library/rescan', { method: 'POST' });

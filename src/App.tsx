@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom';
 import { lazyRoute } from './lib/chunkReload';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ThemeProvider } from './hooks/useTheme';
@@ -20,6 +20,14 @@ import { WhatsNewGateProvider, useWhatsNewGate } from './contexts/WhatsNewGateCo
 // lib/chunkReload.ts.
 const Gallery = lazyRoute(() => import('./pages/Gallery').then(m => ({ default: m.Gallery })));
 const ObjectDetail = lazyRoute(() => import('./pages/ObjectDetail').then(m => ({ default: m.ObjectDetail })));
+const ControlCenter = lazyRoute(() => import('./pages/ControlCenter').then(m => ({ default: m.ControlCenter })));
+
+/** The control page used to live at /telescopes/:id/control. Old links and bookmarks land on its new address. */
+function LegacyControlRedirect() {
+  const { id = '' } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/control/${encodeURIComponent(id)}${search}`} replace />;
+}
 const SettingsPage = lazyRoute(() => import('./pages/Settings').then(m => ({ default: m.SettingsPage })));
 const StorageDashboard = lazyRoute(() => import('./components/StorageDashboard').then(m => ({ default: m.StorageDashboard })));
 const CompareView = lazyRoute(() => import('./pages/CompareView').then(m => ({ default: m.CompareView })));
@@ -32,6 +40,7 @@ const BackupStatus = lazyRoute(() => import('./pages/BackupStatus').then(m => ({
 const ImageGalleryPage = lazyRoute(() => import('./pages/ImageGalleryPage').then(m => ({ default: m.ImageGalleryPage })));
 const HelpPage = lazyRoute(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
 const LinkDevicePage = lazyRoute(() => import('./pages/LinkDevicePage'));
+const NotFoundPage = lazyRoute(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const CatalogsHub = lazyRoute(() => import('./pages/CatalogsHub').then(m => ({ default: m.CatalogsHub })));
 const CatalogBoard = lazyRoute(() => import('./pages/CatalogBoard').then(m => ({ default: m.CatalogBoard })));
 const MyCatalogWall = lazyRoute(() => import('./pages/MyCatalogWall').then(m => ({ default: m.MyCatalogWall })));
@@ -166,9 +175,13 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
                 <Route path="/backup" element={<BackupStatus />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/control" element={<ControlCenter />} />
+                <Route path="/control/:id" element={<ControlCenter />} />
+                <Route path="/telescopes/:id/control" element={<LegacyControlRedirect />} />
                 <Route path="/image-gallery" element={<ImageGalleryPage />} />
                 <Route path="/help" element={<HelpPage />} />
                 <Route path="/link" element={<LinkDevicePage />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </RouteErrorBoundary>

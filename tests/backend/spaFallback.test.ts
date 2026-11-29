@@ -6,7 +6,7 @@
  * routeDecoding.test.ts) so status codes, headers, and file resolution are
  * exercised, not just the path-matching helper.
  *
- * The behaviour under test is the fix for a reported failure: a browser holding
+ * The behavior under test is the fix for a reported failure: a browser holding
  * an index.html from an older build lazily loads a route whose chunk hash no
  * longer exists on the server. The fallback used to answer that with the HTML
  * shell, so the browser reported "Importing a module script failed" instead of a

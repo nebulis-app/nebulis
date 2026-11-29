@@ -26,6 +26,7 @@ import { formatBytes } from '../../lib/utils';
 import { getInputClass } from './SettingsUI';
 import { looksLikeShareAddress, parseShareAddress } from '../../lib/uncInput';
 import { Modal } from '../ui/Modal';
+import { segment, segmentGroup } from '../filters/selection';
 
 /** What the picker hands back. `createFolder` is true when the folder the user chose
  *  does not exist yet, which is the only case where adopting creates one. */
@@ -131,7 +132,7 @@ export function ArchiveDestinationModal({
   const subText = isDark ? 'text-slate-400' : 'text-slate-500';
   const btnBase =
     'px-3.5 py-2 rounded-lg text-[0.8125rem] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-  const btnPrimary = 'bg-accent-500 text-white hover:bg-accent-600';
+  const btnPrimary = 'bg-action text-action-ink hover:bg-action-hover';
   const btnSubtle = isDark
     ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
     : 'bg-slate-100 text-slate-700 hover:bg-slate-200';
@@ -207,7 +208,7 @@ export function ArchiveDestinationModal({
   async function runTest(): Promise<void> {
     setBusy(true);
     setError('');
-    // Normalised here as well as on entry: a value pasted and tested without leaving the
+    // Normalized here as well as on entry: a value pasted and tested without leaving the
     // field would otherwise reach the server unsplit.
     const current = looksLikeShareAddress(network.host) ? parseShareAddress(network.host) : null;
     if (current !== null) enterServer(network.host);
@@ -302,22 +303,20 @@ export function ArchiveDestinationModal({
           <p className={`mt-0.5 text-xs ${subText}`}>{t('archiveDestination.subtitle')}</p>
         </div>
         {networkSupported && (
-          <div className={`flex shrink-0 gap-1 rounded-lg p-1 ${isDark ? 'bg-slate-800/60' : 'bg-slate-100'}`}>
+          <div className={`${segmentGroup(isDark)} shrink-0`}>
             <button
               type="button"
               onClick={() => { setTab('drive'); setError(''); }}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
-                tab === 'drive' ? (isDark ? 'bg-slate-700 text-white' : 'bg-white text-slate-800 shadow-sm') : sub
-              }`}
+              aria-pressed={tab === 'drive'}
+              className={segment(isDark, tab === 'drive')}
             >
               <HardDrive className="h-3.5 w-3.5" /> {t('archiveDestination.driveTab')}
             </button>
             <button
               type="button"
               onClick={() => { setTab('network'); setError(''); }}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
-                tab === 'network' ? (isDark ? 'bg-slate-700 text-white' : 'bg-white text-slate-800 shadow-sm') : sub
-              }`}
+              aria-pressed={tab === 'network'}
+              className={segment(isDark, tab === 'network')}
             >
               <Server className="h-3.5 w-3.5" /> {t('archiveDestination.networkTab')}
             </button>
@@ -330,7 +329,7 @@ export function ArchiveDestinationModal({
           <>
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className={`text-xs font-medium uppercase tracking-wide ${subText}`}>
+                <span className={`text-xs font-medium ${subText}`}>
                   {t('archiveDestination.drivesHeading')}
                 </span>
                 <button
@@ -377,7 +376,7 @@ export function ArchiveDestinationModal({
 
             {volume && (
               <div>
-                <span className={`text-xs font-medium uppercase tracking-wide ${subText}`}>
+                <span className={`text-xs font-medium ${subText}`}>
                   {t('archiveDestination.locationHeading')}
                 </span>
                 <div className="my-2 flex items-center gap-2">
@@ -410,7 +409,7 @@ export function ArchiveDestinationModal({
                   )}
                 </div>
 
-                <label className={`mt-3 block text-xs font-medium uppercase tracking-wide ${subText}`} htmlFor="archive-new-folder">
+                <label className={`mt-3 block text-xs font-medium ${subText}`} htmlFor="archive-new-folder">
                   {t('archiveDestination.newFolder')}
                 </label>
                 <input
@@ -534,7 +533,7 @@ export function ArchiveDestinationModal({
                 here rather than typed, which is the whole point of testing first. */}
             {testResult?.ok === true && (
               <div>
-                <span className={`text-xs font-medium uppercase tracking-wide ${subText}`}>
+                <span className={`text-xs font-medium ${subText}`}>
                   {t('archiveDestination.shareFolders')}
                 </span>
                 <div className="mt-2 flex items-center gap-2">

@@ -60,7 +60,7 @@ import {
  *
  *  - **A password goes in and never comes out.** Not through the config payload, not
  *    through a status read, not through a failure message. The config type has no
- *    field for one, and these tests assert the serialised payloads do not contain it
+ *    field for one, and these tests assert the serialized payloads do not contain it
  *    either.
  *  - **A share that is not mounted is its own state.** It reports `offline`, not
  *    `absent`, because `absent` is what the UI offers to adopt and the mount directory
@@ -262,7 +262,7 @@ describe('POST /storage/archive/destination/test', () => {
 
   it('falls back to the stored password when the request omits one', async () => {
     // Otherwise testing a share you already configured would mean retyping a password
-    // the server already holds. Asserted through behaviour rather than by reading the
+    // the server already holds. Asserted through behavior rather than by reading the
     // command line: the fake share refuses to mount without that password, and is
     // mounted once it sees it.
     await disconnectArchiveNetwork();

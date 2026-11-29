@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { X, Columns, GripVertical, Layers, ImageOff, RotateCcw } from 'lucide-react';
 import { getLibrarySessions } from '../lib/api/library';
-import { useTheme } from '../hooks/useTheme';
 import { formatDate } from '../lib/formatLocale';
 import { Modal } from './ui/Modal';
+import { Select } from './ui/Select';
 
 interface Props {
   objectId: string;
@@ -13,7 +13,6 @@ interface Props {
 }
 
 export function CompareSessionsModal({ objectId, onClose }: Props) {
-  const { isDark } = useTheme();
   const { t } = useTranslation('library');
   const [mode, setMode] = useState<'side-by-side' | 'slider'>('side-by-side');
   const [leftId, setLeftId] = useState<string | null>(null);
@@ -194,9 +193,6 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
     ? 'ew-resize'
     : 'default';
 
-  const selectClass = `px-2.5 py-1.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-accent-500/40 ${
-    isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-800 border-slate-700 text-slate-200'
-  }`;
 
   const hasImages = !!effectiveLeft && !!effectiveRight;
 
@@ -214,34 +210,34 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
           <span className="w-5 h-5 rounded-full bg-accent-500 flex items-center justify-center text-white text-[0.625rem] font-bold shrink-0">
             1
           </span>
-          <select
+          <Select
             value={effectiveLeftId}
             onChange={e => setLeftId(e.target.value)}
-            className={`flex-1 min-w-0 ${selectClass}`}
+            isDark className="flex-1 min-w-0"
           >
             {sessionOptions.map(s => (
               <option key={`l-${s.value}`} value={s.value}>
                 {t('compareSessionsModal.sessionOption', { label: s.label, count: s.stackedCount })}
               </option>
             ))}
-          </select>
+          </Select>
 
           <span className="text-slate-600 text-xs shrink-0 hidden sm:block">{t('compareSessionsModal.vs')}</span>
 
           <span className="w-5 h-5 rounded-full bg-violet-500 flex items-center justify-center text-white text-[0.625rem] font-bold shrink-0">
             2
           </span>
-          <select
+          <Select
             value={effectiveRightId}
             onChange={e => setRightId(e.target.value)}
-            className={`flex-1 min-w-0 ${selectClass}`}
+            isDark className="flex-1 min-w-0"
           >
             {sessionOptions.map(s => (
               <option key={`r-${s.value}`} value={s.value}>
                 {t('compareSessionsModal.sessionOption', { label: s.label, count: s.stackedCount })}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -389,12 +385,12 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
 
             {/* Corner session labels */}
             <div className="absolute top-3 left-3 pointer-events-none">
-              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-xs font-medium backdrop-blur-sm">
+              <span className="px-2 py-0.5 rounded-lg bg-black/70 text-white text-xs font-medium backdrop-blur-sm">
                 {leftLabel || '1'}
               </span>
             </div>
             <div className="absolute top-3 right-3 pointer-events-none">
-              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-xs font-medium backdrop-blur-sm">
+              <span className="px-2 py-0.5 rounded-lg bg-black/70 text-white text-xs font-medium backdrop-blur-sm">
                 {rightLabel || '2'}
               </span>
             </div>
@@ -439,7 +435,7 @@ function SideBySidePanel({
           {badge}
         </span>
         {label && (
-          <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-xs font-medium backdrop-blur-sm">
+          <span className="px-2 py-0.5 rounded-lg bg-black/70 text-white text-xs font-medium backdrop-blur-sm">
             {label}
           </span>
         )}

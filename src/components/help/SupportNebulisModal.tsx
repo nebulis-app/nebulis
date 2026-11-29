@@ -86,7 +86,7 @@ export function SupportNebulisModal({ isOpen, onClose }: Props) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={rememberSeen}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors bg-accent-500 text-white hover:bg-accent-600"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-action text-action-ink hover:bg-action-hover"
               >
                 <Coffee className="w-4 h-4" />
                 {t('supportAsk.button')}

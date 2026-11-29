@@ -114,7 +114,7 @@ export function LibraryUnavailableBanner() {
                 type="button"
                 disabled={reset.isPending}
                 onClick={() => reset.mutate()}
-                className={`text-xs font-medium px-2.5 py-1.5 rounded-md inline-flex items-center gap-1.5 ${
+                className={`text-xs font-medium px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 ${
                   reset.isPending
                     ? 'opacity-50 cursor-not-allowed bg-slate-500/10 text-slate-400'
                     : 'bg-amber-500 text-white hover:bg-amber-600'
@@ -126,7 +126,7 @@ export function LibraryUnavailableBanner() {
               <button
                 type="button"
                 onClick={() => setConfirming(false)}
-                className={`text-xs font-medium px-2.5 py-1.5 rounded-md ${isDark ? 'text-amber-200/70 hover:bg-amber-500/10' : 'text-amber-700 hover:bg-amber-100'}`}
+                className={`text-xs font-medium px-2.5 py-1.5 rounded-lg ${isDark ? 'text-amber-200/70 hover:bg-amber-500/10' : 'text-amber-700 hover:bg-amber-100'}`}
               >
                 {t('confirmModal.cancel', { ns: 'common' })}
               </button>

@@ -20,6 +20,8 @@ import {
   classifySmbError,
   scrubSmbSecrets,
   withSmbGuards,
+  copyMountedFile,
+  readFilePrefix,
 } from './smb.shared.js';
 import type { TelescopeProfile } from './telescopes.js';
 import { childProcessOutput } from './errors.js';
@@ -311,7 +313,8 @@ export async function smbListDir(smbPath: string, profile?: ProfileArg): Promise
   try {
     const dirents = await withDeadline(fs.promises.readdir(fullPath, { withFileTypes: true }), LIST_DIR_TIMEOUT_MS, 'directory listing');
     // Size and mtime are needed for import progress tracking and size-mismatch
-    // checks; directories don't need them. Stats run a bounded number at a time:
+    // checks. Directories get an mtime too (not a size), like the other transports report: finding the folder a
+    // telescope wrote to last needs it. Stats run a bounded number at a time:
     // an unbounded fan-out over a few thousand files queued that many blocking
     // calls on the shared libuv threadpool.
     return await mapLimit(
@@ -322,12 +325,12 @@ export async function smbListDir(smbPath: string, profile?: ProfileArg): Promise
           name: d.name,
           type: d.isDirectory() ? 'dir' : 'file',
         };
-        if (d.isFile()) {
+        if (d.isFile() || d.isDirectory()) {
           try {
             const stat = await withDeadline(fs.promises.stat(path.join(fullPath, d.name)), STAT_TIMEOUT_MS, 'file stat');
-            entry.size = stat.size;
+            if (d.isFile()) entry.size = stat.size;
             entry.mtime = stat.mtime.toISOString();
-          } catch { /* race: file removed between readdir and stat, or a slow stat: skip size */ }
+          } catch { /* race: entry removed between readdir and stat, or a slow stat: skip size */ }
         }
         return entry;
       },
@@ -349,11 +352,29 @@ export async function smbGetFile(smbPath: string, maxBytes?: number, profile?: P
   }
 
   try {
-    let data = await fs.promises.readFile(assertInsideRoot(mp, smbPath));
-    if (maxBytes && data.length > maxBytes) {
-      data = data.subarray(0, maxBytes);
-    }
-    return data;
+    const abs = assertInsideRoot(mp, smbPath);
+    return maxBytes ? await readFilePrefix(abs, maxBytes) : await fs.promises.readFile(abs);
+  } catch (err) {
+    await teardownMount(profileKey(settings));
+    throw new Error(`SMB connection failed: ${extractMountReason(err)}`);
+  }
+  });
+}
+
+/** Copy a file from the mounted share straight to `destPath`, without reading it into memory. */
+// The size only matters to the smbclient backend (it sizes a timeout); the signature is shared so the dispatcher calls every backend alike.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function smbCopyFileTo(smbPath: string, destPath: string, profile?: ProfileArg, _expectedBytes?: number): Promise<void> {
+  return withSmbGuards(smbPath, profile, async (settings) => {
+  let mp: string;
+  try {
+    mp = await ensureMount(settings);
+  } catch (err) {
+    throw new Error(`SMB connection failed: ${extractMountReason(err)}`);
+  }
+
+  try {
+    await copyMountedFile(assertInsideRoot(mp, smbPath), destPath);
   } catch (err) {
     await teardownMount(profileKey(settings));
     throw new Error(`SMB connection failed: ${extractMountReason(err)}`);
@@ -390,6 +411,25 @@ export async function smbDelete(smbPath: string, profile?: ProfileArg): Promise<
 
   try {
     await fs.promises.unlink(assertInsideRoot(mp, smbPath));
+  } catch (err) {
+    await teardownMount(profileKey(settings));
+    throw new Error(`SMB connection failed: ${extractMountReason(err)}`);
+  }
+  }, { requireInsideBasePath: true });
+}
+
+/** Removes an empty folder. Never recursive: a folder that still holds anything fails, so a wrong path cannot take files with it. */
+export async function smbRemoveDir(smbPath: string, profile?: ProfileArg): Promise<void> {
+  return withSmbGuards(smbPath, profile, async (settings) => {
+  let mp: string;
+  try {
+    mp = await ensureMount(settings);
+  } catch (err) {
+    throw new Error(`SMB connection failed: ${extractMountReason(err)}`);
+  }
+
+  try {
+    await fs.promises.rmdir(assertInsideRoot(mp, smbPath));
   } catch (err) {
     await teardownMount(profileKey(settings));
     throw new Error(`SMB connection failed: ${extractMountReason(err)}`);

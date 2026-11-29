@@ -1,8 +1,9 @@
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite'
-import { rmSync } from 'node:fs'
-import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import fs from 'node:fs'
+import path from 'node:path'
+import { resolveUnder, safeCdnRelPath } from './server/lib/stellariumCdnPath.ts'
 
 const API_TARGET = process.env.NEBULIS_API_PROXY ?? 'http://localhost:3002'
 
@@ -48,27 +49,66 @@ function apiProxy(): ProxyOptions {
 }
 
 /**
- * `public/stellarium/` is a gitignored local download of Stellarium Web (~50 MB) used only by the telescope
- * control center on feat/v2.3.0-alpaca. Vite copies all of `public/` into the build, ignored or not, so a copy
- * left on disk shipped in the 2.2.1 Mac app (and its host-named folders broke codesign). Nothing on this branch
- * uses it, so drop it from every build's output. Remove this plugin when the control center's sky view ships.
+ * The mirrored Stellarium page keeps its CDN URLs under `/stellarium/cdn/<host>/<path>`. The mirror only has the
+ * files the page requested when it was captured; zooming in asks for more (the DSO asset packs, deeper star data),
+ * and Vite would answer those with its SPA HTML. Fetch the missing files from the original CDN, cache them beside the
+ * mirror, and serve them from our own origin so the page's survey imagery appears.
  */
-function excludeStellarium(): Plugin {
-  let outDir = ''
+function stellariumAssets(): Plugin {
+  const allowed = new Set([
+    'stellarium.sfo2.cdn.digitaloceanspaces.com',
+    'stellarium.sfo2.digitaloceanspaces.com',
+  ]);
+  const root = path.resolve(process.cwd(), 'public/stellarium');
   return {
-    name: 'exclude-stellarium',
-    apply: 'build',
-    configResolved(config) {
-      outDir = path.resolve(config.root, config.build.outDir)
+    name: 'stellarium-assets',
+    configureServer(server) {
+      // The sandboxed sky frame has an opaque origin; its own assets are cross-origin even in dev.
+      server.middlewares.use((req, res, next) => {
+        if (!(req.url ?? '').startsWith('/stellarium')) return next();
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        next();
+      });
+      server.middlewares.use((req, res, next) => {
+        const original = req.originalUrl ?? req.url ?? '';
+        const match = original.match(/^\/stellarium\/cdn\/([^/]+)\/(.+)$/);
+        if (!match) return next();
+        const host = decodeURIComponent(match[1]);
+        if (!allowed.has(host)) return next();
+        const tail = match[2];
+        // Same guard as the production route: the tail is attacker controlled (stellariumCdnPath.ts).
+        const rel = safeCdnRelPath(tail);
+        const file = rel ? resolveUnder(path.join(root, 'cdn', host), rel) : null;
+        if (!rel || !file) { res.statusCode = 400; res.end(); return; }
+        if (fs.existsSync(file)) return next();
+        const remote = `https://${host}/${tail}`;
+        void (async () => {
+          try {
+            const upstream = await fetch(remote);
+            if (!upstream.ok) {
+              res.statusCode = upstream.status;
+              res.end();
+              return;
+            }
+            const body = Buffer.from(await upstream.arrayBuffer());
+            res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/octet-stream');
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+            res.end(body);
+            fs.mkdir(path.dirname(file), { recursive: true }, () => {});
+            fs.writeFile(file, body, () => {});
+          } catch {
+            res.statusCode = 502;
+            res.end();
+          }
+        })();
+      });
     },
-    closeBundle() {
-      rmSync(path.join(outDir, 'stellarium'), { recursive: true, force: true })
-    },
-  }
+  };
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), excludeStellarium()],
+  plugins: [react(), tailwindcss(), stellariumAssets()],
   build: {
     outDir: 'releases/web',
   },

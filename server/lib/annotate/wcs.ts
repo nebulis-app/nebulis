@@ -100,7 +100,7 @@ export function skyToPixel(wcs: Wcs, raDeg: number, decDeg: number): ImagePoint 
 
   const xFits = wcs.crpix1 + u;
   const yFits = wcs.crpix2 + v;
-  // FITS pixel p is centred on p, so the continuous coordinate is p - 0.5; the
+  // FITS pixel p is centered on p, so the continuous coordinate is p - 0.5; the
   // vertical axis is then flipped to run top-down.
   return { x: xFits - 0.5, y: wcs.yDown ? yFits - 0.5 : wcs.height - (yFits - 0.5) };
 }
@@ -192,8 +192,8 @@ export function angularSeparationDeg(ra1: number, dec1: number, ra2: number, dec
 }
 
 /**
- * A north-up, unrotated solution centred on (raDeg, decDeg) whose long side
- * spans `longSideDeg`. This is the "assume the frame is centred and square to
+ * A north-up, unrotated solution centered on (raDeg, decDeg) whose long side
+ * spans `longSideDeg`. This is the "assume the frame is centered and square to
  * the sky" guess used when nothing better is known.
  */
 export function approximateWcs(opts: {

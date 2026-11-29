@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockAllRoutes, mockAdminAuth, MOCK } from './fixtures/mocks';
+import { mockAllRoutes, mockAdminAuth, expandBanners, MOCK } from './fixtures/mocks';
 
 function ok<T>(data: T) {
   return { ok: true, data };
@@ -109,6 +109,7 @@ test.describe('Backup Status — running import', () => {
   test.beforeEach(async ({ page }) => {
     await mockAdminAuth(page);
     await mockAllRoutes(page);
+    await expandBanners(page);
 
     await page.route('**/api/library/import/status', r =>
       r.fulfill({

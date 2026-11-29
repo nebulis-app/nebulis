@@ -4,7 +4,7 @@
  *
  * The default (curated) prefetch used to cover only Messier, about a hundred
  * popular objects and the user's own library, so most of what a category page
- * ranks first (NGC and IC objects, Sharpless nebulae, the Horsehead) could be
+ * ranks first (NGC and IC objects, Sharpless nebulas, the Horsehead) could be
  * missing from disk until someone viewed it online. Anything returned here is
  * added to that scope, so one online run leaves the whole front of Explore
  * cached for good.

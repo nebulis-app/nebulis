@@ -176,7 +176,7 @@ describe('apiAuth middleware', () => {
     expect(next).toHaveBeenCalled();
     expect(res.apiError).not.toHaveBeenCalled();
     // viewer, not admin: see auditreport.md MEDIUM 1. Admin-on-reads let a LAN
-    // neighbour list the host filesystem via GET /storage/browse on an
+    // neighbor list the host filesystem via GET /storage/browse on an
     // unconfigured install.
     expect(req.userRole).toBe('viewer');
   });
@@ -435,6 +435,9 @@ describe('apiAuth bypass-list anchoring', () => {
     // \x00 was the documented regression — word-boundary matched after `file`
     '/library/file%00something',
     '/library/filesensitive',
+    // A file's full path on disk is for a signed-in viewer only, never a bare URL
+    '/library/file-location',
+    '/library/file-location?path=M42/a.jpg',
     '/library/fileSecret',
     '/telescope/filesEvil',
     '/library/objects/M42/thumbnailExtra',

@@ -35,10 +35,10 @@ import type { TourIconName, TourPlacement, TourStep } from './steps';
  * during the route transition (when the target element does not exist yet) it
  * hides behind a short "taking you there" card instead of flashing a corner.
  */
-// Deliberately above every other z-[100] layer in the app (PlanetariumMode,
+// Deliberately above every other z-[100] layer in the app (SlideshowMode,
 // VisibleSkyEditor) rather than tied with them: two of the tour's own steps
 // point at features that open one of those (the Gallery step's body text
-// literally invites the user to open Planetarium Mode). Sharing a z-index
+// literally invites the user to open the Slideshow). Sharing a z-index
 // makes "who wins" depend on incidental DOM/portal insertion order instead
 // of an actual guarantee — the tour must always be able to win that fight.
 const OVERLAY_Z = 200;
@@ -409,7 +409,7 @@ export function TourOverlay() {
                 <Icon className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>
+                <p className="text-[0.6875rem] font-semibold" style={{ color: accent }}>
                   {t('tour.stepIndicator', { current: stepIndex + 1, total: stepCount })}
                 </p>
                 <h3 className={`mt-1 font-display text-lg font-bold tracking-tight ${bodyBubble}`}>
@@ -418,7 +418,7 @@ export function TourOverlay() {
               </div>
             </div>
 
-            <p className={`mt-4 text-[0.8438rem] leading-relaxed ${bodyBubble}`}>
+            <p className={`mt-4 text-[0.8125rem] leading-relaxed ${bodyBubble}`}>
               {stepText(step).body}
             </p>
             {stepText(step).hint && (
@@ -523,7 +523,7 @@ function WelcomeCard({
           </div>
         </div>
         <div className="p-7">
-          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em]" style={{ color: accent }}>
+          <p className="text-[0.6875rem] font-semibold" style={{ color: accent }}>
             {t('tour.welcome')}
           </p>
           <h2 className={`mt-1.5 font-display text-2xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -557,7 +557,7 @@ function WelcomeCard({
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-          <p className={`mt-4 text-center text-[0.625rem] uppercase tracking-[0.14em] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+          <p className={`mt-4 text-center text-[0.625rem] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
             {t('tour.stepsUnderMinute', { count: total })}
           </p>
         </div>

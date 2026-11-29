@@ -5,7 +5,7 @@
  */
 import type { FilterBand, MoonVerdict } from './moonProximity';
 
-export type AutoPlanFocus = 'all' | 'galaxies' | 'nebulae' | 'clusters';
+export type AutoPlanFocus = 'all' | 'galaxies' | 'nebulas' | 'clusters';
 
 /** Structural subset of a deep-sky object the planner engine needs. Both the
  *  planner's PlannerTarget and a catalog progress object satisfy this. */

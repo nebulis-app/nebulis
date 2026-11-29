@@ -16,6 +16,7 @@
  * languages can see it.
  */
 import { useTranslation } from 'react-i18next';
+import { Tip } from './Tip';
 import {
   isFilterRecommendationKey,
   type FilterRecommendation,
@@ -26,42 +27,22 @@ const CHIP_BASE = 'inline-flex items-center rounded-full border font-medium lead
 const CHIP_SIZE = 'px-2.5 py-1 text-xs';
 const CHIP_SIZE_COMPACT = 'px-2 py-0.5 text-[0.625rem]';
 
-/** Per-key chip palettes, following the light/dark convention FitBadge uses:
- *  muted slate for the broadband keys, a saturated hue per narrowband set so
- *  the two rigs are told apart quickly. */
+/** One neutral palette for every chip. The two rigs are already told apart by
+ *  their Color and Mono labels, so a hue per filter set only added colors that
+ *  meant nothing. */
+const NEUTRAL_STYLE = {
+  light: 'bg-slate-100 text-slate-700 border-slate-200',
+  dark: 'bg-slate-800 text-slate-300 border-slate-700',
+};
 const KEY_STYLE: Record<FilterRecommendationKey, { light: string; dark: string }> = {
-  'no-filter': {
-    light: 'bg-slate-100 text-slate-600 border-slate-200',
-    dark: 'bg-slate-800 text-slate-400 border-slate-700',
-  },
-  'no-filter-lrgb': {
-    light: 'bg-slate-100 text-slate-600 border-slate-200',
-    dark: 'bg-slate-800 text-slate-400 border-slate-700',
-  },
-  'lrgb': {
-    light: 'bg-sky-50 text-sky-700 border-sky-200',
-    dark: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
-  },
-  'luminance': {
-    light: 'bg-slate-50 text-slate-600 border-slate-300',
-    dark: 'bg-slate-700/60 text-slate-300 border-slate-600',
-  },
-  'ha-dual': {
-    light: 'bg-rose-50 text-rose-700 border-rose-200',
-    dark: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-  },
-  'ha-oiii': {
-    light: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
-    dark: 'bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/20',
-  },
-  'oiii-ha': {
-    light: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-    dark: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
-  },
-  'sho': {
-    light: 'bg-amber-50 text-amber-700 border-amber-200',
-    dark: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  },
+  'no-filter': NEUTRAL_STYLE,
+  'no-filter-lrgb': NEUTRAL_STYLE,
+  'lrgb': NEUTRAL_STYLE,
+  'luminance': NEUTRAL_STYLE,
+  'ha-dual': NEUTRAL_STYLE,
+  'ha-oiii': NEUTRAL_STYLE,
+  'oiii-ha': NEUTRAL_STYLE,
+  'sho': NEUTRAL_STYLE,
 };
 
 /** Worn by a key this build does not know about, so an unrecognised chip is
@@ -111,13 +92,13 @@ function RecommendationChip({ filterKey, isDark, short = false }: Recommendation
   // two-column grid, and a grid item stretches to fill its cell on the inline
   // axis by default. Without it the pill ran the whole width of its column,
   // which on the object hero meant the full width of the panel.
+  // The reason opens on hover, focus and tap (Tip), so it is reachable on a phone where a title never shows.
   return (
-    <span
-      title={chip.rationale}
-      className={`${CHIP_BASE} ${CHIP_SIZE} justify-self-start ${isDark ? chip.style.dark : chip.style.light}`}
-    >
-      {short ? chip.short : chip.label}
-    </span>
+    <Tip text={chip.rationale} focusable className="justify-self-start">
+      <span className={`${CHIP_BASE} ${CHIP_SIZE} ${isDark ? chip.style.dark : chip.style.light}`}>
+        {short ? chip.short : chip.label}
+      </span>
+    </Tip>
   );
 }
 

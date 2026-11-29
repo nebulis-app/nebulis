@@ -23,11 +23,13 @@ export async function signIn(): Promise<string> {
 
 /** Open the app signed in, past the tour and the support ask. */
 export async function openApp(page: Page, token: string, path = '/'): Promise<void> {
-  await page.addInitScript(t => {
-    window.localStorage.setItem('nebulis_auth_token', t);
+  // The web session is an httpOnly cookie; the page keeps only the flag 'cookie' in storage (src/lib/api/client.ts).
+  await page.context().addCookies([{ name: 'nebulis_session', value: token, url: new URL(API).origin }]);
+  await page.addInitScript(() => {
+    window.localStorage.setItem('nebulis_auth_token', 'cookie');
     window.localStorage.setItem('nebulis-tour-seen', '1');
     window.localStorage.setItem('nebulis_support_ask_seen', '2026-01-01T00:00:00.000Z');
-  }, token);
+  });
   await page.goto(path);
   await page.getByRole('button', { name: 'Got it' }).click({ timeout: 1500 }).catch(() => { /* tour not shown */ });
   await expect(page.locator('body')).toBeVisible();

@@ -39,8 +39,8 @@ export function LightboxImage({ src, thumbSrc, alt, zp, overlay }: Props) {
   if (failed) {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-        <ImageOff className="h-10 w-10 text-white/25" />
-        <p className="text-sm text-white/55">{t('lightboxImage.loadFailed')}</p>
+        <ImageOff className="h-10 w-10 text-white/30" />
+        <p className="text-sm text-white/60">{t('lightboxImage.loadFailed')}</p>
       </div>
     );
   }
@@ -70,7 +70,9 @@ export function LightboxImage({ src, thumbSrc, alt, zp, overlay }: Props) {
           draggable={false}
           onLoad={e => { zp.onImageLoad(e); setLoaded(true); }}
           onError={() => setFailed(true)}
-          className={`block h-full w-full select-none rounded-xl transition-opacity duration-200 ${
+          // Hairline edge: a deep-sky stack is nearly the same black as the stage, and without it the
+          // rounded corners dissolve and the picture has no visible boundary.
+          className={`block h-full w-full select-none rounded-xl ring-1 ring-inset ring-white/25 transition-opacity duration-200 ${
             zp.imageStyle ? '' : 'object-contain'
           } ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />

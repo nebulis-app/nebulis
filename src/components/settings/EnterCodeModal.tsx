@@ -175,7 +175,7 @@ export function EnterCodeModal({ isDark, onClose }: { isDark: boolean; onClose: 
               disabled={!tvName || approve.isPending}
               className={`mt-2 w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold transition-all ${
                 tvName
-                  ? 'bg-accent-500 text-white hover:bg-accent-600 active:scale-[0.99]'
+                  ? 'bg-action text-action-ink hover:bg-action-hover active:scale-[0.99]'
                   : isDark
                     ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
                     : 'bg-slate-100 text-slate-400 cursor-not-allowed'

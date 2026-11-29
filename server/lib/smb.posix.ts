@@ -12,6 +12,7 @@ import {
   parseShareName,
   scrubSmbSecrets,
   classifySmbError,
+  sanitizePath,
   withSmbGuards,
 } from './smb.shared.js';
 import type { TelescopeProfile } from './telescopes.js';
@@ -164,7 +165,7 @@ export async function smbGetFile(smbPath: string, maxBytes?: number, profile?: P
   const args = [...buildSmbArgs(settings), '-c', `cd "${remoteDir(settings, dir)}"; get "${file}" "${tmpFile}"`];
 
   try {
-    await execFileAsync('smbclient', args, { timeout: 300_000 });
+    await execFileAsync('smbclient', args, { timeout: SMB_GET_FALLBACK_TIMEOUT_MS });
     let data = fs.readFileSync(tmpFile);
     fs.unlinkSync(tmpFile);
 
@@ -175,6 +176,46 @@ export async function smbGetFile(smbPath: string, maxBytes?: number, profile?: P
     return data;
   } catch (err: unknown) {
     try { fs.unlinkSync(tmpFile); } catch { /* ignore */ }
+    throw smbFailure(err, 'get', connLabel(settings));
+  }
+  });
+}
+
+/** A `get` with no size to scale from, matching the shortest timeout the sized path allows. */
+const SMB_GET_FALLBACK_TIMEOUT_MS = 5 * 60_000;
+/** A `put` streams a local file of known size; 30 s covers a small settings file on weak Wi-Fi. */
+const SMB_PUT_TIMEOUT_MS = 30_000;
+
+/** Slowest sustained rate a transfer is allowed before smbclient is killed. A Seestar on weak Wi-Fi manages a few MB/s. */
+const SMB_GET_FLOOR_BYTES_PER_SEC = 1_000_000;
+const SMB_GET_MIN_TIMEOUT_MS = 5 * 60_000;
+/** Without a size there is nothing to scale from, so allow a long pull rather than the 5 minutes that killed big files. */
+const SMB_GET_UNKNOWN_SIZE_TIMEOUT_MS = 30 * 60_000;
+const SMB_GET_MAX_TIMEOUT_MS = 6 * 60 * 60_000;
+
+/** How long one `smbclient get` may run: the file's size at the floor rate, never under 5 minutes, never over 6 hours. */
+export function smbGetTimeoutMs(expectedBytes?: number): number {
+  if (!expectedBytes || expectedBytes <= 0) return SMB_GET_UNKNOWN_SIZE_TIMEOUT_MS;
+  const ms = Math.ceil(expectedBytes / SMB_GET_FLOOR_BYTES_PER_SEC) * 1000;
+  return Math.min(SMB_GET_MAX_TIMEOUT_MS, Math.max(SMB_GET_MIN_TIMEOUT_MS, ms));
+}
+
+/**
+ * Pulls a file from the share straight to `destPath`, with no copy through memory. `smbGetFile` reads the temp file back into a
+ * Buffer, which Node refuses past 2 GiB, writes the bytes a second time, and stalls every request while it reads. This is the path
+ * for imports. A failed or killed transfer deletes the partial file so the next run starts clean.
+ */
+export async function smbCopyFileTo(smbPath: string, destPath: string, profile?: ProfileArg, expectedBytes?: number): Promise<void> {
+  return withSmbGuards(smbPath, profile, async (settings) => {
+  sanitizePath(destPath); // goes inside a quoted smbclient command, so the same characters are refused
+  const dir = path.dirname(smbPath);
+  const file = path.basename(smbPath);
+  const args = [...buildSmbArgs(settings), '-c', `cd "${remoteDir(settings, dir)}"; get "${file}" "${destPath}"`];
+
+  try {
+    await execFileAsync('smbclient', args, { timeout: smbGetTimeoutMs(expectedBytes) });
+  } catch (err: unknown) {
+    try { fs.unlinkSync(destPath); } catch { /* nothing was written */ }
     throw smbFailure(err, 'get', connLabel(settings));
   }
   });
@@ -195,7 +236,7 @@ export async function smbPutFile(smbPath: string, data: Buffer, profile?: Profil
   const args = [...buildSmbArgs(settings), '-c', `cd "${remoteDir(settings, dir)}"; put "${tmpFile}" "${file}"`];
 
   try {
-    await execFileAsync('smbclient', args, { timeout: 30000 });
+    await execFileAsync('smbclient', args, { timeout: SMB_PUT_TIMEOUT_MS });
   } catch (err: unknown) {
     throw smbFailure(err, 'put', connLabel(settings));
   } finally {
@@ -215,6 +256,22 @@ export async function smbDelete(smbPath: string, profile?: ProfileArg): Promise<
     await execFileAsync('smbclient', args, { timeout: 15000 });
   } catch (err: unknown) {
     throw smbFailure(err, 'del', connLabel(settings));
+  }
+  }, { requireInsideBasePath: true });
+}
+
+/** Removes an empty folder. smbclient's rmdir refuses a folder that still holds anything. */
+export async function smbRemoveDir(smbPath: string, profile?: ProfileArg): Promise<void> {
+  return withSmbGuards(smbPath, profile, async (settings) => {
+  const dir = path.dirname(smbPath);
+  const name = path.basename(smbPath);
+
+  const args = [...buildSmbArgs(settings), '-c', `cd "${remoteDir(settings, dir)}"; rmdir "${name}"`];
+
+  try {
+    await execFileAsync('smbclient', args, { timeout: 15000 });
+  } catch (err: unknown) {
+    throw smbFailure(err, 'rmdir', connLabel(settings));
   }
   }, { requireInsideBasePath: true });
 }

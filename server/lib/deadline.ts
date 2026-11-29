@@ -1,6 +1,6 @@
 /** Bounds for calls that can hang on a dead network share. */
 
-/** Rejects when `promise` has not settled after `ms`. The underlying call is abandoned, not cancelled. */
+/** Rejects when `promise` has not settled after `ms`. The underlying call is abandoned, not canceled. */
 export function withDeadline<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
   let timer: NodeJS.Timeout;
   const deadline = new Promise<never>((_, reject) => {

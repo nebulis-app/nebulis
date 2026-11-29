@@ -4,7 +4,7 @@ import { nicknamesFromFolderNames, mergeNicknames, parseNicknames } from '../../
 const NGC188 = { catalogName: 'NGC188', aliases: ['C1'] };
 
 describe('nicknamesFromFolderNames', () => {
-  it('takes the name after the designation in a labelled folder', () => {
+  it('takes the name after the designation in a labeled folder', () => {
     expect(nicknamesFromFolderNames(['C 1 - Cepheus Old Cluster'], 'NGC188', NGC188)).toEqual(['Cepheus Old Cluster']);
   });
 

@@ -1,0 +1,32 @@
+import type { ReactNode } from 'react';
+import { Tip } from '../ui/Tip';
+import { VITAL_CELL, VITAL_LABEL } from './styles';
+
+interface Props {
+  isDark: boolean;
+  label: string;
+  icon?: ReactNode;
+  /** The figure. */
+  value: ReactNode;
+  /** A few words after the figure, cut off when the gauge is narrow. The tooltip should say the same in full. */
+  note?: string;
+  tip?: string | null;
+  tone?: string;
+  /** A small control beside the figure, such as a button that acts on this gauge. */
+  action?: ReactNode;
+  className?: string;
+}
+
+/** One gauge in the rows above the controls: a label, a figure and any detail in a tooltip, the same size whatever it measures. */
+export function VitalTile({ isDark, label, icon, value, note, tip, tone = '', action, className = '' }: Props) {
+  return (
+    <Tip text={tip} focusable className={`${VITAL_CELL} ${className}`}>
+      <span className={`${VITAL_LABEL} ${isDark ? 'text-slate-400' : 'text-slate-500'}`}><span className="hidden min-[1400px]:contents">{icon}</span><span className="truncate">{label}</span></span>
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 sm:flex-nowrap">
+        <span className={`font-display shrink-0 whitespace-nowrap text-[0.8125rem] font-semibold leading-tight tabular-nums ${tone}`}>{value}</span>
+        {note && <span className={`min-w-0 truncate text-[0.6875rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{note}</span>}
+        {action}
+      </span>
+    </Tip>
+  );
+}

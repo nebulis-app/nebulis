@@ -18,6 +18,8 @@ function withoutDateFields(parsed: ReturnType<typeof parseFilename>): Record<str
   const rest: Record<string, unknown> = { ...parsed };
   delete rest.date;
   delete rest.timestamp;
+  // The input echoed back, which differs between the two names by construction.
+  delete rest.fileName;
   return rest;
 }
 

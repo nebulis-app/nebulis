@@ -29,7 +29,11 @@ describe('post-import pipeline guard', () => {
     { call: 'prewarmSessionThumbnails(', allowed: ['lib/library/postImport.ts', 'lib/library/sessionThumbnailPrewarm.ts'] },
     { call: 'warmSubFrameHeaders(', allowed: ['lib/library/postImport.ts', 'lib/library/integration.ts'] },
     { call: 'enqueueSessionWeatherBackfill(', allowed: ['lib/library/postImport.ts', 'lib/library/observations.ts'] },
-    { call: 'measureLinkedFramesNightly(', allowed: ['lib/library/postImport.ts', 'lib/frameAnalysis/autoMeasure.ts'] },
+    // The library index pass. The Rescan route is a user asking for one directly, not an import path.
+    { call: 'reconcileLibraryIndex(', allowed: ['lib/library/postImport.ts', 'lib/library/libraryIndex.ts', 'routes/library.ts'] },
+    { call: 'refreshSessionLibraryFigures(', allowed: ['lib/library/postImport.ts', 'lib/seestar/sessionFigures.ts', 'lib/seestar/scopeRecorder.ts'] },
+    { call: 'measureNightlyFrames(', allowed: ['lib/library/postImport.ts', 'lib/frameAnalysis/autoMeasure.ts'] },
+    { call: 'resolveObjectSessionCoords(', allowed: ['lib/library/postImport.ts', 'lib/library/sessionLocation.ts'] },
   ];
   for (const { call, allowed } of stages) {
     it(`${call} is only called from the pipeline`, () => {
@@ -39,22 +43,29 @@ describe('post-import pipeline guard', () => {
   }
 
   it('import paths do not call enrichObjectData themselves', () => {
-    for (const rel of ['lib/library/import.ts', 'lib/library/librarySources.ts']) {
+    for (const rel of ['lib/library/import.ts', 'lib/library/manualObservation.ts', 'lib/library/librarySources.ts']) {
       expect(read(rel).includes('enrichObjectData(')).toBe(false);
     }
   });
 
   // Each entry point that adds files must hand off to the pipeline.
-  it('import.ts runs it for telescope, folder, sub-frame (x2) and manual paths', () => {
-    expect(count(read('lib/library/import.ts'), 'runPostImport({')).toBeGreaterThanOrEqual(5);
-    for (const reason of ['telescope-import', 'folder-import', 'subframe-sync', 'manual-observation']) {
+  it('import.ts runs it for telescope, folder and sub-frame (x2) paths, and manualObservation.ts for the manual one', () => {
+    expect(count(read('lib/library/import.ts'), 'runPostImport({')).toBeGreaterThanOrEqual(4);
+    for (const reason of ['telescope-import', 'folder-import', 'subframe-sync']) {
       expect(read('lib/library/import.ts')).toContain(`reason: '${reason}'`);
     }
+    expect(read('lib/library/manualObservation.ts')).toContain("reason: 'manual-observation'");
   });
 
   it('archive restore and adopting a library run it', () => {
     expect(read('routes/storage.ts')).toContain("reason: 'archive-restore'");
     expect(read('lib/library/adoptReconcile.ts')).toContain("reason: 'adopt-library'");
+  });
+
+  it('moving a processed image back to its night runs it, and the route goes through that path', () => {
+    expect(read('lib/library/processedUnmark.ts')).toContain("reason: 'processed-unmark'");
+    expect(read('routes/library.ts')).toContain('moveProcessedImageBackToNight(');
+    expect(read('routes/library.ts').includes('moveProcessedImageToLibrary(')).toBe(false);
   });
 
   it('linked folders run it on commit and on rescan', () => {

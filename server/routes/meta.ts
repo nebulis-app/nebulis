@@ -154,6 +154,7 @@ router.get('/update', (_req: Request, res: Response) => {
     notesUrl: s.notesUrl,
     staged: s.staged,
     applyRequested: s.applyRequested,
+    applyUnanswered: s.applyUnanswered,
     lastCheckedAt: s.lastCheckedAt,
     lastError: s.lastError,
   });

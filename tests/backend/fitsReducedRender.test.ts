@@ -48,16 +48,22 @@ describe('renderReducedFits', () => {
     expect(renderReducedFits(buf, SIZE, false)).toBeNull();
   });
 
-  it('letterboxes the picture on black inside a size by size square', () => {
-    // 640 x 320 -> 64 x 32 inside 64 x 64: 16 black rows above and below.
+  it('returns the whole picture at its own shape, with no black bars', () => {
+    // 640 x 320 -> 64 x 32: the long side is `size`, and nothing is padded around it.
     const buf = fits({ w: 640, h: 320, value: (x, y) => 1000 + ((x * 7 + y * 13) % 400) });
     const out = renderReducedFits(buf, SIZE, false);
-    expect(out?.rgb.length).toBe(SIZE * SIZE * 3);
+    expect(out).toMatchObject({ width: SIZE, height: SIZE / 2 });
+    expect(out?.rgb.length).toBe(SIZE * (SIZE / 2) * 3);
     const rgb = out?.rgb as Buffer;
-    expect(px(rgb, 10, 3)).toEqual([0, 0, 0]);
-    expect(px(rgb, 10, 60)).toEqual([0, 0, 0]);
-    const middle = px(rgb, 30, 32);
-    expect(middle[0] + middle[1] + middle[2]).toBeGreaterThan(0);
+    const at = (x: number, y: number) => rgb[(y * SIZE + x) * 3];
+    // The first and last rows carry the picture, not black padding.
+    expect(Math.max(...Array.from({ length: SIZE }, (_, x) => at(x, 0)))).toBeGreaterThan(0);
+    expect(Math.max(...Array.from({ length: SIZE }, (_, x) => at(x, SIZE / 2 - 1)))).toBeGreaterThan(0);
+  });
+
+  it('keeps a portrait frame portrait', () => {
+    const buf = fits({ w: 320, h: 640, value: (x, y) => 1000 + ((x * 7 + y * 13) % 400) });
+    expect(renderReducedFits(buf, SIZE, false)).toMatchObject({ width: SIZE / 2, height: SIZE });
   });
 
   it('averages a block, so a lone bright pixel is dimmer than a bright area', () => {
@@ -68,7 +74,7 @@ describe('renderReducedFits', () => {
     expect(Math.max(...a)).toBeLessThanOrEqual(Math.max(...b));
   });
 
-  it('keeps colour apart for a Bayer mosaic: red sites only light the red channel', () => {
+  it('keeps color apart for a Bayer mosaic: red sites only light the red channel', () => {
     // RGGB: red at (even x, even y). Red sites are bright, everything else is background.
     const buf = fits({
       w: 640, h: 640,
@@ -82,7 +88,7 @@ describe('renderReducedFits', () => {
     expect(r).toBeGreaterThan(b);
   });
 
-  it('reads the three planes of a colour cube as red, green and blue', () => {
+  it('reads the three planes of a color cube as red, green and blue', () => {
     const buf = fits({ w: 640, h: 640, planes: 3, value: (x, _y, p) => (p === 2 ? 3000 + x * 50 : 1000) });
     const rgb = renderReducedFits(buf, SIZE, false)?.rgb as Buffer;
     const [r, g, b] = px(rgb, 48, 32);

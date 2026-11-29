@@ -148,12 +148,16 @@ const STAGES = [
   },
   {
     name: 'test',
-    description: 'Vitest unit + backend suites (incl. Import Lab tier 1)',
+    description: 'Vitest unit + backend suites with coverage (incl. Import Lab tier 1)',
     // The labReporter tags-and-records Import Lab tier-1 tests ([U1]-style
     // titles under tests/backend/lab) into lab-report/results-vitest-tier1.json;
     // it is a no-op for every other test, so this always runs and tier 1 never
     // needs a separate `--reporter` pass under `--lab`.
-    command: () => [bin('vitest'), ['run', '--reporter=default', '--reporter=./tests/lab/labReporter.ts']],
+    // `--coverage` because CI runs `test:coverage` (ci-tests.yml) and fails the
+    // build on vitest.config.ts's thresholds. Without it here, a change could pass
+    // `npm run verify` and fail CI: the local definition of done was weaker than
+    // the gate, which is the one thing this script exists to prevent.
+    command: () => [bin('vitest'), ['run', '--coverage', '--reporter=default', '--reporter=./tests/lab/labReporter.ts']],
     timeoutMs: 15 * 60 * 1000,
   },
   ...(wantE2e

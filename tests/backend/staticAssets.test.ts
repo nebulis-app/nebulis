@@ -42,7 +42,7 @@ describe('looksLikeAssetRequest', () => {
     expect(looksLikeAssetRequest('/assets/PlannerPage-Bf3itHA6.js')).toBe(true);
     expect(looksLikeAssetRequest('/assets/index-abc123.css')).toBe(true);
     // The stale-chunk case: a hash from a build the server no longer has. The
-    // path still has to be recognised as a file so it 404s instead of being
+    // path still has to be recognized as a file so it 404s instead of being
     // answered with the HTML shell.
     expect(looksLikeAssetRequest('/assets/PlannerPage-GONE.js')).toBe(true);
   });

@@ -250,6 +250,32 @@ export const MOCK = {
     },
   ],
 
+  /** Per-object work totals and best own picture, as GET /library/cluster returns them. The Mosaic sizes each tile
+   *  from these, and the wall waits for them before it is packed. */
+  cluster: [
+    {
+      objectId: 'M42',
+      processedCount: 2,
+      stackedCount: 3,
+      subCount: 120,
+      image: { path: 'M42/2024-03-15/M42_2024-03-15.jpg', kind: 'telescope' as const, aspect: 1.5 },
+    },
+    {
+      objectId: 'M31',
+      processedCount: 0,
+      stackedCount: 2,
+      subCount: 40,
+      image: { path: 'M31/2024-02-20/M31_2024-02-20.jpg', kind: 'telescope' as const, aspect: 1.5 },
+    },
+    {
+      objectId: 'NGC7000',
+      processedCount: 1,
+      stackedCount: 0,
+      subCount: 0,
+      image: { path: 'NGC7000/processed/NGC7000_final.jpg', kind: 'processed' as const, aspect: 1.5 },
+    },
+  ],
+
   /** Per-night capture summaries for M42, keyed by observing night, as
    *  GET /library/objects/:id/capture returns them. Only the first night has a
    *  record: a telescope that writes no sidecar produces nothing, and the object
@@ -1007,6 +1033,10 @@ export async function mockAllRoutes(page: Page) {
     { id: 'unknown', label: 'Unknown', matchTypes: ['Unknown'], matchMode: 'exact' },
   ]))));
 
+  // Per-object work totals for the Library's Mosaic layout. The wall waits for this before packing, so without it
+  // every mosaic test would sit on the loading state until the request failed.
+  await page.route('**/api/library/cluster', r => r.fulfill(json(ok(MOCK.cluster))));
+
   // Import
   await page.route('**/api/library/import/history**', r => r.fulfill(json(ok(MOCK.importHistory))));
   await page.route('**/api/library/import/status', r => r.fulfill(json(ok(MOCK.importStatus))));
@@ -1144,7 +1174,7 @@ export async function mockAllRoutes(page: Page) {
   // answers 401 for a test token, and src/lib/api/client.ts clears the stored
   // token on ANY 401. That silently flipped role-gated specs (viewer/admin) to
   // the open-access fallback. Shapes mirror VersionInfo
-  // (SettingsHero / WhatsNewAutoPopup) and UpdateStatus (lib/api/update.ts).
+  // (SettingsHeader / WhatsNewAutoPopup) and UpdateStatus (lib/api/update.ts).
   // lastSeenVersion === version so the What's New gate stays closed.
   await page.route('**/api/meta/version', r =>
     r.fulfill(json(ok({ version: '1.0.0', shortVersion: '1.0.0', build: 1 }))));
@@ -1162,6 +1192,7 @@ export async function mockAllRoutes(page: Page) {
       notesUrl: null,
       staged: false,
       applyRequested: false,
+      applyUnanswered: false,
       lastCheckedAt: null,
       lastError: null,
     }))));
@@ -1170,6 +1201,10 @@ export async function mockAllRoutes(page: Page) {
   // The one-time "Enjoying Nebulis?" ask has been seen, so it never sits over a spec's clicks.
   // support-ask.spec.ts overrides this route to test the ask itself.
   await page.route('**/api/preferences/support-ask', r =>
+    r.fulfill(json(ok({ seenAt: '2026-01-01T00:00:00.000Z' }))));
+
+  // The "About Control" popup has been seen too. control-intro.spec.ts overrides this.
+  await page.route('**/api/preferences/control-intro', r =>
     r.fulfill(json(ok({ seenAt: '2026-01-01T00:00:00.000Z' }))));
 
   // Thumbnails — return a tiny blank PNG
@@ -1181,19 +1216,6 @@ export async function mockAllRoutes(page: Page) {
   // Health
   await page.route('**/api/health', r =>
     r.fulfill(json(ok({ status: 'healthy', version: '1.0.0', uptime: 3600, timestamp: new Date().toISOString(), telescopeOnline: false }))));
-
-  // Satellite. Shape must track `TleCatalogStatus` in lib/api/observations.ts —
-  // this drifted from a real field rename (loaded/updatedAt -> isStale/
-  // archiveRange) and crashed any page that renders TleCatalogCard, since the
-  // component reads `status.archiveRange.count` unconditionally once `status`
-  // itself is truthy.
-  await page.route('**/api/satellite/catalog/status', r =>
-    r.fulfill(json(ok({
-      count: 15000,
-      lastFetch: '2024-03-15T12:00:00Z',
-      isStale: false,
-      archiveRange: { oldest: '2024-01-01', newest: '2024-03-15', count: 74 },
-    }))));
 }
 
 /**
@@ -1210,6 +1232,16 @@ export async function mockRouteError(page: Page, pattern: string, message: strin
       contentType: 'application/json',
       body: JSON.stringify({ ok: false, error: { code: 'ERROR', message } }),
     }));
+}
+
+/**
+ * Page banners start minimized (Settings > General > Compact banners). A test that reads something only the open
+ * banner shows (a heading, a progress bar, a footer control) calls this before it navigates.
+ */
+export async function expandBanners(page: Page) {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('nebulis-compact-banners', '0'); } catch { /* storage unavailable: the default applies */ }
+  });
 }
 
 /**

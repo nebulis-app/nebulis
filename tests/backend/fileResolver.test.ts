@@ -93,7 +93,7 @@ describe('resolveLibraryFile', () => {
 
   it('accepts the library root itself resolved with an empty/"." segment the same way the five prior inline checks did', () => {
     // None of the five inline checks this replaces special-cased the exact
-    // root; this is a deliberate zero-behaviour-change carryover, not a new
+    // root; this is a deliberate zero-behavior-change carryover, not a new
     // allowance. A path.resolve of '' or '.' onto LIBRARY_DIR yields LIBRARY_DIR
     // exactly, which does not start with LIBRARY_DIR + sep, so it is refused —
     // matching every one of the five original routes.

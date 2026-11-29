@@ -61,7 +61,7 @@ function SortHeader({
       <button
         type="button"
         onClick={() => onSort(id)}
-        className={`inline-flex items-center gap-1 rounded transition ${
+        className={`inline-flex items-center gap-1 rounded-lg transition ${
           isDark ? 'hover:text-slate-200' : 'hover:text-slate-800'
         } ${active ? (isDark ? 'text-slate-200' : 'text-slate-800') : ''}`}
       >

@@ -1,5 +1,5 @@
 /**
- * Extra names for a library object, learned from how the user labelled its
+ * Extra names for a library object, learned from how the user labeled its
  * folder ("C 1 - Polarissima Cluster" -> "Polarissima Cluster").
  *
  * The catalog often knows an object only by its NGC/IC id, while people name

@@ -238,7 +238,7 @@ describe('deleting an object or a night that has linked files', () => {
 });
 
 describe('linked file helpers', () => {
-  it('summarises what a delete would take, per object and per night', () => {
+  it('summarizes what a delete would take, per object and per night', () => {
     link('a.jpg', '2026-09-10');
     link('b.jpg', '2026-09-11');
     expect(summarizeLinkedFiles(objectId)).toEqual({ files: 2, bytes: 16, folders: ['Seestar library'] });

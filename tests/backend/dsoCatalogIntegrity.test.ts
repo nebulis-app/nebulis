@@ -22,7 +22,7 @@ describe('dso-catalog.json structure', () => {
     expect(DSO_RECORDS.filter(r => r.designations[0] !== r.id).map(r => r.id)).toEqual([]);
   });
 
-  it('puts each designation on exactly one record, in normalised spelling', () => {
+  it('puts each designation on exactly one record, in normalized spelling', () => {
     const owner = new Map<string, string>();
     const clashes: string[] = [];
     const misspelt: string[] = [];

@@ -19,13 +19,13 @@ beforeAll(async () => {
   await i18n.changeLanguage('en');
 });
 
-function render(data: IntegrationBreakdown | undefined, isAdmin = false): string {
+function render(data: IntegrationBreakdown | undefined, isAdmin = false, fallbackIntegrationSec: number | null = null): string {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   if (data) client.setQueryData(['integration-by-filter', data.objectId], data);
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <ThemeProvider>
-        <ObjectIntegrationSection objectId={data?.objectId ?? 'X'} isAdmin={isAdmin} />
+        <ObjectIntegrationSection objectId={data?.objectId ?? 'X'} isAdmin={isAdmin} fallbackIntegrationSec={fallbackIntegrationSec} />
       </ThemeProvider>
     </QueryClientProvider>,
   );
@@ -74,10 +74,24 @@ describe('ObjectIntegrationSection', () => {
     expect(render(CAMPAIGN, false)).not.toContain(`>${COPY.editGoals}<`);
   });
 
-  it('stays collapsed when there is nothing to show', () => {
+  it('stays collapsed when there is nothing to show, and says why instead of "none yet"', () => {
     const html = render({ objectId: 'Empty', totalFrames: 0, totalExposureSec: 0, unreadableFrames: 0, filters: [] });
-    expect(html).toContain(COPY.noneYet);
+    expect(html).toContain(COPY.notMeasured);
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain(COPY.emptyHint);
+  });
+
+  it('reports the integration read from the stacked files when no sub-frames are synced', () => {
+    const html = render({ objectId: 'Empty', totalFrames: 0, totalExposureSec: 0, unreadableFrames: 0, filters: [] }, false, 4800);
+    expect(html).toContain('1h 20m');
+    expect(html).toContain('from the stacked files');
+    expect(html).not.toContain(COPY.notMeasured);
+  });
+
+  it('offers "Set a goal" to an admin until a goal exists, then "Goals"', () => {
+    const empty = render({ objectId: 'Empty', totalFrames: 0, totalExposureSec: 0, unreadableFrames: 0, filters: [] }, true);
+    expect(empty).toContain(`>${COPY.setGoal}<`);
+    expect(empty).not.toContain(`>${COPY.editGoals}<`);
+    expect(render(CAMPAIGN, true)).toContain(`>${COPY.editGoals}<`);
   });
 });

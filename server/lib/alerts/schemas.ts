@@ -103,7 +103,7 @@ export const AlertChannelSchema = z.object({
   lastSentAt: z.string().nullable(),
   lastStatus: z.enum(['ok', 'error']).nullable(),
   lastError: z.string().nullable(),
-  urlPreview: z.string().describe('Masked URL: host plus the last four characters, enough to recognise the channel'),
+  urlPreview: z.string().describe('Masked URL: host plus the last four characters, enough to recognize the channel'),
   hasSecret: z.boolean(),
 });
 

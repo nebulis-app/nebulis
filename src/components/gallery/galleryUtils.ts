@@ -51,6 +51,48 @@ export function preload(url: string): void {
  * so the preload actually warms the URL that gets shown.
  */
 export const SLIDE_MAX_DIMENSION = 1200;
-export function slideImageUrl(path: string): string {
-  return getLibraryFileThumbnailUrl(path, SLIDE_MAX_DIMENSION, SLIDE_MAX_DIMENSION);
+export function slideImageUrl(image: { path: string; downloadUrl: string }): string {
+  const url = getLibraryFileThumbnailUrl(image.path, SLIDE_MAX_DIMENSION, SLIDE_MAX_DIMENSION);
+  const version = pictureVersion(image.downloadUrl);
+  return version ? `${url}&v=${encodeURIComponent(version)}` : url;
+}
+
+/**
+ * The `v` cache-buster the server stamped on one of a picture's URLs. The picture routes let a browser keep a
+ * response for hours and the image editor saves over a file under its own path, so a URL built on the client must
+ * carry the same stamp or it keeps showing the old pixels after a Save or a History restore.
+ */
+export function pictureVersion(stampedUrl: string): string | null {
+  const query = stampedUrl.split('?')[1];
+  return query ? new URLSearchParams(query).get('v') : null;
+}
+
+export interface GallerySummary {
+  total: number;
+  objects: number;
+  processed: number;
+  favorites: number;
+  /** Earliest and latest `date` (YYYY-MM-DD), or null when no image carries one. */
+  firstDate: string | null;
+  lastDate: string | null;
+}
+
+/** Counts for the gallery header and its quick filters. Taken over the whole image set, so they do not move as the
+ *  grid is narrowed. */
+export function summarizeGallery(images: readonly { objectId?: string | null; isProcessed?: boolean; isFavorite?: boolean; date?: string | null }[]): GallerySummary {
+  const objectIds = new Set<string>();
+  let processed = 0;
+  let favorites = 0;
+  let firstDate: string | null = null;
+  let lastDate: string | null = null;
+  for (const img of images) {
+    if (img.objectId) objectIds.add(img.objectId);
+    if (img.isProcessed) processed += 1;
+    if (img.isFavorite) favorites += 1;
+    if (img.date) {
+      if (firstDate === null || img.date < firstDate) firstDate = img.date;
+      if (lastDate === null || img.date > lastDate) lastDate = img.date;
+    }
+  }
+  return { total: images.length, objects: objectIds.size, processed, favorites, firstDate, lastDate };
 }

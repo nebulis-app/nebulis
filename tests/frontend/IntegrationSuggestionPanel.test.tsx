@@ -84,8 +84,16 @@ describe('IntegrationSuggestionPanel bucket names', () => {
 
   it('puts a single bucket on the total line instead of repeating it below', () => {
     const html = render(NEBULA);
-    expect(html).toContain('8 h · Dual-band');
-    expect(html).not.toContain('h in total');
+    expect(html).toContain('· Dual-band');
+    // One mention on the total line, none repeated as a per-filter row.
+    expect(html.match(/>[^<]*Dual-band[^<]*</g)).toHaveLength(1);
+  });
+
+  it('keeps the sum and its caveats behind one disclosure so the answer stays the headline', () => {
+    const html = render(NEBULA);
+    expect(html).toContain('<details');
+    expect(html).toContain(COPY.suggest.why);
+    expect(html).toContain(COPY.suggest.disclaimer);
   });
 
   it('still says No filter for a broadband plan, which really has none', () => {

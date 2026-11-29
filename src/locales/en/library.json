@@ -22,7 +22,8 @@
       "bias": "Bias",
       "dark": "Dark",
       "flat": "Flat",
-      "flatDark": "Flat dark"
+      "flatDark": "Flat dark",
+      "mixed": "Mixed"
     },
     "loading": "Loading…",
     "loadError": "Couldn't load the calibration library.",
@@ -30,7 +31,8 @@
     "stats": {
       "frames": "Frames",
       "totalSize": "Total size",
-      "frameTypes": "Frame types"
+      "frameTypes_one": "Frame type",
+      "frameTypes_other": "Frame types"
     },
     "table": {
       "exposure": "Exposure",
@@ -94,7 +96,7 @@
     }
   },
   "processingStatus": {
-    "unprocessed": "Unprocessed",
+    "unprocessed": "Not yet processed",
     "processing": "Processing",
     "processed": "Processed",
     "changeStatus": "Change processing status",
@@ -110,6 +112,7 @@
     "fit": "Fit to window",
     "objectsLabel": "Mosaic of your objects",
     "picturesLabel": "Mosaic of your pictures",
+    "loading": "Loading pictures…",
     "processed_one": "{{count}} processed",
     "processed_other": "{{count}} processed",
     "stacks_one": "{{count}} stack",
@@ -159,6 +162,12 @@
     "filters": "Filters",
     "unableToLoad": "Unable to load library",
     "loadErrorFallback": "We couldn't reach your library. Check that the Nebulis server is running, then refresh to try again.",
+    "loadFailureTitle": "Nebulis can't reach its library",
+    "loadFailureBody": "Check that Nebulis is running, then try again. If it keeps failing, the server's own message is under Details.",
+    "retry": "Try again",
+    "retrying": "Trying again…",
+    "openSystemLog": "Open System Log",
+    "errorDetails": "Details",
     "importStartFailed": "Could not start the import. Check the telescope is reachable, then try again.",
     "objectCount_one": "{{count}} object in library",
     "objectCount_other": "{{count}} objects in library",
@@ -199,9 +208,12 @@
     "clearFilters": "Clear filters",
     "moreTypes": "More types ({{count}})",
     "fewerTypes": "Fewer types",
-    "reset": "Reset to defaults"
+    "reset": "Reset to defaults",
+    "groupOther": "Other",
+    "groupUnknown": "Unknown"
   },
   "objectCard": {
+    "capturedWith": "Captured with {{names}}",
     "removeFromFavorites": "Remove from favorites",
     "addToFavorites": "Add to favorites",
     "observationCount_one": "{{count}} observation",
@@ -217,17 +229,24 @@
       "galaxy_one": "galaxy",
       "galaxy_other": "galaxies",
       "nebula_one": "nebula",
-      "nebula_other": "nebulae",
+      "nebula_other": "nebulas",
       "cluster_one": "cluster",
-      "cluster_other": "clusters"
+      "cluster_other": "clusters",
+      "other_one": "other",
+      "other_other": "other"
     },
     "stats": {
       "objects_one": "Object",
       "objects_other": "Objects",
       "observations_one": "Observation",
       "observations_other": "Observations",
-      "favorites": "Favorites",
-      "lastObservation": "Last Observation"
+      "favorites": "Favorites"
+    },
+    "lastObserved": {
+      "label": "Last observed",
+      "tonight": "tonight",
+      "yesterday": "yesterday",
+      "lastWeek": "last week"
     },
     "lastNight": {
       "tonight": "Tonight",
@@ -306,7 +325,18 @@
       "stack_one": "Stack",
       "stack_other": "Stacks",
       "processed": "Processed",
-      "aYearAgo": "A year ago"
+      "aYearAgo": "A year ago",
+      "nights_one": "Night",
+      "nights_other": "Nights",
+      "observationsHint_one": "{{count}} observation",
+      "observationsHint_other": "{{count}} observations",
+      "notMeasured": "Not measured",
+      "notMeasuredHint": "No sidecar, synced sub-frames or frame counts in the stacked file names to add up.",
+      "frames": "Frames",
+      "subFramesHint_one": "{{count}} sub-frame on disk",
+      "subFramesHint_other": "{{count}} sub-frames on disk",
+      "stacksToProcess_one": "{{count}} stack waiting",
+      "stacksToProcess_other": "{{count}} stacks waiting"
     },
     "observationsSection": {
       "heading": "Observations",
@@ -349,6 +379,7 @@
       "noCoords": "No coordinates for this object, so its position cannot be worked out.",
       "setSite": "Set an observing site in <1>Settings</1> to see when this is up.",
       "chooseSite": "Choose a site",
+      "previewFrom": "Preview from",
       "noDarkness": "No astronomical darkness tonight at this site.",
       "climbsTo": "Climbs to <1>{{deg}}°</1> around <3>{{time}}</3>.",
       "risesButLow": "Rises tonight, but stays under your {{minAlt}}° minimum, so it is not worth setting up for.",
@@ -361,7 +392,9 @@
       "monthsRange": "{{start}} to {{end}}",
       "neverWellPlaced": "Never well placed",
       "unknown": "Unknown",
-      "bestMonthsHint": "The run of months where this object clears your minimum altitude during darkness."
+      "bestMonthsHint": "The run of months where this object clears your minimum altitude during darkness.",
+      "mostOfYear": "Most of the year",
+      "mostOfYearHint": "Clears your minimum altitude during darkness in every month except {{months}}."
     },
     "trashModal": {
       "dateUnknown": "Date unknown",
@@ -405,7 +438,7 @@
       "summary_other": "{{total}} · {{count}} filters",
       "emptyHint": "No sub-frames yet. Import or link your light frames to see integration per filter, or set goals to plan a campaign.",
       "editGoals": "Goals",
-      "editHint": "Hours wanted per filter. Leave empty or 0 to remove a goal.",
+      "editHint": "Hours per filter. Leave empty or 0 to remove.",
       "noFiltersYet": "No filters yet. Add one to set a goal before shooting.",
       "noFilter": "No filter",
       "frames_one": "{{count}} frame",
@@ -444,7 +477,6 @@
           "deep": "Deep",
           "showpiece": "Showpiece"
         },
-        "total": "{{hours}} h in total",
         "class": {
           "bright": "bright",
           "moderate": "moderate",
@@ -470,9 +502,9 @@
         "setRigLink": "Open Telescopes settings",
         "title": "Suggested goal",
         "hide": "Hide",
+        "why": "Why these hours",
         "chipHours": "{{hours}} h",
         "chipHoursCapped": "{{hours}}+ h",
-        "totalSingle": "{{hours}} h · {{filter}}",
         "cappedBadge": "capped",
         "eqBase": "{{brightness}} object",
         "eqStellar": "star field",
@@ -481,7 +513,10 @@
         "cappedSky": "From Bortle {{bortle}} the sky sets the limit. A darker site or a narrowband filter does more than extra hours.",
         "cappedSkyNarrowband": "From Bortle {{bortle}} the sky sets the limit. A darker site does more than extra hours.",
         "cappedTotal": "Held at {{max}} h, a sensible ceiling for one target."
-      }
+      },
+      "notMeasured": "Not measured. No sub-frames synced.",
+      "summaryFromStacks": "{{total}} from the stacked files",
+      "setGoal": "Set a goal"
     },
     "projectArchivesSection": {
       "heading": "Processing Projects",
@@ -519,10 +554,11 @@
       "progressStatus": "{{pct}}% · {{loaded}} of {{total}}"
     },
     "hero": {
-      "layoutSwitch": "Object page view",
-      "layoutByNight": "Classic",
-      "layoutAllPhotos": "Combined",
       "breadcrumb": "Breadcrumb",
+      "revealColour": "Reveal color",
+      "redLight": "Red light",
+      "revealColourTitle": "Show the frame's real colors",
+      "redLightTitle": "Dim photographs back to red light",
       "library": "Library",
       "chooseImageTitle": "Choose the image that represents this object",
       "changeImage": "Change image",
@@ -560,7 +596,13 @@
       "reclassifyObjectTitle": "Move everything here to a different catalog object",
       "deleteObject": "Delete object",
       "stackingExport": "Export for stacking",
-      "stackingExportTitle": "Kept lights + matching darks, flats and bias, for WBPP or Siril"
+      "stackingExportTitle": "Kept lights + matching darks, flats and bias, for WBPP or Siril",
+      "goalProgress": "{{pct}}% of the {{goal}} goal",
+      "goalOf": "{{pct}}% of {{goal}}",
+      "plan": "Plan",
+      "reviewFrames_one": "Review 1 frame",
+      "reviewFrames_other": "Review {{count}} frames",
+      "exportForStacking": "Export for stacking"
     }
   },
   "galleryPage": {
@@ -573,14 +615,13 @@
     "favorites": "Favorites",
     "processedOnly": "Processed only",
     "showProcessed": "Processed",
-    "showEitherHint": "Choose both to see images that are either one.",
-    "showEitherSuffix": " · Favorites or processed",
     "all": "All",
     "count_one": "{{count}} image",
     "count_other": "{{count}} images",
-    "favoritedSuffix": " favorited",
-    "inLibrarySuffix": " in library",
-    "processedOnlySuffix": " · Processed only",
+    "countOf_one": "{{shown}} of {{total}} image",
+    "countOf_other": "{{shown}} of {{total}} images",
+    "either": "{{a}} or {{b}}",
+    "loadingImages": "Loading images...",
     "unableToLoad": "Unable to load images",
     "loadErrorFallback": "We couldn't load your images right now. Refresh to retry, or check that the Nebulis server is running.",
     "noFavoritedYet": "No favorited images yet",
@@ -592,7 +633,6 @@
     "importFromTelescopeHint": "Import images from your SeeStar telescope to see them here.",
     "filters": "Filters",
     "filterType": "Type",
-    "filterShow": "Show only",
     "moreTypes": "More types ({{count}})",
     "fewerTypes": "Fewer types",
     "removeFilter": "Remove filter {{name}}",
@@ -600,25 +640,20 @@
     "reset": "Reset to defaults"
   },
   "galleryHero": {
-    "title": "Image Gallery",
-    "empty": "No frames yet. Images appear here once your telescope captures are imported.",
-    "everyFrame": "Every frame from your library",
     "spanRange": "{{from}} to {{to}}",
-    "planetarium": "Planetarium",
+    "slideshow": "Slideshow",
     "images_one": "Image",
     "images_other": "Images",
     "objects_one": "Object",
-    "objects_other": "Objects",
-    "processed": "Processed",
-    "favorites": "Favorites"
+    "objects_other": "Objects"
   },
-  "planetariumMode": {
+  "slideshowMode": {
     "distanceLy": "{{value}} ly from Earth",
     "removeFromFavorites": "Remove from favorites",
     "addToFavorites": "Add to favorites",
     "exitFullscreen": "Exit fullscreen (F)",
     "enterFullscreen": "Enter fullscreen (F)",
-    "exit": "Exit Planetarium Mode",
+    "exit": "Exit Slideshow",
     "allImages": "All Images",
     "favorites": "Favorites",
     "showingProcessedOnly": "Showing processed images only",
@@ -633,6 +668,7 @@
     "hint": "Move mouse to show controls  ·  Space to pause  ·  ← → to navigate  ·  Esc to exit"
   },
   "imageViewer": {
+    "processedBadge": "Processed",
     "removeFromFavoritesKey": "Remove from favorites (L)",
     "addToFavoritesKey": "Add to favorites (L)",
     "removeFromFavorites": "Remove from favorites",
@@ -640,11 +676,34 @@
     "share": "Share",
     "downloadKey": "Download (D)",
     "download": "Download",
+    "history": "History",
     "goTo": "Go to {{name}}",
     "dialogTitle": "Image viewer: {{name}}",
     "copiedImage": "Image copied to clipboard",
     "copiedLink": "Link copied. It only works on this network.",
     "shareFailed": "Could not share this image"
+  },
+  "imageHistoryPanel": {
+    "close": "Close",
+    "title": "History of {{fileName}}",
+    "heading": "Earlier versions",
+    "original": "Original",
+    "state": "Earlier version",
+    "restore": "Restore",
+    "current": "Current",
+    "download": "Download this version",
+    "delete": "Delete this version",
+    "deleteConfirm": "Delete",
+    "deleteCancel": "Keep",
+    "loading": "Loading the list...",
+    "loadFailed": "Could not load the history.",
+    "empty": "This picture has no earlier versions.",
+    "restoreFailed": "Could not restore that version.",
+    "deleteFailed": "Could not delete that version.",
+    "linkedConfirmBody": "This picture is in a linked folder, so Nebulis did not make it. Restore the version over it? Its current state stays in the history.",
+    "linkedConfirmYes": "Restore over the file",
+    "linkedConfirmNo": "Cancel",
+    "footer": "Restoring keeps what is on screen now, so you can always come back."
   },
   "imageCard": {
     "processedImage": "Processed image",
@@ -691,7 +750,9 @@
     "allFiles_one": "All {{count}} file",
     "allFiles_other": "All {{count}} files",
     "new": "New",
-    "updated": "Updated"
+    "updated": "Updated",
+    "loading": "Loading sync history...",
+    "loadFailed": "Could not load sync history."
   },
   "backupHero": {
     "title": "Backup Status",
@@ -921,6 +982,7 @@
   },
   "imageEditorModal": {
     "header": {
+      "close": "Close",
       "title": "Edit Image",
       "namePrefix": "- {{name}}"
     },
@@ -932,7 +994,8 @@
       "select": "Select",
       "text": "Text",
       "crop": "Crop",
-      "adjust": "Adjust"
+      "adjust": "Adjust",
+      "marks": "Marks"
     },
     "selectPanel": {
       "hint": "Click a text label to select and drag it. Press Delete to remove.",
@@ -953,7 +1016,14 @@
       "color": "Color",
       "styleAndAlign": "Style & align",
       "opacity": "Opacity",
-      "deleteSelectedText": "Delete selected text"
+      "deleteSelectedText": "Delete selected text",
+      "bold": "Bold",
+      "italic": "Italic",
+      "alignLeft": "Align left",
+      "alignCenter": "Align center",
+      "alignRight": "Align right",
+      "smaller": "Smaller",
+      "larger": "Larger"
     },
     "fonts": {
       "sansSerif": "Sans-serif",
@@ -1007,65 +1077,52 @@
       "auto": "Auto",
       "autoHint": "Set brightness, contrast and saturation from this picture",
       "compare": "Hold to compare",
-      "compareHint": "Hold to see the original without adjustments (or hold \\)"
+      "compareHint": "Hold to see the original without adjustments (or hold \\)",
+      "original": "Original",
+      "compareNothing": "Change brightness, contrast or saturation to compare"
     },
     "save": {
       "title": "Title",
-      "titleHint": "Used for a new version. Save keeps the current name.",
+      "titleHint": "Names the copy this save makes. Leave it blank to use the picture's own name.",
       "saving": "Saving…",
       "save": "Save",
-      "saveAsNewVersion": "Save as new version",
-      "editedSuffix": "(edited)",
+      "saveAsCopy": "Save a copy",
       "exportFailed": "Export failed",
       "saveFailed": "Save failed",
-      "footerOverwriteTelescope": "Save replaces this file. New version keeps the original and adds an edited copy.",
-      "footerOverwriteProcessed": "Save replaces this image. New version keeps the original in Processed Images.",
-      "footerNewTelescope": "Saves alongside the original telescope images",
-      "footerNewProcessed": "Saves to Processed Images",
-      "linkedConfirmBody": "This picture is in a linked folder, so Nebulis did not make it. Replace it in place? Nebulis keeps a copy of the first original.",
+      "footerOverwriteTelescope": "Save replaces this picture. Its earlier states stay in History.",
+      "footerOverwriteProcessed": "Save replaces this picture. Its earlier states stay in History.",
+      "footerNewTelescope": "Saves a copy alongside the night's pictures",
+      "footerNewProcessed": "Saves a copy to Processed Images",
+      "linkedConfirmBody": "This picture is in a linked folder, so Nebulis did not make it. Replace it in place? Its current state stays in History.",
       "linkedConfirmYes": "Replace the file",
       "linkedConfirmNo": "Cancel"
+    },
+    "marksPanel": {
+      "hint": "Add a mark to point at something. Drag it, or its label, to move it.",
+      "add": "Add mark",
+      "untitled": "Mark {{n}}",
+      "remove": "Remove this mark",
+      "crosshair": "Crosshair",
+      "corner": "Corner",
+      "label": "Label",
+      "size": "Size",
+      "color": "Color",
+      "colors": {
+        "red": "Red",
+        "orange": "Orange",
+        "yellow": "Yellow",
+        "green": "Green",
+        "cyan": "Cyan",
+        "magenta": "Magenta",
+        "white": "White"
+      }
     }
   },
   "fitsViewer": {
-    "detectionFailed": "Detection failed",
-    "locationAccessDenied": "Location access was denied. Set your location in Settings instead.",
-    "locationUnavailable": "Could not get your location. Set it in Settings instead.",
     "loadingFitsData": "Loading FITS data...",
     "fit": "Fit",
     "stretch": "Stretch",
-    "dimensions": "{{width}} × {{height}} px",
-    "identifying": "Identifying...",
-    "viewResults": "View Results",
-    "identifySatellite": "Identify Satellite",
-    "howDoesThisWork": "How does this work?",
-    "scanning": "Scanning...",
-    "noTrail": "No trail",
-    "potentialCandidates": "Potential Candidates",
-    "satellitesCrossingFov": "Satellites Crossing This FOV",
-    "exposureWindowLabel": "Exposure window:",
-    "exposureSecondsSuffix": "({{seconds}}s)",
-    "nearMissExplanation": "No cataloged satellite was confirmed inside the FOV during this exposure. These satellites passed nearby and may be the source - TLE accuracy degrades over time, so a close pass could still be a match. The trail may also be classified debris or an uncataloged object.",
-    "duringExposure": "during exposure",
-    "noradId": "NORAD {{id}}",
-    "velocityDegPerSec": "{{value}}°/s",
-    "awayFromFov": "{{deg}}° from FOV",
-    "missingHeaders": "Cannot identify - missing FITS headers: {{headers}}",
-    "noCatalogedSatellites": "No cataloged satellites found passing this FOV during the exposure.",
-    "close": "Close",
-    "locationNeededTitle": "Location needed to identify satellites",
-    "locationNeededBody": "This frame doesn't include observer coordinates, and no location is saved in Settings. Share your location to identify which satellite made this trail.",
-    "gettingLocation": "Getting location...",
-    "shareLocation": "Share location",
-    "cancel": "Cancel",
-    "howDetectionWorksTitle": "How satellite detection works",
-    "step1Title": "Step 1: Trail detection",
-    "step1Body": "The FITS image is scanned for straight bright streaks using projection analysis across 180 angles. Background gradients and nebulosity are subtracted first, and stars are masked so only linear features remain as candidates.",
-    "step2Title": "Step 2: Satellite identification",
-    "step2Body": "If a trail is found, the FITS header is read for the exposure start time and sky coordinates (RA/Dec). Those are used to query an orbital catalog (TLE data) and compute which satellites were crossing that patch of sky during the exposure window.",
-    "aboutResultsTitle": "About the results",
-    "aboutResultsBody": "Satellites confirmed inside the field of view during the exposure are listed first. When no exact match is found, nearby candidates are shown. TLE orbital data degrades over time, so a satellite that passed close to the edge may still be the source. The trail could also be uncataloged debris.",
-    "gotIt": "Got it"
+    "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
     "fitsHeader": "FITS Header",
@@ -1080,7 +1137,24 @@
     "deleteFailed": "Delete failed",
     "deleteLinkedFileMessage": "{{name}} is in a linked folder. It will be deleted from your disk, and Nebulis has no other copy. This cannot be undone.",
     "keepFrame": "Keep this frame (K)",
-    "rejectFrame": "Reject this frame (X)"
+    "rejectFrame": "Reject this frame (X)",
+    "keep": "Keep",
+    "reject": "Reject",
+    "followGrade": "Follow grade",
+    "followGradeTitle": "Back to following the grade",
+    "lastFrame": "Nothing left to decide.",
+    "decisionFailed": "Could not save that decision.",
+    "notMeasured": "Not measured",
+    "finished": {
+      "title_one": "The only frame is decided",
+      "title_other": "All {{count}} frames decided",
+      "counts": "{{kept}} kept · {{rejected}} rejected",
+      "keptBad_one": "1 frame graded bad is marked keep.",
+      "keptBad_other": "{{count}} frames graded bad are marked keep.",
+      "back": "Back to the frames",
+      "export": "Export for stacking",
+      "stay": "Keep looking"
+    }
   },
   "galleryImageModal": {
     "title": "Choose Gallery Image",
@@ -1151,6 +1225,17 @@
     "zoomOutAria": "Zoom out",
     "fitTitle": "Fit to window (F)",
     "fitLabel": "Fit",
+    "moreActions": "More actions",
+    "zoomOptions": "Zoom options",
+    "infoToggle": "Details",
+    "infoObject": "Object",
+    "infoType": "Type",
+    "infoDate": "Date",
+    "infoFile": "File",
+    "copyFilePath": "Copy file path",
+    "copiedFilePath": "Copied",
+    "copyFilePathFailed": "Could not copy",
+    "infoSize": "Dimensions",
     "zoomInTitle": "Zoom in (+)",
     "zoomInAria": "Zoom in",
     "actualSizeTitle": "Actual size, 1 image pixel per screen pixel (1)",
@@ -1163,7 +1248,37 @@
     "nextImageAria": "Next image",
     "fullscreenTitle": "View fullscreen",
     "fullscreenAria": "View fullscreen",
-    "exitFullscreenAria": "Exit fullscreen"
+    "exitFullscreenAria": "Exit fullscreen",
+    "keepHint": "keep",
+    "rejectHint": "reject",
+    "undoHint": "undo",
+    "nextHint": "next",
+    "spaceKey": "Space",
+    "helpHint": "all shortcuts",
+    "shortcutsTitle": "Keyboard shortcuts",
+    "shortcutsToggle": "Keyboard shortcuts (?)",
+    "shortcutsClose": "Close shortcuts",
+    "groupDecide": "Decide",
+    "groupNavigate": "Move",
+    "groupView": "View",
+    "keepRow": "Keep, then next frame",
+    "rejectRow": "Reject, then next frame",
+    "stayRow": "Hold Shift to stay on the frame",
+    "undoRow": "Undo the last decision",
+    "nextRow": "Next frame",
+    "prevRow": "Previous frame",
+    "endsRow": "First or last frame",
+    "fitRow": "Fit to window",
+    "actualRow": "Actual size",
+    "zoomRow": "Zoom in or out",
+    "editRow": "Edit image",
+    "favoriteRow": "Favorite",
+    "downloadRow": "Download",
+    "closeRow": "Close the viewer",
+    "helpRow": "Show or hide this card",
+    "leftToDecide": "{{count}} left",
+    "upcomingTitle_one": "Next frame: {{grades}}",
+    "upcomingTitle_other": "Next {{count}} frames: {{grades}}"
   },
   "compareSessionsModal": {
     "title": "Compare Sessions",
@@ -1215,7 +1330,7 @@
     "dropFolderHere": "Drop a folder here, or click to choose one",
     "readingFolder": "Reading folder...",
     "acceptedFormatsHint": "FITS, JPG, PNG, TIFF accepted",
-    "includeSubframes": "Include subframes",
+    "includeSubframes": "Include sub-frames",
     "includeSubframesHint": "(individual raw exposures)",
     "archiveEverything": "Archive everything",
     "archiveEverythingHint": "Copies every file, including sub-frames, thumbnails, and logs. Can be very large. Ignored when linking.",
@@ -1360,15 +1475,35 @@
       "open": "Open night",
       "openDay": "Open day",
       "showSettings": "Show {{count}} exposure settings",
-      "hideSettings": "Hide exposure settings"
+      "hideSettings": "Hide exposure settings",
+      "fromStacks": "From the frame count in the stacked file's name. Sync the sub-frames for a measured figure.",
+      "qualityNeedsSubs": "Quality is measured from sub-frames. Sync them from your telescope, then open a night or use Review sub-frames.",
+      "processedCount_one": "{{count}} processed",
+      "processedCount_other": "{{count}} processed",
+      "settingsCount_one": "{{count}} setting",
+      "settingsCount_other": "{{count}} settings",
+      "totalNights_one": "{{count}} night",
+      "totalNights_other": "{{count}} nights",
+      "totalDays_one": "{{count}} day",
+      "totalDays_other": "{{count}} days"
     },
     "subNights": {
       "open": "Open frames",
       "back": "All nights",
       "backDays": "All days",
       "empty": "No sub-frames yet.",
-      "emptyHint": "Use Sync all sub-frames in the … menu at the top of the page to pull them from your telescope."
+      "emptyHint": "Use Sync all sub-frames in the … menu at the top of the page to pull them from your telescope.",
+      "sync": "Sync sub-frames",
+      "syncFrom": "Sync sub-frames from {{name}}",
+      "emptyNoSync": "This object has no telescope to sync from. Sub-frames arrive with an import or a linked folder.",
+      "why1": "Every frame scored for clouds, star trails and soft focus",
+      "why2": "Integration per filter, measured against your goals",
+      "why3": "Keep or reject frames before you stack"
     },
+    "byNight": "By night",
+    "otherImages": "Other images",
+    "otherImagesAndVideos": "Other images and videos",
+    "byNightFromStacks": "Integration is read from the stacks.",
     "featured": {
       "title": "Your processed images",
       "seeAll": "See all {{count}}"
@@ -1381,14 +1516,14 @@
       "telescope": "Telescope",
       "nights": "Nights",
       "days": "Days",
-      "sub": "Subframes",
+      "sub": "Sub-frames",
       "project": "Projects",
       "video": "Videos"
     },
     "kind": {
       "processed": "Processed image",
       "telescope": "Telescope image",
-      "sub": "Subframe",
+      "sub": "Sub-frame",
       "project": "Project",
       "video": "Video"
     },
@@ -1421,8 +1556,10 @@
       "sort": "Sort",
       "filters": "Filters",
       "tileSize": "Tile size",
-      "reviewFrames": "Review subframes",
-      "addImage": "Add image"
+      "tileSizeUnused": "Not used in this view: nights here show a fixed thumbnail. Group by something other than night, or open a night with more pictures.",
+      "reviewFrames": "Review sub-frames",
+      "addImage": "Add image",
+      "layout": "Layout"
     },
     "filters": {
       "telescope": "Telescope",
@@ -1440,6 +1577,8 @@
       "showFits": "Show FITS files",
       "hideFitsShort": "Hide",
       "showFitsShort": "Show",
+      "openFits_one": "Open FITS file",
+      "openFits_other": "Open {{count}} FITS files",
       "fitsFiles": "FITS files",
       "across": "Across nights",
       "across_sun": "Across days",
@@ -1449,9 +1588,11 @@
       "noNight_sun": "No day",
       "noTelescope": "Unknown telescope",
       "noFilter": "No filter",
-      "openNight": "Night",
-      "openNight_sun": "Day",
+      "openNight": "Night details",
+      "openNight_sun": "Day details",
       "showAllSubs": "Show all",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
       "frames_one": "{{count}} frame",
       "frames_other": "{{count}} frames",
       "framesExposure": "{{count}} × {{exposure}}",
@@ -1489,9 +1630,75 @@
     "subsView": {
       "listTitle": "Night by night, with how the frames measured",
       "gridTitle": "Every frame as a thumbnail",
-      "label": "Subframe layout",
+      "label": "Sub-frame layout",
       "grid": "Grid",
       "list": "List"
+    },
+    "nightsLayout": {
+      "list": "List",
+      "grid": "Grid"
+    },
+    "timeline": {
+      "title_one": "{{count}} night",
+      "title_other": "{{count}} nights",
+      "titleDays_one": "{{count}} day",
+      "titleDays_other": "{{count}} days",
+      "allNights": "All {{count}} nights",
+      "allDays": "All {{count}} days",
+      "goals": "Goals",
+      "done": "{{done}} of {{goal}}",
+      "fromStacks": "Progress is read from the stacked files until sub-frames are synced.",
+      "noGoal": "No goal set. A goal turns the nights above into progress.",
+      "noGoalWithTotal": "{{total}} so far, no goal set.",
+      "setGoal": "Set a goal"
+    },
+    "nightIndex": {
+      "title": "{{frames}} frames over {{nights}} nights · {{toDecide}} still need a decision",
+      "toDecide_one": "1 to decide",
+      "toDecide_other": "{{count}} to decide",
+      "allDecided": "All decided",
+      "notMeasured": "Not measured",
+      "measuring": "Measuring {{done}} of {{total}}",
+      "partlyMeasured": "{{done}} of {{total}} measured",
+      "checking": "Checking {{done}} of {{total}} nights",
+      "stepper": "Night {{index}} of {{total}}",
+      "previous": "Previous night",
+      "after": "Next night",
+      "incomplete": "{{frames}} frames over {{nights}} nights · {{measured}} measured so far",
+      "checkFailed": "Could not check",
+      "allDone_one": "Every frame in 1 night is decided",
+      "allDone_other": "Every frame in {{count}} nights is decided",
+      "toDecideWithBad_one": "1 to decide · {{bad}} bad",
+      "toDecideWithBad_other": "{{count}} to decide · {{bad}} bad",
+      "rejectAll_one": "Reject 1 bad frame",
+      "rejectAll_other": "Reject all {{count}} bad frames",
+      "rejectAllTitle": "Reject every bad frame that has no decision yet, in every night",
+      "rejectNight_one": "Reject 1 bad",
+      "rejectNight_other": "Reject {{count}} bad",
+      "rejectNightTitle": "Reject the bad frames of this night that have no decision yet",
+      "rejectConfirmTitle_one": "Reject 1 bad frame?",
+      "rejectConfirmTitle_other": "Reject {{count}} bad frames?",
+      "rejectConfirmMessage_one": "Every frame graded Bad that you have not decided on, in this night, is marked rejected. Nothing is deleted. You can undo this right after, or change any frame later.",
+      "rejectConfirmMessage_other": "Every frame graded Bad that you have not decided on, across {{nights}} nights, is marked rejected. Nothing is deleted. You can undo this right after, or change any frame later.",
+      "rejectConfirm_one": "Reject 1 bad frame",
+      "rejectConfirm_other": "Reject {{count}} bad frames",
+      "rejected_one": "1 bad frame rejected",
+      "rejected_other": "{{count}} bad frames rejected",
+      "rejectPartial": "{{failed}} of {{total}} frames could not be rejected. The rest were saved.",
+      "undo": "Undo",
+      "undone_one": "1 frame put back",
+      "undone_other": "{{count}} frames put back",
+      "undoPartial": "{{failed}} of {{total}} frames could not be put back."
+    },
+    "nightDetails": {
+      "loading": "Loading the night…",
+      "notes": "Notes",
+      "editNotes": "Edit notes",
+      "addNotes": "Add notes",
+      "noNotes": "No notes for this night.",
+      "noNotes_sun": "No notes for this day.",
+      "openPage": "Open the night page",
+      "openPage_sun": "Open the day page"
     }
   },
   "annotate": {

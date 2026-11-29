@@ -1,0 +1,26 @@
+[
+  {
+    "method": "GET",
+    "path": "/seestar/objects/{objectId}/thumbnail",
+    "client": "nebulis-apple",
+    "file": "NebulisIOS/Services/APIClient.swift",
+    "line": 286,
+    "note": "objectThumbnailURL. Canonical handler: GET /telescope/objects/:objectId/thumbnail"
+  },
+  {
+    "method": "GET",
+    "path": "/seestar/objects/{objectId}/subs",
+    "client": "nebulis-apple",
+    "file": "NebulisIOS/Services/APIClient.swift",
+    "line": 500,
+    "note": "getSubFrames. Canonical handler: GET /telescope/objects/:objectId/subs"
+  },
+  {
+    "method": "DELETE",
+    "path": "/seestar/files?path={path}",
+    "client": "nebulis-apple, nebulis-android",
+    "file": "NebulisIOS/Services/APIClient.swift:506, app/src/main/java/com/nebulis/app/data/remote/ApiClient.kt",
+    "line": 300,
+    "note": "deleteFile. Canonical handler: DELETE /telescope/files"
+  }
+]

@@ -22,6 +22,7 @@ import {
   restoreLocalSession,
   listDeletedSessions,
   getLocalSessions,
+  getLocalObservations,
 } from '../../server/lib/library/observations';
 
 function seedObject(objectId: string, dates: string[]): void {
@@ -127,5 +128,18 @@ describe('library trash: session restore', () => {
     restoreLocalSession('NGC3', '2026-03-01');
     restoreLocalSession('NGC3', '2026-03-02');
     expect(listDeletedSessions().some(s => s.objectId === 'NGC3')).toBe(false);
+  });
+
+  it('keeps a deleted night off the calendar even when its files could not be removed', () => {
+    seedObject('NGC5', ['2026-04-01', '2026-04-02']);
+    deleteLocalSession('NGC5', '2026-04-01');
+    // deleteLocalSession writes the tombstone first and only then unlinks. When
+    // an unlink fails it reports the file as `failed` and leaves it on disk;
+    // the calendar used to read that leftover file as a live night.
+    fs.writeFileSync(path.join(LIBRARY_DIR, 'NGC5', 'Light_NGC5_20260401-000000.fits'), 'fits');
+
+    const dates = getLocalObservations().filter(o => o.objectId === 'NGC5').map(o => o.date);
+    expect(dates).not.toContain('2026-04-01');
+    expect(dates).toContain('2026-04-02');
   });
 });

@@ -196,11 +196,11 @@ test.describe('Linked folders', () => {
     await startImport(page, 'upload');
     await page.locator('input[type=file]').setInputFiles('tests/e2e/fixtures');
     await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByLabel(/Include subframes/).check();
+    await page.getByLabel(/Include sub-frames/).check();
     await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByLabel(/Include subframes/)).toBeChecked();
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByLabel(/Include sub-frames/)).toBeChecked();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByText('fixtures', { exact: true })).toBeVisible();
     await expect(page.getByText(`Found on the server at ${ROOT}. Nebulis will copy it in directly from there.`)).toBeVisible();
   });
@@ -337,7 +337,7 @@ test.describe('Linked folders', () => {
     await expect(page.getByRole('dialog', { name: 'Link a folder' })).toBeVisible();
 
     // Going back to the choice is going back to a question about importing.
-    await dialog.getByRole('button', { name: 'Back' }).click();
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(visibleTitle).toHaveText('Import to Library');
 
     await page.getByRole('button', { name: /^Upload Data/ }).click();
@@ -351,10 +351,10 @@ test.describe('Linked folders', () => {
     const steps = page.getByRole('list', { name: 'Step 3 of 3' });
     await expect(steps).toBeVisible();
     await expect(steps.locator('[aria-current="step"]')).toContainText('Review & link');
-    await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByText('What should come in?')).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Link a folder' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Step 2 of 3' })).toBeVisible();
@@ -378,12 +378,12 @@ test.describe('Linked folders', () => {
     await page.getByPlaceholder(/Astrophotography/).fill(ROOT);
     await page.getByRole('button', { name: 'Open', exact: true }).click();
     await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByLabel(/Include subframes/).check();
+    await page.getByLabel(/Include sub-frames/).check();
     await page.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.getByRole('group', { name: 'C 2025 R3 PANSTARRS' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByLabel(/Include subframes/)).toBeChecked();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByLabel(/Include sub-frames/)).toBeChecked();
     await page.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.getByRole('group', { name: 'C 2025 R3 PANSTARRS' })).toBeVisible();
 
@@ -395,7 +395,7 @@ test.describe('Linked folders', () => {
 
   test('review: closing after stepping back does not leave the dialog stuck on the link options', async ({ page }) => {
     await openReview(page);
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByText('What should come in?')).toBeVisible();
 
     await page.getByRole('button', { name: 'Close' }).first().click();

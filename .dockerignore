@@ -37,3 +37,23 @@ installers
 # match at any depth (a bare pattern only matches the context root)
 **/*.log
 **/.DS_Store
+
+# ── Local scratch, tool state and secrets-bearing capture folders ────
+# Docker does not read .gitignore, so each one is named here. workers/ stays:
+# tsconfig.json references it and `npm run build` fails without it.
+.tmp
+.tools
+.help-shots
+.whatsnew-shots
+.test-data
+.test-tmp
+.test-tmp-*
+.impeccable
+.reasonix
+.dsh
+.agents
+.ai-agents
+agent
+lab-report
+logs
+**/*.local

@@ -6,6 +6,7 @@
  * it happens to be shown in), so every format is a gap-free rectangle.
  */
 import { layoutMosaic } from './mosaicPacker';
+import { mosaicPictureSize } from './mosaicPictures';
 import { canvasToBlob, drawCover, loadImage } from '../catalogWallPoster';
 
 export { canvasToBlob };
@@ -24,8 +25,6 @@ const FIXED: Record<Exclude<MosaicExportFormat, 'shown'>, { width: number; heigh
 const MIN_ASPECT = 0.6;
 const MAX_ASPECT = 3;
 
-/** Picture sizes the server renders. */
-const BUCKETS = [96, 256, 512, 1024, 2048];
 const LOAD_AT_ONCE = 8;
 
 export interface MosaicExportTile {
@@ -52,8 +51,6 @@ export function mosaicExportSize(format: MosaicExportFormat, shownAspect: number
     ? { width: SHOWN_LONG_SIDE, height: Math.round(SHOWN_LONG_SIDE / aspect) }
     : { width: Math.round(SHOWN_LONG_SIDE * aspect), height: SHOWN_LONG_SIDE };
 }
-
-const bucketFor = (px: number) => BUCKETS.find(b => b >= px) ?? BUCKETS[BUCKETS.length - 1];
 
 /** Run `task` over `items`, `limit` at a time. */
 async function inBatches<T>(items: T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
@@ -96,7 +93,7 @@ export async function renderMosaicImage(spec: MosaicExportSpec, scale = 1): Prom
     const w = p.w * k;
     const h = p.h * k;
     const longPx = Math.max(w, h) * scale;
-    const img = w * scale >= 2 && h * scale >= 2 ? await loadImage(tile.imageUrl(bucketFor(longPx))) : null;
+    const img = w * scale >= 2 && h * scale >= 2 ? await loadImage(tile.imageUrl(mosaicPictureSize(longPx))) : null;
 
     ctx.save();
     ctx.beginPath();

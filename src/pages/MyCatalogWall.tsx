@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronLeft, Eye, Heart, LayoutGrid, Pencil, Rows3, Share2, Sparkles, Undo2, X } from 'lucide-react';
+import { Heart, Pencil, Sparkles } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useWishlist } from '../hooks/useWishlist';
 import { useAuth } from '../contexts/AuthContext';
@@ -21,6 +21,7 @@ import { getSettings } from '../lib/api/settings';
 import { isObservableFromSite, wallObservableCounts } from '../lib/catalogVisibility';
 import { getCatalogMeta } from '../lib/catalogMeta';
 import { WallGrid } from '../components/catalogs/wall/WallGrid';
+import { WallHeader, type WallKindFilter } from '../components/catalogs/wall/WallHeader';
 import { tileLabel } from '../lib/catalogWallTile';
 import { PosterDialog } from '../components/catalogs/wall/PosterDialog';
 import { WallEditControls } from '../components/catalogs/wall/WallEditControls';
@@ -28,17 +29,16 @@ import { WallImageChooser } from '../components/catalogs/wall/WallImageChooser';
 import { WALL_OVERRIDE_KEYS, type WallOverride, type WallOverrides } from '../lib/catalogWallOverrides';
 import type { Placement } from '../lib/catalogWallLayout';
 
-type KindFilter = 'all' | 'processed' | 'telescope';
 const NO_OVERRIDES: WallOverrides = {};
 
 export function MyCatalogWall() {
   const { t } = useTranslation('catalogs');
   const { catalog = 'messier' } = useParams<{ catalog: string }>();
-  const { isNight, isSpace } = useTheme();
+  const { isDark, isNight, isSpace } = useTheme();
   const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
   const meta = getCatalogMeta(catalog);
 
-  const [kind, setKind] = useState<KindFilter>('all');
+  const [kind, setKind] = useState<WallKindFilter>('all');
   const [uniform, setUniform] = useState(false);
   const [observableOnly, setObservableOnly] = useState<boolean>(() => {
     try { return localStorage.getItem('catalogs.wallObservableOnly') === '1'; } catch { return false; }
@@ -221,142 +221,43 @@ export function MyCatalogWall() {
 
   return (
     <div className="flex flex-col gap-5 pb-10">
-      {/* Slim header: the wall is the star, so no hero banner here */}
-      <header className="relative overflow-hidden rounded-3xl bg-slate-950 px-5 py-5 sm:px-7 sm:py-6 hero-panel">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-60"
-          style={{ background: `radial-gradient(60% 120% at 85% 0%, ${accent}22 0%, transparent 70%)` }}
-        />
-        <div className="pointer-events-none absolute inset-0 rounded-3xl" style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.10)' }} />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <Link
-              to={`/catalogs/${catalog}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] py-1 pl-1.5 pr-3 text-[0.6875rem] font-medium text-white/70 ring-1 ring-inset ring-white/15 backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              {t('wall.backToBoard', { label })}
-            </Link>
-            <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              {t('wall.title', { label })}
-            </h1>
-            <div className="mt-3 flex items-center gap-3">
-              <span className="font-display text-lg font-bold tabular-nums text-white">
-                {shownImaged}<span className="font-medium text-white/40"> / {shownTotal}</span>
-              </span>
-              <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/10 sm:w-56">
-                <div
-                  className="h-full rounded-full transition-all duration-700 ease-out"
-                  style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${accent}b3, ${accent})`, boxShadow: `0 0 12px ${accent}80` }}
-                />
-              </div>
-              <span className="text-xs tabular-nums text-white/50">{pct}%</span>
-            </div>
-          </div>
+      <WallHeader
+        label={label}
+        isDark={isDark}
+        imaged={shownImaged}
+        total={shownTotal}
+        pct={pct}
+        pending={wallQuery.isPending}
+        boardHref={`/catalogs/${catalog}`}
+        kind={kind}
+        onKindChange={setKind}
+        counts={counts}
+        observableOnly={observableOnly}
+        onObservableOnlyChange={setObservableOnly}
+        observableTotal={observable.total}
+        hasSiteCoords={hasSiteCoords}
+        minAlt={minAlt}
+        uniform={uniform}
+        onUniformChange={setUniform}
+        editing={editing}
+        canEdit={isAdmin && imaged > 0}
+        canExport={imaged > 0}
+        onStartEditing={startEditing}
+        onExport={() => setPosterOpen(true)}
+        onReset={() => resetMutation.mutate()}
+        onCancel={cancelEditing}
+        onDone={() => (dirty ? saveMutation.mutate() : cancelEditing())}
+        resetPending={resetMutation.isPending}
+        savePending={saveMutation.isPending}
+      />
 
-          <div className="flex flex-wrap items-center gap-2">
-            {editing ? (
-              <>
-                <span className="mr-1 hidden text-xs text-white/55 md:inline">{t('wall.edit.hint')}</span>
-                <button
-                  type="button"
-                  onClick={() => resetMutation.mutate()}
-                  disabled={resetMutation.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white/75 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15 hover:text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                >
-                  <Undo2 className="h-3.5 w-3.5" />
-                  {t('wall.edit.resetWall')}
-                </button>
-                <button
-                  type="button"
-                  onClick={cancelEditing}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white/75 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  {t('wall.edit.cancel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => (dirty ? saveMutation.mutate() : cancelEditing())}
-                  disabled={saveMutation.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-slate-950 transition-transform hover:scale-[1.03] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                  style={{ background: accent }}
-                >
-                  <Check className="h-3.5 w-3.5" />
-                  {t('wall.edit.done')}
-                </button>
-              </>
-            ) : (
-              <>
-            <div role="group" aria-label={t('wall.filterAria')} className="inline-flex rounded-full bg-white/[0.07] p-0.5 ring-1 ring-inset ring-white/15 backdrop-blur-md">
-              {(['all', 'processed', 'telescope'] as const).map(k => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={kind === k}
-                  onClick={() => setKind(k)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60
-                    ${kind === k ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white'}`}
-                >
-                  {t(`wall.filter.${k}`)}
-                  {k !== 'all' && <span className="ml-1.5 tabular-nums text-white/40">{counts[k]}</span>}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              aria-pressed={observableOnly}
-              disabled={!hasSiteCoords}
-              onClick={() => setObservableOnly(v => !v)}
-              title={hasSiteCoords
-                ? t('catalogToolbar.observableOnlyHelp', { deg: minAlt })
-                : t('catalogToolbar.observableOnlyNoLocation')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset backdrop-blur-md transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-                observableOnly
-                  ? 'bg-white/15 text-white ring-white/25'
-                  : 'bg-white/[0.07] text-white/75 ring-white/15 hover:bg-white/15 hover:text-white'
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              {t('catalogToolbar.observableOnly')}
-              <span className={`tabular-nums ${observableOnly ? 'text-white/70' : 'text-white/40'}`}>{observable.total}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={uniform}
-              onClick={() => setUniform(u => !u)}
-              title={uniform ? t('wall.layoutMosaic') : t('wall.layoutUniform')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white/75 ring-1 ring-inset ring-white/15 backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              {uniform ? <Rows3 className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />}
-              {uniform ? t('wall.uniform') : t('wall.mosaic')}
-            </button>
-            {isAdmin && imaged > 0 && (
-              <button
-                type="button"
-                onClick={startEditing}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white/75 ring-1 ring-inset ring-white/15 backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                {t('wall.edit.start')}
-              </button>
-            )}
-            {imaged > 0 && (
-              <button
-                type="button"
-                onClick={() => setPosterOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                style={{ background: accent }}
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                {t('wall.poster.open')}
-              </button>
-            )}
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      {/* Edit instructions sit above the wall they describe, not squeezed in beside Reset, Cancel and Done. */}
+      {editing && (
+        <p className="flex items-center gap-2 text-xs text-slate-400">
+          <Pencil className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} aria-hidden="true" />
+          {t('wall.edit.hint')}
+        </p>
+      )}
 
       {(saveMutation.isError || resetMutation.isError) && (
         <p role="alert" className="text-center text-sm text-red-300">{t('wall.edit.saveFailed')}</p>
@@ -370,7 +271,7 @@ export function MyCatalogWall() {
         <div className="flex flex-col items-center gap-4 rounded-2xl bg-slate-950 py-20 text-center ring-1 ring-white/10">
           <Sparkles className="h-8 w-8 text-white/30" />
           <p className="max-w-sm text-sm text-white/60">{t('wall.empty', { label })}</p>
-          <Link to={`/catalogs/${catalog}`} className="rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold text-white ring-1 ring-inset ring-white/15 hover:bg-white/15">
+          <Link to={`/catalogs/${catalog}`} className="rounded-lg bg-white/10 px-4 py-1.5 text-xs font-semibold text-white ring-1 ring-inset ring-white/15 hover:bg-white/15">
             {t('wall.backToBoard', { label })}
           </Link>
         </div>
@@ -425,20 +326,20 @@ export function MyCatalogWall() {
             }}
           >
             <div className="font-display text-sm font-semibold text-white">{tileLabel(popover.tile)}</div>
-            <div className="truncate text-xs text-white/55">{popover.tile.name}</div>
+            <div className="truncate text-xs text-white/60">{popover.tile.name}</div>
             <div className="mt-1 text-[0.6875rem] text-white/40">{t('wall.notImaged')}</div>
             <div className="mt-3 flex flex-col gap-1.5">
               <button
                 type="button"
                 onClick={() => { toggleWishlist(popover.tile); setPopover(null); }}
-                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-inset ring-white/15 hover:bg-white/15"
+                className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-inset ring-white/15 hover:bg-white/15"
               >
                 <Heart className="h-3.5 w-3.5" style={{ color: accent }} fill={wishlist.idSet.has(popover.tile.id) ? accent : 'none'} />
                 {wishlist.idSet.has(popover.tile.id) ? t('wall.removeWishlist') : t('wall.addWishlist')}
               </button>
               <Link
                 to={`/catalogs/${catalog}?object=${encodeURIComponent(popover.tile.id)}`}
-                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-inset ring-white/15 hover:bg-white/15"
+                className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-inset ring-white/15 hover:bg-white/15"
               >
                 <Sparkles className="h-3.5 w-3.5" style={{ color: accent }} />
                 {t('wall.planIt')}

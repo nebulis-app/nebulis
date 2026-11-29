@@ -20,6 +20,13 @@ const m = vi.hoisted(() => ({
   refreshForecastCache: vi.fn(),
   checkAndUpdatePacks: vi.fn(),
   observingNightAnchor: vi.fn(),
+  // The saved run date: survives a scheduler restart, like the database row it stands for.
+  lastRan: { date: null as string | null },
+}));
+
+vi.mock('../../server/lib/nightlyState.js', () => ({
+  getNightlyLastRanDate: () => m.lastRan.date,
+  setNightlyLastRanDate: (date: string) => { m.lastRan.date = date; },
 }));
 
 vi.mock('../../server/lib/dsoCatalog.js', () => ({ getPlannerCatalog: m.getPlannerCatalog }));
@@ -54,6 +61,7 @@ const SITE = { latitude: 40, longitude: -75, minAlt: 20, horizonProfile: null, t
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.lastRan.date = null;
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -195,5 +203,27 @@ describe('scheduler tick', () => {
     await vi.advanceTimersByTimeAsync(60_000);
 
     expect(m.checkAndUpdatePacks).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not run again after a restart on the day it already ran', async () => {
+    // A date no earlier test has run on, so only the saved value can stop it.
+    vi.useFakeTimers({ now: new Date('2026-10-12T05:00:00Z') });
+    m.getSettingsData.mockReturnValue({ nightlyMaintenanceEnabled: true, plannerPrefetchTime: '03:00', timezone: 'UTC' });
+    m.lastRan.date = '2026-10-12';
+
+    startPlannerNightlyScheduler();
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(m.checkAndUpdatePacks).not.toHaveBeenCalled();
+  });
+
+  it('saves the date once the batch has finished', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-08T05:00:00Z') });
+    m.getSettingsData.mockReturnValue({ nightlyMaintenanceEnabled: true, plannerPrefetchTime: '03:00', timezone: 'UTC' });
+
+    startPlannerNightlyScheduler();
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(m.lastRan.date).toBe('2026-10-08');
   });
 });

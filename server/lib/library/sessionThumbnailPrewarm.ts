@@ -15,7 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import sharp from '../sharp-optional.js';
 import { assertSafeRaster } from '../imageSniff.js';
-import { getLibraryDir } from '../libraryPath.js';
+import { getLibraryDir, statLibraryFileIfPresent } from '../libraryPath.js';
 import { LINKED_SOURCE_DIR_NAME } from './archiveFolders.js';
 import { THUMBNAILS_DIR } from '../paths.js';
 import { runRender } from '../renderQueue.js';
@@ -133,15 +133,17 @@ export async function prewarmSessionThumbnails(reason = 'manual'): Promise<Prewa
           // (only hero thumbnails are generated eagerly for a linked object).
           if (relPath.startsWith(LINKED_SOURCE_DIR_NAME + '/')) { result.skipped++; continue; }
           const absPath = path.resolve(libraryDir, relPath);
-          if (!absPath.startsWith(libRoot) || !fs.existsSync(absPath)) { result.skipped++; continue; }
-          if (!/\.(jpe?g|png|tiff?)$/i.test(relPath)) { result.skipped++; continue; }
-          const mtimeMs = fs.statSync(absPath).mtimeMs;
+          if (!absPath.startsWith(libRoot) || !/\.(jpe?g|png|tiff?)$/i.test(relPath)) { result.skipped++; continue; }
+          const stat = await statLibraryFileIfPresent(absPath);
+          if (!stat) { result.skipped++; continue; }
+          const mtimeMs = stat.mtimeMs;
           const cachePath = path.join(THUMBNAILS_DIR, `${fileThumbnailDiskCacheKey(relPath, SIZE, SIZE, mtimeMs)}.jpg`);
           outcome = await renderIfMissing(cachePath, absPath);
         } else if (objectId) {
           const srcPath = await resolveObjectImagePath(objectId);
-          if (!srcPath || !fs.existsSync(srcPath)) { result.skipped++; continue; }
-          const mtimeMs = fs.statSync(srcPath).mtimeMs;
+          const stat = srcPath ? await statLibraryFileIfPresent(srcPath) : null;
+          if (!srcPath || !stat) { result.skipped++; continue; }
+          const mtimeMs = stat.mtimeMs;
           const cachePath = path.join(THUMBNAILS_DIR, `${objectThumbnailDiskCacheKey(srcPath, SIZE, SIZE, mtimeMs)}.jpg`);
           outcome = await renderIfMissing(cachePath, srcPath);
         } else {

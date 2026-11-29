@@ -67,8 +67,8 @@ export interface FrameReference {
  * How far apart two pointings may be and still count as the same part of the sky, and how many such frames a
  * comparison needs before it is better than the whole night's.
  */
-const NEIGHBOUR_RADIUS_DEG = 1.0;
-const MIN_NEIGHBOURS = 5;
+const NEIGHBOR_RADIUS_DEG = 1.0;
+const MIN_NEIGHBORS = 5;
 
 export function referenceFor(all: FrameMetrics[]): FrameReference {
   // Frames that show nothing would drag the typical star count down and hide a cloudy night's decline.
@@ -252,7 +252,7 @@ const MIN_HISTORY = 10;
 
 /**
  * A mosaic points somewhere new every frame, and the stars differ field to field (a dusty field shows fewer), so a
- * frame is judged against the ones taken within about a degree of it. Without pointing, or with too few neighbours,
+ * frame is judged against the ones taken within about a degree of it. Without pointing, or with too few neighbors,
  * it is judged against the whole night, which is the right yardstick for one target.
  *
  * `history` is the object's frames from other nights with the same filter and exposure, when there are any. With
@@ -279,16 +279,16 @@ export function rankFrames(metrics: FrameMetrics[], history: FrameMetrics[] = []
   const global = extend(referenceFor(metrics));
   const located = metrics.filter(m => m.ra !== null && m.dec !== null);
   const verdicts = metrics.map(m => {
-    if (m.ra === null || m.dec === null || located.length < MIN_NEIGHBOURS) return verdictFor(m, global, spotContext);
+    if (m.ra === null || m.dec === null || located.length < MIN_NEIGHBORS) return verdictFor(m, global, spotContext);
     const ra = m.ra, dec = m.dec;
     const near = located.filter(o => {
       if (o.ra === null || o.dec === null) return false;
       let dra = Math.abs(ra - o.ra);
       if (dra > 180) dra = 360 - dra;
       const dx = dra * Math.cos(dec * Math.PI / 180), dy = dec - o.dec;
-      return Math.hypot(dx, dy) <= NEIGHBOUR_RADIUS_DEG;
+      return Math.hypot(dx, dy) <= NEIGHBOR_RADIUS_DEG;
     });
-    return near.length >= MIN_NEIGHBOURS ? verdictFor(m, extend(referenceFor(near)), spotContext) : verdictFor(m, global, spotContext);
+    return near.length >= MIN_NEIGHBORS ? verdictFor(m, extend(referenceFor(near)), spotContext) : verdictFor(m, global, spotContext);
   });
   return { verdicts, reference: global };
 }
@@ -315,4 +315,55 @@ export function focalGroups(focals: number[]): (focal: number) => number {
     groupOf.set(f, start);
   }
   return f => groupOf.get(f) ?? f;
+}
+
+/** One measured frame with what the file name says about how it was taken. */
+export interface NightFrame {
+  filter: string | null;
+  exposure: string | null;
+  metrics: FrameMetrics;
+}
+
+/**
+ * Frames are compared only with frames taken the same way: the same filter and exposure, through the same camera at
+ * the same focal length (a library can hold one object shot with several telescopes, or a smart telescope and a
+ * rig), at the same frame size (binning, crop). FOCALLEN is often rounded or entered by hand, so focal lengths
+ * within 5 % of the shortest one in their group count as the same train (see `focalGroups`).
+ */
+function setKey(f: NightFrame, focalOf: (focal: number) => number): string {
+  const m = f.metrics;
+  const focal = m.rig.focal !== null ? focalOf(m.rig.focal) : '';
+  return [(f.filter ?? '').trim().toLowerCase(), (f.exposure ?? '').trim(), (m.rig.camera ?? '').toLowerCase(), focal, `${m.width}x${m.height}`].join('|');
+}
+
+/**
+ * The verdicts for a night's measured frames, one per frame in the order given. Frames are only comparable through the
+ * same filter for the same time: a D2 frame brings far less light than a D1 one, a 60 s frame less than a 180 s one,
+ * and judged together the weaker set would read as clouded. `other` is the object's measured frames from other nights.
+ * The reference is that of the night's largest set.
+ */
+export function rankNight(frames: NightFrame[], other: NightFrame[]): { verdicts: FrameVerdict[]; reference: FrameReference | null } {
+  const focalOf = focalGroups([...frames.map(f => f.metrics.rig.focal), ...other.map(o => o.metrics.rig.focal)].filter((f): f is number => f !== null));
+  const history = new Map<string, FrameMetrics[]>();
+  for (const o of other) {
+    const key = setKey(o, focalOf);
+    const list = history.get(key);
+    if (list) list.push(o.metrics); else history.set(key, [o.metrics]);
+  }
+  const groups = new Map<string, number[]>();
+  frames.forEach((f, i) => {
+    const key = setKey(f, focalOf);
+    const list = groups.get(key);
+    if (list) list.push(i); else groups.set(key, [i]);
+  });
+  const verdicts = new Array<FrameVerdict>(frames.length);
+  let reference: FrameReference | null = null;
+  let largest = 0;
+  for (const [key, indices] of groups) {
+    const ranked = rankFrames(indices.map(i => frames[i].metrics), history.get(key) ?? []);
+    indices.forEach((frameIndex, k) => { verdicts[frameIndex] = ranked.verdicts[k]; });
+    // The summary line describes the night's main set.
+    if (indices.length > largest) { largest = indices.length; reference = ranked.reference; }
+  }
+  return { verdicts, reference };
 }

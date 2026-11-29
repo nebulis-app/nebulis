@@ -85,7 +85,7 @@ describe('assembleImages', () => {
     expect(out.map(o => o.archiveName)).toEqual(['hubble_IC2602.webp']);
   });
 
-  it('honours drop overrides for either kind of picture', async () => {
+  it('honors drop overrides for either kind of picture', async () => {
     const c = ctx(new Map<string, OverrideEntry>([['M44', { hubble: 'drop' }], ['SH2-17', { dss2: 'drop' }]]));
     const out = await assembleImages([
       { id: 'M44', kind: 'hubble', src: await picture('m44.webp', 'm44', { ext: 'webp' }) },

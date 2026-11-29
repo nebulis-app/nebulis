@@ -7,6 +7,7 @@ import { getInputClass, getLabelClass, Sec } from './SettingsUI';
 import { ConfirmModal } from '../ConfirmModal';
 import { EditUserModal } from './EditUserModal';
 import { formatDate } from '../../lib/formatLocale';
+import { Select } from '../ui/Select';
 
 interface NewUserDraft {
   username: string;
@@ -66,7 +67,6 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
     },
   });
 
-  const selectClass = `${inputClass} cursor-pointer`;
 
   return (
     <>
@@ -82,7 +82,7 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
             setShowNewUserPassword(false);
             setNewUser(EMPTY_NEW_USER);
           }}
-          className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium px-3.5 py-2 rounded-lg transition-colors bg-accent-500 text-white hover:bg-accent-600 shadow-sm"
+          className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium px-3.5 py-2 rounded-xl transition-colors bg-action text-action-ink hover:bg-action-hover shadow-sm"
         >
           <Plus className="w-3.5 h-3.5" />
           {t('usersSection.addUser')}
@@ -149,14 +149,14 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
             </div>
             <div>
               <label className={labelClass}>{t('usersSection.role')}</label>
-              <select
+              <Select
                 value={newUser.role}
                 onChange={e => setNewUser(u => ({ ...u, role: toUserRole(e.target.value) }))}
-                className={selectClass}
+                isDark={isDark}
               >
                 <option value="viewer">{t('usersSection.roleViewer')}</option>
                 <option value="admin">{t('usersSection.roleAdmin')}</option>
-              </select>
+              </Select>
             </div>
             {userError && (
               <p className="text-sm text-danger-500">{userError}</p>
@@ -168,7 +168,7 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
                   createUserMutation.mutate(newUser);
                 }}
                 disabled={!newUser.username || !newUser.password || createUserMutation.isPending}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition-all duration-150 disabled:opacity-50"
+                className="px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition-all duration-150 disabled:opacity-50"
               >
                 {createUserMutation.isPending ? t('usersSection.creating') : t('usersSection.createUser')}
               </button>
@@ -208,14 +208,14 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
                         {user.displayName || user.username}
                       </span>
                       {user.role === 'admin' ? (
-                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] font-semibold ${
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold ${
                           isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-50 text-accent-700'
                         }`}>
                           <ShieldCheck className="w-2.5 h-2.5" />
                           {t('usersSection.admin')}
                         </span>
                       ) : (
-                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] font-semibold ${
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold ${
                           isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-100 text-slate-500'
                         }`}>
                           <Eye className="w-2.5 h-2.5" />

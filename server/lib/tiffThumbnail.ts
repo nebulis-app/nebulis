@@ -7,9 +7,16 @@ import { computeAutoStretch, applyStretch } from './mtfStretch.js';
 // Bumped when the rendering pipeline changes so stale thumbnails regenerate.
 export type TiffThumbnailTier = 'thumb' | 'preview';
 
-const TIERS: Record<TiffThumbnailTier, { size: number; suffix: string }> = {
-  thumb: { size: 256, suffix: '.tiff.v1.jpg' },
-  preview: { size: 1024, suffix: '.tiff.preview.v1.jpg' },
+/** Goes in every TIFF thumbnail URL, so a pipeline change gets a new URL and no client or browser keeps drawing a cached old one. */
+export const TIFF_THUMBNAIL_PIPELINE_VERSION = 'v2';
+
+/**
+ * v2: the picture keeps its own shape; v1 padded it into a black square, which showed as bars in every grid that fills a tile.
+ * The thumb is sized by its short side, since grids crop it to a square; the preview by its long side, since a viewer shows it whole.
+ */
+const TIERS: Record<TiffThumbnailTier, { size: number; side: 'short' | 'long'; suffix: string }> = {
+  thumb: { size: 256, side: 'short', suffix: '.tiff.v2.jpg' },
+  preview: { size: 1024, side: 'long', suffix: '.tiff.preview.v2.jpg' },
 };
 
 /** Thumbnail path for a TIFF file (in the `.thumbs/` dir next to it). */
@@ -18,7 +25,7 @@ export function tiffThumbnailPath(tiffPath: string, tier: TiffThumbnailTier = 't
 }
 
 /**
- * Generate a square JPEG thumbnail for a TIFF and save it to a `.thumbs/`
+ * Generate a JPEG thumbnail for a TIFF in its own shape (no padding), sized per tier (see TIERS), and save it to a `.thumbs/`
  * subdirectory next to the source file. No-ops if the thumbnail already
  * exists. Throws on read or write failure.
  *
@@ -49,13 +56,13 @@ export async function generateTiffThumbnail(
 
   fs.mkdirSync(path.dirname(thumbPath), { recursive: true });
   const tmpPath = `${thumbPath}.${process.pid}.tmp`;
-  const size = TIERS[tier].size;
+  const { size, side } = TIERS[tier];
 
   try {
     const ifd = safeParseLinearFloatIfd(tiffPath);
     if (ifd) {
-      const rgb = renderLinearFloatToRgbBuffer(tiffPath, ifd, size);
-      await sharp(rgb, { raw: { width: size, height: size, channels: 3 } })
+      const { rgb, width, height } = renderLinearFloatToRgbBuffer(tiffPath, ifd, size, side);
+      await sharp(rgb, { raw: { width, height, channels: 3 } })
         .jpeg({ quality: 85 })
         .toFile(tmpPath);
     } else {
@@ -63,7 +70,7 @@ export async function generateTiffThumbnail(
       // 8-bit TIFF) — sharp's normal path has no clipping problem for those.
       await assertSafeRaster(tiffPath);
       await sharp(tiffPath)
-        .resize(size, size, { fit: 'inside', withoutEnlargement: true })
+        .resize(size, size, { fit: side === 'short' ? 'outside' : 'inside', withoutEnlargement: true })
         .jpeg({ quality: 85 })
         .toFile(tmpPath);
     }
@@ -231,7 +238,9 @@ function readTagArray(
 
 // ─── Render (row-at-a-time strip read → per-channel MTF autostretch) ───────
 
-function renderLinearFloatToRgbBuffer(tiffPath: string, ifd: LinearFloatIfd, size: number): Buffer {
+function renderLinearFloatToRgbBuffer(
+  tiffPath: string, ifd: LinearFloatIfd, size: number, side: 'short' | 'long',
+): { rgb: Buffer; width: number; height: number } {
   const { width, height, samplesPerPixel, rowsPerStrip, stripOffsets, stripByteCounts } = ifd;
   const rowBytes = width * samplesPerPixel * 4;
 
@@ -272,23 +281,22 @@ function renderLinearFloatToRgbBuffer(tiffPath: string, ifd: LinearFloatIfd, siz
   const pg = samplesPerPixel === 3 ? computeAutoStretch(g) : pr;
   const pb = samplesPerPixel === 3 ? computeAutoStretch(b) : pr;
 
-  const scale = Math.min(size / width, size / height);
+  // Never enlarge: a source smaller than the tier keeps its own size.
+  const scale = Math.min(1, side === 'short' ? Math.max(size / width, size / height) : Math.min(size / width, size / height));
   const dstW = Math.max(1, Math.round(width * scale));
   const dstH = Math.max(1, Math.round(height * scale));
-  const offX = Math.floor((size - dstW) / 2);
-  const offY = Math.floor((size - dstH) / 2);
 
-  const rgb = Buffer.alloc(size * size * 3, 0);
+  const rgb = Buffer.alloc(dstW * dstH * 3, 0);
   for (let y = 0; y < dstH; y++) {
     const srcY = Math.min(height - 1, Math.floor(y / scale));
     const rowBase = srcY * width;
     for (let x = 0; x < dstW; x++) {
       const srcIdx = rowBase + Math.min(width - 1, Math.floor(x / scale));
-      const dstIdx = ((offY + y) * size + (offX + x)) * 3;
+      const dstIdx = (y * dstW + x) * 3;
       rgb[dstIdx] = Math.round(applyStretch(r[srcIdx], pr) * 255);
       rgb[dstIdx + 1] = Math.round(applyStretch(g[srcIdx], pg) * 255);
       rgb[dstIdx + 2] = Math.round(applyStretch(b[srcIdx], pb) * 255);
     }
   }
-  return rgb;
+  return { rgb, width: dstW, height: dstH };
 }

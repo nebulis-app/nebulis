@@ -29,7 +29,10 @@ describe('PixInsight connector packaging', () => {
     expect(read(SOURCE)).toMatch(/^\s*#(engine|feature-id)/m);
   });
 
-  describe.each(PKG_BUILDS)('$name build', ({ script, config, releaseDir }) => {
+  // The public mirror (scripts/sync-public.mjs) strips the native build scripts and installers/, so these
+  // hops only exist, and only need checking, in this private repo.
+  const nativeBuilds = PKG_BUILDS.filter(b => fs.existsSync(path.join(ROOT, b.script)) && fs.existsSync(path.join(ROOT, b.config)));
+  describe.skipIf(nativeBuilds.length === 0).each(PKG_BUILDS)('$name build', ({ script, config, releaseDir }) => {
     it('build script copies the source script to assets/pixinsight/NebulisConnector.pjsr', () => {
       const src = read(script);
       expect(src).toContain("'assets', 'pixinsight'");

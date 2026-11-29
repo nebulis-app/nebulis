@@ -1,4 +1,5 @@
 import { LibraryLocationSection } from './LibraryLocationSection';
+import { LibraryIndexSection } from './LibraryIndexSection';
 import { StorageDashboard } from '../StorageDashboard';
 
 export function StorageLocationSection({ isDark }: { isDark: boolean }) {
@@ -7,6 +8,7 @@ export function StorageLocationSection({ isDark }: { isDark: boolean }) {
   return (
     <>
       <LibraryLocationSection isDark={isDark} />
+      <LibraryIndexSection isDark={isDark} />
       <StorageDashboard embedded />
     </>
   );

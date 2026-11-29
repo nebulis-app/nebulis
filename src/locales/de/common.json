@@ -1,4 +1,9 @@
 {
+  "notFoundPage": {
+    "title": "Seite nicht gefunden",
+    "body": "Unter dieser Adresse gibt es nichts.",
+    "back": "Zur Bibliothek"
+  },
   "settings": {
     "language": {
       "title": "Sprache",
@@ -12,6 +17,7 @@
     "observations": "Beobachtungen",
     "forecast": "Vorhersage",
     "planner": "Planer",
+    "control": "Steuerung",
     "explore": "Entdecken",
     "catalogs": "Kataloge",
     "calibrations": "Kalibrierung",
@@ -30,12 +36,25 @@
   "auth": {
     "title": "Bei Nebulis anmelden",
     "username": "Benutzername",
+    "subtitle": "Bei deiner Bibliothek anmelden",
     "usernamePlaceholder": "Dein Benutzername",
     "password": "Passwort",
+    "passwordPlaceholder": "Dein Passwort",
     "signIn": "Anmelden",
     "signingIn": "Anmeldung läuft…",
     "forgotPassword": "Passwort vergessen?",
-    "loginFailed": "Benutzername und Passwort passen nicht zusammen. Versuche es erneut."
+    "loginFailed": "Benutzername und Passwort passen nicht zusammen. Versuche es erneut.",
+    "ssoDivider": "oder",
+    "ssoButton": "Mit {{label}} anmelden",
+    "oidcError": {
+      "not_linked": "Diese Anmeldung ist mit keinem Nebulis-Konto verknüpft. Dein Nebulis-Konto braucht dieselbe E-Mail-Adresse wie dein Anbieter-Konto, oder du meldest dich mit deinem Passwort an und verknüpfst sie in den Einstellungen.",
+      "state_mismatch": "Die Anmeldung ist abgelaufen. Bitte versuche es erneut.",
+      "provider_error": "Dein Anmeldedienst hat einen Fehler gemeldet. Bitte versuche es erneut.",
+      "oidc_disabled": "Single Sign-on ist auf diesem Server ausgeschaltet.",
+      "invalid_grant": "Die Anmeldung ist abgelaufen. Bitte versuche es erneut.",
+      "already_linked": "Dieses Konto ist bereits mit einem anderen Nebulis-Benutzer verknüpft.",
+      "wrong_address": "Single Sign-on ist für eine andere Adresse eingerichtet. Öffne Nebulis unter dieser Adresse (Einstellungen, Konto, Single Sign-on, Öffentliche URL) und versuche es erneut."
+    }
   },
   "onboarding": {
     "usernameRequired": "Benutzername ist erforderlich",
@@ -214,6 +233,8 @@
     "switchSite": "Beobachtungsort wechseln",
     "manageSites": "Beobachtungsorte verwalten",
     "observingSites": "Beobachtungsorte",
+    "addLocation": "Standort hinzufügen",
+    "chooseLocation": "Standort wählen",
     "manageLocations": "Standorte verwalten..."
   },
   "altitudeChart": {
@@ -222,7 +243,20 @@
     "peakAtTime": "Maximum um {{time}}",
     "currentAltitude": "Aktuelle Höhe",
     "moonLabel": "Mond",
-    "moonStripSpan": "Mondstörung von {{start}} bis {{end}}"
+    "moonStripSpan": "Mondstörung von {{start}} bis {{end}}",
+    "moonNotUp": "im Dunkeln nicht am Himmel",
+    "moonClosest": "Am nächsten {{deg}}°",
+    "moonCaptionLabel": "Mond {{illum}} %",
+    "moonCaptionHours": "{{start}} bis {{end}}",
+    "moonCaption": {
+      "warning": "zu nah für {{band}}",
+      "caution": "wird nah für {{band}}",
+      "ok": "am Himmel, aber weit genug vom Ziel entfernt"
+    },
+    "band": {
+      "broadband": "Breitband",
+      "narrowband": "Schmalband"
+    }
   },
   "connectionError": {
     "title": "Nebulis-Server nicht erreichbar",

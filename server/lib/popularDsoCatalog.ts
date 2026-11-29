@@ -6,7 +6,7 @@
  * Picked for SeeStar smart-telescope users specifically:
  *   - Wide-field framing-friendly (~250 mm focal length)
  *   - Bright enough for short integrations
- *   - Heavy bias toward emission nebulae (duo-band filter friendly) and
+ *   - Heavy bias toward emission nebulas (duo-band filter friendly) and
  *     famous bright galaxies that show up on every "best DSO for smart
  *     telescopes" list
  *
@@ -24,7 +24,7 @@
  */
 
 export const POPULAR_DSO_IDS: ReadonlySet<string> = new Set([
-  // ── Emission & reflection nebulae ─────────────────────────────────────
+  // ── Emission & reflection nebulas ─────────────────────────────────────
   // Narrowband-friendly bright HII regions; the bread and butter of
   // SeeStar duo-band imaging.
   'NGC281',   // Pacman Nebula
@@ -57,7 +57,7 @@ export const POPULAR_DSO_IDS: ReadonlySet<string> = new Set([
   'IC4628',   // Prawn Nebula
   'IC5070',   // Pelican Nebula
 
-  // ── Planetary nebulae ─────────────────────────────────────────────────
+  // ── Planetary nebulas ─────────────────────────────────────────────────
   'NGC1535',  // Cleopatra's Eye
   'NGC2438',  // planetary in M46 field
   'NGC2818',  // planetary in open cluster

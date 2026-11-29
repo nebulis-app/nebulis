@@ -127,7 +127,7 @@ export function MobileAppsPromoModal({ isOpen, onClose }: Props) {
           </button>
           <button
             onClick={dismiss}
-            className="px-3 py-2 rounded-lg text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition"
+            className="px-3 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition"
           >
             {t('mobileAppsPromo.gotIt')}
           </button>

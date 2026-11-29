@@ -1,14 +1,13 @@
 import { useParams, Link } from 'react-router-dom';
-import { isSunObject } from '../lib/solarObject';
+import { isDiscTarget, isSunObject } from '../lib/solarObject';
 import { SolarObjectContext, useSunWording } from '../components/objectMedia/solarObjectContext';
 import { useQuery, useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
 import { isImageFavoriteVars, type ImageFavoriteVars } from '../lib/favoriteMutations';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ChevronRight, X, Loader2, Columns } from 'lucide-react';
-import { getObservationDetail, getObjectInfo } from '../lib/api/observations';
+import { getObservationDetail, getNightScopeLog, getObjectInfo } from '../lib/api/observations';
 import {
-  deleteSessionSubFrames,
   setSessionImage as apiSetSessionImage,
   getProcessedImages,
   markFileAsProcessed,
@@ -17,20 +16,15 @@ import {
   setGalleryImage,
   getImageFavorites,
   toggleImageFavorite,
-  startSubframesArchive,
-  getSubframesArchiveStatus,
-  cancelSubframesArchive,
-  getSubframesArchiveTmpUrl,
 } from '../lib/api/library';
 import { getSettings } from '../lib/api/settings';
 import { getTelescopeStatus, listTelescopes } from '../lib/api/telescopes';
-import { fetchLocationName } from '../lib/api/catalog';
 import { getNote } from '../lib/api/notes';
 import { formatObjectTitle } from '../lib/dsoSearch';
 import { formatObservationDate, parseRaHours, parseDecDegrees } from '../lib/observationDisplay';
-import { formatDate, formatTime24 } from '../lib/formatLocale';
-import { previewSrcFor, thumbSrcFor, isPoorHeroCandidate } from '../lib/sessionImageSrc';
-import { isRenderableProcessed } from '../lib/processedFormats';
+import { formatDate, formatClock } from '../lib/formatLocale';
+import { previewSrcFor, thumbSrcFor, isPoorHeroCandidate, pickStackedHero } from '../lib/sessionImageSrc';
+import { isRenderableProcessed, isFitsProcessed } from '../lib/processedFormats';
 import { MoveObservationModal } from '../components/MoveObservationModal';
 import { UploadProcessedModal } from '../components/UploadProcessedModal';
 import { DeleteSessionModal } from '../components/DeleteSessionModal';
@@ -41,10 +35,12 @@ import { ImageEditorModal, type OverwriteTarget } from '../components/ImageEdito
 import { ImageCompareModal, type CompareFile } from '../components/ImageCompareModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { useSyncSubframes } from '../contexts/SyncSubframesContext';
-import { SatelliteTrailScanModal } from '../components/SatelliteTrailScanModal';
-import { FrameAnalysisModal } from '../components/FrameAnalysisModal';
 import { SessionHero, type HeroBadge, type HeroMedia } from '../components/observationDetail/SessionHero';
 import { buildCaptureMetrics } from '../lib/captureMetrics';
+import { NightReviewBar } from '../components/observationDetail/NightReviewBar';
+import { NightFacts } from '../components/observationDetail/NightFacts';
+import { ScopeLogPanel } from '../components/observationDetail/ScopeLogPanel';
+import { StackingExportModal } from '../components/StackingExportModal';
 import { ObjectPanel } from '../components/observationDetail/ObjectPanel';
 import { ConditionsPanel } from '../components/observationDetail/ConditionsPanel';
 import { cloudVerdict } from '../lib/cloudVerdict';
@@ -56,12 +52,12 @@ import { SessionFileControls, SessionFileGrid } from '../components/observationD
 import { SubframesPanel } from '../components/observationDetail/SubframesPanel';
 import { ProcessedImagesGrid } from '../components/observationDetail/ProcessedImagesGrid';
 import { useTheme } from '../hooks/useTheme';
+import { useHoldScrollOnSwitch } from '../hooks/useHoldScrollOnSwitch';
 import { useAuth } from '../contexts/AuthContext';
 import type { SessionFile, ProcessedImage } from '../types';
 import type { CompareItem } from '../components/observationDetail/types';
+import { invalidatePictureQueries } from '../lib/pictureQueries';
 
-/** `YYYYMMDD-HHMMSS` (what the telescope writes) or an ISO timestamp, as
- *  `HH:MM` in 24-hour time. */
 /** A capture timestamp ("20260330-201431", else anything `Date` reads) as a
  *  Date, or null when it is neither. */
 function parseCaptureTime(timestamp: string): Date | null {
@@ -72,11 +68,13 @@ function parseCaptureTime(timestamp: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function formatClock(timestamp: string): string {
+/** `YYYYMMDD-HHMMSS` (what the telescope writes) or an ISO timestamp, as a time of day. */
+function captureClock(timestamp: string): string {
   try {
     const m = timestamp.match(/^\d{8}-(\d{2})(\d{2})/);
-    if (m) return `${m[1]}:${m[2]}`;
-    return formatTime24(new Date(timestamp));
+    // A telescope's own stamp is a wall clock time: built as a local date, so it is shown as written.
+    if (m) return formatClock(new Date(2000, 0, 1, Number(m[1]), Number(m[2])));
+    return formatClock(new Date(timestamp));
   } catch {
     return timestamp;
   }
@@ -167,16 +165,8 @@ function ObservationDetailPage() {
   const [compareMode, setCompareMode] = useState(false);
   const [compareItems, setCompareItems] = useState<[CompareItem | null, CompareItem | null]>([null, null]);
   const [compareModalOpen, setCompareModalOpen] = useState(false);
-  const [satelliteScanOpen, setSatelliteScanOpen] = useState(false);
-  const [frameAnalysisOpen, setFrameAnalysisOpen] = useState(false);
-  const [confirmDeleteSubframes, setConfirmDeleteSubframes] = useState(false);
-  const [confirmForceSync, setConfirmForceSync] = useState(false);
-  const [archiveState, setArchiveState] = useState<{ done: number; total: number } | 'idle' | 'error'>('idle');
-  const archiveAbortRef = useRef(false);
-  // In-flight ZIP job id so leaving the page stops the server-side build, not
-  // just the client poll.
-  const archiveJobIdRef = useRef<string | null>(null);
   const [notesModalOpen, setNotesModalOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(() => {
     try { return localStorage.getItem('nebulis.observationDetails') === 'open'; } catch { return false; }
   });
@@ -186,12 +176,9 @@ function ObservationDetailPage() {
       return !open;
     });
   };
-  const [locationName, setLocationName] = useState<string | null>(null);
   // `null` until the user picks a tab; the shown tab is then derived (see
   // `activeTab` below, after the file tallies it depends on).
   const [pinnedTab, setPinnedTab] = useState<ObservationTab | null>(null);
-  const tabsSectionRef = useRef<HTMLDivElement | null>(null);
-  const isFirstTabRender = useRef(true);
 
   // Note existence, which switches the hero's Notes action to "edit".
   const { data: existingNote } = useQuery({
@@ -245,21 +232,11 @@ function ObservationDetailPage() {
     ? telescopes.find(scope => scope.id === observation.telescopeId) ?? null
     : null;
 
-  // Depends on the lat/lon primitives, not the `coordinates` object: React
-  // Query can hand back a new `observation` object with identical coordinates
-  // on a background refetch, and depending on the object itself would re-run
-  // the reverse-geocoding lookup below on every one of those, not just on an
-  // actual location change.
-  useEffect(() => {
-    const coords = observation?.coordinates;
-    if (!coords) return;
-    const controller = new AbortController();
-    fetchLocationName(coords.lat, coords.lon, controller.signal).then(name => {
-      setLocationName(name);
-    }).catch(() => {});
-    return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [observation?.coordinates?.lat, observation?.coordinates?.lon]);
+  // The server already names the resolved location for this session: its tag,
+  // else what the capture files recorded, else the default site. Never the
+  // currently active site — a past capture must not read as if it were taken
+  // wherever the observer happens to be tonight.
+  const locationName = observation?.locationLabel ?? null;
 
   const { data: objectInfo } = useQuery({
     queryKey: ['objectInfo', objectId],
@@ -363,36 +340,50 @@ function ObservationDetailPage() {
   // Lunar/planetary video and timelapse captures. Their own tab: a video has no
   // thumbnail to crown or compare, and the gallery lightbox only knows stills.
   const videoFiles = useMemo(() => files.filter(f => f.type === 'video'), [files]);
+  // What Control recorded while imaging this object that night. Its routes are an administrator's.
+  const { data: nightScopeLog } = useQuery({
+    queryKey: ['night-scope-log', objectId, date],
+    queryFn: () => getNightScopeLog(objectId, date),
+    enabled: isAdmin && !!objectId && !!date,
+    staleTime: 60 * 1000,
+  });
+  const logSessions = nightScopeLog?.sessions ?? [];
 
   const stackedImages = files.filter(f => f.fileType === 'stacked' && f.type === 'image');
-  const stackedImage = stackedImages.find(f => !isPoorHeroCandidate(f)) ?? stackedImages[0];
+  const stackedImage = pickStackedHero(stackedImages);
   // Stacked FITS fallback: some sessions have a stacked .fit but no rendered .jpg.
   const stackedFits = files.find(f => f.fileType === 'stacked' && f.type === 'fits');
 
-  // The shown tab: whatever the user pinned, else Images — unless the night is
-  // video-only (a lunar timelapse with no stills, subframes, or processed
-  // uploads), in which case Videos leads so the page never opens on an empty
-  // grid.
+  // The shown tab: whatever the user pinned, else the first one with something in it (Images, Processed, Sub-frames,
+  // Videos), so a night of raw frames only or a lunar timelapse never opens on an empty grid.
   const activeTab: ObservationTab = pinnedTab ?? (
-    imageTabCount === 0 && subFrames.length === 0 && processedImages.length === 0 && videoFiles.length > 0
-      ? 'videos'
+    imageTabCount > 0 ? 'images'
+      : processedImages.length > 0 ? 'processed'
+      : subFrames.length > 0 ? 'subframes'
+      : videoFiles.length > 0 ? 'videos'
+      : logSessions.length > 0 ? 'log'
       : 'images'
   );
 
-  /** Tabs swap in content of very different heights (a tall image grid vs. a
-   *  short or empty Subframes panel). Left alone, the document shrinks when a
-   *  shorter tab mounts and the browser clamps scrollY to whatever the new
-   *  height allows, landing mid-page instead of at the top of the new content.
-   *  Switching back then lands at that same clamped position rather than where
-   *  the grid had actually been scrolled to, cutting off rows that were visible
-   *  before. Anchoring to the tab bar on every switch keeps the landing spot the
-   *  same no matter how tall each tab's content is. Skips the initial mount so
-   *  loading the page doesn't itself cause a scroll.
-   */
+  // Picking a tab never moves the page, the same as on the object page.
+  const { panel: tabsSectionRef, holdStyle: tabHold, hold: holdTabPosition } = useHoldScrollOnSwitch(`${objectId}/${date}`);
+  const pickTab = useCallback((tab: ObservationTab) => {
+    if (tab !== activeTab) holdTabPosition();
+    setPinnedTab(tab);
+  }, [activeTab, holdTabPosition]);
+
+  // A button elsewhere on the page that opens a tab ("Review frames", the video hero) does bring the tabs into view,
+  // once the tab it asked for has rendered.
+  const scrollToTabs = useRef(false);
+  const openTab = (tab: ObservationTab) => {
+    setPinnedTab(tab);
+    scrollToTabs.current = true;
+  };
   useEffect(() => {
-    if (isFirstTabRender.current) { isFirstTabRender.current = false; return; }
+    if (!scrollToTabs.current) return;
+    scrollToTabs.current = false;
     tabsSectionRef.current?.scrollIntoView({ block: 'start' });
-  }, [activeTab]);
+  });
 
   // Designated session image (falls back to stacked image, then any image, then stacked FITS)
   const designatedSessionFile = observation?.sessionImage
@@ -453,13 +444,18 @@ function ObservationDetailPage() {
   // The hero sits on dark imagery in every theme, and only a fixed set of
   // accent-* utilities is re-mapped for night and space, so it takes the bright
   // accent value directly rather than the light-mode-darkened token.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
-  const displayName = formatObjectTitle(observation?.catalogId, observation?.objectName, objectId);
+  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
+  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
+  // Named as the object page names it: the common name ("Tadpoles Nebula"), with the catalog number in the line above.
+  // An object with no common name keeps its number ("IC1613").
+  const catalogTitle = formatObjectTitle(observation?.catalogId, observation?.objectName, objectId);
+  const commonName = (observation?.objectName ?? '').trim();
+  const displayName = commonName && catalogTitle !== catalogTitle.replace(/\s*\(.*\)$/, '') ? commonName : catalogTitle;
 
   const timeRange = observation?.startTime
     ? observation.endTime && observation.endTime !== observation.startTime
-      ? `${formatClock(observation.startTime)} - ${formatClock(observation.endTime)}`
-      : formatClock(observation.startTime)
+      ? `${captureClock(observation.startTime)} - ${captureClock(observation.endTime)}`
+      : captureClock(observation.startTime)
     : null;
 
   function openGallery(index: number, source: 'files' | 'subframes' = 'files') {
@@ -494,6 +490,59 @@ function ObservationDetailPage() {
       }
     }
   }, [gallerySource, filteredFiles, subFrames, processedImages]);
+
+  // The viewer's "mark as processed" and back, as on the object page. These reject on failure so the viewer can say
+  // so, unlike the grid's handlers, and the viewer then follows the picture to where it went.
+  const [viewerFollow, setViewerFollow] = useState<{ recordId: string } | { path: string } | null>(null);
+  const [viewerKey, setViewerKey] = useState(0);
+  const refreshAfterMark = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['processedImages', objectId, date] }),
+    queryClient.invalidateQueries({ queryKey: ['observation', objectId, date] }),
+    queryClient.invalidateQueries({ queryKey: ['observation-files', objectId, date] }),
+  ]);
+  const viewerMarkAction = (path: string) => {
+    if (!isAdmin) return null;
+    const processed = processedImages.find(p => p.path === path);
+    if (processed) {
+      // An XISF or PSD result has no picture to move back to a night.
+      if (!isRenderableProcessed(processed.originalName) && !isFitsProcessed(processed.originalName)) return null;
+      return {
+        undo: true,
+        run: async () => {
+          const moved = await unmarkProcessedImage(objectId, date, processed.id);
+          await refreshAfterMark();
+          setViewerFollow({ path: moved.path });
+        },
+      };
+    }
+    const file = files.find(f => f.path === path);
+    if (!file || file.fileType === 'sub' || (file.type !== 'image' && file.type !== 'fits')) return null;
+    return {
+      undo: false,
+      run: async () => {
+        const { id } = await markFileAsProcessed(objectId, date, path);
+        await refreshAfterMark();
+        setViewerFollow({ recordId: id });
+      },
+    };
+  };
+  if (viewerFollow) {
+    const processedAt = 'recordId' in viewerFollow ? processedImages.findIndex(p => p.id === viewerFollow.recordId) : -1;
+    const movedFile = 'path' in viewerFollow ? files.find(f => f.path === viewerFollow.path) : undefined;
+    if (processedAt >= 0 || movedFile) {
+      setViewerFollow(null);
+      if (movedFile) {
+        const at = filteredFiles.indexOf(movedFile);
+        setGallerySource(at >= 0 ? { kind: 'files' } : { kind: 'single', file: movedFile });
+        setGalleryIndex(Math.max(0, at));
+      } else {
+        setGallerySource({ kind: 'processed' });
+        setGalleryIndex(processedAt);
+      }
+      // The viewer copies its list when it opens, so it is opened again on the new one.
+      setViewerKey(k => k + 1);
+    }
+  }
 
   // ─── What the hero shows ────────────────────────────────────────────────────
   // A processed image, when one is crowned or auto-picked, otherwise the best
@@ -559,10 +608,7 @@ function ObservationDetailPage() {
       ?? videoFiles.find(f => isPlayable(f.name))
       ?? videoFiles.find(f => !isTimelapse(f.name))
       ?? videoFiles[0];
-    const goToVideos = () => {
-      setPinnedTab('videos');
-      tabsSectionRef.current?.scrollIntoView({ block: 'start' });
-    };
+    const goToVideos = () => openTab('videos');
     heroMedia = {
       kind: 'video',
       src: pick.videoUrl ?? pick.downloadUrl,
@@ -575,22 +621,23 @@ function ObservationDetailPage() {
 
   const canResetCrown = isAdmin && (!!designatedProcessedImage || heroIsUserDesignated);
 
+  // The Sun, Moon and planets: no integration time, and no tab for files they do not have.
+  const disc = isDiscTarget(objectId ?? '');
   const captureMetrics = buildCaptureMetrics({
     capture: observation?.capture,
+    night: observation?.night,
     files,
     tempUnit,
     t,
   });
 
-  // The catalog id is only worth its own slot when the title does not already
-  // carry it, which for most objects it does ("M42 (Orion Nebula)").
-  const eyebrowCatalogId = observation?.catalogId && !displayName.includes(observation.catalogId)
-    ? observation.catalogId
-    : null;
+  // The catalog number goes in the line above the title whenever the title is the common name.
+  const eyebrowCatalogId = displayName === catalogTitle ? null : catalogTitle.replace(/\s*\(.*\)$/, '');
+  const known = (v: string | null | undefined) => (v && v !== 'Unknown' ? v : null);
   const eyebrow = [
     eyebrowCatalogId,
-    objectInfo?.type || observation?.type,
-    objectInfo?.constellation || observation?.constellation,
+    known(objectInfo?.type || observation?.type),
+    known(objectInfo?.constellation || observation?.constellation),
   ].filter((v): v is string => !!v);
 
   // ─── Session image handlers ─────────────────────────────────────────────────
@@ -614,50 +661,6 @@ function ObservationDetailPage() {
     finally { setSettingSessionImage(false); }
   }, [objectId, date, settingSessionImage, queryClient]);
 
-  // ─── Download local subframes as ZIP ────────────────────────────────────────
-
-  const handleDownloadToComputer = useCallback(async () => {
-    if (!objectId || !date || archiveState !== 'idle') return;
-    archiveAbortRef.current = false;
-    try {
-      const { jobId, filesTotal } = await startSubframesArchive(objectId, [date]);
-      if (archiveAbortRef.current) { void cancelSubframesArchive(jobId).catch(() => {}); return; }
-      archiveJobIdRef.current = jobId;
-      setArchiveState({ done: 0, total: filesTotal });
-
-      // Poll until done. ~500ms cadence matches the server's docstring contract.
-      while (true) {
-        await new Promise(r => setTimeout(r, 500));
-        if (archiveAbortRef.current) return;
-        const s = await getSubframesArchiveStatus(jobId);
-        if (archiveAbortRef.current) return;
-        if (s.status === 'running') {
-          setArchiveState({ done: s.filesDone, total: s.filesTotal });
-          continue;
-        }
-        archiveJobIdRef.current = null;
-        if (s.status === 'cancelled') { setArchiveState('idle'); return; }
-        if (s.status === 'error' || !s.token) {
-          setArchiveState('error');
-          setTimeout(() => { if (!archiveAbortRef.current) setArchiveState('idle'); }, 4000);
-          return;
-        }
-        // status === 'done' — kick off the browser download via a hidden anchor.
-        const a = document.createElement('a');
-        a.href = getSubframesArchiveTmpUrl(s.token);
-        a.download = s.filename ?? `${objectId}-${date}.zip`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setArchiveState('idle');
-        return;
-      }
-    } catch {
-      if (archiveAbortRef.current) return;
-      setArchiveState('error');
-      setTimeout(() => { if (!archiveAbortRef.current) setArchiveState('idle'); }, 4000);
-    }
-  }, [objectId, date, archiveState]);
 
   // ─── Processed image handlers ───────────────────────────────────────────────
 
@@ -683,11 +686,12 @@ function ObservationDetailPage() {
         queryClient.invalidateQueries({ queryKey: ['observation', objectId, date] }),
         queryClient.invalidateQueries({ queryKey: ['observation-files', objectId, date] }),
       ]);
+      holdTabPosition();
       setPinnedTab('processed');
     } catch (err) {
       setMarkProcessedError(err instanceof Error ? err.message : t('observationDetail.tabs.markProcessedFailedFallback'));
     }
-  }, [objectId, date, queryClient, t]);
+  }, [objectId, date, queryClient, t, holdTabPosition]);
 
   const handleUnmarkProcessed = useCallback(async (id: string) => {
     if (!objectId || !date) return;
@@ -699,11 +703,12 @@ function ObservationDetailPage() {
         queryClient.invalidateQueries({ queryKey: ['observation', objectId, date] }),
         queryClient.invalidateQueries({ queryKey: ['observation-files', objectId, date] }),
       ]);
+      holdTabPosition();
       setPinnedTab('images');
     } catch (err) {
       setMarkProcessedError(err instanceof Error ? err.message : t('observationDetail.tabs.markProcessedFailedFallback'));
     }
-  }, [objectId, date, queryClient, t]);
+  }, [objectId, date, queryClient, t, holdTabPosition]);
 
   const handleSetProcessedAsGallery = useCallback(async (img: ProcessedImage) => {
     if (!objectId || settingGalleryId) return;
@@ -716,16 +721,6 @@ function ObservationDetailPage() {
     finally { setSettingGalleryId(null); }
   }, [objectId, settingGalleryId, queryClient]);
 
-  useEffect(() => {
-    archiveAbortRef.current = false;
-    return () => {
-      archiveAbortRef.current = true;
-      if (archiveJobIdRef.current) {
-        void cancelSubframesArchive(archiveJobIdRef.current).catch(() => {});
-        archiveJobIdRef.current = null;
-      }
-    };
-  }, []);
 
 if (!objectId || !date) return null;
 
@@ -770,6 +765,17 @@ if (isLoading) {
     />
   ) : null;
 
+  // The Moon is judged at the middle of the imaging, from where it was shot.
+  const moonSky = nightCoords && nightRa != null && nightDec != null && nightStart
+    ? {
+      raHours: nightRa,
+      decDegrees: nightDec,
+      lat: nightCoords.lat,
+      lon: nightCoords.lon,
+      at: nightEnd && nightEnd > nightStart ? new Date((nightStart.getTime() + nightEnd.getTime()) / 2) : nightStart,
+    }
+    : null;
+
   if (observationError) {
     return (
       <div className="max-w-lg mx-auto pt-20 text-center">
@@ -808,11 +814,27 @@ if (isLoading) {
         telescopes={telescopes}
         optics={observation?.optics}
         isAdmin={isAdmin}
-        captureMetrics={captureMetrics}
+        captureMetrics={disc ? captureMetrics.filter(m => m.key !== 'integration') : captureMetrics}
         accent={accent}
         sidePanel={nightPanel}
         onOpenNotes={observation && (isAdmin || !!existingNote) ? () => setNotesModalOpen(true) : null}
         hasNote={!!existingNote}
+        onExport={isAdmin && subFrames.length > 0 ? () => setExportOpen(true) : null}
+        emptyTabActions={disc && isAdmin ? {
+          syncSubframes: subFrames.length === 0 && objectId && date ? { run: () => openSync(objectId, date), online: telescopeOnline } : null,
+          addProcessed: processedImages.length === 0 ? () => { setPendingUploadFile(null); setShowUploadModal(true); } : null,
+        } : undefined}
+        details={(
+          <NightFacts
+            weather={observation?.weather}
+            tempUnit={tempUnit}
+            sky={moonSky}
+            location={locationName}
+            fromTelescopeGps={!!observation && observation.siteId === null && !observation.matchedSite && observation.fileCoordinatesSource === 'exif'}
+            note={existingNote?.notes?.trim() || null}
+            onOpenNote={() => setNotesModalOpen(true)}
+          />
+        )}
         onMove={observation && isAdmin ? () => setShowMoveModal(true) : null}
         onDelete={observation && isAdmin ? () => setShowDeleteModal(true) : null}
       />
@@ -837,10 +859,21 @@ if (isLoading) {
       {/* The session's files. One grid at a time, each with the full page
           width, so a new file category becomes a tab rather than another band
           down the page. */}
-      <div ref={tabsSectionRef}>
+      {subFrames.length > 0 && (
+        <NightReviewBar
+          objectId={objectId}
+          date={date}
+          isAdmin={isAdmin}
+          onReview={() => openTab('subframes')}
+        />
+      )}
+
+      {/* The tab row is held with the content: on a phone it is taller while it carries the image controls. */}
+      <div ref={tabsSectionRef} style={tabHold}>
         <ObservationTabs
+          hideEmpty={disc}
           active={activeTab}
-          onChange={setPinnedTab}
+          onChange={pickTab}
           onDropFileOnProcessed={isAdmin ? handleMarkFileAsProcessed : undefined}
           dragActive={draggingPath !== null}
           trailing={activeTab === 'images' ? (
@@ -856,6 +889,7 @@ if (isLoading) {
             subframes: subFrames.length,
             processed: processedImages.length,
             videos: videoFiles.length,
+            log: logSessions.length,
           }}
         />
 
@@ -900,6 +934,8 @@ if (isLoading) {
         <VideoPanel videos={videoFiles} date={date} />
         )}
 
+        {activeTab === 'log' && <ScopeLogPanel sessions={logSessions} />}
+
         {activeTab === 'subframes' && (
         <SubframesPanel
           objectId={objectId ?? ''}
@@ -908,13 +944,7 @@ if (isLoading) {
           subFrames={subFrames}
           isAdmin={isAdmin}
           telescopeOnline={telescopeOnline}
-          archiveState={archiveState}
-          onDownloadToComputer={handleDownloadToComputer}
           onOpenSync={() => objectId && date && openSync(objectId, date)}
-          onForceSync={() => setConfirmForceSync(true)}
-          onScanTrails={() => setSatelliteScanOpen(true)}
-          onAnalyzeFrames={() => setFrameAnalysisOpen(true)}
-          onDeleteAllSubframes={() => setConfirmDeleteSubframes(true)}
           onFramesDeleted={() => {
             queryClient.invalidateQueries({ queryKey: ['observation', objectId, date] });
             queryClient.invalidateQueries({ queryKey: ['observation-files', objectId, date] });
@@ -992,6 +1022,9 @@ if (isLoading) {
                       siteId={observation.siteId}
                       coordinates={observation.coordinates}
                       fileCoordinates={observation.fileCoordinates}
+                      fileCoordinatesSource={observation.fileCoordinatesSource ?? null}
+                      fileElevationM={observation.fileElevationM ?? null}
+                      matchedSite={observation.matchedSite ?? null}
                       locationName={locationName}
                       isAdmin={isAdmin}
                     />
@@ -1018,6 +1051,10 @@ if (isLoading) {
         formattedDate={formattedDate}
       />
 
+      {exportOpen && (
+        <StackingExportModal objectId={objectId} initialNights={[date]} onClose={() => setExportOpen(false)} />
+      )}
+
       <DeleteSessionModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
@@ -1028,14 +1065,20 @@ if (isLoading) {
       />
 
       <GalleryModal
+        key={viewerKey}
         isOpen={galleryOpen}
+        markActionFor={viewerMarkAction}
+        favorite={{
+          isFavorite: path => imageFavoriteSet.has(path),
+          toggle: (imagePath, isFavorite) => imageFavoriteMutation.mutate({ imagePath, isFavorite }),
+        }}
         items={galleryItems}
         defaultIndex={galleryIndex}
         objectId={objectId}
         objectName={displayName}
         date={date}
         isAdmin={isAdmin}
-        onClose={() => setGalleryOpen(false)}
+        onClose={() => { setViewerFollow(null); setGalleryOpen(false); }}
         onEditImage={openImageEditor}
         onHeaderFileClick={setHeaderFile}
         onSetAsGallery={handleSetProcessedAsGallery}
@@ -1043,36 +1086,6 @@ if (isLoading) {
         settingGalleryId={settingGalleryId}
         deletingProcessedId={deletingProcessedId}
       />
-
-      {/* Frame quality analysis: clouds, star trails, soft focus, streaks */}
-      {frameAnalysisOpen && objectId && date && (
-        <FrameAnalysisModal
-          isOpen={frameAnalysisOpen}
-          onClose={() => setFrameAnalysisOpen(false)}
-          objectId={objectId}
-          nights={[{ date, count: subFrames.length }]}
-          initialDate={date}
-          onFilesDeleted={() => {
-            queryClient.invalidateQueries({ queryKey: ['observation', objectId, date] });
-            queryClient.invalidateQueries({ queryKey: ['observation-files', objectId, date] });
-          }}
-          isDark={isDark}
-        />
-      )}
-
-      {/* Satellite Trail Scan Modal */}
-      {satelliteScanOpen && (
-        <SatelliteTrailScanModal
-          isOpen={satelliteScanOpen}
-          onClose={() => setSatelliteScanOpen(false)}
-          files={subFrames}
-          onFilesDeleted={() => {
-            queryClient.invalidateQueries({ queryKey: ['observation', objectId, date] });
-            queryClient.invalidateQueries({ queryKey: ['observation-files', objectId, date] });
-          }}
-          isDark={isDark}
-        />
-      )}
 
       {/* Session Notes Modal */}
       {notesModalOpen && objectId && date && (
@@ -1132,35 +1145,6 @@ if (isLoading) {
         />
       )}
 
-      {confirmForceSync && objectId && date && (
-        <ConfirmModal
-          title={t('observationDetail.page.forceSyncTitle')}
-          message={t('observationDetail.page.forceSyncMessage', { count: subFrames.length })}
-          confirmLabel={t('observationDetail.page.forceSyncConfirm')}
-          onCancel={() => setConfirmForceSync(false)}
-          onConfirm={() => {
-            setConfirmForceSync(false);
-            openSync(objectId, date, { force: true });
-          }}
-        />
-      )}
-
-      {confirmDeleteSubframes && objectId && date && (
-        <ConfirmModal
-          title={t('observationDetail.page.deleteAllSubframesTitle')}
-          message={t('observationDetail.page.deleteAllSubframesMessage', { count: subFrames.length })}
-          confirmLabel={t('observationDetail.page.deleteSubframes')}
-          onCancel={() => setConfirmDeleteSubframes(false)}
-          onConfirm={async () => {
-            setConfirmDeleteSubframes(false);
-            await deleteSessionSubFrames(objectId, date);
-            queryClient.invalidateQueries({ queryKey: ['observation-files', objectId, date] });
-            queryClient.invalidateQueries({ queryKey: ['observation', objectId, date] });
-          }}
-        />
-      )}
-
-
       {/* Compare floating action bar */}
       {compareMode && compareItems[0] && compareItems[1] && (
         <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4 px-4 py-3 rounded-2xl shadow-2xl border ${
@@ -1173,7 +1157,7 @@ if (isLoading) {
           </div>
           <button
             onClick={() => setCompareModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-action text-action-ink text-sm font-semibold hover:bg-action-hover transition"
           >
             <Columns className="w-4 h-4" />
             {t('observationDetail.page.compareImages')}
@@ -1205,20 +1189,12 @@ if (isLoading) {
           imageName={editorSrc.name}
           objectId={objectId}
           date={date}
-          isDark={isDark}
           sourceKind={editorSrc.sourceKind}
           overwriteTarget={editorSrc.overwriteTarget}
           onClose={() => { setEditorOpen(false); setEditorSrc(null); }}
           // Stay in the viewer after a save: the refetch below brings back the same item with newly stamped URLs, and
           // GalleryModal swaps its snapshot entry for that copy (see its shownItems merge).
-          onSaved={() => {
-            if (editorSrc.sourceKind === 'telescope') {
-              queryClient.invalidateQueries({ queryKey: ['observation', objectId, date] });
-              queryClient.invalidateQueries({ queryKey: ['observation-files', objectId, date] });
-            } else {
-              queryClient.invalidateQueries({ queryKey: ['processedImages', objectId, date] });
-            }
-          }}
+          onSaved={() => invalidatePictureQueries(queryClient)}
         />
       )}
     </div>

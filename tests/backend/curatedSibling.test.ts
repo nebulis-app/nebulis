@@ -14,7 +14,7 @@ describe('getSiblingDescription', () => {
   });
 
   it('does not borrow across catalog numbers, only across common names', () => {
-    // These share a designation alias with a curated neighbour, not a name.
+    // These share a designation alias with a curated neighbor, not a name.
     expect(getSiblingDescription('NGC2520')).toBeNull();
     expect(getSiblingDescription('NGC3189')).toBeNull();
   });

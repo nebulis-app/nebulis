@@ -56,7 +56,7 @@ export function FilterSuggestionPanel({
             <button
               type="button"
               onClick={() => onUse(suggestion.filter, suggestion.band)}
-              className="ml-auto rounded-md bg-accent-500 px-2 py-0.5 font-semibold text-white transition hover:bg-accent-600"
+              className="ml-auto rounded-xl bg-action px-2 py-0.5 font-semibold text-action-ink transition hover:bg-action-hover"
             >
               {t('filterSuggestion.use', { filter: name(suggestion.filter) })}
             </button>

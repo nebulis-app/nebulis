@@ -1,7 +1,7 @@
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
+import { PageHeader } from '../components/ui/PageHeader';
 import { NewObservationForm } from '../components/observations/NewObservationForm';
 
 export function NewObservationPage() {
@@ -18,26 +18,14 @@ export function NewObservationPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-8">
-      {/* Breadcrumb */}
-      <Link
-        to={prefilledObjectId ? `/object/${encodeURIComponent(prefilledObjectId)}` : '/'}
-        className={`inline-flex items-center gap-2 text-sm font-medium transition ${
-          isDark ? 'text-slate-400 hover:text-accent-400' : 'text-slate-500 hover:text-accent-600'
-        }`}
-      >
-        <ArrowLeft className="w-4 h-4" />
-        {prefilledObjectId ? t('newObservationPage.backToObject', { name: prefilledObjectName || prefilledObjectId }) : t('newObservationPage.backToLibrary')}
-      </Link>
-
-      {/* Page header */}
-      <div>
-        <h1 className={`font-display text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-          {t('newObservationPage.title')}
-        </h1>
-        <p className={`mt-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          {t('newObservationPage.subtitle')}
-        </p>
-      </div>
+      <PageHeader
+        title={t('newObservationPage.title')}
+        subtitle={t('newObservationPage.subtitle')}
+        back={{
+          to: prefilledObjectId ? `/object/${encodeURIComponent(prefilledObjectId)}` : '/',
+          label: prefilledObjectId ? t('newObservationPage.backToObject', { name: prefilledObjectName || prefilledObjectId }) : t('newObservationPage.backToLibrary'),
+        }}
+      />
 
       <div className={`rounded-2xl border p-6 ${cardBg}`}>
         <NewObservationForm

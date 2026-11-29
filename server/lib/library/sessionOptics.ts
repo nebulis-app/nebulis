@@ -34,7 +34,8 @@ import { headerNumber } from '../fitsWcs.js';
 import { getAllProfiles } from '../telescopes.js';
 import { getOpticalConfigsForProfile, type TelescopeOpticalConfig } from '../telescopeOpticalConfigs.js';
 import { resolveContainedObjectDir } from './objects.js';
-import { listObjectFiles, getObjectLayout } from './libraryLayout.js';
+import { getObjectLayout } from './libraryLayout.js';
+import { listIndexedEntries, objectFolderPresent } from './libraryIndex.js';
 import { resolverFor, getLibraryFilesForObject, sessionDateForRow } from './libraryFiles.js';
 import { resolveLibraryFile } from './fileResolver.js';
 
@@ -124,50 +125,89 @@ interface FocalCandidate {
   sourceId: string | null;
 }
 
+/** One date's FITS candidates, as collected in a single pass over the object. */
+interface DateCandidates {
+  subs: FocalCandidate[];
+  others: FocalCandidate[];
+  /** A FITS row for this date is flagged missing, so "none found" is not an answer. */
+  missing: boolean;
+}
+
+/** Every date's candidates for one object, so a night does not re-walk the object. */
+export interface FitsFocalCandidates {
+  byDate: Map<string, DateCandidates>;
+  folderPresent: boolean;
+}
+
 /**
- * The night's FITS files, sub-frames first, as absolute paths. Rows in the
- * per-file table cover both managed and linked files (a linked file lives
- * outside the library folder and is only reachable through the resolver); a
- * folder walk then adds managed files that have no row yet (objects imported
- * before the table, or files dropped in by hand).
+ * Collect one object's FITS candidates, grouped by observing night, in one pass.
+ * `getLocalSessions` asks about every night of the object, and the per-night
+ * collector this replaces walked (and re-parsed) every file of the object once
+ * per night: 62 nights × 12,060 files measured 2.7 s and ~744,000 filename
+ * parses in the 2026-11 audit, on the first open of a busy object.
+ */
+export function collectFitsFocalCandidates(objectId: string): FitsFocalCandidates {
+  const byDate = new Map<string, DateCandidates>();
+  const bucket = (date: string): DateCandidates => {
+    let b = byDate.get(date);
+    if (!b) { b = { subs: [], others: [], missing: false }; byDate.set(date, b); }
+    return b;
+  };
+
+  const seen = new Set<string>();
+  for (const row of getLibraryFilesForObject(objectId)) {
+    if (!isFitsName(row.fileName) || row.role === 'thumbnail' || row.role === 'preview') continue;
+    const date = sessionDateForRow(row);
+    if (!date) continue;
+    const b = bucket(date);
+    if (row.missingSince) { b.missing = true; continue; }
+    const resolved = resolveLibraryFile(row.relPath);
+    if (!resolved) continue;
+    seen.add(row.relPath);
+    (row.role === 'sub' ? b.subs : b.others).push({ abs: resolved.abs, sourceId: resolved.sourceId });
+  }
+
+  const objDir = resolveContainedObjectDir(objectId);
+  const folderPresent = Boolean(objDir && objectFolderPresent(objectId, objDir));
+  if (objDir && folderPresent) {
+    const identity = resolverFor(objectId);
+    const folderName = path.basename(objDir);
+    for (const entry of listIndexedEntries(objectId, objDir, getObjectLayout(objectId))) {
+      if (!isFitsName(entry.fileName)) continue;
+      // Rows already answered for this file: skipping before the parse keeps a
+      // fully indexed object from parsing every name again. (The old order read
+      // the whole object's names once per night before discovering this.)
+      if (seen.has(`${folderName}/${entry.relPath}`)) continue;
+      const parsed = parseFilename(entry.fileName);
+      if (parsed.isThumbnail) continue;
+      const date = identity.session(entry.relPath);
+      if (!date) continue;
+      const cand = { abs: path.join(objDir, entry.relPath), sourceId: null };
+      (identity.role(entry.relPath) === 'sub' || parsed.type === 'sub' ? bucket(date).subs : bucket(date).others).push(cand);
+    }
+  }
+  return { byDate, folderPresent };
+}
+
+/**
+ * The night's FITS files, sub-frames first, as absolute paths, taken from a
+ * collection made once for the whole object.
  *
  * `complete` is false when a file that would have counted could not be
  * reached right now (a linked file flagged missing, an object folder that is
  * not there): the answer for that night is unknown, not "none".
  */
+function candidatesForDate(collected: FitsFocalCandidates, date: string): { candidates: FocalCandidate[]; complete: boolean } {
+  const b = collected.byDate.get(date);
+  const candidates = b ? [...b.subs, ...b.others] : [];
+  // No managed folder to look in: only an answer if the table gave one.
+  const complete = !(b?.missing ?? false) && (collected.folderPresent || candidates.length > 0);
+  return { candidates, complete };
+}
+
+/** Single-date convenience. Prefer {@link collectFitsFocalCandidates} for more than one night. */
 function focalCandidates(objectId: string, date: string): { candidates: FocalCandidate[]; complete: boolean } {
-  const subs: FocalCandidate[] = [];
-  const others: FocalCandidate[] = [];
-  const seen = new Set<string>();
-  let complete = true;
-
-  for (const row of getLibraryFilesForObject(objectId)) {
-    if (!isFitsName(row.fileName) || row.role === 'thumbnail' || row.role === 'preview') continue;
-    if (sessionDateForRow(row) !== date) continue;
-    if (row.missingSince) { complete = false; continue; }
-    const resolved = resolveLibraryFile(row.relPath);
-    if (!resolved) continue;
-    seen.add(row.relPath);
-    (row.role === 'sub' ? subs : others).push({ abs: resolved.abs, sourceId: resolved.sourceId });
-  }
-
-  const objDir = resolveContainedObjectDir(objectId);
-  if (!objDir || !fs.existsSync(objDir)) {
-    // No managed folder to look in. Only an answer if the table gave one.
-    if (subs.length === 0 && others.length === 0) complete = false;
-  } else {
-    const identity = resolverFor(objectId);
-    const folderName = path.basename(objDir);
-    for (const entry of listObjectFiles(objDir, getObjectLayout(objectId))) {
-      const parsed = parseFilename(entry.fileName);
-      if (parsed.isThumbnail || !isFitsName(entry.fileName)) continue;
-      if (identity.session(entry.relPath) !== date) continue;
-      if (seen.has(`${folderName}/${entry.relPath}`)) continue;
-      const cand = { abs: path.join(objDir, entry.relPath), sourceId: null };
-      (identity.role(entry.relPath) === 'sub' || parsed.type === 'sub' ? subs : others).push(cand);
-    }
-  }
-  return { candidates: [...subs, ...others], complete };
+  return candidatesForDate(collectFitsFocalCandidates(objectId), date);
 }
 
 /**
@@ -178,17 +218,22 @@ function focalCandidates(objectId: string, date: string): { candidates: FocalCan
  * "Looked and found nothing" is cached; "could not look" (library or linked
  * folder offline, file unreadable) is not, so the night is tried again.
  * `skipSources` lets a batch stop asking a linked source that already failed.
+ * `precomputed` is an object-wide collection from {@link collectFitsFocalCandidates},
+ * so a caller listing many nights walks the object's files once, not once per night.
  */
 export function fitsFocalForSession(
   objectId: string,
   date: string,
   cached?: SessionOpticsRow,
   skipSources?: Set<string>,
+  precomputed?: FitsFocalCandidates,
 ): number | null {
   const row = cached ?? stmts.read.get(objectId, date);
   if (row && row.focalResolved === 1) return row.fileFocalMm;
 
-  const { candidates, complete } = focalCandidates(objectId, date);
+  const { candidates, complete } = precomputed
+    ? candidatesForDate(precomputed, date)
+    : focalCandidates(objectId, date);
   // Settled = we learned something true about the night's files: a header was
   // read (FOCALLEN present or not), or there are no FITS to read and the
   // folders were all reachable. Anything else is "unknown" and not cached.

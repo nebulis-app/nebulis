@@ -20,7 +20,7 @@
  *
  * Connection handling: an FTP control connection is stateful and costs a TCP
  * handshake plus a login round-trip, so we keep one per transport target and
- * reuse it. Operations are serialised per target because a single control
+ * reuse it. Operations are serialized per target because a single control
  * socket cannot interleave commands, and the import pipeline issues them
  * concurrently. A client that errors is discarded rather than reused.
  */
@@ -57,7 +57,7 @@ interface FtpTarget {
  * Split an optional `:port` suffix off a configured address. Almost every user
  * leaves the port alone, but the transport table has no port column and some
  * firmware builds (and every test harness) need a non-standard one, so the
- * address field accepts `host:port`. Bracketed IPv6 literals are honoured;
+ * address field accepts `host:port`. Bracketed IPv6 literals are honored;
  * a bare IPv6 address has too many colons to disambiguate and is left whole.
  */
 export function parseFtpHost(address: string): { host: string; port: number } {
@@ -75,7 +75,7 @@ export function parseFtpHost(address: string): { host: string; port: number } {
 }
 
 /** Anonymous is the documented login. An empty username means the user never
- *  customised it, so fill in the anonymous default.
+ *  customized it, so fill in the anonymous default.
  *
  *  Note there is deliberately no per-profile "remote root" field: `shareName`
  *  carries the SMB default ("EMMC Images") on every profile and would be
@@ -99,7 +99,7 @@ function targetKey(t: FtpTarget): string {
 
 /** Collapse a caller path into a POSIX remote path with no leading or
  *  trailing slash. Windows separators arrive here because the walkers build
- *  paths with path.join, which is backslash-flavoured on Windows hosts. */
+ *  paths with path.join, which is backslash-flavored on Windows hosts. */
 function normalizeRemotePath(input: string): string {
   return input.replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+$/, '');
 }
@@ -160,7 +160,7 @@ async function ensureFtpReachable(host: string, port: number, timeoutMs = 2000):
   if (!(await probe)) throw fail();
 }
 
-// ─── Pooled, serialised client access ───────────────────────────────────────
+// ─── Pooled, serialized client access ───────────────────────────────────────
 
 interface Pooled {
   client: Client;
@@ -234,7 +234,7 @@ interface FtpContext {
 }
 
 /**
- * Run `fn` against a connected client for `target`, serialised behind any
+ * Run `fn` against a connected client for `target`, serialized behind any
  * other operation on the same target.
  *
  * On failure the pooled connection is discarded (a control socket that errored

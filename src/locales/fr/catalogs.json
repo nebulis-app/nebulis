@@ -6,14 +6,20 @@
     "allImaged": "Chaque objet de cette sélection a été photographié.",
     "nothingToShow": "Rien à afficher avec les filtres actuels.",
     "clearFilters": "Effacer les filtres",
-    "noneObservable": "Aucun objet de ce catalogue n’est visible depuis votre site à l’altitude minimale actuelle."
+    "noneObservable": "Aucun objet de ce catalogue n’est visible depuis votre site à l’altitude minimale actuelle.",
+    "catalogs": "Catalogues",
+    "imaged": "Photographiés",
+    "planTonightTitle": "Planifier ce soir avec des objets {{label}} non encore photographiés",
+    "planTonight": "Planifier ce soir",
+    "inFrameNote_one": "Dont {{count}} dans le champ d'un autre objet",
+    "inFrameNote_other": "Dont {{count}} dans le champ d'autres objets",
+    "myCatalog": "Mon catalogue {{label}}"
   },
   "catalogsHero": {
-    "percentImagedAriaLabel": "{{percent}}% des objets du catalogue photographiés",
+    "closest": "Le plus avancé",
     "imaged": "Photographiés",
     "catalogObjects": "Objets du catalogue",
     "title": "Catalogues",
-    "subtitle": "Suivez votre progression photographique à travers des programmes d'observation classiques.",
     "filterLabel": "Afficher les catalogues",
     "filterEmpty": "Aucun catalogue sélectionné. Choisissez-en au moins un pour voir sa progression.",
     "filterShowAll": "Tout afficher",
@@ -63,21 +69,8 @@
     "cluster": "Amas",
     "other": "Autres"
   },
-  "catalogHero": {
-    "catalogs": "Catalogues",
-    "breadcrumb": "Navigation des catalogues",
-    "imaged": "photographiés",
-    "toGo": "restants",
-    "programComplete": "Programme complet",
-    "stillToImage_one": "{{count}} restant à photographier",
-    "stillToImage_other": "{{count}} restants à photographier",
-    "planTonightTitle": "Planifier ce soir avec des objets {{label}} non encore photographiés",
-    "planTonight": "Planifier ce soir",
-    "inFrameNote_one": "Dont {{count}} dans le champ d'un autre objet",
-    "inFrameNote_other": "Dont {{count}} dans le champ d'autres objets",
-    "myCatalog": "Mon catalogue {{label}}"
-  },
   "catalogPanel": {
+    "nothingImaged": "Rien d’imagé pour l’instant",
     "ariaLabel": "Catalogue {{label}}, {{imaged}} objets photographiés sur {{total}}",
     "objectsCount_one": "{{count}} objet",
     "objectsCount_other": "{{count}} objets",
@@ -122,12 +115,15 @@
     "searchAriaLabel": "Rechercher dans ce catalogue",
     "clearSearch": "Effacer la recherche",
     "sortObjects": "Trier les objets",
-    "observableOnly": "Visible",
+    "observableOnly": "Monte au-dessus de {{deg}}°",
     "observableOnlyHelp": "Masquer les objets qui ne dépassent jamais {{deg}}° depuis votre site",
     "observableOnlyNoLocation": "Définissez un site pour filtrer par visibilité",
-    "filters": "Filtres"
+    "filters": "Filtres",
+    "filterType": "Type",
+    "allTypes": "Tous les types"
   },
   "catalogObjectModal": {
+    "minAltLabel": "min. {{deg}}°",
     "maxAltitudeHeading": "Altitude maximale pendant l'obscurité : 12 prochains mois",
     "bestSingle": "Meilleure : {{date}}",
     "bestRange": "Meilleure : {{start}} – {{end}}",
@@ -244,6 +240,7 @@
     "close": "Fermer",
     "skyFieldAlt": "Champ céleste autour de {{objectName}}",
     "skyImageUnavailable": "Image du ciel indisponible",
+    "fetchingImage": "Récupération de l'image",
     "frameRotation": "Rotation du cadrage",
     "reset": "Réinitialiser",
     "telescope": "Télescope",
@@ -284,11 +281,26 @@
     "objectSize": "Taille de l'objet",
     "saveFraming": "Enregistrer le cadrage pour cette session",
     "framingSaved": "Enregistré",
-    "fovDisclaimer": "Les valeurs de champ de vision sont approximatives. Les télescopes intelligents sont en monture alt-az, donc l'angle réel de la pose tourne pendant une session."
+    "fovDisclaimer": "Les valeurs de champ de vision sont approximatives. Les télescopes intelligents sont en monture alt-az, donc l'angle réel de la pose tourne pendant une session.",
+    "nativeMosaic": "Mosaïque du télescope",
+    "nativeMosaicOff": "Désactivé",
+    "nativeMosaicHint": "Le télescope dispose lui-même les panneaux. Le cadre de l’aperçu montre la zone couverte.",
+    "imageNow": "Photographier maintenant",
+    "imageMosaic": "Photographier maintenant à {{scale}}",
+    "skyOrientation": "Orientation du ciel",
+    "skyAsItSits": "Comme en ce moment",
+    "northUp": "Nord en haut",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "dragHint": "Faites glisser l’image pour tourner le cadre. Le nord est en haut.",
+    "dragHintSits": "Faites glisser l’image pour tourner le cadre. Le ciel est tourné comme il se présente maintenant au-dessus de vous, comme dans l’app Seestar."
   },
   "wall": {
+    "layoutAria": "Disposition du mur",
     "title": "Mon catalogue {{label}}",
     "backToBoard": "Tableau {{label}}",
+    "imaged": "Photographiés",
+    "complete": "Terminé",
     "filterAria": "Afficher les images",
     "filter": {
       "all": "Toutes",
@@ -331,8 +343,10 @@
       "saveFailed": "Impossible d’enregistrer votre disposition. Réessayez."
     },
     "poster": {
-      "open": "Partager l’affiche",
-      "title": "Partager l’affiche",
+      "printSize": "{{w}} × {{h}} cm à 300 ppp",
+      "fileType": "Type de fichier",
+      "open": "Exporter l’affiche",
+      "title": "Exporter l’affiche",
       "previewAlt": "Aperçu de l’affiche",
       "format": "Dimensions",
       "formats": {
@@ -343,7 +357,6 @@
       },
       "imagedOnly": "Seulement les objets que j’ai photographiés",
       "labels": "Afficher les numéros de catalogue",
-      "jpeg": "Enregistrer en JPG plutôt qu’en PNG",
       "titleField": "Titre",
       "subtitleField": "Sous-titre",
       "subtitlePlaceholder": "Votre nom, lieu ou année",
@@ -366,10 +379,7 @@
   },
   "explore": {
     "hero": {
-      "title": "Explorer",
-      "subtitle": "Trouvez ce qui mérite d'être photographié. Cherchez un nom ou un numéro de catalogue, ou parcourez le ciel par type d'objet.",
-      "site": "Site d'observation",
-      "setLocation": "Indiquez votre position pour voir ce que vous pouvez photographier"
+      "title": "Explorer"
     },
     "search": {
       "label": "Chercher dans le ciel",
@@ -404,8 +414,10 @@
       "added": "Ajouté",
       "add": "Liste de souhaits",
       "planTonight": "Planifier ce soir",
+      "addAnother": "Ajouter un autre",
+      "addAnotherTitle": "Ajouter un autre bloc à son point libre le plus haut ce soir",
+      "scheduledAt": "Ce soir : {{range}}",
       "notUpTonight": "Pas visible cette nuit depuis votre site",
-      "planned": "Ajouté à cette nuit",
       "noRoom": "Aucun créneau libre cette nuit",
       "planFailed": "Planification impossible",
       "openPlanner": "Ouvrir dans le planificateur",
@@ -480,6 +492,7 @@
       "bestOn": "Le meilleur le {{date}}",
       "breadcrumb": "Où vous êtes",
       "categories": "Catégories",
+      "loadError": "Impossible de charger ces objets. Vérifiez que le serveur Nebulis fonctionne, puis actualisez la page.",
       "inCatalog": "Objets {{catalog}}"
     },
     "catalogs": {
@@ -518,6 +531,9 @@
       "name": "Nom"
     },
     "planNight": {
+      "lengthAuto": "Automatique",
+      "length": "Durée du bloc",
+      "plannedAt": "Planifié {{start}}–{{end}}",
       "title": "Planifier {{name}}",
       "subtitle": "Les 30 prochaines nuits depuis votre site. Les étoiles marquent les trois meilleures.",
       "loading": "Vérification des 30 prochaines nuits",
@@ -554,7 +570,9 @@
       "summary_one": "{{total}} cible, {{visible}} visibles ce soir",
       "summary_other": "{{total}} cibles, {{visible}} visibles ce soir",
       "highPriority_one": "{{formatted}} en priorité haute",
-      "highPriority_other": "{{formatted}} en priorité haute"
+      "highPriority_other": "{{formatted}} en priorité haute",
+      "summaryPending_one": "{{total}} cible",
+      "summaryPending_other": "{{total}} cibles"
     }
   }
 }

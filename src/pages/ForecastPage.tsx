@@ -10,17 +10,17 @@
  * detail can never disagree about what a number means.
  */
 import { useMemo, useState } from 'react';
-import { useQuery, useMutation, useQueryClient, skipToken } from '@tanstack/react-query';
+import { useQuery, useQueryClient, skipToken } from '@tanstack/react-query';
 import { AlertCircle, RefreshCw, RotateCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getForecastForSite, type ForecastHour } from '../lib/api/planner';
 import { getSettings } from '../lib/api/settings';
-import { getSites, getActiveSite, setActiveSite, type ObservingSite } from '../lib/api/sites';
 import { useTheme } from '../hooks/useTheme';
+import { useActiveSite } from '../hooks/useActiveSite';
 import { LocationPrompt } from '../components/LocationPrompt';
-import { SitePicker } from '../components/SitePicker';
 import { smoothHours, type DarkWindow } from '../lib/forecastScore';
 import { TonightHero } from '../components/forecast/TonightHero';
+import { ForecastHeader } from '../components/forecast/ForecastHeader';
 import { HourDetail } from '../components/forecast/HourDetail';
 import { ImagingWindow } from '../components/forecast/ImagingWindow';
 import { LightPollutionPill } from '../components/forecast/LightPollutionPill';
@@ -32,10 +32,8 @@ import { hoursForNight, resolveImagingWindow } from '../lib/forecastNights';
 export function ForecastPage() {
   const { t } = useTranslation('forecast');
   const { isDark, isNight, isSpace } = useTheme();
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
-  // The hero sits on a night-sky panel in every theme, so it takes the bright
-  // accent value directly rather than the light-mode-darkened token.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
+  // The ensemble outlook draws with the bright accent hex: the brand amber on a dark surface, the burnt amber on a pale one.
+  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
   const subText = isDark ? 'text-slate-400' : 'text-slate-500';
   const queryClient = useQueryClient();
   const [selectedHour, setSelectedHour] = useState<ForecastHour | null>(null);
@@ -47,30 +45,27 @@ export function ForecastPage() {
   const tempUnit = appSettings?.temperatureUnit ?? 'fahrenheit';
   const windUnit = appSettings?.windSpeedUnit ?? 'mph';
 
-  // Coordinates/timezone/name come from the observing site instead — see
-  // PlannerPage for the same pattern and why it replaced the settings mirror.
-  const sitesQuery = useQuery({ queryKey: ['sites'], queryFn: getSites, staleTime: 0, refetchInterval: 60_000 });
-  const activeSiteQuery = useQuery({ queryKey: ['active-site'], queryFn: getActiveSite, staleTime: 0 });
-  const sites = sitesQuery.data ?? [];
-  const [pickedSiteId, setPickedSiteId] = useState<string | null>(null);
-  const effectiveSiteId = pickedSiteId ?? activeSiteQuery.data?.id ?? null;
-  const currentSite: ObservingSite | null =
-    sites.find(s => s.id === effectiveSiteId) ?? activeSiteQuery.data ?? null;
-
-  const setActiveSiteMut = useMutation({
-    mutationFn: (siteId: string) => setActiveSite(siteId),
-    onSuccess: (site) => {
-      setPickedSiteId(site.id);
-      setSelectedHour(null);
-      queryClient.invalidateQueries({ queryKey: ['active-site'] });
-      queryClient.invalidateQueries({ queryKey: ['settings'] });
-      queryClient.invalidateQueries({ queryKey: ['forecast'] });
-    },
-  });
+  // Coordinates/timezone/name come from the app's active site: the top-nav
+  // picker owns the switch, and this page just reads it. See PlannerPage for
+  // the same pattern and why it replaced the settings mirror.
+  const {
+    site: currentSite,
+    siteId: effectiveSiteId,
+    loading: sitesLoading,
+  } = useActiveSite({ staleTime: 0, refetchInterval: 60_000 });
 
   const lat = currentSite?.latitude ?? null;
   const lon = currentSite?.longitude ?? null;
   const locationSet = lat !== null && lon !== null;
+
+  // The open hour belongs to the site it was picked on. Switching location in
+  // the header must not leave another place's numbers on screen. Adjusting
+  // during render (rather than in an effect) avoids a flash of the old hour.
+  const [hourSiteId, setHourSiteId] = useState(effectiveSiteId);
+  if (hourSiteId !== effectiveSiteId) {
+    setHourSiteId(effectiveSiteId);
+    setSelectedHour(null);
+  }
 
   const { data: forecast, isLoading, error } = useQuery({
     queryKey: ['forecast', effectiveSiteId],
@@ -145,38 +140,30 @@ export function ForecastPage() {
   }, [forecast, tz]);
   const upcomingNights = forecast?.nightRatings.filter(n => !heroNightKey || n.date > heroNightKey) ?? [];
 
-  const siteControl = locationSet && (
-    <div className="flex items-center gap-2 shrink-0">
-      <SitePicker
-        isDark={isDark}
-        accentText={accentText}
-        sites={sites}
-        currentSite={currentSite}
-        fallbackLabel={lat != null && lon != null ? `${lat.toFixed(2)}, ${lon.toFixed(2)}` : ''}
-        onSelect={(id) => setActiveSiteMut.mutate(id)}
-        isSwitching={setActiveSiteMut.isPending}
-      />
-      <button
-        onClick={async () => {
-          if (!effectiveSiteId) return;
-          setRefreshing(true);
-          try {
-            await queryClient.fetchQuery({
-              queryKey: ['forecast', effectiveSiteId],
-              queryFn: () => getForecastForSite(effectiveSiteId, true),
-              staleTime: 0,
-            });
-          } catch { /* ignore */ }
-          setRefreshing(false);
-        }}
-        disabled={refreshing || !effectiveSiteId}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white/50 transition hover:bg-white/10 hover:text-white/80 disabled:opacity-40"
-        title={t('forecastPage.refreshTitle')}
-      >
-        <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-        {t('forecastPage.refresh')}
-      </button>
-    </div>
+  const headerActions = locationSet && (
+    <button
+      onClick={async () => {
+        if (!effectiveSiteId) return;
+        setRefreshing(true);
+        try {
+          await queryClient.fetchQuery({
+            queryKey: ['forecast', effectiveSiteId],
+            queryFn: () => getForecastForSite(effectiveSiteId, true),
+            staleTime: 0,
+          });
+        } catch { /* ignore */ }
+        setRefreshing(false);
+      }}
+      disabled={refreshing || !effectiveSiteId}
+      className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition disabled:opacity-40 ${
+        isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+      }`}
+      title={t('forecastPage.refreshTitle')}
+      aria-label={t('forecastPage.refresh')}
+    >
+      <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+      <span className="hidden sm:inline">{t('forecastPage.refresh')}</span>
+    </button>
   );
 
   return (
@@ -184,7 +171,7 @@ export function ForecastPage() {
       {/* Location not set — same empty state as Planner; persists to the default
           site. Gated on the site queries having resolved so this doesn't flash
           before the sites list loads. */}
-      {!locationSet && !sitesQuery.isLoading && !activeSiteQuery.isLoading && (
+      {!locationSet && !sitesLoading && (
         <LocationPrompt
           isDark={isDark}
           isNight={isNight}
@@ -215,6 +202,16 @@ export function ForecastPage() {
 
       {forecast && (
         <>
+          <ForecastHeader
+            isDark={isDark}
+            hours={tonightHours}
+            moonIllumination={forecast.tonight.moonIllumination}
+            timeZone={tz}
+            darkWindow={darkWindow}
+            upcomingNights={upcomingNights}
+            actions={headerActions}
+          />
+
           {tonightHours.length > 1 ? (
             <TonightHero
               hours={tonightHours}
@@ -224,10 +221,7 @@ export function ForecastPage() {
               tempUnit={tempUnit}
               selectedTime={selectedHour?.time ?? null}
               onSelect={(h) => setSelectedHour(prev => (prev?.time === h.time ? null : h))}
-              accent={accent}
-              siteControl={siteControl}
               lightPollution={<LightPollutionPill site={currentSite} />}
-              upcomingNights={upcomingNights}
             />
           ) : (
             <div className={`rounded-2xl border p-6 text-sm ${
@@ -284,7 +278,7 @@ export function ForecastPage() {
             </div>
           )}
 
-          <p className={`text-[0.6875rem] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+          <p className={`text-[0.6875rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             {t('forecastPage.source', { sources: [forecast.sources.weather, forecast.sources.seeing].filter(Boolean).join(', ') })}
           </p>
         </>

@@ -11,12 +11,14 @@ import { getCatalogEntry } from '../lib/catalogLookup.js';
 import { getById as getDsoById } from '../lib/dsoCatalog.js';
 import { normalizeCatalogId } from '../lib/telescopeFiles.js';
 import { getObjectFolderName } from '../lib/localLibrary.js';
-import { listObjectFiles, getObjectLayout } from '../lib/library/libraryLayout.js';
+import { getObjectLayout } from '../lib/library/libraryLayout.js';
+import { listIndexedEntries, objectFolderPresent } from '../lib/library/libraryIndex.js';
 import { resolverFor } from '../lib/library/libraryFiles.js';
 import { normalizeFilterName, getFilterAliasMap, NO_FILTER, MAX_HEADER_BLOCKS } from '../lib/library/integration.js';
 import SunCalc from 'suncalc';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
 import { timeZoneOrLocal, zonedDateTimeToUtc } from '../lib/timezone.js';
+import { escapeHtml } from '../lib/escapeHtml.js';
 
 const router = Router();
 
@@ -52,13 +54,13 @@ function computeSessionStats(objectId: string, sessionDate: string): SessionStat
   // DB miss, so a crafted value can escape LIBRARY_DIR without this guard.
   const objDir = path.resolve(LIBRARY_DIR, getObjectFolderName(objectId));
   if (!objDir.startsWith(LIBRARY_DIR + path.sep)) return null;
-  if (!fs.existsSync(objDir)) return null;
+  if (!objectFolderPresent(objectId, objDir)) return null;
 
   // Layout-aware, and session membership comes from the recorded rows rather
   // than from re-parsing the name: a nested import keeps the device's own file
   // names, which carry no date at all.
   const identity = resolverFor(objectId);
-  const fitsFiles = listObjectFiles(objDir, getObjectLayout(objectId))
+  const fitsFiles = listIndexedEntries(objectId, objDir, getObjectLayout(objectId))
     .filter(e => /\.(fit|fits)$/i.test(e.fileName) && identity.session(e.relPath) === sessionDate)
     .map(e => e.relPath);
 
@@ -141,7 +143,7 @@ router.get('/session/:objectId/:sessionDate', (req: Request, res: Response) => {
     }
   } catch { /* ignore */ }
 
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const esc = escapeHtml;
   const safeObjectName = esc(objectName);
   const safeSessionDate = esc(sessionDate);
   const safeType = esc(catalogEntry?.type ?? '');
@@ -152,7 +154,7 @@ router.get('/session/:objectId/:sessionDate', (req: Request, res: Response) => {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${safeObjectName} — Session ${safeSessionDate} | Nebulis</title>
+<title>${safeObjectName} · Session ${safeSessionDate} | Nebulis</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 2rem; }
@@ -245,7 +247,7 @@ router.get('/integration/:objectId', (req: Request, res: Response) => {
     res.apiError(400, 'INVALID_OBJECT_ID', 'Object id resolves outside the library');
     return;
   }
-  if (!fs.existsSync(objDir)) {
+  if (!objectFolderPresent(objectId, objDir)) {
     const empty = { objectId, totalFrames: 0, totalExposureSec: 0, totalFormatted: '0s', sessions: [] };
     if (integrationCache.size >= MAX_INTEGRATION_CACHE) {
       const oldest = integrationCache.keys().next();
@@ -257,7 +259,7 @@ router.get('/integration/:objectId', (req: Request, res: Response) => {
   }
 
   const integrationIdentity = resolverFor(objectId);
-  const fitsFiles = listObjectFiles(objDir, getObjectLayout(objectId))
+  const fitsFiles = listIndexedEntries(objectId, objDir, getObjectLayout(objectId))
     .filter(e => /\.(fit|fits)$/i.test(e.fileName));
 
   // Group by session date (YYYYMMDD from filename)

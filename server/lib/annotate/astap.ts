@@ -18,7 +18,7 @@
  * integrity-checked only by size and by running the binary once. That is the
  * same trust a user places in installing ASTAP by hand.
  *
- * Solving is serialised (one ASTAP process at a time): each solve is short (a
+ * Solving is serialized (one ASTAP process at a time): each solve is short (a
  * fraction of a second to a few seconds) but memory-hungry on big frames, and a
  * burst of "annotate" clicks across a gallery must not stack them.
  */
@@ -392,7 +392,7 @@ export function installSolver(): Promise<void> {
 // ─── Solving ────────────────────────────────────────────────────────────────
 
 export interface SolveHint {
-  /** Where the frame is probably centred (the target's catalog position). */
+  /** Where the frame is probably centered (the target's catalog position). */
   raDeg?: number;
   decDeg?: number;
   /** Long side of the frame, degrees, if the telescope's field is known. */
@@ -512,7 +512,7 @@ async function solveNow(input: SolveInput, hint: SolveHint): Promise<Wcs> {
 }
 
 /**
- * Plate-solve an image file or a FITS file. Serialised; throws `SolveFailedError`.
+ * Plate-solve an image file or a FITS file. Serialized; throws `SolveFailedError`.
  *
  * A FITS result is in the FITS file's own row order, which is not always the
  * order of a picture made from it: pass it through `wcsFromFitsSolution`.

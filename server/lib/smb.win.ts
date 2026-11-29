@@ -14,6 +14,8 @@ import {
   type SmbProfile,
   parseShareName,
   withSmbGuards,
+  copyMountedFile,
+  readFilePrefix,
 } from './smb.shared.js';
 import type { TelescopeProfile } from './telescopes.js';
 
@@ -98,14 +100,27 @@ export async function smbGetFile(smbPath: string, maxBytes?: number, profile?: P
   const uncPath = toUncPath(settings, smbPath);
 
   try {
-    let data = await fs.readFile(uncPath);
-    if (maxBytes && data.length > maxBytes) {
-      data = data.subarray(0, maxBytes);
-    }
-    return data;
+    return maxBytes ? await readFilePrefix(uncPath, maxBytes) : await fs.readFile(uncPath);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     throw new Error(`Failed to get file: ${message}`);
+  }
+  });
+}
+
+/** Copy a file from the share straight to `destPath`, without reading it into memory. */
+// The size only matters to the smbclient backend (it sizes a timeout); the signature is shared so the dispatcher calls every backend alike.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function smbCopyFileTo(smbPath: string, destPath: string, profile?: ProfileArg, _expectedBytes?: number): Promise<void> {
+  return withSmbGuards(smbPath, profile, async (settings) => {
+  await mountIfNeeded(settings);
+  const uncPath = toUncPath(settings, smbPath);
+
+  try {
+    await copyMountedFile(uncPath, destPath);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    throw new Error(`Failed to copy file: ${message}`);
   }
   });
 }
@@ -134,6 +149,21 @@ export async function smbDelete(smbPath: string, profile?: ProfileArg): Promise<
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     throw new Error(`Failed to delete file: ${message}`);
+  }
+  }, { requireInsideBasePath: true });
+}
+
+/** Removes an empty folder. Never recursive: a folder that still holds anything fails. */
+export async function smbRemoveDir(smbPath: string, profile?: ProfileArg): Promise<void> {
+  return withSmbGuards(smbPath, profile, async (settings) => {
+  await mountIfNeeded(settings);
+  const uncPath = toUncPath(settings, smbPath);
+
+  try {
+    await fs.rmdir(uncPath);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    throw new Error(`Failed to remove folder: ${message}`);
   }
   }, { requireInsideBasePath: true });
 }

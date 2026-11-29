@@ -12,7 +12,8 @@ import { filterRecommendations } from '../../lib/filterRecommendations';
 import type { FitAssessment } from '../../lib/telescopeFov';
 import { fitDisplayStrings } from '../../lib/telescopeFov';
 import { FitBadge } from '../FitBadge';
-import { FramingModal, FRAMING_MOSAIC_ENABLED } from './FramingModal';
+import { FramingModal } from './FramingModal';
+import { FRAMING_MOSAIC_ENABLED } from '../../lib/framingMosaic';
 import { FilterRecommendationPanel } from '../ui/FilterRecommendationPanel';
 import { BestImagingChart } from '../ui/BestImagingChart';
 import { useActiveWindowPrefs } from '../../hooks/useActiveWindowPrefs';
@@ -171,7 +172,7 @@ export function CatalogObjectModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       onClick={onClose}
     >
       <BodyScrollLock />
@@ -387,7 +388,7 @@ export function CatalogObjectModal({
                 }`}
                 title={t('catalogObjectModal.framingButtonTitle')}
               >
-                <Frame className="w-4 h-4 text-sky-500" />
+                <Frame className="w-4 h-4 text-slate-500" />
                 {t('catalogObjectModal.framingButton')}
               </button>
             )}
@@ -409,7 +410,7 @@ export function CatalogObjectModal({
 
       {lightboxOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85"
           onClick={() => setLightboxOpen(false)}
         >
           <BodyScrollLock />

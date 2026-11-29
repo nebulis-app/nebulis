@@ -123,10 +123,20 @@ export interface ExploreCatalogStats {
   goodTonight: number;
 }
 
+export interface ExploreCategoriesResult {
+  locationSet: boolean;
+  siteId: string | null;
+  siteName: string;
+  /** The night the counts were computed for (absent on older servers). */
+  nightStart?: string | null;
+  nightEnd?: string | null;
+  observerTimezone?: string | null;
+  categories: ExploreCategory[];
+  catalogs: ExploreCatalogStats[];
+}
+
 export const getExploreCategories = (siteId?: string | null, night?: string | null) =>
-  fetchJSON<{ locationSet: boolean; siteId: string | null; siteName: string; categories: ExploreCategory[]; catalogs: ExploreCatalogStats[] }>(
-    `/explore/categories${qs({ siteId, date: night })}`,
-  );
+  fetchJSON<ExploreCategoriesResult>(`/explore/categories${qs({ siteId, date: night })}`);
 
 export const exploreBrowse = (opts: {
   category?: ExploreCategoryId | 'all';

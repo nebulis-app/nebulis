@@ -89,7 +89,7 @@ describe('SMB path validation', () => {
 
 describe('extractSmbReason', () => {
   // execFile rejections from smbclient: the NT_STATUS / connect diagnostics land
-  // on stdout, not stderr, so classifying stderr alone (the old behaviour)
+  // on stdout, not stderr, so classifying stderr alone (the old behavior)
   // returned "Connection failed" for almost everything.
   const smbErr = (over: { stdout?: string; stderr?: string; message?: string; code?: string }) =>
     Object.assign(new Error(over.message ?? 'Command failed: smbclient //h/s -U root%hunter2 -c ...'), over);
@@ -119,7 +119,7 @@ describe('extractSmbReason', () => {
       .toBe('NT_STATUS_CONNECTION_RESET');
   });
 
-  it('still falls back to Connection failed when nothing is recognisable', () => {
+  it('still falls back to Connection failed when nothing is recognizable', () => {
     expect(extractSmbReason(smbErr({ stdout: '', stderr: '' }))).toBe('Connection failed');
   });
 

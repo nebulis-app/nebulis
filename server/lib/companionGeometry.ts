@@ -13,7 +13,7 @@ export function companionKey(id: string): string {
   return resolveCanonicalId(id.toUpperCase().replace(/\s+/g, '')).toUpperCase().replace(/\s+/g, '');
 }
 
-/** Largest centre-to-centre separation stored in the table. Half the shortest
+/** Largest center-to-center separation stored in the table. Half the shortest
  *  side of the widest supported field (S30 Pro, 2.24 deg) is 1.12 deg. */
 export const MAX_COMPANION_SEP_DEG = 1.2;
 

@@ -88,7 +88,7 @@ test.describe('Picking a USB drive for a telescope', () => {
     await expect(dialog.getByRole('button', { name: 'Pair this drive instead' })).toHaveCount(0);
   });
 
-  test('says so when a drive cannot be marked, because it is then recognised by its path alone', async ({ page }) => {
+  test('says so when a drive cannot be marked, because it is then recognized by its path alone', async ({ page }) => {
     const dialog = await openAddUsbTransport(page, [drive({ mountPath: '/Volumes/SEESTAR', writable: false })]);
     await page.route('**/api/telescopes/scope-1/transports', r => r.fulfill({
       status: 200, contentType: 'application/json',

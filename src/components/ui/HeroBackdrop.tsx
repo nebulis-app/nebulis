@@ -7,7 +7,7 @@
  *
  *   - The image is full-bleed and `object-cover`, but a horizontal scrim runs
  *     opaque at the left and thins out to the right, so the picture reads as
- *     living on the right while text sits on flat panel colour. No width maths,
+ *     living on the right while text sits on flat panel color. No width maths,
  *     nothing to keep in step with the content column.
  *   - Narrow screens get a near-flat scrim instead of the gradient, because
  *     there is no empty right side there: the text spans the whole panel, so
@@ -33,15 +33,18 @@ interface Props {
   intensity?: number;
   /** Matches the banner's own corner radius so the scrim cannot square it off. */
   rounded?: string;
+  /** The banner turns pale in the light theme (CollapsibleHero), so the picture is only a faint wash there. */
+  soft?: boolean;
 }
 
-export function HeroBackdrop({ image, intensity = 0.75, rounded = 'rounded-3xl' }: Props) {
-  const { isNight } = useTheme();
+export function HeroBackdrop({ image, intensity = 0.75, rounded = 'rounded-3xl', soft = false }: Props) {
+  const { isNight, isDark } = useTheme();
   const [loaded, setLoaded] = useState(false);
 
   // Night mode is for keeping dark adaptation. The picture is decoration, so it
   // is the first thing to give way.
-  const peak = isNight ? Math.min(intensity, 0.12) : intensity;
+  // In the light theme the banner is a pale panel, so the picture is a faint wash on it rather than the main thing.
+  const peak = isNight ? Math.min(intensity, 0.12) : soft && !isDark ? intensity * 0.5 : intensity;
 
   return (
     <div className={`pointer-events-none absolute inset-0 overflow-hidden ${rounded}`} aria-hidden="true">

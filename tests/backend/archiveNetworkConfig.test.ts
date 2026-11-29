@@ -178,7 +178,7 @@ describe('setArchiveConfig — the password is write-only', () => {
     expect(rawSealedPassword()).not.toBe('');
     expect(rawSealedPassword()).not.toContain('hunter2');
     expect(getArchiveConfig().network.hasPassword).toBe(true);
-    // The whole config, serialised the way a route would: it must not appear.
+    // The whole config, serialized the way a route would: it must not appear.
     expect(JSON.stringify(getArchiveConfig())).not.toContain('hunter2');
     // And the one function that may read it does.
     expect(getArchiveNetworkCredentials().password).toBe('hunter2');

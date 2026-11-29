@@ -129,7 +129,7 @@ export function ListShareModal({ data, onClose }: ListShareModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
       <BodyScrollLock />
@@ -170,7 +170,7 @@ export function ListShareModal({ data, onClose }: ListShareModalProps) {
           <button
             onClick={handleShareImage}
             disabled={busy}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-accent-500 hover:bg-accent-600 transition disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-action-ink bg-action hover:bg-action-hover transition disabled:opacity-60"
           >
             {shareSupported ? <Share2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
             {busy ? t('listShareModal.preparing') : shareSupported ? t('listShareModal.shareImage') : t('listShareModal.saveImage')}

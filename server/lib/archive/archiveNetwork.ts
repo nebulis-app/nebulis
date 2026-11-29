@@ -94,7 +94,7 @@ export function networkDisplayPath(network: ShareAddress): string {
   return subpath === '' ? uncRootOf(network) : `${uncRootOf(network)}\\${subpath}`;
 }
 
-/** The share's subpath with backslashes normalised and any trailing separator
+/** The share's subpath with backslashes normalized and any trailing separator
  *  dropped, or '' for the share root.
  *
  *  A leading separator is deliberately NOT stripped. Stripping it turns `/etc` into
@@ -126,7 +126,7 @@ export function resolveNetworkArchiveRoot(network: ShareAddress): NetworkRootRes
 
   const subpath = normalizedSubpath(network);
   if (subpath !== '') {
-    // Absolute in either platform's spelling. Backslashes are normalised above, so
+    // Absolute in either platform's spelling. Backslashes are normalized above, so
     // `\Windows` and `C:\Windows` are the posix `/Windows` and `C:/Windows` by this
     // point and one check on each spelling covers all four forms.
     if (path.posix.isAbsolute(subpath) || path.win32.isAbsolute(subpath)) {
@@ -134,7 +134,7 @@ export function resolveNetworkArchiveRoot(network: ShareAddress): NetworkRootRes
     }
     try {
       // The same guard the library's macOS mount uses. It rejects `..` and the
-      // collapse case where normalisation hides the escape.
+      // collapse case where normalization hides the escape.
       validatePathNoTraversal(subpath);
     } catch {
       return { ok: false, reason: 'invalid-subpath' };

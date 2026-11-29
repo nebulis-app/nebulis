@@ -5,7 +5,7 @@ export type LabelRing = Pick<FrameAnnotation, 'label' | 'designation' | 'x' | 'y
 
 export interface PlacedLabel<T extends LabelRing> {
   a: T;
-  /** Centre of the text's baseline. */
+  /** Center of the text's baseline. */
   x: number;
   y: number;
   w: number;

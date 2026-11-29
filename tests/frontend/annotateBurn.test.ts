@@ -16,7 +16,7 @@ function data(annotations: FrameAnnotation[], quality: AnnotationData['quality']
 }
 
 describe('planBurn', () => {
-  it('scales ring centres and radii onto a picture of another size', () => {
+  it('scales ring centers and radii onto a picture of another size', () => {
     const plan = planBurn(data([ann({})]), 2000, 3200);
     expect(plan.rings[0]).toMatchObject({ x: 1000, y: 1600, r: 200 });
     expect(plan.labels[0].x).toBeGreaterThan(0);
@@ -29,7 +29,7 @@ describe('planBurn', () => {
     expect(big.strokePx / small.strokePx).toBeCloseTo(2, 5);
   });
 
-  it('colours by kind and dashes estimates and oversized objects', () => {
+  it('colors by kind and dashes estimates and oversized objects', () => {
     const plan = planBurn(data([
       ann({ id: 'a', isTarget: true }),
       ann({ id: 'b', typeCode: 'OCl', x: 100, y: 100 }),

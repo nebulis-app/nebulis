@@ -8,7 +8,7 @@
 // `fs.promises.access` guard in the *other*, still-pending thumbnail requests
 // can't get a thread inside LIBRARY_IO_TIMEOUT_MS and times out. The route then
 // returned that timeout as a 404 and the client drew a permanently-broken
-// image. Serialising the renders down to a handful keeps spare threads for the
+// image. Serializing the renders down to a handful keeps spare threads for the
 // fast path (cache hits and the access/stat guards), so a burst queues instead
 // of dogpiling.
 //

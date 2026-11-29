@@ -48,45 +48,6 @@ export function summarize(observations: ObservationSummary[]): ObservationTotals
   };
 }
 
-/** Sessions and distinct nights in one calendar month. */
-export interface MonthBucket {
-  month: number;
-  sessions: number;
-  nights: number;
-}
-
-/**
- * Per-month counts for one year, always twelve entries so the chart has a
- * fixed shape whether or not a month was observed.
- */
-export function bucketByMonth(observations: ObservationSummary[], year: number): MonthBucket[] {
-  const sessions = new Array<number>(12).fill(0);
-  const nights: Array<Set<string>> = Array.from({ length: 12 }, () => new Set<string>());
-
-  for (const o of observations) {
-    const [y, m] = o.date.split('-').map(Number);
-    if (y !== year || !m || m < 1 || m > 12) continue;
-    sessions[m - 1] += 1;
-    nights[m - 1].add(o.date);
-  }
-
-  return sessions.map((count, month) => ({
-    month,
-    sessions: count,
-    nights: nights[month].size,
-  }));
-}
-
-/** Every year that holds at least one observation, oldest first. */
-export function yearsWithObservations(observations: ObservationSummary[]): number[] {
-  const years = new Set<number>();
-  for (const o of observations) {
-    const y = Number(o.date.slice(0, 4));
-    if (Number.isFinite(y)) years.add(y);
-  }
-  return [...years].sort((a, b) => a - b);
-}
-
 /**
  * The observed date closest to `from`, for "nothing here, take me to where
  * something is". Ties break towards the past: a night already recorded is a

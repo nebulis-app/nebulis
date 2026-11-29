@@ -8,6 +8,7 @@ import type { CatalogEntry } from './types/catalog.js';
 
 export type { CatalogEntry };
 export { searchCatalog, getAllCatalogEntries, getAlsoKnownAs, findCatalogEntryByExactName } from '../data/catalog.js';
+import { findCatalogEntryByExactName } from '../data/catalog.js';
 
 /**
  * Get a catalog entry by ID. Checks curated entries first (which have
@@ -22,4 +23,15 @@ export function getCatalogEntry(id: string): CatalogEntry | undefined {
   const base = getBaseCatalogEntry(id);
   if (base) return mergeOverride(base, id);
   return entryFromOverride(id);
+}
+
+/**
+ * Turns what a client sent into a catalog id. An id or designation that
+ * resolves is returned unchanged; otherwise a common name such as "Stephan's
+ * Quintet" (the telescope reports targets by name) maps to its record's id.
+ * Anything unknown comes back as given so the caller's own 404 path runs.
+ */
+export function resolveCatalogId(idOrName: string): string {
+  if (getCatalogEntry(idOrName)) return idOrName;
+  return findCatalogEntryByExactName(idOrName)?.id ?? idOrName;
 }

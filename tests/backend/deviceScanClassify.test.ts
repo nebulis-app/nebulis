@@ -105,7 +105,7 @@ describe('scanForDevices', () => {
     ]);
   });
 
-  it('recognises a SeeStar by reverse-DNS name alone and records the name', async () => {
+  it('recognizes a SeeStar by reverse-DNS name alone and records the name', async () => {
     S.open.set(`${LAN}.12`, [445]);
     S.rdns.set(`${LAN}.12`, 'seestar-s30.local');
 

@@ -70,12 +70,12 @@ describe('assertSafeRaster refuses everything else, whatever the file is called'
 });
 
 describe('sniffRasterFormat', () => {
-  it('recognises both TIFF byte orders and BigTIFF', () => {
+  it('recognizes both TIFF byte orders and BigTIFF', () => {
     expect(sniffRasterFormat(Buffer.from([0x49, 0x49, 0x2a, 0x00]))).toBe('tiff');
     expect(sniffRasterFormat(Buffer.from([0x4d, 0x4d, 0x00, 0x2a]))).toBe('tiff');
     expect(sniffRasterFormat(Buffer.from([0x49, 0x49, 0x2b, 0x00]))).toBe('tiff');
   });
-  it('recognises HEIF brands', () => {
+  it('recognizes HEIF brands', () => {
     expect(sniffRasterFormat(Buffer.concat([Buffer.alloc(4), Buffer.from('ftypheic')]))).toBe('heif');
   });
   it('rejects an empty buffer', () => {

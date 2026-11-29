@@ -1,0 +1,36 @@
+/**
+ * What the two frame-analysis stores hold for a file, and the generation counter that tells the
+ * report cache its view is stale.
+ *
+ * These live apart from `service.ts` because the cascade belongs at the choke point where a library
+ * row is deleted (`libraryFiles.ts`), and `service.ts` reaches the library through `observations.ts`:
+ * importing it from there would close a cycle. This module imports nothing but the database.
+ */
+import db from '../db.js';
+
+let generation = 0;
+
+/** Bumped whenever the set of measured frames changes, so a cached report knows it is stale. */
+export function frameAnalysisGeneration(): number {
+  return generation;
+}
+
+export function bumpFrameAnalysisCache(): void {
+  generation++;
+}
+
+/**
+ * Drops the measurement and the decision stored for a file that no longer exists.
+ *
+ * Every delete path in the library (a single file, a night's sub-frames, a session, an object, a
+ * linked folder, a move) goes through `deleteLibraryFileRow`, so the cascade lives there: without
+ * it, rows keyed by a path nothing can name again accumulate, and a later re-import of the same
+ * filename silently inherits the old keep or reject.
+ */
+export function forgetFrameRows(relPath: string): void {
+  db.prepare('DELETE FROM frameMetrics WHERE relPath = ?').run(relPath);
+  db.prepare('DELETE FROM frameReview WHERE relPath = ?').run(relPath);
+  // The failure row too, or a re-import of the same filename inherits "given up" and is never measured.
+  db.prepare('DELETE FROM frameMeasureFailures WHERE relPath = ?').run(relPath);
+  bumpFrameAnalysisCache();
+}

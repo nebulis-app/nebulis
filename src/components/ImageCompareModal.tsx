@@ -148,10 +148,10 @@ export function ImageCompareModal({ leftFile, rightFile, onClose, isDark }: Imag
               />
               {/* Corner labels on slider */}
               <div className="absolute top-3 left-3 pointer-events-none">
-                <span className="px-2 py-0.5 rounded-md bg-black/60 text-white text-xs font-medium">1</span>
+                <span className="px-2 py-0.5 rounded-lg bg-black/60 text-white text-xs font-medium">1</span>
               </div>
               <div className="absolute top-3 right-3 pointer-events-none">
-                <span className="px-2 py-0.5 rounded-md bg-black/60 text-white text-xs font-medium">2</span>
+                <span className="px-2 py-0.5 rounded-lg bg-black/60 text-white text-xs font-medium">2</span>
               </div>
             </div>
           </div>

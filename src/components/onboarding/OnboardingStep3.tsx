@@ -1,6 +1,7 @@
 import { Clock, AlertTriangle, Image, FileText, Film, Download } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { OnboardingStorageChoice } from './OnboardingStorageChoice';
+import { Select } from '../ui/Select';
 
 const INTERVAL_OPTIONS = [
   { value: 0, labelKey: 'step3.interval.manual' },
@@ -19,7 +20,6 @@ interface OnboardingStep3Props {
   importSubFrames: boolean;
   prefetchCatalogAssets: boolean;
   isDark: boolean;
-  inputClass: string;
   labelClass: string;
   helperClass: string;
   subText: string;
@@ -37,7 +37,6 @@ export function OnboardingStep3({
   importSubFrames,
   prefetchCatalogAssets,
   isDark,
-  inputClass,
   labelClass,
   helperClass: _helperClass,
   subText,
@@ -66,15 +65,15 @@ export function OnboardingStep3({
 
       <div>
         <label className={labelClass}>{t('step3.importFrequencyLabel')}</label>
-        <select
+        <Select
           value={autoImportInterval}
           onChange={e => onAutoImportIntervalChange(Number(e.target.value))}
-          className={inputClass}
+          isDark={isDark}
         >
           {INTERVAL_OPTIONS.map(opt => (
             <option key={opt.value} value={opt.value}>{t(opt.labelKey)}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* Offline catalog data, downloaded after setup completes */}
@@ -93,7 +92,7 @@ export function OnboardingStep3({
           type="checkbox"
           checked={prefetchCatalogAssets}
           onChange={e => onPrefetchCatalogAssetsChange(e.target.checked)}
-          className="w-4 h-4 rounded accent-accent-500 mt-0.5"
+          className="w-4 h-4 rounded-lg accent-accent-500 mt-0.5"
         />
         <Download className={`w-4 h-4 mt-0.5 ${isDark ? 'text-accent-400' : 'text-accent-500'}`} />
         <div className="flex-1">
@@ -116,7 +115,7 @@ export function OnboardingStep3({
               type="checkbox"
               checked={importJpg}
               onChange={e => onImportJpgChange(e.target.checked)}
-              className="w-4 h-4 rounded accent-accent-500"
+              className="w-4 h-4 rounded-lg accent-accent-500"
             />
             <Image className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
             <div>
@@ -132,7 +131,7 @@ export function OnboardingStep3({
               type="checkbox"
               checked={importFits}
               onChange={e => onImportFitsChange(e.target.checked)}
-              className="w-4 h-4 rounded accent-accent-500"
+              className="w-4 h-4 rounded-lg accent-accent-500"
             />
             <FileText className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
             <div>
@@ -148,7 +147,7 @@ export function OnboardingStep3({
               type="checkbox"
               checked={importSubFrames}
               onChange={e => onImportSubFramesChange(e.target.checked)}
-              className="w-4 h-4 rounded accent-accent-500"
+              className="w-4 h-4 rounded-lg accent-accent-500"
             />
             <Film className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
             <div className="flex-1">

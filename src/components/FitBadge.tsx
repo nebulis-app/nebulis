@@ -15,13 +15,14 @@ const FIT_TAG_STYLE: Record<FitTag, { light: string; dark: string }> = {
     light: 'bg-amber-50 text-amber-700 border-amber-200',
     dark: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
   },
+  // Neutral, like tiny: neither is a verdict, just "not a plain fit". The label and tooltip say which.
   mosaic: {
-    light: 'bg-orange-50 text-orange-700 border-orange-200',
-    dark: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
+    light: 'bg-slate-100 text-slate-700 border-slate-200',
+    dark: 'bg-slate-800 text-slate-300 border-slate-700',
   },
   tiny: {
-    light: 'bg-slate-100 text-slate-600 border-slate-200',
-    dark: 'bg-slate-800 text-slate-400 border-slate-700',
+    light: 'bg-slate-100 text-slate-700 border-slate-200',
+    dark: 'bg-slate-800 text-slate-300 border-slate-700',
   },
 };
 
@@ -40,7 +41,7 @@ export function FitBadge({ tag, label, title, isDark, className = '' }: FitBadge
   return (
     <span
       title={title}
-      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[0.625rem] font-medium leading-none whitespace-nowrap ${
+      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-medium leading-none whitespace-nowrap ${
         isDark ? style.dark : style.light
       } ${className}`}
     >

@@ -9,20 +9,22 @@
  * lookup by id (same technique WishlistList's "when is this visible" toggle
  * already uses).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { X, ExternalLink, Telescope, CalendarDays, CalendarPlus, MapPin, ZoomIn, EyeOff, Plus, Trash2, Star, ChevronLeft, ChevronRight, Frame } from 'lucide-react';
+import { X, ExternalLink, Telescope, CalendarDays, CalendarPlus, MapPin, ZoomIn, EyeOff, Plus, Trash2, Star, ChevronLeft, ChevronRight, Frame, MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { getCatalogObjectInfo } from '../../lib/api/catalog';
 import { computeBestImagingWindow, isUpTonight } from '../../lib/bestImagingWindow';
 import { useActiveWindowPrefs } from '../../hooks/useActiveWindowPrefs';
 import { filterRecommendations } from '../../lib/filterRecommendations';
+import { bandForObjectType } from '../../lib/filterBands';
 import { FilterRecommendationPanel } from '../ui/FilterRecommendationPanel';
 import { BestImagingChart } from '../ui/BestImagingChart';
 import { AltitudeChart } from '../AltitudeChart';
-import { FramingModal, FRAMING_MOSAIC_ENABLED } from '../catalogs/FramingModal';
+import { FramingModal } from '../catalogs/FramingModal';
+import { FRAMING_MOSAIC_ENABLED } from '../../lib/framingMosaic';
 import { useResolvedFov } from '../../hooks/useResolvedFov';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin } from '../../lib/telescopeFov';
 import { FitBadge } from '../FitBadge';
@@ -35,6 +37,7 @@ import { ObjectIntegrationSection } from '../objectDetail/ObjectIntegrationSecti
 import type { WishlistCandidate } from '../../hooks/useWishlist';
 import { WISHLIST_PRIORITIES, type WishlistItem, type WishlistPriority } from '../../lib/api/wishlist';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
+import { choiceSelected } from '../filters/selection';
 
 const PRIORITY_DOT: Record<WishlistPriority, string> = {
   high: 'bg-red-500',
@@ -87,6 +90,8 @@ interface Props {
    *  Wishlist and Planner popups are unchanged. */
   onPlanNight?: () => void;
   onClose: () => void;
+  /** Open with the goal editor already active ("Set goal" on a Wishlist card). */
+  editGoalsOnOpen?: boolean;
   hasPrev: boolean;
   hasNext: boolean;
   onPrev: () => void;
@@ -113,6 +118,7 @@ export function WishlistObjectModal({
   onRemove,
   onPlanNight,
   onClose,
+  editGoalsOnOpen = false,
   hasPrev,
   hasNext,
   onPrev,
@@ -124,6 +130,8 @@ export function WishlistObjectModal({
   const { isAdmin } = useAuth();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [framingOpen, setFramingOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
   const [notesDraft, setNotesDraft] = useState(item.notes);
   // Preview-only: a not-yet-added candidate has no server row to persist a
   // priority pick against, so the picked priority lives here instead until
@@ -156,13 +164,23 @@ export function WishlistObjectModal({
       else if (e.key === 'Escape') {
         // FramingModal is a nested overlay with its own window-level Escape
         // handler — see the identical guard in CatalogObjectModal/SessionDetailsModal.
-        if (lightboxOpen) setLightboxOpen(false);
+        if (moreOpen) setMoreOpen(false);
+        else if (lightboxOpen) setLightboxOpen(false);
         else if (!framingOpen) onClose();
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasPrev, hasNext, onPrev, onNext, onClose, lightboxOpen, framingOpen]);
+  }, [hasPrev, hasNext, onPrev, onNext, onClose, lightboxOpen, framingOpen, moreOpen]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    function onDown(e: MouseEvent) {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [moreOpen]);
 
   // Not Infinity: a freshly-imported object's description/wikiUrl often
   // aren't populated yet — the server kicks off background enrichment
@@ -231,8 +249,6 @@ export function WishlistObjectModal({
     ? { objectType: goalType, magnitude: item.magnitude, majorAxisArcmin: item.majorAxisArcmin, bortleClass: site?.bortleClass ?? null }
     : null;
 
-  const accentBg = isNight ? 'bg-red-500' : isSpace ? 'bg-violet-500' : 'bg-amber-500';
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-amber-400';
   const borderColor = isDark ? 'border-slate-700/40' : 'border-slate-200';
 
   function handlePlannerClick() {
@@ -242,7 +258,7 @@ export function WishlistObjectModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
       onClick={onClose}
     >
       <BodyScrollLock />
@@ -277,7 +293,7 @@ export function WishlistObjectModal({
                   </span>
                 )}
                 {isImaged && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium text-white ${accentBg}`}>
+                  <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[0.625rem] font-medium leading-none whitespace-nowrap ${isDark ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                     {t('wishlistObjectModal.imaged')}
                   </span>
                 )}
@@ -285,15 +301,16 @@ export function WishlistObjectModal({
                   <FitBadge tag={fit.tag} label={fitStrings.short} title={fitStrings.label} isDark={isDark} />
                 )}
               </div>
-              <div className={`flex items-center flex-wrap gap-3 mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                <span>{item.type}</span>
-                {item.constellation && <span>· {item.constellation}</span>}
-                {item.magnitude != null && <span>· {tCatalogs('catalogObjectModal.mag', { value: item.magnitude.toFixed(1) })}</span>}
-                {ra != null && dec != null && (
-                  <span>· {tCatalogs('catalogObjectModal.raDec', { ra: ra.toFixed(2), dec: dec.toFixed(2) })}</span>
-                )}
-              </div>
-              <div className="flex items-center gap-1 mt-2">
+              <p className={`mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {[
+                  item.type,
+                  item.constellation,
+                  item.magnitude != null ? tCatalogs('catalogObjectModal.mag', { value: item.magnitude.toFixed(1) }) : null,
+                  ra != null && dec != null ? tCatalogs('catalogObjectModal.raDec', { ra: ra.toFixed(2), dec: dec.toFixed(2) }) : null,
+                ].filter(Boolean).join(' · ')}
+              </p>
+              <div className="flex items-center gap-1 mt-2.5" role="group" aria-label={t('wishlistObjectModal.priorityLabel')}>
+                <span className={`mr-1 text-[0.6875rem] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{t('wishlistObjectModal.priorityLabel')}</span>
                 {WISHLIST_PRIORITIES.map(p => (
                   <button
                     key={p}
@@ -301,7 +318,7 @@ export function WishlistObjectModal({
                     aria-pressed={currentPriority === p}
                     className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium transition ${
                       currentPriority === p
-                        ? isDark ? 'bg-slate-700 text-slate-100' : 'bg-slate-200 text-slate-900'
+                        ? choiceSelected(isDark)
                         : isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
                     }`}
                   >
@@ -362,7 +379,7 @@ export function WishlistObjectModal({
                     href={wikiUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`inline-flex items-center gap-1 text-xs mt-2 ${accentText} hover:opacity-80`}
+                    className={`inline-flex items-center gap-1 text-xs mt-2 underline-offset-2 hover:underline ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
                   >
                     <ExternalLink className="w-3 h-3" />
                     {tCatalogs('catalogObjectModal.wikipedia')}
@@ -373,7 +390,7 @@ export function WishlistObjectModal({
 
             {(filterRec || tonightAltitudeAvailable) && (
               <div className={filterRec && tonightAltitudeAvailable ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : ''}>
-                {filterRec && <FilterRecommendationPanel recommendations={filterRec} isDark={isDark} />}
+                {filterRec && <FilterRecommendationPanel recommendations={filterRec} isDark={isDark} bare className="sm:pt-3" />}
                 {tonightAltitudeAvailable && (
                   <AltitudeChart
                     ra={ra}
@@ -382,10 +399,29 @@ export function WishlistObjectModal({
                     lon={observerLon}
                     minAlt={minAlt}
                     moonIllumination={moonIllumination}
+                    moonBand={bandForObjectType(info?.type || item.type)}
+                    moonCaption
                     timeZone={observerTimezone}
                     isDark={isDark}
                   />
                 )}
+              </div>
+            )}
+
+            {target && (
+              <div className={`flex items-start gap-2 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <Star className="w-3.5 h-3.5 shrink-0 mt-px" />
+                <span>
+                  {target.maxAltTime
+                    ? t('wishlistPanel.visibleTonightAt', { deg: Math.round(target.maxAlt), time: formatHm(new Date(target.maxAltTime), observerTimezone) })
+                    : t('wishlistPanel.visibleTonight', { deg: Math.round(target.maxAlt) })}
+                </span>
+              </div>
+            )}
+            {notVisibleTonight && !target && (
+              <div className={`flex items-start gap-2 text-xs ${isDark ? 'text-red-400' : 'text-red-700'}`}>
+                <EyeOff className="w-3.5 h-3.5 shrink-0 mt-px" />
+                <span>{tCatalogs('catalogObjectModal.notVisibleTonight')}</span>
               </div>
             )}
 
@@ -395,11 +431,12 @@ export function WishlistObjectModal({
                 objectId={goalObjectId}
                 isAdmin={isAdmin && !isPreview}
                 suggestionTarget={suggestionTarget}
+                autoEdit={editGoalsOnOpen}
               />
             )}
 
             {hasLocation && bestWindow ? (
-              <div className={`rounded-xl p-4 ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
+              <div className={`border-t pt-5 ${borderColor}`}>
                 <BestImagingChart
                   months={bestWindow.months}
                   windowStart={bestWindow.windowStart}
@@ -416,7 +453,7 @@ export function WishlistObjectModal({
                 )}
               </div>
             ) : !hasLocation ? (
-              <div className={`rounded-xl p-4 flex items-center gap-2 text-sm ${isDark ? 'bg-slate-800/60 text-slate-400' : 'bg-slate-50 text-slate-500'}`}>
+              <div className={`border-t pt-5 flex items-center gap-2 text-sm ${borderColor} ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 <MapPin className="w-4 h-4 shrink-0" />
                 {tCatalogs('catalogObjectModal.setLocationForWindow')}
               </div>
@@ -424,24 +461,7 @@ export function WishlistObjectModal({
               <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{t('wishlistPanel.windowUnavailable')}</p>
             ) : null}
 
-            {target && (
-              <div className="rounded-xl p-3 flex items-start gap-2 text-sm bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                <Star className="w-4 h-4 shrink-0 mt-0.5 fill-current" />
-                <span>
-                  {target.maxAltTime
-                    ? t('wishlistPanel.visibleTonightAt', { deg: Math.round(target.maxAlt), time: formatHm(new Date(target.maxAltTime), observerTimezone) })
-                    : t('wishlistPanel.visibleTonight', { deg: Math.round(target.maxAlt) })}
-                </span>
-              </div>
-            )}
-            {notVisibleTonight && !target && (
-              <div className="rounded-xl p-3 flex items-start gap-2 text-sm bg-red-500/10 text-red-400 border border-red-500/30">
-                <EyeOff className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{tCatalogs('catalogObjectModal.notVisibleTonight')}</span>
-              </div>
-            )}
-
-            <div>
+            <div className="pt-2">
               <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {t('wishlistObjectModal.notesLabel')}
               </label>
@@ -453,102 +473,131 @@ export function WishlistObjectModal({
                 rows={2}
                 className={`w-full rounded-lg px-3 py-2 text-sm outline-none transition resize-none ${
                   isDark
-                    ? 'bg-slate-800 text-slate-200 placeholder:text-slate-600 focus:ring-1 focus:ring-amber-500/50'
-                    : 'bg-slate-100 text-slate-800 placeholder:text-slate-400 focus:ring-1 focus:ring-amber-500/50'
+                    ? 'bg-slate-800 text-slate-200 placeholder:text-slate-500 focus:ring-1 focus:ring-accent-500/50'
+                    : 'bg-slate-100 text-slate-800 placeholder:text-slate-500 focus:ring-1 focus:ring-accent-500/50'
                 }`}
               />
             </div>
           </div>
 
-          {/* Actions — pinned footer, never part of the scrolling body. */}
-          <div className={`shrink-0 flex flex-wrap gap-2 p-5 pt-3 border-t ${borderColor}`}>
-              {isImaged && libraryObjectId && (
-                <button
-                  onClick={() => { navigate(`/object/${encodeURIComponent(libraryObjectId)}`); onClose(); }}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-white ${
-                    isNight ? 'bg-red-600 hover:bg-red-500' : isSpace ? 'bg-violet-600 hover:bg-violet-500' : 'bg-amber-600 hover:bg-amber-500'
-                  }`}
-                >
-                  <Telescope className="w-4 h-4" />
-                  {tCatalogs('catalogObjectModal.viewObservations')}
-                </button>
-              )}
-              <button
-                onClick={handlePlannerClick}
-                disabled={notVisibleTonight}
-                title={notVisibleTonight ? tCatalogs('catalogObjectModal.notVisibleTitle') : undefined}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
-                  notVisibleTonight
-                    ? isDark
-                      ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
-                      : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                    : isNight
-                      ? 'bg-red-500/15 text-red-400 hover:bg-red-500/25 border-red-500/30'
-                      : isSpace
-                        ? 'bg-violet-500/15 text-violet-400 hover:bg-violet-500/25 border-violet-500/30'
-                        : isDark
-                          ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 border-accent-500/30'
-                          : 'bg-accent-300 text-accent-700 hover:bg-accent-400 border-accent-400'
-                }`}
-              >
-                <CalendarDays className="w-4 h-4" />
-                {tCatalogs('catalogObjectModal.openInPlanner')}
-              </button>
-              {onPlanNight && (
-                <button
-                  onClick={onPlanNight}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
-                    isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <CalendarPlus className="w-4 h-4" />
-                  {t('wishlistObjectModal.planNight')}
-                </button>
-              )}
-              {FRAMING_MOSAIC_ENABLED && (
-                <button
-                  onClick={() => setFramingOpen(true)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
-                    isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                  title={tCatalogs('catalogObjectModal.framingButtonTitle')}
-                >
-                  <Frame className="w-4 h-4 text-sky-500" />
-                  {tCatalogs('catalogObjectModal.framingButton')}
-                </button>
-              )}
-              {isPreview ? (
-                <button
-                  onClick={() => {
-                    onAdd?.({
-                      objectId: item.objectId,
-                      name: item.name,
-                      type: item.type,
-                      constellation: item.constellation,
-                      magnitude: item.magnitude,
-                      majorAxisArcmin: item.majorAxisArcmin,
-                      priority: previewPriority,
-                      notes: notesDraft,
-                    });
-                    onClose();
-                  }}
-                  className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-white bg-amber-500 hover:bg-amber-600"
-                >
-                  <Plus className="w-4 h-4" />
-                  {t('wishlistObjectModal.addToWishlist')}
-                </button>
-              ) : (
-                <button
-                  onClick={() => { onRemove?.(item.id); onClose(); }}
-                  className={`ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
-                    isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-red-400' : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-red-600'
-                  }`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                  {t('wishlistObjectModal.removeFromWishlist')}
-                </button>
-              )}
-            </div>
+          {/* Actions — pinned footer, never part of the scrolling body. One filled
+              action at the right, chosen by what the user most likely came to do,
+              up to two quiet outlines beside it, and everything else behind "More"
+              so the row stays on one line. */}
+          {(() => {
+            type Action = { key: string; label: string; icon: ReactNode; onClick: () => void; disabled?: boolean; title?: string; danger?: boolean };
+            const actions: Record<string, Action | null> = {
+              add: isPreview ? {
+                key: 'add', label: t('wishlistObjectModal.addToWishlist'), icon: <Plus className="w-4 h-4" />,
+                onClick: () => {
+                  onAdd?.({
+                    objectId: item.objectId,
+                    name: item.name,
+                    type: item.type,
+                    constellation: item.constellation,
+                    magnitude: item.magnitude,
+                    majorAxisArcmin: item.majorAxisArcmin,
+                    priority: previewPriority,
+                    notes: notesDraft,
+                  });
+                  onClose();
+                },
+              } : null,
+              observations: isImaged && libraryObjectId ? {
+                key: 'observations', label: tCatalogs('catalogObjectModal.viewObservations'), icon: <Telescope className="w-4 h-4" />,
+                onClick: () => { navigate(`/object/${encodeURIComponent(libraryObjectId)}`); onClose(); },
+              } : null,
+              plan: onPlanNight ? {
+                key: 'plan', label: t('wishlistObjectModal.planNight'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onPlanNight,
+              } : null,
+              planner: {
+                key: 'planner', label: tCatalogs('catalogObjectModal.openInPlanner'), icon: <CalendarDays className="w-4 h-4" />,
+                onClick: handlePlannerClick, disabled: notVisibleTonight,
+                title: notVisibleTonight ? tCatalogs('catalogObjectModal.notVisibleTitle') : undefined,
+              },
+              framing: FRAMING_MOSAIC_ENABLED ? {
+                key: 'framing', label: tCatalogs('catalogObjectModal.framingButton'), icon: <Frame className="w-4 h-4" />,
+                onClick: () => setFramingOpen(true), title: tCatalogs('catalogObjectModal.framingButtonTitle'),
+              } : null,
+              remove: !isPreview ? {
+                key: 'remove', label: t('wishlistObjectModal.removeFromWishlist'), icon: <Trash2 className="w-4 h-4" />,
+                onClick: () => { onRemove?.(item.id); onClose(); }, danger: true,
+              } : null,
+            };
+            const primaryKey = isPreview ? 'add'
+              : actions.observations ? 'observations'
+              : actions.plan ? 'plan'
+              : !notVisibleTonight ? 'planner'
+              : null;
+            const primary = primaryKey ? actions[primaryKey] : null;
+            const rest = ['observations', 'plan', 'planner']
+              .filter(k => k !== primaryKey)
+              .map(k => actions[k])
+              .filter((a): a is Action => !!a);
+            const visible = rest.slice(0, 2);
+            const overflow = [...rest.slice(2), actions.framing, actions.remove].filter((a): a is Action => !!a);
+
+            const base = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition';
+            const filled = `${base} font-semibold bg-action hover:bg-action-hover ${isDark ? 'text-slate-950' : 'text-action-ink'}`;
+            const outline = `${base} border ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`;
+            const disabledCls = `${base} border cursor-not-allowed ${isDark ? 'bg-slate-800 text-slate-500 border-slate-700' : 'bg-slate-100 text-slate-400 border-slate-200'}`;
+
+            return (
+              <div className={`shrink-0 flex flex-wrap items-center gap-2 p-5 pt-3 border-t ${borderColor}`}>
+                {visible.map(a => (
+                  <button key={a.key} onClick={a.onClick} disabled={a.disabled} title={a.title} className={a.disabled ? disabledCls : outline}>
+                    {a.icon}
+                    {a.label}
+                  </button>
+                ))}
+                {overflow.length > 0 && (
+                  <div ref={moreRef} className="relative">
+                    <button
+                      onClick={() => setMoreOpen(o => !o)}
+                      aria-haspopup="menu"
+                      aria-expanded={moreOpen}
+                      className={`${outline} px-3`}
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                      {t('wishlistObjectModal.more')}
+                    </button>
+                    {moreOpen && (
+                      <div
+                        role="menu"
+                        className={`absolute bottom-full left-0 z-10 mb-1.5 min-w-[13rem] rounded-xl border p-1 shadow-xl ${
+                          isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        {overflow.map(a => (
+                          <button
+                            key={a.key}
+                            role="menuitem"
+                            disabled={a.disabled}
+                            title={a.title}
+                            onClick={() => { setMoreOpen(false); a.onClick(); }}
+                            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                              a.danger
+                                ? isDark ? 'text-slate-300 hover:bg-slate-800 hover:text-red-400' : 'text-slate-600 hover:bg-slate-100 hover:text-red-600'
+                                : isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            {a.icon}
+                            {a.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {primary && (
+                  <button onClick={primary.onClick} disabled={primary.disabled} title={primary.title} className={`${filled} ml-auto`}>
+                    {primary.icon}
+                    {primary.label}
+                  </button>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         <button
@@ -564,7 +613,7 @@ export function WishlistObjectModal({
 
       {lightboxOpen && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85"
           onClick={() => setLightboxOpen(false)}
         >
           <BodyScrollLock />

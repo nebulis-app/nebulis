@@ -127,7 +127,7 @@ describe('copyFileVerified', () => {
     expect(fs.readdirSync(dest).filter(n => n.endsWith('.part'))).toEqual([]);
   });
 
-  it('removes its .part and never creates the final file when cancelled mid-copy', async () => {
+  it('removes its .part and never creates the final file when canceled mid-copy', async () => {
     const source = path.join(dest, 'src.bin');
     const target = path.join(dest, 'out.bin');
     fs.writeFileSync(source, 'hello archive');

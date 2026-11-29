@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { monthLabels } from '../../lib/formatLocale';
+import { choiceSelected } from '../filters/selection';
 
 interface Props {
   /** The year currently on the calendar. */
@@ -108,9 +109,6 @@ export function MonthYearMenu({ year, month, label, isDark, onPick }: Props) {
           <div className="grid grid-cols-3 gap-1">
             {monthsShort.map((m, i) => {
               const selected = viewYear === year && i === month;
-              // Filled in light mode, tinted in dark: `text-accent` on a light
-              // `bg-accent/15` tint is under AA, the same reason the view switch
-              // pills are drawn this way.
               return (
                 <button
                   key={m}
@@ -119,7 +117,7 @@ export function MonthYearMenu({ year, month, label, isDark, onPick }: Props) {
                   aria-pressed={selected}
                   className={`rounded-lg px-2 py-1.5 text-xs font-medium transition ${
                     selected
-                      ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-500 text-white'
+                      ? choiceSelected(isDark)
                       : isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >

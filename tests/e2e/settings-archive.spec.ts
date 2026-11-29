@@ -71,11 +71,11 @@ test.describe('Settings — archive', () => {
       await expect(page.getByRole('textbox', { name: 'Archive disk' })).toHaveCount(0);
 
       await editGroup(page, 'What to copy');
-      await expect(page.getByRole('switch', { name: /include subframes/i })).toBeVisible();
+      await expect(page.getByRole('switch', { name: /include sub-frames/i })).toBeVisible();
 
       // Opening another closes the first, so the page never grows into one long form.
       await editGroup(page, 'Cleanup');
-      await expect(page.getByRole('switch', { name: /include subframes/i })).toHaveCount(0);
+      await expect(page.getByRole('switch', { name: /include sub-frames/i })).toHaveCount(0);
       await expect(page.getByRole('switch', { name: /prune the archive automatically/i })).toBeVisible();
     });
 
@@ -127,7 +127,7 @@ test.describe('Settings — archive', () => {
     test('saves one group, and sends only that group', async ({ page }) => {
       const saves = recordSaves(page);
       await editGroup(page, 'What to copy');
-      await page.getByRole('switch', { name: /include subframes/i }).click();
+      await page.getByRole('switch', { name: /include sub-frames/i }).click();
       await page.getByRole('spinbutton', { name: 'Wait before archiving' }).fill('7');
       await page.getByRole('button', { name: 'Save', exact: true }).click();
 
@@ -166,7 +166,7 @@ test.describe('Settings — archive', () => {
 
     test('shows the help text for a setting where it is chosen, not behind an icon', async ({ page }) => {
       await editGroup(page, 'What to copy');
-      await expect(page.getByText(/subframes are the individual raw exposures/i)).toBeVisible();
+      await expect(page.getByText(/sub-frames are the individual raw exposures/i)).toBeVisible();
       await editGroup(page, 'Cleanup');
       await expect(page.getByText(/Frees space on this machine/i)).toBeVisible();
     });
@@ -298,28 +298,28 @@ test.describe('Settings — archive', () => {
     });
 
     test('has both destructive options off, with the controls present', async ({ page }) => {
-      for (const name of [/prune the archive automatically/i, /remove local subframes after archiving/i]) {
+      for (const name of [/prune the archive automatically/i, /remove local sub-frames after archiving/i]) {
         const control = page.getByRole('switch', { name });
         // Present first: a missing switch would make the assertion below vacuous.
         await expect(control).toBeVisible();
         await expect(control).toHaveAttribute('aria-checked', 'false');
       }
-      await expect(page.getByText(/deletes subframes from your library permanently/i)).toHaveCount(0);
+      await expect(page.getByText(/deletes sub-frames from your library permanently/i)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Prune now', exact: true })).toBeDisabled();
     });
 
     test('does not switch local removal on when the confirmation is dismissed', async ({ page }) => {
       page.on('dialog', dialog => dialog.dismiss());
-      await page.getByRole('switch', { name: /remove local subframes after archiving/i }).click();
-      await expect(page.getByRole('switch', { name: /remove local subframes after archiving/i })).toHaveAttribute('aria-checked', 'false');
-      await expect(page.getByText(/deletes subframes from your library permanently/i)).toHaveCount(0);
+      await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).click();
+      await expect(page.getByRole('switch', { name: /remove local sub-frames after archiving/i })).toHaveAttribute('aria-checked', 'false');
+      await expect(page.getByText(/deletes sub-frames from your library permanently/i)).toHaveCount(0);
     });
 
     test('switches local removal on, and warns where it is, once accepted', async ({ page }) => {
       page.on('dialog', dialog => dialog.accept());
-      await page.getByRole('switch', { name: /remove local subframes after archiving/i }).click();
-      await expect(page.getByRole('switch', { name: /remove local subframes after archiving/i })).toHaveAttribute('aria-checked', 'true');
-      await expect(page.getByText(/deletes subframes from your library permanently/i)).toBeVisible();
+      await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).click();
+      await expect(page.getByRole('switch', { name: /remove local sub-frames after archiving/i })).toHaveAttribute('aria-checked', 'true');
+      await expect(page.getByText(/deletes sub-frames from your library permanently/i)).toBeVisible();
     });
 
     test('asks before arming pruning, and offers a period at the same time', async ({ page }) => {
@@ -345,10 +345,10 @@ test.describe('Settings — archive', () => {
       page.on('dialog', dialog => dialog.accept());
       await page.getByRole('switch', { name: /prune the archive automatically/i }).click();
       await expect(page.getByRole('button', { name: 'Whole objects', exact: true })).toBeVisible();
-      await page.getByRole('button', { name: 'Subframes only', exact: true }).click();
+      await page.getByRole('button', { name: 'Sub-frames only', exact: true }).click();
 
       await page.getByRole('button', { name: 'Save', exact: true }).click();
-      await expect(page.getByText(/subframes are deleted from the archive 30 days/i)).toBeVisible();
+      await expect(page.getByText(/sub-frames are deleted from the archive 30 days/i)).toBeVisible();
     });
 
     test('does not arm Prune now from an unsaved switch', async ({ page }) => {
@@ -383,7 +383,7 @@ test.describe('Settings — archive', () => {
 
       // Both options sit in the same red box, so they read as one "this deletes" area
       // rather than as one danger block and an orphaned second toggle.
-      const removal = await page.getByRole('switch', { name: /remove local subframes after archiving/i }).boundingBox();
+      const removal = await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).boundingBox();
       expect(removal).not.toBeNull();
       expect(Math.abs(removal!.x - control!.x)).toBeLessThan(2);
     });
@@ -427,7 +427,7 @@ test.describe('Settings — archive', () => {
 
       // 2. What to copy.
       await expect(page.getByRole('heading', { name: 'What should be copied?' })).toBeVisible();
-      await page.getByRole('switch', { name: /include subframes/i }).click();
+      await page.getByRole('switch', { name: /include sub-frames/i }).click();
       await page.getByRole('button', { name: 'Next', exact: true }).click();
 
       // 3. Schedule.
@@ -523,19 +523,19 @@ test.describe('Settings — archive', () => {
       for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
 
       await expect(page.getByRole('switch', { name: /prune the archive automatically/i })).toHaveAttribute('aria-checked', 'false');
-      await expect(page.getByRole('switch', { name: /remove local subframes after archiving/i })).toHaveAttribute('aria-checked', 'false');
+      await expect(page.getByRole('switch', { name: /remove local sub-frames after archiving/i })).toHaveAttribute('aria-checked', 'false');
 
       let warning = '';
       page.on('dialog', dialog => {
         warning = dialog.message();
         dialog.dismiss();
       });
-      await page.getByRole('switch', { name: /remove local subframes after archiving/i }).click();
-      await expect.poll(() => warning).toMatch(/permanent deletion of local subframes/i);
-      await expect(page.getByRole('switch', { name: /remove local subframes after archiving/i })).toHaveAttribute('aria-checked', 'false');
+      await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).click();
+      await expect.poll(() => warning).toMatch(/permanent deletion of local sub-frames/i);
+      await expect(page.getByRole('switch', { name: /remove local sub-frames after archiving/i })).toHaveAttribute('aria-checked', 'false');
     });
 
-    test('sends nothing when setup is cancelled', async ({ page }) => {
+    test('sends nothing when setup is canceled', async ({ page }) => {
       const saves = recordSaves(page);
       await page.getByRole('button', { name: 'Set up archive', exact: true }).click();
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();

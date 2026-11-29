@@ -10,7 +10,7 @@ import { formatAliases, formatDesignation } from '../../lib/formatDesignation';
 import type { ZoomPan } from './useZoomPan';
 
 const LINK =
-  'inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[0.7188rem] font-medium text-white/85 '
+  'inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[0.75rem] font-medium text-white/90 '
   + 'outline-none transition hover:bg-white/20 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60';
 
 /** External pages for an object. Built from the designation, so they work for
@@ -64,7 +64,7 @@ function anchoredPosition(card: HTMLElement, id: string): { left: number; top: n
  * overrides) and load only when a ring's (i) is pressed. Sits over a corner of
  * the stage rather than inside the picture, so it stays readable at any zoom.
  */
-export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation: FrameAnnotation; zp: ZoomPan; onClose: () => void }) {
+export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation: FrameAnnotation; zp: Pick<ZoomPan, 'zoom' | 'rotation' | 'pan'>; onClose: () => void }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const { zoom, rotation, pan } = zp;
@@ -113,7 +113,7 @@ export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation:
       onDoubleClick={e => e.stopPropagation()}
       onWheel={e => e.stopPropagation()}
       style={pos ? { left: pos.left, top: pos.top } : undefined}
-      className={`absolute z-30 max-h-[70%] cursor-default select-text overflow-y-auto rounded-xl bg-black/75 p-3
+      className={`on-photo absolute z-30 max-h-[70%] cursor-default select-text overflow-y-auto rounded-xl bg-black/75 p-3
         text-xs text-white/80 ring-1 ring-inset ring-white/10 backdrop-blur-md ${
         pos ? 'w-80 max-w-[calc(100%-1rem)]' : 'inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-auto sm:right-2 sm:top-2 sm:w-80'
       }`}
@@ -129,7 +129,7 @@ export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation:
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-white">{info?.name ?? a.label}</p>
           {(a.designation ?? (a.label !== a.id ? a.id : null)) && (
-            <p className="text-white/55">{a.designation ?? a.id}</p>
+            <p className="text-white/60">{a.designation ?? a.id}</p>
           )}
         </div>
         <button
@@ -149,7 +149,7 @@ export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation:
       {a.oversized && <p className="mt-1 leading-snug text-accent-300">{t('annotate.info.beyondFrame')}</p>}
 
       {isLoading && (
-        <p className="mt-2 flex items-center gap-1.5 text-white/55">
+        <p className="mt-2 flex items-center gap-1.5 text-white/60">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
           {t('annotate.info.loading')}
         </p>

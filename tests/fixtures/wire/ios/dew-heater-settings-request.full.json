@@ -1,0 +1,8 @@
+{
+  "batteryFloorPercent" : 25,
+  "lookAheadMin" : 60,
+  "minOnMin" : 20,
+  "offMarginC" : 6,
+  "offOnArmClose" : false,
+  "onMarginC" : 4
+}

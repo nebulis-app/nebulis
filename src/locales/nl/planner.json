@@ -3,6 +3,7 @@
     "noObservingSiteSelected": "Geen waarneemlocatie geselecteerd",
     "failedToSaveSkyMap": "De hemelkaart kon niet worden opgeslagen",
     "copyPrevNightFailed": "De vorige nacht kon niet worden gekopieerd. Sommige blokken zijn mogelijk niet toegevoegd.",
+    "addAllWishlistFailed": "Niet alle wenslijstdoelen konden worden toegevoegd. Mogelijk ontbreken er blokken.",
     "loading": "Planner laden...",
     "tonight": "Vannacht",
     "noObservableWindow": "Voor deze locatie en datum is geen nachtelijke waarneemperiode beschikbaar.",
@@ -51,7 +52,8 @@
       "unset": "Niet ingesteld",
       "broadband": "Breedband",
       "narrowband": "Smalband"
-    }
+    },
+    "loadFailed": "De doelen voor vannacht konden niet worden geladen."
   },
   "nightHero": {
     "collapse": "Koptekst inklappen",
@@ -80,6 +82,9 @@
     }
   },
   "scheduleTimeline": {
+    "suggested": "Suggesties",
+    "addSuggestion": "{{name}} aan de planning toevoegen",
+    "peaksAt": "piekt om {{time}}",
     "nightSchedule": "Nachtplanning",
     "plannedOfDark": "<1>{{planned}}</1> van {{dark}} gepland",
     "targetCount_one": "{{count}} object",
@@ -122,7 +127,8 @@
     "bandShort": {
       "broadband": "BB",
       "narrowband": "SB"
-    }
+    },
+    "nativeMosaic": "{{scale}}× mozaïek"
   },
   "libraryPanel": {
     "filterAll": "Alles",
@@ -224,9 +230,29 @@
     "wishlistTitle": "Bekijk en beheer alles op je verlanglijst",
     "run": "Uitvoeren",
     "runTitle": "Het plan van deze nacht op een telescoop uitvoeren",
-    "nothingToRun": "Nog niets gepland om uit te voeren"
+    "nothingToRun": "Nog niets gepland om uit te voeren",
+    "optimize": "Plan optimaliseren",
+    "optimizeTitle": "Herschik deze blokken en laat ze aaneengesloten door de beste uren lopen op hoogte, Maan en hemel",
+    "optimizing": "Optimaliseren...",
+    "optimizeNeedsTwo": "Er zijn minstens twee blokken nodig die nog moeten beginnen om de planning te optimaliseren",
+    "optimizeTooLong": "Deze blokken duren langer dan wat er van de nacht over is, dus ze kunnen niet aaneengesloten worden gepland",
+    "optimizeDone": "Samengevoegd tot {{duration}}",
+    "optimizeAlreadyTidy": "Deze blokken staan al in hun beste opeenvolgende uren",
+    "optimizeFailed": "Niet alle blokken konden worden verplaatst. Controleer de planning en probeer het opnieuw.",
+    "undo": "Ongedaan maken"
   },
   "wishlistPanel": {
+    "priorityMenu": "Prioriteit: {{priority}}. Wijzigen",
+    "editGoalTitle": "Doel van {{name}} bewerken",
+    "setGoal": "Doel instellen…",
+    "planTonightTitle": "Plan vannacht: {{length}} op het hoogste beschikbare punt",
+    "planAnotherNight": "Een andere nacht plannen…",
+    "openPlanner": "Planner openen",
+    "scheduledToastMany": "{{count}} doelen gepland voor vannacht",
+    "scheduledToast": "{{name}} gepland van {{start}} tot {{end}}",
+    "scheduledAt": "Gepland {{range}}",
+    "cardActions": "Meer acties voor {{name}}",
+    "findSimilarShort": "Meer zoals dit zoeken",
     "title": "Verlanglijst",
     "subtitle_one": "{{count}} object",
     "subtitle_other": "{{count}} objecten",
@@ -262,20 +288,21 @@
     "duration": "Duur",
     "magnitude": "Magnitude",
     "noSearchMatch": "Geen objecten op je verlanglijst komen overeen met je zoekopdracht.",
-    "addAllVisibleTonight_one": "Voeg {{count}} toe aan de planning van vannacht",
-    "addAllVisibleTonight_other": "Voeg {{count}} toe aan de planning van vannacht",
+    "addAllVisibleTonight_one": "Plan {{count}} in voor vannacht",
+    "addAllVisibleTonight_other": "Plan alle {{count}} in voor vannacht",
     "addingAll": "Toevoegen...",
     "nothingToAddTonight": "Geen objecten op je verlanglijst zijn vannacht zichtbaar én nog niet ingepland",
     "scheduled": "Gepland",
     "addAnother": "Nog een toevoegen",
-    "schedule": "Inplannen",
+    "schedule": "Plan vannacht",
     "scheduleAtHighest": "Inplannen op het beschikbare tijdstip waarop het object het hoogst staat",
     "scheduleAtHighestOn": "Inplannen op het beschikbare tijdstip waarop het object op {{date}} het hoogst staat",
     "loadingWindow": "Controleren wanneer dit object zichtbaar is...",
     "windowUnavailable": "De coördinaten van dit object konden niet worden gevonden.",
     "setLocationForWindow": "Stel je locatie in via Instellingen om de beste opnameperiode te zien.",
     "openInPlanner": "{{name}} openen in de planner",
-    "findSimilar": "Meer zoals {{name}} vinden in Verkennen"
+    "findSimilar": "Meer zoals {{name}} vinden in Verkennen",
+    "checkingTonight": "Vannacht wordt gecontroleerd..."
   },
   "wishlistPage": {
     "findThingsToImage": "Zoek objecten om te fotograferen",
@@ -311,6 +338,8 @@
     "moreActions": "Meer acties voor de verlanglijst"
   },
   "wishlistObjectModal": {
+    "more": "Meer",
+    "priorityLabel": "Prioriteit",
     "close": "Sluiten",
     "previousObject": "Vorig object",
     "nextObject": "Volgend object",
@@ -479,6 +508,8 @@
     "centreHelp": "Maakt na elke go-to een korte opname, lost die op en corrigeert de richting. Vereist de plate solver en het filterwiel op IR of LP.",
     "park": "Parkeren als het plan klaar is",
     "parkHelp": "Zet de telescoop na het laatste blok in zijn parkeerpositie.",
+    "focusEach": "Scherpstellen per doel",
+    "focusEachHelp": "De telescoop stelt zelf scherp wanneer hij naar elk doel gaat.",
     "checks": "Controles",
     "checking": "Telescoop en plan worden gecontroleerd...",
     "checkFailed": "De controle kon niet draaien: {{message}}",
@@ -503,7 +534,11 @@
       "blockMoon": "De Maan ({{illumination}}% verlicht) komt tot {{separation}}° van {{object}}.",
       "overlap": "{{object}} loopt door in het volgende blok. Het volgende doel neemt over op zijn starttijd.",
       "clouds": "De voorspelling toont ongeveer {{cloud}}% bewolking over dit plan.",
-      "noSite": "De locatie heeft geen positie, dus de hoogte- en maancontroles zijn overgeslagen."
+      "noSite": "De locatie heeft geen positie, dus de hoogte- en maancontroles zijn overgeslagen.",
+      "noSpace": "De telescoop heeft nog maar {{freeMb}} MB vrij. Hij zou stoppen met opslaan, dus het plan is niet verzonden. Maak eerst ruimte vrij.",
+      "lowSpace": "De telescoop heeft nog maar {{freeMb}} MB vrij. Een lang plan wordt mogelijk niet volledig opgeslagen.",
+      "storageShort": "De telescoop heeft ruimte voor ongeveer {{minutesLeft}} min opnemen en dit plan heeft ongeveer {{needMinutes}} min nodig. Maak ruimte vrij, anders wordt het einde van het plan mogelijk niet opgeslagen.",
+      "alreadySent": "Precies dit plan staat al op de telescoop. Opnieuw verzenden vervangt die kopie."
     },
     "bar": {
       "label": "Plan loopt op {{telescope}}",
@@ -541,6 +576,22 @@
       "skip": "Overslaan",
       "stop": "Stoppen"
     },
-    "timeRange": "{{start}} tot {{end}}"
+    "timeRange": "{{start}} tot {{end}}",
+    "method": {
+      "label": "Uitvoeren met",
+      "nebulis": "Nebulis",
+      "telescope": "Telescoop",
+      "nebulisHelp": "Nebulis richt de telescoop om de beurt op elk object en kan pauzeren, overslaan of stoppen. Het stopt als deze server of je netwerk wegvalt.",
+      "telescopeHelp": "De telescoop voert het hele plan zelf uit en gaat door als Nebulis of je netwerk wegvalt. Je kunt het alleen stoppen, niet pauzeren of overslaan.",
+      "notSent": "Het plan is niet verzonden: een controle blokkeert het.",
+      "needsKey": "Vraagt de sleutel van de Seestar-app. Importeer die bij Instellingen.",
+      "openControl": "Besturing openen",
+      "sent": "{{count}} doelen naar de telescoop gestuurd. Hij voert het plan zelf uit; volg het op de Besturing-pagina."
+    },
+    "monitorFocus": "Focus bewaken tijdens de sessie",
+    "monitorFocusHelp": "Houdt de sterrengrootte in de gaten en stelt opnieuw scherp als de sterren zachter worden.",
+    "monitorFocusWarning": "Worden de sterren zachter, dan stopt Nebulis het plan, stelt opnieuw scherp en stuurt de rest opnieuw. De telescoop begint een plan van voren af aan, dus een doel kan als meer dan één beeld eindigen. De geschiedenis toont alles van één doel als één sessie.",
+    "dewHeater": "Automatische dauwverwarming",
+    "dewHeaterHelp": "Zet de dauwverwarming tot het plan eindigt zelf aan en uit op basis van de weersverwachting. Een verwarming die al aan stond, blijft met rust."
   }
 }

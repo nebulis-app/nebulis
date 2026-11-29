@@ -16,7 +16,7 @@
  *
  * = 25 + (illum × 0.6). Matches common DSO imaging guidance.
  *
- * That is the broadband (L/RGB, one-shot colour without a filter) threshold.
+ * That is the broadband (L/RGB, one-shot color without a filter) threshold.
  * Narrowband filters (Ha, OIII, SII, dual/tri-band) pass a few nanometres
  * around the emission lines and reject most of the moonlight, so they hold up
  * much closer to the Moon:
@@ -24,7 +24,7 @@
  *     New (0%) 15°   Quarter (50%) 27.5°   Full (100%) 40°
  *
  * = 15 + (illum × 0.25). Conservative for 3 nm mono filters, about right for
- * the 7 nm dual-band filters used on colour cameras.
+ * the 7 nm dual-band filters used on color cameras.
  *
  * Verdicts:
  *   ok       — min separation ≥ threshold, OR moon below horizon the whole block
@@ -97,6 +97,29 @@ function moonAltAz(when: Date, lat: number, lon: number): { alt: number; az: num
   const altDeg = (m.altitude * 180) / Math.PI;
   const azDeg = (((m.azimuth * 180) / Math.PI) + 180 + 360) % 360;
   return { alt: altDeg, az: azDeg };
+}
+
+/**
+ * Angular separation between a target and the Moon at one instant, with
+ * whether the Moon is above the horizon at all. The per-instant companion to
+ * `checkMoonProximity`: a scheduler that scores many candidate slots for one
+ * target can sample the Moon once per time step instead of re-walking every
+ * candidate block.
+ *
+ * `separation` is Infinity while the Moon is down, the same convention
+ * `checkMoonProximity` uses for a block the Moon never rose during.
+ */
+export function moonSeparationAt(
+  ra: number,
+  dec: number,
+  lat: number,
+  lon: number,
+  when: Date,
+): { separation: number; moonUp: boolean } {
+  const moon = moonAltAz(when, lat, lon);
+  if (moon.alt < 0) return { separation: Infinity, moonUp: false };
+  const target = altAz(ra, dec, lat, lon, when);
+  return { separation: separationFromAltAz(target.alt, target.az, moon.alt, moon.az), moonUp: true };
 }
 
 /**
@@ -192,8 +215,9 @@ export function computeMoonInterferenceCurve(
   end: Date,
   illumPercent: number,
   stepMinutes = 15,
+  band: FilterBand = 'broadband',
 ): MoonInterferenceSample[] {
-  const threshold = moonThresholdForIllumination(illumPercent);
+  const threshold = moonThresholdForIllumination(illumPercent, band);
   const stepMs = Math.max(1, stepMinutes) * 60_000;
   const out: MoonInterferenceSample[] = [];
 
@@ -206,7 +230,9 @@ export function computeMoonInterferenceCurve(
     }
     const target = altAz(ra, dec, lat, lon, when);
     const sep = separationFromAltAz(target.alt, target.az, moon.alt, moon.az);
-    const verdict: MoonVerdict = sep >= threshold ? 'ok' : sep >= threshold - 15 ? 'caution' : 'warning';
+    // Same rule as moonVerdictFor above; kept in one call so a band change
+    // never lands in only one of the two places.
+    const verdict: MoonVerdict = moonVerdictFor(sep, threshold);
     out.push({ time: when, separation: sep, verdict });
   }
 

@@ -1,6 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import * as fc from 'fast-check';
 import { formatDuration, formatEta, formatRelativeTime, formatRelativeShort, formatInterval, formatHm, hourTicks } from '../../src/lib/timeFormat';
+import { runAs24HourBrowser } from './helpers/clock';
+
+runAs24HourBrowser();
 
 const NOW = new Date('2026-11-01T12:00:00Z');
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
@@ -141,6 +144,25 @@ describe('hourTicks', () => {
     for (const t of ticks) expect(formatHm(t, 'Asia/Kolkata').endsWith(':00')).toBe(true);
   });
 
+  it('keeps labels on :00 across Lord Howe\'s 30 minute clock change', () => {
+    // The clock goes 02:00 to 02:30 at 2026-10-03T15:30Z, so the tick after 01:00 is 03:00, not 02:30.
+    const ticks = hourTicks(iso('2026-10-03T05:37:53Z'), iso('2026-10-03T16:30:00Z'), 'Australia/Lord_Howe');
+    expect(ticks.map(t => formatHm(t, 'Australia/Lord_Howe')).slice(-3)).toEqual(['00:00', '01:00', '03:00']);
+    for (const t of ticks) expect(formatHm(t, 'Australia/Lord_Howe').endsWith(':00')).toBe(true);
+  });
+
+  it('puts the first tick on :00 when Lord Howe turns the clock forward before it', () => {
+    // 01:45 local. A quarter hour on is the change itself, where the clock reads 02:30.
+    const ticks = hourTicks(iso('2026-10-03T15:15:00Z'), iso('2026-10-03T17:00:00Z'), 'Australia/Lord_Howe');
+    expect(ticks.map(t => formatHm(t, 'Australia/Lord_Howe'))).toEqual(['03:00', '04:00']);
+  });
+
+  it('puts the first tick on :00 when Lord Howe turns the clock back before it', () => {
+    // 01:00:01 local on 4 April 2027. The next hour boundary is the change, where the clock reads 01:30 again.
+    const ticks = hourTicks(iso('2027-04-03T14:00:01Z'), iso('2027-04-03T16:30:00Z'), 'Australia/Lord_Howe');
+    expect(ticks.map(t => formatHm(t, 'Australia/Lord_Howe'))).toEqual(['02:00', '03:00']);
+  });
+
   it('every tick is an hour apart, inside the window, and on the hour in the zone', () => {
     const zones = ['UTC', 'Asia/Kolkata', 'America/St_Johns', 'Australia/Lord_Howe', 'Pacific/Chatham'];
     fc.assert(
@@ -156,7 +178,11 @@ describe('hourTicks', () => {
             expect(t.getTime()).toBeGreaterThanOrEqual(start.getTime());
             expect(t.getTime()).toBeLessThanOrEqual(end.getTime());
             expect(formatHm(t, zone).endsWith(':00')).toBe(true);
-            if (i > 0) expect(t.getTime() - ticks[i - 1].getTime()).toBe(HOUR);
+            // Lord Howe's 30 minute clock change is the one place two ticks on :00 are 90 minutes apart.
+            if (i > 0) {
+              const gap = t.getTime() - ticks[i - 1].getTime();
+              expect(gap === HOUR || (zone === 'Australia/Lord_Howe' && gap === 1.5 * HOUR)).toBe(true);
+            }
           });
         },
       ),

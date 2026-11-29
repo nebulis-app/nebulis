@@ -28,7 +28,7 @@ const REL = `${OBJECT_ID}/gallery_${OBJECT_ID}.png`;
 let server: http.Server;
 let baseUrl: string;
 
-/** 400x300: left half red, right half blue, so a crop's colour says which side it came from. */
+/** 400x300: left half red, right half blue, so a crop's color says which side it came from. */
 async function writeFixture() {
   const left = await sharp({ create: { width: 200, height: 300, channels: 3, background: '#ff0000' } }).png().toBuffer();
   await sharp({ create: { width: 400, height: 300, channels: 3, background: '#0000ff' } })

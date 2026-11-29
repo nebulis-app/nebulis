@@ -15,12 +15,13 @@
  *      are drawn as three overlapping areas rather than a stack because the
  *      model reports each deck's coverage independently and they do not sum.
  *   4. Visibility score curve, stroked with a gradient built from each hour's
- *      own score colour, so the line changes colour along the night.
+ *      own score color, so the line changes color along the night.
  *   5. Markers: twilight boundaries, the Moon's window, now, and the hour rail.
  *
  * Rendered at 1 SVG unit per CSS pixel (the viewBox tracks the measured width)
  * so the HTML scrub tooltip can be positioned against the same coordinates.
  */
+import { formatHourLabel } from '../../lib/timeFormat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ForecastHour } from '../../lib/api/planner';
@@ -32,7 +33,7 @@ import {
   scoreHex,
   type DarkWindow,
 } from '../../lib/forecastScore';
-import { activeLocale, formatDate } from '../../lib/formatLocale';
+import { formatDate } from '../../lib/formatLocale';
 import { localDateKey } from '../../lib/forecastNights';
 import { dateFromKey } from '../../lib/nightWindow';
 import { useTheme } from '../../hooks/useTheme';
@@ -60,11 +61,11 @@ interface Props {
   onSelect: (hour: ForecastHour) => void;
 }
 
-// ─── Colour helpers ──────────────────────────────────────────────────
+// ─── Color helpers ──────────────────────────────────────────────────
 
 type Rgb = [number, number, number];
 
-/** Sky colour by darkness, 0 = just after sunset, 1 = astronomical dark. */
+/** Sky color by darkness, 0 = just after sunset, 1 = astronomical dark. */
 const SKY_RAMP: { d: number; c: Rgb }[] = [
   { d: 0.0,  c: [ 88, 120, 176] },
   { d: 0.22, c: [ 51,  76, 133] },
@@ -97,13 +98,7 @@ function lerp(a: number, b: number, t: number): number {
  *  it can't parse, so fall back to the device's own zone rather than crash
  *  the whole ribbon. */
 function hourTickLabel(ms: number, timeZone: string | undefined): string {
-  try {
-    return new Date(ms)
-      .toLocaleTimeString(activeLocale(), { hour: 'numeric', hour12: true, ...(timeZone ? { timeZone } : {}) })
-      .replace(' ', '');
-  } catch {
-    return new Date(ms).toLocaleTimeString(activeLocale(), { hour: 'numeric', hour12: true }).replace(' ', '');
-  }
+  return formatHourLabel(new Date(ms), timeZone).replace(/\s/, '');
 }
 
 function skyColor(d: number, isNight = false): string {
@@ -159,7 +154,10 @@ export function NightRibbon({
   hours, tonight, timeZone, darkWindow, tempUnit, selectedTime, onSelect,
 }: Props) {
   const { t } = useTranslation('forecast');
-  const { isNight } = useTheme();
+  const { isNight, isDark } = useTheme();
+  // The sky itself is dark in every theme, but the moon strip and the hour labels sit outside it, on the page's panel, which is pale in the
+  // light theme: they need dark ink there.
+  const onLight = !isDark && !isNight;
   const [wrapRef, width] = useMeasuredWidth<HTMLDivElement>();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
@@ -417,7 +415,7 @@ export function NightRibbon({
                 <stop offset="100%" stopColor={isNight ? 'rgba(204,51,51,0)' : 'rgba(253,246,227,0)'} />
               </linearGradient>
 
-              {/* One stop per hour, coloured by that hour's own score band. */}
+              {/* One stop per hour, colored by that hour's own score band. */}
               <linearGradient id={`${gid}-score`} x1="0" y1="0" x2="1" y2="0">
                 {scored.map((s, i) => (
                   <stop
@@ -428,8 +426,8 @@ export function NightRibbon({
                 ))}
               </linearGradient>
               {/* Vertical fade for the area under the score line. Masking the
-                  x-coloured gradient with it keeps the fill in each hour's own
-                  colour instead of a flat white wash. */}
+                  x-colored gradient with it keeps the fill in each hour's own
+                  color instead of a flat white wash. */}
               <linearGradient
                 id={`${gid}-scoreFade`}
                 gradientUnits="userSpaceOnUse"
@@ -541,8 +539,8 @@ export function NightRibbon({
                     {roomForLabel && (
                       <text
                         x={x} y={SKY_BOTTOM - 7}
-                        textAnchor="middle" fontSize="9"
-                        fill={isNight ? 'rgba(204,51,51,0.55)' : 'rgba(255,255,255,0.55)'}
+                        textAnchor="middle" fontSize="10.5"
+                        fill={isNight ? 'rgba(204,51,51,0.75)' : 'rgba(255,255,255,0.72)'}
                         letterSpacing="0.10em"
                         style={{ textTransform: 'uppercase', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}
                       >
@@ -584,15 +582,15 @@ export function NightRibbon({
                   <rect
                     x={xOf(a)} y={MOON_Y} width={w} height={MOON_H}
                     rx={MOON_H / 2}
-                    fill={isNight ? 'rgba(204,51,51,0.20)' : 'rgba(250,224,158,0.20)'}
-                    stroke={isNight ? 'rgba(204,51,51,0.42)' : 'rgba(250,224,158,0.42)'}
+                    fill={isNight ? 'rgba(204,51,51,0.20)' : onLight ? 'rgba(217,119,6,0.16)' : 'rgba(250,224,158,0.20)'}
+                    stroke={isNight ? 'rgba(204,51,51,0.42)' : onLight ? 'rgba(180,83,9,0.45)' : 'rgba(250,224,158,0.42)'}
                     strokeWidth="1"
                   />
-                  <circle cx={xOf(a) + MOON_H / 2} cy={MOON_Y + MOON_H / 2} r="3.5" fill={isNight ? 'rgba(204,51,51,0.95)' : 'rgba(253,246,227,0.95)'} />
+                  <circle cx={xOf(a) + MOON_H / 2} cy={MOON_Y + MOON_H / 2} r="3.5" fill={isNight ? 'rgba(204,51,51,0.95)' : onLight ? '#b45309' : 'rgba(253,246,227,0.95)'} />
                   {w > 130 && (
                     <text
                       x={xOf(a) + MOON_H + 6} y={MOON_Y + MOON_H - 4}
-                      fontSize="8.5" fill={isNight ? 'rgba(204,51,51,0.9)' : 'rgba(253,246,227,0.9)'}
+                      fontSize="8.5" fill={isNight ? 'rgba(204,51,51,0.9)' : onLight ? '#92400e' : 'rgba(253,246,227,0.9)'}
                       letterSpacing="0.12em" fontWeight="600"
                       style={{ textTransform: 'uppercase' }}
                     >
@@ -622,7 +620,7 @@ export function NightRibbon({
                     )}
                     <text
                       x={flip ? x - 6 : x + 6} y={SKY_TOP + 15}
-                      textAnchor={flip ? 'end' : 'start'} fontSize="10.5" fontWeight="600" letterSpacing="0.06em"
+                      textAnchor={flip ? 'end' : 'start'} fontSize="11" fontWeight="600" letterSpacing="0.06em"
                       fill={isNight ? 'rgba(204,51,51,0.8)' : 'rgba(255,255,255,0.7)'}
                     >
                       {formatDate(dateFromKey(key), { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}
@@ -649,10 +647,11 @@ export function NightRibbon({
                   {i % labelStride === 0 && (
                     <text
                       x={x} y={LABEL_Y}
-                      textAnchor="middle" fontSize="10.5"
+                      textAnchor="middle" fontSize="11"
                       fill={isNight
-                        ? (isActive ? 'rgba(204,51,51,0.95)' : 'rgba(204,51,51,0.42)')
-                        : (isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.42)')}
+                        ? (isActive ? 'rgba(204,51,51,0.95)' : 'rgba(204,51,51,0.62)')
+                        : onLight ? (isActive ? 'rgba(15,23,42,0.95)' : 'rgba(15,23,42,0.72)')
+          : (isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.62)')}
                       className="tabular-nums"
                     >
                       {hourTickLabel(s.ms, timeZone)}
@@ -708,7 +707,7 @@ export function NightRibbon({
               <div className="text-[0.6875rem] font-semibold" style={{ color: active.vis.hex }}>
                 {active.vis.label}
               </div>
-              <div className="mt-1 text-[0.6875rem] text-white/55 tabular-nums">
+              <div className="mt-1 text-[0.6875rem] text-white/60 tabular-nums">
                 {t('nightRibbon.cloudTemp', { percent: active.hour.cloudCover, temp: formatTemp(active.hour.temperature, tempUnit) })}
               </div>
             </div>

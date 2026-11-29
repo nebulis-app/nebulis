@@ -23,8 +23,20 @@ function gmstHours(date: Date): number {
 }
 
 /** Local Sidereal Time in decimal hours (east longitude positive). */
-function lstHours(date: Date, lon: number): number {
+export function lstHours(date: Date, lon: number): number {
   return (gmstHours(date) + lon / 15 + 24) % 24;
+}
+
+/**
+ * Parallactic angle in degrees, -180 to 180: the angle at the object between celestial north and the zenith, measured from north
+ * toward east. Positive once the object is west of the meridian. A north-up picture turned clockwise by this angle has the zenith at
+ * the top, which is how the sky sits overhead.
+ */
+export function parallacticAngleDeg(ra: number, dec: number, lat: number, lon: number, date: Date): number {
+  const ha = (lstHours(date, lon) - ra) * 15 * DEG;
+  const d = dec * DEG;
+  const p = lat * DEG;
+  return Math.atan2(Math.sin(ha), Math.tan(p) * Math.cos(d) - Math.sin(d) * Math.cos(ha)) * RAD;
 }
 
 interface AltAz {
@@ -95,6 +107,31 @@ export function computeAltitudeCurve(
     samples.push({ time: d, alt, az });
   }
   return samples;
+}
+
+/**
+ * The highest point of the sky path inside a window, to the minute. This is the one place "when does it peak" is answered:
+ * the object page says it twice (the "Climbs to … around" sentence and the chart's "Peak tonight" caption), and when each
+ * worked it out on a grid of its own the two named different minutes. Near the zenith the path is nearly flat across a
+ * few minutes, so which minute is highest turns on where the grid starts. Here the grid is whole minutes of the clock, not
+ * minutes counted from the window's start, so any window that holds the peak gives the same minute. A tie keeps the first.
+ */
+export function peakAltitude(
+  ra: number,
+  dec: number,
+  lat: number,
+  lon: number,
+  start: Date,
+  end: Date,
+): CurveSample | null {
+  const MINUTE = 60_000;
+  let best: CurveSample | null = null;
+  for (let t = Math.ceil(start.getTime() / MINUTE) * MINUTE; t <= end.getTime(); t += MINUTE) {
+    const time = new Date(t);
+    const { alt, az } = altAz(ra, dec, lat, lon, time);
+    if (!best || alt > best.alt) best = { time, alt, az };
+  }
+  return best;
 }
 
 /**
@@ -211,4 +248,23 @@ export function buildObservingWindow(
     ({ noon, window } = forNoonWindow(new Date(now.getTime() + 24 * 3_600_000)));
   }
   return window ?? noon;
+}
+
+/**
+ * The inverse of `altAz`: the J2000 right ascension and declination of a direction, from its altitude and azimuth.
+ * Ported from the Mac's `raDec(alt:az:lat:lon:date:)` so the sky view and the mount agree.
+ */
+export function raDec(alt: number, az: number, lat: number, lon: number, date: Date): { ra: number; dec: number } {
+  const h = alt * DEG;
+  const a = az * DEG;
+  const phi = lat * DEG;
+  const sinDec = Math.sin(h) * Math.sin(phi) + Math.cos(h) * Math.cos(phi) * Math.cos(a);
+  const dec = Math.asin(Math.max(-1, Math.min(1, sinDec))) * RAD;
+  const y = -Math.cos(h) * Math.sin(a);
+  const x = Math.sin(h) * Math.cos(phi) - Math.cos(h) * Math.sin(phi) * Math.cos(a);
+  let hourAngle = (Math.atan2(y, x) * RAD) / 15;
+  hourAngle = ((hourAngle % 24) + 24) % 24;
+  let ra = lstHours(date, lon) - hourAngle;
+  ra = ((ra % 24) + 24) % 24;
+  return { ra, dec };
 }

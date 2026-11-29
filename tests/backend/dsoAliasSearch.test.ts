@@ -227,7 +227,7 @@ describe('planner pane finds every object, up tonight or not', () => {
         if (kind === 'designation') {
           // Within the "not observable" group nothing but the same designation
           // may sit above it. (The pane lists up-tonight matches above that
-          // group, so "M1" is shown after M10x there; the group is labelled.)
+          // group, so "M1" is shown after M10x there; the group is labeled.)
           const key = normalizeDesignation(query).toUpperCase().replace(/\s+/g, '');
           const ahead = notObservable.slice(0, at).map((r) => r.id)
             .filter((x) => normalizeDesignation(x).toUpperCase().replace(/\s+/g, '') !== key);
@@ -325,7 +325,7 @@ describe('the Planner catalog', () => {
 
   it('adds the curated objects OpenNGC does not have', () => {
     const ids = new Set(planner.map((e) => e.id));
-    // The Sharpless nebulae, the Horsehead's own B33 row and the Sadr region.
+    // The Sharpless nebulas, the Horsehead's own B33 row and the Sadr region.
     for (const id of ['SH2-240', 'SH2-101', 'SH2-100', 'B33', 'IC1318']) expect(ids.has(id), id).toBe(true);
     expect(planner.length).toBeGreaterThan(openNgc.length + 200);
   });

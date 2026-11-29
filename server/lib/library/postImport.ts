@@ -1,17 +1,25 @@
 /**
  * Post-import pipeline. EVERY path that adds files to the library (telescope
  * import, folder import, sub-frame sync, manual observation, linked-folder
- * link and rescan) ends by calling `runPostImport`, so a file gets the same
+ * link and rescan, archive restore, a processed image moved back to its night) ends by calling `runPostImport`, so a file gets the same
  * follow-up work no matter how it arrived:
  *
  *   foreground (the import waits for these, each with a cap)
  *     1. catalog enrichment      Wikipedia / SIMBAD, per touched object
- *     2. session weather         queued, never awaited (FC-3)
- *     3. gallery thumbnails      capped at THUMB_PREWARM_MAX_WAIT_MS
+ *     2. session coordinates     FITS SITELAT or a DWARF stacked.jpg's GPS,
+ *                                per touched object (sessionLocation.ts)
+ *     3. session weather         queued, never awaited (FC-3)
+ *     4. gallery thumbnails      capped at THUMB_PREWARM_MAX_WAIT_MS
  *   background (never awaited, serialized across runs)
- *     4. session thumbnails      the Nights calendar's per-night images
- *     5. sub-frame headers       FITS filter / exposure, persisted in
+ *     4. library index           reconcile `libraryFiles` with the disk for the
+ *                                touched objects (a sweep: the whole library, a
+ *                                full pass when one is due), so read paths can
+ *                                answer from the database (libraryIndex.ts)
+ *     5. session thumbnails      the Nights calendar's per-night images
+ *     6. sub-frame headers       FITS filter / exposure, persisted in
  *                                `subFrameHeaderCache` for the integration view
+ *     7. session figures         frames and exposure the library holds for telescope-plan
+ *                                sessions, saved on the session for the History page
  *
  * Boot and the nightly housekeeping call it with no objects, which runs only
  * the background stages across the whole library.
@@ -22,11 +30,14 @@
  */
 import { log } from '../logger.js';
 import { enrichObjectData } from './objects.js';
-import { enqueueSessionWeatherBackfill } from './observations.js';
+import { enqueueSessionWeatherBackfill, healAllSessions, healObjectSessions } from './observations.js';
 import { warmObjectThumbnails, type ThumbnailProgress } from './galleryThumbnailWarm.js';
 import { prewarmSessionThumbnails } from './sessionThumbnailPrewarm.js';
 import { warmSubFrameHeaders } from './integration.js';
-import { measureLinkedFramesNightly } from '../frameAnalysis/autoMeasure.js';
+import { isFullPassDue, reconcileLibraryIndex, type LibraryIndexSummary } from './libraryIndex.js';
+import { refreshSessionLibraryFigures } from '../seestar/sessionFigures.js';
+import { measureNightlyFrames } from '../frameAnalysis/autoMeasure.js';
+import { resolveObjectSessionCoords, objectsWithUnresolvedDwarfCoords } from './sessionLocation.js';
 
 export type PostImportReason =
   | 'telescope-import'
@@ -37,6 +48,7 @@ export type PostImportReason =
   | 'linked-rescan'
   | 'adopt-library'
   | 'archive-restore'
+  | 'processed-unmark'
   | 'boot'
   | 'nightly';
 
@@ -101,6 +113,35 @@ async function stage(reason: PostImportReason, name: string, work: () => Promise
   }
 }
 
+/** How long a scoped index pass waits for the library lock to free, and how often it asks. */
+const INDEX_RETRY_MS = 5_000;
+const INDEX_RETRY_LIMIT = 12;
+
+/**
+ * Stage: bring the library index up to date. A sweep is awaited (boot and nightly are the
+ * passes that build and verify the index). A run for touched objects is a safety net for a
+ * path that wrote a file without its row, so it must not hold up thumbnails: it retries on its own
+ * while an import still holds the library lock, and gives up quietly to the nightly pass.
+ */
+async function libraryIndexStage(objectIds: readonly string[] | undefined): Promise<LibraryIndexSummary | null> {
+  if (objectIds === undefined) {
+    const summary = await reconcileLibraryIndex({ full: isFullPassDue(), reason: 'post-import sweep' });
+    // Reads no longer re-bucket sessions for an indexed object, so this is where a changed library gets healed.
+    if (summary.result === 'ok') healAllSessions();
+    return summary;
+  }
+  const attempt = async (left: number): Promise<void> => {
+    const result = await reconcileLibraryIndex({ objectIds, reason: 'post-import' });
+    if (result.result === 'ok') for (const objectId of objectIds) healObjectSessions(objectId);
+    if (result.result === 'busy' && left > 0) {
+      await new Promise(resolve => setTimeout(resolve, INDEX_RETRY_MS));
+      await attempt(left - 1);
+    }
+  };
+  void attempt(INDEX_RETRY_LIMIT).catch(() => undefined);
+  return null;
+}
+
 export function runPostImport(opts: PostImportOptions): PostImportHandle {
   const { reason } = opts;
   const sweep = opts.touched === undefined;
@@ -111,6 +152,11 @@ export function runPostImport(opts: PostImportOptions): PostImportHandle {
     if (sweep) return;
     for (const objectId of touched) {
       await stage(reason, `enrich ${objectId}`, () => enrichObjectData(objectId));
+      // Before weather, so the weather is fetched where the files say the scope
+      // was (a DWARF stacked.jpg's GPS, a FITS SITELAT). A linked folder's
+      // refresh also re-checks the sessions that had no location last time.
+      await stage(reason, `session-coords ${objectId}`, async () =>
+        resolveObjectSessionCoords(objectId, { recheckUnresolved: reason === 'linked-folder' || reason === 'linked-rescan' }));
       // Queued, not awaited: a slow archive API for a 25-night object used to
       // add minutes to import completion (FC-3).
       await stage(reason, `weather ${objectId}`, async () => enqueueSessionWeatherBackfill(objectId));
@@ -133,16 +179,32 @@ export function runPostImport(opts: PostImportOptions): PostImportHandle {
   const done = hasBackgroundWork
     ? Promise.all([foreground, thumbnails]).then(() => {
       const run = backgroundTail.then(async () => {
+        await stage(reason, 'library-index', () => libraryIndexStage(withNewFiles));
+        // Sweeps only: DWARF sessions that have never had their GPS read (an
+        // existing library after upgrading). Targeted runs do their own objects.
+        if (sweep) {
+          await stage(reason, 'session-coords-dwarf', async () => {
+            for (const objectId of objectsWithUnresolvedDwarfCoords()) {
+              if (resolveObjectSessionCoords(objectId, { recheckUnresolved: false }) > 0) enqueueSessionWeatherBackfill(objectId);
+            }
+          });
+        }
         await stage(reason, 'session-thumbnails', () => prewarmSessionThumbnails(reason));
         await stage(reason, 'sub-frame-headers', async () => {
           const r = await warmSubFrameHeaders(withNewFiles);
           log.info({ reason, objects: r.objects, frames: r.frames }, '[post-import] sub-frame headers: %d object(s), %d frame(s)', r.objects, r.frames);
         });
-        // Frame quality of linked folders that asked for it. Only the nightly sweep: it is the slow stage, and the
-        // folder's owner chose "at night" for it.
+        // After the headers: the exposure comes from them. A sweep covers every session, which is also the backfill.
+        await stage(reason, 'session-figures', async () => {
+          const r = refreshSessionLibraryFigures({ objectIds: withNewFiles });
+          log.info({ reason, ...r }, '[post-import] session figures: %d checked, %d changed', r.checked, r.changed);
+        });
+        // Frame quality: linked folders that asked for it, plus (when Settings → Maintenance says so) every frame
+        // the library still has unmeasured. Only the nightly sweep: it is the slow stage, and it is the one job that
+        // may run for hours.
         if (reason === 'nightly') {
           await stage(reason, 'frame-analysis', async () => {
-            const r = await measureLinkedFramesNightly();
+            const r = await measureNightlyFrames();
             log.info({ reason, ...r }, '[post-import] frame analysis: %d measured, %d failed (%s)', r.measured, r.failed, r.stoppedFor);
           });
         }

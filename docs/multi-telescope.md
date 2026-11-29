@@ -120,7 +120,7 @@ The awkward part is that **the storage root differs per model**: Dwarf 3 serves 
 
 Connection handling has two constraints worth knowing before editing that file: a single FTP control socket cannot interleave commands (so connections are pooled one-per-target and operations serialised through a per-target queue), and FTP has no ranged read (so a capped `maxBytes` read aborts by destroying the data socket and then discards the control connection). Full contract in [smb.ftp.ts](../server/lib/smb.ftp.ts).
 
-`smbCopyFileTo` streams straight to disk on `local` and `ftp`. Callers gate on `supportsStreamedCopy(profile)` rather than testing `connectionType` themselves.
+`smbCopyFileTo` streams straight to disk on every transport (`local`, `ftp`, and SMB on Linux, macOS and Windows), so callers do not need to test `connectionType` themselves.
 
 ---
 

@@ -68,7 +68,8 @@ describe('processed images auto-win the session thumbnail', () => {
     seedProcessedImage('M1', '2026-01-01', 'final.jpg', '2026-01-02T00:00:00.000Z');
 
     const session = getLocalSessions('M1').find(s => s.date === '2026-01-01')!;
-    expect(session.thumbnailUrl).toBe(expectedUrl('M1/processed/final.jpg'));
+    // Stamped with uploadedAt, so a Save over the picture in the editor moves the card's URL.
+    expect(session.thumbnailUrl).toBe(`${expectedUrl('M1/processed/final.jpg')}&v=${Date.parse('2026-01-02T00:00:00.000Z')}`);
   });
 
   it('getLocalSessions: picks the most recently uploaded processed image', () => {
@@ -77,7 +78,7 @@ describe('processed images auto-win the session thumbnail', () => {
     seedProcessedImage('M2', '2026-01-05', 'v2.jpg', '2026-01-07T00:00:00.000Z');
 
     const session = getLocalSessions('M2').find(s => s.date === '2026-01-05')!;
-    expect(session.thumbnailUrl).toBe(expectedUrl('M2/processed/v2.jpg'));
+    expect(session.thumbnailUrl).toBe(`${expectedUrl('M2/processed/v2.jpg')}&v=${Date.parse('2026-01-07T00:00:00.000Z')}`);
   });
 
   it('getLocalSessions: skips a processed image no browser can render, falling back to the session\'s own raw stacked file', () => {
@@ -111,5 +112,24 @@ describe('processed images auto-win the session thumbnail', () => {
 
     const observation = getLocalObservations().find(o => o.objectId === 'M5' && o.date === '2026-01-20')!;
     expect(observation.thumbnailUrl).toBe(expectedUrl('M5/processed/final.jpg'));
+  });
+
+  it('getLocalObservations: a night that kept only the telescope\'s thumbnail shows it, not the catalog picture', () => {
+    // The Seestar's stack was not imported for this night: all that is left is the device's `_thn.jpg`. The card must show
+    // that, because the catalog reference image is not something the telescope took.
+    const objectId = 'M6';
+    const date = '2026-01-25';
+    const thumb = `Stacked_10_${objectId}_30.0s_IRCUT_20260125-220000_thn.jpg`;
+    fs.mkdirSync(path.join(LIBRARY_DIR, objectId), { recursive: true });
+    fs.writeFileSync(path.join(LIBRARY_DIR, objectId, thumb), 'jpg');
+    stmts.upsertObject.run(objectId, objectId, 1, new Date().toISOString(), 0, null,
+      objectId, objectId, 'Open Cluster', '', '', null, null, null, null);
+    stmts.addSession.run(objectId, date);
+
+    const observation = getLocalObservations().find(o => o.objectId === objectId && o.date === date)!;
+    expect(observation.thumbnailUrl).toBe(expectedUrl(`${objectId}/${thumb}`));
+    // A thumbnail is no file of the night: the count stays what it was.
+    expect(observation.fileCount).toBe(0);
+    expect(getLocalSessions(objectId).find(x => x.date === date)!.thumbnailUrl).toBe(observation.thumbnailUrl);
   });
 });

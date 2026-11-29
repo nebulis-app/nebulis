@@ -154,7 +154,7 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
                     <div className="min-w-0 flex-1">
                       <p className={`text-[0.8125rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{s.label}</p>
                       <p className={`mt-0.5 text-[0.6875rem] font-mono break-all ${faint}`}>{s.rootPath}</p>
-                      <p className={`mt-0.5 text-[0.7188rem] ${subtle}`}>
+                      <p className={`mt-0.5 text-[0.75rem] ${subtle}`}>
                         {t('linkedFolders.counts', {
                           objects: t('linkedFolders.objectsCount', { count: s.objectCount }),
                           files: t('linkedFolders.filesCount', { count: s.fileCount }),
@@ -165,7 +165,7 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
                           ? t('linkedFolders.lastScan', { when: new Date(s.lastScanAt).toLocaleString(activeLocale()) })
                           : t('linkedFolders.neverScanned')}
                       </p>
-                      <p className={`mt-0.5 text-[0.7188rem] ${subtle}`}>
+                      <p className={`mt-0.5 text-[0.75rem] ${subtle}`}>
                         {t('linkedFolders.refreshSummary', { value: scheduleOf(s) })}
                       </p>
                       {s.offline && (
@@ -286,7 +286,6 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
               onOngoingChange={ongoing => setDraft({ ...draft, ongoing, error: null })}
               onMinutesChange={minutes => setDraft({ ...draft, minutes, error: null })}
               isDark={isDark}
-              inputCls={getInputClass(isDark)}
               disabled={save.isPending}
             />
             {draft.canAnalyze && (
@@ -308,7 +307,7 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
               <button
                 onClick={() => save.mutate(draft)}
                 disabled={save.isPending || draft.label.trim().length === 0}
-                className={`${btn} bg-accent-500 text-white hover:bg-accent-600`}
+                className={`${btn} bg-action text-action-ink hover:bg-action-hover`}
               >
                 {t('linkedFolders.save')}
               </button>

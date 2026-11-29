@@ -29,7 +29,7 @@ test.describe('Navigation', () => {
     await mockAllRoutes(page);
     await page.goto('/settings');
 
-    await page.locator('a').filter({ has: page.locator('svg') }).first().click();
+    await page.locator('nav.app-nav a').filter({ has: page.locator('img[alt="Nebulis"]') }).click();
     await expect(page).toHaveURL('/');
   });
 
@@ -64,11 +64,19 @@ test.describe('Navigation', () => {
     await expect(page.getByRole('heading', { name: 'Storage', exact: true })).toBeVisible();
   });
 
-  test('settings nav link goes to /settings', async ({ page }) => {
+  test('the Settings icon in the top bar goes to /settings', async ({ page }) => {
     await mockAllRoutes(page);
     await page.goto('/');
-    await page.getByRole('link', { name: /settings/i }).click();
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
     await expect(page).toHaveURL('/settings');
+  });
+
+  test('Help lives in the profile menu', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/');
+    await page.getByTitle('Profile & settings').click();
+    await page.getByRole('link', { name: 'Help', exact: true }).click();
+    await expect(page).toHaveURL('/help');
   });
 
   test('should apply the night theme when Night is picked from the profile menu', async ({ page }) => {
@@ -94,7 +102,7 @@ test.describe('Navigation', () => {
     await page.goto('/object/M42');
 
     // Navigate into a session. Session detail now lives at
-    // /observations/:objectId/:date, and the card is labelled with the
+    // /observations/:objectId/:date, and the card is labeled with the
     // formatted night ("Fri, Mar 15") rather than the raw date.
     await page.getByRole('link', { name: /Mar 15/ }).click();
     await expect(page).toHaveURL(/\/observations\/M42\/2024-03-15/);
@@ -123,11 +131,10 @@ test.describe('Navigation', () => {
   test('telescope online status indicator is visible in nav', async ({ page }) => {
     await mockAllRoutes(page);
     await page.goto('/');
-    // Telescope status (online/offline dot) should be somewhere in the nav
-    await expect(
-      page.locator('[class*="status"], [class*="indicator"], [class*="dot"]')
-        .or(page.getByText(/online|offline/i))
-        .or(page.locator('nav svg').first())
-    ).toBeVisible();
+    // The status pill is the tour anchor, so it is unambiguous even when the
+    // nav also contains other icons and the word "online" appears elsewhere.
+    const statusPill = page.locator('[data-tour-anchor="top-nav-sync"]');
+    await expect(statusPill).toBeVisible();
+    await expect(statusPill).toContainText(/online/i);
   });
 });

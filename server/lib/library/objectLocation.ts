@@ -14,6 +14,8 @@ import db from '../db.js';
 import { getLibraryDir, isNetworkLocation, getLibraryLocationInfo } from '../libraryPath.js';
 import { getFolderName, resolveContainedObjectDir } from './objects.js';
 import { getLocalFiles } from './observations.js';
+import { sessionDateForRow } from './libraryFiles.js';
+import { addDaysToDateKey } from '../timezone.js';
 
 export interface DiskLocation {
   /** '<folder>' or '<folder>/<session subdir>', relative to the library root. */
@@ -103,15 +105,25 @@ function commonDir(dirs: string[]): string {
 }
 
 function linkedLocations(objectId: string, date?: string): LinkedLocation[] {
-  const rows = db.prepare<[string, string | null, string | null], { sourceId: string; sourcePath: string; label: string; rootPath: string }>(
-    `SELECT f.sourceId AS sourceId, f.sourcePath AS sourcePath, s.label AS label, s.rootPath AS rootPath
+  // The night is derived per row (raw dates + the current grouping setting), so a post-midnight
+  // frame stored on the next calendar date still resolves to the session it belongs to. The SQL
+  // prefilter keeps a big object's fetch to the two raw dates a night can carry, plus pinned rows;
+  // sessionDateForRow below is the exact answer.
+  const nextDay = date === undefined ? null : addDaysToDateKey(date, 1);
+  const rows = db.prepare<[string, string | null, string | null, string | null, string | null], {
+    sourceId: string; sourcePath: string; label: string; rootPath: string;
+    fileName: string; captureDate: string | null; captureTime: string | null; sessionDateOverride: string | null;
+  }>(
+    `SELECT f.sourceId AS sourceId, f.sourcePath AS sourcePath, s.label AS label, s.rootPath AS rootPath,
+            f.fileName AS fileName, f.captureDate AS captureDate, f.captureTime AS captureTime, f.sessionDateOverride AS sessionDateOverride
        FROM libraryFiles f JOIN librarySources s ON s.id = f.sourceId
       WHERE f.objectId = ? AND f.sourceId IS NOT NULL AND f.sourcePath IS NOT NULL
-        AND (? IS NULL OR f.captureDate = ?)`,
-  ).all(objectId, date ?? null, date ?? null);
+        AND (? IS NULL OR f.captureDate IN (?, ?) OR f.sessionDateOverride = ?)`,
+  ).all(objectId, date ?? null, date ?? null, nextDay, date ?? null);
 
   const bySource = new Map<string, { label: string; rootPath: string; dirs: string[] }>();
   for (const r of rows) {
+    if (date !== undefined && sessionDateForRow(r) !== date) continue;
     const entry = bySource.get(r.sourceId) ?? { label: r.label, rootPath: r.rootPath, dirs: [] };
     entry.dirs.push(dirOf(r.sourcePath));
     bySource.set(r.sourceId, entry);

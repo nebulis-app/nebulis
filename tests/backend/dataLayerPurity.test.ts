@@ -72,6 +72,16 @@ describe('server/data stays a leaf layer', () => {
     expect(chain && chain.map(f => path.relative(SERVER, f)).join(' -> ')).toBeNull();
   });
 
+  // Direction, not just side effects: a data file imports only other data files (type imports
+  // included), so an innocent-looking lib helper cannot later pull the database in.
+  it.each(dataFiles.map(f => [path.basename(f), f]))('%s imports nothing outside server/data', (_name, file) => {
+    const text = fs.readFileSync(file, 'utf8');
+    const outside = [...text.matchAll(IMPORT_RE)]
+      .map(m => m[2])
+      .filter(spec => !path.resolve(path.dirname(file), spec).startsWith(path.join(SERVER, 'data') + path.sep));
+    expect(outside).toEqual([]);
+  });
+
   it('the guard itself catches a real chain (lib/catalogOverrides reaches lib/db)', () => {
     const chain = findForbiddenChain(path.join(SERVER, 'lib/catalogOverrides.ts'));
     expect(chain?.map(f => path.relative(SERVER, f))).toEqual(['lib/catalogOverrides.ts', 'lib/db.ts']);

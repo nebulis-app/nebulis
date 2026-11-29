@@ -4,7 +4,7 @@
  *
  * The server resolves a name through a chain (solar system -> curated -> Caldwell -> OpenNGC -> Sharpless -> overrides) spread over
  * several modules. Porting that chain by hand would drift, so this runs the REAL functions over every key the chain could match and
- * stores the answers; the apps then only normalise a name and look it up.
+ * stores the answers; the apps then only normalize a name and look it up.
  *
  * Two callers: `scripts/build-catalog-data.ts` (signs and publishes the files, run by GitHub Actions) and the spike generators under
  * `spikes/direct-mode`, which add the golden fixtures the native tests compare against. Import this lazily and set DATA_DIR first, as
@@ -82,7 +82,7 @@ export async function buildCatalogData() {
   for (const k of solar.SOLAR_SYSTEM_LOOKUP_KEYS) add(k);
   for (const k of ['LUNAR', 'SOLAR', 'MOON', 'SUN', 'C9', 'M102', 'NGC1909', 'IC2118']) add(k);
 
-  // Long spellings the server normalises on the way in ("Messier 31", "Caldwell 5", "Sharpless 155", "Barnard 33").
+  // Long spellings the server normalizes on the way in ("Messier 31", "Caldwell 5", "Sharpless 155", "Barnard 33").
   for (const k of [...candidate]) {
     let m: RegExpMatchArray | null;
     if ((m = k.match(/^M(\d+)$/))) candidate.add(`MESSIER${m[1]}`);
@@ -97,7 +97,7 @@ export async function buildCatalogData() {
     if (rec) keys[k] = intern(rec);
   }
 
-  // ---- alias map: collapse(alias) -> canonical (what resolveCanonicalId does beyond normalising) -------------------------------
+  // ---- alias map: collapse(alias) -> canonical (what resolveCanonicalId does beyond normalizing) -------------------------------
 
   const aliasMap: Record<string, string> = {};
   for (const k of candidate) {
@@ -145,7 +145,7 @@ export async function buildCatalogData() {
     herschel400: { label: 'Herschel 400', ids: [...herschel.HERSCHEL400_IDS] },
     sharpless: { label: 'Sharpless', ids: sharpless.SHARPLESS_CATALOG.map(e => e.id) },
     rasc: { label: 'RASC Finest NGC', ids: [...rasc.RASC_FINEST_IDS] },
-    abell: { label: 'Abell Planetary Nebulae', ids: [...abell.ABELL_IDS] },
+    abell: { label: 'Abell Planetary Nebulas', ids: [...abell.ABELL_IDS] },
     berkeley: { label: 'Berkeley Open Clusters', ids: [...berkeley.BERKELEY_IDS] },
   };
   const classify = (t: string | undefined) => cats.classOfType(t) ?? 'other';

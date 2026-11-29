@@ -7,9 +7,15 @@ import type { TileSize } from './tileSizing';
 /** Wide enough that MediaTile switches to 4:3, so a finished picture is not cropped hard. */
 const FEATURED_TILE: TileSize = 260;
 
+/** The first picture is the one to look at; this many more stand beside it, half its height each. */
+export const FEATURED_MAX = 3;
+
 /**
- * The finished pictures, large, above the flat grid: of everything an object has,
- * these are the ones to look at first. The grid below no longer repeats them.
+ * The finished pictures, large, above the grid of the telescope's own: of everything an object has, these are the
+ * ones to look at first. One picture gets the room (two columns and two rows), and up to two more stand beside it
+ * at half its height, so the showcase reads as a showcase rather than as a third row of equal thumbnails. With
+ * only two pictures they share the width; with one it stands alone at a sensible width. The grid below no longer
+ * repeats them.
  */
 export function FeaturedProcessed({ items, total, onOpen, onToggleFavorite, onMarkUnprocessed, onShowAll }: {
   items: MediaItem[];
@@ -23,26 +29,46 @@ export function FeaturedProcessed({ items, total, onOpen, onToggleFavorite, onMa
   const { t } = useTranslation('library');
   const { isDark } = useTheme();
   if (items.length === 0) return null;
+  const [lead, ...rest] = items;
+
+  // The lead picture keeps its 4:3 and sets the height of both rows; the pictures beside it fill half each. Letting
+  // the side pictures set the rows instead made a portrait lead grow to its own full height.
+  const layout = items.length === 1
+    ? 'max-w-[640px]'
+    : items.length === 2
+      ? 'grid grid-cols-2'
+      : 'grid grid-cols-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:grid-rows-[repeat(2,minmax(0,1fr))]';
 
   return (
     <section aria-label={t('objectMedia.featured.title')} className="space-y-2 pb-2">
       <div className="flex items-center gap-2">
-        <h3 className={`text-xs font-medium uppercase tracking-wide ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+        <h3 className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           {t('objectMedia.featured.title')}
         </h3>
         {total > items.length && (
           <button
             type="button"
             onClick={onShowAll}
-            className={`rounded text-xs font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${isDark ? 'text-accent-400' : 'text-accent-600'}`}
+            className={`rounded-lg text-xs font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${isDark ? 'text-accent-400' : 'text-accent-600'}`}
           >
             {t('objectMedia.featured.seeAll', { count: total })}
           </button>
         )}
       </div>
-      <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${FEATURED_TILE}px, 1fr))` }}>
-        {items.map(i => (
-          <MediaTile key={i.id} item={i} size={FEATURED_TILE} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkUnprocessed={onMarkUnprocessed} />
+      <div className={`gap-3 ${layout}`}>
+        <div className={items.length > 2 ? 'col-span-2 md:col-span-1 md:row-span-2' : ''}>
+          <MediaTile
+            item={lead}
+            size={FEATURED_TILE} hiRes
+            onOpen={onOpen}
+            onToggleFavorite={onToggleFavorite}
+            onMarkUnprocessed={onMarkUnprocessed}
+          />
+        </div>
+        {rest.map(i => (
+          <div key={i.id} className="min-h-0">
+            <MediaTile item={i} size={FEATURED_TILE} hiRes fill={items.length > 2} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkUnprocessed={onMarkUnprocessed} />
+          </div>
         ))}
       </div>
     </section>

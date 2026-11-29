@@ -3,7 +3,7 @@
  *
  * The output is deliberately the same shape the framing planner already assumes: a square, north-up, gnomonic
  * (TAN) picture whose width is exactly the requested field of view, centered on the object. The client draws the
- * sensor rectangle and the fit verdict from that assumption (the framing and mosaic planner), so a projection
+ * sensor rectangle and the fit verdict from that assumption (see the framing and mosaic notes), so a projection
  * or scale mistake here does not look like a bug, it looks like a telescope that does not fit the object.
  *
  * The tiles are `CDS/P/DSS2/color`, served by partner archives as a plain pyramid, so the picture is the same

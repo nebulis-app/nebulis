@@ -47,7 +47,7 @@ const SKIPPED = new Set([
 
 /**
  * The part of a path below its volume, as `Astro/library` for `/Volumes/Drive/Astro/library`. Empty when the path is
- * the volume itself or the shape is not recognised.
+ * the volume itself or the shape is not recognized.
  */
 export function pathBelowVolume(p: string, platform: NodeJS.Platform = process.platform): string {
   const patterns: RegExp[] = platform === 'win32'

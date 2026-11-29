@@ -18,7 +18,7 @@ import fs from 'fs';
 import path from 'path';
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import { stmts } from '../../server/lib/library/objects';
-import { recordLibraryFile, recordLinkedLibraryFiles } from '../../server/lib/library/libraryFiles';
+import { recordLibraryFile, recordLinkedLibraryFiles, getLibraryFilesForObject, sessionDateForRow } from '../../server/lib/library/libraryFiles';
 import db from '../../server/lib/db';
 import { createProfile } from '../../server/lib/telescopes';
 import { addOpticalConfig, type TelescopeOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
@@ -181,6 +181,23 @@ describe('sessions', () => {
     reassignSessionTelescope('M27', '2026-09-03', elendil);
   });
 
+  // B4 from the 2026-11-12 critical review: reads prefer the per-file telescope ids, and
+  // reconcileSessionTelescopesFromFiles rewrites the session row from them, so a reassignment that
+  // touched only `librarySessions` answered `updated: true` and changed nothing the user could see.
+  it('makes a telescope reassignment stick by restamping the night’s files', () => {
+    const filesOn = (date: string) => getLibraryFilesForObject('M27').filter(f => sessionDateForRow(f) === date);
+    expect(filesOn('2026-09-03').length).toBeGreaterThan(0);
+    expect(filesOn('2026-09-03').every(f => f.telescopeId === elendil)).toBe(true);
+
+    reassignSessionTelescope('M27', '2026-09-03', seestar);
+
+    expect(filesOn('2026-09-03').every(f => f.telescopeId === seestar)).toBe(true);
+    expect(getLocalSessions('M27').find(s => s.date === '2026-09-03')?.telescopeName).toBe('Seestar');
+
+    reassignSessionTelescope('M27', '2026-09-03', elendil);
+    expect(filesOn('2026-09-03').every(f => f.telescopeId === elendil)).toBe(true);
+  });
+
   it('exposes the choice through the route', async () => {
     const put = (date: string, body: unknown) => fetch(`${baseUrl}/library/objects/M27/sessions/${date}/optics`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -190,7 +207,10 @@ describe('sessions', () => {
     expect((await put('2026-09-01', { opticalConfigId: null })).status).toBe(200);
     expect((await put('2026-09-04', { opticalConfigId: native.id })).status).toBe(422);
     expect((await put('2099-01-01', { opticalConfigId: null })).status).toBe(404);
-    expect((await put('2026-09-01', {})).status).toBe(400);
+    // Omitted is allowed (a Swift encoder drops a nil optional) and means "no
+    // change", not "clear": the choice made above stays as it was.
+    expect((await put('2026-09-01', {})).status).toBe(200);
+    expect(stmts.getSession.get('M27', '2026-09-01')?.opticalConfigId).toBeNull();
   });
 });
 

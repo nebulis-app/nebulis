@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Image } from 'lucide-react';
-import { getLibraryFileThumbnailUrl, deleteLibraryFile, type LibraryImage } from '../../lib/api/library';
+import { Clock, Download, ImageOff, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { deleteLibraryFile, type LibraryImage } from '../../lib/api/library';
 import { isLinkedPath } from '../../lib/linkedPaths';
 import { LightboxFrame, LightboxPane } from '../lightbox/LightboxFrame';
 import { LightboxImage } from '../lightbox/LightboxImage';
@@ -14,7 +14,14 @@ import { useAdjacentPreload } from '../lightbox/useAdjacentPreload';
 import { shareImage, shareOutcomeMessage, warmShareImage } from '../lightbox/shareImage';
 import { useAnnotatedExport } from '../lightbox/useAnnotatedExport';
 import { AnnotationOverlay } from '../lightbox/AnnotationOverlay';
-import { LightboxActions, AnnotateToggle } from '../lightbox/LightboxActions';
+import { AnnotateToggle, FavoriteButton, ShareButton } from '../lightbox/LightboxActions';
+import { LightboxMenu, type LightboxMenuItem } from '../lightbox/LightboxMenu';
+import { LightboxZoomPill } from '../lightbox/LightboxZoomPill';
+import { DetailsButton } from '../lightbox/ViewerButtons';
+import { LightboxInfoPanel, type InfoRow } from '../lightbox/LightboxInfoPanel';
+import { LB_ICON_BTN } from '../lightbox/chrome';
+import { formatDate, formatNumber } from '../../lib/formatLocale';
+import { dateFromKey } from '../../lib/nightWindow';
 import { AnnotationDock } from '../lightbox/AnnotationDock';
 import { useDockReserve } from '../lightbox/dockReserve';
 import { fadesEstimate, zoomRatio } from '../../lib/annotateFade';
@@ -22,15 +29,23 @@ import { AnnotationInfoCard } from '../lightbox/AnnotationInfoCard';
 import { useImageAnnotations } from '../lightbox/useImageAnnotations';
 import type { ThumbEntry } from '../lightbox/LightboxThumbStrip';
 import { ConfirmModal } from '../ConfirmModal';
+import { useViewerMark, type ViewerMarkAction } from '../lightbox/useViewerMark';
+import { ImageHistoryPanel } from './ImageHistoryPanel';
 
 interface ImageViewerProps {
   images: LibraryImage[];
   initialIndex: number;
   isAdmin: boolean;
   onClose: () => void;
-  onToggleFavorite: (img: LibraryImage) => void;
+  /** Omit to hide the favorite action (object-level processed images have no favorite state here). */
+  onToggleFavorite?: (img: LibraryImage) => void;
   /** Opens the image editor on a picture. Omit to hide the Edit action. */
   onEditImage?: (img: LibraryImage) => void;
+  /** Delete through the caller's own endpoint and cache keys. Omit to use the
+   *  gallery's library-file delete. */
+  onDeleteImage?: (img: LibraryImage) => Promise<void>;
+  /** The mark or unmark as processed move for a picture, or null when it has none. Omit to hide it. */
+  markActionFor?: (img: LibraryImage) => ViewerMarkAction | null;
 }
 
 /**
@@ -43,7 +58,7 @@ interface ImageViewerProps {
  * accessible dialog.
  */
 export function ImageViewer({
-  images: rawImages, initialIndex, isAdmin, onClose, onToggleFavorite, onEditImage,
+  images: rawImages, initialIndex, isAdmin, onClose, onToggleFavorite, onEditImage, onDeleteImage, markActionFor,
 }: ImageViewerProps) {
   const { t } = useTranslation('library');
   const queryClient = useQueryClient();
@@ -77,7 +92,7 @@ export function ImageViewer({
   }, []);
   useEffect(() => () => { if (statusTimer.current) clearTimeout(statusTimer.current); }, []);
 
-  // Derived rather than stored: clamps onto a sensible neighbour the instant
+  // Derived rather than stored: clamps onto a sensible neighbor the instant
   // the list shrinks (a deletion here, or the parent's own list narrowing)
   // without a corrective setState-in-effect.
   const index = images.length === 0 ? 0 : Math.min(rawIndex, images.length - 1);
@@ -88,11 +103,16 @@ export function ImageViewer({
     if (images.length === 0) onClose();
   }, [images.length, onClose]);
 
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  // The picture's prior states, from the more menu. Open only for a picture the
+  // server says has history, so the menu never carries an empty promise.
+  const [historyOpen, setHistoryOpen] = useState(false);
   const zp = useZoomPan(index);
   const zoom = useMemo(() => zoomControlsFromPan(zp), [zp]);
 
   const image = images[index];
-  const annotations = useImageAnnotations(image?.path, annotate);
+  const annotations = useImageAnnotations(image?.path, annotate, isAdmin);
   const selectedAnnotation = annotations.visibleData?.annotations.find(a => a.id === annotations.selectedId) ?? null;
   const dock = useDockReserve();
   // The tile is hidden once a zoomed picture leaves it no room, which is exactly when an estimate starts to look wrong,
@@ -161,9 +181,13 @@ export function ImageViewer({
     deletingRef.current = true;
     setDeleting(true);
     try {
-      await deleteLibraryFile(target.path, { deleteLinked: isLinkedPath(target.path) });
-      queryClient.invalidateQueries({ queryKey: ['all-library-images'] });
-      queryClient.invalidateQueries({ queryKey: ['library-objects'] });
+      if (onDeleteImage) {
+        await onDeleteImage(target);
+      } else {
+        await deleteLibraryFile(target.path, { deleteLinked: isLinkedPath(target.path) });
+        queryClient.invalidateQueries({ queryKey: ['all-library-images'] });
+        queryClient.invalidateQueries({ queryKey: ['library-objects'] });
+      }
       setRemovedPaths(prev => new Set(prev).add(target.path));
       setPendingDelete(null);
     } catch (err) {
@@ -173,9 +197,11 @@ export function ImageViewer({
       deletingRef.current = false;
       setDeleting(false);
     }
-  }, [pendingDelete, queryClient, flash, t]);
+  }, [pendingDelete, queryClient, flash, t, onDeleteImage]);
 
+  const mark = useViewerMark(image && markActionFor ? markActionFor(image) : null, flash);
   const canDelete = isAdmin && !!image;
+  const canEdit = !!image && isAdmin && !!onEditImage && /\.(jpe?g|png|webp)$/i.test(image.name);
 
   useLightboxKeys({
     onPrev: () => navigate(-1),
@@ -186,7 +212,9 @@ export function ImageViewer({
     // GalleryModal's identical handling and LightboxFrame's effectiveOnClose.
     onClose: immersive
       ? () => setImmersive(false)
-      : selectedAnnotation ? () => annotations.select(null) : onClose,
+      : helpOpen ? () => setHelpOpen(false)
+        : selectedAnnotation ? () => annotations.select(null)
+          : infoOpen ? () => setInfoOpen(false) : onClose,
     onFit: zp.setFit,
     onActualSize: zp.setActualSize,
     onZoomIn: zoom.zoomIn,
@@ -194,46 +222,102 @@ export function ImageViewer({
     onRotate: zp.rotate,
     onDownload: exporter.download,
     onDelete: canDelete ? () => setPendingDelete(image) : undefined,
-    onToggleFavorite: image ? () => onToggleFavorite(image) : undefined,
+    onToggleFavorite: image && onToggleFavorite ? () => onToggleFavorite(image) : undefined,
+    onEdit: canEdit ? () => onEditImage?.(image) : undefined,
+    onHelp: () => setHelpOpen(v => !v),
     // Escape must reach the confirmation dialog, not tear down the viewer
     // underneath it.
-    suspended: !!pendingDelete || exporter.asking,
+    suspended: !!pendingDelete || exporter.asking || mark.asking,
   });
 
   const thumbs = useMemo<ThumbEntry[]>(() => images.map(img => ({
     key: img.path,
     label: `${img.objectName || img.name}${img.date !== 'unknown' ? `, ${img.date}` : ''}`,
     content: (
-      <img
-        src={getLibraryFileThumbnailUrl(img.path, 160, 160)}
-        alt=""
-        className="w-full h-full object-cover"
-        loading="lazy"
-      />
+      // A thumbnail that fails to load hides itself and shows the placeholder under it, not the browser's broken-image glyph.
+      <span className="flex h-full w-full items-center justify-center bg-white/[0.05]">
+        <ImageOff className="absolute h-5 w-5 text-white/25" aria-hidden="true" />
+        <img
+          src={img.thumbUrl}
+          alt=""
+          className="relative h-full w-full object-cover"
+          loading="lazy"
+          onError={e => { e.currentTarget.style.visibility = 'hidden'; }}
+        />
+      </span>
     ),
   })), [images]);
 
   if (!image) return null;
 
-  const actions = (
-    <LightboxActions
-      onEdit={isAdmin && onEditImage && /\.(jpe?g|png|webp)$/i.test(image.name) ? () => onEditImage(image) : undefined}
-      favorite={{ isFavorite: image.isFavorite, onToggle: () => onToggleFavorite(image) }}
-      share={{ busy: sharing, onShare: exporter.share, onWarm: () => { if (image) warmShareImage(image.downloadUrl); } }}
-      download={{
-        href: image.downloadUrl,
-        fileName: image.name,
-        onClick: e => { if (exporter.burnable) { e.preventDefault(); exporter.download(); } },
-      }}
-      remove={canDelete ? { busy: deleting, onClick: () => setPendingDelete(image) } : undefined}
-    />
+  const menuItems: LightboxMenuItem[] = [
+    { key: 'download', label: t('imageViewer.download'), icon: <Download className="h-4 w-4" />, onSelect: exporter.download },
+    ...mark.menuItems,
+    ...(image.hasHistory
+      ? [{
+        key: 'history',
+        label: t('imageViewer.history'),
+        icon: <Clock className="h-4 w-4" />,
+        onSelect: () => setHistoryOpen(true),
+      }]
+      : []),
+    ...(canDelete
+      ? [{ key: 'delete', label: t('objectDetail.processedSection.delete'), icon: <Trash2 className="h-4 w-4" />, onSelect: () => setPendingDelete(image), danger: true, disabled: deleting }]
+      : []),
+  ];
+
+  // Few buttons, the way Google Photos and Apple Photos lay it out: the
+  // picture's own tools, then the overflow menu for what is used rarely
+  // (download) and what is destructive. Edit earns a visible button when the
+  // picture can be edited.
+  const headerActions = (
+    <>
+      <AnnotateToggle active={annotate} quality={annotations.data?.quality ?? null} onToggle={() => setAnnotate(v => !v)} />
+      {onToggleFavorite && <FavoriteButton isFavorite={image.isFavorite} onToggle={() => onToggleFavorite(image)} />}
+      {canEdit && (
+        <button
+          type="button"
+          onClick={() => onEditImage?.(image)}
+          title={t('galleryModal.editImage')}
+          aria-label={t('galleryModal.editImage')}
+          className={LB_ICON_BTN}
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
+      )}
+      <ShareButton busy={sharing} onShare={exporter.share} onWarm={() => warmShareImage(image.downloadUrl)} />
+      <DetailsButton open={infoOpen} onToggle={() => setInfoOpen(o => !o)} />
+      <LightboxMenu
+        alignRight
+        label={t('lightboxFrame.moreActions')}
+        trigger={<MoreHorizontal className="h-4 w-4" />}
+        triggerClassName={LB_ICON_BTN}
+        items={menuItems}
+      />
+    </>
   );
 
-  const subtitle = [
+  const infoRows = [
+    { label: t('lightboxFrame.infoObject'), value: image.objectName || image.name },
+    image.objectType ? { label: t('lightboxFrame.infoType'), value: image.objectType } : null,
+    image.date !== 'unknown' ? { label: t('lightboxFrame.infoDate'), value: formatDate(dateFromKey(image.date), { dateStyle: 'long' }) } : null,
+    { label: t('lightboxFrame.infoFile'), value: image.name, copyPathOf: image.path },
+    zp.natural ? { label: t('lightboxFrame.infoSize'), value: `${formatNumber(zp.natural.w)} × ${formatNumber(zp.natural.h)} px` } : null,
+  ].filter((r): r is InfoRow => r !== null);
+
+  const subtitleText = [
     image.objectType,
-    image.date !== 'unknown' ? image.date : null,
-    image.name,
+    image.date !== 'unknown' ? formatDate(dateFromKey(image.date), { dateStyle: 'medium' }) : null,
   ].filter(Boolean).join(' · ');
+  // A finished picture says so, in the accent, so it is never mistaken for the telescope's own JPEG.
+  const subtitle = image.isProcessed ? (
+    <>
+      <span className="mr-1.5 inline-block rounded-full bg-accent-500/15 px-2 py-px align-baseline text-[0.6875rem] font-semibold text-accent-300">
+        {t('imageViewer.processedBadge')}
+      </span>
+      {subtitleText}
+    </>
+  ) : subtitleText;
 
   const displayName = image.objectName || image.name;
   const title = image.objectId ? (
@@ -251,9 +335,8 @@ export function ImageViewer({
       <LightboxFrame
         isOpen
         onClose={onClose}
-        onEscape={selectedAnnotation ? () => annotations.select(null) : undefined}
+        onEscape={helpOpen ? () => setHelpOpen(false) : selectedAnnotation ? () => annotations.select(null) : infoOpen ? () => setInfoOpen(false) : undefined}
         dialogTitle={t('imageViewer.dialogTitle', { name: displayName })}
-        titleIcon={<Image className="h-4.5 w-4.5 flex-shrink-0 text-accent-400" />}
         title={title}
         subtitle={subtitle}
         index={index}
@@ -261,15 +344,16 @@ export function ImageViewer({
         onPrev={() => navigate(-1)}
         onNext={() => navigate(1)}
         onSelectIndex={setIndex}
-        zoom={zoom}
-        actions={actions}
-        viewActions={<AnnotateToggle active={annotate} quality={annotations.data?.quality ?? null} onToggle={() => setAnnotate(v => !v)} />}
+        compactHeader={headerActions}
+        zoomPill={<LightboxZoomPill zoom={zoom} onFullscreen={() => setImmersive(true)} />}
         immersive={immersive}
         onToggleImmersive={() => setImmersive(v => !v)}
+        shortcuts={{ open: helpOpen, onToggle: () => setHelpOpen(v => !v), edit: canEdit, favorite: !!onToggleFavorite }}
         thumbs={thumbs}
         swipeDisabled={!zp.isFit}
         status={status}
-        ambientSrc={getLibraryFileThumbnailUrl(image.path, 400, 400)}
+        ambientSrc={image.thumbUrl}
+        minPanelRem={40}
         contentAspect={zp.natural
           ? (zp.rotation % 180 === 90 ? zp.natural.h / zp.natural.w : zp.natural.w / zp.natural.h)
           : null}
@@ -284,7 +368,7 @@ export function ImageViewer({
         >
           <LightboxImage
             src={image.previewUrl}
-            thumbSrc={getLibraryFileThumbnailUrl(image.path, 400, 400)}
+            thumbSrc={image.thumbUrl}
             alt={image.objectName || image.name}
             zp={zp}
             overlay={annotate && annotations.visibleData
@@ -295,6 +379,7 @@ export function ImageViewer({
             <AnnotationInfoCard annotation={selectedAnnotation} zp={zp} onClose={() => annotations.select(null)} />
           )}
         </LightboxPane>
+        {infoOpen && !immersive && <LightboxInfoPanel rows={infoRows} onClose={() => setInfoOpen(false)} topOffset={dock.reserve.top} />}
         {/* Sized to the free strip beside the picture, hidden when there is none: never over the picture, never moving it. */}
         {annotate && !immersive && (
           <AnnotationDock
@@ -308,6 +393,19 @@ export function ImageViewer({
       </LightboxFrame>
 
       {exporter.dialog}
+      {mark.dialog}
+
+      {historyOpen && image && (
+        <ImageHistoryPanel
+          owner={
+            image.isProcessed && image.recordId
+              ? { kind: 'processed', key: image.recordId }
+              : { kind: 'telescope', key: image.path }
+          }
+          fileName={image.name}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
 
       {pendingDelete && (
         <ConfirmModal

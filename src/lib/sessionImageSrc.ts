@@ -75,3 +75,21 @@ export function previewSrcFor(
 export function isPoorHeroCandidate(file: Pick<SessionFile, 'name' | 'previewable'>): boolean {
   return !canPreviewImage(file) || !isInlineSafeImage(file.name);
 }
+
+/** How cheap a picture is to show: a JPEG, then a PNG, then anything else (a DWARF's 100 MB float TIFF last). */
+function heroCost(name: string): number {
+  if (/\.jpe?g$/i.test(name)) return 0;
+  if (/\.png$/i.test(name)) return 1;
+  return 2;
+}
+
+/**
+ * The stacked picture a night page leads with: one the browser can show, the cheapest format first, and among those the
+ * stack with the most frames (the night's main result, not a short test run).
+ */
+export function pickStackedHero<T extends Pick<SessionFile, 'name' | 'previewable' | 'frameCount'>>(stacks: readonly T[]): T | undefined {
+  return [...stacks].sort((a, b) =>
+    Number(!canPreviewImage(a)) - Number(!canPreviewImage(b))
+    || heroCost(a.name) - heroCost(b.name)
+    || (b.frameCount ?? 0) - (a.frameCount ?? 0))[0];
+}

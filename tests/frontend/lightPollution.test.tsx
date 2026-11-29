@@ -3,14 +3,14 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StatPill } from '../../src/components/forecast/TonightHero';
+import { StatCell } from '../../src/components/forecast/TonightHero';
 
 /**
  * The light-pollution tile is mostly data-fetching, so what is worth pinning
  * here is the contract around it: that every language can describe all nine
  * Bortle classes (the component builds those keys dynamically, so
- * i18nKeys.test.ts cannot see them), and that StatPill still renders the action
- * slot and value colour the tile relies on.
+ * i18nKeys.test.ts cannot see them), and that StatCell still renders the action
+ * slot and value color the tile relies on.
  */
 const LANGS = ['en', 'de', 'fr', 'es'] as const;
 const LOCALES_DIR = path.join(__dirname, '..', '..', 'src', 'locales');
@@ -77,10 +77,10 @@ describe('light pollution — locale coverage', () => {
   });
 });
 
-describe('StatPill', () => {
+describe('StatCell', () => {
   it('renders the label, value and sub-line', () => {
     const html = renderToStaticMarkup(
-      <StatPill icon={<span />} label="Light pollution" value="Bortle 6" sub="Bright suburban sky" />,
+      <StatCell icon={<span />} label="Light pollution" value="Bortle 6" sub="Bright suburban sky" />,
     );
     expect(html).toContain('Light pollution');
     expect(html).toContain('Bortle 6');
@@ -89,7 +89,7 @@ describe('StatPill', () => {
 
   it('omits the sub-line when there is none', () => {
     const html = renderToStaticMarkup(
-      <StatPill icon={<span />} label="Dark hours" value="8.9h" />,
+      <StatCell icon={<span />} label="Dark hours" value="8.9h" />,
     );
     expect(html).toContain('8.9h');
     expect(html).not.toContain('mt-1.5 text-[0.6875rem]');
@@ -97,22 +97,22 @@ describe('StatPill', () => {
 
   it('renders an action only when one is given', () => {
     const withAction = renderToStaticMarkup(
-      <StatPill icon={<span />} label="Light pollution" value="Bortle 4" action={<button type="button">re</button>} />,
+      <StatCell icon={<span />} label="Light pollution" value="Bortle 4" action={<button type="button">re</button>} />,
     );
     const without = renderToStaticMarkup(
-      <StatPill icon={<span />} label="Light pollution" value="Bortle 4" />,
+      <StatCell icon={<span />} label="Light pollution" value="Bortle 4" />,
     );
     expect(withAction).toContain('re');
     expect(withAction).toContain('ml-auto');
     expect(without).not.toContain('ml-auto');
   });
 
-  it('takes the value colour from the caller', () => {
+  it('takes the value color from the caller', () => {
     const toned = renderToStaticMarkup(
-      <StatPill icon={<span />} label="Light pollution" value="Bortle 9" valueClass="text-red-500" />,
+      <StatCell icon={<span />} label="Light pollution" value="Bortle 9" valueClass="text-red-500" />,
     );
     const plain = renderToStaticMarkup(
-      <StatPill icon={<span />} label="Dark hours" value="8.9h" />,
+      <StatCell icon={<span />} label="Dark hours" value="8.9h" />,
     );
     expect(toned).toContain('text-red-500');
     expect(toned).not.toContain('text-white tabular-nums');

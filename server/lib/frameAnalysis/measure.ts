@@ -67,7 +67,7 @@ export interface FrameMetrics {
 }
 
 /** Bump when a change here makes the same file measure differently, so stored results are dropped on upgrade. */
-export const FRAME_METRICS_VERSION = 7;
+export const FRAME_METRICS_VERSION = 8;
 
 const BAYER_PATTERNS = new Set(['RGGB', 'BGGR', 'GRBG', 'GBRG']);
 const SUPPORTED_BITPIX = new Set([8, 16, 32, -32, -64]);
@@ -98,6 +98,8 @@ export interface Grid {
   ceiling: number | null;
   ra: number | null;
   dec: number | null;
+  /** When the frame was taken (`DATE-OBS`, UTC, ms since the epoch), which the pointing's coordinate system depends on. */
+  date: number | null;
   /** The header's plate solution, mapped onto this grid. */
   wcs: GridWcs | null;
   rig: FrameRig;
@@ -212,9 +214,18 @@ export function decodeGrid(buf: Buffer): Grid {
     data: out, width: ow, height: oh,
     ceiling: bitpix === 8 ? 255 : bitpix === 16 ? 65535 : null,
     ra: located ? ra : null, dec: located ? dec : null,
+    date: readCaptureTime(v),
     wcs: readWcs(v, bin ? 2 : 1),
     rig: readRig(v, bin ? 2 : 1),
   };
+}
+
+/** `DATE-OBS` as a UTC instant. The header writes no zone (`2026-11-17T04:11:39.378190`), and for the files that matter it is UTC. */
+function readCaptureTime(values: Record<string, string | number | boolean>): number | null {
+  const raw = headerText(values, 'DATE-OBS');
+  if (!raw || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(raw)) return null;
+  const ms = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(raw) ? raw : `${raw}Z`);
+  return Number.isFinite(ms) ? ms : null;
 }
 
 function headerText(values: Record<string, string | number | boolean>, ...keys: string[]): string | null {
@@ -627,7 +638,7 @@ function findStreak(g: Grid, map: BackgroundMap, noise: number, stars: Star[]): 
   const peaks: { t: number; r: number; c: number }[] = [];
   for (let t = 0; t < angles; t++) {
     for (let r = 1; r < rhoBins - 1; r++) {
-      // A line a pixel or two wide: the bin and its neighbours.
+      // A line a pixel or two wide: the bin and its neighbors.
       const c = acc[t * rhoBins + r - 1] + acc[t * rhoBins + r] + acc[t * rhoBins + r + 1];
       if (c >= minVotes) peaks.push({ t, r: r - rhoMax, c });
     }
@@ -812,5 +823,5 @@ export function measureFrame(buf: Buffer, target?: TargetSpec | null): FrameMetr
 
 /** Exposed for tests: measure a grid built in memory. */
 export function measureSyntheticGrid(data: Float32Array, width: number, height: number): FrameMetrics {
-  return measureGrid({ data, width, height, ceiling: null, ra: null, dec: null, wcs: null, rig: { camera: null, focal: null, scale: null } });
+  return measureGrid({ data, width, height, ceiling: null, ra: null, dec: null, date: null, wcs: null, rig: { camera: null, focal: null, scale: null } });
 }

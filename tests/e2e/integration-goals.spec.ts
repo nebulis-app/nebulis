@@ -30,7 +30,7 @@ const breakdown = {
 
 async function mockIntegration(page: Page, data: unknown = breakdown) {
   const saved: { body: Record<string, unknown> | null } = { body: null };
-  await page.route('**/api/library/objects/M42/integration/filters', r => r.fulfill(json(ok(data))));
+  await page.route('**/api/library/objects/M42/integration/filters*', r => r.fulfill(json(ok(data))));
   await page.route('**/api/library/objects/M42/integration/goals', async r => {
     saved.body = r.request().postDataJSON();
     await r.fulfill(json(ok((saved.body as { goals: unknown[] }).goals)));
@@ -70,7 +70,8 @@ test.describe('Object page: Integration by filter', () => {
     const luminance = page.getByRole('button', { name: /^L\b.*20 frames/ });
     await expect(luminance).toContainText('1h');
     await expect(luminance).not.toContainText('left');
-    await expect(page.getByRole('progressbar', { name: 'L' })).toHaveCount(0);
+    // Exact: the hero's goal bar is named "...% of ... goal", which holds an "l".
+    await expect(page.getByRole('progressbar', { name: 'L', exact: true })).toHaveCount(0);
   });
 
   test('opening a filter lists its nights', async ({ page }) => {
@@ -82,10 +83,10 @@ test.describe('Object page: Integration by filter', () => {
     await expect(page.getByText('80 frames')).toBeVisible();
   });
 
-  test('an object with no sub-frames says "None yet"', async ({ page }) => {
+  test('an object with no sub-frames reads its time from the stacked files', async ({ page }) => {
     await mockIntegration(page, { objectId: 'M42', totalFrames: 0, totalExposureSec: 0, unreadableFrames: 0, filters: [] });
     await page.goto('/object/M42');
-    await expect(page.getByRole('button', { name: /^Integration/ })).toContainText('None yet');
+    await expect(page.getByRole('button', { name: /^Integration/ })).toContainText('1h 30m from the stacked files');
   });
 
   test('frames that could not be read are called out, not silently dropped', async ({ page }) => {

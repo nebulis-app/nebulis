@@ -20,8 +20,9 @@
  *
  * Every frame must also come from the same camera as the lights (INSTRUME,
  * sensor size and pixel size, see `sameCamera`), and flats from the same
- * telescope too (TELESCOP, and the library's telescope folder): another rig's
- * frames are never a fallback, the group gets no_dark / no_flat instead.
+ * telescope too (the TELESCOP header, see `sameTelescope`): another rig's
+ * frames are never a fallback, the group gets no_dark / no_flat instead. The
+ * library's telescope folder only breaks ties between flats that fit.
  *
  * "Same" for a setting means equal when both sides know it: a field missing
  * from a filename or header never blocks a match on its own (that is how the
@@ -142,12 +143,16 @@ export function sameCamera(a: RigInfo | null | undefined, b: RigInfo | null | un
   return true;
 }
 
-/** Same telescope, for flats: the TELESCOP keyword and the library's
- *  telescope folder agree wherever both sides know them. */
+/** Same telescope, for flats: the TELESCOP keyword agrees wherever both sides
+ *  know it. The library's telescope folder is not a filter (a calibration
+ *  library filed under another profile name still holds the right flats); it
+ *  only ranks, see `otherFolder`. */
 function sameTelescope(group: LightGroupInput, c: CalCandidate): boolean {
-  if (group.scope && c.scope && group.scope !== c.scope) return false;
   return sameName(group.rig?.telescope ?? null, c.rig?.telescope ?? null);
 }
+
+/** 1 when both the night and the bundle name a telescope folder and they differ. */
+const otherFolder = (group: LightGroupInput, c: CalCandidate) => (group.scope && c.scope && group.scope !== c.scope ? 1 : 0);
 
 /** Noon of the night's date to noon two days later, local time — covers dusk
  *  flats, dawn flats and flats shot the next afternoon. */
@@ -243,7 +248,7 @@ export function pickFlat(
     && sameTelescope(group, c)
     && (normFilter(c.filter) === filter || (c.filter === null && nightFilterCount <= 1));
 
-  const att = best(attached.filter(c => c.type === 'flat' && fits(c)), c => [normFilter(c.filter) === filter ? 0 : 1, timeScore(c)]);
+  const att = best(attached.filter(c => c.type === 'flat' && fits(c)), c => [normFilter(c.filter) === filter ? 0 : 1, otherFolder(group, c), timeScore(c)]);
   if (att) {
     return { pick: { candidate: att, source: 'attached', deltaDays: daysFromNight(group.night, att.capturedAt) ?? undefined }, issues: [] };
   }
@@ -252,7 +257,7 @@ export function pickFlat(
   // filter): guessing a filter for a mixed night would pair the wrong flats.
   const pool = all.filter(c => c.type === 'flat' && fits(c));
   const withDays = pool.map(c => ({ c, days: daysFromNight(group.night, c.capturedAt) }));
-  const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, timeScore(c)]);
+  const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, otherFolder(group, c), timeScore(c)]);
   if (!chosen) return { pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: group.filter ?? '' } }] };
   const issues: MatchIssue[] = chosen.days === 0
     ? []

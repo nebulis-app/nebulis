@@ -178,6 +178,12 @@ export function deleteProjectArchive(id: string): void {
   const row = stmts.getProjectArchive.get(id);
   if (!row) return;
   const filePath = resolveArchiveDir(row.objectId, 'project-archives', row.filename);
-  try { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); } catch { /* best-effort */ }
+  // Keep the row when the file could not be removed: the index never walks `project-archives/`, so a row
+  // dropped here would leave a multi-GB file nothing can see or delete again.
+  try {
+    fs.unlinkSync(filePath);
+  } catch (err) {
+    if (!isErrnoException(err) || err.code !== 'ENOENT') throw err;
+  }
   stmts.deleteProjectArchiveRow.run(id);
 }

@@ -8,12 +8,18 @@ import { getNextGoodNights, type ExploreRow, type GoodNight } from '../../lib/ap
 import type { PlanResult } from './usePlanObject';
 import { formatObjectName } from '../../lib/utils';
 import { nightLabel } from '../../lib/exploreFormat';
+import { formatHm } from '../../lib/timeFormat';
+import { formatDuration } from '../../lib/plannerNight';
+import { Select } from '../ui/Select';
+
+const LENGTH_CHOICES = [60, 90, 120, 180, 240] as const;
 
 interface Props {
-  row: ExploreRow;
+  row: Pick<ExploreRow, 'id' | 'name'>;
   siteId: string | null;
   isDark: boolean;
-  plan: (date: string) => Promise<PlanResult>;
+  /** `minutes` is a block length chosen here; undefined lets the goal or the default decide. */
+  plan: (date: string, minutes?: number) => Promise<PlanResult>;
   onClose: () => void;
 }
 
@@ -27,6 +33,7 @@ interface Props {
 export function PlanNightModal({ row, siteId, isDark, plan, onClose }: Props) {
   const { t, i18n } = useTranslation('catalogs');
   const [busy, setBusy] = useState<string | null>(null);
+  const [minutes, setMinutes] = useState<number | undefined>(undefined);
   const [done, setDone] = useState<Record<string, PlanResult>>({});
   const name = formatObjectName(row.id, row.name);
 
@@ -42,13 +49,13 @@ export function PlanNightModal({ row, siteId, isDark, plan, onClose }: Props) {
 
   async function run(night: GoodNight) {
     setBusy(night.date);
-    const result = await plan(night.date);
+    const result = await plan(night.date, minutes);
     setDone(d => ({ ...d, [night.date]: result }));
     setBusy(null);
   }
 
   function resultText(r: PlanResult): string {
-    if (r.ok) return t('explore.planNight.planned');
+    if (r.ok) return t('explore.planNight.plannedAt', { start: formatHm(r.start, r.timeZone), end: formatHm(r.end, r.timeZone) });
     return r.reason === 'noRoom' ? t('explore.planNight.noRoom') : r.reason === 'noWindow' ? t('explore.planNight.noWindow') : t('explore.planNight.failed');
   }
 
@@ -90,7 +97,7 @@ export function PlanNightModal({ row, siteId, isDark, plan, onClose }: Props) {
                         type="button"
                         disabled={busy !== null}
                         onClick={() => void run(night)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-accent-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-600 disabled:opacity-50"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-action px-3 py-1.5 text-xs font-semibold text-action-ink transition hover:bg-action-hover disabled:opacity-50"
                       >
                         {busy === night.date ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarPlus className="h-3.5 w-3.5" />}
                         {t('explore.planNight.plan')}
@@ -107,6 +114,17 @@ export function PlanNightModal({ row, siteId, isDark, plan, onClose }: Props) {
       }`}>
         <h3 className="shrink-0 pr-8 font-display text-xl font-semibold">{t('explore.planNight.title', { name })}</h3>
         <p className={`mt-1 shrink-0 text-sm ${muted}`}>{t('explore.planNight.subtitle')}</p>
+        <label className={`mt-3 flex shrink-0 items-center gap-2 text-xs ${muted}`}>
+          {t('explore.planNight.length')}
+          <Select
+            value={minutes ?? ''}
+            onChange={e => setMinutes(e.target.value === '' ? undefined : Number(e.target.value))}
+            isDark={isDark} size="sm" className="w-auto"
+          >
+            <option value="">{t('explore.planNight.lengthAuto')}</option>
+            {LENGTH_CHOICES.map(m => <option key={m} value={m}>{formatDuration(m)}</option>)}
+          </Select>
+        </label>
 
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
           {query.isLoading ? (
@@ -119,13 +137,13 @@ export function PlanNightModal({ row, siteId, isDark, plan, onClose }: Props) {
             <div className="space-y-4">
               {bestNights.length > 0 && (
                 <section aria-label={t('explore.planNight.bestNights')}>
-                  <h4 className={`mb-1.5 text-xs font-semibold uppercase tracking-wide ${muted}`}>{t('explore.planNight.bestNights')}</h4>
+                  <h4 className={`mb-1.5 text-xs font-semibold ${muted}`}>{t('explore.planNight.bestNights')}</h4>
                   <ul className="space-y-1.5">{bestNights.map(renderNight)}</ul>
                 </section>
               )}
               <section aria-label={t('explore.planNight.allNights')}>
                 {bestNights.length > 0 && (
-                  <h4 className={`mb-1.5 text-xs font-semibold uppercase tracking-wide ${muted}`}>{t('explore.planNight.allNights')}</h4>
+                  <h4 className={`mb-1.5 text-xs font-semibold ${muted}`}>{t('explore.planNight.allNights')}</h4>
                 )}
                 <ul className="space-y-1.5">{nights.map(renderNight)}</ul>
               </section>

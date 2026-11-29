@@ -22,7 +22,8 @@
       "bias": "Bias",
       "dark": "Dark",
       "flat": "Flat",
-      "flatDark": "Flat-dark"
+      "flatDark": "Flat-dark",
+      "mixed": "Gemengd"
     },
     "loading": "Laden...",
     "loadError": "De kalibratiebibliotheek kon niet worden geladen.",
@@ -30,7 +31,8 @@
     "stats": {
       "frames": "Frames",
       "totalSize": "Totale grootte",
-      "frameTypes": "Frametypen"
+      "frameTypes_one": "Frametype",
+      "frameTypes_other": "Frametypen"
     },
     "table": {
       "exposure": "Belichtingstijd",
@@ -94,7 +96,7 @@
     }
   },
   "processingStatus": {
-    "unprocessed": "Onbewerkt",
+    "unprocessed": "Nog niet bewerkt",
     "processing": "In bewerking",
     "processed": "Bewerkt",
     "changeStatus": "Bewerkingsstatus wijzigen",
@@ -110,6 +112,7 @@
     "fit": "Aanpassen aan venster",
     "objectsLabel": "Mozaïek van je objecten",
     "picturesLabel": "Mozaïek van je afbeeldingen",
+    "loading": "Afbeeldingen laden…",
     "processed_one": "{{count}} bewerkt",
     "processed_other": "{{count}} bewerkt",
     "stacks_one": "{{count}} stack",
@@ -159,6 +162,12 @@
     "filters": "Filters",
     "unableToLoad": "De bibliotheek kon niet worden geladen",
     "loadErrorFallback": "Je bibliotheek is niet bereikbaar. Controleer of de Nebulis-server draait en vernieuw de pagina om het opnieuw te proberen.",
+    "loadFailureTitle": "Nebulis kan je bibliotheek niet bereiken",
+    "loadFailureBody": "Controleer of Nebulis draait en probeer het opnieuw. Als het blijft mislukken, staat de melding van de server onder Details.",
+    "retry": "Opnieuw proberen",
+    "retrying": "Opnieuw proberen…",
+    "openSystemLog": "Systeemlogboek openen",
+    "errorDetails": "Details",
     "importStartFailed": "De import kon niet worden gestart. Controleer of de telescoop bereikbaar is en probeer het opnieuw.",
     "objectCount_one": "{{count}} object in de bibliotheek",
     "objectCount_other": "{{count}} objecten in de bibliotheek",
@@ -199,9 +208,12 @@
     "clearFilters": "Filters wissen",
     "moreTypes": "Meer typen ({{count}})",
     "fewerTypes": "Minder typen",
-    "reset": "Standaardwaarden herstellen"
+    "reset": "Standaardwaarden herstellen",
+    "groupOther": "Overig",
+    "groupUnknown": "Onbekend"
   },
   "objectCard": {
+    "capturedWith": "Vastgelegd met {{names}}",
     "removeFromFavorites": "Verwijderen uit favorieten",
     "addToFavorites": "Toevoegen aan favorieten",
     "observationCount_one": "{{count}} waarneming",
@@ -219,15 +231,22 @@
       "nebula_one": "nevel",
       "nebula_other": "nevels",
       "cluster_one": "sterrenhoop",
-      "cluster_other": "sterrenhopen"
+      "cluster_other": "sterrenhopen",
+      "other_one": "overige",
+      "other_other": "overige"
     },
     "stats": {
       "objects_one": "Object",
       "objects_other": "Objecten",
       "observations_one": "Waarneming",
       "observations_other": "Waarnemingen",
-      "favorites": "Favorieten",
-      "lastObservation": "Laatste waarneming"
+      "favorites": "Favorieten"
+    },
+    "lastObserved": {
+      "label": "Laatst waargenomen",
+      "tonight": "vannacht",
+      "yesterday": "gisteren",
+      "lastWeek": "vorige week"
     },
     "lastNight": {
       "tonight": "Vannacht",
@@ -306,7 +325,18 @@
       "stack_one": "Stack",
       "stack_other": "Stacks",
       "processed": "Bewerkt",
-      "aYearAgo": "Een jaar geleden"
+      "aYearAgo": "Een jaar geleden",
+      "nights_one": "Nacht",
+      "nights_other": "Nachten",
+      "observationsHint_one": "{{count}} waarneming",
+      "observationsHint_other": "{{count}} waarnemingen",
+      "notMeasured": "Niet gemeten",
+      "notMeasuredHint": "Geen sidecar, geen gesynchroniseerde subframes en geen aantal opnamen in de namen van de gestackte bestanden.",
+      "frames": "Opnamen",
+      "subFramesHint_one": "{{count}} subframe op schijf",
+      "subFramesHint_other": "{{count}} subframes op schijf",
+      "stacksToProcess_one": "{{count}} stack wacht",
+      "stacksToProcess_other": "{{count}} stacks wachten"
     },
     "observationsSection": {
       "heading": "Waarnemingen",
@@ -349,6 +379,7 @@
       "noCoords": "Er zijn geen coördinaten voor dit object, dus de positie ervan kan niet worden bepaald.",
       "setSite": "Stel een waarneemlocatie in via <1>Instellingen</1> om te zien wanneer dit object zichtbaar is.",
       "chooseSite": "Kies een locatie",
+      "previewFrom": "Voorbeeld vanaf",
       "noDarkness": "Vannacht is er op deze locatie geen astronomische duisternis.",
       "climbsTo": "Bereikt rond <3>{{time}}</3> een hoogte van <1>{{deg}}°</1>.",
       "risesButLow": "Komt vannacht op, maar blijft onder je minimumhoogte van {{minAlt}}°. Het is daarom geen geschikt object om je opstelling voor klaar te zetten.",
@@ -361,7 +392,9 @@
       "monthsRange": "{{start}} tot {{end}}",
       "neverWellPlaced": "Nooit gunstig aan de hemel",
       "unknown": "Onbekend",
-      "bestMonthsHint": "De maanden waarin dit object tijdens de duisternis boven je minimumhoogte komt."
+      "bestMonthsHint": "De maanden waarin dit object tijdens de duisternis boven je minimumhoogte komt.",
+      "mostOfYear": "Bijna het hele jaar",
+      "mostOfYearHint": "Komt in elke maand behalve {{months}} tijdens de duisternis boven je minimale hoogte."
     },
     "trashModal": {
       "dateUnknown": "Datum onbekend",
@@ -405,7 +438,7 @@
       "summary_other": "{{total}} · {{count}} filters",
       "emptyHint": "Nog geen subframes. Importeer of koppel je lights om de integratie per filter te zien, of stel doelen in om een campagne te plannen.",
       "editGoals": "Doelen",
-      "editHint": "Gewenste uren per filter. Laat leeg of vul 0 in om een doel te verwijderen.",
+      "editHint": "Uren per filter. Laat leeg of 0 om te verwijderen.",
       "noFiltersYet": "Nog geen filters. Voeg er een toe om vóór het fotograferen een doel in te stellen.",
       "noFilter": "Geen filter",
       "frames_one": "{{count}} opname",
@@ -444,7 +477,6 @@
           "deep": "Diep",
           "showpiece": "Paradepaardje"
         },
-        "total": "{{hours}} u in totaal",
         "class": {
           "bright": "helder",
           "moderate": "matig",
@@ -470,9 +502,9 @@
         "setRigLink": "Telescoopinstellingen openen",
         "title": "Voorgesteld doel",
         "hide": "Verbergen",
+        "why": "Waarom deze uren",
         "chipHours": "{{hours}} u",
         "chipHoursCapped": "{{hours}}+ u",
-        "totalSingle": "{{hours}} u · {{filter}}",
         "cappedBadge": "begrensd",
         "eqBase": "{{brightness}} object",
         "eqStellar": "sterrenveld",
@@ -481,7 +513,10 @@
         "cappedSky": "Vanaf Bortle {{bortle}} bepaalt de hemel de grens. Een donkerdere plek of een smalbandfilter helpen meer dan extra uren.",
         "cappedSkyNarrowband": "Vanaf Bortle {{bortle}} bepaalt de hemel de grens. Een donkerdere plek helpt meer dan extra uren.",
         "cappedTotal": "Begrensd op {{max}} u, een redelijk maximum voor één object."
-      }
+      },
+      "notMeasured": "Niet gemeten. Geen subframes gesynchroniseerd.",
+      "summaryFromStacks": "{{total}} volgens de gestackte bestanden",
+      "setGoal": "Doel instellen"
     },
     "projectArchivesSection": {
       "heading": "Bewerkingsprojecten",
@@ -519,10 +554,11 @@
       "progressStatus": "{{pct}}% · {{loaded}} van {{total}}"
     },
     "hero": {
-      "layoutSwitch": "Weergave objectpagina",
-      "layoutByNight": "Klassiek",
-      "layoutAllPhotos": "Gecombineerd",
       "breadcrumb": "Navigatiepad",
+      "revealColour": "Kleur tonen",
+      "redLight": "Rood licht",
+      "revealColourTitle": "De echte kleuren van het beeld tonen",
+      "redLightTitle": "Beelden weer dimmen naar rood licht",
       "library": "Bibliotheek",
       "chooseImageTitle": "Kies de afbeelding die dit object vertegenwoordigt",
       "changeImage": "Afbeelding wijzigen",
@@ -560,7 +596,13 @@
       "reclassifyObjectTitle": "Verplaats alles hier naar een ander catalogusobject",
       "deleteObject": "Object verwijderen",
       "stackingExport": "Exporteren om te stacken",
-      "stackingExportTitle": "Bewaarde lights + passende darks, flats en bias, voor WBPP of Siril"
+      "stackingExportTitle": "Bewaarde lights + passende darks, flats en bias, voor WBPP of Siril",
+      "goalProgress": "{{pct}}% van het doel van {{goal}}",
+      "goalOf": "{{pct}}% van {{goal}}",
+      "plan": "Plannen",
+      "reviewFrames_one": "1 subframe beoordelen",
+      "reviewFrames_other": "{{count}} subframes beoordelen",
+      "exportForStacking": "Exporteren voor stacken"
     }
   },
   "galleryPage": {
@@ -573,14 +615,13 @@
     "favorites": "Favorieten",
     "processedOnly": "Alleen bewerkt",
     "showProcessed": "Bewerkt",
-    "showEitherHint": "Kies beide om afbeeldingen te zien die een van beide zijn.",
-    "showEitherSuffix": " · Favorieten of bewerkt",
     "all": "Alles",
     "count_one": "{{count}} afbeelding",
     "count_other": "{{count}} afbeeldingen",
-    "favoritedSuffix": " als favoriet gemarkeerd",
-    "inLibrarySuffix": " in de bibliotheek",
-    "processedOnlySuffix": " · Alleen bewerkt",
+    "countOf_one": "{{shown}} van {{total}} afbeelding",
+    "countOf_other": "{{shown}} van {{total}} afbeeldingen",
+    "either": "{{a}} of {{b}}",
+    "loadingImages": "Afbeeldingen laden...",
     "unableToLoad": "De afbeeldingen konden niet worden geladen",
     "loadErrorFallback": "We kunnen je afbeeldingen momenteel niet laden. Vernieuw om het opnieuw te proberen of controleer of de Nebulis-server actief is.",
     "noFavoritedYet": "Nog geen favoriete afbeeldingen",
@@ -592,7 +633,6 @@
     "importFromTelescopeHint": "Importeer afbeeldingen van je SeeStar-telescoop om ze hier te zien.",
     "filters": "Filters",
     "filterType": "Type",
-    "filterShow": "Alleen tonen",
     "moreTypes": "Meer typen ({{count}})",
     "fewerTypes": "Minder typen",
     "removeFilter": "Filter {{name}} verwijderen",
@@ -600,25 +640,20 @@
     "reset": "Standaardwaarden herstellen"
   },
   "galleryHero": {
-    "title": "Afbeeldingengalerij",
-    "empty": "Nog geen opnamen. Afbeeldingen verschijnen hier zodra je telescoopopnamen zijn geïmporteerd.",
-    "everyFrame": "Alle opnamen uit je bibliotheek",
     "spanRange": "{{from}} tot {{to}}",
-    "planetarium": "Planetarium",
+    "slideshow": "Diavoorstelling",
     "images_one": "Afbeelding",
     "images_other": "Afbeeldingen",
     "objects_one": "Object",
-    "objects_other": "Objecten",
-    "processed": "Bewerkt",
-    "favorites": "Favorieten"
+    "objects_other": "Objecten"
   },
-  "planetariumMode": {
+  "slideshowMode": {
     "distanceLy": "{{value}} lichtjaar van de aarde",
     "removeFromFavorites": "Verwijderen uit favorieten",
     "addToFavorites": "Toevoegen aan favorieten",
     "exitFullscreen": "Volledig scherm afsluiten (F)",
     "enterFullscreen": "Volledig scherm openen (F)",
-    "exit": "Planetariummodus afsluiten",
+    "exit": "Diavoorstelling afsluiten",
     "allImages": "Alle afbeeldingen",
     "favorites": "Favorieten",
     "showingProcessedOnly": "Alleen bewerkte afbeeldingen worden weergegeven",
@@ -633,6 +668,7 @@
     "hint": "Beweeg de muis om de bedieningselementen weer te geven  ·  Spatie om te pauzeren  ·  ← → om te navigeren  ·  Esc om af te sluiten"
   },
   "imageViewer": {
+    "processedBadge": "Bewerkt",
     "removeFromFavoritesKey": "Verwijderen uit favorieten (L)",
     "addToFavoritesKey": "Toevoegen aan favorieten (L)",
     "removeFromFavorites": "Verwijderen uit favorieten",
@@ -640,11 +676,34 @@
     "share": "Delen",
     "downloadKey": "Downloaden (D)",
     "download": "Downloaden",
+    "history": "Geschiedenis",
     "goTo": "Ga naar {{name}}",
     "dialogTitle": "Afbeeldingsviewer: {{name}}",
     "copiedImage": "Afbeelding gekopieerd naar klembord",
     "copiedLink": "Link gekopieerd. Deze werkt alleen op dit netwerk.",
     "shareFailed": "Deze afbeelding kon niet worden gedeeld"
+  },
+  "imageHistoryPanel": {
+    "close": "Sluiten",
+    "title": "Geschiedenis van {{fileName}}",
+    "heading": "Eerdere versies",
+    "original": "Origineel",
+    "state": "Eerdere versie",
+    "restore": "Herstellen",
+    "current": "Huidig",
+    "download": "Deze versie downloaden",
+    "delete": "Deze versie verwijderen",
+    "deleteConfirm": "Verwijderen",
+    "deleteCancel": "Bewaren",
+    "loading": "Lijst wordt geladen...",
+    "loadFailed": "De geschiedenis kon niet worden geladen.",
+    "empty": "Deze afbeelding heeft geen eerdere versies.",
+    "restoreFailed": "Die versie kon niet worden hersteld.",
+    "deleteFailed": "Die versie kon niet worden verwijderd.",
+    "linkedConfirmBody": "Deze afbeelding staat in een gekoppelde map en is niet door Nebulis gemaakt. De versie eroverheen herstellen? De huidige versie blijft in de geschiedenis.",
+    "linkedConfirmYes": "Over het bestand heen herstellen",
+    "linkedConfirmNo": "Annuleren",
+    "footer": "Herstellen bewaart wat nu op het scherm staat, dus je kunt altijd terugkomen."
   },
   "imageCard": {
     "processedImage": "Bewerkte afbeelding",
@@ -691,7 +750,9 @@
     "allFiles_one": "{{count}} bestand",
     "allFiles_other": "Alle {{count}} bestanden",
     "new": "Nieuw",
-    "updated": "Bijgewerkt"
+    "updated": "Bijgewerkt",
+    "loading": "Synchronisatiegeschiedenis wordt geladen...",
+    "loadFailed": "De synchronisatiegeschiedenis kon niet worden geladen."
   },
   "backupHero": {
     "title": "Back-upstatus",
@@ -921,6 +982,7 @@
   },
   "imageEditorModal": {
     "header": {
+      "close": "Sluiten",
       "title": "Afbeelding bewerken",
       "namePrefix": "- {{name}}"
     },
@@ -932,7 +994,8 @@
       "select": "Selecteren",
       "text": "Tekst",
       "crop": "Bijsnijden",
-      "adjust": "Aanpassen"
+      "adjust": "Aanpassen",
+      "marks": "Markeringen"
     },
     "selectPanel": {
       "hint": "Klik op een tekstlabel om het te selecteren en te verslepen. Druk op Delete om het te verwijderen.",
@@ -953,7 +1016,14 @@
       "color": "Kleur",
       "styleAndAlign": "Stijl en uitlijning",
       "opacity": "Dekking",
-      "deleteSelectedText": "Geselecteerde tekst verwijderen"
+      "deleteSelectedText": "Geselecteerde tekst verwijderen",
+      "bold": "Vet",
+      "italic": "Cursief",
+      "alignLeft": "Links uitlijnen",
+      "alignCenter": "Centreren",
+      "alignRight": "Rechts uitlijnen",
+      "smaller": "Kleiner",
+      "larger": "Groter"
     },
     "fonts": {
       "sansSerif": "Schreefloos",
@@ -1007,65 +1077,52 @@
       "auto": "Automatisch",
       "autoHint": "Helderheid, contrast en verzadiging instellen op basis van de afbeelding",
       "compare": "Ingedrukt houden om te vergelijken",
-      "compareHint": "Ingedrukt houden om het origineel zonder aanpassingen te zien (of houd \\ ingedrukt)"
+      "compareHint": "Ingedrukt houden om het origineel zonder aanpassingen te zien (of houd \\ ingedrukt)",
+      "original": "Origineel",
+      "compareNothing": "Wijzig helderheid, contrast of verzadiging om te vergelijken"
     },
     "save": {
       "title": "Titel",
-      "titleHint": "Wordt gebruikt voor een nieuwe versie. Opslaan behoudt de huidige naam.",
+      "titleHint": "Noemt de kopie die dit opslaan maakt. Laat leeg om de eigen naam van de afbeelding te gebruiken.",
       "saving": "Opslaan…",
       "save": "Opslaan",
-      "saveAsNewVersion": "Opslaan als nieuwe versie",
-      "editedSuffix": "(bewerkt)",
+      "saveAsCopy": "Kopie opslaan",
       "exportFailed": "Exporteren is mislukt",
       "saveFailed": "Opslaan mislukt",
-      "footerOverwriteTelescope": "Opslaan vervangt dit bestand. Nieuwe versie behoudt het origineel en voegt een bewerkte kopie toe.",
-      "footerOverwriteProcessed": "Opslaan vervangt deze afbeelding. Nieuwe versie behoudt het origineel bij Bewerkte afbeeldingen.",
-      "footerNewTelescope": "Wordt naast de oorspronkelijke telescoopbeelden opgeslagen",
-      "footerNewProcessed": "Wordt bij Bewerkte afbeeldingen opgeslagen",
-      "linkedConfirmBody": "Deze afbeelding staat in een gekoppelde map en is niet door Nebulis gemaakt. Ter plekke vervangen? Nebulis bewaart een kopie van het eerste origineel.",
+      "footerOverwriteTelescope": "Opslaan vervangt deze afbeelding. Eerdere versies blijven in de geschiedenis.",
+      "footerOverwriteProcessed": "Opslaan vervangt deze afbeelding. Eerdere versies blijven in de geschiedenis.",
+      "footerNewTelescope": "Slaat een kopie naast de beelden van deze nacht op",
+      "footerNewProcessed": "Slaat een kopie op bij Bewerkte afbeeldingen",
+      "linkedConfirmBody": "Deze afbeelding staat in een gekoppelde map en is niet door Nebulis gemaakt. Ter plekke vervangen? De huidige versie blijft in de geschiedenis.",
       "linkedConfirmYes": "Bestand vervangen",
       "linkedConfirmNo": "Annuleren"
+    },
+    "marksPanel": {
+      "hint": "Voeg een markering toe om ergens naar te wijzen. Sleep hem of zijn label om hem te verplaatsen.",
+      "add": "Markering toevoegen",
+      "untitled": "Markering {{n}}",
+      "remove": "Deze markering verwijderen",
+      "crosshair": "Dradenkruis",
+      "corner": "Hoek",
+      "label": "Label",
+      "size": "Grootte",
+      "color": "Kleur",
+      "colors": {
+        "red": "Rood",
+        "orange": "Oranje",
+        "yellow": "Geel",
+        "green": "Groen",
+        "cyan": "Cyaan",
+        "magenta": "Magenta",
+        "white": "Wit"
+      }
     }
   },
   "fitsViewer": {
-    "detectionFailed": "Detectie is mislukt",
-    "locationAccessDenied": "Toegang tot je locatie is geweigerd. Stel je locatie in via Instellingen.",
-    "locationUnavailable": "Je locatie kon niet worden opgehaald. Stel deze in via Instellingen.",
     "loadingFitsData": "FITS-gegevens laden...",
     "fit": "Passend maken",
     "stretch": "Stretch",
-    "dimensions": "{{width}} × {{height}} px",
-    "identifying": "Identificeren...",
-    "viewResults": "Resultaten bekijken",
-    "identifySatellite": "Satelliet identificeren",
-    "howDoesThisWork": "Hoe werkt dit?",
-    "scanning": "Scannen...",
-    "noTrail": "Geen spoor",
-    "potentialCandidates": "Potentiële kandidaten",
-    "satellitesCrossingFov": "Satellieten die dit gezichtsveld doorkruisen",
-    "exposureWindowLabel": "Belichtingsperiode:",
-    "exposureSecondsSuffix": "({{seconds}} s)",
-    "nearMissExplanation": "Tijdens deze belichting is geen satelliet uit de catalogus binnen het gezichtsveld bevestigd. Deze satellieten passeerden vlakbij en kunnen het spoor hebben veroorzaakt. De nauwkeurigheid van TLE-baangegevens neemt met de tijd af, waardoor een nabije passage toch een overeenkomst kan zijn. Het spoor kan ook afkomstig zijn van ruimtepuin met niet-openbare baangegevens of van een object dat niet in de catalogus staat.",
-    "duringExposure": "tijdens de belichting",
-    "noradId": "NORAD {{id}}",
-    "velocityDegPerSec": "{{value}}°/s",
-    "awayFromFov": "{{deg}}° van het gezichtsveld",
-    "missingHeaders": "Kan niet identificeren - ontbrekende FITS-headers: {{headers}}",
-    "noCatalogedSatellites": "Er zijn tijdens de opname geen gecatalogiseerde satellieten gevonden die dit gezichtsveld passeerden.",
-    "close": "Sluiten",
-    "locationNeededTitle": "Locatie nodig om satellieten te identificeren",
-    "locationNeededBody": "Dit frame bevat geen coördinaten van de waarneemlocatie en er is geen locatie opgeslagen in Instellingen. Deel je locatie om te bepalen welke satelliet dit spoor heeft veroorzaakt.",
-    "gettingLocation": "Locatie ophalen...",
-    "shareLocation": "Locatie delen",
-    "cancel": "Annuleren",
-    "howDetectionWorksTitle": "Hoe satellietdetectie werkt",
-    "step1Title": "Stap 1: Spoordetectie",
-    "step1Body": "Het FITS-beeld wordt op rechte, heldere sporen gescand met projectieanalyse onder 180 verschillende hoeken. Achtergrondgradiënten en nevelstructuren worden eerst afgetrokken. Sterren worden gemaskeerd, zodat alleen lijnvormige structuren als mogelijke sporen overblijven.",
-    "step2Title": "Stap 2: Satellietidentificatie",
-    "step2Body": "Als een spoor wordt gevonden, worden de starttijd van de belichting en de hemelcoördinaten (RA/Dec) uit de FITS-header gelezen. Met deze gegevens en een catalogus met TLE-baangegevens wordt berekend welke satellieten dit hemelgebied tijdens de belichting doorkruisten.",
-    "aboutResultsTitle": "Over de resultaten",
-    "aboutResultsBody": "Satellieten waarvan een passage binnen het gezichtsveld tijdens de belichting is bevestigd, staan bovenaan. Als er geen exacte overeenkomst wordt gevonden, worden nabije kandidaten getoond. De nauwkeurigheid van TLE-baangegevens neemt met de tijd af, waardoor een satelliet die dicht langs de rand passeerde toch het spoor kan hebben veroorzaakt. Het spoor kan ook afkomstig zijn van ruimtepuin dat niet in de catalogus staat.",
-    "gotIt": "Begrepen"
+    "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
     "fitsHeader": "FITS-header",
@@ -1080,7 +1137,24 @@
     "deleteFailed": "Verwijderen is mislukt",
     "deleteLinkedFileMessage": "{{name}} staat in een gekoppelde map. Het bestand wordt van je schijf verwijderd en Nebulis heeft geen andere kopie. Dit kan niet ongedaan worden gemaakt.",
     "keepFrame": "Dit beeld bewaren (K)",
-    "rejectFrame": "Dit beeld afwijzen (X)"
+    "rejectFrame": "Dit beeld afwijzen (X)",
+    "keep": "Bewaren",
+    "reject": "Afwijzen",
+    "followGrade": "Beoordeling volgen",
+    "followGradeTitle": "Weer de beoordeling volgen",
+    "lastFrame": "Niets meer te beslissen.",
+    "decisionFailed": "Die beslissing kon niet worden opgeslagen.",
+    "notMeasured": "Niet gemeten",
+    "finished": {
+      "title_one": "Het enige frame is beslist",
+      "title_other": "Alle {{count}} frames beslist",
+      "counts": "{{kept}} behouden · {{rejected}} afgewezen",
+      "keptBad_one": "1 als slecht beoordeeld frame staat op behouden.",
+      "keptBad_other": "{{count}} als slecht beoordeelde frames staan op behouden.",
+      "back": "Terug naar de frames",
+      "export": "Exporteren voor stacken",
+      "stay": "Blijven kijken"
+    }
   },
   "galleryImageModal": {
     "title": "Galerijafbeelding kiezen",
@@ -1151,6 +1225,17 @@
     "zoomOutAria": "Uitzoomen",
     "fitTitle": "Passend maken in venster (F)",
     "fitLabel": "Passend maken",
+    "moreActions": "Meer acties",
+    "zoomOptions": "Zoomopties",
+    "infoToggle": "Details",
+    "infoObject": "Object",
+    "infoType": "Type",
+    "infoDate": "Datum",
+    "infoFile": "Bestand",
+    "copyFilePath": "Bestandspad kopiëren",
+    "copiedFilePath": "Gekopieerd",
+    "copyFilePathFailed": "Kopiëren mislukt",
+    "infoSize": "Afmetingen",
     "zoomInTitle": "Inzoomen (+)",
     "zoomInAria": "Inzoomen",
     "actualSizeTitle": "Ware grootte, 1 beeldpixel per schermpixel (1)",
@@ -1163,7 +1248,37 @@
     "nextImageAria": "Volgende afbeelding",
     "fullscreenTitle": "Op volledig scherm weergeven",
     "fullscreenAria": "Op volledig scherm weergeven",
-    "exitFullscreenAria": "Volledig scherm afsluiten"
+    "exitFullscreenAria": "Volledig scherm afsluiten",
+    "keepHint": "bewaren",
+    "rejectHint": "afwijzen",
+    "undoHint": "ongedaan",
+    "nextHint": "volgende",
+    "spaceKey": "Spatie",
+    "helpHint": "alle sneltoetsen",
+    "shortcutsTitle": "Sneltoetsen",
+    "shortcutsToggle": "Sneltoetsen (?)",
+    "shortcutsClose": "Sneltoetsen sluiten",
+    "groupDecide": "Beslissen",
+    "groupNavigate": "Bewegen",
+    "groupView": "Weergave",
+    "keepRow": "Behouden, dan volgende opname",
+    "rejectRow": "Afwijzen, dan volgende opname",
+    "stayRow": "Houd Shift ingedrukt om op de opname te blijven",
+    "undoRow": "Laatste beslissing ongedaan maken",
+    "nextRow": "Volgende opname",
+    "prevRow": "Vorige opname",
+    "endsRow": "Eerste of laatste opname",
+    "fitRow": "Aanpassen aan venster",
+    "actualRow": "Ware grootte",
+    "zoomRow": "In- of uitzoomen",
+    "editRow": "Afbeelding bewerken",
+    "favoriteRow": "Favoriet",
+    "downloadRow": "Downloaden",
+    "closeRow": "Viewer sluiten",
+    "helpRow": "Deze kaart tonen of verbergen",
+    "leftToDecide": "{{count}} te gaan",
+    "upcomingTitle_one": "Volgende opname: {{grades}}",
+    "upcomingTitle_other": "Volgende {{count}} opnamen: {{grades}}"
   },
   "compareSessionsModal": {
     "title": "Sessies vergelijken",
@@ -1360,15 +1475,35 @@
       "open": "Nacht openen",
       "openDay": "Dag openen",
       "showSettings": "{{count}} belichtingsinstellingen tonen",
-      "hideSettings": "Belichtingsinstellingen verbergen"
+      "hideSettings": "Belichtingsinstellingen verbergen",
+      "fromStacks": "Volgens het aantal opnamen in de naam van het gestackte bestand. Synchroniseer de subframes voor een gemeten waarde.",
+      "qualityNeedsSubs": "Kwaliteit wordt gemeten aan subframes. Synchroniseer ze vanaf je telescoop en open dan een nacht of gebruik Subframes beoordelen.",
+      "processedCount_one": "{{count}} bewerkt",
+      "processedCount_other": "{{count}} bewerkt",
+      "settingsCount_one": "{{count}} instelling",
+      "settingsCount_other": "{{count}} instellingen",
+      "totalNights_one": "{{count}} nacht",
+      "totalNights_other": "{{count}} nachten",
+      "totalDays_one": "{{count}} dag",
+      "totalDays_other": "{{count}} dagen"
     },
     "subNights": {
       "open": "Frames openen",
       "back": "Alle nachten",
       "backDays": "Alle dagen",
       "empty": "Nog geen subframes.",
-      "emptyHint": "Gebruik “Synchroniseer alle subframes” in het …-menu bovenaan de pagina om ze van je telescoop te halen."
+      "emptyHint": "Gebruik “Synchroniseer alle subframes” in het …-menu bovenaan de pagina om ze van je telescoop te halen.",
+      "sync": "Subframes synchroniseren",
+      "syncFrom": "Subframes synchroniseren vanaf {{name}}",
+      "emptyNoSync": "Dit object heeft geen telescoop om vanaf te synchroniseren. Subframes komen mee met een import of een gekoppelde map.",
+      "why1": "Elke opname beoordeeld op wolken, stersporen en onscherpte",
+      "why2": "Integratie per filter, afgezet tegen je doelen",
+      "why3": "Opnamen behouden of afkeuren voor het stacken"
     },
+    "byNight": "Per nacht",
+    "otherImages": "Overige afbeeldingen",
+    "otherImagesAndVideos": "Overige afbeeldingen en video’s",
+    "byNightFromStacks": "De integratie komt uit de stacks.",
     "featured": {
       "title": "Je bewerkte foto's",
       "seeAll": "Alle {{count}} bekijken"
@@ -1421,8 +1556,10 @@
       "sort": "Sorteren",
       "filters": "Filters",
       "tileSize": "Tegelgrootte",
+      "tileSizeUnused": "Niet gebruikt in deze weergave: nachten tonen hier een vaste miniatuur. Groepeer op iets anders dan nacht of open een nacht met meer afbeeldingen.",
       "reviewFrames": "Subframes beoordelen",
-      "addImage": "Afbeelding toevoegen"
+      "addImage": "Afbeelding toevoegen",
+      "layout": "Weergave"
     },
     "filters": {
       "telescope": "Telescoop",
@@ -1440,6 +1577,8 @@
       "showFits": "FITS-bestanden tonen",
       "hideFitsShort": "Verbergen",
       "showFitsShort": "Tonen",
+      "openFits_one": "FITS-bestand openen",
+      "openFits_other": "{{count}} FITS-bestanden openen",
       "fitsFiles": "FITS-bestanden",
       "across": "Over meerdere nachten",
       "across_sun": "Over meerdere dagen",
@@ -1449,9 +1588,11 @@
       "noNight_sun": "Geen dag",
       "noTelescope": "Onbekende telescoop",
       "noFilter": "Geen filter",
-      "openNight": "Nacht",
-      "openNight_sun": "Dag",
+      "openNight": "Nachtdetails",
+      "openNight_sun": "Dagdetails",
       "showAllSubs": "Alles tonen",
+      "files_one": "{{count}} bestand",
+      "files_other": "{{count}} bestanden",
       "frames_one": "{{count}} frame",
       "frames_other": "{{count}} frames",
       "framesExposure": "{{count}} × {{exposure}}",
@@ -1492,6 +1633,72 @@
       "label": "Weergave van subopnames",
       "grid": "Raster",
       "list": "Lijst"
+    },
+    "nightsLayout": {
+      "list": "Lijst",
+      "grid": "Raster"
+    },
+    "timeline": {
+      "title_one": "{{count}} nacht",
+      "title_other": "{{count}} nachten",
+      "titleDays_one": "{{count}} dag",
+      "titleDays_other": "{{count}} dagen",
+      "allNights": "Alle {{count}} nachten",
+      "allDays": "Alle {{count}} dagen",
+      "goals": "Doelen",
+      "done": "{{done}} van {{goal}}",
+      "fromStacks": "De voortgang komt uit de gestackte bestanden totdat subframes zijn gesynchroniseerd.",
+      "noGoal": "Geen doel ingesteld. Een doel maakt van de nachten hierboven voortgang.",
+      "noGoalWithTotal": "Tot nu toe {{total}}, geen doel ingesteld.",
+      "setGoal": "Doel instellen"
+    },
+    "nightIndex": {
+      "title": "{{frames}} frames over {{nights}} nachten · {{toDecide}} te beslissen",
+      "toDecide_one": "1 te beslissen",
+      "toDecide_other": "{{count}} te beslissen",
+      "allDecided": "Alles beslist",
+      "notMeasured": "Niet gemeten",
+      "measuring": "Meet {{done}} van {{total}}",
+      "partlyMeasured": "{{done}} van {{total}} gemeten",
+      "checking": "{{done}} van {{total}} nachten gecontroleerd",
+      "stepper": "Nacht {{index}} van {{total}}",
+      "previous": "Vorige nacht",
+      "after": "Volgende nacht",
+      "incomplete": "{{frames}} frames over {{nights}} nachten · {{measured}} tot nu toe gemeten",
+      "checkFailed": "Niet te controleren",
+      "allDone_one": "Alle frames in 1 nacht zijn beslist",
+      "allDone_other": "Alle frames in {{count}} nachten zijn beslist",
+      "toDecideWithBad_one": "1 te beslissen · {{bad}} slecht",
+      "toDecideWithBad_other": "{{count}} te beslissen · {{bad}} slecht",
+      "rejectAll_one": "1 slechte opname afwijzen",
+      "rejectAll_other": "Alle {{count}} slechte opnamen afwijzen",
+      "rejectAllTitle": "Alle slechte opnamen zonder beslissing afwijzen, in alle nachten",
+      "rejectNight_one": "1 slechte afwijzen",
+      "rejectNight_other": "{{count}} slechte afwijzen",
+      "rejectNightTitle": "De slechte opnamen van deze nacht zonder beslissing afwijzen",
+      "rejectConfirmTitle_one": "1 slechte opname afwijzen?",
+      "rejectConfirmTitle_other": "{{count}} slechte opnamen afwijzen?",
+      "rejectConfirmMessage_one": "Elke opname met het oordeel Slecht zonder beslissing, in deze nacht, wordt als afgewezen gemarkeerd. Er wordt niets verwijderd. Je kunt dit direct daarna ongedaan maken, of elke opname later wijzigen.",
+      "rejectConfirmMessage_other": "Elke opname met het oordeel Slecht zonder beslissing, in {{nights}} nachten, wordt als afgewezen gemarkeerd. Er wordt niets verwijderd. Je kunt dit direct daarna ongedaan maken, of elke opname later wijzigen.",
+      "rejectConfirm_one": "1 slechte opname afwijzen",
+      "rejectConfirm_other": "{{count}} slechte opnamen afwijzen",
+      "rejected_one": "1 slechte opname afgewezen",
+      "rejected_other": "{{count}} slechte opnamen afgewezen",
+      "rejectPartial": "{{failed}} van {{total}} opnamen konden niet worden afgewezen. De rest is opgeslagen.",
+      "undo": "Ongedaan maken",
+      "undone_one": "1 opname teruggezet",
+      "undone_other": "{{count}} opnamen teruggezet",
+      "undoPartial": "{{failed}} van {{total}} opnamen konden niet worden teruggezet."
+    },
+    "nightDetails": {
+      "loading": "Nacht laden…",
+      "notes": "Notities",
+      "editNotes": "Notities bewerken",
+      "addNotes": "Notities toevoegen",
+      "noNotes": "Geen notities voor deze nacht.",
+      "noNotes_sun": "Geen notities voor deze dag.",
+      "openPage": "Open de nachtpagina",
+      "openPage_sun": "Open de dagpagina"
     }
   },
   "annotate": {

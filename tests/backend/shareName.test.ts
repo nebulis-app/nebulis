@@ -16,7 +16,7 @@ describe('parseShareName', () => {
     expect(parseShareName('UNAS/astro/MyWorks')).toEqual({ share: 'UNAS', subpath: 'astro/MyWorks' });
   });
 
-  it('normalises the backslashes Windows users paste', () => {
+  it('normalizes the backslashes Windows users paste', () => {
     expect(parseShareName('seestar\\myworks')).toEqual({ share: 'seestar', subpath: 'myworks' });
   });
 
@@ -63,7 +63,7 @@ describe('parseShareName', () => {
 describe('windows UNC guard', () => {
   // Mirrors toUncPath in smb.win.ts. The root used to be interpolated raw, so a
   // share field with a forward slash produced `\\host\share/sub` while the
-  // joined path normalised to `\\host\share\sub\...`, failing the startsWith
+  // joined path normalized to `\\host\share\sub\...`, failing the startsWith
   // check and reporting "Path traversal detected" for a legitimate path.
   function guardPasses(shareField: string, smbPath: string): boolean {
     const { share, subpath } = parseShareName(shareField);

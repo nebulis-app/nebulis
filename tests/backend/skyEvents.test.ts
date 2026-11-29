@@ -70,7 +70,7 @@ describe('sky-events.json', () => {
     }
   });
 
-  // Anchors from published tables (NASA eclipse catalogue, the usual opposition and elongation tables), so a regenerated
+  // Anchors from published tables (NASA eclipse catalog, the usual opposition and elongation tables), so a regenerated
   // file that drifted, say by a bad unit, fails here instead of quietly shipping wrong dates.
   it('matches published dates', () => {
     const near = (kind: string, title: RegExp, iso: string, days = 1) => {

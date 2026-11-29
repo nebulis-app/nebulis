@@ -272,7 +272,7 @@ export function GalleryImageModal({
                   onClick={() => refetchMutation.mutate()}
                   disabled={refetchMutation.isPending}
                   title={t('galleryImageModal.refetchTitle')}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition disabled:opacity-50 ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition disabled:opacity-50 ${
                     isDark
                       ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
                       : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
@@ -467,7 +467,7 @@ export function GalleryImageModal({
             </button>
             <button
               onClick={() => setStep('pick')}
-              className="px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition"
+              className="px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition"
             >
               {t('galleryImageModal.framingApply')}
             </button>
@@ -511,7 +511,7 @@ export function GalleryImageModal({
             <button
               onClick={handleSave}
               disabled={!hasPendingChange || selectMutation.isPending}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {selectMutation.isPending && <RotateCw className="w-4 h-4 animate-spin" />}
               {t('galleryImageModal.save')}
@@ -676,7 +676,7 @@ function SkySourceTile({
       )}
       <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-2 py-1.5">
         <div className="text-[0.6875rem] text-white font-semibold leading-tight">{label}</div>
-        {sublabel && <div className="text-[0.5625rem] text-white/70 leading-tight mt-0.5">{sublabel}</div>}
+        {sublabel && <div className="text-[0.625rem] text-white/70 leading-tight mt-0.5">{sublabel}</div>}
       </div>
       {framed && <FramedBadge />}
       {isSelected && (

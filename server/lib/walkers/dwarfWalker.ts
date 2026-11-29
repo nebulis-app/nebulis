@@ -69,7 +69,7 @@ const SESSION_PREFIXES = ['DWARF3_RAW_', 'DWARF_RAW_'];
  *    DWARF_RAW_TELE_MOSAIC_IC 1805_EXP_10_GAIN_200_2026-11-05-20-40-32-316
  *
  *  Each panel is a child folder of that parent, named for the same target with
- *  a `(N)` suffix. Both shapes are recognised here so the target and the
+ *  a `(N)` suffix. Both shapes are recognized here so the target and the
  *  object id stay identical for every panel. */
 const MOSAIC_MARKER = /^MOSAIC[_-]/i;
 const MOSAIC_PANEL_SUFFIX = /\s*\((\d+)\)$/;
@@ -162,7 +162,7 @@ export function isDwarfSessionFolder(folderName: string): boolean {
 
 /** Pull the YYYY-MM-DD_HH-MM-SS[-mmm] trailing timestamp out of a session folder.
  *  Dwarf 3 folders use an underscore between date and time; Dwarf II USB folders
- *  use an all-dash format (YYYY-MM-DD-HH-MM-SS-mmm). Both are normalised to
+ *  use an all-dash format (YYYY-MM-DD-HH-MM-SS-mmm). Both are normalized to
  *  YYYY-MM-DD_HH-MM-SS[-mmm] on return so callers don't need to branch.
  *  Returns null when no timestamp-like trailing token is found. */
 export function extractTimestampFromSessionFolder(folderName: string): string | null {

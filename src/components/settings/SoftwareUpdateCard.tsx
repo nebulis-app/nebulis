@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw, Download, CheckCircle2, AlertTriangle } from 'lucide-react';
 import type { Settings as SettingsType } from '../../types';
-import { getUpdateStatus, checkForUpdate, applyUpdate } from '../../lib/api/update';
+import { checkForUpdate } from '../../lib/api/update';
 import { Sec, Row, Seg, Toggle } from './SettingsUI';
 import { ChangelogModal } from '../ChangelogModal';
+import { autoUpdateDescriptionKey } from '../../lib/updateInstall';
+import { useUpdateInstall } from '../../hooks/useUpdateInstall';
 import { WhatsNewForVersion } from '../help/WhatsNewForVersion';
 
 /**
@@ -27,27 +29,16 @@ export function SoftwareUpdateCard({
 }) {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
+  const { status, apply, install, notesUrl, unansweredKey } = useUpdateInstall();
   const channel = form.updateChannel ?? 'stable';
-  const [changelogMode, setChangelogMode] = useState<'history' | 'whats-new' | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
-
-  const statusQuery = useQuery({
-    queryKey: ['update-status'],
-    queryFn: getUpdateStatus,
-    refetchInterval: 60_000,
-  });
 
   const check = useMutation({
     mutationFn: checkForUpdate,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['update-status'] }),
   });
 
-  const apply = useMutation({
-    mutationFn: applyUpdate,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['update-status'] }),
-  });
-
-  const status = statusQuery.data;
   const isDesktop = status ? status.platform !== null : false;
 
   // Run one check when this panel is opened on a desktop build. This is a
@@ -65,7 +56,6 @@ export function SoftwareUpdateCard({
   }, [isDesktop]);
   const muted = isDark ? 'text-slate-500' : 'text-slate-400';
   const strong = isDark ? 'text-slate-200' : 'text-slate-700';
-
   return (
     <Sec
       title={t('softwareUpdate.title')}
@@ -93,7 +83,7 @@ export function SoftwareUpdateCard({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setChangelogMode('history')}
+                    onClick={() => setShowHistory(true)}
                     className={`text-xs ${isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-600 hover:text-accent-500'} hover:underline`}
                   >
                     {t('softwareUpdate.releaseNotes')}
@@ -147,23 +137,31 @@ export function SoftwareUpdateCard({
                     : t('softwareUpdate.installNoteWindowsDownloading')
                   : t('softwareUpdate.installNoteOther')}
               </div>
-              <button
-                type="button"
-                onClick={() => setChangelogMode('whats-new')}
-                className={`text-xs mt-1 inline-block ${isDark ? 'text-accent-400' : 'text-accent-600'} hover:underline`}
-              >
-                {t('softwareUpdate.whatsNew')}
-              </button>
+              {notesUrl && (
+                <a
+                  href={notesUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`text-xs mt-1 inline-block ${isDark ? 'text-accent-400' : 'text-accent-600'} hover:underline`}
+                >
+                  {t('softwareUpdate.whatsNew')}
+                </a>
+              )}
+              {install === 'unanswered' && (
+                <p className={`text-[0.8125rem] mt-1 ${isDark ? 'text-accent-300' : 'text-accent-700'}`} role="status">
+                  {t(unansweredKey)}
+                </p>
+              )}
             </div>
             <button
               type="button"
               onClick={() => apply.mutate()}
-              disabled={apply.isPending || apply.isSuccess || (status.platform === 'win-x64' && !status.staged)}
+              disabled={apply.isPending || install === 'installing' || (status.platform === 'win-x64' && !status.staged)}
               className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-colors ${
                 isDark ? 'bg-accent-500 text-slate-950 hover:bg-accent-400' : 'bg-accent-600 text-white hover:bg-accent-500'
               } disabled:opacity-50`}
             >
-              {apply.isSuccess ? t('softwareUpdate.installing') : apply.isPending ? t('softwareUpdate.starting') : t('softwareUpdate.installNow')}
+              {install === 'installing' ? t('softwareUpdate.installing') : apply.isPending ? t('softwareUpdate.starting') : t('softwareUpdate.installNow')}
             </button>
           </div>
         )}
@@ -210,12 +208,13 @@ export function SoftwareUpdateCard({
         <>
           <Row
             label={t('softwareUpdate.autoUpdate.label')}
-            description={t('softwareUpdate.autoUpdate.description')}
+            description={t(autoUpdateDescriptionKey(status?.platform))}
             isDark={isDark}
           >
             <Toggle
               checked={form.autoUpdateEnabled ?? false}
               onChange={v => setForm(f => ({ ...f, autoUpdateEnabled: v }))}
+              label={t('softwareUpdate.autoUpdate.label')}
             />
           </Row>
           <Row
@@ -237,9 +236,8 @@ export function SoftwareUpdateCard({
       )}
 
       <ChangelogModal
-        isOpen={changelogMode !== null}
-        onClose={() => setChangelogMode(null)}
-        onlyVersion={changelogMode === 'whats-new' ? (status?.latestVersion ?? status?.currentVersion) : undefined}
+        isOpen={showHistory}
+        onClose={() => setShowHistory(false)}
       />
 
       {status && (

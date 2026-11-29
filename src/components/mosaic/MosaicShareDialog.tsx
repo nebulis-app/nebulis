@@ -8,7 +8,7 @@ import { Check, Copy, Download, Share2, X } from 'lucide-react';
 import {
   canvasToBlob, mosaicExportSize, renderMosaicImage, type MosaicExportFormat, type MosaicExportSpec,
 } from '../../lib/mosaic/mosaicExport';
-import { everyMember } from '../unionList';
+import { everyMember } from '../../lib/unionList';
 import type { MosaicTile } from './MosaicWall';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
 
@@ -108,10 +108,10 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
     }`;
   const { width, height } = mosaicExportSize(format, shownAspect);
   const canShareFiles = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  const secondary = 'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-xs font-medium text-white ring-1 ring-inset ring-white/15 hover:bg-white/15 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
+  const secondary = 'inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white ring-1 ring-inset ring-white/15 hover:bg-white/15 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('mosaic.share.title')}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('mosaic.share.title')}>
       <BodyScrollLock />
       <div className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-slate-950 ring-1 ring-white/15 sm:rounded-3xl">
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
@@ -132,7 +132,7 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
 
           <div className="flex flex-col gap-4">
             <div>
-              <div className="mb-1.5 text-[0.6875rem] font-medium uppercase tracking-wider text-white/45">{t('mosaic.share.format')}</div>
+              <div className="mb-1.5 text-[0.6875rem] font-medium text-white/50">{t('mosaic.share.format')}</div>
               <div className="flex flex-wrap gap-1.5">
                 {FORMATS.map(f => (
                   <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)} className={chip(format === f)}>
@@ -144,11 +144,11 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="flex items-center gap-2 text-xs text-white/75">
+              <label className="flex items-center gap-2 text-xs text-white/80">
                 <input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} className="accent-amber-400" />
                 {t('mosaic.names')}
               </label>
-              <label className="flex items-center gap-2 text-xs text-white/75">
+              <label className="flex items-center gap-2 text-xs text-white/80">
                 <input type="checkbox" checked={jpeg} onChange={e => setJpeg(e.target.checked)} className="accent-amber-400" />
                 {t('mosaic.share.jpeg')}
               </label>
@@ -159,7 +159,7 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
                 type="button"
                 onClick={() => void run('download')}
                 disabled={busy !== null}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-accent-400 px-4 py-2 text-sm font-semibold text-slate-950 transition-transform hover:scale-[1.02] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent-400 px-4 py-2 text-sm font-semibold text-slate-950 transition-transform hover:scale-[1.02] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
               >
                 <Download className="h-4 w-4" />
                 {busy === 'download' ? t('mosaic.share.rendering') : t('mosaic.share.download')}

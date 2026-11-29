@@ -43,7 +43,7 @@ export function useNightsFrameAnalysis(objectId: string, nights: string[], onSet
     results.forEach((r, i) => {
       const report = r.data;
       if (!report) return;
-      const missing = report.total - report.measured - Object.keys(report.failures).length;
+      const missing = report.graded === false ? 0 : report.total - report.measured - Object.keys(report.failures).length;
       if (report.pending > 0) {
         measuring = true;
         done += report.measured;

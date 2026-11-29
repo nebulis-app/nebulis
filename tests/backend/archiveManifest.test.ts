@@ -90,10 +90,10 @@ describe('readArchiveManifest — fail closed', () => {
     expect(readArchiveManifest(dest)).toEqual(EMPTY_ARCHIVE_MANIFEST);
   });
 
-  it('returns an empty manifest for anything it cannot recognise', () => {
+  it('returns an empty manifest for anything it cannot recognize', () => {
     // Every one of these means "we have no trustworthy record", and an empty
     // record removes nothing. Failing open here would let a truncated file turn
-    // into a licence to delete.
+    // into a license to delete.
     for (const text of [
       'not json',
       '[]',

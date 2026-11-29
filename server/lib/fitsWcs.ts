@@ -1,7 +1,7 @@
 /**
  * FITS header helpers for sky coordinates and WCS.
  *
- * Extracted from routes/satellite.ts so the parsing rules — which are where
+ * Kept apart from any route so the parsing rules — which are where
  * cross-telescope compatibility actually lives — can be tested directly
  * against the header spellings different capture software emits.
  */
@@ -14,7 +14,7 @@
  * space-separated numbers ('18 18 48.00'). MaxIm DL, TheSkyX, APT, SGP and
  * some ASIAIR firmware write exactly that; others use colons, and a few use
  * h/m/s or d/m/s or °/′/″ letters. Only the h/m/s spelling used to be
- * recognised, so '18 18 48.00' fell through to `parseFloat`, which stops at
+ * recognized, so '18 18 48.00' fell through to `parseFloat`, which stops at
  * the first space and returns **18** — read as 18 degrees instead of 274.7,
  * a 256° error that rejected every satellite as too far from the frame. The
  * DEC equivalent lost the arcminutes, an error of up to ~1°, larger than most
@@ -151,35 +151,4 @@ export function readCdMatrix(v: Record<string, unknown>): CdMatrix | null {
     cd21: cdelt1 * sin,
     cd22: cdelt2 * cos,
   };
-}
-
-/**
- * Convert a trail angle in image-pixel coordinates into a sky position angle
- * in degrees east of north. Returns null when the header carries no usable
- * WCS — the caller then skips the motion-direction filter rather than
- * comparing two angles that don't share a frame.
- */
-export function imageAngleToSkyPA(imageAngleDeg: number, cd: CdMatrix): number {
-  const theta = imageAngleDeg * Math.PI / 180;
-  // trailDetector now reports the trail's own direction (it used to report the
-  // perpendicular), so the pixel-space direction vector is (cos θ, sin θ).
-  const lineX = Math.cos(theta);
-  const lineY = Math.sin(theta);
-  // Apply CD matrix (degrees-per-pixel): pixel deltas → sky deltas.
-  // Row 1 is east (RA·cos δ), row 2 is north (DEC).
-  const dEast = cd.cd11 * lineX + cd.cd12 * lineY;
-  const dNorth = cd.cd21 * lineX + cd.cd22 * lineY;
-  const skyPA = Math.atan2(dEast, dNorth) * 180 / Math.PI;
-  return ((skyPA % 360) + 360) % 360;
-}
-
-/**
- * Sky position angle (east of north) of the sensor's +x axis, from the CD
- * matrix: a one-pixel step along +x moves CD1_1 east and CD2_1 north.
- * satelliteTracker uses this to orient the FOV rectangle instead of assuming
- * the sensor is square to RA/DEC.
- */
-export function sensorRotationFromCd(cd: CdMatrix): number {
-  const pa = Math.atan2(cd.cd11, cd.cd21) * 180 / Math.PI;
-  return ((pa % 360) + 360) % 360;
 }

@@ -5,6 +5,7 @@ import type { Router } from 'express';
 
 import { annotateRouter } from '../../server/routes/annotate';
 import { authRouter } from '../../server/routes/auth';
+import { oidcRouter } from '../../server/routes/oidc';
 import { catalogRouter } from '../../server/routes/catalog';
 import { catalogsRouter } from '../../server/routes/catalogs';
 import { devicesRouter } from '../../server/routes/devices';
@@ -23,7 +24,6 @@ import { plannedSessionsRouter } from '../../server/routes/plannedSessions';
 import { plannerRouter } from '../../server/routes/planner';
 import { preferencesRouter } from '../../server/routes/preferences';
 import { reportsRouter } from '../../server/routes/reports';
-import { satelliteRouter } from '../../server/routes/satellite';
 import { settingsRouter } from '../../server/routes/settings';
 import { sitesRouter } from '../../server/routes/sites';
 import { skyEventsRouter } from '../../server/routes/skyEvents';
@@ -32,6 +32,12 @@ import { systemLogRouter } from '../../server/routes/systemLog';
 import { alertsRouter } from '../../server/routes/alerts';
 import { telescopeRouter } from '../../server/routes/telescope';
 import { telescopesRouter } from '../../server/routes/telescopes';
+import { telescopeControlRouter } from '../../server/routes/telescopeControl';
+import { telescopeScopeRouter } from '../../server/routes/telescopeScope';
+import { seestarKeyRouter } from '../../server/routes/seestarKey';
+import { satelliteRouter } from '../../server/routes/satellite';
+import { liveStackRouter } from '../../server/routes/liveStack';
+import { planRunRouter } from '../../server/routes/planRun';
 import { wishlistRouter } from '../../server/routes/wishlist';
 
 /**
@@ -61,6 +67,7 @@ import { wishlistRouter } from '../../server/routes/wishlist';
 /** `/api/v1` mount table, mirroring the `v1.use(...)` lines in server/index.ts. */
 const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/openapi.json', 'openapiRouter'],
+  ['/auth/oidc', 'oidcRouter'],
   ['/auth', 'authRouter'],
   ['/telescope', 'telescopeRouter'],
   ['/catalog', 'catalogRouter'],
@@ -69,10 +76,15 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/notes', 'notesRouter'],
   ['/object-notes', 'objectNotesRouter'],
   ['/telescopes', 'telescopesRouter'],
+  ['/telescopes/:id/control', 'telescopeControlRouter'],
+  ['/telescopes/:id/scope', 'telescopeScopeRouter'],
+  ['/satellite', 'satelliteRouter'],
+  ['/seestar/connection-key', 'seestarKeyRouter'],
+  ['/telescopes/:id/live-stack', 'liveStackRouter'],
+  ['/plan-runs', 'planRunRouter'],
   ['/sites', 'sitesRouter'],
   ['/forecast', 'forecastRouter'],
   ['/observations', 'observationsRouter'],
-  ['/satellite', 'satelliteRouter'],
   ['/library', 'libraryRouter'],
   ['/annotate', 'annotateRouter'],
   ['/planner', 'plannerRouter'],
@@ -94,8 +106,15 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
 ];
 
 const ROUTERS: Record<string, Router> = {
+  planRunRouter,
+  liveStackRouter,
+  telescopeControlRouter,
+  telescopeScopeRouter,
+  satelliteRouter,
+  seestarKeyRouter,
   annotateRouter,
   authRouter,
+  oidcRouter,
   catalogRouter,
   catalogsRouter,
   devicesRouter,
@@ -114,7 +133,6 @@ const ROUTERS: Record<string, Router> = {
   plannerRouter,
   preferencesRouter,
   reportsRouter,
-  satelliteRouter,
   settingsRouter,
   sitesRouter,
   skyEventsRouter,
@@ -136,7 +154,7 @@ const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * The read-method bypasses in that same file are deliberately NOT included:
  * they are gated on `isReadMethod`, so a mutation can never ride one.
  */
-const PUBLIC_AUTH = ['/auth/login', '/auth/register', '/auth/status'];
+const PUBLIC_AUTH = ['/auth/login', '/auth/register', '/auth/status', '/auth/oidc/start', '/auth/oidc/callback', '/auth/oidc/native/confirm', '/auth/oidc/native/exchange'];
 
 /**
  * The complete set of mutating routes reachable with NO credential.
@@ -149,9 +167,14 @@ const PUBLIC_AUTH = ['/auth/login', '/auth/register', '/auth/status'];
  *
  * Adding an entry is a security decision, not a test fix. `/auth/register` is
  * here because a fresh install has no user to authenticate against;
- * `/auth/login` mints the first token. Anything else needs a reason.
+ * `/auth/login` mints the first token. `/auth/oidc/native/exchange` is the
+ * single sign-on equivalent of login for the apps: it redeems a one-time code
+ * only together with the PKCE verifier whose challenge started the sign-in.
+ * `/auth/oidc/native/confirm` is the browser's "yes, sign in that app" click;
+ * it needs a single-use id plus the browser-bound cookie from the callback.
+ * Anything else needs a reason.
  */
-const ANONYMOUS_MUTATIONS = ['POST /auth/login', 'POST /auth/register'];
+const ANONYMOUS_MUTATIONS = ['POST /auth/login', 'POST /auth/register', 'POST /auth/oidc/native/confirm', 'POST /auth/oidc/native/exchange'];
 
 /** Minimal shape of the Express internals this file walks. */
 interface ExpressLayer {

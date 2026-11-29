@@ -167,7 +167,7 @@ describe('ftpGetFile', () => {
     expect(buf.toString()).toBe('FITS-STACK-DATA');
   });
 
-  it('honours maxBytes for header-only reads', async () => {
+  it('honors maxBytes for header-only reads', async () => {
     server = await startFakeFtpServer(dwarf3Tree());
     const buf = await ftpGetFile(
       'Astronomy/DWARF3_RAW_M42_EXP_30_GAIN_80_2026-01-02_21-05-30-345/stacked-0001.fits',
@@ -275,7 +275,7 @@ describe('connection handling', () => {
     expect(server.sessionCount).toBe(1);
   });
 
-  it('serialises concurrent operations onto the single control socket', async () => {
+  it('serializes concurrent operations onto the single control socket', async () => {
     server = await startFakeFtpServer(dwarf3Tree());
     const profile = profileFor(server);
     const sessionDir = 'Astronomy/DWARF3_RAW_M42_EXP_30_GAIN_80_2026-01-02_21-05-30-345';

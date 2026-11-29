@@ -29,7 +29,7 @@ test.describe('Archive disk — browse and restore', () => {
     await expect(modal.getByText('M 31')).toBeVisible();
     // Counted with their nouns, so a single file cannot read as "1 files".
     await expect(modal.getByText(/2 files/)).toBeVisible();
-    await expect(modal.getByText(/1 subframe\b/)).toBeVisible();
+    await expect(modal.getByText(/1 sub-frame\b/)).toBeVisible();
     await expect(modal.getByText(/1 missing locally/i)).toBeVisible();
   });
 

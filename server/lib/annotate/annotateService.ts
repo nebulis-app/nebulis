@@ -6,10 +6,10 @@
  *
  *   solved       a plate solution from ASTAP, cached per file.
  *   header       the file's own FITS twin carries a WCS (CRVAL + CD matrix).
- *   approximate  no solution: assume the frame is centred on its target (or on
+ *   approximate  no solution: assume the frame is centered on its target (or on
  *                the RA/DEC its FITS twin recorded) and square to the sky,
  *                with the field of view of the telescope that took it. Right
- *                for a single, centred, unrotated frame; visibly off otherwise.
+ *                for a single, centered, unrotated frame; visibly off otherwise.
  *   unavailable  nothing to go on (unknown telescope field, a mosaic, no
  *                position). Better to say so than to draw circles in the wrong
  *                place.
@@ -168,7 +168,7 @@ function wcsFromFitsHeader(values: Record<string, unknown>): Wcs | null {
   });
 }
 
-function centreFromFitsHeader(values: Record<string, unknown>): { raDeg: number; decDeg: number } | null {
+function centerFromFitsHeader(values: Record<string, unknown>): { raDeg: number; decDeg: number } | null {
   const objRa = values.OBJCTRA;
   const objDec = values.OBJCTDEC;
   if (typeof objRa === 'string' && typeof objDec === 'string') {
@@ -206,7 +206,7 @@ function inferFamily(fileName: string, values: Record<string, unknown> | null): 
 }
 
 /** The telescope behind a file: its recorded profile, else another file of the
- *  same object, else (for a recognisable family) the owned profile of that
+ *  same object, else (for a recognizable family) the owned profile of that
  *  family. The last step is a guess and is reported as one. */
 function resolveKind(
   row: { objectId: string; telescopeId: string | null } | undefined,
@@ -232,7 +232,7 @@ function resolveKind(
   );
   // The one telescope of that family the user owns is strong evidence.
   if (owned.size === 1) return { kind: [...owned][0], assumed: true };
-  // Otherwise only a frame we recognise by its sensor. A SeeStar S50 stack is
+  // Otherwise only a frame we recognize by its sensor. A SeeStar S50 stack is
   // 1080 px on its short side; a 4K frame (S30 Pro, S50 Pro) is a different
   // field of view, and assuming an S50 there would put every ring in the wrong
   // place. Better to say the field is unknown.
@@ -288,12 +288,12 @@ async function buildContext(relPath: string): Promise<FrameContext> {
   // Where the frame probably points: its twin's recorded position, else the
   // target's catalog position.
   const objectId = row?.objectId ?? null;
-  let centre = twinValues ? centreFromFitsHeader(twinValues) : null;
+  let center = twinValues ? centerFromFitsHeader(twinValues) : null;
   // A mosaic's object is recorded as e.g. "IC1805_mosaic", which the catalog does not know; its target is the part before.
   const isMosaic = /mosaic/i.test(relPath);
-  if (!centre && objectId) {
+  if (!center && objectId) {
     const entry = getDsoById(objectId) ?? (isMosaic ? getDsoById(objectId.replace(/_mosaic$/i, '')) : null);
-    if (entry) centre = { raDeg: entry.ra * 15, decDeg: entry.dec };
+    if (entry) center = { raDeg: entry.ra * 15, decDeg: entry.dec };
   }
   // The file's own optics are exact; the per-telescope table is the fallback, except for a mosaic, which is
   // wider than one frame: a wrong scale costs a whole failed search before the solver is left to find it.
@@ -307,7 +307,7 @@ async function buildContext(relPath: string): Promise<FrameContext> {
     objectId,
     previewW,
     previewH,
-    hint: { raDeg: centre?.raDeg, decDeg: centre?.decDeg, longSideDeg },
+    hint: { raDeg: center?.raDeg, decDeg: center?.decDeg, longSideDeg },
     twinAbs,
     twinValues,
     kind,

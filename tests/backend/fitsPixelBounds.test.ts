@@ -7,9 +7,8 @@ import path from 'path';
 // used to allocate NAXIS1*NAXIS2 floats before checking that the bytes were
 // actually present. A header claiming 30000x30000 asked for a 3.6 GB
 // Float32Array, and a half-copied file decoded into a plausible-looking
-// half-black image instead of failing. trailDetector.ts already rejects exactly
-// that (see its `pixel data truncated` guard); these tests hold the thumbnail
-// and viewer decoders to the same rule.
+// half-black image instead of failing. These tests hold the thumbnail and viewer
+// decoders to the rule that a truncated file fails.
 import { generateFitsThumbnail, fitsThumbnailPath } from '../../server/lib/fitsThumbnail';
 import { parseFits } from '../../src/lib/fits';
 

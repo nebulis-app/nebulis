@@ -7,12 +7,17 @@
  * of the server and a second admin opening the same night adds nothing.
  */
 import { FrameFileError, measureLibraryFile } from './service.js';
+import { currentLibraryWork } from '../libraryBusy.js';
+import { clearFrameFailure, failuresFor, recordFrameFailure } from './failures.js';
 import { log } from '../logger.js';
 
 const waiting: string[] = [];
 const queued = new Set<string>();
-/** Why a frame could not be measured, until it is asked for again. In memory only. */
-const failures = new Map<string, string>();
+/** Whether a frame is waiting in this queue right now. */
+export function isQueued(relPath: string): boolean {
+  return queued.has(relPath) || relPath === inflight;
+}
+
 /** Frames asked for again on purpose: measured even when a stored measurement exists. */
 const forced = new Set<string>();
 let running = false;
@@ -23,14 +28,27 @@ async function drain(): Promise<void> {
   running = true;
   try {
     while (waiting.length > 0) {
+      // The queue is what a person asked for, so it is the one consumer that must not outlive its
+      // welcome: an import or a purge starting after the click would otherwise run beside it. The rest
+      // stay queued and are picked up by the re-arm below.
+      if (currentLibraryWork() !== null) {
+        setTimeout(() => void drain(), 30_000).unref();
+        return;
+      }
       const path = waiting.shift() as string;
       queued.delete(path);
       inflight = path;
       try {
         await measureLibraryFile(path, forced.delete(path));
-        failures.delete(path);
+        // A frame that reads now is no longer a failure: otherwise the list would keep saying it could
+        // not be read long after it was.
+        clearFrameFailure(path);
       } catch (err) {
-        failures.set(path, err instanceof FrameFileError || err instanceof Error ? err.message : String(err));
+        // Only a frame the decoder could not read is a failure worth counting. A path that is not a
+        // library file, or that went missing, is not the decoder's problem and must not burn an
+        // attempt or leave a row nothing can cascade.
+        const message = err instanceof FrameFileError || err instanceof Error ? err.message : String(err);
+        if (!(err instanceof FrameFileError) || err.code === 'UNREADABLE') recordFrameFailure(path, message);
       }
       inflight = null;
     }
@@ -48,7 +66,6 @@ export function enqueueFrames(paths: string[], force = false): number {
   let added = 0;
   for (const p of paths) {
     if (queued.has(p) || p === inflight) continue;
-    failures.delete(p);
     queued.add(p);
     waiting.push(p);
     if (force) forced.add(p);
@@ -67,11 +84,8 @@ export interface QueueState {
 
 export function queueStateFor(paths: string[]): QueueState {
   let pending = 0;
-  const failed: Record<string, string> = {};
-  for (const p of paths) {
-    if (queued.has(p) || p === inflight) pending++;
-    const why = failures.get(p);
-    if (why) failed[p] = why;
-  }
-  return { pending, failures: failed };
+  for (const p of paths) if (queued.has(p) || p === inflight) pending++;
+  const failures: Record<string, string> = {};
+  for (const [path, failure] of failuresFor(paths)) failures[path] = failure.message;
+  return { pending, failures };
 }

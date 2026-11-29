@@ -1,35 +1,38 @@
 /**
- * One slice of the sky, ranked: "Top galaxies", "Emission nebulae", the search
+ * One slice of the sky, ranked: "Top galaxies", "Emission nebulas", the search
  * results for a query, or the best objects in a constellation. Route:
  * /explore/:category, where category is a tile id or `all` (with `q` and/or
  * `constellation`, plus the filters, in the query string so a link, a refresh
  * and the back button all land in the same place).
  *
  * It renders inside ExploreShell, under the Discover tab, with the search and
- * tabs still on screen: a breadcrumb back to Discover and a row of category
- * chips replace the full-size banner and "Back to Explore" link it used to
- * have, so moving from Showpieces to Galaxies is one click, not two.
+ * tabs still on screen. Above the grid are two rows only: the category chips
+ * (so moving from Showpieces to Galaxies is one click), then what is up, the
+ * Filters button, the count and the sort.
  */
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
-import { useExploreSite } from '../hooks/useExploreSite';
+import { useActiveSite } from '../hooks/useActiveSite';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { useExploreActions } from '../components/explore/useExploreActions';
+import { useExploreSchedule } from '../components/explore/useExploreSchedule';
 import {
   exploreBrowse, getExploreCategories, EXPLORE_CATALOG_IDS,
   type ExploreCatalogId, type ExploreCategoryId, type ExploreRow, type ExploreSort, type ExploreVisibilityFilter,
 } from '../lib/api/explore';
 import { ExploreShell, type ExploreTab } from '../components/explore/ExploreShell';
 import { ExploreCard } from '../components/explore/ExploreCard';
+import { ExploreFilters } from '../components/explore/ExploreFilters';
+import { SortMenu } from '../components/filters/SortMenu';
 import { useExploreNight, withNight } from '../components/explore/useExploreNight';
 import { ExploreObjectSheet } from '../components/explore/ExploreObjectSheet';
 import { EXPLORE_CATEGORIES, categoryMeta } from '../components/explore/categoryMeta';
-import { EXPLORE_ART } from '../lib/exploreArt';
 import { formatNumber } from '../lib/formatLocale';
+import { choiceSelected, segment, segmentGroup } from '../components/filters/selection';
 
 const PAGE_SIZE = 30;
 const SORTS: ExploreSort[] = ['best', 'tonight', 'bright', 'large', 'number', 'name'];
@@ -46,7 +49,7 @@ export function ExploreCategoryPage() {
   const [search, setSearch] = useSearchParams();
   const navigate = useNavigate();
   const night = useExploreNight();
-  const explore = useExploreSite();
+  const explore = useActiveSite();
   const { site, siteId, ready } = explore;
   const actions = useExploreActions(siteId);
   const fov = useResolvedFov();
@@ -97,6 +100,13 @@ export function ExploreCategoryPage() {
   });
   const locationSet = stats.data?.locationSet ?? Boolean(site?.latitude != null);
 
+  // What is already on tonight's plan, so a card keeps saying so after an add.
+  const schedule = useExploreSchedule(
+    stats.data?.nightStart,
+    stats.data?.nightEnd,
+    stats.data?.observerTimezone ?? undefined,
+  );
+
   const browse = useInfiniteQuery({
     queryKey: ['explore-browse', category, catalog, q, constellation, sort, visibility, notImaged, fitsScope, fov.widthDeg, fov.heightDeg, siteId, night.night],
     queryFn: ({ pageParam }) => exploreBrowse({
@@ -122,18 +132,18 @@ export function ExploreCategoryPage() {
     : visibility === 'tonight' ? (night.dateLabel ? t('explore.results.bestOn', { date: night.dateLabel }) : t('explore.results.bestTonight'))
     : t('explore.results.all');
 
-  const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs font-medium transition ${
-    active ? 'bg-accent-500 text-white' : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-  }`;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
+  // Figures are set in the display font, so the count is split out of its translated sentence.
+  const figure = formatNumber(total);
+  const [beforeFigure, afterFigure] = t('explore.results.count', { formatted: figure }).split(figure);
 
   const heading = `font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`;
 
   return (
     <>
       <ExploreShell
-        explore={explore}
-        locationSet={locationSet}
+        siteId={siteId}
+        sitesReady={ready}
         fov={fov}
         night={night.night}
         upLabel={night.upLabel}
@@ -146,20 +156,10 @@ export function ExploreCategoryPage() {
         searchRef={searchRef}
         initialQuery={q || undefined}
       >
-        <div className="space-y-5">
-          <div>
-            <nav aria-label={t('explore.results.breadcrumb')} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <Link to={withNight('/explore', night.night)} className={`text-sm font-medium transition hover:text-accent-500 ${muted}`}>
-                {t('explore.tabs.discover')}
-              </Link>
-              <ChevronRight className={`h-3.5 w-3.5 shrink-0 ${muted}`} aria-hidden />
-              <h2 className={heading} aria-current="page">{title}</h2>
-              <span className={`text-sm ${muted}`} aria-live="polite">
-                {browse.isLoading ? '' : t('explore.results.count', { formatted: formatNumber(total) })}
-              </span>
-            </nav>
-            {/* One line, never wrapped: a second row pushed the chips and the grid down. The full text is the tooltip. */}
-          {meta && <p className={`mt-1 truncate text-sm ${muted}`} title={t(`explore.categories.${meta.id}.intro`)}>{t(`explore.categories.${meta.id}.intro`)}</p>}
+        <div className="space-y-3">
+          {/* A category is already named by its highlighted chip, so its heading is for screen readers only. */}
+          <div className={meta && !night.dateLabel ? 'sr-only' : undefined}>
+            <h2 className={meta ? 'sr-only' : heading}>{title}</h2>
             {night.dateLabel && (
               <p className={`mt-1 text-xs ${muted}`}>
                 {t('explore.night.showing', { date: night.dateLabel })}{' '}
@@ -168,7 +168,7 @@ export function ExploreCategoryPage() {
             )}
           </div>
 
-          <div role="group" aria-label={t('explore.results.categories')} className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          <div role="group" aria-label={t('explore.results.categories')} className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5">
             {EXPLORE_CATEGORIES.map(c => {
               const isActive = c.id === meta?.id;
               return (
@@ -176,33 +176,20 @@ export function ExploreCategoryPage() {
                   key={c.id}
                   to={categoryHref(c.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-medium transition ${
+                  className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     isActive
-                      ? 'border-accent-500 bg-accent-500/15 text-accent-500'
-                      : isDark ? 'border-slate-700 text-slate-300 hover:border-slate-500 hover:text-slate-100' : 'border-slate-200 text-slate-700 hover:border-slate-400 hover:text-slate-900'
+                      ? choiceSelected(isDark)
+                      : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-slate-100' : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
-                  <img src={EXPLORE_ART[c.id].src} alt="" className="h-6 w-6 rounded-full object-cover" style={{ backgroundColor: c.tint }} />
                   {t(`explore.categories.${c.id}.label`)}
                 </Link>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('explore.filters.catalog')}>
-            <span className={`mr-1 text-xs ${muted}`}>{t('explore.filters.catalog')}</span>
-            <button type="button" aria-pressed={!catalog} onClick={() => setParam('catalog', null)} className={chip(!catalog)}>
-              {t('explore.filters.catalogAll')}
-            </button>
-            {EXPLORE_CATALOG_IDS.map(c => (
-              <button key={c} type="button" aria-pressed={catalog === c} onClick={() => setParam('catalog', c)} className={chip(catalog === c)}>
-                {t(`explore.catalogs.${c}`)}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('explore.filters.visibility')}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div role="group" aria-label={t('explore.filters.visibility')} className={`${segmentGroup(isDark)} flex-wrap`}>
               {VISIBILITIES.map(v => (
                 <button
                   key={v}
@@ -210,32 +197,48 @@ export function ExploreCategoryPage() {
                   disabled={!locationSet && v !== 'all'}
                   aria-pressed={visibility === v}
                   onClick={() => setParam('visibility', v === 'here' ? null : v)}
-                  className={`${chip(locationSet ? visibility === v : v === 'all')} disabled:opacity-40`}
+                  className={segment(isDark, locationSet ? visibility === v : v === 'all')}
                 >
                   {v === 'tonight' && night.dateLabel ? t('explore.filters.upOn', { date: night.dateLabel }) : t(`explore.filters.${v}`)}
                 </button>
               ))}
-              <label className={`ml-2 flex items-center gap-1.5 text-xs ${muted}`}>
-                <input type="checkbox" className="rounded" checked={notImaged} onChange={e => setParam('notImaged', e.target.checked ? '1' : null)} />
-                {t('explore.filters.notImaged')}
-              </label>
-              <label className={`flex items-center gap-1.5 text-xs ${muted}`} title={t('explore.filters.fitsScopeHint', { scope: fov.label })}>
-                <input type="checkbox" className="rounded" checked={fitsScope} onChange={e => setParam('fitsScope', e.target.checked ? '1' : null)} />
-                {t('explore.filters.fitsScope')}
-              </label>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('explore.filters.sort')}>
-              <span className={`mr-1 text-xs ${muted}`}>{t('explore.filters.sort')}</span>
-              {SORTS.filter(s => (s !== 'tonight' || locationSet) && (s !== 'number' || catalog)).map(s => (
-                <button key={s} type="button" aria-pressed={sort === s} onClick={() => setParam('sort', s === 'best' ? null : s)} className={chip(sort === s)}>
-                  {t(`explore.sort.${s}`)}
-                </button>
-              ))}
+            <span className={`text-sm tabular-nums ${muted}`} aria-live="polite">
+              {!browse.isPending && (
+                <>
+                  {beforeFigure}
+                  <span className={`font-display font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{figure}</span>
+                  {afterFigure}
+                </>
+              )}
+            </span>
+            {/* The list's tools sit together on the right, as on the Catalogs toolbar. */}
+            <div className="relative ml-auto flex items-center gap-2">
+            <ExploreFilters
+              isDark={isDark}
+              catalog={catalog}
+              onCatalogChange={c => setParam('catalog', c)}
+              notImaged={notImaged}
+              onNotImagedChange={on => setParam('notImaged', on ? '1' : null)}
+              fitsScope={fitsScope}
+              onFitsScopeChange={on => setParam('fitsScope', on ? '1' : null)}
+              scopeLabel={fov.label}
+            />
+            <SortMenu
+              isDark={isDark}
+              value={sort}
+              options={SORTS.filter(x => (x !== 'tonight' || locationSet) && (x !== 'number' || catalog)).map(x => ({ value: x, label: t(`explore.sort.${x}`) }))}
+              onChange={next => setParam('sort', next === 'best' ? null : next)}
+              ariaLabel={`${t('explore.filters.sort')}: ${t(`explore.sort.${sort}`)}`}
+            />
             </div>
           </div>
 
-          {browse.isLoading ? (
+          {/* isPending, not isLoading: the query is disabled until the site is known, and a disabled query is not "loading", so it fell through to "nothing matches". */}
+          {browse.isPending ? (
             <p className={`py-16 text-center text-sm ${muted}`}>{t('explore.results.loading')}</p>
+          ) : browse.isError ? (
+            <p role="alert" className={`py-16 text-center text-sm ${muted}`}>{t('explore.results.loadError')}</p>
           ) : rows.length === 0 ? (
             <div className={`py-16 text-center text-sm ${muted}`}>
               <p>{t('explore.results.empty')}</p>
@@ -261,6 +264,7 @@ export function ExploreCategoryPage() {
                     upLabel={night.upLabel}
                     planning={actions.planning === row.id}
                     planNote={actions.notes[row.id]}
+                    scheduledLabel={schedule.scheduledTimes.get(row.id)}
                   />
                 ))}
               </div>

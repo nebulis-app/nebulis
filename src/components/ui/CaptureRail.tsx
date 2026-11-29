@@ -52,7 +52,7 @@ export function CaptureRail({ metrics, accent, barAriaLabel }: {
           <div className="font-display truncate text-lg font-bold leading-none tracking-tight text-white tabular-nums">
             {value}
           </div>
-          <div className="mt-1.5 truncate text-[0.625rem] font-medium uppercase tracking-[0.14em] text-white/45">
+          <div className="mt-1.5 truncate text-[0.625rem] font-medium text-white/50">
             {label}
           </div>
           {hint && (

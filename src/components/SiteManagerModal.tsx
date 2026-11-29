@@ -4,12 +4,12 @@ import { SiteManagerList } from './settings/SiteManagerList';
 import { Modal } from './ui/Modal';
 
 /**
- * Full location manager, reachable from the Planner/Forecast site picker
- * ("Manage locations...") without a detour through Settings. Same
- * SiteManagerList component Settings → Observing Sites renders inline, so
+ * Full location manager, reachable from the top-nav location menu ("Manage
+ * locations...") without a detour through Settings. Same SiteManagerList
+ * component Settings → Observing Sites renders inline, so
  * add/edit/delete/set-default/set-visible-sky behave identically everywhere.
  */
-export function SiteManagerModal({ isDark, onClose }: { isDark: boolean; onClose: () => void }) {
+export function SiteManagerModal({ isDark, onClose, startAdding = false }: { isDark: boolean; onClose: () => void; startAdding?: boolean }) {
   const { t } = useTranslation('settings');
   return (
     <Modal
@@ -37,7 +37,7 @@ export function SiteManagerModal({ isDark, onClose }: { isDark: boolean; onClose
         </button>
       </div>
       <div className="p-5 overflow-y-auto">
-        <SiteManagerList isDark={isDark} />
+        <SiteManagerList isDark={isDark} startAdding={startAdding} />
       </div>
     </Modal>
   );

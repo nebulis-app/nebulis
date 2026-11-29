@@ -6,12 +6,18 @@
  *     `import.finished` / `import.failed` directly;
  *   - the evening clear-night check (clearNight.ts);
  *   - dew warnings, each destination at its own lead time before the dew (dewWarning.ts);
+ *   - a Seestar that stopped writing frames while capturing (imagingStalled.ts);
+ *   - a Seestar whose storage will be full within minutes while it images (storageLow.ts);
+ *   - a low battery, a large share of frames dropped, or clouds on the forecast, while it images (runAlerts.ts);
  *   - the update checker, through onUpdateAvailable (appUpdate/state.ts),
  *     announced once per version.
  */
 import { onUpdateAvailable, type UpdateStatus } from '../appUpdate/state.js';
 import { startClearNightScheduler } from './clearNight.js';
 import { startDewWarningScheduler } from './dewWarning.js';
+import { startImagingStalledScheduler } from './imagingStalled.js';
+import { startStorageLowScheduler } from './storageLow.js';
+import { startRunAlertScheduler } from './runAlerts.js';
 import { emitAlert } from './delivery.js';
 import { getAlertState, setAlertState } from './store.js';
 
@@ -31,4 +37,7 @@ export function startAlerts(): void {
   onUpdateAvailable(announceUpdate);
   startClearNightScheduler();
   startDewWarningScheduler();
+  startImagingStalledScheduler();
+  startStorageLowScheduler();
+  startRunAlertScheduler();
 }

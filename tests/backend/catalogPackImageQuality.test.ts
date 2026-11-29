@@ -50,7 +50,7 @@ describe('qualityProblems', () => {
     expect(qualityProblems(stats)).toContain('banner');
   });
 
-  it('does not mistake a red disk (a Sun in false colour) for a label box', async () => {
+  it('does not mistake a red disk (a Sun in false color) for a label box', async () => {
     const svg = Buffer.from('<svg width="600" height="450"><rect width="100%" height="100%" fill="#14161c"/><circle cx="300" cy="225" r="190" fill="#f01408"/></svg>');
     const stats = await analyzeImage(await sharp(svg).png().toBuffer());
     expect(qualityProblems(stats)).not.toContain('banner');

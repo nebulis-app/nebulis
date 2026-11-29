@@ -49,7 +49,7 @@ router.use(['/push-info', '/devices', '/clear-night/send-to-phones', '/dew/send-
   res.apiError(404, 'NOT_FOUND', 'Not found');
 });
 
-/** "https://discord.com/…a1b2": enough to recognise a channel, not to use it. */
+/** "https://discord.com/…a1b2": enough to recognize a channel, not to use it. */
 export function maskUrl(raw: string): string {
   try {
     const u = new URL(raw);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
-import { fetchNarrowbandPlate, flatBrightShare, neutraliseBackground } from '../../server/lib/catalogPack/surveyPlates';
+import { fetchNarrowbandPlate, flatBrightShare, neutralizeBackground } from '../../server/lib/catalogPack/surveyPlates';
 
 // A box is grainy like real sky unless `flat` is set, which is how a survey tile that was never filled in looks.
 async function sky(w: number, h: number, seed: string, base: [number, number, number], boxes: Array<{ x: number; y: number; w: number; h: number; rgb: [number, number, number]; flat?: boolean }> = []): Promise<Buffer> {
@@ -37,7 +37,7 @@ describe('neutraliseBackground', () => {
   it('moves a violet sky to a neutral one', async () => {
     const violet = await sky(480, 320, 'violet', [34, 12, 52]);
     const before = await medians(violet);
-    const after = await medians(await neutraliseBackground(violet));
+    const after = await medians(await neutralizeBackground(violet));
     expect(Math.max(...before) - Math.min(...before)).toBeGreaterThan(25);
     expect(Math.max(...after) - Math.min(...after)).toBeLessThanOrEqual(3);
   });
@@ -45,8 +45,8 @@ describe('neutraliseBackground', () => {
   it("'dark' removes a photographic plate's tint without lifting a sky that is already dark", async () => {
     const brown = await sky(480, 320, 'brown', [30, 20, 12]);
     const darkAlready = await sky(480, 320, 'black', [5, 3, 2]);
-    const a = await medians(await neutraliseBackground(brown, 'dark'));
-    const b = await medians(await neutraliseBackground(darkAlready, 'dark'));
+    const a = await medians(await neutralizeBackground(brown, 'dark'));
+    const b = await medians(await neutralizeBackground(darkAlready, 'dark'));
     expect(Math.max(...a) - Math.min(...a)).toBeLessThanOrEqual(3);
     expect(Math.max(...a)).toBeLessThanOrEqual(11);
     expect(Math.max(...b)).toBeLessThanOrEqual(5);
@@ -54,7 +54,7 @@ describe('neutraliseBackground', () => {
 
   it('keeps a bright red nebula red', async () => {
     const img = await sky(480, 320, 'nebula', [34, 12, 52], [{ x: 120, y: 80, w: 200, h: 120, rgb: [230, 40, 50] }]);
-    const out = await neutraliseBackground(img);
+    const out = await neutralizeBackground(img);
     const { data, info } = await sharp(out).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     const i = (140 * info.width + 200) * 3;
     expect(data[i]).toBeGreaterThan(data[i + 1] + 100);
@@ -71,7 +71,7 @@ describe('flatBrightShare', () => {
 describe('fetchNarrowbandPlate', () => {
   const req = { ra: 270, dec: -30, fovDeg: 0.5 };
 
-  it('returns a neutralised plate when the survey has data', async () => {
+  it('returns a neutralized plate when the survey has data', async () => {
     // Stars and a nebula, so the plate is not "blank" the way an empty field is.
     const stars = Array.from({ length: 60 }, (_, i) => ({ x: (i * 37) % 470, y: (i * 53) % 310, w: 4, h: 4, rgb: [250, 250, 250] as [number, number, number] }));
     const plate = await fetchNarrowbandPlate('vphas', req, respond(await sky(480, 320, 'ok', [34, 12, 52], [{ x: 150, y: 90, w: 180, h: 120, rgb: [220, 50, 60] }, ...stars])));

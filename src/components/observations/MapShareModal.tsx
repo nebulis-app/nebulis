@@ -44,10 +44,10 @@ export function MapShareModal({ onCapture, onClose }: MapShareModalProps) {
     canShareFiles([new File([new Blob()], 'observation-map.png', { type: 'image/png' })]));
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     onCapture()
       .then(canvas => {
-        if (cancelled) return;
+        if (canceled) return;
         capturedCanvasRef.current = canvas;
         canvas.className = 'rounded-xl shadow-2xl max-w-full h-auto block';
         canvas.setAttribute('aria-label', t('mapShareModal.canvasAriaLabel'));
@@ -58,9 +58,9 @@ export function MapShareModal({ onCapture, onClose }: MapShareModalProps) {
         setStatus('ready');
       })
       .catch(() => {
-        if (!cancelled) setStatus('error');
+        if (!canceled) setStatus('error');
       });
-    return () => { cancelled = true; };
+    return () => { canceled = true; };
     // `attempt` exists only to let Retry re-run this effect; the click
     // handler itself resets `status` to 'capturing' before bumping it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,7 +133,7 @@ export function MapShareModal({ onCapture, onClose }: MapShareModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
       <BodyScrollLock />
@@ -189,7 +189,7 @@ export function MapShareModal({ onCapture, onClose }: MapShareModalProps) {
           <button
             onClick={handleShareImage}
             disabled={busy || status !== 'ready'}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-accent-500 hover:bg-accent-600 transition disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-action-ink bg-action hover:bg-action-hover transition disabled:opacity-60"
           >
             {shareSupported ? <Share2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
             {busy ? t('mapShareModal.preparing') : shareSupported ? t('mapShareModal.shareImage') : t('mapShareModal.saveImage')}

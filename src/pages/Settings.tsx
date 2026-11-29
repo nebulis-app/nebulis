@@ -8,14 +8,15 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import type { Settings as SettingsType } from '../types';
 import { SettingsNav } from '../components/settings/SettingsNav';
-import { SETTINGS_NAV, visibleSettingsNav } from '../components/settings/settingsNavItems';
-import { SettingsHero } from '../components/settings/SettingsHero';
+import { SETTINGS_NAV, normalizeSettingsSection, visibleSettingsNav } from '../components/settings/settingsNavItems';
+import { SettingsHeader } from '../components/settings/SettingsHeader';
 import { GeneralSection } from '../components/settings/GeneralSection';
 import { LibrarySection, type LibraryPane } from '../components/settings/LibrarySection';
 import { SoftwareUpdateCard } from '../components/settings/SoftwareUpdateCard';
 import { UsersSection } from '../components/settings/UsersSection';
 import { ConnectedDevicesSection } from '../components/settings/ConnectedDevicesSection';
 import { ApiKeySection } from '../components/settings/ApiKeySection';
+import { SingleSignOnPage } from '../components/settings/SingleSignOnPage';
 import { FeaturesSection } from '../components/settings/FeaturesSection';
 import { ConnectionSection } from '../components/settings/ConnectionSection';
 import { NightlyMaintenanceSection } from '../components/settings/NightlyMaintenanceSection';
@@ -35,7 +36,7 @@ import { AboutSection } from '../components/settings/AboutSection';
 
 export function SettingsPage() {
   const { t } = useTranslation('settings');
-  const { isDark, isNight } = useTheme();
+  const { isDark } = useTheme();
   const { isAdmin, isViewer } = useAuth();
   const queryClient = useQueryClient();
 
@@ -62,7 +63,7 @@ export function SettingsPage() {
   // `?tab=api-keys` predates API keys moving under Account; keep old links working.
   const legacyApiKeys = searchParams.get('tab') === 'api-keys';
   const [activeGroup, setActiveGroup] = useState(() => (legacyApiKeys ? 'account' : searchParams.get('tab')) || SETTINGS_NAV[0].id);
-  const [activeSection, setActiveSection] = useState(() => (legacyApiKeys ? 'api-keys' : searchParams.get('section')) || '');
+  const [activeSection, setActiveSection] = useState(() => (legacyApiKeys ? 'api-keys' : normalizeSettingsSection(searchParams.get('section'))));
   const [justSaved, setJustSaved] = useState(false);
   const [searchHighlight, setSearchHighlight] = useState<SettingsSearchTarget | null>(null);
 
@@ -168,10 +169,6 @@ export function SettingsPage() {
   }
 
   const showSaveBar = isDirty || justSaved;
-  // Hex, not a Tailwind class: SettingsHero appends alpha digits for its
-  // radial washes and paints the icon via inline style, so the `.night`
-  // token overrides never reach it. Night gets the red-ladder value.
-  const accent = isNight ? '#cc3333' : isDark ? '#fbbf24' : '#b45309';
   const subtitleKey = subtitleKeyFor(resolvedGroup, resolvedSection);
 
   function renderActive() {
@@ -184,6 +181,7 @@ export function SettingsPage() {
         return <SoftwareUpdateCard isDark={isDark} form={form} setForm={setForm} />;
       case 'account':
         if (resolvedSection === 'api-keys') return <ApiKeySection isDark={isDark} />;
+        if (resolvedSection === 'sso') return <SingleSignOnPage isDark={isDark} isAdmin={isAdmin} />;
         return resolvedSection === 'devices'
           ? <ConnectedDevicesSection isDark={isDark} />
           : <UsersSection isDark={isDark} />;
@@ -223,27 +221,25 @@ export function SettingsPage() {
 
   return (
     <div className={`-mt-8 ${showSaveBar ? 'pb-24' : ''}`} data-screen-label="Settings">
-      <div className="max-w-[112.5rem] mx-auto px-1 pt-8">
-        <SettingsHero accent={accent} subtitle={subtitleKey ? t(subtitleKey) : ''} isAdmin={isAdmin} />
-      </div>
+      {/* One column for the header, sidebar and section content: the page is a
+          two-column form, so the heading belongs over it rather than stretched
+          across the full frame like the banner it replaces. */}
+      <div className="mx-auto max-w-[77.5rem] space-y-6 pt-8 pb-16">
+        <SettingsHeader
+          isDark={isDark}
+          isAdmin={isAdmin}
+          subtitle={subtitleKey ? t(subtitleKey) : ''}
+        />
 
-      {isViewer && (
-        <div className="max-w-[112.5rem] mx-auto px-1 pt-4">
+        {isViewer && (
           <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium ${
             isDark ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-amber-50 text-amber-700 border border-amber-200'
           }`}>
             {t('page.viewOnlyBanner')}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* The outer frame matches every other page (max-w-[112.5rem], same as
-          Layout's <main>) so switching to Settings doesn't shift the page
-          edges. A form can't sensibly fill that width, though, so the
-          sidebar + content group is capped at 77.5rem and centred under the
-          full-width hero rather than left-aligned against a wide empty gutter. */}
-      <div className="max-w-[112.5rem] mx-auto px-1 pt-8 pb-16">
-        <div className="mx-auto max-w-[77.5rem] lg:flex lg:items-start lg:gap-10">
+        <div className="lg:flex lg:items-start lg:gap-10">
           <SettingsNav
             activeGroupId={resolvedGroup}
             activeItemId={resolvedSection}
@@ -259,7 +255,7 @@ export function SettingsPage() {
         </div>
       </div>
 
-      {/* Save bar (kept identical in behaviour) */}
+      {/* Save bar (kept identical in behavior) */}
       <div
         className={`fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-xl transition-all duration-300 ease-out ${
           showSaveBar ? 'translate-y-0' : 'translate-y-full'
@@ -305,7 +301,7 @@ export function SettingsPage() {
                 <button
                   onClick={handleSave}
                   disabled={saveMutation.isPending}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold bg-accent-500 text-white hover:bg-accent-600 transition-all duration-150 disabled:opacity-50 shadow-sm shadow-accent-500/20"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold bg-action text-action-ink hover:bg-action-hover transition-all duration-150 disabled:opacity-50 shadow-sm shadow-accent-500/20"
                 >
                   {saveMutation.isPending && <RotateCw className="w-3.5 h-3.5 animate-spin" />}
                   {t('page.saveChanges')}
@@ -336,6 +332,7 @@ function subtitleKeyFor(groupId: string, sectionId: string | null): string {
     case 'updates':  return 'subtitle.updates';
     case 'account':
       if (sectionId === 'api-keys') return 'subtitle.apiKeys';
+      if (sectionId === 'sso') return 'subtitle.sso';
       return sectionId === 'devices' ? 'subtitle.accountDevices' : 'subtitle.accountUsers';
     case 'hardware': return 'subtitle.hardware';
     case 'sky':      return sectionId === 'catalogs' ? 'subtitle.catalogs' : 'subtitle.sky';

@@ -83,7 +83,7 @@ describe('objectCategories — the shipped catalog vocabulary', () => {
   });
 
   it('puts a supernova remnant in the nebula family, not nowhere', () => {
-    // The regression this whole module exists for: the Planner's Nebulae chip
+    // The regression this whole module exists for: the Planner's Nebulas chip
     // used to skip supernova remnants while the Catalogs board counted them.
     expect(client.typeInClass('Supernova Remnant', 'nebula')).toBe(true);
     expect(client.typeInClass('Supernova Remnant', 'cluster')).toBe(false);

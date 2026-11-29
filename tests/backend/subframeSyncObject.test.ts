@@ -205,4 +205,30 @@ describe('syncObjectSubFrames — every night in one pass', () => {
     expect(status.skippedFiles).toBe(0);
     expect(status.error).toBeNull();
   });
+
+  it('pulls each night from the telescope that captured it, even when the caller names one', async () => {
+    stmts.upsertObject.run(
+      'NGC7000X', 'NGC7000X', 0, new Date().toISOString(), 0, null,
+      null, null, null, null, null, null, null, null, null,
+    );
+    // Two rigs, one object, one night each. The session-driven "sync after imaging" names the
+    // telescope the session ran on; the sweep must still fetch every other night from its own scope.
+    const rootA = tmpDir('subsync-two-scopes-a-');
+    const rootB = tmpDir('subsync-two-scopes-b-');
+    fs.mkdirSync(path.join(rootA, 'NGC7000X_sub'));
+    fs.mkdirSync(path.join(rootB, 'NGC7000X_sub'));
+    fs.writeFileSync(path.join(rootA, 'NGC7000X_sub', 'Light_NGC7000X_10.0s_IRCUT_20260621-120000.fit'), 'a');
+    fs.writeFileSync(path.join(rootB, 'NGC7000X_sub', 'Light_NGC7000X_10.0s_IRCUT_20260622-120000.fit'), 'b');
+    const a = createProfile({ name: 'Scope A', kind: 'other', connectionType: 'local', localPath: rootA });
+    const b = createProfile({ name: 'Scope B', kind: 'other', connectionType: 'local', localPath: rootB });
+    stmts.addSessionStamped.run('NGC7000X', '2026-06-21', a.id);
+    stmts.addSessionStamped.run('NGC7000X', '2026-06-22', b.id);
+
+    expect(claimImportLock()).toBe(true);
+    await syncObjectSubFrames('NGC7000X', { telescopeId: a.id });
+
+    const files = fs.readdirSync(path.join(LIBRARY_DIR, 'NGC7000X'));
+    expect(files).toContain('Light_NGC7000X_10.0s_IRCUT_20260621-120000.fit');
+    expect(files).toContain('Light_NGC7000X_10.0s_IRCUT_20260622-120000.fit');
+  });
 });

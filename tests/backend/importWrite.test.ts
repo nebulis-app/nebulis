@@ -81,6 +81,40 @@ describe('writeFileIntoLibrary', () => {
     expect(fs.readFileSync(path.join(objDir, 'a.fit'), 'utf8')).toBe('hello-fits');
   });
 
+  // B2 from the 2026-11-12 critical review: a picture rotated or edited in Nebulis gets new
+  // bytes under the same name. The next sync used to see "size differs from the scope's" and re-pull,
+  // silently replacing the edit. The row records the size we wrote, so it can tell the two apart.
+  it('keeps an edited file whose size matches its recorded row', async () => {
+    const scopeBytes = Buffer.byteLength('scope-version');
+    const edited = 'rotated here, longer';
+    fs.writeFileSync(path.join(srcDir, 'stacked.jpg'), 'scope-version');
+    fs.writeFileSync(path.join(objDir, 'stacked.jpg'), edited);
+    const out = await writeFileIntoLibrary(
+      {
+        source: 'stacked.jpg',
+        destRel: 'stacked.jpg',
+        expectedSize: scopeBytes,
+        knownLocalBytes: Buffer.byteLength(edited),
+        sourceKind: 'transport',
+      },
+      { profile: localProfile(srcDir), objectDir: objDir },
+    );
+    expect(out.status).toBe('exists');
+    expect(fs.readFileSync(path.join(objDir, 'stacked.jpg'), 'utf8')).toBe(edited);
+    expect(fs.existsSync(path.join(objDir, 'stacked.jpg.tmp'))).toBe(false);
+  });
+
+  it('still heals when the recorded size matches neither the disk nor the scope', async () => {
+    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');   // 10 bytes
+    fs.writeFileSync(path.join(objDir, 'a.fit'), 'hel');          // 3, row claims 10
+    const out = await writeFileIntoLibrary(
+      { source: 'a.fit', destRel: 'a.fit', expectedSize: 10, knownLocalBytes: 10, sourceKind: 'transport' },
+      { profile: localProfile(srcDir), objectDir: objDir },
+    );
+    expect(out.status).toBe('new');
+    expect(fs.readFileSync(path.join(objDir, 'a.fit'), 'utf8')).toBe('hello-fits');
+  });
+
   it('rejects a size mismatch on a transport copy and leaves no tmp file', async () => {
     fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');
     const out = await writeFileIntoLibrary(

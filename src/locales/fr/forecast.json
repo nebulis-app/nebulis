@@ -102,6 +102,14 @@
     "precip": "Précipitations"
   },
   "imagingWindow": {
+    "dewFrom": "Risque de rosée dès {{time}} : prévoyez un chauffage anti-buée.",
+    "dewWatchFrom": "Rosée possible dès {{time}} : l'air arrive à 5 °C du point de rosée.",
+    "colJet": "Courant-jet",
+    "colMargin": "Écart de rosée",
+    "colPrecip": "Pluie",
+    "jetNote": "Vent en altitude (500 hPa). Au-delà d'environ 80 km/h (50 mph), il tend à brouiller les étoiles.",
+    "marginNote": "Température de l'air moins point de rosée. Sous environ 5 °C (9 °F), cela mérite surveillance ; sous 3 °C (5 °F), l'app signale de la rosée.",
+    "seeingNote": "Une estimation approximative du modèle météo de 7Timer. À prendre comme une indication, pas comme une mesure.",
     "ariaLabel": "Fenêtre d'imagerie de cette nuit",
     "title": "Fenêtre d'imagerie de cette nuit",
     "astronomicalDark": "Obscurité astronomique",
@@ -116,6 +124,7 @@
     "colWind": "Vent",
     "colTemp": "Temp.",
     "colDew": "Rosée",
+    "swipeHint": "Faites défiler sur le côté pour voir plus de colonnes.",
     "moonDown": "Couchée",
     "dewRisk": "Risque",
     "moonSummary": "Lune éclairée à {{percent}}%.",

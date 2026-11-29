@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Check, X } from 'lucide-react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 export interface ThumbEntry {
   key: string;
@@ -7,6 +9,8 @@ export interface ThumbEntry {
   content: ReactNode;
   /** Accessible label for the tile button. */
   label: string;
+  /** A review decision, shown as a small mark on the tile. */
+  mark?: 'keep' | 'reject' | null;
 }
 
 interface Props {
@@ -17,7 +21,20 @@ interface Props {
    *  rendered width has been measured. Once ResizeObserver reports a real
    *  width this is ignored in favor of however many tiles actually fit. */
   window?: number;
+  /** Smaller tiles and tighter padding, so the picture above keeps more of the panel's height. */
+  compact?: boolean;
+  /** Docked at the left end of the row, on the strip's own line (the zoom readout). */
+  start?: ReactNode;
+  /** Docked at the right end of the row (the position count). */
+  end?: ReactNode;
+  /** Show `end` only while the strip is windowed: when every tile is on screen the highlighted tile
+   *  already says where you are, and "2 / 7" under seven tiles only repeats it. */
+  endOnlyWhenWindowed?: boolean;
 }
+
+/** Below `sm` the docked ends float just above the strip, over the foot of the picture: a phone has no room
+ *  for them beside it. From `sm` up they sit in the row and the scroller keeps clear of them. */
+const SM_QUERY = '(min-width: 640px)';
 
 /** Tile width (`w-16` = 64px) plus the row's `gap-2` (8px). */
 const TILE_SLOT_PX = 72;
@@ -28,8 +45,10 @@ const ROW_EXTRA_PX = 8;
 const MARKER_SLOTS = 1;
 /** Floor on neighbors shown either side, so a very narrow window (or a tiny
  *  measured width) still leaves room to navigate rather than windowing down
- *  to just the active tile. */
-const MIN_SIDE = 3;
+ *  to just the active tile. Two, not three: with the zoom readout and the count
+ *  docked beside it, a portrait panel's strip has room for about seven slots,
+ *  and a floor of seven tiles plus two overflow markers ran under the count. */
+const MIN_SIDE = 2;
 
 /**
  * Thumbnail strip, windowed around the current index so an observation with
@@ -51,11 +70,24 @@ export function LightboxThumbStrip({
   index,
   onSelect,
   window: fallbackSide = 10,
+  compact = false,
+  start: startSlot,
+  end: endSlot,
+  endOnlyWhenWindowed = false,
 }: Props) {
+  // Tile (`h-16 w-16` = 64px, or `h-11 w-11` = 44px compact) plus the row's 8px gap, and the row's own padding.
+  const slotPx = compact ? 52 : TILE_SLOT_PX;
+  const rowExtraPx = compact ? 4 : ROW_EXTRA_PX;
   const { t } = useTranslation('library');
   const stripRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
+  const startRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  /** Room kept free on both sides of the scroller for the docked ends, the same on both so the tiles stay centered. */
+  const [sideWidest, setSideWidest] = useState(0);
+  /** From `sm` up the ends sit in the row; below it they float over the picture and wear `on-photo` glass. */
+  const docked = useMediaQuery(SM_QUERY);
 
   useEffect(() => {
     const el = stripRef.current;
@@ -69,10 +101,15 @@ export function LightboxThumbStrip({
 
   // The observer reports after the fact, and the panel resizes (it eases its width as the frame changes), so the
   // width is also read on every commit: a window counted against a stale, wider strip overflowed it.
+  // `clientWidth` includes the scroller's padding (the side reserve), which tiles cannot use.
   useLayoutEffect(() => {
-    const width = stripRef.current?.clientWidth ?? 0;
+    const el = stripRef.current;
+    if (!el) return;
+    const cs = getComputedStyle(el);
+    const width = el.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
     if (width > 0) setContainerWidth(prev => (Math.abs(prev - width) < 1 ? prev : width));
-  }, [index, entries.length]);
+  }, [index, entries.length, sideWidest, docked]);
+
 
   // Before the first ResizeObserver callback lands, fall back to the `window`
   // prop rather than a guessed width, so there's no flash of an under-filled
@@ -80,11 +117,11 @@ export function LightboxThumbStrip({
   // The row is `n` tiles with a gap between each, plus its own padding, so it needs `n * 72 + 8`: counting a bare
   // `width / 72` let a full row run a few pixels past the strip and show a scrollbar.
   const maxTiles = containerWidth > 0
-    ? Math.max(MIN_SIDE * 2 + 1, Math.floor((containerWidth - ROW_EXTRA_PX) / TILE_SLOT_PX))
+    ? Math.max(MIN_SIDE * 2 + 1, Math.floor((containerWidth - rowExtraPx) / slotPx))
     : fallbackSide * 2 + 1;
 
   /**
-   * The window, centred on the current tile but always spending its full tile
+   * The window, centered on the current tile but always spending its full tile
    * budget.
    *
    * The previous version took `side` tiles either side of the index and
@@ -115,6 +152,24 @@ export function LightboxThumbStrip({
   }
   /** How far the overflow markers jump: one screenful of tiles. */
   const page = end - start;
+  const windowed = start > 0 || end < entries.length;
+  const showEnd = !!endSlot && (!endOnlyWhenWindowed || windowed);
+
+  // The docked ends change width (the zoom readout goes from "Fit" to "250%", the count comes and goes), so they
+  // are watched rather than measured once. Below `sm` they float above the strip and need no room in it.
+  // ResizeObserver reports each element once on observe, so this needs no first measurement of its own. With
+  // neither end shown there is nothing to observe, and the reserve below ignores the stale width.
+  const hasStart = !!startSlot;
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      const widest = Math.max(startRef.current?.offsetWidth ?? 0, endRef.current?.offsetWidth ?? 0);
+      setSideWidest(prev => (Math.abs(prev - widest) < 1 ? prev : widest));
+    });
+    if (startRef.current) observer.observe(startRef.current);
+    if (endRef.current) observer.observe(endRef.current);
+    return () => observer.disconnect();
+  }, [showEnd, hasStart]);
+  const sideReserve = docked && (hasStart || showEnd) && sideWidest > 0 ? sideWidest + 12 : 0;
 
   useEffect(() => {
     const thumb = activeRef.current;
@@ -122,7 +177,7 @@ export function LightboxThumbStrip({
     if (!thumb || !strip) return;
     // Measured against the scroller's own box rather than `offsetLeft`, which
     // is relative to the nearest positioned ancestor and so silently picked up
-    // the rail's padding once the tiles moved inside a centring wrapper.
+    // the rail's padding once the tiles moved inside a centering wrapper.
     const thumbBox = thumb.getBoundingClientRect();
     const stripBox = strip.getBoundingClientRect();
     strip.scrollTo({
@@ -137,25 +192,30 @@ export function LightboxThumbStrip({
   if (entries.length <= 1) return null;
 
   const markerClass = 'flex-shrink-0 rounded-full px-2.5 py-1.5 text-[0.625rem] font-medium tabular-nums '
-    + 'text-white/45 outline-none transition hover:bg-white/10 hover:text-white '
+    + 'text-white/50 outline-none transition hover:bg-white/10 hover:text-white '
     + 'focus-visible:ring-2 focus-visible:ring-white/60';
 
   return (
     // No rule above the rail: the panel is one dark surface, and a hairline
     // across it read as a second card bolted to the bottom of the first. The
     // strip separates itself by sitting on a slightly deeper black instead.
-    <div className="relative z-10 flex-shrink-0 px-3 pb-3 pt-1">
-      {/* Centred, and only as wide as the tiles it holds. A two-frame session
+    <div className={`relative z-20 flex-shrink-0 px-3 ${compact ? 'pb-2.5' : 'pb-3 pt-1'}`}>
+      <div className="relative">
+      {/* Centered, and only as wide as the tiles it holds. A two-frame session
           used to leave a full-width bar with two tiles huddled in the corner of
           it, which read as a rail that had failed to load. `w-max mx-auto`
-          inside the scroller is what centres a short row without stranding the
+          inside the scroller is what centers a short row without stranding the
           left end of a long one out of reach, which plain `justify-center`
           does. The rail also no longer paints its own darker band: with the
-          tiles centred there is nothing to separate, and the band was drawing
+          tiles centered there is nothing to separate, and the band was drawing
           a box around mostly empty space. */}
-      <div ref={stripRef} className="overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="mx-auto flex w-max items-center gap-2 rounded-2xl bg-white/[0.04] p-2
-          ring-1 ring-inset ring-white/[0.08] backdrop-blur-md">
+      <div
+        ref={stripRef}
+        className="overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={sideReserve ? { paddingLeft: sideReserve, paddingRight: sideReserve } : undefined}
+      >
+        <div className={`mx-auto flex w-max items-center gap-2 rounded-2xl bg-white/[0.04] ${compact ? 'p-1.5' : 'p-2'}
+          ring-1 ring-inset ring-white/[0.08] backdrop-blur-md`}>
         {start > 0 && (
           <button
             type="button"
@@ -183,14 +243,30 @@ export function LightboxThumbStrip({
               // reflowing by a pixel as the selection moves. Unselected tiles
               // are held back to 55%: with every tile at full strength the
               // strip competed with the picture it is there to navigate.
-              className={`h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg outline-none transition
+              // The current tile is a choice that always has one, so it takes
+              // the neutral selected look (white, design-reference 2.5 and the
+              // overlay rule in 6), not amber: a 2px amber ring means "picked
+              // for a bulk action". `white` remaps to ink in Light and to the
+              // night red in Night.
+              className={`relative ${compact ? 'h-11 w-11' : 'h-16 w-16'} flex-shrink-0 overflow-hidden rounded-lg outline-none transition
                 focus-visible:ring-2 focus-visible:ring-white/70 ${
                 isActive
-                  ? 'opacity-100 ring-2 ring-accent-400'
+                  ? 'opacity-100 ring-2 ring-white'
                   : 'opacity-55 ring-1 ring-inset ring-white/10 hover:opacity-100 hover:ring-white/30'
               }`}
             >
               {entry.content}
+              {entry.mark && (
+                <span
+                  aria-hidden="true"
+                  data-thumb-mark={entry.mark}
+                  className={`absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full text-white ring-1 ring-black/40 ${
+                    entry.mark === 'keep' ? 'bg-emerald-500' : 'bg-red-500'
+                  }`}
+                >
+                  {entry.mark === 'keep' ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : <X className="h-2.5 w-2.5" strokeWidth={3} />}
+                </span>
+              )}
             </button>
           );
         })}
@@ -206,6 +282,17 @@ export function LightboxThumbStrip({
           </button>
         )}
         </div>
+      </div>
+      {startSlot && (
+        <div ref={startRef} className={`${docked ? '' : 'on-photo '}absolute bottom-full left-0 mb-2 flex items-center sm:inset-y-0 sm:mb-0 sm:pb-1`}>
+          {startSlot}
+        </div>
+      )}
+      {showEnd && (
+        <div ref={endRef} className={`${docked ? '' : 'on-photo '}absolute bottom-full right-0 mb-2 flex items-center sm:inset-y-0 sm:mb-0 sm:pb-1`}>
+          {endSlot}
+        </div>
+      )}
       </div>
     </div>
   );

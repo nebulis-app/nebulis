@@ -6,7 +6,7 @@
  * placement, same ring styles) at a size proportional to the picture rather than to the screen, so the export reads
  * the same whether it is a 1080 px SeeStar frame or a 4K Dwarf stack. The (i) buttons are UI and are left out.
  *
- * Colours are the day palette whatever theme the viewer is in: a saved picture leaves the app, and red-light
+ * Colors are the day palette whatever theme the viewer is in: a saved picture leaves the app, and red-light
  * mode's remap is for the screen at the telescope, not for the file.
  */
 import type { AnnotationData, FrameAnnotation } from './api/annotate';
@@ -24,7 +24,7 @@ export function ringKind(a: Pick<FrameAnnotation, 'isTarget' | 'typeCode'>): Rin
   return 'nebula';
 }
 
-/** Tailwind's accent-400 / sky-300 / emerald-300 / rose-300, the colours the overlay shows in the default theme. */
+/** Tailwind's accent-400 / sky-300 / emerald-300 / rose-300, the colors the overlay shows in the default theme. */
 export const RING_HEX: Record<RingKind, string> = {
   target: '#fbbf24',
   galaxy: '#7dd3fc',
@@ -131,7 +131,7 @@ function drawBurn(ctx: CanvasRenderingContext2D, plan: BurnPlan, fontFamily: str
     ctx.font = font;
     const nameW = ctx.measureText(l.label).width;
     const desigW = l.designation ? ctx.measureText(l.designation).width + gap : 0;
-    // Centred on the placed point like the overlay's text-anchor="middle", then kept on the picture.
+    // Centered on the placed point like the overlay's text-anchor="middle", then kept on the picture.
     const total = nameW + desigW;
     const left = Math.min(Math.max(l.x - total / 2, fontPx * 0.3), plan.width - total - fontPx * 0.3);
     const parts: Array<[string, number, number]> = [[l.label, left, 1]];

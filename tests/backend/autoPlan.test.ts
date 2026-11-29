@@ -383,7 +383,7 @@ describe('generateNightPlan — the minimum altitude and the visible sky are per
     expect(generateNightPlan({ ...base, targets, minAlt: 45 })).toEqual([]);
   });
 
-  it('honours a floor below the old hidden 10 degrees', () => {
+  it('honors a floor below the old hidden 10 degrees', () => {
     // A target that stays under 10 degrees all window would never be planned before, whatever minAlt said.
     const targets = [candidate({ id: 'grazing', ra: 12, dec: -35 })];
     const blocks = generateNightPlan({ ...base, targets, minAlt: 0 });
@@ -415,5 +415,12 @@ describe('generateNightPlan — the minimum altitude and the visible sky are per
     expect(generateNightPlan({ ...base, targets: [target], minAlt: 10 }).map(b => b.start.getTime())).toContain(first);
     const blocks = generateNightPlan({ ...base, targets: [target], minAlt: 10, visibleSkyMap: map });
     expect(blocks.map(b => b.start.getTime())).not.toContain(first);
+  });
+});
+
+describe('generateNightPlan: the nebula focus, under either spelling', () => {
+  it('treats nebulas and the older nebulas the same', async () => {
+    const { AUTO_PLAN_FOCUSES } = await import('../../server/lib/autoPlan');
+    expect(AUTO_PLAN_FOCUSES).toEqual(expect.arrayContaining(['nebulas', 'nebulae']));
   });
 });

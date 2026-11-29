@@ -2,8 +2,7 @@ import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getPlannerTargets } from '../../lib/api/planner';
 import { createPlannedSession, listPlannedSessions } from '../../lib/api/plannedSessions';
-import { bestSlotFor } from '../../lib/plannerNight';
-import { DEFAULT_BLOCK_MINUTES, MIN_BLOCK_MINUTES, clampTime, minutesBetween, snapToGrid } from '../planner/scheduleGeometry';
+import { blockMinutesFor, findDefaultBlock } from '../planner/planSlot';
 
 export interface PlanTarget {
   objectId: string;
@@ -12,10 +11,14 @@ export interface PlanTarget {
   ra: number;
   /** Decimal degrees. */
   dec: number;
+  /** An explicit block length. Wins over the goal. */
+  durationMinutes?: number;
+  /** What the object's integration goal still needs; sets the length when no explicit one is given. */
+  goalRemainingSec?: number | null;
 }
 
 export type PlanResult =
-  | { ok: true; start: Date; end: Date }
+  | { ok: true; start: Date; end: Date; timeZone?: string }
   | { ok: false; reason: 'noWindow' | 'noRoom' | 'failed' };
 
 /**
@@ -41,33 +44,16 @@ export function usePlanObject(siteId: string | null) {
       const { nightStart, nightEnd, observerLat, observerLon } = planner;
       if (!nightStart || !nightEnd || observerLat == null || observerLon == null) return { ok: false, reason: 'noWindow' };
 
-      const windowStart = new Date(nightStart);
-      const windowEnd = new Date(nightEnd);
-      const FIVE = 5 * 60_000;
-      const nowMs = Date.now();
-      const earliest = nowMs > windowStart.getTime() && nowMs < windowEnd.getTime()
-        ? new Date(Math.ceil(nowMs / FIVE) * FIVE)
-        : windowStart;
-
       const existing = await listPlannedSessions({ from: nightStart, to: nightEnd });
-      const busy = existing.map(s => ({ start: new Date(s.startTime).getTime(), end: new Date(s.endTime).getTime() }));
-
-      const slot = bestSlotFor({
-        ra: target.ra,
-        dec: target.dec,
-        lat: observerLat,
-        lon: observerLon,
-        windowStart: earliest,
-        windowEnd,
-        durationMinutes: DEFAULT_BLOCK_MINUTES,
-        busy,
-        moonIllumination: planner.moonIllumination,
+      const busy = existing.map(x => ({ start: new Date(x.startTime).getTime(), end: new Date(x.endTime).getTime() }));
+      const block = findDefaultBlock({
+        ra: target.ra, dec: target.dec, lat: observerLat, lon: observerLon,
+        nightStart, nightEnd, busy, moonIllumination: planner.moonIllumination,
+        durationMinutes: target.durationMinutes
+          ?? blockMinutesFor(target.goalRemainingSec, (new Date(nightEnd).getTime() - new Date(nightStart).getTime()) / 60_000),
       });
-      if (!slot) return { ok: false, reason: 'noRoom' };
-
-      const start = clampTime(snapToGrid(slot.start), windowStart, windowEnd);
-      const end = clampTime(new Date(start.getTime() + DEFAULT_BLOCK_MINUTES * 60_000), windowStart, windowEnd);
-      if (minutesBetween(start, end) < MIN_BLOCK_MINUTES) return { ok: false, reason: 'noRoom' };
+      if (!block) return { ok: false, reason: 'noRoom' };
+      const { start, end } = block;
 
       await createPlannedSession({
         objectId: target.objectId,
@@ -78,7 +64,7 @@ export function usePlanObject(siteId: string | null) {
         endTime: end.toISOString(),
       });
       await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
-      return { ok: true, start, end };
+      return { ok: true, start, end, timeZone: planner.observerTimezone ?? undefined };
     } catch {
       return { ok: false, reason: 'failed' };
     }

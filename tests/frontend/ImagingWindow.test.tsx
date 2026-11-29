@@ -84,7 +84,7 @@ describe('ImagingWindow', () => {
     expect(html).toContain(escaped(COPY.astronomicalDark));
     for (const col of [
       COPY.colTime, COPY.colScore, COPY.colClouds, COPY.colSeeing,
-      COPY.colMoon, COPY.colHumidity, COPY.colWind, COPY.colTemp, COPY.colDew,
+      COPY.colMoon, COPY.colHumidity, COPY.colWind, COPY.colTemp, COPY.colMargin, COPY.colJet, COPY.colPrecip,
     ]) {
       expect(html, col).toContain(col);
     }
@@ -107,7 +107,9 @@ describe('ImagingWindow', () => {
     const html = render({ ...BASE, moonRise: at('08:00'), moonSet: at('17:00') });
     expect(html).not.toContain(COPY.brightMoon);
     expect(html).toContain(COPY.moonDownAllWindow);
-    expect(countOf(html, `>${COPY.moonDown}<`)).toBe(10);
+    // Ten identical "Down" cells say nothing, so with the Moon down all window the column is dropped and the note says it once.
+    expect(countOf(html, `>${COPY.moonDown}<`)).toBe(0);
+    expect(html).not.toContain(`>${COPY.colMoon}<`);
   });
 
   it('does warn when a bright Moon really is up during the window', () => {

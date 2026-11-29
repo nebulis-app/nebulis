@@ -105,18 +105,18 @@ const RULES: ReadonlyArray<{
   // The nebulosity is the point, so Ha wins over plain broadband.
   { match: ['cluster', 'nebula'], mode: 'all', color: 'ha-dual', mono: 'sho' },
 
-  // ── Emission nebulae and HII regions ────────────────────────────────────
+  // ── Emission nebulas and HII regions ────────────────────────────────────
   // Classic hydrogen-alpha targets. On a color camera a dual-pass filter
   // doubles as light-pollution rejection and an Ha boost; a mono rig can use
   // the full SHO palette.
   { match: ['emission'], color: 'ha-dual', mono: 'sho' },
 
-  // ── Reflection nebulae ──────────────────────────────────────────────────
+  // ── Reflection nebulas ──────────────────────────────────────────────────
   // Scattered blue starlight is a continuum source: a narrowband filter would
   // reject nearly all of it. Broadband is the only correct answer.
   { match: ['reflection'], color: 'no-filter-lrgb', mono: 'lrgb' },
 
-  // ── Planetary nebulae ───────────────────────────────────────────────────
+  // ── Planetary nebulas ───────────────────────────────────────────────────
   // Driven by OIII, the dominant line; Ha picks up the outer envelope.
   { match: ['planetary'], color: 'ha-dual', mono: 'oiii-ha' },
 
@@ -124,7 +124,7 @@ const RULES: ReadonlyArray<{
   // Shock-excited filaments: OIII and Ha, with SII for the full palette.
   { match: ['supernova'], color: 'ha-dual', mono: 'sho' },
 
-  // ── Dark nebulae ────────────────────────────────────────────────────────
+  // ── Dark nebulas ────────────────────────────────────────────────────────
   // A dark nebula is an absence of light, read as a silhouette against a rich
   // star field. It has no emission lines of its own, so a narrowband filter
   // would discard exactly the background stars the silhouette is defined by.

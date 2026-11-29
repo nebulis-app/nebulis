@@ -105,7 +105,7 @@ export function AnnotationDock({ annotations, canInstall, zoomedPastEstimate, zp
       onClick={() => setMinimizedSaved(false)}
       aria-label={t('annotate.restore')}
       title={t('annotate.restore')}
-      className="absolute left-0 top-4 z-20 inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+      className="on-photo absolute left-0 top-4 z-20 inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
     >
       <ScanSearch className="h-4 w-4 text-accent-400" aria-hidden="true" />
       <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -134,6 +134,7 @@ export function AnnotationDock({ annotations, canInstall, zoomedPastEstimate, zp
   return (
     <>
       <div ref={anchor} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-0 w-0" />
+      <div>
       {width < MIN_WIDTH && (
         peek ? (
           <div
@@ -160,7 +161,7 @@ export function AnnotationDock({ annotations, canInstall, zoomedPastEstimate, zp
             onClick={() => setPeek(true)}
             aria-label={t('annotate.restore')}
             title={t('annotate.restore')}
-            className="absolute left-0 top-4 z-20 inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+            className="on-photo absolute left-0 top-4 z-20 inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <ScanSearch className="h-4 w-4 text-accent-400" aria-hidden="true" />
             <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -183,6 +184,7 @@ export function AnnotationDock({ annotations, canInstall, zoomedPastEstimate, zp
           {minimized && restoreTab}
         </>
       )}
+      </div>
     </>
   );
 }

@@ -230,7 +230,7 @@ describe('parseFitsHeader — truncated input must terminate', () => {
   // while the outer `while (offset < buffer.length)` stayed true — so any
   // header with no END card whose length is not a multiple of 80 spun forever
   // and hung the request thread. A partially-copied file off a telescope share
-  // reaches this through POST /api/satellite/detect.
+  // reaches this on any read of a FITS header.
   //
   // Every case here would hang the process on the old code; the assertions
   // matter less than the fact that the call returns at all.

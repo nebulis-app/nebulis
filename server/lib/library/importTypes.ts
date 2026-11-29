@@ -62,7 +62,7 @@ export interface ImportStatus {
   lastRun: string | null;
   error: string | null;
   /** True when `error` describes a user-requested cancellation rather than a
-   *  genuine failure. Lets callers show a cancelled run differently (or not
+   *  genuine failure. Lets callers show a canceled run differently (or not
    *  at all) from an error that needs the user's attention — the Library
    *  page's error banner skips it entirely, since a cancellation is
    *  something the user just did, not new information. The run is still

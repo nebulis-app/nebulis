@@ -5,7 +5,7 @@ import { resolveCanonicalId, getAliasesFor } from '../../server/lib/catalogAlias
 // The alias map is read off the records of server/data/dso-catalog.json. This
 // snapshot was captured from the old hand-written map and updated only for the
 // deliberate corrections of the 2026-10 catalog audit (Caldwell 102/103 and
-// eight Sharpless nebulae that are the same object as an NGC/IC one). Every id
+// eight Sharpless nebulas that are the same object as an NGC/IC one). Every id
 // must still resolve to the same canonical id and expose the same alias set — a
 // change here means a library folder key would be rewritten by the boot-time
 // fold migration.

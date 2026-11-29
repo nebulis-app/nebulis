@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Pencil, X, Eye, EyeOff, Loader2, ShieldCheck, KeyRound } from 'lucide-react';
+import { Pencil, X, Eye, EyeOff, Loader2, ShieldCheck, KeyRound, Unlink } from 'lucide-react';
+import { listUserIdentities, unlinkUserIdentity } from '../../lib/api/oidc';
 import { updateUserProfile, updateUserRole, resetUserPassword, toUserRole, type UserRole } from '../../lib/api/auth';
 import { getInputClass, getLabelClass, getHelperClass } from './SettingsUI';
 import { Modal } from '../ui/Modal';
 import { ConfirmModal } from '../ConfirmModal';
+import { issuerHost } from '../../lib/oidcSettings';
+import { Select } from '../ui/Select';
 
 interface EditableUser {
   id: string;
@@ -47,6 +50,13 @@ export function EditUserModal({
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [confirmingPasswordReset, setConfirmingPasswordReset] = useState(false);
 
+  const identitiesKey = ['user-identities', user.id];
+  const { data: identities = [] } = useQuery({ queryKey: identitiesKey, queryFn: () => listUserIdentities(user.id) });
+  const unlink = useMutation({
+    mutationFn: (identityId: string) => unlinkUserIdentity(user.id, identityId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: identitiesKey }),
+  });
+
   const isLastAdmin = user.role === 'admin' && adminCount <= 1;
   const passwordTooShort = password.length > 0 && password.length < 6;
   const canSave = displayName.trim().length > 0 && !passwordTooShort;
@@ -66,6 +76,8 @@ export function EditUserModal({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      // A password reset removes linked sign-ins, so a reopened dialog must not show the old list.
+      queryClient.removeQueries({ queryKey: identitiesKey });
       onClose();
     },
   });
@@ -126,16 +138,16 @@ export function EditUserModal({
 
         <div>
           <label className={labelClass}>{t('usersSection.role')}</label>
-          <select
+          <Select
             value={role}
             onChange={e => setRole(toUserRole(e.target.value))}
             disabled={isLastAdmin}
             title={isLastAdmin ? t('editUserModal.cannotChangeLastAdminTitle') : undefined}
-            className={`${inputClass} cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+            isDark={isDark}
           >
             <option value="admin">{t('usersSection.roleAdmin')}</option>
             <option value="viewer">{t('usersSection.roleViewer')}</option>
-          </select>
+          </Select>
           {isLastAdmin && (
             <p className={helperClass}>
               <ShieldCheck className="w-3 h-3 inline mr-1" />
@@ -192,6 +204,37 @@ export function EditUserModal({
           )}
         </div>
 
+        {identities.length > 0 && (
+          <div className={`pt-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+            <p className={labelClass}>{t('editUserModal.linkedSignIns')}</p>
+            {identities.map((identity) => {
+              const host = issuerHost(identity.issuer);
+              const account = identity.email || host;
+              return (
+                <div key={identity.id} className="flex items-center justify-between gap-3 py-1">
+                  <div className="min-w-0">
+                    <p className={`text-sm truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{account}</p>
+                    {identity.email && <p className="text-xs truncate text-slate-500">{host}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => unlink.mutate(identity.id)}
+                    disabled={unlink.isPending}
+                    aria-label={t('editUserModal.unlinkAccount', { account })}
+                    className={`shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-xl text-xs font-medium transition-colors disabled:opacity-50 ${
+                      isDark ? 'text-red-400 hover:bg-red-950/40' : 'text-red-600 hover:bg-red-50'
+                    }`}
+                  >
+                    <Unlink className="w-3.5 h-3.5" />
+                    {t('signIn.unlink')}
+                  </button>
+                </div>
+              );
+            })}
+            {unlink.isError && <p role="alert" className="text-sm text-danger-500">{t('editUserModal.unlinkFailed')}</p>}
+          </div>
+        )}
+
         {mutation.error && (
           <p className="text-sm text-danger-500">
             {mutation.error instanceof Error ? mutation.error.message : t('editUserModal.saveFailed')}
@@ -218,7 +261,7 @@ export function EditUserModal({
             }
           }}
           disabled={!canSave || mutation.isPending}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
         >
           {mutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
           {t('page.saveChanges')}

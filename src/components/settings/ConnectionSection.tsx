@@ -15,6 +15,7 @@ import {
   Pin,
   Aperture,
   ChevronRight,
+  Gamepad2,
 } from 'lucide-react';
 import {
   listTelescopes,
@@ -28,7 +29,7 @@ import {
   type ConnectionType,
 } from '../../lib/api/telescopes';
 import { triggerImport, getImportStatus, getLibraryArchive } from '../../lib/api/library';
-import { deviceNoun, isDwarfKind } from '../../lib/telescopePresets';
+import { deviceNoun, isDwarfKind, isSeestarKind } from '../../lib/telescopePresets';
 import { AddTelescopeModal } from './AddTelescopeModal';
 import { ReassignTelescopeModal } from './ReassignTelescopeModal';
 import { useTheme } from '../../hooks/useTheme';
@@ -36,6 +37,7 @@ import { nightSafeColor } from '../../lib/nightSafeColor';
 import { TransportEditorModal } from './TransportEditorModal';
 import { Sec, AddListButton } from './SettingsUI';
 import { CalibrationValidityRow } from './CalibrationSettingsSection';
+import { AutofocusAfterGotoRow } from './AutofocusAfterGotoRow';
 import type { Settings as SettingsType } from '../../types';
 import { ConfirmModal } from '../ConfirmModal';
 
@@ -293,12 +295,21 @@ export function ConnectionSection({
         </div>
       </div>
 
+      {/* How the telescopes behave when Nebulis sends them somewhere, whichever telescope it is. */}
+      <div
+        className={`mt-3 rounded-xl border overflow-hidden ${
+          isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
+        }`}
+      >
+        <AutofocusAfterGotoRow isDark={isDark} form={form} setForm={setForm} />
+      </div>
+
       {archived.length > 0 && (
         <div className="mt-7">
           {/* Same label + description typography as RowGroup (the sub-header
               strip used inside Sec elsewhere), for a consistent look even
               though this section isn't part of that bordered-row flow. */}
-          <h3 className={`text-[0.625rem] font-semibold uppercase tracking-[0.1em] mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          <h3 className={`text-[0.625rem] font-semibold mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {t('connectionSection.archivedHeading')}
           </h3>
           <p className={`text-[0.75rem] leading-relaxed mb-3 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
@@ -464,7 +475,7 @@ function TelescopeRow({
         title={telescope.autoImportEnabled ? t('connectionSection.autoImportOn') : t('connectionSection.autoImportOff')}
         className={`relative inline-flex h-4 w-7 items-center rounded-full transition shrink-0 ${
           telescope.autoImportEnabled
-            ? 'bg-teal-500'
+            ? 'bg-accent-500'
             : isDark ? 'bg-slate-700' : 'bg-slate-300'
         } ${isPending ? 'opacity-50' : ''}`}
       >
@@ -473,6 +484,19 @@ function TelescopeRow({
         }`} />
       </button>
       <span className={`hidden sm:block w-px h-5 shrink-0 ${isDark ? 'bg-slate-700/70' : 'bg-slate-200'}`} aria-hidden="true" />
+      {isSeestarKind(telescope.kind) && (
+        <Link
+          to={`/control/${encodeURIComponent(telescope.id)}`}
+          onClick={(e) => e.stopPropagation()}
+          title={t('connectionSection.controlTelescope')}
+          aria-label={t('connectionSection.controlTelescope')}
+          className={`p-1.5 rounded-lg transition ${
+            isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
+          }`}
+        >
+          <Gamepad2 className="w-3.5 h-3.5" />
+        </Link>
+      )}
       {calFileCount > 0 && (
         <Link
           to={`/calibrations?scope=${encodeURIComponent(telescope.id)}`}
@@ -491,7 +515,7 @@ function TelescopeRow({
         title={t('connectionSection.editTelescope')}
         aria-label={t('connectionSection.editTelescope')}
         className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-teal-400' : 'hover:bg-slate-100 text-slate-500 hover:text-teal-600'
+          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
         }`}
       >
         <Pencil className="w-3.5 h-3.5" />
@@ -599,7 +623,7 @@ function ArchivedTelescopeRow({
         disabled={isPending}
         title={t('connectionSection.restoreTelescope')}
         className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-teal-400' : 'hover:bg-slate-100 text-slate-500 hover:text-teal-600'
+          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
         }`}
       >
         <ArchiveRestore className="w-3.5 h-3.5" />

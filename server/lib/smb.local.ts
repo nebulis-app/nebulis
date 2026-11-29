@@ -39,7 +39,7 @@ async function resolveLocal(profile: ProfileArg, relPath: string): Promise<strin
   const root = profile?.localPath?.trim();
   if (!root) throw new Error('Local telescope has no path configured.');
   const absRoot = path.resolve(root);
-  // Normalise the share-relative path, then ensure it stays inside the root.
+  // Normalize the share-relative path, then ensure it stays inside the root.
   const candidate = path.resolve(absRoot, relPath);
   // Windows drive roots come back from path.resolve with a trailing separator
   // already (e.g. 'F:\\'); other roots do not. Build the boundary string only
@@ -112,7 +112,7 @@ export async function localListDir(relPath: string, profile?: ProfileArg): Promi
 export async function localGetFile(relPath: string, maxBytes?: number, profile?: ProfileArg): Promise<Buffer> {
   const absPath = await resolveLocal(profile, relPath);
   // For "thumbnail" / preview reads, callers cap with maxBytes to avoid paging
-  // huge FITS files just to extract a header. Honour that here by reading the
+  // huge FITS files just to extract a header. Honor that here by reading the
   // first N bytes only — full-file reads when maxBytes is undefined.
   if (maxBytes !== undefined && maxBytes > 0) {
     const handle = await fs.open(absPath, 'r');
@@ -151,6 +151,18 @@ export async function localDelete(relPath: string, profile?: ProfileArg): Promis
     const code = isErrnoException(err) ? err.code : undefined;
     // ENOENT means already gone — idempotent, matches SMB delete semantics.
     if (code === 'ENOENT') return;
+    throw err;
+  }
+}
+
+/** Removes an empty folder. Never recursive: a folder that still holds anything fails. */
+export async function localRemoveDir(relPath: string, profile?: ProfileArg): Promise<void> {
+  const absPath = await resolveLocal(profile, relPath);
+  try {
+    await fs.rmdir(absPath);
+  } catch (err) {
+    // Already gone is success, as for a file.
+    if (isErrnoException(err) && err.code === 'ENOENT') return;
     throw err;
   }
 }

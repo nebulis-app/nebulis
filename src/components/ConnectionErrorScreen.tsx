@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { WifiOff } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { Modal } from './ui/Modal';
+import { Button } from './ui/Button';
 
 /**
  * Shown when the initial /auth/status check fails and there is no stored
@@ -32,13 +33,9 @@ export function ConnectionErrorScreen({ onRetry }: { onRetry: () => void }) {
         <p className={`text-sm mt-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           {t('connectionError.message')}
         </p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-6 w-full px-4 py-3 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-medium text-sm transition-colors"
-        >
+        <Button onClick={onRetry} className="mt-6 w-full">
           {t('connectionError.retry')}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

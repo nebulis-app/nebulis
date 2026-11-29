@@ -127,7 +127,7 @@ describe('computePlanOutcomes — several blocks of one object in a night', () =
 });
 
 describe('computePlanOutcomes — timing and manual marks', () => {
-  it('reports upcoming and in-progress blocks, and honours the skipped mark', () => {
+  it('reports upcoming and in-progress blocks, and honors the skipped mark', () => {
     addSub('a.fits', '2026-09-05', '223000');
     const now = new Date('2026-09-05T21:00:00Z');
     const running = block('2026-09-05T20:00:00Z', '2026-09-05T22:00:00Z');

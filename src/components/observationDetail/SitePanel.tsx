@@ -20,7 +20,11 @@ export function SitePanel({
   siteId,
   coordinates,
   fileCoordinates,
-  /** Reverse-geocoded place name, once it resolves. */
+  fileCoordinatesSource = null,
+  fileElevationM = null,
+  matchedSite = null,
+  /** Display name the server resolved for this session: its tag, the file
+   *  coordinates, or the default site. Never the currently active site. */
   locationName,
   isAdmin,
 }: {
@@ -29,6 +33,9 @@ export function SitePanel({
   siteId: string | null;
   coordinates: { lat: number; lon: number } | null | undefined;
   fileCoordinates: { lat: number; lon: number } | null | undefined;
+  fileCoordinatesSource?: 'fits' | 'exif' | null;
+  fileElevationM?: number | null;
+  matchedSite?: { id: string; name: string; distanceM: number } | null;
   locationName: string | null;
   isAdmin: boolean;
 }) {
@@ -48,6 +55,8 @@ export function SitePanel({
         date={date}
         siteId={siteId}
         fileCoordinates={fileCoordinates}
+        fileCoordinatesSource={fileCoordinatesSource}
+        matchedSite={matchedSite}
         isAdmin={isAdmin}
       />
 
@@ -58,15 +67,20 @@ export function SitePanel({
           <div className="mt-4 min-h-[168px] flex-1 overflow-hidden rounded-xl">
             <ObservationMap lat={coordinates.lat} lon={coordinates.lon} isDark={isDark} />
           </div>
-          <div className={`mt-2.5 flex items-center justify-between gap-3 text-[0.7812rem] ${
+          <div className={`mt-2.5 flex items-center justify-between gap-3 text-[0.8125rem] ${
             isDark ? 'text-slate-400' : 'text-slate-500'
           }`}>
             <span className={`truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {locationName || t('observationDetail.sitePanel.coordinates')}
             </span>
-            <span className="shrink-0 font-medium tabular-nums">
-              {coordinates.lat.toFixed(2)}°, {coordinates.lon.toFixed(2)}°
-            </span>
+            {!locationName && (
+              <span className="shrink-0 font-medium tabular-nums">
+                {coordinates.lat.toFixed(2)}°, {coordinates.lon.toFixed(2)}°
+                {/* The altitude the telescope's GPS recorded, while the files
+                    decide the location (no explicit site tag). */}
+                {siteId === null && fileElevationM != null && ` · ${Math.round(fileElevationM)} m`}
+              </span>
+            )}
           </div>
         </>
       ) : (

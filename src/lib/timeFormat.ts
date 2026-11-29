@@ -1,4 +1,4 @@
-import { formatDate, formatRelativeDuration, formatTime24 } from './formatLocale';
+import { formatDate, formatRelativeDuration, formatClock, browserHourCycle } from './formatLocale';
 
 /** "2m 14s" / "1h 06m". Used for elapsed time and for an ETA. */
 export function formatDuration(ms: number): string {
@@ -65,14 +65,14 @@ export function formatInterval(minutes: number): string {
 }
 
 export function formatHm(d: Date, timeZone?: string): string {
-  if (timeZone) {
-    try {
-      return formatTime24(d, timeZone);
-    } catch { /* fall through */ }
-  }
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
+  return formatClock(d, timeZone);
+}
+
+/** The hour alone, for a chart axis: "6 PM", or "18" on a 24 hour clock. */
+export function formatHourLabel(d: Date, timeZone?: string): string {
+  const cycle = browserHourCycle();
+  if (cycle === 'h23') return formatClock(d, timeZone).slice(0, 2);
+  return formatClock(d, timeZone).replace(/[:.]\d{2}/, '');
 }
 
 /** Seconds elapsed into the current wall-clock hour for an instant, evaluated
@@ -106,12 +106,17 @@ function secondsIntoHour(d: Date, timeZone?: string): number {
  */
 export function hourTicks(nightStart: Date, nightEnd: Date, timeZone?: string): Date[] {
   const ticks: Date[] = [];
-  const into = secondsIntoHour(nightStart, timeZone);
-  // First hour boundary at or after nightStart.
-  let t = into === 0 ? nightStart.getTime() : nightStart.getTime() + (3600 - into) * 1000;
+  // The next :00 on the observer's clock at or after `ms`. Needed for every tick, the first included: a 30 minute
+  // clock change (Lord Howe) can leave a step of a whole hour, or of the rest of one, on ":30".
+  const onTheHour = (ms: number): number => {
+    const into = secondsIntoHour(new Date(ms), timeZone);
+    return into === 0 ? ms : ms + (3600 - into) * 1000;
+  };
+  // Twice: the first call can land on a clock change and read ":30", the second moves off it.
+  let t = onTheHour(onTheHour(nightStart.getTime()));
   while (t <= nightEnd.getTime()) {
     ticks.push(new Date(t));
-    t += 3_600_000;
+    t = onTheHour(t + 3_600_000);
   }
   return ticks;
 }

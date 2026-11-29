@@ -31,8 +31,7 @@ test.describe('Observations Calendar', () => {
 
   test('shows the month it is displaying', async ({ page }) => {
     // The month label is now the MonthYearMenu trigger (a button that opens the
-    // month/year picker), not a heading. Exact name so the YearActivity month
-    // buttons ("March 2024, 1 night, 1 session") are not also matched.
+    // month/year picker), not a heading.
     await expect(page.getByRole('button', { name: 'March 2024', exact: true })).toBeVisible();
   });
 
@@ -149,9 +148,9 @@ test.describe('Observation Detail', () => {
   });
 
   test('shows object name in heading', async ({ page }) => {
-    // The hero h1 prints the full title "M42 (Orion Nebula)", and the same text
+    // The hero h1 prints the common name, as the object page does, and the same text
     // also appears in the breadcrumb, the About heading and its body copy.
-    await expect(page.getByRole('heading', { name: 'M42 (Orion Nebula)', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Orion Nebula', exact: true })).toBeVisible();
   });
 
   test('shows observation date', async ({ page }) => {
@@ -188,13 +187,15 @@ test.describe('Observation Detail', () => {
   });
 
   test('notes panel is visible', async ({ page }) => {
-    await expect(page.getByText(/notes|observation notes/i)).toBeVisible();
+    // The note itself shows under the title, beside the action that edits it.
+    await expect(page.getByRole('button', { name: 'Session notes', exact: true })).toBeVisible();
+    await expect(page.getByText(/Good session/)).toBeVisible();
   });
 
   test('notes form fields are present', async ({ page }) => {
     // Notes are edited in a modal opened from the hero's "Session notes" action,
     // not inline on the page.
-    await page.getByRole('button', { name: 'Session notes' }).click();
+    await page.getByRole('button', { name: 'Session notes', exact: true }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Session Notes' });
     await expect(dialog).toBeVisible();

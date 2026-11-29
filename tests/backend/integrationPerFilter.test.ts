@@ -17,6 +17,7 @@ import {
   readSubFrameHeader,
   getSubFrameHeader,
   getIntegrationBreakdown,
+  getIntegrationBreakdownAsync,
   setIntegrationGoals,
   getIntegrationGoals,
   getIntegrationProgressForGoalObjects,
@@ -267,7 +268,7 @@ describe('getIntegrationBreakdown', () => {
 // ─── Goals ───────────────────────────────────────────────────────────────────
 
 describe('integration goals', () => {
-  it('normalises filter names, removes zero goals and lists goal-only filters after the rest', () => {
+  it('normalizes filter names, removes zero goals and lists goal-only filters after the rest', () => {
     addSub('ha.fits', '2026-09-20', [['FILTER', 'Ha'], ['EXPTIME', 300]]);
     setIntegrationGoals(OBJECT_ID, [
       { filter: 'H-alpha', goalSec: 36000 },
@@ -332,5 +333,107 @@ describe('getIntegrationProgressForGoalObjects', () => {
     addSub('d1.fits', '2026-09-20', [['FILTER', 'D1'], ['EXPTIME', 3600]]);
     setIntegrationGoals(OBJECT_ID, [{ filter: 'D1', goalSec: 3600 }]);
     expect(getIntegrationProgressForGoalObjects()[0].complete).toBe(true);
+  });
+});
+
+// ─── Nights whose time is only partly (or not at all) in synced sub-frames ──
+
+describe('a night counts the larger of its synced sub-frames and what its stacks report', () => {
+  function addStack(frames: number, night: string, filter = 'IRCUT'): void {
+    const fileName = `Stacked_${frames}_Sh2-105_10.0s_${filter}_${night.replaceAll('-', '')}-220000.jpg`;
+    fs.mkdirSync(path.join(LIBRARY_DIR, FOLDER), { recursive: true });
+    fs.writeFileSync(path.join(LIBRARY_DIR, FOLDER, fileName), 'x');
+    recordLibraryFile({
+      objectId: OBJECT_ID, folderName: FOLDER, fileName, role: 'stacked',
+      captureDate: night, captureTime: '220000', sessionDateOverride: night,
+    });
+  }
+  const sub = (name: string, night: string) => addSub(name, night, [['FILTER', 'IRCUT'], ['EXPTIME', 10]]);
+
+  it('counts a night that has a stack and no sub-frames, alongside a night that has them', () => {
+    sub('a.fits', '2026-10-01');
+    addStack(100, '2026-10-02');
+
+    const result = getIntegrationBreakdown(OBJECT_ID);
+
+    expect(result.totalExposureSec).toBe(10 + 1000);
+    expect(result.totalFrames).toBe(101);
+    expect(result.filters).toHaveLength(1);
+    expect(result.filters[0]).toMatchObject({ filter: 'IRCUT', frames: 101, exposureSec: 1010 });
+  });
+
+  it("uses the stack's figure for a night where only some sub-frames were synced, without counting it twice", () => {
+    sub('a.fits', '2026-10-01');
+    sub('b.fits', '2026-10-01');
+    addStack(100, '2026-10-01');
+
+    const result = getIntegrationBreakdown(OBJECT_ID);
+
+    expect(result.totalExposureSec).toBe(1000);
+    expect(result.totalFrames).toBe(100);
+    expect(result.filters[0].nights).toEqual([{ date: '2026-10-01', frames: 100, exposureSec: 1000 }]);
+  });
+
+  it('keeps the sub-frames when they add up to more than the stack', () => {
+    for (let i = 0; i < 3; i++) sub(`${i}.fits`, '2026-10-01');
+    addStack(2, '2026-10-01');
+
+    expect(getIntegrationBreakdown(OBJECT_ID)).toMatchObject({ totalExposureSec: 30, totalFrames: 3 });
+  });
+
+  it('files a stack-only night under the filter its name carries', () => {
+    sub('a.fits', '2026-10-01');
+    addStack(50, '2026-10-02', 'LP');
+
+    const result = getIntegrationBreakdown(OBJECT_ID);
+
+    expect(result.filters.map(f => [f.filter, f.exposureSec])).toEqual(
+      expect.arrayContaining([['IRCUT', 10], [normalizeFilterName('LP'), 500]]),
+    );
+  });
+});
+
+describe('a breakdown over an object and its variants', () => {
+  it("adds the variants' nights and keeps the base object's goals", async () => {
+    const stack = (objectId: string, frames: number) => {
+      stmts.upsertObject.run(
+        objectId, objectId, 0, new Date().toISOString(), 0, null,
+        null, null, null, null, null, null, null, null, null,
+      );
+      const fileName = `Stacked_${frames}_X_10.0s_IRCUT_20261001-220000.jpg`;
+      fs.mkdirSync(path.join(LIBRARY_DIR, objectId), { recursive: true });
+      fs.writeFileSync(path.join(LIBRARY_DIR, objectId, fileName), 'x');
+      recordLibraryFile({
+        objectId, folderName: objectId, fileName, role: 'stacked',
+        captureDate: '2026-10-01', captureTime: '220000', sessionDateOverride: '2026-10-01',
+      });
+    };
+    stack('M31', 10);
+    stack('M31_mosaic', 20);
+    setIntegrationGoals('M31', [{ filter: 'IRCUT', goalSec: 3600 }]);
+
+    const result = await getIntegrationBreakdownAsync('M31', ['M31', 'M31_mosaic']);
+
+    expect(result).toMatchObject({ objectId: 'M31', totalExposureSec: 300, totalFrames: 30 });
+    expect(result.filters).toEqual([
+      { filter: 'IRCUT', frames: 30, exposureSec: 300, goalSec: 3600, nights: [{ date: '2026-10-01', frames: 30, exposureSec: 300 }] },
+    ]);
+  });
+
+  it('credits a re-stack only with the frames earlier stacks did not have', () => {
+    const put = (fileName: string, night: string) => {
+      fs.mkdirSync(path.join(LIBRARY_DIR, 'M31'), { recursive: true });
+      fs.writeFileSync(path.join(LIBRARY_DIR, 'M31', fileName), 'x');
+      recordLibraryFile({
+        objectId: 'M31', folderName: 'M31', fileName, role: 'stacked',
+        captureDate: night, captureTime: '220000', sessionDateOverride: night,
+      });
+    };
+    stmts.upsertObject.run('M31', 'M31', 0, new Date().toISOString(), 0, null, null, null, null, null, null, null, null, null, null);
+    put('Stacked_100_M 31_10.0s_IRCUT_20261001-220000.fit', '2026-10-01');
+    put('DSO_Stacked_100_M 31_10.0s_20261002_075300.fit', '2026-10-02');
+    put('DSO_Stacked_150_M 31_10.0s_20261003_075300.fit', '2026-10-03');
+
+    expect(getIntegrationBreakdown('M31')).toMatchObject({ totalExposureSec: 1500, totalFrames: 150 });
   });
 });

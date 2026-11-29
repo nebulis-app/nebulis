@@ -347,3 +347,29 @@ describe('devicePairing', () => {
     });
   });
 });
+
+describe('PKCE-bound pairings (single sign-on for the apps)', () => {
+  it('is redeemable only with the verifier, and a wrong verifier burns it', async () => {
+    const { createHash } = await import('crypto');
+    const { startApprovedPairing, pollPairing } = await import('../../server/lib/devicePairing');
+    const { registerUser } = await import('../../server/lib/auth');
+    const db = (await import('../../server/lib/db')).default;
+    db.prepare("DELETE FROM users WHERE username = 'pkceuser'").run();
+    const u = await registerUser('pkceuser', 'password1');
+    const verifier = 'x'.repeat(50);
+    const challenge = createHash('sha256').update(verifier).digest('base64url');
+
+    // The fence lives on the row, so it holds with no in-memory state (a restart, or a full cache).
+    const a = startApprovedPairing(u.user.id, 'Phone', { pkceChallenge: challenge });
+    expect(pollPairing(a.deviceCode).status).toBe('expired');
+    expect(pollPairing(a.deviceCode, { codeVerifier: verifier }).status).toBe('approved');
+
+    const b = startApprovedPairing(u.user.id, 'Phone', { pkceChallenge: challenge });
+    expect(pollPairing(b.deviceCode, { codeVerifier: 'y'.repeat(50) }).status).toBe('rejected');
+    expect(pollPairing(b.deviceCode, { codeVerifier: verifier }).status).not.toBe('approved');
+
+    // An ordinary QR pairing is unchanged.
+    const c = startApprovedPairing(u.user.id, 'Phone');
+    expect(pollPairing(c.deviceCode).status).toBe('approved');
+  });
+});

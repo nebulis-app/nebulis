@@ -18,6 +18,7 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 
 import { commitFolderImport, getImportStatus, cancelImport, getImportHistory } from '../../server/lib/library/import';
 import { LIBRARY_DIR } from '../../server/lib/paths';
+import { IMPORT_TMP_BASE } from '../../server/lib/library/importStaging';
 
 function tmpDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -104,7 +105,7 @@ describe('commitFolderImport — cancellation', () => {
 
     const status = getImportStatus();
     expect(status.running).toBe(false);
-    expect(status.error).toMatch(/cancelled/i);
+    expect(status.error).toMatch(/canceled/i);
     expect(status.cancelled).toBe(true);
 
     // Only the file whose copy was already in flight when cancellation was
@@ -117,5 +118,63 @@ describe('commitFolderImport — cancellation', () => {
     // Recorded in Sync History as a cancellation, not a generic failure.
     const { entries } = getImportHistory(1, 0);
     expect(entries[0].cancelled).toBe(true);
+  });
+
+  it('keeps the uploaded files that were not copied yet when a staged upload is canceled', async () => {
+    const root = path.join(IMPORT_TMP_BASE, 'staged-cancel-test');
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.mkdirSync(path.join(root, 'M42'), { recursive: true });
+    const first = 'Stacked_10_M42_30.0s_IRCUT_20240115-220000.jpg';
+    const second = 'Stacked_11_M42_30.0s_IRCUT_20240115-220100.jpg';
+    fs.writeFileSync(path.join(root, 'M42', first), 'jpg-1');
+    fs.writeFileSync(path.join(root, 'M42', second), 'jpg-2');
+
+    const commitPromise = commitFolderImport({
+      rootPath: root,
+      importFits: true,
+      objects: [{
+        folderName: 'M42',
+        targetObjectId: 'M42',
+        targetFolderName: 'M42',
+        sessionMap: { '2024-01-15': '2024-01-15' },
+      }],
+    });
+    const deadline = Date.now() + 2000;
+    while (!gateReached) {
+      if (Date.now() > deadline) throw new Error('Timed out waiting for the copy gate');
+      await new Promise(r => setTimeout(r, 5));
+    }
+    cancelImport(getImportStatus().runId!);
+    openGate();
+    await commitPromise;
+
+    expect(getImportStatus().cancelled).toBe(true);
+    expect(getImportStatus().error).toMatch(/uploaded copy is kept/i);
+    // The copy that was in flight landed; the other was never copied, and is still there to finish from.
+    expect(fs.readdirSync(path.join(LIBRARY_DIR, 'M42')).filter(n => !n.startsWith('.'))).toHaveLength(1);
+    const stillStaged = fs.readdirSync(path.join(root, 'M42'));
+    expect(stillStaged.length).toBeGreaterThanOrEqual(1);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('still removes the staged upload after a run that was not canceled', async () => {
+    const root = path.join(IMPORT_TMP_BASE, 'staged-done-test');
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.mkdirSync(path.join(root, 'M42'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'M42', 'Stacked_10_M42_30.0s_IRCUT_20240115-220000.jpg'), 'jpg-1');
+    const commitPromise = commitFolderImport({
+      rootPath: root,
+      importFits: true,
+      objects: [{ folderName: 'M42', targetObjectId: 'M42', targetFolderName: 'M42', sessionMap: { '2024-01-15': '2024-01-15' } }],
+    });
+    const deadline = Date.now() + 2000;
+    while (!gateReached) {
+      if (Date.now() > deadline) throw new Error('Timed out waiting for the copy gate');
+      await new Promise(r => setTimeout(r, 5));
+    }
+    openGate();
+    await commitPromise;
+    expect(getImportStatus().cancelled).toBe(false);
+    expect(fs.existsSync(root)).toBe(false);
   });
 });

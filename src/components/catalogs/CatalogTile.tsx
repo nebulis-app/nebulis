@@ -1,12 +1,12 @@
 /**
  * One object in a catalog board grid.
  *
- * Imaged objects are shown in full colour inside an accent frame. Un-imaged
- * ones sit desaturated and dim, and come up to full colour on hover, so a
+ * Imaged objects are shown in full color inside a 2px accent ring. Un-imaged
+ * ones sit desaturated and dim, and come up to full color on hover, so a
  * board reads at a glance as "what I have caught" against "what is still out
  * there" without either state being invisible.
  */
-import { memo } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { getCatalogStaticThumbnailUrl, getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { catalogDisplayId } from '../../lib/catalogMeta';
 import type { CatalogProgressObject } from '../../lib/api/catalogs';
@@ -20,7 +20,7 @@ interface Props {
   object: CatalogProgressObject;
   isDark: boolean;
   /**
-   * Theme accent as a colour value. Passed in rather than taken from a
+   * Theme accent as a color value. Passed in rather than taken from a
    * utility class because only a fixed whitelist of accent-* classes is
    * re-mapped for the night and space themes.
    */
@@ -52,19 +52,25 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
   const inFrameHost = object.imagedVia?.[0]?.name ?? null;
   const fitStrings = fit ? fitDisplayStrings(fit, t) : null;
 
-  // Secondary line: prefer the common name, fall back to the object type.
+  // Secondary line: prefer the common name. Without one, the type alone repeats down the board ("Globular Cluster" six
+  // times in two rows), so the constellation goes beside it.
   const displayId = catalogDisplayId(object.id);
-  const subtitle = object.name !== object.id && object.name !== displayId ? object.name : object.type;
+  const hasCommonName = object.name !== object.id && object.name !== displayId;
+  const subtitle = hasCommonName
+    ? object.name
+    : object.constellation ? `${object.type} · ${object.constellation}` : object.type;
 
   return (
+    // The tile and its wishlist star are two buttons side by side: one cannot sit inside the other.
+    <div className="group relative aspect-square transition-transform duration-200 ease-out hover:-translate-y-0.5">
     <button
+      type="button"
       onClick={() => onSelect(object.id)}
-      className={`group relative aspect-square overflow-hidden rounded-2xl bg-slate-950 text-left
-        transition-transform duration-300 ease-out hover:-translate-y-1
+      className={`absolute inset-0 h-full w-full overflow-hidden rounded-2xl bg-slate-950 text-left
+        transition-shadow duration-200 ease-out hover:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.3)]
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
         ${isDark ? 'focus-visible:ring-offset-slate-950' : 'focus-visible:ring-offset-slate-50'}
         focus-visible:ring-accent-500/40`}
-      style={{ boxShadow: imaged ? `0 14px 30px -18px ${accent}b3` : '0 10px 24px -20px rgba(0,0,0,0.9)' }}
       aria-label={inFrameHost
         ? t('catalogTile.inFrameAriaLabel', { id: displayId, name: object.name, host: inFrameHost })
         : imaged
@@ -80,29 +86,25 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
         alt=""
         aria-hidden="true"
         loading="lazy"
-        className={`w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-[1.08]
+        className={`w-full h-full object-cover transition-[filter,opacity] duration-150 ease-out 
           ${imaged
             ? 'saturate-110 group-hover:brightness-110'
-            : 'saturate-0 opacity-50 group-hover:saturate-100 group-hover:opacity-95'
+            : 'saturate-0 opacity-30 brightness-75 group-hover:saturate-100 group-hover:opacity-95 group-hover:brightness-100'
           }`}
       />
 
       {/* Scrim: holds the label legible over any sky field */}
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-transparent" />
 
-      {/* Frame. Accent for imaged, a quiet hairline otherwise, warming on hover. */}
+      {/* Frame, an inset ring so geometry never shifts: a 2px accent ring for imaged,
+          a 1px slate-800 hairline otherwise, lightening to white on hover so amber stays for imaged. */}
       <div
-        className="absolute inset-0 rounded-2xl pointer-events-none transition-all duration-300"
-        style={{
-          boxShadow: imaged
-            ? `inset 0 0 0 1.5px ${accent}, inset 0 0 22px -8px ${accent}`
-            : `inset 0 0 0 1px rgba(255,255,255,${isDark ? 0.10 : 0.16})`,
-        }}
+        className={`absolute inset-0 rounded-2xl pointer-events-none ring-inset ${imaged ? 'ring-2' : 'ring-1 ring-slate-800'}`}
+        style={imaged ? { '--tw-ring-color': accent } as CSSProperties : undefined}
       />
       {!imaged && (
         <div
-          className="absolute inset-0 rounded-2xl pointer-events-none opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-          style={{ boxShadow: `inset 0 0 0 1.5px ${accent}80` }}
+          className="absolute inset-0 rounded-2xl pointer-events-none opacity-0 ring-1 ring-inset ring-white/30 transition-opacity duration-150 group-hover:opacity-100"
         />
       )}
 
@@ -110,30 +112,11 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
       {imaged && (
         <div
           className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full"
-          style={{ background: accent, boxShadow: `0 0 14px -2px ${accent}` }}
+          style={{ background: accent }}
         >
           <Check className="w-3.5 h-3.5 text-slate-950" strokeWidth={3.5} />
         </div>
       )}
-
-      {/* Wishlist toggle. Persistent once starred so a wishlisted object reads
-          at a glance without hovering; hover-revealed otherwise, same as the
-          magnitude/fit chips it sits above. */}
-      <button
-        onClick={(e) => { e.stopPropagation(); onToggleWishlist(object.id); }}
-        aria-pressed={inWishlist}
-        aria-label={inWishlist
-          ? t('catalogTile.removeFromWishlistAriaLabel', { name: object.name })
-          : t('catalogTile.addToWishlistAriaLabel', { name: object.name })}
-        title={inWishlist ? t('catalogTile.removeFromWishlist') : t('catalogTile.addToWishlist')}
-        className={`absolute top-2 left-2 z-10 flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-md transition ${
-          inWishlist
-            ? 'bg-amber-500/90 text-white opacity-100'
-            : 'bg-slate-950/55 text-white/70 opacity-0 hover:text-amber-300 group-hover:opacity-100'
-        }`}
-      >
-        <Star className={`w-3.5 h-3.5 ${inWishlist ? 'fill-current' : ''}`} />
-      </button>
 
       {/* Magnitude + frame-fit badge, kept out of the way until the tile is
           hovered. FitBadge is always passed isDark regardless of the app
@@ -144,12 +127,12 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
       {(object.magnitude != null || fitStrings) && (
         <div className="absolute top-9 left-2 flex flex-col items-start gap-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
           {object.magnitude != null && (
-            <div className="rounded-full bg-slate-950/60 px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums text-white/80 ring-1 ring-inset ring-white/15 backdrop-blur-md">
+            <div className="rounded-full bg-black/30 px-1.5 py-0.5 text-[0.6875rem] font-medium tabular-nums text-white/90 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
               {t('catalogTile.magnitude', { value: object.magnitude.toFixed(1) })}
             </div>
           )}
           {fit && fitStrings && (
-            <FitBadge tag={fit.tag} label={fitStrings.short} title={fitStrings.label} isDark className="backdrop-blur-md" />
+            <FitBadge tag={fit.tag} label={fitStrings.short} title={fitStrings.label} isDark className="backdrop-blur-sm" />
           )}
         </div>
       )}
@@ -157,33 +140,51 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
       {/* Label */}
       <div className="absolute inset-x-0 bottom-0 p-2.5">
         <div className="flex items-baseline gap-1.5">
-          <span
-            className="font-display text-[0.8125rem] font-bold leading-none tracking-wide"
-            style={{ color: imaged ? accent : 'rgba(255,255,255,0.92)' }}
-          >
+          <span className={`font-display text-base font-bold leading-none tracking-wide sm:text-xl ${imaged ? 'text-white' : 'text-white/70'}`}>
             {displayId}
           </span>
-          {object.constellation && (
-            <span className="ml-auto truncate text-[0.625rem] uppercase tracking-wider text-white/45">
+          {object.constellation && hasCommonName && (
+            <span className="ml-auto truncate text-[0.6875rem] text-white/80 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
               {object.constellation}
             </span>
           )}
         </div>
-        <div className={`mt-1 truncate text-[0.6875rem] leading-tight ${imaged ? 'text-white/85' : 'text-white/55'}`}>
+        <div title={subtitle} className={`font-display mt-1 truncate text-sm font-semibold leading-tight ${imaged ? 'text-white' : 'text-white/60'}`}>
           {subtitle}
         </div>
         {inFrameHost && (
-          <div className="mt-1 flex items-center gap-1 truncate text-[0.6875rem] font-medium text-white/85">
+          <div className="mt-1 flex items-center gap-1 truncate text-[0.6875rem] font-medium text-white">
             <Layers className="w-3 h-3 shrink-0" style={{ color: accent }} aria-hidden="true" />
             <span className="truncate">{t('catalogTile.inFrame', { host: inFrameHost })}</span>
           </div>
         )}
         {imaged && object.sessionCount > 0 && (
-          <div className="mt-1 text-[0.625rem] tabular-nums text-white/45">
+          <div className="mt-1 hidden text-[0.6875rem] tabular-nums text-white/80 group-hover:block">
             {t('catalogTile.sessionCount', { count: object.sessionCount })}
           </div>
         )}
       </div>
     </button>
+
+      {/* Wishlist toggle. Persistent once starred so a wishlisted object reads
+          at a glance without hovering; hover-revealed otherwise, same as the
+          magnitude/fit chips it sits above. */}
+      <button
+        type="button"
+        onClick={() => onToggleWishlist(object.id)}
+        aria-pressed={inWishlist}
+        aria-label={inWishlist
+          ? t('catalogTile.removeFromWishlistAriaLabel', { name: object.name })
+          : t('catalogTile.addToWishlistAriaLabel', { name: object.name })}
+        title={inWishlist ? t('catalogTile.removeFromWishlist') : t('catalogTile.addToWishlist')}
+        className={`absolute top-2 left-2 z-10 flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-sm transition ${
+          inWishlist
+            ? 'bg-accent-500 text-slate-950 opacity-100'
+            : 'bg-black/30 text-white/80 opacity-0 hover:text-accent-300 group-hover:opacity-100'
+        }`}
+      >
+        <Star className={`w-3.5 h-3.5 ${inWishlist ? 'fill-current' : ''}`} />
+      </button>
+    </div>
   );
 });

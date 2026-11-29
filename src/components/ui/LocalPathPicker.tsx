@@ -15,7 +15,7 @@ import { formatDate } from '../../lib/formatLocale';
  * If a detected drive has `alreadyKnownProfileId`, the row badges it as
  * already paired so users notice before they accidentally create a duplicate
  * profile. The merge-prompt flow in AddTelescopeModal handles the actual
- * link-to-existing behaviour.
+ * link-to-existing behavior.
  *
  * Each row also says what is on the drive (size, free space, how many object
  * folders, when the newest changed) because two telescopes of one model look

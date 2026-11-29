@@ -45,7 +45,7 @@ import { isRecord } from './typeGuards.js';
 
 /** The slice of a better-sqlite3 connection this module touches. Declared
  *  structurally so nothing here has to import db.ts (it runs during that
- *  module's own initialisation) and so a test can pass a bare fake. */
+ *  module's own initialization) and so a test can pass a bare fake. */
 export interface DbLike {
   exec(sql: string): unknown;
   prepare(sql: string): { get(...params: unknown[]): unknown };

@@ -13,10 +13,13 @@ import {
   deleteProfile,
   archiveProfile,
   unarchiveProfile,
-  bulkReassignTelescope,
   getProfileByDeviceId,
   sessionCountsByTelescope,
 } from '../lib/telescopes.js';
+import { reassignAllSessionsTelescope } from '../lib/library/observations.js';
+import { forgetScopeLink } from '../lib/seestar/scopeLink.js';
+import { dropLiveStack } from '../lib/liveStack/session.js';
+import { dropHealthTracker } from '../lib/seestar/sessionHealth.js';
 import { smbListDir } from '../lib/smb.js';
 import { parseShareName } from '../lib/smb.shared.js';
 import { tcpProbe, getSmbOpHealth, invalidateSmbReachability, SMB_PORT } from '../lib/smbReachability.js';
@@ -99,8 +102,15 @@ function invalidateTransportCaches(t: Pick<TelescopeTransport, 'kind' | 'hostnam
   }
 }
 
+/** Drop the runtime that was built around a profile before its address or identity changed. */
+function forgetTelescopeRuntime(id: string, hosts: Array<string | undefined>): void {
+  dropLiveStack(id);
+  dropHealthTracker(id);
+  for (const host of hosts) if (host?.trim()) forgetScopeLink(host.trim());
+}
+
 /** Mask passwords in transport responses; keep the encrypted-on-disk shape
- *  out of the API surface. The presence of a password is signalled via the
+ *  out of the API surface. The presence of a password is signaled via the
  *  same '••••••••' sentinel used for profiles. */
 function presentTransport(t: TelescopeTransport): Omit<TelescopeTransport, 'password'> & { password: string } {
   return { ...t, password: t.password ? MASKED_PASSWORD : '' };
@@ -609,6 +619,7 @@ router.put('/:id', requireAdmin, async (req: Request, res: Response) => {
   }
   const updated = updateProfile(id, updates);
   if (updated) {
+    forgetTelescopeRuntime(id, [before?.hostname, updated.hostname]);
     res.apiSuccess({ ...updated, password: updated.password ? MASKED_PASSWORD : '', pairing });
   } else {
     res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
@@ -621,6 +632,7 @@ router.delete('/:id', requireAdmin, (req: Request, res: Response) => {
   const profile = getProfileById(id);
   const deleted = deleteProfile(id);
   if (deleted) {
+    forgetTelescopeRuntime(id, [profile?.hostname]);
     deleteTelescopePhoto(id);
     logEvent({
       category: 'telescope',
@@ -705,7 +717,7 @@ router.post('/:id/reassign-all', requireAdmin, (req: Request, res: Response) => 
     res.apiError(404, 'TARGET_NOT_FOUND', 'Target telescope not found');
     return;
   }
-  const result = bulkReassignTelescope(fromId, toId);
+  const result = reassignAllSessionsTelescope(fromId, toId);
   res.apiSuccess(result);
 });
 
@@ -833,7 +845,7 @@ async function probeProfile(profile: TelescopeProfile): Promise<StatusCache> {
 // GET /api/v1/telescopes/status — any-telescope summary used by legacy callers
 // (StorageDashboard, ObservationDetail). Returns online:true if any ACTIVE
 // (non-archived) scope is reachable. Archived profiles are skipped to match
-// /status/all behaviour.
+// /status/all behavior.
 router.get('/status', async (_req: Request, res: Response) => {
   const profiles = getAllProfiles().filter(p => p.archivedAt === null);
   if (profiles.length === 0) {

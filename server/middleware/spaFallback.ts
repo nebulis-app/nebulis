@@ -10,7 +10,7 @@
  * hits when it lazily loads a route. `src/lib/chunkReload.ts` is the client half
  * of the recovery.
  *
- * Extracted from `index.ts` so the behaviour and its headers can be tested
+ * Extracted from `index.ts` so the behavior and its headers can be tested
  * without booting the whole server.
  */
 import path from 'path';

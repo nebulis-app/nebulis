@@ -81,7 +81,7 @@ export function TelescopeChip({
       <Link
         to={`/observations?telescopeId=${encodeURIComponent(telescope.id)}`}
         className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-2.5 py-1
-          text-[0.7188rem] font-medium text-white/80 ring-1 ring-inset ring-white/15 backdrop-blur-md
+          text-[0.75rem] font-medium text-white/80 ring-1 ring-inset ring-white/15
           transition-colors hover:bg-white/15 hover:text-white
           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         title={t('observationDetail.telescopeChip.capturedOn', { name: telescope.name })}
@@ -94,7 +94,7 @@ export function TelescopeChip({
         {telescope.name}
         {train && (
           <span
-            className="text-white/55"
+            className="text-white/60"
             title={optics?.source ? t(`observationDetail.telescopeChip.opticsSource.${optics.source}`, sun) : undefined}
           >
             · {train}
@@ -105,7 +105,7 @@ export function TelescopeChip({
       {isAdmin && (
         <button
           onClick={() => setOpen(o => !o)}
-          className="ml-1 rounded-md p-1 text-white/40 transition hover:bg-white/10 hover:text-white
+          className="ml-1 rounded-lg p-1 text-white/40 transition hover:bg-white/10 hover:text-white
             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           title={t('observationDetail.telescopeChip.reassignTitle')}
           aria-haspopup="menu"
@@ -117,7 +117,7 @@ export function TelescopeChip({
 
       {open && (
         <div className="absolute left-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
-          <div className="px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="px-2 py-1 text-[0.6875rem] font-semibold text-slate-500">
             {t('observationDetail.telescopeChip.reassignTo')}
           </div>
           {telescopes.map((scope, i) => (
@@ -135,7 +135,7 @@ export function TelescopeChip({
           ))}
           {configs.length > 0 && (
             <>
-              <div className="mt-2 border-t border-slate-800 px-2 pb-1 pt-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="mt-2 border-t border-slate-800 px-2 pb-1 pt-2 text-[0.6875rem] font-semibold text-slate-500">
                 {t('observationDetail.telescopeChip.opticsTitle')}
               </div>
               <button

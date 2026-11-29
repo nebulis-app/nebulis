@@ -118,7 +118,7 @@ async function fetchLegacy(r: FallbackRequest): Promise<Buffer | null> {
  *
  * Each band is stretched against its own 25th-percentile background but scaled
  * to one shared maximum, so the sky background goes neutral without flattening
- * the colour differences between the bands. Stretching each band to its own full
+ * the color differences between the bands. Stretching each band to its own full
  * range instead tints every picture (an HII region comes out uniformly green).
  */
 const SKYVIEW_URL = 'https://skyview.gsfc.nasa.gov/current/cgi/runquery.pl';
@@ -165,7 +165,7 @@ function percentile(counts: Uint32Array, total: number, p: number): number {
 
 async function composeDss2Color(bands: Buffer[], width: number, height: number): Promise<Buffer | null> {
   const raws = await Promise.all(bands.map(band =>
-    sharp(band, { limitInputPixels: LIMIT_INPUT_PIXELS }).greyscale().raw().toBuffer({ resolveWithObject: true })));
+    sharp(band, { limitInputPixels: LIMIT_INPUT_PIXELS }).grayscale().raw().toBuffer({ resolveWithObject: true })));
   // SkyView answers a position it has no plate for with a small "no data" card
   // rather than the size asked for.
   if (raws.some(raw => raw.info.width !== width || raw.info.height !== height)) return null;

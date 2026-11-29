@@ -41,6 +41,8 @@ import { getSettingsData } from './telescopes.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from './timezone.js';
 
 export interface ParsedFilename {
+  /** The name that was parsed. */
+  fileName?: string;
   type: 'stacked' | 'sub' | 'thumbnail' | 'video' | 'other';
   frameCount?: number;
   subIndex?: number;
@@ -54,7 +56,7 @@ export interface ParsedFilename {
   isThumbnail: boolean;
   /** Set when the name matched a sub-frame pattern but the extension is not
    *  FITS: this is a device's per-frame preview. `type` reads 'thumbnail',
-   *  which is what it is, but the import filter still needs to recognise it as
+   *  which is what it is, but the import filter still needs to recognize it as
    *  frame-shaped so it can refuse one preview per sub-frame. */
   framePreview?: boolean;
 }
@@ -83,8 +85,40 @@ export const FITS_EXTENSIONS = new Set(['.fit', '.fits', '.fts']);
  * else that matched a sub-frame pattern is that frame's preview and is
  * reclassified as a thumbnail, which is what it is.
  */
+/** A re-stack made with the Seestar app's deep sky stacking: `DSO_Stacked_1318_M 81_30.0s_…`. */
+export function isDeviceRestackName(fileName: string): boolean {
+  return /^DSO_Stacked_/i.test(fileName);
+}
+
+/** The night that ended on the morning a re-stack was made, or null for one made at another time of day. A morning
+ *  re-stack is dated a new observing night (the rollover has passed), one that has not been shot yet. */
+function nightBeforeMorningRestack(fileName: string): string | null {
+  const made = /_(\d{4})(\d{2})(\d{2})[-_](\d{2})\d{4}(?:_thn)?\./.exec(fileName);
+  if (!made) return null;
+  const [, year, month, day, hour] = made;
+  if (Number(hour) < OBSERVING_NIGHT_ROLLOVER_HOUR || Number(hour) >= 12) return null;
+  return addDaysToDateKey(`${year}-${month}-${day}`, -1);
+}
+
+/**
+ * Which of one object's stacks say how long it was shot. A `DSO_Stacked_` file combines exposures that were already
+ * stacked, so it is left out when its night has an ordinary stack, and when it was made the morning after a night
+ * that has one. Otherwise it is the only record there is. A re-stack made days later cannot be told apart.
+ */
+export function stacksThatCount<T>(stacks: readonly T[], of: (stack: T) => { fileName: string; night: string }): T[] {
+  const ordinaryNights = new Set(
+    stacks.map(of).filter(s => !isDeviceRestackName(s.fileName)).map(s => s.night),
+  );
+  return stacks.filter(stack => {
+    const { fileName, night } = of(stack);
+    if (!isDeviceRestackName(fileName)) return true;
+    const before = nightBeforeMorningRestack(fileName);
+    return !ordinaryNights.has(night) && !(before !== null && ordinaryNights.has(before));
+  });
+}
+
 export function parseFilename(filename: string): ParsedFilename {
-  const parsed = parseFilenameFormat(filename);
+  const parsed: ParsedFilename = { ...parseFilenameFormat(filename), fileName: filename };
   // Every pattern below builds its date by slicing digits straight out of the
   // name, so a hand-named file or a firmware typo ("20240230", "20241345",
   // "20230229") produced a string that is not a real calendar day. That string
@@ -192,7 +226,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   }
 
   // macOS Finder appends " copy" or " copy N" when duplicating a file.
-  // Strip it before pattern matching so copies are still recognised.
+  // Strip it before pattern matching so copies are still recognized.
   const withoutCopySuffix = filename.replace(/ copy(?: \d+)?(\.[^.]+)$/, '$1');
 
   // Try sub-frame pattern: sub_<index>_<target>_<exposure>_<filter>_<timestamp>
@@ -233,7 +267,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   // Two quirks confirmed against real hardware that the pattern below exists
   // to absorb:
   //   1. Decimal points come out as underscores (`120_0s`, `-8_0C`), not dots
-  //      — almost certainly FAT32/SMB filename sanitisation on the device.
+  //      — almost certainly FAT32/SMB filename sanitization on the device.
   //      Both separators are accepted since older captures/tooling may still
   //      produce a literal dot.
   //   2. `_<n>deg_` is the Camera Angle field, a real toggleable field, not
@@ -273,7 +307,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
       // archived rather than imported (see import.ts's calibration pass), so
       // naming them after the frame type is only ever a display fallback.
       // Multi-word targets come back with underscores instead of spaces
-      // (`IC_5146`, another symptom of the device's filename sanitisation);
+      // (`IC_5146`, another symptom of the device's filename sanitization);
       // restore spaces so this resolves against catalog entries the same way
       // Dwarf's target.replace below does.
       target: (target ?? frameType).replace(/_/g, ' '),
@@ -481,7 +515,9 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   // Right-anchored date extraction: find _YYYYMMDD[_-]HHMMSS anywhere near the
   // end of the filename. Changes to the prefix never affect this — the date is
   // always at a fixed distance from the extension.
-  const rightAnchorMatch = filename.match(/_(\d{8})[-_](\d{6})(?:_thn)?\.[^.]+$/i);
+  const rightAnchorMatch = filename.match(/_(\d{8})[-_](\d{6})(?:_meteor)?(?:_thn)?\.[^.]+$/i)
+    // The wide camera's Milky Way frames carry no prefix at all: `20261015-044409.jpg`.
+    ?? filename.match(/^(\d{8})-(\d{6})(?:_thn)?\.[^.]+$/i);
   if (rightAnchorMatch) {
     const [, datePart, timePart] = rightAnchorMatch;
     return {
@@ -494,9 +530,16 @@ function parseFilenameFormat(filename: string): ParsedFilename {
     };
   }
 
+  // Capture software such as NINA writes `YYYY-MM-DD_HH-MM-SS` anywhere in the name. Only the date and time are
+  // taken: which of the other words is the target cannot be told from the name.
+  const dashed = filename.match(/(?:^|_)(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})(?=[_.])/);
+
   return {
     type: 'other',
     target: filename,
+    ...(dashed && +dashed[4] < 24 && +dashed[5] < 60 && +dashed[6] < 60
+      ? { date: `${dashed[1]}-${dashed[2]}-${dashed[3]}`, timestamp: `${dashed[1]}${dashed[2]}${dashed[3]}-${dashed[4]}${dashed[5]}${dashed[6]}` }
+      : {}),
     extension: ext,
     isThumbnail,
   };
@@ -517,7 +560,8 @@ export function getSessionKey(parsed: ParsedFilename): string {
  * `plannerToday` in src/lib/nightWindow.ts) so a session's calendar date and
  * the planner's "tonight" agree, and low enough that a midwinter session
  * running until a late dawn isn't yanked to the next night mid-capture. Keep
- * in sync with nightWindow.ts, NightDate.swift, and server/routes/planner.ts.
+ * in sync with nightWindow.ts, NightDate.swift and PlannerTime.kt; on the server
+ * every "which night is it" question goes through observingNightDateKey below.
  */
 export const OBSERVING_NIGHT_ROLLOVER_HOUR = 7;
 
@@ -525,8 +569,8 @@ export const OBSERVING_NIGHT_ROLLOVER_HOUR = 7;
  * The observing-night date key (`YYYY-MM-DD`, site-local) that `now` belongs to.
  * Before the rollover hour a caller is still mid-session on the night that began
  * the previous evening, so the key rolls back one day. Single home for the rule
- * shared by the forecast hero, the nightly planner prefetch, and the planner
- * route's "tonight" anchor.
+ * shared by the forecast hero, the nightly planner prefetch, the planner and
+ * explore routes' "tonight", and plan outcomes.
  */
 export function observingNightDateKey(now: Date, timeZone?: string | null): string {
   const parts = localParts(now, timeZone);
@@ -568,9 +612,26 @@ function groupingEnabled(): boolean {
  * time to test, so `date` is returned unchanged. Returns `date` unchanged
  * outright when the user has turned grouping off in Settings.
  */
-export function observingNightDate(date: string, hms: string | null | undefined): string {
+export function observingNightDate(date: string, hms: string | null | undefined, fileName?: string): string {
   if (!groupingEnabled()) return date;
-  return rolloverDateUnconditional(date, hms);
+  return rolloverDateUnconditional(date, hms, fileName);
+}
+
+/**
+ * A stacked file is stamped when it was saved, so a run that goes past the rollover hour left its stack on the next
+ * night, apart from its own sub-frames, and the hours were counted twice. When the stack holds more exposure than has
+ * passed since the rollover, the run began before it. Re-stacks are excluded: `stacksThatCount` places those.
+ */
+export function stackStartedBeforeRollover(fileName: string, hms: string): boolean {
+  const hour = parseInt(hms.slice(0, 2), 10);
+  if (!(hour >= OBSERVING_NIGHT_ROLLOVER_HOUR && hour < 12)) return false;
+  if (isDeviceRestackName(fileName)) return false;
+  const { frameCount, exposure } = parseFilename(fileName);
+  const seconds = parseFloat(exposure ?? '');
+  if (!frameCount || !(seconds > 0)) return false;
+  const sinceRollover = (hour - OBSERVING_NIGHT_ROLLOVER_HOUR) * 3600
+    + parseInt(hms.slice(2, 4) || '0', 10) * 60 + parseInt(hms.slice(4, 6) || '0', 10);
+  return frameCount * seconds > sinceRollover;
 }
 
 /**
@@ -583,10 +644,11 @@ export function observingNightDate(date: string, hms: string | null | undefined)
  * rollover existed at all) and merge it forward. Every other caller should
  * use observingNightDate, which respects the toggle.
  */
-export function rolloverDateUnconditional(date: string, hms: string | null | undefined): string {
+export function rolloverDateUnconditional(date: string, hms: string | null | undefined, fileName?: string): string {
   if (!hms || hms.length < 2) return date;
   const hour = parseInt(hms.slice(0, 2), 10);
-  if (!Number.isFinite(hour) || hour >= OBSERVING_NIGHT_ROLLOVER_HOUR) return date;
+  if (!Number.isFinite(hour)) return date;
+  if (hour >= OBSERVING_NIGHT_ROLLOVER_HOUR && !(fileName && stackStartedBeforeRollover(fileName, hms))) return date;
   const m = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return date;
   // UTC-anchored arithmetic so day rollover (and month/year rollover) is
@@ -606,7 +668,7 @@ export function rolloverDateUnconditional(date: string, hms: string | null | und
 export function sessionNightFor(parsed: ParsedFilename): string | null {
   if (!parsed.date) return null;
   const hms = parsed.timestamp ? parsed.timestamp.slice(-6) : null;
-  return observingNightDate(parsed.date, hms);
+  return observingNightDate(parsed.date, hms, parsed.fileName);
 }
 
 /**

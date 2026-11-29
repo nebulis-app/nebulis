@@ -43,18 +43,28 @@ export interface ObservationDetail extends ObservationSummary {
    *  in which case the coordinates come from the capture files, or from the
    *  default site when the files carry none. */
   siteId: string | null;
-  /** Where `coordinates` came from. 'fits' = the capture files recorded them,
-   *  so the user never chose this location and the UI must not imply they did. */
-  locationSource: 'fits' | 'site';
+  /** Where `coordinates` came from. 'fits' / 'exif' = the capture files recorded
+   *  them (a FITS header, or a DWARF stacked.jpg's GPS), so the user never chose
+   *  this location and the UI must not imply they did. */
+  locationSource: 'fits' | 'exif' | 'site';
   /** Display name for the location. For a file-derived location this names no
    *  saved site, so it cannot be looked up in the sites list. */
   locationLabel: string;
   /** What the capture files recorded, present even when a site tag overrides it,
    *  so the location can be set back to it. */
   fileCoordinates: { lat: number; lon: number } | null;
+  /** Which kind of file `fileCoordinates` came from. Optional: older servers omit it. */
+  fileCoordinatesSource?: 'fits' | 'exif' | null;
+  /** Altitude the files recorded, in metres. */
+  fileElevationM?: number | null;
+  /** A saved site within 50 m of the file coordinates, which the session
+   *  resolves to while untagged. */
+  matchedSite?: { id: string; name: string; distanceM: number } | null;
   /** What the telescope recorded about this night, parsed from its own sidecar
    *  (a Dwarf's shotsInfo.json). Null when no sidecar was imported. */
   capture: import('../../types').SessionCaptureSummary | null;
+  /** The night's totals as the object page counts them. Absent from an older server. */
+  night?: { integrationSec: number | null; framesStacked: number | null } | null;
 }
 
 export interface ObservationLocation {
@@ -70,6 +80,12 @@ export interface ObservationLocation {
 }
 
 export const getObservations = () => fetchJSON<ObservationSummary[]>('/library/observations');
+/** The Control sessions that imaged this object on this night. Admin only; empty when none was logged. */
+export const getNightScopeLog = (objectId: string, date: string) =>
+  fetchJSON<{ sessions: import('./seestarScope').ScopeLogSession[] }>(
+    `/library/objects/${encodeURIComponent(objectId)}/sessions/${encodeURIComponent(date)}/scope-log`,
+  );
+
 export const getObservationDetail = (objectId: string, date: string) =>
   fetchJSON<ObservationDetail>(`/library/observations/${encodeURIComponent(objectId)}/${encodeURIComponent(date)}`);
 export const getObservationLocations = () =>
@@ -91,59 +107,6 @@ interface ObjectInfoData {
 }
 export const getObjectInfo = (objectId: string) =>
   fetchJSON<ObjectInfoData>(`/catalog/${encodeURIComponent(objectId)}/info`);
-
-// Satellite trail detection
-export interface SatelliteTrailResult {
-  trailDetected: boolean;
-  angleDegrees?: number;
-  lengthPixels?: number;
-  confidence?: number;
-  profileWidth?: number;
-  midpoint?: { x: number; y: number };
-  exposureStart?: string;   // ISO UTC — DATE-OBS from FITS header
-  exposureSeconds?: number;
-  candidates?: Array<{
-    satellite: string;
-    noradId: number;
-    crossingTimeUTC: string;
-    angularDistanceFromCenter: number;
-    velocityDegPerSec: number;
-    matchScore: number;
-    duringExposure: boolean; // crossed within the actual exposure window
-  }>;
-  /** True when identification was skipped because no observer location is available
-   *  (not in FITS headers, not in app settings, no override supplied). */
-  locationRequired?: boolean;
-  missingHeaders?: string[];
-  nearMissFallback?: boolean;
-  tleArchiveUnavailable?: boolean;
-}
-export const detectSatelliteTrail = (
-  filePath: string,
-  skipCache = false,
-  overrideLat?: number,
-  overrideLon?: number,
-  signal?: AbortSignal,
-) =>
-  fetchJSON<SatelliteTrailResult>('/satellite/detect', {
-    method: 'POST',
-    body: JSON.stringify({ filePath, skipCache, overrideLat, overrideLon }),
-    signal,
-  });
-
-export const identifySatellites = (
-  filePath: string,
-  overrideLat?: number,
-  overrideLon?: number,
-  signal?: AbortSignal,
-) =>
-  fetchJSON<SatelliteTrailResult>('/satellite/detect', {
-    method: 'POST',
-    body: JSON.stringify({ filePath, identifyOnly: true, overrideLat, overrideLon }),
-    signal,
-  });
-export const clearSatelliteCache = () =>
-  fetchJSON<{ cleared: boolean; count?: number }>('/satellite/cache', { method: 'DELETE' });
 
 export const refreshSatelliteCatalog = () =>
   fetchJSON<{ count: number; refreshed: boolean }>('/satellite/catalog/refresh', { method: 'POST' });

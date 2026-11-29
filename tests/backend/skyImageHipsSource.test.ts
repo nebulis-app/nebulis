@@ -16,7 +16,6 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 
 import { fetchSkyCutout } from '../../server/lib/skyImage';
 import { cdsIsSkipped, resetCdsBreaker } from '../../server/lib/skyImageFallback';
-import { loadTiles, tileCachePath, MAX_TILE_BYTES } from '../../server/lib/hips/tiles';
 
 const CUTOUT_DIR = path.join(TEST_DATA_DIR, 'sky-cache', 'cutouts');
 const KEY = 'IC1805_3_800';
@@ -140,7 +139,7 @@ describe('fetchSkyCutout source precedence', () => {
   });
 
   it('leaves an existing fallback cutout untouched when the renderer succeeds', async () => {
-    // The fallback file is the last line of defence. Switching sources must not delete or overwrite it, or a later
+    // The fallback file is the last line of defense. Switching sources must not delete or overwrite it, or a later
     // failure would have nothing to answer with.
     fs.mkdirSync(CUTOUT_DIR, { recursive: true });
     const backup = path.join(CUTOUT_DIR, `${KEY}.backup.jpg`);
@@ -161,60 +160,5 @@ describe('fetchSkyCutout source precedence', () => {
     fs.writeFileSync(path.join(CUTOUT_DIR, `${KEY}.jpg`), await picture(800, 800));
     const file = await fetchSkyCutout(REQUEST);
     expect(file).toBe(path.join(CUTOUT_DIR, `${KEY}.jpg`));
-  });
-});
-
-describe('tile body cap', () => {
-  const sources = [{ name: 'big', root: 'https://big.test' }, { name: 'ok', root: 'https://ok.test' }];
-
-  it('abandons a host that streams an oversized body and falls through to the next', async () => {
-    const good = await picture();
-    const cacheRoot = fs.mkdtempSync(path.join(TEST_DATA_DIR, 'cap-'));
-    const asked: string[] = [];
-    const fetchImpl = (async (url: string) => {
-      asked.push(url);
-      if (url.startsWith('https://big.test')) {
-        // No Content-Length: a chunked body that never ends.
-        const chunk = new Uint8Array(512 * 1024);
-        let sent = 0;
-        return new Response(new ReadableStream({
-          pull(controller) { controller.enqueue(chunk); sent += chunk.byteLength; if (sent > 64 * MAX_TILE_BYTES) controller.close(); },
-        }), { status: 200 });
-      }
-      return new Response(good, { status: 200 });
-    }) as unknown as typeof fetch;
-    const result = await loadTiles({ order: 3, tiles: [1], fetchImpl, sources, cacheRoot });
-    expect(result?.source).toBe('ok');
-    expect(asked.some(u => u.startsWith('https://ok.test'))).toBe(true);
-  });
-
-  it('refuses a declared oversized body without reading it', async () => {
-    const cacheRoot = fs.mkdtempSync(path.join(TEST_DATA_DIR, 'cap-'));
-    const fetchImpl = (async () => new Response('x', { status: 200, headers: { 'content-length': String(MAX_TILE_BYTES + 1) } })) as unknown as typeof fetch;
-    expect(await loadTiles({ order: 3, tiles: [1], fetchImpl, sources: [sources[0]], cacheRoot })).toBeNull();
-  });
-});
-
-describe('tile cache path', () => {
-  it('refuses a source name that could leave the cache folder', () => {
-    expect(() => tileCachePath({ name: '../x', root: 'r' }, 3, 1, '/cache')).toThrow(/Unsafe/);
-    expect(() => tileCachePath({ name: 'a/b', root: 'r' }, 3, 1, '/cache')).toThrow(/Unsafe/);
-    expect(tileCachePath({ name: 'esa', root: 'r' }, 3, 1, '/cache')).toContain(`${path.sep}esa${path.sep}`);
-  });
-});
-
-describe('fetchSkyCutout concurrency', () => {
-  it('shares one fetch between simultaneous requests for the same cutout', async () => {
-    const calls = stubServices({ cds: 'ok', tiles: 'ok', sdss: 'ok' });
-    const [a, b, c] = await Promise.all([fetchSkyCutout(REQUEST), fetchSkyCutout(REQUEST), fetchSkyCutout({ ...REQUEST })]);
-    expect(a).toBe(b);
-    expect(b).toBe(c);
-    expect(calls.filter(s => s === 'cds')).toHaveLength(1);
-  });
-
-  it('does not share across different cutouts', async () => {
-    const calls = stubServices({ cds: 'ok', tiles: 'ok', sdss: 'ok' });
-    await Promise.all([fetchSkyCutout(REQUEST), fetchSkyCutout({ ...REQUEST, id: 'IC1848', fovDeg: 2 })]);
-    expect(calls.filter(s => s === 'cds')).toHaveLength(2);
   });
 });

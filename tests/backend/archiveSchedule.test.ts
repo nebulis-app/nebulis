@@ -75,7 +75,7 @@ const M31_FOLDER = 'M 31';
 const ARCHIVE_ID = 'archive-under-test';
 
 /** 12:00 UTC is 05:00 in Los Angeles and 02:00 the next day in Kiritimati, which
- *  is enough to prove the timezone argument is honoured. */
+ *  is enough to prove the timezone argument is honored. */
 const NOON_UTC = new Date('2026-03-10T12:00:00Z');
 
 /** A schedule for the due tests, so each one says only what it is about. */

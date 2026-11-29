@@ -35,12 +35,11 @@ import {
   Film,
   FolderOpen,
   Loader2,
-  MoreHorizontal,
+  MoreHorizontal, CloudDownload, ImagePlus,
   NotebookPen,
   Pencil,
   Sparkles,
-  Trash2,
-} from 'lucide-react';
+  Trash2, Layers } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
 import { FitsPreview } from '../FitsPreview';
@@ -68,6 +67,12 @@ export type HeroBadge =
   | { tone: 'processed'; text: string }
   | { tone: 'video'; text: string }
   | null;
+
+export interface EmptyTabActions {
+  /** Fetches this night's sub-frames. `online` false shows the item disabled, with why. */
+  syncSubframes?: { run: () => void; online: boolean } | null;
+  addProcessed?: (() => void) | null;
+}
 
 interface Props {
   objectId: string;
@@ -108,6 +113,12 @@ interface Props {
   sidePanel?: React.ReactNode;
 
   onOpenNotes: (() => void) | null;
+  /** Exports this night's lights with their calibration. Null when there are no sub-frames, or for a viewer. */
+  onExport?: (() => void) | null;
+  /** Menu items standing in for a tab that is left out while empty (the Sun, Moon and planets). */
+  emptyTabActions?: EmptyTabActions;
+  /** What the night was like, where it was shot and the note, under the actions. */
+  details?: React.ReactNode;
   hasNote: boolean;
   /** Moves this observation's files to a different catalog object. Null for a
    *  viewer who may not run it. */
@@ -117,25 +128,18 @@ interface Props {
 
 /** Height of the frame's mat. Fixed rather than derived from the picture, so
  *  the panel is the same size before and after the image loads and either
- *  orientation sits on the same mat. The identity column matches its `lg` step
- *  (see below) to line its top and bottom up with the frame's. */
-const FRAME_HEIGHT = 'h-[220px] sm:h-[270px] lg:h-[320px]';
+ *  orientation sits on the same mat. The steps are the object page's picture (ObjectHero), so the two pages' pictures
+ *  stand the same size. */
+const FRAME_HEIGHT = 'h-[240px] sm:h-[300px] lg:h-[392px]';
 /** Same steps as FRAME_HEIGHT. FitsPreview draws into a canvas inside its own
  *  auto-height wrapper, so a percentage cap there resolves to nothing; it needs
  *  the pixel values spelled out. */
-const FRAME_MAX_HEIGHT = 'max-h-[220px] sm:max-h-[270px] lg:max-h-[320px]';
+const FRAME_MAX_HEIGHT = 'max-h-[240px] sm:max-h-[300px] lg:max-h-[392px]';
 /** Square footprint for the one state that has no picture to size against —
  *  see FRAME_PLACEHOLDER in ObjectHero for the full reasoning, which this
  *  mirrors exactly: a shrink-wrapped column with nothing to shrink around
  *  collapses to zero width. */
 const FRAME_PLACEHOLDER = `${FRAME_HEIGHT} aspect-square`;
-/** Same corner-only fade as ObjectHero's picture, and for the same reason:
- *  matched deliberately so an object and one of its nights read as the same
- *  design system rather than two different treatments of "a picture in a dark
- *  panel". See the comment on the `<img>` below for how the percentage was
- *  chosen. Not applied to the FITS canvas — see the FITS branch below. */
-const FRAME_FADE_MASK = 'radial-gradient(ellipse at center, black 78%, transparent 100%)';
-
 const BADGE_TONE = {
   crown: { icon: Crown, className: 'bg-amber-500/90 text-white' },
   processed: { icon: Sparkles, className: 'bg-white/15 text-white ring-1 ring-inset ring-white/25' },
@@ -147,7 +151,7 @@ export function SessionHero({
   media, badge, onOpenMedia, onResetCrown, emptyReason,
   telescope, telescopes, isAdmin, optics,
   captureMetrics, accent, sidePanel,
-  onOpenNotes, hasNote, onMove, onDelete,
+  onOpenNotes, hasNote, onExport = null, emptyTabActions, details = null, onMove, onDelete,
 }: Props) {
   const { t } = useTranslation('observations');
   const [showLocation, setShowLocation] = useState(false);
@@ -169,6 +173,14 @@ export function SessionHero({
     setLoadedSrc(ambientSrc);
   }
   const noteLoaded = () => { setImgLoaded(true); setLoadedSrc(ambientSrc); };
+  // Width over height of the picture once decoded. A portrait stack (any
+  // Seestar frame is 9:16, with the target in its middle third) shown whole is
+  // a thin strip with the object small in it, so anything taller than square
+  // is cropped to a square around the focal point, as ObjectHero does.
+  const [picAspect, setPicAspect] = useState<number | null>(null);
+  // Every night leads with the same square, cropped around the object whether the frame is portrait or wide, so a
+  // DWARF frame and a Seestar stack sit alike and neither takes the row from the title.
+  const cropToSquare = picAspect !== null;
 
   /**
    * Width/height of a FITS frame, learned once `renderFitsToCanvas` has
@@ -193,23 +205,23 @@ export function SessionHero({
 
   return (
     <section
-      className="relative overflow-hidden rounded-3xl bg-slate-950 hero-panel"
+      className="relative overflow-hidden rounded-3xl bg-slate-950 hero-panel hero-soft"
     >
       {/* Only when the session has no picture of its own: a session that does
           gets its ambient from the frame below, which is its own sky and always
           beats stock artwork. Pitched high because this panel then lays its own
           scrims over the top of the ones the backdrop already carries. */}
-      {(!media || media.kind === 'video') && <HeroBackdrop image={HERO_IMAGES['southern-ring']} intensity={0.72} />}
+      {(!media || media.kind === 'video') && <HeroBackdrop image={HERO_IMAGES['southern-ring']} intensity={0.72} soft />}
 
       {/* Ambient: the frame itself, thrown out of focus. Every observation
-          brings its own colour to the panel this way, and a narrow frame no
+          brings its own color to the panel this way, and a narrow frame no
           longer leaves a dead slab of background beside it. Cropped to the
           frame's own brightest region (useImageFocalPoint), matching
           ObjectHero: a center crop on a subject sitting in a mostly-black
           frame often lands on empty sky. Blur is deliberately lighter than a
           first pass at this used (64px), also matching ObjectHero: at that
           radius a starfield's own stars, which is most of what a raw/
-          unprocessed frame actually is, get smeared into one flat grey wash.
+          unprocessed frame actually is, get smeared into one flat gray wash.
           28px keeps individual stars as soft points and real structure as a
           gradient, so the panel reads as "a photo" rather than a tinted
           rectangle; saturate/contrast/brightness lift that dimmer, more
@@ -253,18 +265,18 @@ export function SessionHero({
             lives in the overflow menu below, the same place ObjectHero keeps
             it, instead of an unlabeled corner button nothing else on the page
             used that pattern for. */}
-        <nav aria-label={t('observationDetail.hero.breadcrumb')} className="flex flex-wrap items-center gap-1.5 text-[0.7812rem]">
-          <Link to="/observations" className="text-white/45 transition hover:text-white">
+        <nav aria-label={t('observationDetail.hero.breadcrumb')} className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
+          <Link to="/observations" className="text-white/50 transition hover:text-white">
             {t('observationDetail.hero.observations')}
           </Link>
-          <span className="text-white/20">/</span>
+          <span className="text-white/30">/</span>
           <Link
             to={`/object/${encodeURIComponent(objectId)}`}
-            className="truncate text-white/45 transition hover:text-white"
+            className="truncate text-white/50 transition hover:text-white"
           >
             {displayName}
           </Link>
-          <span className="text-white/20">/</span>
+          <span className="text-white/30">/</span>
           <span className="text-white/70">{shortDate}</span>
         </nav>
 
@@ -281,7 +293,7 @@ export function SessionHero({
             the reset button all land on the picture's real edge again. Below
             `lg` it stays full width: stacked above the text, there is no
             "beside it" gap to create. */}
-        <div className="w-full shrink-0 lg:w-auto lg:max-w-[58%]">
+        <div className="w-full shrink-0 lg:w-auto lg:max-w-[45%]">
           <div className={`flex ${FRAME_HEIGHT} w-full items-center justify-center lg:w-auto`}>
             {media && media.kind === 'video' ? (
               <div className={`relative flex aspect-video h-full max-w-full items-center justify-center
@@ -339,9 +351,9 @@ export function SessionHero({
                   style={media.kind === 'fits' ? { height: '100%', aspectRatio: fitsAspect ?? 1 } : undefined}
                 >
                   {media.kind === 'fits' ? (
-                    // No corner fade here: FitsPreview owns its own canvas, and
+                    // FitsPreview owns its own canvas, and
                     // a raw sub-frame is a scientific readout rather than a
-                    // photograph, so a crisp edge suits it. See FRAME_FADE_MASK.
+                    // photograph, so a crisp edge suits it.
                     <FitsPreview
                       url={media.url}
                       isDark
@@ -352,21 +364,19 @@ export function SessionHero({
                     <img
                       src={media.src}
                       alt={media.alt}
-                      onLoad={noteLoaded}
+                      onLoad={e => {
+                        noteLoaded();
+                        const { naturalWidth, naturalHeight } = e.currentTarget;
+                        if (naturalWidth > 0 && naturalHeight > 0) setPicAspect(naturalWidth / naturalHeight);
+                      }}
                       // A failed load (404, network error) never fires onLoad.
                       // Without this the spinner would turn forever instead of
                       // falling back to the browser's broken-image state.
                       onError={noteLoaded}
-                      className={`${FRAME_MAX_HEIGHT} max-w-full rounded-xl object-contain`}
-                      // A hard rectangle with a drop shadow read as a photo
-                      // pasted onto the panel. This dissolves the picture's own
-                      // edges into the ambient blurred copy of itself behind the
-                      // whole hero instead, so it reads as one continuous
-                      // surface. Matches ObjectHero's picture exactly — see the
-                      // comment there for how the 78% was chosen (it barely
-                      // touches the actual edges; it is almost entirely the four
-                      // corners, so no framing detail is hidden).
-                      style={{ maskImage: FRAME_FADE_MASK, WebkitMaskImage: FRAME_FADE_MASK }}
+                      style={cropToSquare ? { objectPosition: `${focalPoint.x}% ${focalPoint.y}%` } : undefined}
+                      className={cropToSquare
+                        ? `${FRAME_HEIGHT} aspect-square max-w-full rounded-xl object-cover`
+                        : `${FRAME_MAX_HEIGHT} max-w-full rounded-xl object-contain`}
                     />
                   )}
 
@@ -401,7 +411,7 @@ export function SessionHero({
             ) : (
               <div className={`flex ${FRAME_PLACEHOLDER} flex-col items-center justify-center gap-3
                 rounded-2xl bg-white/[0.03] ring-1 ring-inset ring-white/10`}>
-                <FileImage className="h-8 w-8 text-white/20" />
+                <FileImage className="h-8 w-8 text-white/30" />
                 <div className="space-y-1 text-center">
                   <p className="text-sm font-medium text-white/50">{t('observationDetail.hero.noStackedImage')}</p>
                   <p className="text-xs text-white/30">{emptyReason}</p>
@@ -412,11 +422,11 @@ export function SessionHero({
         </div>
 
         {/* Identity: what this is, and what you can do to it. Top-anchored
-            (lg:self-start) rather than centred against the frame: the parent
+            (lg:self-start) rather than centered against the frame: the parent
             row's lg:items-center exists so a short landscape frame doesn't
             strand this column at the top with a canyon of empty panel below
             the actions, but on a tall portrait frame (any Seestar stack)
-            centring instead stranded the eyebrow/title mid-picture. Pinning
+            centering instead stranded the eyebrow/title mid-picture. Pinning
             just this column to the top keeps the header where it belongs
             regardless of the frame's aspect ratio. Deliberately not
             width-capped: nothing inside stretches to fill flex-1 (h1 and the
@@ -429,7 +439,7 @@ export function SessionHero({
         <div className="flex min-w-0 flex-1 flex-col gap-5 lg:self-start">
             <div className="min-w-0">
             {eyebrow.length > 0 && (
-              <div className="truncate text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-white/50">
+              <div className="truncate text-[0.6875rem] font-medium text-white/50">
                 {eyebrow.join(' · ')}
               </div>
             )}
@@ -438,7 +448,7 @@ export function SessionHero({
               {displayName}
             </h1>
 
-            <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem] text-white/65">
+            <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem] text-white/70">
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5 text-white/40" />
                 {formattedDate}
@@ -473,16 +483,22 @@ export function SessionHero({
               />
             )}
 
+            {onExport && (
+              <HeroAction onClick={onExport} icon={Layers} label={t('observationDetail.hero.exportNight')} title={t('observationDetail.hero.exportNight')} />
+            )}
+
             {/* Everything else here is either occasional (move) or neither
                 frequent nor reversible (delete) — none of it earns a
                 permanent slot next to Notes, so it lives behind one button.
                 Matches ObjectHero's OverflowMenu deliberately. */}
             <OverflowMenu
+              emptyTabActions={emptyTabActions}
               onShowLocation={() => setShowLocation(true)}
               onMove={onMove}
               onDelete={onDelete}
             />
           </div>
+          {details}
         </div>
         {sidePanel && (
           <div className="w-full max-w-xl shrink-0 lg:basis-full xl:basis-[420px] xl:self-start">
@@ -514,7 +530,7 @@ function Badge({ badge }: { badge: NonNullable<HeroBadge> }) {
   const { icon: Icon, className } = BADGE_TONE[badge.tone];
   return (
     <div
-      className={`absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-md px-2 py-1
+      className={`absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1
         text-[0.6875rem] font-semibold shadow backdrop-blur-md ${className}`}
     >
       <Icon className="h-3 w-3" />
@@ -528,8 +544,9 @@ function Badge({ badge }: { badge: NonNullable<HeroBadge> }) {
  *  Drops back onto a solid surface once open, same as ObjectHero's menu:
  *  a translucent menu over a photograph is unreadable. */
 function OverflowMenu({
-  onShowLocation, onMove, onDelete,
+  onShowLocation, onMove, onDelete, emptyTabActions,
 }: {
+  emptyTabActions?: EmptyTabActions;
   onShowLocation: () => void;
   onMove: (() => void) | null;
   onDelete: (() => void) | null;
@@ -567,8 +584,8 @@ function OverflowMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         title={t('observationDetail.hero.moreActions')}
-        className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
-          text-white/85 ring-1 ring-inset ring-white/15 backdrop-blur-md transition-colors hover:bg-white/15
+        className="inline-flex items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
+          text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
           hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <MoreHorizontal className="h-4 w-4" />
@@ -582,6 +599,28 @@ function OverflowMenu({
           style={{ position: 'fixed', top: menuPos.top, right: menuPos.right }}
           className="z-20 w-56 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl"
         >
+          {emptyTabActions?.syncSubframes && (
+            <button
+              role="menuitem"
+              disabled={!emptyTabActions.syncSubframes.online}
+              title={t(`observationDetail.subframesPanel.${emptyTabActions.syncSubframes.online ? 'downloadFromTelescopeTitle' : 'telescopeOfflineTitle'}`)}
+              onClick={() => { setOpen(false); emptyTabActions.syncSubframes?.run(); }}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <CloudDownload className="h-3.5 w-3.5 text-slate-400" />
+              {t('observationDetail.subframesPanel.syncFromTelescope')}
+            </button>
+          )}
+          {emptyTabActions?.addProcessed && (
+            <button
+              role="menuitem"
+              onClick={() => { setOpen(false); emptyTabActions.addProcessed?.(); }}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+            >
+              <ImagePlus className="h-3.5 w-3.5 text-slate-400" />
+              {t('observationDetail.hero.addProcessed')}
+            </button>
+          )}
           <button
             role="menuitem"
             onClick={() => { setOpen(false); onShowLocation(); }}
@@ -634,12 +673,12 @@ function HeroAction({ onClick, icon: Icon, label, title, danger, dotColor }: {
     <button
       onClick={onClick}
       title={title}
-      className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[0.8125rem] font-medium
+      className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[0.8125rem] font-medium
         ring-1 ring-inset backdrop-blur-md transition-colors
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
         danger
           ? 'bg-red-500/10 text-red-300 ring-red-400/25 hover:bg-red-500/20 hover:text-red-200'
-          : 'bg-white/[0.07] text-white/85 ring-white/15 hover:bg-white/15 hover:text-white'
+          : 'bg-white/[0.07] text-white/90 ring-white/15 hover:bg-white/15 hover:text-white'
       }`}
     >
       <Icon className="h-4 w-4" />

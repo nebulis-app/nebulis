@@ -48,7 +48,7 @@ export function nextDateKey(dateKey: string): string {
 }
 
 /**
- * Hours belonging to the night labelled `dateKey`: evening of that date through
+ * Hours belonging to the night labeled `dateKey`: evening of that date through
  * the small hours of the next.
  */
 export function hoursForNight(hourly: ForecastHour[], dateKey: string, timeZone?: string): ForecastHour[] {

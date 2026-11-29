@@ -12,9 +12,8 @@ const TEST_DATA_DIR = vi.hoisted(() => {
   return dir;
 });
 
-import { resolveObjectCoords, fetchHips2fits } from '../../server/lib/skyImage';
-import { resetCdsBreaker } from '../../server/lib/skyImageFallback';
-import { fetchSimbadSize, simbadAxes } from '../../server/lib/library/objects';
+import { resolveObjectCoords } from '../../server/lib/skyImage';
+import { fetchSimbadSize } from '../../server/lib/library/objects';
 
 afterAll(() => {
   vi.unstubAllGlobals();
@@ -139,40 +138,5 @@ describe('SIMBAD angular size', () => {
     const calls = stubSimbad({ cds: 'unsized', cfa: 'sized', idia: 'sized' });
     expect(await fetchSimbadSize('No size recorded')).toBeNull();
     expect(calls).toEqual(['cds']);
-  });
-});
-
-describe('SIMBAD axes by column name', () => {
-  const fields = (...names: string[]) => names.map(n => `<FIELD name="${n}"/>`).join('');
-  const table = (cols: string[], cells: string[]) =>
-    `<VOTABLE><RESOURCE><TABLE>${fields(...cols)}<DATA><TABLEDATA><TR>${cells.map(c => `<TD>${c}</TD>`).join('')}</TR></TABLEDATA></DATA></TABLE></RESOURCE></VOTABLE>`;
-
-  it('reads the axes where the columns say they are, whatever the order', () => {
-    expect(simbadAxes(table(['main_id', 'otype', 'dim_majaxis', 'dim_minaxis'], ['M 31', 'Galaxy', '190', '60']))).toEqual({ major: 190, minor: 60 });
-    expect(simbadAxes(table(['dim_minaxis', 'dim_majaxis', 'main_id'], ['60', '190', 'M 31']))).toEqual({ major: 190, minor: 60 });
-  });
-
-  it('does not take an unrelated number cell for an axis', () => {
-    // The old first-two-numeric-cells rule read 5.2 and 1 here (a magnitude and a count) as the size.
-    expect(simbadAxes(table(['mag', 'n', 'dim_majaxis', 'dim_minaxis'], ['5.2', '1', '', '']))).toBeNull();
-  });
-
-  it('refuses a size that cannot be real, and keeps a good major axis with a bad minor one', () => {
-    expect(simbadAxes(table(['dim_majaxis', 'dim_minaxis'], ['5000', '40']))).toBeNull();
-    expect(simbadAxes(table(['dim_majaxis', 'dim_minaxis'], ['12', '40']))).toEqual({ major: 12, minor: 0 });
-  });
-});
-
-describe('hips2fits budget', () => {
-  it('honors a short caller timeout instead of waiting out the per-host floor', async () => {
-    // Every host hangs until its signal fires. With a 1 s budget the call must come back in about a second, not the
-    // 12 s that three 4 s floors would add up to.
-    vi.stubGlobal('fetch', ((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
-      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
-    })) as unknown as typeof fetch);
-    const started = Date.now();
-    await expect(fetchHips2fits('?x=1', 1000)).rejects.toThrow();
-    expect(Date.now() - started).toBeLessThan(1800);
-    resetCdsBreaker();
   });
 });

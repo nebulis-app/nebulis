@@ -34,6 +34,7 @@ import carinaLandscape from '../assets/heroes/carina-landscape.webp';
 import cosmicCliffs from '../assets/heroes/cosmic-cliffs.webp';
 import crabNebula from '../assets/heroes/crab-nebula.webp';
 import horsehead from '../assets/heroes/horsehead.webp';
+import lagoonNebula from '../assets/heroes/lagoon-nebula.webp';
 import mysticMountain from '../assets/heroes/mystic-mountain.webp';
 import pillarsOfCreation from '../assets/heroes/pillars-of-creation.webp';
 import southernRing from '../assets/heroes/southern-ring.webp';
@@ -58,7 +59,8 @@ export type HeroImageId =
   | 'mystic-mountain'
   | 'southern-ring'
   | 'horsehead'
-  | 'crab-nebula';
+  | 'crab-nebula'
+  | 'lagoon-nebula';
 
 export const HERO_IMAGES: Record<HeroImageId, HeroImage> = {
   'pillars-of-creation': {
@@ -110,6 +112,13 @@ export const HERO_IMAGES: Record<HeroImageId, HeroImage> = {
     credit: 'NASA, ESA, STScI',
     nasaId: 'GSFC_20171208_Archive_e001518',
   },
+  'lagoon-nebula': {
+    id: 'lagoon-nebula',
+    src: lagoonNebula,
+    label: 'The heart of the Lagoon Nebula',
+    credit: 'NASA, ESA',
+    nasaId: 'GSFC_20171208_Archive_e001955',
+  },
   'crab-nebula': {
     id: 'crab-nebula',
     src: crabNebula,
@@ -127,7 +136,7 @@ export const HERO_IMAGES: Record<HeroImageId, HeroImage> = {
  * banners that carries one gets its own.
  */
 export const PAGE_HERO: Record<
-  'library' | 'gallery' | 'observations' | 'planner' | 'forecast' | 'backup' | 'settings' | 'help' | 'catalogs' | 'calibrations' | 'explore',
+  'library' | 'gallery' | 'observations' | 'planner' | 'forecast' | 'backup' | 'calibrations' | 'telescopeControl',
   HeroImage
 > = {
   library: HERO_IMAGES['cosmic-cliffs'],
@@ -136,32 +145,13 @@ export const PAGE_HERO: Record<
   planner: HERO_IMAGES['mystic-mountain'],
   forecast: HERO_IMAGES.horsehead,
   backup: HERO_IMAGES['southern-ring'],
-  // Westerlund 2 stopped being any page's primary picture once Observations
-  // moved to carina-landscape (it was too soft/glowing to hold up at that
-  // banner's dimmed 0.34 intensity, see git history). Settings runs at full
-  // intensity with no chart overlay to protect, where the same softness is a
-  // non-issue, so it gets a second life here rather than sitting unused in
-  // PAGE_HERO (it's still referenced directly by ObjectHero's fallback).
-  settings: HERO_IMAGES.westerlund,
-  // Help reuses horsehead. Every frame already has a primary page and there is
-  // no spare artwork to add, so Help borrows the calmest frame: its dark field
-  // keeps the long text column under the banner easy to read, and Help sits at
-  // the far end of the nav from Forecast so the two never read as a mix-up.
-  help: HERO_IMAGES.horsehead,
-  // Catalogs reuses southern-ring, same "no spare artwork" situation as Help.
-  // Its only other page is Backup, which is not in the top nav (reached from
-  // the telescope menu), so the two never sit a click apart. The round
-  // planetary nebula also pairs with the progress ring in this banner.
-  catalogs: HERO_IMAGES['southern-ring'],
   // Calibrations gets its own frame rather than a third life for horsehead:
   // it sits in the top nav like every other primary-picture page, so it earns
   // real artwork instead of a hand-me-down. The Crab Nebula's teal/orange
   // filaments read as distinct from every warm amber pillar-of-gas shot
   // already in rotation.
   calibrations: HERO_IMAGES['crab-nebula'],
-  // Explore sits next to Catalogs in the nav, whose banner uses southern-ring,
-  // so it can't share that. The Pillars are the
-  // classic "look what's out there" picture; Gallery (the only other page
-  // using them) is at the far end of the bar.
-  explore: HERO_IMAGES['pillars-of-creation'],
+  // The live telescope control page is reached from Settings, not the top nav. It has its own picture, the first one added after the
+  // original set: the Lagoon Nebula's warm gas reads as "looking through a telescope" and is not any other page's frame.
+  telescopeControl: HERO_IMAGES['lagoon-nebula'],
 };

@@ -3,7 +3,7 @@ import { bandForObjectType, bandForFilterName } from '../../server/lib/filterBan
 import * as client from '../../src/lib/filterBands';
 
 describe('bandForObjectType', () => {
-  it('follows the filter recommendations: emission-type nebulae are narrowband', () => {
+  it('follows the filter recommendations: emission-type nebulas are narrowband', () => {
     for (const t of ['Emission Nebula', 'HII Region Nebula', 'Planetary Nebula', 'Supernova Remnant', 'Cluster with Nebula', 'Emission and Reflection Nebula', 'Nebula']) {
       expect(bandForObjectType(t), t).toBe('narrowband');
     }

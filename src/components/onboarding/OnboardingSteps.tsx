@@ -120,7 +120,6 @@ export function OnboardingSteps(p: OnboardingStepsProps) {
           importSubFrames={p.importSubFrames}
           prefetchCatalogAssets={p.prefetchCatalogAssets}
           isDark={p.isDark}
-          inputClass={p.inputClass}
           labelClass={p.labelClass}
           helperClass={p.helperClass}
           subText={p.subText}

@@ -48,8 +48,8 @@ export const ARCHIVE_SCHEDULE_MODES: readonly ArchiveScheduleMode[] = ['daily', 
  *
  * The password is deliberately absent. It is write-only through
  * `setArchiveConfig` and readable only through `getArchiveNetworkCredentials`,
- * which the connect step calls. Nothing that serialises a config can leak it by
- * accident, because there is no field to serialise.
+ * which the connect step calls. Nothing that serializes a config can leak it by
+ * accident, because there is no field to serialize.
  */
 export interface ArchiveNetworkConfig {
   host: string;
@@ -343,7 +343,7 @@ function normalizeArchiveConfig(row: Record<string, unknown> | undefined): Archi
     copyMinAgeEnabled: bool('archiveCopyMinAgeEnabled', false),
     scheduleEnabled: bool('archiveScheduleEnabled', false),
     // Anything outside the union reads back as 'daily', the mode that was the only
-    // behaviour before these columns existed.
+    // behavior before these columns existed.
     scheduleMode: isScheduleMode(row.archiveScheduleMode) ? row.archiveScheduleMode : 'daily',
     scheduleHour: int('archiveScheduleHour', DEFAULT_ARCHIVE_CONFIG.scheduleHour, 0, 23),
     scheduleMinute: int('archiveScheduleMinute', DEFAULT_ARCHIVE_CONFIG.scheduleMinute, 0, 59),

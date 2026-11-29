@@ -12,6 +12,7 @@ import { EDITOR_PREVIEW_MAX_PX, renderEditedPicture, renderEditorPreview } from 
 import { imageEditRequestSchema, type ImageEditRequest } from '../../server/lib/library/imageEditSchema';
 import { ImageEditError, runImageEdit } from '../../server/lib/library/imageEditService';
 import { originalBackupFile } from '../../server/lib/library/replaceFile';
+import { dropImageVersions, listImageVersions, imageVersionFile } from '../../server/lib/library/imageVersions';
 import { deleteProcessedImage, getProcessedImageRecord } from '../../server/lib/library/processed';
 import { applyPixelAdjustments } from '../../src/lib/imageAdjust';
 import { editGrid, findInGrid, makeGrid } from './gridEdit';
@@ -167,6 +168,9 @@ describe('runImageEdit', () => {
   afterEach(() => {
     for (const table of ['libraryFiles', 'fileWcs', 'fileGeometryEdits']) db.prepare(`DELETE FROM ${table} WHERE relPath = ?`).run(REL);
     fs.rmSync(path.join(getLibraryDir(), DIR), { recursive: true, force: true });
+    // The pushed history would survive into the next test and make its fresh file look
+    // already-edited; the store is per-picture, so it goes with the picture.
+    dropImageVersions(`file:${REL}`);
     while (createdProcessed.length) { const id = createdProcessed.pop()!; if (getProcessedImageRecord(id)) deleteProcessedImage(id); }
   });
 
@@ -234,10 +238,24 @@ describe('runImageEdit', () => {
     createdProcessed.push(created.id);
     expect(getProcessedImageRecord(created.id)?.objectId).toBe('M31');
 
+    // An overwrite sends no title (the editor no longer has a name field for it), so the
+    // server falls back to the picture's own stem: same name in, same file and row out,
+    // and the bytes it destroyed are kept as a version.
+    const before = getProcessedImageRecord(created.id)!;
+    const beforeBytes = fs.readFileSync(path.join(getLibraryDir(), before.path));
     const again = await runImageEdit(imageEditRequestSchema.parse({
       source: { kind: 'processed', id: created.id }, edit: { rotation: 270 }, save: { mode: 'overwrite' },
     }));
     expect(again).toMatchObject({ kind: 'processed', id: created.id });
+    const after = getProcessedImageRecord(created.id)!;
+    expect(after.filename).toBe(before.filename);
+    expect(after.originalName).toBe(before.originalName);
+    expect(after.title).toBe(before.title);
+    expect(after.originalName).not.toMatch(/\(edited\)/);
+    const versions = listImageVersions(`proc:${created.id}`);
+    expect(versions).toHaveLength(1);
+    expect(versions[0].isOriginal).toBe(true);
+    expect(fs.readFileSync(imageVersionFile(versions[0].id)!.abs).equals(beforeBytes)).toBe(true);
   });
 
   it('refuses a processed image that does not exist', async () => {
@@ -261,6 +279,7 @@ describe('runImageEdit', () => {
     afterEach(() => {
       db.prepare('DELETE FROM libraryFiles WHERE relPath = ?').run(LINKED);
       db.prepare('DELETE FROM librarySources WHERE id = ?').run(SOURCE_ID);
+      dropImageVersions(`file:${LINKED}`);
     });
 
     const overwriteLinked = (confirmLinked?: boolean) => imageEditRequestSchema.parse({
@@ -279,7 +298,6 @@ describe('runImageEdit', () => {
       await runImageEdit(overwriteLinked(true));
       expect((await sharp(linkedAbs).metadata()).width).toBe(400);
       expect(fs.readFileSync(originalBackupFile(LINKED)!).equals(before)).toBe(true);
-      fs.rmSync(path.dirname(originalBackupFile(LINKED)!), { recursive: true, force: true });
     });
 
     it('can still be saved as a new version without any confirmation', async () => {

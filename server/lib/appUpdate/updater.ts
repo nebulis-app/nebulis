@@ -23,7 +23,7 @@ import { verifyAppManifestSignature } from './verify.js';
 import { AppUpdateIndex, type UpdateChannel } from './manifest.js';
 import { getUpdatePlatform, getCurrentVersion, compareVersions, isDesktopBuild } from './platform.js';
 import { getSettingsData } from '../telescopes.js';
-import { UPDATES_DIR, setUpdateStatus, getUpdateStatus } from './state.js';
+import { UPDATES_DIR, NOTHING_STAGED, setUpdateStatus, getUpdateStatus, clearApplyMarker, readApplyTarget } from './state.js';
 import { logEvent } from '../systemLog.js';
 
 const BASE_URL = 'https://downloads.nebulis.app/app/v1';
@@ -61,11 +61,31 @@ export function startAppUpdateChecker(): void {
   // Seed status so GET /meta/update reports the right platform even before the
   // first poll (and so non-desktop builds report platform=null to the web UI).
   setUpdateStatus({ platform, currentVersion: version, channel: readChannel() });
+  clearFinishedApplyRequest();
   // Auto-poll only when the user has opted in AND this is a packaged desktop
   // build. Off by default. A manual POST /meta/update/check still works in any
   // environment regardless of this setting.
   if (!shouldAutoPoll()) return;
   checkTimer = setTimeout(() => void runUpdateCheck(), STARTUP_DELAY_MS);
+}
+
+/**
+ * Drop a request left from before this process started once the running build has
+ * caught up with it (the user ran the installer by hand). Left in place, a tray
+ * that starts later would install an older build over the newer one.
+ */
+function clearFinishedApplyRequest(): void {
+  const target = readApplyTarget();
+  const { version, build, known } = getCurrentVersion();
+  if (!target || !known) return;
+  const cmp = compareVersions(target.version, version);
+  if (cmp < 0 || (cmp === 0 && target.build <= build)) clearApplyMarker();
+}
+
+/** Forget the staged installer, and any request to run it. */
+function discardStaged(): void {
+  setUpdateStatus(NOTHING_STAGED);
+  clearApplyMarker();
 }
 
 export function stopAppUpdateChecker(): void {
@@ -137,6 +157,7 @@ async function runUpdateCheckInner(): Promise<void> {
     // updated yet. Report the version so the UI can say "on the latest" but
     // never offer it.
     if (latest.yanked) {
+      discardStaged();
       setUpdateStatus({
         latestVersion: latest.version,
         updateAvailable: false,
@@ -152,6 +173,7 @@ async function runUpdateCheckInner(): Promise<void> {
     // Downgrade protection: only ever offer a strictly newer version or build.
     const versionCmp = compareVersions(latest.version, currentVersion);
     if (versionCmp < 0 || (versionCmp === 0 && latest.build <= currentBuild)) {
+      discardStaged();
       setUpdateStatus({
         latestVersion: latest.version,
         updateAvailable: false,
@@ -169,6 +191,7 @@ async function runUpdateCheckInner(): Promise<void> {
     // the "0.0.0" default): that is a deployment glitch, not a genuinely
     // ancient build, and blocking every update on it is the wrong call.
     if (versionKnown && compareVersions(currentVersion, latest.minUpgradableFrom) < 0) {
+      discardStaged();
       setUpdateStatus({
         latestVersion: latest.version,
         updateAvailable: false,
@@ -183,6 +206,7 @@ async function runUpdateCheckInner(): Promise<void> {
     const artifact = latest.artifacts[platform];
     if (!artifact) {
       // Newer version exists but no build for this platform/arch yet.
+      discardStaged();
       setUpdateStatus({
         latestVersion: latest.version,
         updateAvailable: false,
@@ -192,6 +216,11 @@ async function runUpdateCheckInner(): Promise<void> {
       });
       return;
     }
+
+    // An installer staged for an earlier release must stop being installable before the
+    // new one is announced: its file is about to be replaced.
+    const staged = getUpdateStatus();
+    if (staged.stagedSha256 && staged.stagedSha256 !== artifact.sha256) discardStaged();
 
     setUpdateStatus({
       latestVersion: latest.version,

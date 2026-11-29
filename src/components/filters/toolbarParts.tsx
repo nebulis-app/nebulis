@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, RotateCcw, X } from 'lucide-react';
 import type { TypeFilter } from '../../lib/objectTypeFilters';
+import { FILTER_ON, choiceSelected } from './selection';
 
 /** Shared building blocks for the Library and Image Gallery toolbars: one row of
  *  buttons, with every narrowing control inside a Filters popover. */
@@ -8,22 +9,38 @@ import type { TypeFilter } from '../../lib/objectTypeFilters';
 export function FilterSection({ title, isDark, children }: { title: string; isDark: boolean; children: ReactNode }) {
   return (
     <div>
-      <div className={`mb-2 text-xs font-semibold uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{title}</div>
+      <div className={`mb-2 text-xs font-semibold ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{title}</div>
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
     </div>
   );
 }
 
-export function Pill({ active, isDark, onClick, children }: { active: boolean; isDark: boolean; onClick: () => void; children: ReactNode }) {
+export function Pill({ active, isDark, onClick, children, disabled = false, title, kind = 'filter' }: {
+  active: boolean;
+  isDark: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  /** `filter` narrows a list from inside the filter system (amber when on). `choice` picks a value or arrangement
+   *  anywhere else, a View popover included (neutral when selected). */
+  kind?: 'filter' | 'choice';
+  /** A pill that cannot act right now (a filter with no site location). */
+  disabled?: boolean;
+  /** Why it is disabled, or what it does, for hover and screen readers. */
+  title?: string;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
+      disabled={disabled}
+      title={title}
       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-        active
-          ? isDark ? 'bg-accent-500/15 text-accent-400 ring-1 ring-inset ring-accent-500/30' : 'bg-accent-500 text-white'
-          : isDark ? 'text-slate-400 ring-1 ring-inset ring-slate-700/60 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-100 hover:text-slate-800'
+        disabled
+          ? 'cursor-not-allowed opacity-45 ring-1 ring-inset ' + (isDark ? 'ring-slate-700/60' : 'ring-slate-200')
+          : active
+            ? kind === 'filter' ? FILTER_ON : choiceSelected(isDark)
+            : isDark ? 'text-slate-400 ring-1 ring-inset ring-slate-700/60 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-100 hover:text-slate-800'
       }`}
     >
       {children}
@@ -99,9 +116,7 @@ export function ActiveFilterChips({ chips, isDark, removeLabel, clearAllLabel, o
           type="button"
           onClick={c.clear}
           aria-label={removeLabel(c.label)}
-          className={`inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full text-sm font-medium ring-1 ring-inset transition-colors ${
-            isDark ? 'bg-accent-500/15 text-accent-400 ring-accent-500/30 hover:bg-accent-500/25' : 'bg-accent-50 text-accent-700 ring-accent-300 hover:bg-accent-100'
-          }`}
+          className={`inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full text-sm font-medium transition-colors ${FILTER_ON}`}
         >
           {c.label}
           <X className="w-3.5 h-3.5" />

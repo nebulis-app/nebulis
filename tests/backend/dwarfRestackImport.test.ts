@@ -304,7 +304,7 @@ describe('RESTACKED — folder-import wizard', () => {
     fs.mkdirSync(path.join(root, 'RESTACKED', 'M42'), { recursive: true });
     fs.writeFileSync(path.join(root, 'RESTACKED', 'M42', 'megastack.jpg'), 'megastack-bytes');
 
-    const scan = scanImportFolder(root, {});
+    const scan = await scanImportFolder(root, {});
     const m42 = scan.objects.find(o => o.folderName === 'M42')!;
     expect(m42).toBeDefined();
 
@@ -346,7 +346,7 @@ describe('RESTACKED — folder-import wizard', () => {
       JSON.stringify({ DEC: 38.36, RA: 20.2, target: 'C 27' }),
     );
 
-    const scan = scanImportFolder(root, {});
+    const scan = await scanImportFolder(root, {});
     const ngc6888 = scan.objects.find(o => o.folderName === 'NGC6888')!;
     expect(ngc6888).toBeDefined();
 
@@ -386,7 +386,7 @@ describe('RESTACKED — folder-import wizard', () => {
     fs.writeFileSync(path.join(root, 'RESTACKED', 'M42', 'megastack.jpg'), 'megastack-bytes');
     fs.writeFileSync(path.join(root, 'RESTACKED', 'M42', 'stacked_thumbnail.jpg'), 'preview-bytes');
 
-    const scan = scanImportFolder(root, {});
+    const scan = await scanImportFolder(root, {});
     const m42 = scan.objects.find(o => o.folderName === 'M42')!;
     expect(m42).toBeDefined();
 
@@ -530,7 +530,7 @@ function seedRestackSource(prefix: string, caldwell: string): { root: string; su
 }
 
 async function commitWithM42(root: string): Promise<void> {
-  const scan = scanImportFolder(root, {});
+  const scan = await scanImportFolder(root, {});
   const m42 = scan.objects.find(o => o.folderName === 'M42')!;
   await commitFolderImport({
     rootPath: root,

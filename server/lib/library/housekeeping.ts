@@ -19,13 +19,42 @@ import {
   type TelescopeProfile,
 } from '../telescopes.js';
 import { log } from '../logger.js';
-import { runImport, claimImportLock, getImportStatus, forceReleaseStaleLock, appendImportStatusError, getImportLockStartedAt } from './import.js';
+import { isProfileOnline } from './transportOnline.js';
+import { runImport, claimImportLock, getImportStatus, forceReleaseStaleLock, appendImportStatusError, getImportLockStartedAt, wasCancelRequested } from './import.js';
 
 // Any real import (even a slow SMB pull of a large library) finishes well
 // inside this window. If the lock is still held past it, something crashed
 // or hung without releasing — force-release rather than 409ing every import
 // forever.
 const STALE_LOCK_MS = 6 * 60 * 60 * 1000;
+// A first import of a huge library can run longer than STALE_LOCK_MS and still be copying. So age alone is not enough: the watchdog
+// also has to have watched the run's progress counters stand still this long. Longer than the slowest single file smbclient is
+// allowed to pull (see smbGetTimeoutMs), because a streamed file moves no counter until it lands.
+const STALL_MS = 3 * 60 * 60 * 1000;
+
+let lockWatch: { startedAt: string; mark: string; changedAt: number } | null = null;
+
+/** Forgets what the watchdog saw. For tests. */
+export function resetImportLockWatch(): void {
+  lockWatch = null;
+}
+
+/**
+ * True when the import lock has been held past STALE_LOCK_MS and the run's progress has not moved for STALL_MS, as seen by this
+ * watchdog's own ticks. `mark` is a snapshot of the run's counters; any change counts as progress. The first sighting of a lock
+ * starts the stall clock, so a server that has only just looked can never call a busy run stuck.
+ */
+export function importLockLooksStuck(startedAt: string, mark: string, nowMs: number): boolean {
+  const startedMs = Date.parse(startedAt);
+  if (Number.isNaN(startedMs)) {
+    lockWatch = null;
+    return false;
+  }
+  if (!lockWatch || lockWatch.startedAt !== startedAt || lockWatch.mark !== mark) {
+    lockWatch = { startedAt, mark, changedAt: nowMs };
+  }
+  return nowMs - startedMs >= STALE_LOCK_MS && nowMs - lockWatch.changedAt >= STALL_MS;
+}
 
 // ─── Junk-file purge ────────────────────────────────────────────────────────
 
@@ -155,11 +184,15 @@ export function scheduleImportTmpCleanup(): void {
 
 // ─── sessionImportLog retention ─────────────────────────────────────────────
 
-/** Days of import-history rows to keep. Only `imported` / `failed` rows are
- *  written now (no-op scans are dropped in import.ts), so this table grows
- *  slowly — a year of history is a few thousand rows. The window exists only so
- *  it can never run away again, not to be aggressive. */
+/** Days of import-history rows to keep. `sessionImportLog` gets one row per session of an object that
+ *  received a file, and one per file for a folder import, so a year is tens of thousands of rows for a
+ *  busy library. The window exists so it can never run away, not to be aggressive. */
 const IMPORT_LOG_RETENTION_DAYS = 365;
+
+/** A scheduled run that found nothing is written to `importHistory` on every tick but never shown
+ *  (the Sync History list hides it). Only its newest row matters, for the "last sync" time, so older
+ *  ones go after this many days. */
+const NOOP_HISTORY_RETENTION_DAYS = 7;
 
 /**
  * Nightly sessionImportLog trim (runs alongside pruneSystemLog). Removes:
@@ -178,7 +211,18 @@ export function pruneImportLog(retentionDays = IMPORT_LOG_RETENTION_DAYS): numbe
   if (removed > 0) {
     console.log(`[library] Pruned ${removed} sessionImportLog row(s) (older than ${retentionDays}d or no-op scans)`);
   }
-  return removed;
+  // importHistory had no pruning at all. The visible rows (new files, an error, a manual run) follow
+  // the same window; the hidden no-op ticks go after a week.
+  const noopCutoffIso = new Date(Date.now() - NOOP_HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const history = db
+    .prepare(`DELETE FROM importHistory
+              WHERE finishedAt < ?
+                 OR (newFiles = 0 AND error IS NULL AND manual = 0 AND finishedAt < ?)`)
+    .run(cutoffIso, noopCutoffIso).changes;
+  if (history > 0) {
+    console.log(`[library] Pruned ${history} importHistory row(s) (older than ${retentionDays}d, or scheduled runs that found nothing and are over ${NOOP_HISTORY_RETENTION_DAYS}d old)`);
+  }
+  return removed + history;
 }
 
 // ─── Auto-import scheduler ──────────────────────────────────────────────────
@@ -193,14 +237,48 @@ const telescopeLastRun = new Map<string, number>();
  * import when that telescope's own interval has elapsed since its last run.
  */
 export function scheduleAutoImport(): void {
-  setInterval(() => {
-    void tick();
-  }, 60 * 1000);
+  setInterval(() => { void guardedTick(); }, 60 * 1000);
+}
+
+let autoImportTickRunning = false;
+
+/** One tick at a time, and a rejection is logged instead of escaping as an unhandled rejection. */
+async function guardedTick(): Promise<void> {
+  if (autoImportTickRunning) return;
+  autoImportTickRunning = true;
+  try {
+    await tick();
+  } catch (err) {
+    log.warn({ err: err instanceof Error ? err.message : String(err) }, '[auto-import] tick failed');
+  } finally {
+    autoImportTickRunning = false;
+  }
+}
+
+/**
+ * Free the import lock when its run has been stuck for hours. Runs first on every tick, whether or
+ * not any telescope is due: with auto-import off (or every scope switched off) a stuck lock used to
+ * stay for good, and it also blocks archive, repair, rescan and linked-folder refresh.
+ */
+function releaseStuckImportLock(): void {
+  const status = getImportStatus();
+  if (!status.running) return;
+  const staleSince = getImportLockStartedAt();
+  const progressMark = `${status.runId}|${status.filesDone}|${status.bytesDone}|${status.currentObject}|${status.currentObjectFilesDone}`;
+  if (staleSince && importLockLooksStuck(staleSince, progressMark, Date.now())) {
+    forceReleaseStaleLock(
+      `Auto-import found the import lock held since ${staleSince} (over 6 hours) with its progress ` +
+      `unchanged for over 3 hours. Force-released it so scheduled imports can resume; the stuck run ` +
+      `may have left partial data.`,
+    );
+    resetImportLockWatch();
+  }
 }
 
 /** Exported for tests (the auto-import watchdog logic lives here); production
  *  code only reaches it via the interval in scheduleAutoImport(). */
 export async function tick(): Promise<void> {
+  releaseStuckImportLock();
   // Don't import while the library is being moved, or when its drive/network
   // share is not reachable: a write would either fight the migration or
   // recreate the path on the wrong volume. For a network library, this call
@@ -222,35 +300,36 @@ export async function tick(): Promise<void> {
   }
 
   const now = Date.now();
-  const due = profiles.filter(p => {
+  const dueByTime = profiles.filter(p => {
     const intervalMs = Math.max(5, p.autoImportInterval ?? 60) * 60 * 1000;
     return now - (telescopeLastRun.get(p.id) ?? 0) >= intervalMs;
   });
 
-  if (due.length === 0) {
+  if (dueByTime.length === 0) {
     log.debug(
       { telescopes: profiles.map(p => ({ id: p.id, name: p.name, intervalMin: p.autoImportInterval })) },
       '[auto-import] tick skipped: no telescope due yet',
     );
     return;
   }
+
+  // A telescope that is switched off is not a failed import: a failed run writes a history row, a
+  // system-log error and a push alert, and scopes are off most of the day. Skip it quietly, and do
+  // not mark it as run, so the next tick (a minute later) looks again and it syncs soon after it
+  // powers on instead of a full interval later. Done before the lock is claimed so an offline scope
+  // never holds it. Manual syncs are unaffected and still report the real error.
+  const online = await Promise.all(dueByTime.map(p => isProfileOnline(p)));
+  const due = dueByTime.filter((_, i) => online[i]);
+  if (due.length === 0) {
+    log.debug(
+      { telescopes: dueByTime.map(p => ({ id: p.id, name: p.name })) },
+      '[auto-import] tick skipped: due telescope(s) not reachable right now',
+    );
+    return;
+  }
   if (!claimImportLock()) {
-    const staleSince = getImportLockStartedAt();
-    const staleSinceMs = staleSince ? Date.parse(staleSince) : NaN;
-    if (!Number.isNaN(staleSinceMs) && Date.now() - staleSinceMs >= STALE_LOCK_MS) {
-      forceReleaseStaleLock(
-        `Auto-import found the import lock held since ${staleSince} (over 6 hours) with no ` +
-        `sign of progress. Force-released it so scheduled imports can resume; the stuck run ` +
-        `may have left partial data.`,
-      );
-      if (!claimImportLock()) {
-        log.debug('[auto-import] tick skipped: import lock claimed by another run immediately after watchdog release');
-        return;
-      }
-    } else {
-      log.debug('[auto-import] tick skipped: import lock already held');
-      return;
-    }
+    log.debug('[auto-import] tick skipped: import lock already held');
+    return;
   }
 
   const runStart = now;
@@ -268,9 +347,11 @@ export async function tick(): Promise<void> {
 }
 
 async function runDueTelescopesImport(profiles: TelescopeProfile[]): Promise<void> {
+  // One id for the whole sweep, so a cancel aimed at it still lands after the first telescope.
+  const sweepRunId = getImportStatus().runId ?? undefined;
   for (let i = 0; i < profiles.length; i++) {
     const profile = profiles[i];
-    if (i > 0 && !claimImportLock()) {
+    if (i > 0 && !claimImportLock(sweepRunId)) {
       const skipped = profiles.slice(i).map(p => p.name).join(', ');
       appendImportStatusError(
         `Import lock was claimed by another run before ${skipped} could be synced. They'll be picked up on the next scheduled or manual import.`,
@@ -287,5 +368,7 @@ async function runDueTelescopesImport(profiles: TelescopeProfile[]): Promise<voi
     } catch (err) {
       console.error(`[import] runImport failed for ${profile.name}:`, err instanceof Error ? err.message : err);
     }
+    // A cancel ends the whole sweep, not just the telescope that was running.
+    if (wasCancelRequested()) return;
   }
 }

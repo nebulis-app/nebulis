@@ -5,15 +5,6 @@ import { formatNumber } from '../../lib/formatLocale';
 import { withNight } from './useExploreNight';
 import type { ExploreCatalogId, ExploreCatalogStats } from '../../lib/api/explore';
 
-/** Shown behind the tile until its picture has loaded. Catalog names are not translated. */
-const CATALOG_TINTS: Record<ExploreCatalogId, string> = {
-  messier: '#92400e',
-  ngc: '#1e3a8a',
-  ic: '#115e59',
-  caldwell: '#334155',
-  sharpless: '#9f1239',
-};
-
 interface Props {
   id: ExploreCatalogId;
   stats: ExploreCatalogStats | undefined;
@@ -33,14 +24,13 @@ export function CatalogTile({ id, stats, locationSet, night = null }: Props) {
     <Link
       to={withNight(`/explore/all?catalog=${id}`, night)}
       className="group relative block aspect-[16/10] overflow-hidden rounded-2xl bg-slate-950 outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-accent-500"
-      style={{ backgroundColor: CATALOG_TINTS[id] }}
       aria-label={label}
     >
       <img
         src={art.src}
         alt=""
         title={`${art.label}. ${art.credit}`}
-        loading="lazy"
+        decoding="async"
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />

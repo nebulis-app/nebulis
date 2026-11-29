@@ -52,7 +52,7 @@ export function KenBurnsSlide({ image, opacity, rotateCCW }: KenBurnsSlideProps)
         style={{ willChange: 'transform', transformOrigin: 'center center' }}
       >
         <img
-          src={slideImageUrl(image.path)}
+          src={slideImageUrl(image)}
           alt={image.objectName}
           draggable={false}
           className="absolute inset-0 w-full h-full object-cover select-none"

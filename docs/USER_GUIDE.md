@@ -66,6 +66,35 @@ When no user account exists yet, Nebulis runs in open mode and lets you get star
 
 **API key access:** If your administrator has configured an API key for automated access, you do not need a personal account. Contact your administrator for details.
 
+**Signing in with single sign-on (OIDC):** if your administrator has turned on single sign-on, the login screen has a **Sign in with ...** button under the password form. Passwords keep working either way.
+
+- **Same email:** if your Nebulis account has the same email as your account at the provider, and the provider marks that email as verified, the button signs you straight in the first time and links the two. Each email can belong to only one Nebulis account, and an account with no email can't sign in this way. An administrator sets emails under **Settings -> Account -> Users**. This includes administrator accounts.
+- **Link by hand:** otherwise sign in with your password once, open **Settings -> Account -> Single sign-on**, find **Your sign-in** and click **Link ... account**. You can unlink it there too, and an administrator can unlink it under **Settings -> Account -> Users -> Edit**. A removed sign-in is only linked again by hand. Everyone sees that section; only administrators see the provider settings above it.
+- If you don't have an account, your administrator can add you, or turn on **Create accounts for new sign-ins**, which gives a new sign-in a Viewer account.
+- Resetting an account's password (from the web or with `--reset-password`) signs it out everywhere and removes its linked sign-ins and API keys. An account that never had a password keeps them.
+- After the first sign-in, Nebulis follows the link, not the email, so changing your email at the provider doesn't move your sign-in to another account.
+
+#### Setting up single sign-on (administrators)
+
+Open **Settings -> Account -> Single sign-on**.
+
+1. In your provider, create an **OpenID Connect** application of the confidential (web) kind, with a client ID and client secret.
+2. Copy the **Redirect URI** shown in Nebulis (`<public URL>/api/v1/auth/oidc/callback`) into the provider's allowed redirect URIs.
+3. In Nebulis, enter the **Issuer URL**, **Client ID** and **Client secret**, and check **Public URL of this server**. It must be the exact address people open Nebulis on, including the port, and the address behind your reverse proxy if you use one.
+4. Click **Test connection**, then turn on single sign-on and **Save**. The test only checks that the provider can be reached; the client ID, secret and redirect URI are checked at the first sign-in.
+
+Scopes default to `openid profile email`. **Sign in by matching email** is off by default and only works when your provider reports the email as verified. Turn it on only if your provider checks that people own the email they register with, or anyone could register someone else's address, an administrator's included, and be signed in as that person. Authentik before 2025.10 reported every email as verified; later versions report none as verified unless you add a scope mapping. Matching is not used with a plain `http` provider on your network. Your own account needs an email before you can turn email matching on; set it under **Settings -> Account -> Users**. Provider notes:
+
+| Provider | Issuer URL looks like | Notes |
+|---|---|---|
+| Authentik | `https://auth.example.com/application/o/<slug>/` | Provider type OAuth2/OpenID, client type Confidential. Select a signing key: tokens signed with the client secret are refused. |
+| Authelia | `https://auth.example.com` | Add a client under `identity_providers.oidc.clients` with `token_endpoint_auth_method: client_secret_basic` and the redirect URI. |
+| Keycloak | `https://kc.example.com/realms/<realm>` | Client authentication on, standard flow on. |
+| Pocket ID | `https://id.example.com` | Create an OIDC client; turn on PKCE if offered. |
+| Google | `https://accounts.google.com` | A Web application OAuth client in Google Cloud. |
+
+Open Nebulis at the same address you entered as the public URL (for example always `http://192.168.1.20:3002`, not sometimes `http://localhost:3002`). The sign-in button moves you there if you are on another address, and linking tells you to switch. With an `https` public URL, single sign-on cookies are marked secure; set `NEBULIS_COOKIE_SECURE=1` so password sign-ins are too. A provider on plain http works (for a home network), without email matching, and Settings warns about it. The iPhone, iPad and Android apps don't have a **Sign in with ...** button yet: connect them with the QR code in **Settings -> Account -> Devices** from a browser where you are signed in. The Apple TV keeps using its pairing code.
+
 ---
 
 ## Main Features
@@ -361,7 +390,7 @@ Open **Explore** in the top bar.
 2. Under **Browse by kind**, click a tile (Galaxies, Emission nebulae, and so on) to see the best objects of that kind from your observing site. Use **Up tonight**, **Visible from here** or **Everything** to filter, and the sort buttons to reorder.
 3. Tick **Fits my scope** to keep only objects that fit one frame of your telescope. Each card also shows **Fits**, **Tight**, **Tiny** or **Mosaic** for your current field of view (set under Settings -> Telescopes or in the Framing tool).
 4. Each card shows when the object can be seen: **Up tonight**, **Best Oct to Dec**, **Low from here** or **Never rises here**.
-5. On a card, **Wishlist** saves it and **Plan tonight** puts a block in tonight's plan. Open the object and choose **Plan a night** to pick from the next 30 nights.
+5. On a card, **Wishlist** saves it and **Plan tonight** puts a block in tonight's plan. Once it is planned the card shows the time and the button becomes **Add another**, which drops a second block into the next free slot. Open the object and choose **Plan a night** to pick from the next 30 nights.
 
 Explore works without internet. The browse tiles are part of the app. Pictures of objects are saved on the server the first time they are shown and are never deleted, and running **Download catalog images** (Settings) while online saves the best-ranked objects in every category ahead of time.
 

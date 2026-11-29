@@ -8,6 +8,18 @@ import fs from 'fs';
 import path from 'path';
 import { ILLEGAL_FS_CHARS } from './importNaming.js';
 import { isErrnoException } from '../errors.js';
+import { moveFileAcrossDevices } from './moveFile.js';
+import { ReplaceFileError, swapInPlace } from './replaceFile.js';
+import {
+  dropImageVersions,
+  hasImageVersions,
+  imageVersionById,
+  imageVersionFile,
+  pushImageVersion,
+  pushUnlessAlreadyStored,
+  rekeyImageVersions,
+  sha256FileSync,
+} from './imageVersions.js';
 import { FITS_THUMBNAIL_PIPELINE_VERSION } from '../fitsThumbnail.js';
 import { isDwarfThumbnailPreviewName } from './dwarfRestack.js';
 import {
@@ -110,14 +122,28 @@ function thumbUrlFor(filename: string, libPath: string): string | null {
  *  50 MB PNG), so opening one must never fetch or decode the original.
  *  `url` stays the path to the true file for Download. Null for a stored-only
  *  format with no renderer (XISF, PSD, RAW). */
-function previewUrlFor(filename: string, libPath: string): string | null {
+function previewUrlFor(filename: string, libPath: string, uploadedAt: string): string | null {
   if (isFitsProcessedName(filename)) {
     return `${LIBRARY_API_BASE}/fits-thumbnail?v=${FITS_THUMBNAIL_PIPELINE_VERSION}&size=preview&path=${encodeURIComponent(libPath)}`;
   }
-  if (isRenderableProcessedName(filename)) {
-    return `${LIBRARY_API_BASE}/file/thumbnail?w=2048&h=2048&path=${encodeURIComponent(libPath)}`;
-  }
+  if (isRenderableProcessedName(filename)) return processedResizeUrl(libPath, uploadedAt, 2048);
   return null;
+}
+
+/** The `?v=` stamp of a processed image: its `uploadedAt`, which every in-place save and restore moves. */
+export function processedVersionStamp(uploadedAt: string | null): number {
+  return (uploadedAt && Date.parse(uploadedAt)) || 0;
+}
+
+/**
+ * The resize route's URL for a renderable processed image, stamped with its `uploadedAt`. The route lets a browser
+ * keep a response for a day, and the image editor saves over the file under the same path, so an unstamped URL
+ * keeps showing the old pixels everywhere except the editor (whose own preview route is never cached).
+ * Omit `size` for the grid tier the route renders by default.
+ */
+export function processedResizeUrl(libPath: string, uploadedAt: string | null, size?: number): string {
+  const dims = size ? `w=${size}&h=${size}&` : '';
+  return `${LIBRARY_API_BASE}/file/thumbnail?${dims}path=${encodeURIComponent(libPath)}&v=${processedVersionStamp(uploadedAt)}`;
 }
 
 /** Resolve `<LIBRARY_DIR>/<folder for objectId>[/...extra]`, refusing to
@@ -188,6 +214,9 @@ export interface ProcessedImageRecord {
    *  needs to check truthiness to decide whether to show a "combined" badge. */
   runDates: string[] | null;
   source: ProcessedImageSource;
+  /** The picture has recoverable prior states (see imageVersions.ts), so the
+   *  viewer offers History. */
+  hasHistory: boolean;
 }
 
 // ─── CRUD ───────────────────────────────────────────────────────────────────
@@ -197,7 +226,7 @@ export interface ProcessedImageRecord {
  *  hour) fetches fresh bytes after the file is overwritten in place by the
  *  image editor's "Save". The route ignores the param. */
 function processedImageUrl(id: string, uploadedAt: string): string {
-  return `${LIBRARY_API_BASE}/processed-images/${id}?v=${Date.parse(uploadedAt) || 0}`;
+  return `${LIBRARY_API_BASE}/processed-images/${id}?v=${processedVersionStamp(uploadedAt)}`;
 }
 
 function withRunDates(row: ProcessedImageRow, folderName: string): ProcessedImageRecord {
@@ -208,8 +237,9 @@ function withRunDates(row: ProcessedImageRow, folderName: string): ProcessedImag
     url: processedImageUrl(row.id, row.uploadedAt),
     path,
     thumbUrl: thumbUrlFor(row.filename, path),
-    previewUrl: previewUrlFor(row.filename, path),
+    previewUrl: previewUrlFor(row.filename, path, row.uploadedAt),
     runDates: dates && dates.length > 1 ? dates : null,
+    hasHistory: hasImageVersions(`proc:${row.id}`),
   };
 }
 
@@ -264,16 +294,7 @@ export function addProcessedImage(
   const filename = uniqueProcessedFilename(processedDir, originalName);
   const destPath = path.join(processedDir, filename);
   const size = fs.statSync(sourcePath).size;
-  try {
-    fs.renameSync(sourcePath, destPath);
-  } catch (renameErr) {
-    if (isErrnoException(renameErr) && renameErr.code === 'EXDEV') {
-      fs.copyFileSync(sourcePath, destPath);
-      fs.unlinkSync(sourcePath);
-    } else {
-      throw renameErr;
-    }
-  }
+  moveFileAcrossDevices(sourcePath, destPath);
 
   const uploadedAt = new Date().toISOString();
   stmts.insertProcessedImage.run(id, objectId, date, filename, originalName, title, notes, size, mimeType, uploadedAt, runId, source);
@@ -287,20 +308,23 @@ export function addProcessedImage(
     url: processedImageUrl(id, uploadedAt),
     path: recordPath,
     thumbUrl: thumbUrlFor(filename, recordPath),
-    previewUrl: previewUrlFor(filename, recordPath),
+    previewUrl: previewUrlFor(filename, recordPath, uploadedAt),
     runDates: runDates && runDates.length > 1 ? runDates : null,
+    hasHistory: false,
   };
 }
 
 /**
  * Overwrite an existing processed image's file bytes in place, keeping its DB
- * row and id. This backs the image editor's "Save" (vs "Save as new version",
- * which calls addProcessedImage and creates a separate row).
+ * row and id. This backs the image editor's "Save" (vs "Save a copy", which
+ * calls addProcessedImage and creates a separate row).
  *
- * The new bytes go to a fresh unique filename and the old file is removed, so
- * the thumbUrl (keyed on the filename) and the `?v=` on `url` both change —
- * nothing renders a stale copy. Title, notes, runId and the session date are
- * left untouched: this swaps the picture, not the identity.
+ * The bytes being destroyed are copied into the image version store before the
+ * new file lands, so every prior state stays recoverable (`imageVersions.ts`).
+ * A same-name overwrite keeps the on-disk `filename` — a new state of one
+ * picture, not a rename — so its path, its favorites and its `?v=` anchor stay
+ * put; a genuinely different name rotates as before. Title, notes, runId and the
+ * session date are left untouched: this swaps the picture, not the identity.
  */
 export function replaceProcessedImageFile(
   id: string,
@@ -317,22 +341,17 @@ export function replaceProcessedImageFile(
   const processedDir = resolveContainedObjectDir(row.objectId, 'processed');
   if (!fs.existsSync(processedDir)) fs.mkdirSync(processedDir, { recursive: true });
 
-  const oldFilename = row.filename;
-  const filename = uniqueProcessedFilename(processedDir, originalName);
+  const oldPath = path.join(processedDir, row.filename);
+  const sameName = originalName === row.originalName;
+  const filename = sameName ? row.filename : uniqueProcessedFilename(processedDir, originalName);
   const destPath = path.join(processedDir, filename);
   const size = fs.statSync(sourcePath).size;
-  try {
-    fs.renameSync(sourcePath, destPath);
-  } catch (renameErr) {
-    if (isErrnoException(renameErr) && renameErr.code === 'EXDEV') {
-      fs.copyFileSync(sourcePath, destPath);
-      fs.unlinkSync(sourcePath);
-    } else {
-      throw renameErr;
-    }
-  }
-  if (oldFilename !== filename) {
-    try { fs.unlinkSync(path.join(processedDir, oldFilename)); } catch { /* best-effort */ }
+  // Keep the bytes this overwrite destroys. A missing old file (a row orphaned by a
+  // hand delete on disk) has nothing to keep, so the overwrite proceeds without it.
+  if (fs.existsSync(oldPath)) pushImageVersion(`proc:${id}`, oldPath, row.mimeType);
+  moveFileAcrossDevices(sourcePath, destPath);
+  if (oldPath !== destPath) {
+    try { fs.unlinkSync(oldPath); } catch { /* best-effort */ }
   }
 
   const uploadedAt = new Date().toISOString();
@@ -340,8 +359,9 @@ export function replaceProcessedImageFile(
 
   const folderName = getFolderName(row.objectId);
   const recordPath = `${folderName}/processed/${filename}`;
-  // Saved over in the editor: a new file name for the same picture, so its favorite moves with it.
-  moveImageFavorites(`${folderName}/processed/${oldFilename}`, recordPath);
+  // A rename moved the file to a new name, so its favorite moves with it. A same-name
+  // overwrite kept the path, so this is a no-op for it.
+  moveImageFavorites(`${folderName}/processed/${row.filename}`, recordPath);
   const runDates = getRunDates(row.runId);
   return {
     id,
@@ -359,8 +379,10 @@ export function replaceProcessedImageFile(
     url: processedImageUrl(id, uploadedAt),
     path: recordPath,
     thumbUrl: thumbUrlFor(filename, recordPath),
-    previewUrl: previewUrlFor(filename, recordPath),
+    previewUrl: previewUrlFor(filename, recordPath, uploadedAt),
     runDates: runDates && runDates.length > 1 ? runDates : null,
+    // This overwrite kept the bytes it destroyed, so the picture has history now.
+    hasHistory: true,
   };
 }
 
@@ -368,6 +390,40 @@ export function replaceProcessedImageFile(
  *  this object, so a re-sync doesn't accumulate duplicate rows. */
 export function hasRestackedImage(objectId: string, originalName: string): boolean {
   return !!stmts.getRestackedImageByName.get(objectId, originalName);
+}
+
+/**
+ * Restore a prior version of a processed image over it. The version's bytes are
+ * written over the file under its own name, so the path, the favorite and every
+ * cached URL anchor stay put; only `uploadedAt` moves, which is what the `?v=` on
+ * the record's URL is keyed to, so clients re-fetch instead of showing the old
+ * pixels. The displaced state is pushed into the version store first (unless its
+ * bytes are already stored), which makes the restore itself reversible.
+ */
+export function restoreProcessedFileVersion(versionId: string): { restored: boolean; bytes: number } {
+  const version = imageVersionById(versionId);
+  if (!version || !version.ownerKey.startsWith('proc:')) {
+    throw new ReplaceFileError(404, 'NOT_FOUND', 'No such version of a processed image');
+  }
+  const id = version.ownerKey.slice('proc:'.length);
+  const row = stmts.getProcessedImage.get(id);
+  if (!row) throw new ReplaceFileError(404, 'NOT_FOUND', 'Processed image not found');
+  const file = imageVersionFile(versionId);
+  if (!file) throw new ReplaceFileError(404, 'NOT_FOUND', 'That version is no longer stored');
+  const abs = resolveContainedObjectDir(row.objectId, 'processed', row.filename);
+  let live: fs.Stats;
+  try { live = fs.statSync(abs); } catch { throw new ReplaceFileError(404, 'NOT_FOUND', 'Processed image not found'); }
+  if (!live.isFile()) throw new ReplaceFileError(404, 'NOT_FOUND', 'Processed image not found');
+  if (sha256FileSync(abs) === sha256FileSync(file.abs)) return { restored: false, bytes: live.size };
+
+  // `keep` pins the row being restored: at the cap the eviction must not delete the very
+  // bytes this restore is about to read.
+  pushUnlessAlreadyStored(version.ownerKey, abs, row.mimeType, { keep: versionId });
+  swapInPlace(abs, file.abs);
+  const after = fs.statSync(abs);
+  // The file kept its name, so only the stamp the `?v=` is keyed to moves.
+  stmts.updateProcessedImageFile.run(row.filename, row.originalName, after.size, row.mimeType, new Date().toISOString(), id);
+  return { restored: true, bytes: after.size };
 }
 
 /**
@@ -411,16 +467,7 @@ export function moveProcessedImageToLibrary(
 
   const filename = uniqueProcessedFilename(destDir, row.originalName || row.filename);
   const destPath = path.join(destDir, filename);
-  try {
-    fs.renameSync(srcPath, destPath);
-  } catch (renameErr) {
-    if (isErrnoException(renameErr) && renameErr.code === 'EXDEV') {
-      fs.copyFileSync(srcPath, destPath);
-      fs.unlinkSync(srcPath);
-    } else {
-      throw renameErr;
-    }
-  }
+  moveFileAcrossDevices(srcPath, destPath);
 
   recordLibraryFile({
     objectId: row.objectId,
@@ -439,6 +486,9 @@ export function moveProcessedImageToLibrary(
   }
   stmts.deleteProcessedImageRow.run(id);
   moveImageFavorites(processedRel, newRel);
+  // The picture kept its history and gained a new identity: a processed row's versions
+  // follow the file to its library path, so what was recoverable still is.
+  rekeyImageVersions(`proc:${id}`, `file:${newRel}`);
   return newRel;
 }
 
@@ -447,7 +497,16 @@ export function deleteProcessedImage(id: string): void {
   const row = stmts.getProcessedImage.get(id);
   if (!row) return;
   const filePath = resolveContainedObjectDir(row.objectId, 'processed', row.filename);
-  try { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); } catch { /* best-effort */ }
+  // The row goes only once the file is gone. The index never walks `processed/`, so a row dropped after a
+  // failed unlink would leave a file nothing can see or delete again.
+  try {
+    fs.unlinkSync(filePath);
+  } catch (err) {
+    if (!isErrnoException(err) || err.code !== 'ENOENT') throw err;
+  }
   stmts.deleteProcessedImageRow.run(id);
   dropImageFavorites(`${getFolderName(row.objectId)}/processed/${row.filename}`);
+  // Its history serves a picture that no longer exists: drop it with the row, so the
+  // versions dir never holds bytes nothing can restore.
+  dropImageVersions(`proc:${id}`);
 }

@@ -6,11 +6,11 @@
  * system targets — the same way they work for deep-sky objects.
  *
  * Keys in SOLAR_SYSTEM_MAP are UPPERCASE with spaces stripped (matching
- * lookupCatalogEntry's normalisation). SOLAR_SYSTEM_LOOKUP_KEYS are lowercase
- * (matching isSolarSystemObject's normalisation in skyImage.ts).
+ * lookupCatalogEntry's normalization). SOLAR_SYSTEM_LOOKUP_KEYS are lowercase
+ * (matching isSolarSystemObject's normalization in skyImage.ts).
  */
 
-import type { CatalogEntry } from '../lib/types/catalog.js';
+import type { CatalogEntry } from './catalogTypes.js';
 
 interface SolarEntry extends CatalogEntry {
   /** NASA Image Library search string for this object. */
@@ -70,7 +70,7 @@ const entries: SolarEntry[] = [
     constellation: '',
     magnitude: -2.91,
     description:
-      'Mars reaches 14 to 25 arcseconds at opposition, revealing polar ice caps, dark albedo markings like Syrtis Major, and the vast Hellas impact basin. Surface detail changes seasonally, and global dust storms can obscure the disk for months. Opposition occurs roughly every 26 months; southern-hemisphere oppositions favour the largest disks from mid-latitudes.',
+      'Mars reaches 14 to 25 arcseconds at opposition, revealing polar ice caps, dark albedo markings like Syrtis Major, and the vast Hellas impact basin. Surface detail changes seasonally, and global dust storms can obscure the disk for months. Opposition occurs roughly every 26 months; southern-hemisphere oppositions favor the largest disks from mid-latitudes.',
     wikiUrl: 'https://en.wikipedia.org/wiki/Mars',
     nasaSearchTerm: 'mars planet hubble',
     astroBackyardUrl: 'https://astrobackyard.com/wp-content/uploads/2021/03/Planet_Mars.jpg',
@@ -94,7 +94,7 @@ const entries: SolarEntry[] = [
     constellation: '',
     magnitude: 0.46,
     description:
-      "Saturn's ring system spans 270,000 km yet averages only tens of metres thick, one of the most striking sights in a telescope. The rings tilt up to 27 degrees toward Earth over a 15-year cycle, varying from nearly edge-on to fully open. Cloud bands, Cassini's Division, and the moon Titan are visible in apertures above 60 mm. The hexagonal polar vortex is resolved in larger instruments.",
+      "Saturn's ring system spans 270,000 km yet averages only tens of meters thick, one of the most striking sights in a telescope. The rings tilt up to 27 degrees toward Earth over a 15-year cycle, varying from nearly edge-on to fully open. Cloud bands, Cassini's Division, and the moon Titan are visible in apertures above 60 mm. The hexagonal polar vortex is resolved in larger instruments.",
     wikiUrl: 'https://en.wikipedia.org/wiki/Saturn',
     nasaSearchTerm: 'saturn planet cassini',
     astroBackyardUrl: 'https://astrobackyard.com/wp-content/uploads/2021/03/Planet_Saturn.jpg',

@@ -51,14 +51,14 @@ export function FeaturesSection({ isDark, form, setForm, onOpenApiKeys }: Props)
           isDark={isDark}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <code className={`text-xs px-2 py-1.5 rounded-md font-mono truncate ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'}`}>
+            <code className={`text-xs px-2 py-1.5 rounded-lg font-mono truncate ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'}`}>
               {repoUrl}
             </code>
             <button
               type="button"
               onClick={copyUrl}
               aria-label={t('featuresSection.pixinsight.copy')}
-              className={`shrink-0 p-1.5 rounded-md transition-colors ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+              className={`shrink-0 p-1.5 rounded-lg transition-colors ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             </button>

@@ -6,7 +6,8 @@
  * It only goes on nights that are worth imaging, using the same clear-hours threshold as the clear-night alert; a cloudy night has nobody
  * outside to warn.
  */
-import { forecastHours, evaluateClearNight } from './clearNight.js';
+import { evaluateClearNight } from './clearNight.js';
+import { forecastHours } from '../forecastHours.js';
 import { sendToChannel, sendToDevice, type DeliveryResult } from './delivery.js';
 import { getAlertConfig, getAlertState, listAlertChannels, listAlertDevices, setAlertState } from './store.js';
 import type { AlertEvent, DewForecast } from './types.js';

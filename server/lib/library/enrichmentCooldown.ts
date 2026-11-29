@@ -9,7 +9,7 @@
  *
  * That is a standing network tax on the user and an unreasonable use of a free
  * academic service, and it scales with how unusual their target list is (dark
- * nebulae, obscure designations, hand-typed names) — exactly the wrong way
+ * nebulas, obscure designations, hand-typed names) — exactly the wrong way
  * round. The fix is generic: it keys off the outcome of a lookup, never off
  * which object it was.
  *

@@ -137,7 +137,7 @@ describe('resolveNetworkArchiveRoot — what it accepts', () => {
     expect(path.win32.isAbsolute(result.ok ? result.root : '')).toBe(true);
   });
 
-  it('normalises a Windows-style subpath on either platform', () => {
+  it('normalizes a Windows-style subpath on either platform', () => {
     setPlatform('darwin');
     expect(resolveNetworkArchiveRoot(network({ subpath: 'Nebulis\\Archive' }))).toEqual({
       ok: true,

@@ -31,45 +31,8 @@ export const TILE_SOURCES: readonly TileSource[] = [
   { name: 'casda', root: 'https://casda.csiro.au/hips/DSS2/color' },
 ];
 
-/** A DSS2 tile at 512 x 512 is about 100 KB. Anything near this size is not a tile. */
-export const MAX_TILE_BYTES = 2 * 1024 * 1024;
-
-/**
- * The response body, or null when it is larger than `limit`. Reads the stream and stops at the limit, because a host
- * that sends no Content-Length (chunked) would otherwise be read whole before any size check could run.
- */
-async function readCapped(resp: Response, limit: number): Promise<Buffer | null> {
-  const declared = Number(resp.headers.get('content-length') ?? '0');
-  if (declared > limit) {
-    await resp.body?.cancel().catch(() => {});
-    return null;
-  }
-  if (!resp.body) {
-    const whole = Buffer.from(await resp.arrayBuffer());
-    return whole.byteLength > limit ? null : whole;
-  }
-  const reader = resp.body.getReader();
-  const chunks: Buffer[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > limit) {
-      await reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(Buffer.from(value));
-  }
-  return Buffer.concat(chunks, total);
-}
-
-/** Source names become a folder name, so they are limited to what a folder name can safely be. */
-const SAFE_SOURCE_NAME = /^[a-z0-9-]+$/i;
-
 /** Where a tile lives on disk. `Dir` is the HiPS convention: thousands of the pixel index. */
 export function tileCachePath(source: TileSource, order: number, tile: number, cacheRoot: string): string {
-  if (!SAFE_SOURCE_NAME.test(source.name)) throw new Error(`Unsafe tile source name: ${JSON.stringify(source.name)}`);
   return path.join(cacheRoot, source.name, `Norder${order}`, `Dir${Math.floor(tile / 10000) * 10000}`, `Npix${tile}.jpg`);
 }
 
@@ -88,7 +51,7 @@ export interface TileImage {
 async function decodeTile(buffer: Buffer): Promise<TileImage | null> {
   try {
     const { data, info } = await sharp(buffer)
-      .toColourspace('srgb')
+      .toColorspace('srgb')
       .removeAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true });
@@ -170,11 +133,10 @@ export async function loadTiles(request: TileRequest): Promise<TileSet | null> {
         try {
           const resp = await fetchImpl(tileUrl(source, request.order, tile), { signal: AbortSignal.timeout(timeLeft) });
           if (!resp.ok) { failed = true; return; }
-          const buffer = await readCapped(resp, MAX_TILE_BYTES);
-          if (!buffer) { failed = true; return; }
+          const buffer = Buffer.from(await resp.arrayBuffer());
           const image = await decodeTile(buffer);
           if (!image) { failed = true; return; }
-          // The cache is an optimisation. A full or read-only disk must not cost us a tile we already have.
+          // The cache is an optimization. A full or read-only disk must not cost us a tile we already have.
           try {
             fs.mkdirSync(path.dirname(file), { recursive: true });
             fs.writeFileSync(file, buffer);

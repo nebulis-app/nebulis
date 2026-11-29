@@ -128,7 +128,7 @@ export function FilterAliasesSection({ isDark }: { isDark: boolean }) {
                   type="button"
                   onClick={() => void save()}
                   disabled={saving}
-                  className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
                 >
                   {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {t('librarySection.filterAliases.save')}

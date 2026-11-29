@@ -17,13 +17,15 @@ import { getById } from '../../server/lib/dsoCatalog';
  */
 function allAliasKeys(): string[] {
   const src = fs.readFileSync(
-    path.join(__dirname, '../../server/lib/catalogAliases.ts'),
+    path.join(__dirname, '../../server/data/catalogAliases.ts'),
     'utf8',
   );
   const re = /\['([^']+)',\s*'([^']+)'\]/g;
   const keys: string[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(src))) keys.push(m[1]);
+  // An empty list would make every check below pass vacuously (a moved or re-exported file).
+  if (keys.length === 0) throw new Error('No alias pairs found in server/data/catalogAliases.ts');
   return keys;
 }
 
@@ -185,7 +187,7 @@ describe('isDesignationShaped', () => {
 });
 
 describe('cross-catalog lookup coverage', () => {
-  // Caldwell numbers with no higher catalog designation (dark nebulae / naked-eye
+  // Caldwell numbers with no higher catalog designation (dark nebulas / naked-eye
   // clusters that were never given an NGC/IC number). C37 used to be here too:
   // NGC6885 had no position until its OpenNGC duplicate NGC6882 was folded onto
   // it. Anything NEW landing here is a regression — this is the invariant the

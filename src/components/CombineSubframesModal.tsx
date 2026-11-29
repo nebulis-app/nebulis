@@ -13,6 +13,7 @@ import {
 import { useTheme } from '../hooks/useTheme';
 import { Modal } from './ui/Modal';
 import { CloseConfirm } from './ui/CloseConfirm';
+import { formatBytes } from '../lib/utils';
 import { rememberCombinedSessions } from '../lib/lastCombinedSessions';
 import { formatDate } from '../lib/formatLocale';
 
@@ -44,11 +45,6 @@ function filterLabel(t: TFunc, f: string): string {
   return key ? t(key) : f;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function formatTime(t: TFunc, ms: number): string {
   const s = Math.round(ms / 1000);
   if (s < 60) return t('observationDetail.combineSubframesModal.durationSeconds', { count: s });
@@ -63,11 +59,13 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
   const [zipSize, setZipSize] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [jobStatus, setSubframesArchiveStatus] = useState<SubframesArchiveStatus | null>(null);
-  const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
+  // What the user turned off, not what is on: a filter that appears later is selected by default, and a
+  // choice survives the filter list reloading when the set of nights changes.
+  const [deselectedFilters, setDeselectedFilters] = useState<Set<string>>(new Set());
   const [sirilLayout, setSirilLayout] = useState(false);
   const [keptOnly, setKeptOnly] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const cancelledRef = useRef(false);
+  const canceledRef = useRef(false);
   // The in-flight ZIP job id, so cancel / unmount can stop the server-side
   // build (not just the poll). Cleared once the job reaches a terminal state.
   const jobIdRef = useRef<string | null>(null);
@@ -99,23 +97,13 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
   });
 
   const availableFilters = filtersData?.filters ?? [];
-  const availableFiltersKey = availableFilters.join(',');
 
-  // Keep selectedFilters in sync when available filters change. Keyed on the
-  // joined content, not the array itself: `?? []` hands back a fresh array
-  // reference every render even when the underlying filters have not changed,
-  // which would otherwise re-run this and stomp the user's own selection.
-  useEffect(() => {
-    if (availableFilters.length > 0) {
-      setSelectedFilters(new Set(availableFilters));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [availableFiltersKey]);
+  const selectedFilters = new Set(availableFilters.filter(f => !deselectedFilters.has(f)));
 
   // Stop polling AND the server-side build on unmount — otherwise the ZIP of
   // tens of GB keeps being written to the tmp dir after the modal is gone.
   useEffect(() => () => {
-    cancelledRef.current = true;
+    canceledRef.current = true;
     if (pollRef.current) clearInterval(pollRef.current);
     if (jobIdRef.current) {
       void cancelSubframesArchive(jobIdRef.current).catch(() => {});
@@ -141,7 +129,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
   }
 
   function toggleFilter(f: string) {
-    setSelectedFilters(prev => {
+    setDeselectedFilters(prev => {
       const next = new Set(prev);
       if (next.has(f)) next.delete(f);
       else next.add(f);
@@ -151,9 +139,9 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
 
   function toggleAllFilters() {
     if (selectedFilters.size === availableFilters.length) {
-      setSelectedFilters(new Set());
+      setDeselectedFilters(new Set(availableFilters));
     } else {
-      setSelectedFilters(new Set(availableFilters));
+      setDeselectedFilters(new Set());
     }
   }
 
@@ -165,7 +153,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
   }, []);
 
   function handleCancel() {
-    cancelledRef.current = true;
+    canceledRef.current = true;
     stopPolling();
     if (jobIdRef.current) {
       void cancelSubframesArchive(jobIdRef.current).catch(() => {});
@@ -180,7 +168,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
     pollInFlightRef.current = true;
     try {
       const status = await getSubframesArchiveStatus(jobId);
-      if (cancelledRef.current) return;
+      if (canceledRef.current) return;
 
       setSubframesArchiveStatus(status);
 
@@ -210,7 +198,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
   }
 
   async function startArchive(filters?: string[]) {
-    cancelledRef.current = false;
+    canceledRef.current = false;
     pollInFlightRef.current = false;
     setPhase('preparing');
     setError(null);
@@ -218,7 +206,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
 
     try {
       const { jobId, filesTotal } = await startSubframesArchive(objectId, Array.from(selected), filters, true, sirilLayout, keptOnly);
-      if (cancelledRef.current) {
+      if (canceledRef.current) {
         void cancelSubframesArchive(jobId).catch(() => {});
         return;
       }
@@ -227,7 +215,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
       setSubframesArchiveStatus({ status: 'running', filesTotal, filesDone: 0, elapsedMs: 0 });
       pollRef.current = setInterval(() => pollStatus(jobId), 500);
     } catch (err) {
-      if (!cancelledRef.current) {
+      if (!canceledRef.current) {
         setError(err instanceof Error ? err.message : t('observationDetail.combineSubframesModal.downloadFailed'));
         setPhase('select');
       }
@@ -353,7 +341,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
                         ? <CheckSquare className="w-4 h-4 text-accent-500 shrink-0" />
                         : <Square className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />}
                       <span className="flex-1 text-left">{label}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-md ${
+                      <span className={`text-xs px-2 py-0.5 rounded-lg ${
                         isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
                       }`}>
                         {t('observationDetail.combineSubframesModal.subframeCount', { count: session.subFrameCount })}
@@ -400,7 +388,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
                     ? <CheckSquare className="w-4 h-4 text-accent-500 shrink-0" />
                     : <Square className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />}
                   <span className="flex-1 text-left">{filterLabel(t, f)}</span>
-                  <span className={`text-xs font-mono px-2 py-0.5 rounded-md ${
+                  <span className={`text-xs font-mono px-2 py-0.5 rounded-lg ${
                     isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'
                   }`}>
                     {f}
@@ -484,7 +472,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
             </div>
             <button
               onClick={onClose}
-              className="mt-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition"
+              className="mt-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition"
             >
               {t('observationDetail.combineSubframesModal.closeButton')}
             </button>
@@ -565,7 +553,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
               <button
                 onClick={handleDownload}
                 disabled={selected.size === 0 || filtersLoading}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {filtersLoading && selected.size > 0
                   ? <RotateCw className="w-4 h-4 animate-spin" />
@@ -596,7 +584,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
               <button
                 onClick={handleFilterDownload}
                 disabled={selectedFilters.size === 0}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Download className="w-4 h-4" />
                 {t('observationDetail.combineSubframesModal.combineAndDownload')}

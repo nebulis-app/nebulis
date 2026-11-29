@@ -43,7 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </pre>
             <button
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-accent-500 text-white rounded-lg text-sm font-medium hover:bg-accent-600 transition"
+              className="px-4 py-2 bg-action text-action-ink rounded-xl text-sm font-medium hover:bg-action-hover transition"
             >
               {i18n.t('errorBoundary.reloadPage', { ns: 'common' })}
             </button>

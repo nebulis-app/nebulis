@@ -194,3 +194,29 @@ export function setSupportAskSeen(userId: string, now: Date = new Date()): strin
   upsertSupportAskStmt.run(userId, now.toISOString());
   return getSupportAskSeenAt(userId) as string;
 }
+
+// ─── Control intro popup (controlIntroSeenAt) ───────────────────────────────
+// The "About Control" popup, shown once per user on any browser. The first dismissal keeps its date.
+
+const getControlIntroStmt = db.prepare<[string], { controlIntroSeenAt: string | null }>(
+  'SELECT controlIntroSeenAt FROM userPreferences WHERE userId = ?',
+);
+
+const upsertControlIntroStmt = db.prepare<[string, string]>(`
+  INSERT INTO userPreferences (userId, controlIntroSeenAt, updatedAt)
+  VALUES (?, ?, datetime('now'))
+  ON CONFLICT(userId) DO UPDATE
+    SET controlIntroSeenAt = COALESCE(userPreferences.controlIntroSeenAt, excluded.controlIntroSeenAt),
+        updatedAt          = excluded.updatedAt
+`);
+
+/** When the user dismissed the Control intro (ISO instant), or null if they have not. */
+export function getControlIntroSeenAt(userId: string): string | null {
+  return getControlIntroStmt.get(userId)?.controlIntroSeenAt ?? null;
+}
+
+/** Record that the user has seen the Control intro and return the stored instant. */
+export function setControlIntroSeen(userId: string, now: Date = new Date()): string {
+  upsertControlIntroStmt.run(userId, now.toISOString());
+  return getControlIntroSeenAt(userId) as string;
+}

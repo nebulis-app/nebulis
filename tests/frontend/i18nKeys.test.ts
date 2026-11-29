@@ -106,7 +106,38 @@ function extractReferences(file: string, content: string): Reference[] {
     refs.push({ file, ns: nsMatchInTag ? nsMatchInTag[1] : defaultNs, key: keyMatch[1] });
   }
 
+  // A local wrapper under a fixed prefix, e.g. `const p = (key) => t(\`scope.polar.${key}\`)`.
+  // Its literal calls are not `t(...)` calls, so the patterns above miss them: that is how
+  // `trends.battery` and `scope.polar.lastSeen` reached a page as raw key paths.
+  const helpers: Array<{ name: string; prefix: string; ns: string; at: number }> = [];
+  const helperRe = /const\s+([A-Za-z_$][\w$]*)\s*=\s*\([^)]*\)\s*=>\s*t\(\s*`([^`$]*)\$\{\s*key\s*\}`([^`]*)`([^;]*)/g;
+  for (const m of content.matchAll(helperRe)) {
+    const nsOverride = (m[4] ?? '').match(/ns:\s*['"]([a-zA-Z0-9_]+)['"]/);
+    helpers.push({ name: m[1], prefix: m[2], ns: nsOverride ? nsOverride[1] : defaultNs, at: m.index ?? 0 });
+  }
+  for (const helper of helpers) {
+    const callRe = new RegExp(`\\b${helper.name.replace(/[$]/g, '\\$&')}\\(\\s*(['"])([a-zA-Z0-9_.]+)\\1`, 'g');
+    for (const call of content.matchAll(callRe)) {
+      if ((call.index ?? 0) < helper.at) continue;
+      // A wrapper of the same name defined later in the file owns this call instead.
+      if (helpers.some(other => other.name === helper.name && other.at > helper.at && other.at < (call.index ?? 0))) continue;
+      refs.push({ file, ns: helper.ns, key: helper.prefix + call[2] });
+    }
+  }
+
   return refs;
+}
+
+/** Every namespace shipped in en, for a key whose namespace the source does not say. */
+function namespaceNames(): string[] {
+  return fs.readdirSync(LOCALES_DIR).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
+}
+
+/** Property values like `labelKey: 'a.b'` or `cacheKey: 'a.b'` name a translation in some namespace. */
+function extractKeyProperties(content: string): string[] {
+  return [...content.matchAll(/\b[A-Za-z_$][\w$]*Key\s*:\s*['"]([a-zA-Z0-9_.:-]+)['"]/g)]
+    .map(m => m[1])
+    .filter(key => key.includes('.'));
 }
 
 describe('i18n key resolution', () => {
@@ -123,5 +154,16 @@ describe('i18n key resolution', () => {
       .map(m => `  ${path.relative(SRC_ROOT, m.file)}: [${m.ns}] ${m.key}`)
       .join('\n');
     expect(missing, `Unresolved i18n keys:\n${report}`).toHaveLength(0);
+  });
+
+  it('every key named by a *Key property resolves in some namespace', () => {
+    const namespaces = namespaceNames();
+    const missing = files.flatMap(file => extractKeyProperties(fs.readFileSync(file, 'utf-8'))
+      .filter(key => !namespaces.some(ns => resolves(ns, key)))
+      .map(key => ({ file, key })));
+    const report = missing
+      .map(m => `  ${path.relative(SRC_ROOT, m.file)}: ${m.key}`)
+      .join('\n');
+    expect(missing, `Unresolved i18n key properties:\n${report}`).toHaveLength(0);
   });
 });

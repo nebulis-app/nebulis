@@ -13,7 +13,8 @@ function mtf(x: number, m: number): number {
   return ((m - 1) * x) / ((2 * m - 1) * x - m);
 }
 
-export function computeAutoStretch(data: Float32Array, sampleRate = 8): StretchParams {
+/** `targetBg` is where the sky background should land on the 0 to 1 screen scale; the default is Siril's. */
+export function computeAutoStretch(data: Float32Array, sampleRate = 8, targetBg = TARGET_BG): StretchParams {
   const sampled: number[] = [];
   for (let i = 0; i < data.length; i += sampleRate) {
     const v = data[i];
@@ -45,7 +46,7 @@ export function computeAutoStretch(data: Float32Array, sampleRate = 8): StretchP
     return Math.min(1 - 1e-6, Math.max(1e-6, (x * (target - 1)) / denom));
   };
 
-  let m = solveM(xm, TARGET_BG);
+  let m = solveM(xm, targetBg);
 
   // Highlight guard: keep bright subjects like the Moon from blowing out — if
   // the 95th-percentile pixel would land above 0.85, relax the midtone so it

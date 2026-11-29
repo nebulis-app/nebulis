@@ -9,7 +9,7 @@ export const FITS_GC_MS = 90_000;
 
 /**
  * The pixel size of a FITS frame, read from its header (a few KB, nothing like the frame itself). The viewer needs it to
- * lay out a preview exactly as the real frame will sit, so the neighbours' sizes are fetched ahead under the same key.
+ * lay out a preview exactly as the real frame will sit, so the neighbors' sizes are fetched ahead under the same key.
  */
 export function fitsFrameSizeQuery(filePath: string) {
   return {
@@ -28,7 +28,7 @@ export function fitsFrameSizeQuery(filePath: string) {
 
 /**
  * Loads, parses and prepares the frames next to the one on screen, under the same cache key the viewer reads, so
- * stepping to a neighbour finds it ready. Fire and forget: a failure here only means the viewer loads it itself.
+ * stepping to a neighbor finds it ready. Fire and forget: a failure here only means the viewer loads it itself.
  */
 export function prefetchFits(queryClient: QueryClient, urls: string[], stretch: number) {
   for (const url of urls) {

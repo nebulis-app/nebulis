@@ -79,11 +79,15 @@ export interface FrameAnalysisRow {
 
 export interface FrameAnalysisReport {
   objectId: string;
+  /** The objects holding frames this night (the base and any variant asked for). Absent on older servers. */
+  objectIds?: string[];
   date: string;
   frames: FrameAnalysisRow[];
   reference: FrameReference | null;
   measured: number;
   total: number;
+  /** False for the Sun, Moon and planets: no measurements, no verdicts. Absent on older servers, which grade them. */
+  graded?: boolean;
   /** Frames of this night waiting for, or being measured by, the server's background worker. */
   pending: number;
   /** Frames that could not be read, with the reason, until they are asked for again. */
@@ -101,12 +105,35 @@ export const getFrameAnalysis = (
     { signal: opts.signal },
   );
 
-export const measureFrame = (path: string, force = false, signal?: AbortSignal) =>
-  fetchJSON<{ path: string; metrics: FrameMetrics; cached: boolean }>('/library/frame-analysis/measure', {
-    method: 'POST',
-    body: JSON.stringify({ path, force }),
-    signal,
-  });
+/** One frame as the night list needs it: its path, the person's decision and the grade. */
+export interface NightQueueFrame {
+  path: string;
+  review: 'keep' | 'reject' | null;
+  verdict: Pick<FrameVerdict, 'grade' | 'flags'> | null;
+}
+
+/** A night's counts and slim frames, from the object page's one call for all its nights. */
+export interface NightQueueReport {
+  date: string;
+  total: number;
+  measured: number;
+  pending: number;
+  failures: Record<string, string>;
+  frames: NightQueueFrame[];
+  graded?: boolean;
+}
+
+/** The review queue of several nights of an object in one request (no metrics, no file records). Never measures. */
+export const getFrameNights = (
+  objectId: string,
+  dates: readonly string[],
+  opts: { includeVariants?: boolean; signal?: AbortSignal } = {},
+) =>
+  fetchJSON<{ objectId: string; nights: Array<NightQueueReport | { date: string; error: string }> }>(
+    `/library/objects/${encodeURIComponent(objectId)}/frame-analysis/nights?dates=${encodeURIComponent(dates.join(','))}`
+      + (opts.includeVariants ? '&includeVariants=1' : ''),
+    { signal: opts.signal },
+  );
 
 /** Ask the server to measure whatever of a night is not measured yet, in the background. Safe to repeat. */
 export const queueFrameMeasuring = (
@@ -124,6 +151,47 @@ export const setFrameReview = (path: string, keep: boolean | null) =>
   fetchJSON<{ path: string; keep: boolean | null }>('/library/frame-analysis/review', {
     method: 'PUT',
     body: JSON.stringify({ path, keep }),
+  });
+
+/** One batch's worth of decisions: the whole selection in a single request. */
+export interface FrameReviewDecision {
+  path: string;
+  keep: boolean | null;
+}
+
+export interface FrameReviewBatchResult {
+  /** Paths the server saved. */
+  updated: string[];
+  /** Paths it refused, with the reason, so the list can name them instead of losing the batch. */
+  failures: Array<{ path: string; message: string }>;
+  count: number;
+}
+
+/**
+ * Save a selection's decisions at once. The server checks every path and writes the rest in one
+ * transaction, so one stale row does not throw away the other thirty-nine.
+ */
+export const setFrameReviews = (decisions: FrameReviewDecision[]) =>
+  fetchJSON<FrameReviewBatchResult>('/library/frame-analysis/review', {
+    method: 'POST',
+    body: JSON.stringify({ decisions }),
+  });
+
+/**
+ * Try a frame again after it could not be read. Clears the stored attempt count, which is what makes
+ * the next attempt real: without this the background worker would keep skipping it.
+ */
+export const retryFrame = (path: string) =>
+  fetchJSON<{ path: string; queued: boolean }>('/library/frame-analysis/retry', {
+    method: 'POST',
+    body: JSON.stringify({ path }),
+  });
+
+/** Queue every frame in the library that still has no measurement. Admin only. */
+export const measureAllFrames = () =>
+  fetchJSON<{ queued: number; pending: number; remaining: number }>('/library/frame-analysis/measure-all', {
+    method: 'POST',
+    body: JSON.stringify({}),
   });
 
 /** The night's analysis as a CSV file (with an `accepted` column), saved through the browser. */

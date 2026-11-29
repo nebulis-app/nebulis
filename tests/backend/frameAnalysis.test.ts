@@ -232,7 +232,7 @@ describe('frame ranking', () => {
     expect(v.grade).toBe('fair');
   });
 
-  it('judges a mosaic frame against its own neighbours, not the whole night', () => {
+  it('judges a mosaic frame against its own neighbors, not the whole night', () => {
     // Two fields a long way apart: a dusty one with few stars, a rich one with many.
     const dusty = night([30, 31, 29, 30, 32, 30]).map(m => ({ ...m, ra: 10, dec: 20 }));
     const rich = night([200, 198, 202, 201, 199, 200]).map(m => ({ ...m, ra: 150, dec: 20 }));

@@ -42,7 +42,7 @@ describe('variedMix', () => {
     expect(new Set(firstThree).size).toBe(3);
   });
 
-  it('leaves no two neighbours in the same family when the counts allow it', () => {
+  it('leaves no two neighbors in the same family when the counts allow it', () => {
     const out = variedMix([
       t('g1', 'Galaxy'), t('g2', 'Galaxy'),
       t('n1', 'Emission Nebula'), t('n2', 'Reflection Nebula'),

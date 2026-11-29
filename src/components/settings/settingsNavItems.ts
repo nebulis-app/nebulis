@@ -107,6 +107,8 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
     items: [
       { id: 'users', labelKey: 'nav.users', adminOnly: true },
       { id: 'devices', labelKey: 'nav.devices', adminOnly: true },
+      // One page: the provider settings for admins, and for everyone the accounts linked to their own login. Everyone gets it.
+      { id: 'sso', labelKey: 'nav.sso' },
       // Keys belong to the signed-in user, so non-admins get Account too, with
       // just this item. Admins see everyone's keys via the Mine/Everyone toggle.
       { id: 'api-keys', labelKey: 'nav.apiKeys' },
@@ -125,4 +127,10 @@ export function visibleSettingsNav(isAdmin: boolean): SettingsNavGroup[] {
   return SETTINGS_NAV.filter(g => !g.adminOnly || isAdmin).map(g =>
     g.items ? { ...g, items: g.items.filter(i => !i.adminOnly || isAdmin) } : g,
   );
+}
+
+/** Section ids that moved: `sign-in` was its own page before it joined Single sign-on. Server redirects and old links use it. */
+export function normalizeSettingsSection(id: string | null | undefined): string {
+  if (!id) return '';
+  return id === 'sign-in' ? 'sso' : id;
 }

@@ -35,3 +35,6 @@ export function formatAliases(names: readonly string[]): string[] {
   }
   return out;
 }
+
+/** How many "also known as" names the object banner shows. The About panel lists only the ones past this. */
+export const HERO_ALIAS_LIMIT = 4;

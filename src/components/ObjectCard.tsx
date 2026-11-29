@@ -10,6 +10,8 @@ import { processingStatusLabel } from '../lib/processingStatus';
 import { useTheme } from '../hooks/useTheme';
 import { nightSafeColor } from '../lib/nightSafeColor';
 import { LibraryIntegrationRemainingChips } from './planner/IntegrationRemainingChips';
+import { ObjectIdentity } from './ui/ObjectIdentity';
+import { classOfType, type ObjectClass } from '../lib/objectCategories';
 import { DWARF_STARTRAILS_OBJECT_TYPE, DWARF_STARTRAILS_PLACEHOLDER_IMAGE } from '../lib/dwarfStartrails';
 
 interface ObjectCardProps {
@@ -22,42 +24,33 @@ interface ObjectCardProps {
   compact?: boolean;
 }
 
-const typeColors: Record<string, { bg: string; text: string; darkBg: string; darkText: string }> = {
-  'Spiral Galaxy': { bg: 'bg-blue-50', text: 'text-blue-700', darkBg: 'bg-blue-500/10', darkText: 'text-blue-400' },
-  'Barred Spiral Galaxy': { bg: 'bg-blue-50', text: 'text-blue-700', darkBg: 'bg-blue-500/10', darkText: 'text-blue-400' },
-  'Elliptical Galaxy': { bg: 'bg-indigo-50', text: 'text-indigo-700', darkBg: 'bg-indigo-500/10', darkText: 'text-indigo-400' },
-  'Lenticular Galaxy': { bg: 'bg-indigo-50', text: 'text-indigo-700', darkBg: 'bg-indigo-500/10', darkText: 'text-indigo-400' },
-  'Irregular Galaxy': { bg: 'bg-sky-50', text: 'text-sky-700', darkBg: 'bg-sky-500/10', darkText: 'text-sky-400' },
-  'Galaxy': { bg: 'bg-blue-50', text: 'text-blue-700', darkBg: 'bg-blue-500/10', darkText: 'text-blue-400' },
-  'Galaxy Pair': { bg: 'bg-blue-50', text: 'text-blue-700', darkBg: 'bg-blue-500/10', darkText: 'text-blue-400' },
-  'Galaxy Triplet': { bg: 'bg-blue-50', text: 'text-blue-700', darkBg: 'bg-blue-500/10', darkText: 'text-blue-400' },
-  'Galaxy Group': { bg: 'bg-blue-50', text: 'text-blue-700', darkBg: 'bg-blue-500/10', darkText: 'text-blue-400' },
-  'Emission Nebula': { bg: 'bg-rose-50', text: 'text-rose-700', darkBg: 'bg-rose-500/10', darkText: 'text-rose-400' },
-  'Planetary Nebula': { bg: 'bg-violet-50', text: 'text-violet-700', darkBg: 'bg-violet-500/10', darkText: 'text-violet-400' },
-  'Globular Cluster': { bg: 'bg-amber-50', text: 'text-amber-700', darkBg: 'bg-amber-500/10', darkText: 'text-amber-400' },
-  'Open Cluster': { bg: 'bg-emerald-50', text: 'text-emerald-700', darkBg: 'bg-emerald-500/10', darkText: 'text-emerald-400' },
-  'Cluster + Nebula': { bg: 'bg-teal-50', text: 'text-teal-700', darkBg: 'bg-teal-500/10', darkText: 'text-teal-400' },
-  'Supernova Remnant': { bg: 'bg-orange-50', text: 'text-orange-700', darkBg: 'bg-orange-500/10', darkText: 'text-orange-400' },
-  'Dark Nebula': { bg: 'bg-gray-100', text: 'text-gray-700', darkBg: 'bg-gray-500/10', darkText: 'text-gray-400' },
-  'Reflection Nebula': { bg: 'bg-cyan-50', text: 'text-cyan-700', darkBg: 'bg-cyan-500/10', darkText: 'text-cyan-400' },
-  'Nebula': { bg: 'bg-pink-50', text: 'text-pink-700', darkBg: 'bg-pink-500/10', darkText: 'text-pink-400' },
-  'Stellar Association': { bg: 'bg-lime-50', text: 'text-lime-700', darkBg: 'bg-lime-500/10', darkText: 'text-lime-400' },
-  default: { bg: 'bg-slate-100', text: 'text-slate-600', darkBg: 'bg-slate-700', darkText: 'text-slate-300' },
+/** The type is a quiet label with one small class dot, not a filled badge in
+ *  its own color family. Sixteen tinted pills across a grid turned the cards
+ *  into a color chart and made the type compete with the photograph. The dot
+ *  keeps "what kind of object is this" scannable while the card's color stays
+ *  the orange brand accent and the pale gray of secondary text.
+ *
+ *  The three colors match the Library hero's class breakdown exactly (violet
+ *  galaxy, cyan nebula, amber cluster), so the same family reads the same way
+ *  in both places. The mapping itself comes from classOfType, not a second
+ *  substring table here. */
+const TYPE_DOT: Record<ObjectClass, { dark: string; light: string }> = {
+  galaxy:  { dark: 'bg-violet-400', light: 'bg-violet-600' },
+  nebula:  { dark: 'bg-cyan-400',   light: 'bg-cyan-600' },
+  cluster: { dark: 'bg-amber-400',  light: 'bg-amber-600' },
 };
 
-const typeColorEntries = Object.entries(typeColors);
-
-function getTypeColor(type: string, isDark: boolean) {
-  const base = typeColorEntries.find(([key]) => type.includes(key));
-  const colors = base ? base[1] : typeColors.default;
-  return isDark ? `${colors.darkBg} ${colors.darkText}` : `${colors.bg} ${colors.text}`;
+function getTypeDot(type: string, isDark: boolean): string {
+  const cls = classOfType(type);
+  if (!cls) return isDark ? 'bg-slate-500' : 'bg-slate-400';
+  return isDark ? TYPE_DOT[cls].dark : TYPE_DOT[cls].light;
 }
 
 export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes, compact = false }: ObjectCardProps) {
   const { isNight } = useTheme();
   const { t } = useTranslation('library');
   // Other names for the same object, so a card called "NGC188" can still be
-  // recognised as "C1 · Polarissima Cluster". Never repeats the shown name.
+  // recognized as "C1 · Polarissima Cluster". Never repeats the shown name.
   const alsoKnownAs = [...(object.aliases ?? []), ...(object.nicknames ?? [])]
     .filter((n, i, all) => n.toLowerCase() !== object.name.toLowerCase()
       && n.toLowerCase() !== object.catalogId.toLowerCase()
@@ -115,21 +108,41 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
         .filter((t): t is NonNullable<typeof t> => !!t)
         .slice(0, 3)
     : [];
+  const scopeNames = dotEntries.map(scope => scope.name).join(', ');
+
+  // One deliberate name instead of every text node in reading order: the
+  // designation, common name, type and what has been shot of it.
+  const accessibleName = [
+    object.catalogId.toLowerCase() !== object.name.toLowerCase() ? object.catalogId : null,
+    object.name,
+    object.type,
+    (object.sessionCount ?? 0) > 0
+      ? t('objectCard.observationCount', { count: object.sessionCount })
+      : null,
+    (object.projectArchiveCount ?? 0) > 0
+      ? t('objectCard.projectArchiveCount', { count: object.projectArchiveCount })
+      : null,
+    // The dots say which telescopes only by color and a hover tooltip, so the name says it in words.
+    scopeNames ? t('objectCard.capturedWith', { names: scopeNames }) : null,
+  ].filter(Boolean).join(', ');
+
 
   return (
     <Link
       to={`/object/${encodeURIComponent(object.id)}`}
+      aria-label={accessibleName}
       className={`group card-hover flex flex-col h-full rounded-2xl overflow-hidden border transition-all ${
         isDark
           ? 'bg-slate-900 border-slate-800 hover:border-accent-400'
           : 'bg-white border-slate-200 hover:border-accent-400 shadow-sm hover:shadow-md'
       }`}
     >
-      {/* Preview area with sky image */}
+      {/* Preview area with sky image. In the light theme it is inset like a print on a mat, so a dark sky reads as a picture on the card
+          and not as a black slab cut into it. */}
       <div className={`relative overflow-hidden shrink-0 ${compact ? 'h-28 sm:h-auto sm:aspect-[4/3]' : 'h-28 sm:h-48'} ${
         isDark
           ? 'bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800'
-          : 'bg-gradient-to-br from-slate-100 via-slate-50 to-slate-100'
+          : 'm-2 rounded-xl bg-gradient-to-br from-slate-100 via-slate-50 to-slate-100 ring-1 ring-slate-900/10'
       }`}>
         {/* Sky survey image */}
         {!imgError && (
@@ -145,26 +158,10 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
           />
         )}
 
-        {/* Gradient overlay for text readability */}
-        {imgLoaded && !imgError && (
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-        )}
-
-        {/* Fallback: decorative stars (shown while loading or on error) */}
-        {(!imgLoaded || imgError) && (
-          <div className="absolute inset-0 opacity-20">
-            <div className="absolute top-4 left-6 w-1 h-1 rounded-full bg-accent-400 animate-pulse" />
-            <div className="absolute top-12 right-10 w-0.5 h-0.5 rounded-full bg-teal-400" />
-            <div className="absolute bottom-8 left-16 w-0.5 h-0.5 rounded-full bg-slate-400" />
-            <div className="absolute top-6 right-24 w-1 h-1 rounded-full bg-blue-400 animate-pulse" style={{ animationDelay: '1s' }} />
-            <div className="absolute bottom-16 right-8 w-0.5 h-0.5 rounded-full bg-accent-300" />
-          </div>
-        )}
-
-        {/* Catalog ID overlay */}
-        <div className={`absolute inset-0 flex items-center justify-center z-10 ${
-          imgLoaded && !imgError ? '' : ''
-        }`}>
+        {/* Catalog ID while the picture is still coming in. The finished card
+            carries the designation in its identity block instead, so the
+            photograph is never captioned twice. */}
+        <div className="absolute inset-0 flex items-center justify-center z-10">
           {(!imgLoaded || imgError) && (
             <div className="text-center max-w-full px-2">
               <Sparkles className={`${compact ? 'w-6 h-6 sm:w-6 sm:h-6' : 'w-6 h-6 sm:w-10 sm:h-10'} mx-auto mb-1 sm:mb-2 ${isDark ? 'text-accent-500/40' : 'text-accent-400/50'}`} />
@@ -176,15 +173,6 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
             </div>
           )}
         </div>
-
-        {/* Catalog ID badge when image is loaded */}
-        {imgLoaded && !imgError && (
-          <div className="absolute bottom-1.5 left-2 right-2 sm:bottom-2 sm:left-3 sm:right-3 z-10">
-            <span className={`block truncate font-display font-bold text-sm ${compact ? 'sm:text-sm' : 'sm:text-xl'} text-white drop-shadow-lg`}>
-              {object.catalogId}
-            </span>
-          </div>
-        )}
 
         {/* Top-right overlay row: favorite heart, then the processing-status
             pill to its right — same translucent glass idiom as the heart
@@ -199,7 +187,7 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
             aria-label={favorited ? t('objectCard.removeFromFavorites') : t('objectCard.addToFavorites')}
           >
             <Heart
-              className={`w-4 h-4 transition-colors ${favorited ? 'text-rose-500 fill-rose-500' : 'text-white/70'}`}
+              className={`w-4 h-4 transition-colors ${favorited ? 'text-accent-400 fill-accent-400' : 'text-white/70'}`}
             />
           </button>
           {/* Only shown once the object has left its default state — a
@@ -209,7 +197,7 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
               this is a status to be seen at a glance, not an action to keep quiet. */}
           {object.processingStatus && object.processingStatus !== 'unprocessed' && (
             <span
-              className={`px-2 py-1 rounded-full text-[0.625rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset ${
+              className={`px-2 py-1 rounded-full text-[0.6875rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset ${
                 object.processingStatus === 'processing'
                   ? 'bg-amber-500/20 text-amber-300 ring-amber-400/30'
                   : 'bg-emerald-500/20 text-emerald-300 ring-emerald-400/30'
@@ -225,7 +213,7 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
         {dotEntries.length > 0 && (
           <div
             className="absolute top-2 left-2 z-10 flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-black/40 backdrop-blur-sm"
-            title={dotEntries.map(t => t.name).join(', ')}
+            title={scopeNames}
           >
             {dotEntries.map((t, i) => (
               <span
@@ -240,16 +228,17 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
 
       {/* Content */}
       <div className={`flex flex-col flex-1 ${compact ? 'p-2 sm:p-2.5' : 'p-3 sm:p-4'}`}>
-        <h3 className={`font-display font-semibold text-sm ${compact ? 'sm:text-xs' : 'sm:text-lg'} mb-0.5 sm:mb-1 truncate ${
-          isDark ? 'text-slate-100' : 'text-slate-900'
-        }`}>
-          {object.name}
-        </h3>
-        {alsoKnownAs && !compact && (
-          <p className={`hidden sm:block text-xs truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`} title={alsoKnownAs}>
-            {alsoKnownAs}
-          </p>
-        )}
+        <ObjectIdentity
+          as="h2"
+          designation={object.catalogId}
+          name={object.name}
+          meta={!compact ? alsoKnownAs : undefined}
+          size="md"
+          nameClassName={compact ? 'sm:text-xs' : isDark ? 'text-slate-100' : 'text-slate-900'}
+          designationClassName={isDark ? 'text-slate-400' : 'text-slate-500'}
+          metaClassName={`hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+          title={object.name}
+        />
 
         {/* Footer pinned to the bottom so cards in a row line up. Campaign
             progress ("4h left · D2", nothing when no goals) sits above the
@@ -260,33 +249,39 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
             <LibraryIntegrationRemainingChips libraryObjectId={object.id} isDark={isDark} />
           </div>
         )}
-        <div className="flex items-center justify-between gap-2 -ml-1.5 sm:-ml-2.5">
-          <span title={object.type} className={`inline-flex items-center gap-1 min-w-0 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[0.6875rem] sm:text-xs font-medium ${
-            getTypeColor(object.type, isDark)
+        {/* Wraps on a phone, where two cards share 390px, so the type keeps
+            its full name and the count drops below it. From sm up it is always
+            one line, so footers align across a row: each count is its icon and
+            number, with the words in the tooltip, and a long type truncates. */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1">
+          <span title={object.type} className={`inline-flex min-w-0 max-w-full items-center gap-1.5 text-[0.6875rem] sm:text-xs ${
+            isDark ? 'text-slate-400' : 'text-slate-500'
           }`}>
-            <span className="truncate">
-            {object.type}</span>
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${getTypeDot(object.type, isDark)}`} aria-hidden="true" />
+            <span className="truncate">{object.type}</span>
           </span>
 
 {((object.sessionCount ?? 0) > 0 || (object.projectArchiveCount ?? 0) > 0) && (
-            <span className="ml-auto shrink-0 whitespace-nowrap flex flex-col items-end gap-0.5">
+            <span className="ml-auto shrink-0 whitespace-nowrap flex flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-2.5">
               {object.sessionCount !== undefined && object.sessionCount > 0 && (
-                <span className={`inline-flex items-center gap-1 text-xs ${
-                  isDark ? 'text-slate-500' : 'text-slate-400'
+                <span title={t('objectCard.observationCount', { count: object.sessionCount })} className={`inline-flex items-center gap-1 text-xs tabular-nums ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
                 }`}>
-                  <CalendarDays className="w-3 h-3" />
-                  {t('objectCard.observationCount', { count: object.sessionCount })}
+                  <CalendarDays className="w-3 h-3" aria-hidden="true" />
+                  <span className="sm:hidden">{t('objectCard.observationCount', { count: object.sessionCount })}</span>
+                  <span className="hidden sm:inline">{object.sessionCount}</span>
                 </span>
               )}
               {/* Only shown once a processing project (Siril/PixInsight .zip) has
                   actually been archived for this object — most objects have none,
                   and a permanent "0 projects" line would just be noise. */}
               {(object.projectArchiveCount ?? 0) > 0 && (
-                <span className={`inline-flex items-center gap-1 text-xs ${
-                  isDark ? 'text-slate-500' : 'text-slate-400'
+                <span title={t('objectCard.projectArchiveCount', { count: object.projectArchiveCount })} className={`inline-flex items-center gap-1 text-xs tabular-nums ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
                 }`}>
-                  <FileArchive className="w-3 h-3" />
-                  {t('objectCard.projectArchiveCount', { count: object.projectArchiveCount })}
+                  <FileArchive className="w-3 h-3" aria-hidden="true" />
+                  <span className="sm:hidden">{t('objectCard.projectArchiveCount', { count: object.projectArchiveCount })}</span>
+                  <span className="hidden sm:inline">{object.projectArchiveCount}</span>
                 </span>
               )}
             </span>

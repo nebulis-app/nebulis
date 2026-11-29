@@ -34,7 +34,7 @@ beforeEach(() => {
 
 describe('sanitizeSpecs', () => {
   it('keeps the figures a kind has, in range, and drops everything else', () => {
-    expect(sanitizeSpecs('power', { capacityWh: 99, drawW: 12, colour: 'red', capacity: 5 })).toEqual({ capacityWh: 99, drawW: 12 });
+    expect(sanitizeSpecs('power', { capacityWh: 99, drawW: 12, color: 'red', capacity: 5 })).toEqual({ capacityWh: 99, drawW: 12 });
     expect(sanitizeSpecs('filter', { type: 'dualBand', bandsNm: ' 656 / 500 ', size: '2"', capacityWh: 99 })).toEqual({ type: 'dualBand', bandsNm: '656 / 500', size: '2"' });
     expect(sanitizeSpecs('camera', { sensorWidthMm: 7.4, sensorHeightMm: 5, pixelUm: 2.9, cooled: true })).toEqual({ sensorWidthMm: 7.4, sensorHeightMm: 5, pixelUm: 2.9, cooled: true });
   });
@@ -188,7 +188,7 @@ describe('/gear', () => {
     const id = created.body.data.id as string;
 
     expect((await call('GET', `/${id}`)).body.data.name).toBe('Anker 99Wh');
-    expect((await call('PUT', `/${id}`, { notes: 'in the grey bag' })).body.data.notes).toBe('in the grey bag');
+    expect((await call('PUT', `/${id}`, { notes: 'in the gray bag' })).body.data.notes).toBe('in the gray bag');
     expect((await call('POST', `/${id}/archive`)).body.data.archivedAt).not.toBeNull();
     expect((await call('GET', '')).body.data).toHaveLength(0);
     expect((await call('GET', '?archived=1')).body.data).toHaveLength(1);

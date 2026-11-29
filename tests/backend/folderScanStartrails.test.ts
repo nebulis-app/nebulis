@@ -79,9 +79,9 @@ describe('STARTRAILS folding into a synthetic object', () => {
     if (fs.existsSync(LIBRARY_DIR)) fs.rmSync(LIBRARY_DIR, { recursive: true, force: true });
   });
 
-  it('scan folds STARTRAILS capture folders into one object and stops reporting it as excluded', () => {
+  it('scan folds STARTRAILS capture folders into one object and stops reporting it as excluded', async () => {
     const root = makeStartrailsTree();
-    const result = scanImportFolder(root, {}, undefined, 'America/Chicago');
+    const result = await scanImportFolder(root, {}, undefined, 'America/Chicago');
 
     expect(result.objects.map(o => o.folderName)).toEqual([STARTRAILS_TARGET_NAME]);
     expect(result.excludedFolders).not.toContain('STARTRAILS');
@@ -135,10 +135,10 @@ describe('STARTRAILS folding into a synthetic object', () => {
     expect(row?.description).toBe(STARTRAILS_DESCRIPTION);
   });
 
-  it('an empty STARTRAILS folder (no capture subfolders) stays excluded, unfolded', () => {
+  it('an empty STARTRAILS folder (no capture subfolders) stays excluded, unfolded', async () => {
     const root = tmpDir('src-startrails-empty-');
     fs.mkdirSync(path.join(root, 'STARTRAILS'));
-    const result = scanImportFolder(root, {}, undefined, 'America/Chicago');
+    const result = await scanImportFolder(root, {}, undefined, 'America/Chicago');
 
     expect(result.objects.map(o => o.folderName)).not.toContain(STARTRAILS_TARGET_NAME);
     expect(result.excludedFolders).toContain('STARTRAILS');

@@ -1,11 +1,11 @@
 /**
- * Light pollution for the active observing site, as a tile in the Sky Forecast
+ * Light pollution for the active observing site, as a cell in the Sky Forecast
  * hero's key-facts row.
  *
  * The Bortle class belongs to the place rather than to the night, so it comes
  * from the site record, not from the forecast. When a site has coordinates but
  * no class yet, the first admin to open this page gets it filled in from the
- * VIIRS satellite composite, and the tile carries a button to re-detect.
+ * VIIRS satellite composite, and the cell carries a button to re-detect.
  *
  * That lookup is the only request Nebulis makes carrying the observer's exact
  * coordinates to a third party. The route enforces the admin check itself; this
@@ -18,10 +18,10 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lookupSiteBortle, updateSite, type ObservingSite } from '../../lib/api/sites';
 import { useAuth } from '../../contexts/AuthContext';
-import { StatPill } from './TonightHero';
+import { StatCell } from './TonightHero';
 
 /** Tone per Bortle class, dark skies through inner city. The descriptions are
- *  translated and live in forecast.json, so only the colour is here. */
+ *  translated and live in forecast.json, so only the color is here. */
 const BORTLE_TONE: Record<number, string> = {
   1: 'text-emerald-300',
   2: 'text-emerald-400',
@@ -86,7 +86,7 @@ export function LightPollutionPill({ site }: { site: ObservingSite | null }) {
           : t('tonightHero.bortleWaiting');
 
   return (
-    <StatPill
+    <StatCell
       icon={<Sparkles className="h-3.5 w-3.5" />}
       label={t('tonightHero.lightPollution')}
       value={value}

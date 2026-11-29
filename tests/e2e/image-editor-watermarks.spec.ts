@@ -37,7 +37,7 @@ const preset = (over: Partial<Preset> = {}): Preset => ({
   color: '#ffffff', bold: false, italic: false, opacity: 70, align: 'left', angle: 0, ...over,
 });
 
-/** The largest red channel in a region of the preview, as fractions of the canvas. Grey picture = 100, white text = 255. */
+/** The largest red channel in a region of the preview, as fractions of the canvas. Gray picture = 100, white text = 255. */
 async function maxRedNear(page: Page, x: number, y: number): Promise<number> {
   return page.locator('[data-image-editor] canvas').evaluate((el, at) => {
     const canvas = el as HTMLCanvasElement;
@@ -60,12 +60,12 @@ test.describe('Image editor: saved watermarks', () => {
     saved = [];
     await mockAdminAuth(page);
     await mockAllRoutes(page);
-    const grey = await sharp({ create: { width: 900, height: 600, channels: 3, background: { r: 100, g: 100, b: 100 } } })
+    const gray = await sharp({ create: { width: 900, height: 600, channels: 3, background: { r: 100, g: 100, b: 100 } } })
       .jpeg().toBuffer();
     await page.route('**/api/library/file?path=**', r =>
-      r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
+      r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
     await page.route('**/api/library/image-edit/preview**', r =>
-      r.fulfill({ status: 200, contentType: 'image/jpeg', body: grey }));
+      r.fulfill({ status: 200, contentType: 'image/jpeg', body: gray }));
     await page.route('**/api/library/objects/*/media**', r => r.fulfill(json(ok(media))));
     await page.route('**/api/library/image-edit', r =>
       r.fulfill(json(ok({ kind: 'telescope', path: 'M42/Stacked_M42.jpg', bytes: 1 }))));
@@ -118,7 +118,7 @@ test.describe('Image editor: saved watermarks', () => {
 
     await page.getByRole('button', { name: 'Corner mark', exact: true }).click();
     await expect(page.locator('[data-text-layer]')).toHaveCount(1);
-    // White text near the saved anchor; the old fixed spot stays grey.
+    // White text near the saved anchor; the old fixed spot stays gray.
     await expect.poll(() => maxRedNear(page, 0.3, 0.6)).toBeGreaterThan(200);
     expect(await maxRedNear(page, 0.5, 0.9)).toBeLessThan(200);
 

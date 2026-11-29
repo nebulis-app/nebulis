@@ -119,14 +119,14 @@ export function NightOutlookCard({ night, hours, isDark, windUnit, timeZone }: P
             >
               {night.score}
             </p>
-            <p className="mt-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em]" style={{ color: hex }}>
+            <p className="mt-1 text-[0.6875rem] font-semibold" style={{ color: hex }}>
               {scoreLabel(night.score, t)}
             </p>
           </div>
         </div>
 
         <div className="mt-4">
-          <div className={`mb-1 text-[0.6562rem] font-medium uppercase tracking-[0.14em] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+          <div className={`mb-1 text-[0.6875rem] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             {t('nightOutlookCard.cloudCoverThroughNight')}
           </div>
           <CloudSparkline hours={hours} isDark={isDark} isNight={isNight} />

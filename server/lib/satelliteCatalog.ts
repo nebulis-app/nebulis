@@ -9,10 +9,9 @@ import { log } from './logger.js';
 import { isErrnoException } from './errors.js';
 import { isRecord } from './typeGuards.js';
 // Bundled cold-start catalog. A fresh install (or a server whose IP is
-// firewalled by CelesTrak) has no cache and no archive, so satellite trail
-// identification would silently return "no catalog" until the first
+// firewalled by CelesTrak) has no cache and no archive until the first
 // successful fetch. TLEs stay useful for a few weeks, so shipping a snapshot
-// keeps identification working out of the box. Regenerate with
+// gives callers data out of the box. Regenerate with
 // `node scripts/build-tle-seed.mjs` (then bump SEED_EPOCH below) when it ages.
 import tleSeedJson from '../data/tle-seed.json';
 
@@ -91,8 +90,8 @@ try { fs.mkdirSync(ARCHIVE_DIR, { recursive: true }); } catch { /* ignore */ }
 // after which removal needs a manual review that takes days). See
 // https://www.celestrak.org/usage-policy.php. The old code fetched ~21 URLs
 // per sweep — several of which returned 403/404 by the module's own admission
-// ("'active' and 'starlink' return 403") — on every server start, every
-// manual refresh, and the first trail-positive frame of a stale-cache scan.
+// ("'active' and 'starlink' return 403") — on every server start and every
+// manual refresh.
 // That is exactly the traffic pattern that earns a ban, and a banned IP sees
 // every request time out (packets dropped), not a 403.
 //
@@ -117,9 +116,8 @@ const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // After a failed live fetch, wait before trying again — exponential from 1h,
 // doubling per consecutive failure, capped at 24h. A real CelesTrak block
-// lasts days, so the old flat 10-minute cooldown just meant the app kept
-// poking a firewalled endpoint (and, while a scan was running, re-hanging on
-// it) for the whole outage. A single successful fetch resets the backoff.
+// lasts days, so a short flat cooldown would just keep poking a firewalled
+// endpoint for the whole outage. A single successful fetch resets the backoff.
 // The manual "Refresh catalog" button bypasses this (user-initiated, one
 // request, aborts on the first non-200).
 const FETCH_BACKOFF_BASE_MS = 60 * 60 * 1000; // 1 hour
@@ -127,7 +125,7 @@ const FETCH_BACKOFF_MAX_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // Per-request bounds. celestrak.org answers a healthy request in a couple of
 // seconds; 15s to connect and 30s overall is generous. A longer timeout only
-// means a dead/blocked endpoint stalls the caller (a scan, server startup)
+// means a dead/blocked endpoint stalls the caller (a request, server startup)
 // for longer before falling back to the cache.
 const CONNECT_TIMEOUT_MS = 15_000;
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -163,8 +161,7 @@ export class SatelliteCatalog {
   async loadCatalog(): Promise<TLERecord[]> {
     // Already loaded and still within the freshness window — reuse it rather
     // than re-reading and re-parsing the same multi-thousand-record JSON file
-    // from disk. A session re-scan calls this once per sub-frame, so without
-    // this a scan across many frames repeats the same disk read every time.
+    // from disk.
     if (
       this.catalog.length > 0 &&
       this.lastFetch &&
@@ -200,9 +197,8 @@ export class SatelliteCatalog {
     }
 
     // Cache missing or stale — fetch fresh. runFetch() logs the failure once
-    // (it is single-flighted, so the eager module-level loadCatalog() and the
-    // one in server/index.ts share the same rejection — logging here logged it
-    // twice on every offline boot).
+    // (it is single-flighted, so concurrent callers share the same rejection —
+    // logging here would repeat it for each of them).
     try {
       return await this.fetchFromCelestrak();
     } catch {
@@ -266,14 +262,13 @@ export class SatelliteCatalog {
     return this.catalog;
   }
 
-  // Shared across concurrent callers so a cold start (the module-level eager
-  // load and server/index.ts both call loadCatalog()) or a scan racing the
-  // manual refresh button can never open two CelesTrak requests at once.
+  // Shared across concurrent callers so the scheduled load racing the manual
+  // refresh button can never open two CelesTrak requests at once.
   private inFlightFetch: Promise<TLERecord[]> | null = null;
 
   /** One request, not twenty. See the CELESTRAK_PRIMARY_URL comment: hitting
-   *  ~20 URLs (several already known to 403) on every server start, manual
-   *  refresh, and trail-positive scan file is exactly the traffic pattern
+   *  ~20 URLs (several already known to 403) on every server start and
+   *  manual refresh is exactly the traffic pattern
    *  CelesTrak's usage policy bans an IP for. */
   fetchFromCelestrak(): Promise<TLERecord[]> {
     if (this.inFlightFetch) return this.inFlightFetch;
@@ -390,8 +385,8 @@ export class SatelliteCatalog {
       );
       if (required && records.length === 0) {
         // Do NOT let an empty result become the new catalog: that would
-        // overwrite a good on-disk cache with `[]` and permanently disable
-        // satellite ID until the next successful fetch.
+        // overwrite a good on-disk cache with `[]` until the next successful
+        // fetch.
         throw new Error(`[tle] Celestrak primary catalog returned zero parseable records from ${url}`);
       }
       return records;
@@ -608,9 +603,20 @@ export class SatelliteCatalog {
 
 export const satelliteCatalog = new SatelliteCatalog();
 
-// Eager-load TLE catalog on startup so detection never blocks on a first fetch
-satelliteCatalog.loadCatalog().then(records => {
-  console.log(`[tle] Catalog ready: ${records.length} satellites loaded`);
-}).catch(err => {
-  console.warn('[tle] Failed to pre-load catalog on startup:', err);
-});
+const REFRESH_CHECK_MS = 60 * 60 * 1000; // 1 hour
+
+/** Downloads at startup, then keeps the cache under a day old. The hourly check
+ *  does no network work while the cache is fresh or a failure is backing off. */
+export function startSatelliteCatalogRefresh(): NodeJS.Timeout {
+  const load = () => {
+    satelliteCatalog.loadCatalog().then(records => {
+      log.debug(`[tle] Catalog ready: ${records.length} satellites loaded`);
+    }).catch(err => {
+      log.warn({ err }, '[tle] Failed to load catalog');
+    });
+  };
+  load();
+  const timer = setInterval(load, REFRESH_CHECK_MS);
+  timer.unref();
+  return timer;
+}

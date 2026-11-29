@@ -56,7 +56,7 @@ export function isFitsProcessed(filename: string): boolean {
  * it does not catch a 500 MB TIFF or JPEG, which passes the format check and
  * then allocates a base64 string around 1.4x its size. Previews are now built
  * with `URL.createObjectURL`, which is O(1) memory, so this exists as a second
- * line of defence and to skip pointless work on absurd inputs.
+ * line of defense and to skip pointless work on absurd inputs.
  *
  * TIFF stays in RENDERABLE deliberately, even though Chrome and Firefox will not
  * draw it in an `<img>`: those cards are already broken there today, and Safari
@@ -72,7 +72,7 @@ export function canPreviewLocally(file: File): boolean {
 }
 
 /** Short uppercase badge for a processed file, e.g. "XISF". Null when the name
- *  carries no extension worth labelling. */
+ *  carries no extension worth labeling. */
 export function processedFormatLabel(filename: string): string | null {
   const ext = filename.split('.').pop()?.toUpperCase();
   if (!ext || ext === filename.toUpperCase()) return null;

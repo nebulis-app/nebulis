@@ -17,10 +17,41 @@ env:
   IMAGE: ghcr.io/nebulis-app/nebulis
 
 jobs:
+  # The publish gate. A tag runs ci-tests.yml in parallel, but nothing linked a red
+  # suite to a published image: this job makes the image depend on the same checks
+  # (architecture review 2026-11-14, finding B1).
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint and unit tests
+        run: |
+          pnpm run typecheck
+          pnpm run typecheck:server
+          pnpm run lint
+          pnpm test
+
   # Each architecture builds on a runner of its own kind, so nothing runs under QEMU
   # (the emulated arm64 build hung for six hours on v2.2.0-beta). Each job pushes its
   # image by digest only; the merge job below turns the two into one multi-arch tag.
   build:
+    needs: verify
     name: build (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     # A normal run takes well under 30 minutes; fail fast instead of burning six hours on a hang.

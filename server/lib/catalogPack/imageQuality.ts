@@ -22,7 +22,7 @@ import path from 'node:path';
 const execFileAsync = promisify(execFile);
 
 export const IMAGE_PROBLEMS = [
-  'notch',     // a solid-colour area with no picture data touching an edge
+  'notch',     // a solid-color area with no picture data touching an edge
   'strip',     // too thin to show the object
   'banner',    // a solid red label box (the NASA "New Image" banner)
   'text',      // OCR reads words in the picture
@@ -40,7 +40,7 @@ export interface ImageStats {
   height: number;
   /** width / height */
   aspect: number;
-  /** Share of the picture that is one solid colour (black, white, a flat tile) in a block touching an edge. */
+  /** Share of the picture that is one solid color (black, white, a flat tile) in a block touching an edge. */
   blackEdgeShare: number;
   /** Share of the picture taken by one solid-red rectangle (a label box). */
   bannerRedShare: number;
@@ -50,7 +50,7 @@ export interface ImageStats {
   lumSd: number;
   /** How much large-scale brightness variation there is (0 = featureless). */
   structure: number;
-  /** 32x32 greyscale thumbnail, base64: compared by `signatureDistance`. */
+  /** 32x32 grayscale thumbnail, base64: compared by `signatureDistance`. */
   signature: string;
 }
 
@@ -64,8 +64,8 @@ export async function analyzeImage(input: Buffer | string): Promise<ImageStats> 
   const width = meta.width ?? 0;
   const height = meta.height ?? 0;
 
-  // Nearest-neighbour keeps exact zeros exact; averaging would blur a hole's
-  // edge into grey and hide it.
+  // Nearest-neighbor keeps exact zeros exact; averaging would blur a hole's
+  // edge into gray and hide it.
   const flat = await base.clone()
     .resize(FLAT_SIZE, FLAT_SIZE, { fit: 'inside', kernel: 'nearest', withoutEnlargement: true })
     .removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -75,7 +75,7 @@ export async function analyzeImage(input: Buffer | string): Promise<ImageStats> 
 
   const cols = Math.floor(fw / CELL);
   const rows = Math.floor(fh / CELL);
-  // A "flat" cell is one solid colour: black where a mosaic has no data, white
+  // A "flat" cell is one solid color: black where a mosaic has no data, white
   // or a block of green where a survey tile is missing. Real sky has grain, so
   // a faint dark tone (1-11) is left alone: a dark plate can be that flat.
   const isBlack = new Uint8Array(cols * rows);
@@ -117,7 +117,7 @@ export async function analyzeImage(input: Buffer | string): Promise<ImageStats> 
   const blackEdgeShare = cols * rows > 0 ? biggest / (cols * rows) : 0;
 
   // A label box is solid red AND rectangular. Any red alone would flag a Sun
-  // in false colour or a red giant, so only the largest solid-red region counts,
+  // in false color or a red giant, so only the largest solid-red region counts,
   // and only when it fills most of its own bounding box.
   const redMask = new Uint8Array(fw * fh);
   for (let i = 0, p = 0; i < px.length; i += 3, p++) if (px[i] >= 190 && px[i + 1] <= 45 && px[i + 2] <= 45) redMask[p] = 1;
@@ -150,10 +150,10 @@ export async function analyzeImage(input: Buffer | string): Promise<ImageStats> 
   for (let i = 0; i < px.length; i += 3) if (px[i] >= 240 && px[i + 1] >= 225 && px[i + 2] >= 200) saturated++;
   const saturatedShare = saturated / (px.length / 3);
 
-  // 32x32 greyscale for structure, tone and the duplicate signature. A small
+  // 32x32 grayscale for structure, tone and the duplicate signature. A small
   // difference hash was tried first and called every bright object on a black
   // field a copy of every other one.
-  const small = await base.clone().greyscale().resize(32, 32, { fit: 'fill' }).raw().toBuffer();
+  const small = await base.clone().grayscale().resize(32, 32, { fit: 'fill' }).raw().toBuffer();
   let sum = 0;
   for (const v of small) sum += v;
   const lumMean = sum / small.length;
@@ -161,7 +161,7 @@ export async function analyzeImage(input: Buffer | string): Promise<ImageStats> 
   for (const v of small) sq += (v - lumMean) ** 2;
   const structure = Math.sqrt(sq / small.length);
 
-  const stat = await base.clone().greyscale().stats();
+  const stat = await base.clone().grayscale().stats();
   return {
     width,
     height,
@@ -256,7 +256,7 @@ export async function findText(input: Buffer | string): Promise<string[]> {
     // Bigger and contrast-stretched finds small overlay text the raw picture hides.
     await sharp(input).flatten({ background: '#000000' })
       .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
-      .greyscale().normalise().png().toFile(file);
+      .grayscale().normalize().png().toFile(file);
     const { stdout } = await execFileAsync('tesseract', [file, 'stdout', '--psm', '11', 'tsv'], { maxBuffer: 16 * 1024 * 1024 });
     const words: string[] = [];
     for (const line of stdout.split('\n').slice(1)) {

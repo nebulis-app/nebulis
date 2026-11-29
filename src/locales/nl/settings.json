@@ -31,7 +31,8 @@
     "sites": "Waarnemingslocaties",
     "sectionEquipment": "Apparatuur",
     "sectionSystem": "Systeem",
-    "sectionAdvanced": "Geavanceerd"
+    "sectionAdvanced": "Geavanceerd",
+    "sso": "Single sign-on"
   },
   "page": {
     "viewOnlyBanner": "Alleen-lezen-modus. Neem contact op met een beheerder om wijzigingen aan te brengen.",
@@ -48,7 +49,7 @@
     "users_one": "Gebruiker",
     "users_other": "Gebruikers",
     "telescopesOnline": "Telescopen online",
-    "librarySize": "Bibliotheekgrootte",
+    "appData": "App-gegevens",
     "diskFree": "Vrije schijfruimte",
     "lastSync": "Laatste synchronisatie",
     "build": "Build {{number}}"
@@ -83,7 +84,7 @@
     },
     "compactBanners": {
       "label": "Compacte paginabanners",
-      "description": "Klapt de banner bovenaan elke pagina in tot één smalle rij met de belangrijkste cijfers. Met de pijl op een banner open je hem nog steeds. Aan- of uitzetten stelt elke pagina dienovereenkomstig opnieuw in."
+      "description": "Klapt de banner op de pagina's Kalibraties en Back-upstatus in tot één smalle rij met de belangrijkste cijfers. Met de pijl op een banner open je hem nog steeds. Aan- of uitzetten stelt beide pagina's dienovereenkomstig opnieuw in."
     }
   },
   "navigation": {
@@ -211,7 +212,15 @@
       "forecast": {
         "label": "Weergegevens direct beschikbaar",
         "description": "Vernieuwt de cache met weergegevens en seeing."
+      },
+      "libraryIndex": {
+        "label": "Controle van de bibliotheekindex",
+        "description": "Vergelijkt je bibliotheekmappen met de index. Elke week draait een volledige scan."
       }
+    },
+    "frameAnalysis": {
+      "label": "Ongemeten frames ’s nachts analyseren",
+      "description": "Meet na de andere nachtelijke taken elk onbewerkt frame in de bibliotheek dat nog geen meting heeft, oudste import eerst, één voor één. Het stopt op zijn eigen tijdsbudget, loopt nooit naast een import, en een frame dat niet gelezen kan worden wordt volgende nachten opnieuw geprobeerd, tot vijf keer. Loopt alleen als het nachtelijk onderhoud zelf aan staat."
     }
   },
   "about": {
@@ -379,6 +388,8 @@
     "installing": "Installeren…",
     "starting": "Starten…",
     "installNow": "Nu installeren",
+    "installUnansweredWindows": "De Nebulis-systeemvakapp reageerde niet. Controleer of die op de server-pc draait en probeer het opnieuw.",
+    "installUnansweredMac": "De Nebulis-menubalkapp reageerde niet. Controleer of die op de server-Mac draait en probeer het opnieuw.",
     "upToDate_stable": "Je gebruikt de nieuwste stabiele versie",
     "upToDate_beta": "Je gebruikt de nieuwste bètaversie",
     "lastCheckFailed": "Laatste controle kon niet worden voltooid: {{error}}",
@@ -386,7 +397,8 @@
     "updateStartFailed": "De update kon niet worden gestart. Bekijk het serverlogboek en probeer het opnieuw.",
     "autoUpdate": {
       "label": "Automatisch controleren op updates",
-      "description": "Updates worden op de achtergrond gedownload, zodat ze sneller worden geïnstalleerd."
+      "description": "Updates worden op de achtergrond gedownload, zodat ze sneller worden geïnstalleerd.",
+      "descriptionMac": "Nebulis controleert op de achtergrond en vraagt toestemming voor het downloaden of installeren."
     },
     "channel": {
       "label": "Updatekanaal",
@@ -488,15 +500,14 @@
       "astronomyDatabases": "Astronomische databases",
       "skyImages": "Hemelbeelden",
       "weatherForecasting": "Weer en weersverwachting",
-      "satelliteTracking": "Satelliettracking",
       "maps": "Kaarten",
       "lightPollution": "Lichtvervuiling",
       "nebulisServers": "Nebulis-servers"
     },
     "cache": {
       "bundledWithApp": "Gebundeld met app",
-      "cachedToDisk": "Gecacht op schijf",
-      "cached24h": "24 uur in cache opgeslagen"
+      "cached24h": "24 uur gecacht",
+      "cachedToDisk": "Gecacht op schijf"
     },
     "descriptions": {
       "openngc": "Namen, posities, magnitudes en typen voor ongeveer 12.000 deepsky-objecten",
@@ -509,7 +520,6 @@
       "openMeteo": "Weersverwachting en eerder weer voor je locaties, plus het zoeken naar plaatsen",
       "sevenTimer": "Verwachtingen voor seeing en transparantie tijdens opnamenachten",
       "sunCalc": "Maanfase, schemering en posities van zon en maan voor je locaties",
-      "celestrak": "Baanelementen van actieve satellieten voor het controleren van satellietsporen",
       "esri": "Kaarttegels voor de weergave van waarneemlocaties",
       "darkskysites": "Bepaalt de Bortle-klasse van je waarneemlocatie uit de maandelijkse samengestelde VIIRS-satellietbeelden. Nebulis verstuurt de coördinaten van de geselecteerde waarneemlocatie en bewaart het antwoord 24 uur in de cache.",
       "sdss": "Reservebeelden van de hemel als de DSS2-survey niet bereikbaar is. Dekt maar een deel van de hemel.",
@@ -600,33 +610,6 @@
       }
     }
   },
-  "tleCatalog": {
-    "title": "Satellietcatalogus",
-    "description": "Baanelementen van CelesTrak voor het identificeren van satellietsporen.",
-    "stale": "Verouderd",
-    "current": "Actueel",
-    "notLoaded": "Niet geladen",
-    "satelliteCount": "{{count}} satellieten van CelesTrak, elke 24 uur bijgewerkt.",
-    "lastDownload": "Laatste download: {{date}}",
-    "archiveRange_one": "Historisch archief: {{oldest}} – {{newest}} ({{count}} dagelijkse momentopname)",
-    "archiveRange_other": "Historisch archief: {{oldest}} – {{newest}} ({{count}} dagelijkse momentopnamen)",
-    "noArchiveYet": "Nog geen historisch archief. Na elke dagelijkse download wordt een momentopname opgeslagen.",
-    "usingSeed": "Op deze server is nog geen download gelukt. De meegeleverde momentopname van {{date}} wordt gebruikt.",
-    "downloadFailed": "Laatste download mislukt. {{error}}",
-    "retryInMinutes": "Volgende automatische poging over ongeveer {{time}}. Satellietidentificatie blijft werken met de catalogus in de cache.",
-    "retryMinutesUnit": "{{count}} min",
-    "retryHoursUnit": "{{count}} h",
-    "rateLimitHint": "Een 403-fout of herhaalde time-outs betekent meestal dat CelesTrak het aantal verzoeken vanaf het IP-adres van deze server beperkt. Haal minder vaak gegevens op of neem contact op met CelesTrak om het IP-adres te laten controleren.",
-    "refreshNowTitle": "Haal nu de nieuwste baanelementen van CelesTrak op",
-    "refreshing": "Vernieuwen…",
-    "refreshNow": "Nu vernieuwen",
-    "clearing": "Wissen…",
-    "clearDetectionCache": "Detectiecache wissen",
-    "catalogRefreshed": "Catalogus vernieuwd",
-    "refreshFailed": "Vernieuwen is mislukt",
-    "cacheCleared": "Cache gewist",
-    "clearFailed": "Wissen mislukt"
-  },
   "libraryLocation": {
     "title": "Bibliotheeklocatie",
     "description": "Waar je geïmporteerde afbeeldingen en subframes worden opgeslagen.",
@@ -689,7 +672,7 @@
   },
   "storageDashboard": {
     "title": "Opslag",
-    "subtitle": "Schijfgebruik van je lokale server en SeeStar-telescoop",
+    "subtitle": "Schijfgebruik van je server en telescopen",
     "loadingTitle": "Opslagdashboard",
     "loadFailed": "De opslaggegevens konden niet worden geladen",
     "unexpectedError": "Er is een onverwachte fout opgetreden",
@@ -751,6 +734,10 @@
   "connectionSection": {
     "title": "Telescopen",
     "description": "Elke telescoop importeert onafhankelijk. Klik op een kaart om de verbinding, kleur of instelling voor automatisch importeren te bewerken.",
+    "autofocus": {
+      "label": "Autofocus na het richten op een doel",
+      "description": "De telescoop focust zelf na elke aanwijzing naar een doel, of het nu vanaf deze pagina of vanuit een app wordt gestuurd. Zet het uit om telkens te kiezen. Een weergave van de maan, de zon of een planeet wordt nooit automatisch gefocust."
+    },
     "confirmTitle": "Bevestigen",
     "confirmLabel": "Bevestigen",
     "updateFailed": "De telescoop kon niet worden bijgewerkt. Probeer het opnieuw.",
@@ -794,7 +781,8 @@
     "pillOffline": "{{detail}}: geconfigureerd, maar deze {{noun}} is momenteel niet bereikbaar",
     "pillPinned": "{{detail}}: handmatig vastgezet als de te gebruiken verbindingsmethode",
     "pillActive": "{{detail}}: actieve verbindingsmethode voor deze {{noun}} op dit moment",
-    "pillInactive": "{{detail}}: geconfigureerd maar momenteel niet de actieve verbindingsmethode"
+    "pillInactive": "{{detail}}: geconfigureerd maar momenteel niet de actieve verbindingsmethode",
+    "controlTelescope": "Deze telescoop bedienen"
   },
   "addTelescopeModal": {
     "editTitle": "Bewerk {{name}}",
@@ -1013,7 +1001,8 @@
     "libraryGallery": "Wat de Galerij toont bij het openen.",
     "librarySlideshow": "Hoe de diavoorstelling wordt afgespeeld en wat hij toont.",
     "maintenance": "Taken die de server elke nacht zelf uitvoert.",
-    "catalogs": "Offline beelden en satellietgegevens die op deze server staan."
+    "catalogs": "Offline beelden en satellietgegevens die op deze server staan.",
+    "sso": "Laat mensen inloggen via je identiteitsprovider (OIDC)"
   },
   "transportEditor": {
     "kindLabel": {
@@ -1161,7 +1150,10 @@
     "resetPasswordButton": "Wachtwoord opnieuw instellen",
     "saveFailed": "Je wijzigingen konden niet worden opgeslagen. Ze staan nog in dit formulier. Probeer het opnieuw.",
     "resetPasswordConfirmTitle": "Wachtwoord opnieuw instellen?",
-    "resetPasswordConfirmMessage": "De aangesloten apparaten van {{name}}, inclusief een gekoppelde Apple TV of telefoon, worden uitgelogd en moeten opnieuw worden gekoppeld."
+    "resetPasswordConfirmMessage": "{{name}} wordt overal afgemeld. Gekoppelde apparaten, gekoppelde single sign-on-accounts en API-sleutels worden verwijderd en moeten opnieuw worden ingesteld. Een account dat nooit een wachtwoord had, behoudt zijn single sign-on-koppeling en sleutels.",
+    "linkedSignIns": "Single sign-on",
+    "unlinkAccount": "{{account}} ontkoppelen",
+    "unlinkFailed": "Ontkoppelen is niet gelukt. Probeer het opnieuw."
   },
   "linkDevicePage": {
     "signInFirst": "Meld je aan bij je Nebulis-account en kom daarna hier terug om je tv te koppelen.",
@@ -1693,6 +1685,41 @@
           "label": "Update beschikbaar",
           "help": "Eén keer per nieuwe Nebulis-versie."
         }
+      },
+      "imaging": {
+        "stalled": {
+          "short": "Opname gestopt",
+          "label": "Opname gestopt",
+          "help": "Wordt verstuurd wanneer een Seestar die opnam ongeveer vijf minuten geen opnamen meer wegschrijft (wolken, verloren tracking of gesloten app), één keer per onderbreking. Niet bij een geparkeerde telescoop."
+        }
+      },
+      "storage": {
+        "low": {
+          "short": "Opslag vol",
+          "label": "Opslag bijna vol",
+          "help": "Verstuurd terwijl een Seestar opneemt en de resterende ruimte nog ongeveer tien minuten meegaat, één keer per vulling. Als hij vol is, worden geen beelden meer opgeslagen."
+        }
+      },
+      "battery": {
+        "low": {
+          "short": "Accu bijna leeg",
+          "label": "Accu bijna leeg",
+          "help": "Eén keer verstuurd terwijl een Seestar opneemt en zijn accu op 20% of minder staat en niet laadt."
+        }
+      },
+      "frames": {
+        "dropping": {
+          "short": "Beelden verworpen",
+          "label": "Veel beelden verworpen",
+          "help": "Eén keer per sessie verstuurd als 40% of meer van minstens 30 beelden is verworpen, bijvoorbeeld door uitgerekte sterren of wolken."
+        }
+      },
+      "clouds": {
+        "arriving": {
+          "short": "Wolken trekken op",
+          "label": "Wolken trekken op",
+          "help": "Eén keer verstuurd terwijl een Seestar opneemt als de voorspelling voor het volgende uur 70% bewolking of meer is en het huidige uur helderder is."
+        }
       }
     },
     "language": "Taal van de meldingen",
@@ -1781,5 +1808,1705 @@
     "placeholder": "Instellingen zoeken…",
     "clear": "Zoekopdracht wissen",
     "noResults": "Geen passende instellingen"
+  },
+  "telescopeControl": {
+    "intro": {
+      "title": "Over Bediening",
+      "beta": "BÈTA",
+      "close": "Sluiten",
+      "gotIt": "Begrepen",
+      "verified": "Getest op een Seestar S50 Pro. Het zou moeten werken met elk Seestar-model met firmware 7.18 of nieuwer.",
+      "canTitle": "Wat je kunt doen",
+      "canImage": "Kies een object. De telescoop gaat ernaartoe, centreert het en begint te stacken.",
+      "canPlan": "Stuur het plan voor vannacht vanuit de Planner naar de telescoop.",
+      "canWatch": "Volg de stack live, met naar keuze automatisch opnieuw scherpstellen en automatische dauwverwarming.",
+      "beforeTitle": "Voordat je begint",
+      "before": "Nebulis heeft de verbindingssleutel uit het bestand van de Seestar-app nodig. Je importeert die één keer.",
+      "whyTitle": "Waarom het zo werkt",
+      "why": "Er waren meerdere manieren om dit te bouwen. Nebulis gebruikt de eigen, ingebouwde bediening van de Seestar, omdat die aanpak de minste nadelen had. Er komen meer functies en de opzet kan nog veranderen.",
+      "bugs": "Een fout gevonden? Mail naar"
+    },
+    "notFound": "Telescoop niet gevonden.",
+    "notSeestar": "Live bediening is alleen beschikbaar voor Seestar-telescopen.",
+    "viewOnly": "Alleen kijken. Log in als beheerder om de telescoop te bedienen.",
+    "unreachableHelp": "Nebulis kan de telescoop op {{host}} niet bereiken. Controleer of hij aan staat en op hetzelfde netwerk zit.",
+    "connect": "Verbinden",
+    "connecting": "Verbinden...",
+    "disconnect": "Verbinding verbreken",
+    "stop": "Stop",
+    "status": {
+      "checking": "Controleren...",
+      "unreachable": "Niet bereikbaar",
+      "disconnected": "Niet verbonden",
+      "connected": "Verbonden",
+      "unverifiedHint": "Lezen is geverifieerd op deze telescoop. De bewegingscommando’s (goto, parkeren, plan, stacken) zijn nog niet door de hardwarechecklist gegaan."
+    },
+    "mount": {
+      "title": "Montering",
+      "ra": "Rechte klimming",
+      "dec": "Declinatie",
+      "tracking": "Volgen",
+      "notTracking": "Volgt niet",
+      "raShort": "RA",
+      "decShort": "Decl",
+      "slewing": "Beweegt",
+      "focusing": "Autofocus bezig",
+      "solving": "Veld oplossen",
+      "darks": "Darks maken",
+      "lockedHint": "Stop eerst de opname. De telescoop weigert dit tijdens een opname.",
+      "openArmFirst": "Open eerst de arm.",
+      "armClosed": "Arm gesloten",
+      "openArm": "Arm openen",
+      "closeArm": "Arm sluiten",
+      "openArmHint": "Zet de arm omhoog zodat de telescoop kan bewegen.",
+      "closeArmHint": "Klapt de arm in. De telescoop beweegt pas weer als hij geopend is.",
+      "altShort": "Hoogte",
+      "azShort": "Az"
+    },
+    "goto": {
+      "title": "Ga naar",
+      "searchPlaceholder": "Zoek M31, NGC 7000...",
+      "searchLabel": "Zoek een object",
+      "clearPick": "Selectie wissen",
+      "noResults": "Geen passende objecten.",
+      "solar": {
+        "moon": "Maan",
+        "sun": "Zon",
+        "planet": "Planeet",
+        "magnitude": "mag {{value}}",
+        "up": "{{altitude}}° boven de horizon",
+        "down": "Onder de horizon"
+      },
+      "invalid": "Voer RA in als uren (05h 35m 16s) en Dec als graden (-05° 23′ 23″).",
+      "go": "Ga naar",
+      "imageOnlyHint": "Kies een doel en druk op Opnemen. De telescoop gaat erheen, centreert, focust en begint te stapelen.",
+      "unparkFirst": "Open eerst de arm: de telescoop klapt de arm in bij parkeren en kan van daaruit niet zwenken.",
+      "enterCoordinates": "Coördinaten invoeren",
+      "goOnly": "Alleen ernaartoe, zonder te fotograferen"
+    },
+    "nudge": {
+      "title": "Handmatig bewegen",
+      "speed": "Snelheid",
+      "duration": "Duur",
+      "slow": "Langzaam",
+      "medium": "Gemiddeld",
+      "fast": "Snel",
+      "seconds": "{{value}} s",
+      "up": "Omhoog",
+      "down": "Omlaag",
+      "left": "Naar links",
+      "right": "Naar rechts",
+      "unavailable": "De montering gaf zijn snelheden niet door, dus handmatig bewegen staat uit."
+    },
+    "focus": {
+      "title": "Focus",
+      "moving": "Beweegt",
+      "target": "Positie",
+      "go": "Verplaatsen",
+      "unknownRange": "Het bereik van de focuser is onbekend, dus focusbewegingen staan uit."
+    },
+    "camera": {
+      "title": "Camera",
+      "temperature": "Sensortemperatuur",
+      "state": "Status",
+      "states": {
+        "idle": "Inactief",
+        "waiting": "Wacht",
+        "exposing": "Belicht",
+        "reading": "Uitlezen",
+        "download": "Downloaden",
+        "error": "Fout"
+      },
+      "fan": "Ventilatorsnelheid",
+      "dewHeater": "Dauwverwarming",
+      "on": "Aan",
+      "off": "Uit",
+      "gain": "Gain ({{min}} tot {{max}})",
+      "setGain": "Gain instellen"
+    },
+    "filter": {
+      "title": "Filterwiel"
+    },
+    "liveStack": {
+      "title": "Live stacken",
+      "intro": "Toont de stack die je Seestar opbouwt, zoals zijn eigen app die opbouwt. Als hij niet stapelt, toont hij het beeld waar de telescoop naar kijkt. Hij start zodra je deze pagina opent en ververst elke 20 seconden.",
+      "error": "De stack van de telescoop kon niet worden opgehaald: {{message}}",
+      "newTarget": "Beweegt naar {{target}}. Het beeld komt terug met het eerste nieuwe beeld.",
+      "waitingForScope": "Wachten op het beeld van de telescoop. Hij stuurt er een zodra zijn camera draait of zijn eigen app stapelt.",
+      "waitingForWide": "Wachten op de groothoekcamera. Sommige telescopen en firmwareversies sturen het beeld niet via het netwerk, en dan blijft dit leeg.",
+      "noWidePicture": "De telescoop meldt dat zijn groothoekcamera op dit moment geen beeld heeft. Hij stuurt er alleen een zolang die camera draait. Het beeld verschijnt vanzelf zodra de camera aanstaat.",
+      "wideIntro": "De groothoekcamera van de telescoop, die de hemel in beeld brengt en helpt bij het richten. Ze ververst om de paar seconden. Sommige telescopen en firmwareversies delen deze camera niet via het netwerk, dus dit kan leeg blijven.",
+      "liveIntro": "Het live beeld van de telescoop: het beeld dat zijn camera nu neemt, zonder stapelen. Het ververst om de paar seconden en toont wat één enkele belichting ziet, dus donker en ruisig bij zwakke objecten.",
+      "waitingForLive": "Wachten op het live beeld. De telescoop stuurt er een zolang zijn camera draait.",
+      "previewStart": "Voorbeeld starten",
+      "previewStop": "Voorbeeld stoppen",
+      "previewHint": "Start de camera van de telescoop waar die naartoe wijst, zonder stacken en zonder iets op te slaan, zodat de live weergave beelden heeft. Het stopt zodra je gaat fotograferen, een plan verstuurt, op Stop drukt of deze pagina verlaat.",
+      "updated": "Stack van de telescoop voor het laatst gewijzigd om {{time}}",
+      "imageAlt": "De stack die de telescoop aan het opbouwen is",
+      "source": {
+        "label": "Beeldbron",
+        "scope": "Stack van de telescoop",
+        "wide": "Groothoekcamera",
+        "live": "Live beeld",
+        "capture": "Nebulis-opname",
+        "centring": "Centreren"
+      },
+      "waitingForCapture": "Het eerste beeld wordt opgenomen. De stack verschijnt hier zodra er sterren zijn om uit te lijnen.",
+      "captureIntro": "Dit is de stack die Nebulis opbouwt uit de beelden die het opneemt. Hij wordt na elk beeld bijgewerkt.",
+      "waitingForCentring": "De eerste opname wordt gemaakt. Ze verschijnt hier zodra ze klaar is.",
+      "centringIntro": "De opname die het centreren zojuist maakte. Het kruis is het midden van het beeld, waar de telescoop op wijst. Zodra de opname is opgelost, toont de ring waar het doel staat, of wijst een pijl aan de rand ernaartoe.",
+      "centringSlewing": "Ronde {{round}} van {{max}}: de telescoop beweegt. Dit is de laatst gemaakte opname.",
+      "centringUnsolved": "Deze opname kon niet worden opgelost. Misschien heeft ze te weinig sterren of ligt ze te ver van het doel.",
+      "centringSolving": "Ronde {{round}}: deze opname wordt opgelost.",
+      "centringOutside": "Opgelost. Het doel valt buiten dit beeld. De pijl wijst ernaartoe.",
+      "centringSolved": "Ronde {{round}}: opgelost. De ring markeert het doel.",
+      "chip": {
+        "label": "Opnamestatus",
+        "frames": "{{stacked}}/{{wanted}} beelden",
+        "integration": "{{time}} integratie",
+        "exposure": "{{seconds}} s per beeld",
+        "rejected": "{{n}} weggelaten",
+        "stars": "Sterren {{n}}",
+        "fwhm": "Stergrootte {{size}} px"
+      },
+      "hideMarks": "Markeringen verbergen",
+      "showMarks": "Markeringen tonen",
+      "progress": {
+        "label": "Voortgang van gaan naar en centreren",
+        "step": {
+          "slew": "Verplaatsen",
+          "expose": "Opname maken",
+          "solve": "Oplossen",
+          "adjust": "Bijsturen",
+          "done": "Gecentreerd"
+        },
+        "slewing": "De telescoop beweegt naar het doel.",
+        "exposing": "Er wordt een opname gemaakt (ronde {{round}} van {{max}}).",
+        "solving": "De opname wordt opgelost om te zien waarheen de telescoop wijst (ronde {{round}}).",
+        "adjusting": "{{offset}} naast het doel. De richting wordt bijgestuurd (ronde {{round}} van {{max}}).",
+        "measured": "Het midden van het beeld ligt {{offset}} van het doel.",
+        "centered": "Gecentreerd op het doel, binnen {{offset}}.",
+        "offTarget": "Gestopt na {{max}} rondes, {{offset}} naast het doel.",
+        "failed": "Centreren mislukt: {{message}}",
+        "canceled": "Het centreren is geannuleerd.",
+        "solvingNative": "Oplossen om te controleren waarheen de telescoop wijst.",
+        "adjustingNative": "De richting wordt bijgestuurd (correctie {{n}}).",
+        "centeredNative": "Gecentreerd op het doel."
+      },
+      "state": {
+        "live": "Live",
+        "stale": "Geen nieuw beeld sinds {{time}}"
+      },
+      "parked": {
+        "title": "De telescoop is geparkeerd",
+        "hint": "Hij wijst niet naar de hemel. Open de arm voor een live beeld."
+      },
+      "cover": {
+        "finding": "{{target}} zoeken",
+        "focusing": "Autofocus bezig",
+        "darks": "Neemt darkframes op",
+        "arm": "Arm wordt geopend"
+      },
+      "banner": {
+        "slewing": "Naar {{target}} bewegen",
+        "toGo": "nog {{degrees}}°",
+        "solving": "Positie bepalen",
+        "solved": "{{stars}} sterren herkend",
+        "focusing": "Autofocus",
+        "focuserAt": "Focuser op {{position}} van {{max}}",
+        "refocus": "Opnieuw focussen: sterren {{percent}}% groter",
+        "darks": "Darkframes maken",
+        "arm": "Arm wordt geopend",
+        "frame": "Beeld {{count}}",
+        "next": "volgende over {{seconds}} s",
+        "dropped": "Beeld verworpen",
+        "stepsLabel": "Stappen van de start",
+        "steps": {
+          "arm": "Arm",
+          "goto": "Naar doel",
+          "solve": "Solven",
+          "focus": "Focus",
+          "stack": "Stack"
+        }
+      },
+      "adminStart": "Een beheerder kan de live weergave starten. Daarna kun je meekijken."
+    },
+    "target": {
+      "figures": {
+        "dropped": "Verworpen",
+        "droppedValue": "{{dropped}} van {{total}} ({{percent}}%)",
+        "droppedHint": "Beelden die de telescoop heeft verworpen, bijvoorbeeld door uitgerekte sterren of wolken.",
+        "battery": "Accu",
+        "batteryCharging": "Laadt",
+        "batteryLasts": "Houdt de sessie vol",
+        "batteryShort": "Leeg om {{time}}",
+        "batteryShortHint": "De accu is ongeveer {{minutes}} min voor het einde van de sessie leeg (het doel zakt weg of het wordt licht).",
+        "goal": "Doel",
+        "goalValue": "{{done}} van {{goal}}"
+      },
+      "imagingNow": "Neemt nu op",
+      "pointingAt": "Wijst naar",
+      "pointingHint": "Het catalogusobject het dichtst bij het midden van waar de montering heen wijst. De telescoop schrijft nu geen opnamen weg.",
+      "starTrails": "Sterrensporen",
+      "wideCapturing": "Opname bezig",
+      "wideCamera": "Groothoekcamera",
+      "wideFact": "Groothoekcamera · {{time}}",
+      "frames": "Opnamen vannacht",
+      "integration": "Integratie",
+      "exposure": "Belichting",
+      "filter": "Filter",
+      "lastFrame": "Laatste opname",
+      "magnitude": "mag {{value}}",
+      "offset": "De montering staat {{distance}} van de cataloguspositie van {{name}}.",
+      "offsetShort": "{{distance}} naast het doel",
+      "aboutObject": "Over {{name}}",
+      "title": "Sessie",
+      "shareUnavailable": "De share van de telescoop is niet leesbaar, dus de opnamen van vannacht kunnen niet worden geteld."
+    },
+    "state": {
+      "unreachable": "Niet bereikbaar",
+      "disconnected": "Niet verbonden",
+      "slewing": "Draait",
+      "solving": "Lokaliseert",
+      "focusing": "Scherpstellen",
+      "darks": "Neemt darks op",
+      "parked": "Geparkeerd",
+      "capturing": "Neemt op: {{target}}",
+      "exposing": "Belicht",
+      "tracking": "Volgt",
+      "idle": "Rust",
+      "plan": "Plan {{index}} van {{total}}: {{target}}"
+    },
+    "health": {
+      "title": "Staat van de sessie",
+      "ended": "Hoe {{name}} ging",
+      "status": {
+        "good": "Ziet er goed uit",
+        "watch": "Opletten",
+        "poor": "Slecht",
+        "unknown": "Meten"
+      },
+      "measuring": "Opnamen worden gemeten: tot nu toe {{count}}. Voor een trend zijn er ongeveer zes nodig.",
+      "waiting": "Sterrengrootte en aantal sterren worden gemeten. De eerste opnamen hebben een minuut of twee nodig om van de telescoop te komen.",
+      "steady": "Stergrootte en aantal sterren zijn stabiel sinds het begin van de nacht.",
+      "starSize": "Stergrootte",
+      "stars": "Sterren",
+      "px": "{{value}} px",
+      "legend": "Eén punt per gemeten opname: groen goed, oranje matig, rood slecht. De stippellijn is het niveau bij het begin van de nacht.",
+      "pending": "Nog {{count}} te meten.",
+      "reasons": {
+        "focus": "De sterren zijn {{percent}}% groter dan bij het begin van de nacht terwijl hun aantal gelijk blijft. De scherpstelling is mogelijk verschoven, overweeg opnieuw scherp te stellen.",
+        "clouds": "{{percent}}% minder sterren dan bij het begin van de nacht. Wolken of nevel zijn waarschijnlijk.",
+        "trails": "De sterren zijn uitgerekt (verhouding {{value}}). Controleer wind, tracking of de waterpas van de montering.",
+        "noStars": "De laatste opnamen tonen bijna geen sterren."
+      }
+    },
+    "conditions": {
+      "seeingNote": "Een grove schatting van het weermodel van 7Timer. Zie het als richtlijn, niet als meting.",
+      "title": "Hemel nu",
+      "clouds": "Bewolking",
+      "dew": "Dauw",
+      "dewRisk": {
+        "none": "Geen",
+        "possible": "Mogelijk",
+        "likely": "Waarschijnlijk"
+      },
+      "dewMargin": "{{margin}} boven het dauwpunt, {{humidity}}% luchtvochtigheid",
+      "wind": "Wind",
+      "seeing": "Seeing (geschat)",
+      "seeingLevels": {
+        "1": "Uitstekend",
+        "2": "Goed",
+        "3": "Gemiddeld",
+        "4": "Slecht",
+        "5": "Zeer slecht"
+      },
+      "moon": "Maan",
+      "moonUp": "{{illum}}% verlicht, {{alt}}° hoog",
+      "moonDown": "{{illum}}% verlicht, onder",
+      "moonSeparation": "{{sep}}° van het doel. {{verdict}}.",
+      "verdict": {
+        "ok": "Ver weg",
+        "caution": "Dichtbij",
+        "warning": "Te dichtbij"
+      }
+    },
+    "stalled": "Al {{minutes}} minuten geen nieuwe opname. De telescoop is mogelijk gestopt met opnemen: wolken, verloren tracking of zijn app is gesloten.",
+    "capture": {
+      "title": "Opnamesessie",
+      "intro": "Fotografeert een doel met de camera van de telescoop: op wens eerst centreren, scherpstellen en de gain instellen, daarna belichten en de beelden stapsgewijs stacken. De eigen app van de telescoop mag niet tegelijk opnemen.",
+      "exposure": "Belichting",
+      "frames": "Beelden",
+      "untilStopped": "Tot ik stop",
+      "seconds": "{{count}} s",
+      "start": "Opname starten",
+      "stop": "Stoppen",
+      "progress": "Voortgang van de opname",
+      "needsConnection": "Verbind eerst de telescoop.",
+      "willName": "Bestanden worden genoemd naar {{name}}.",
+      "savedTo": "Opgeslagen op de server in:",
+      "phase": {
+        "exposing": "Beeld {{number}} wordt belicht",
+        "processing": "Beeld wordt opgeslagen en gestackt",
+        "finishing": "Het huidige beeld wordt afgemaakt, daarna stopt het",
+        "done_one": "Klaar. {{count}} beeld opgeslagen.",
+        "done_other": "Klaar. {{count}} beelden opgeslagen.",
+        "stopped_one": "Gestopt. {{count}} beeld opgeslagen.",
+        "stopped_other": "Gestopt. {{count}} beelden opgeslagen.",
+        "failed": "Het stopte: {{message}}",
+        "centring": "Centreren op het doel",
+        "focusing": "Scherpstellen",
+        "gain": "Gain instellen"
+      },
+      "stat": {
+        "taken": "Genomen",
+        "stacked": "Gestackt",
+        "integration": "Integratie",
+        "stars": "Sterren",
+        "rejected": "Weggelaten",
+        "fwhm": "Stergrootte",
+        "elapsed": "Verstreken",
+        "left": "Nog"
+      },
+      "rejected_one": "{{count}} beeld is opgeslagen maar niet meegestackt.",
+      "rejected_other": "{{count}} beelden zijn opgeslagen maar niet meegestackt.",
+      "rejection": {
+        "noStars": "{{n}} hadden te weinig sterren (wolken of onscherp).",
+        "noAlignment": "{{n}} kwamen niet overeen met de sterren van het eerste.",
+        "poorFit": "{{n}} konden niet nauwkeurig genoeg worden uitgelijnd.",
+        "size": "{{n}} hadden een ander formaat."
+      },
+      "option": {
+        "centre": "Centreren op het doel",
+        "centreOn": "Centreren op {{name}}",
+        "thePosition": "de positie bij Ga naar",
+        "centreHint": "Voer eerst een positie in bij Ga naar.",
+        "autofocus": "Eerst automatisch scherpstellen",
+        "autoGain": "Gain automatisch instellen",
+        "subframes": "Elk beeld ook als FITS-bestand bewaren",
+        "subframesHint": "Ongeveer 17 MB per beeld. De gecombineerde stack wordt altijd bewaard."
+      },
+      "step": {
+        "centre": {
+          "title": "Centreren op het doel",
+          "centred": "Gecentreerd, {{distance}} van het doel.",
+          "close": "Tot op {{distance}} van het doel gekomen.",
+          "slewedOnly": "Naar het doel gegaan. De plate solver is niet geïnstalleerd, dus niet gecentreerd."
+        },
+        "autofocus": {
+          "title": "Autofocus",
+          "focused": "Stergrootte {{before}} naar {{after}} px. Focus {{from}} naar {{to}} in {{seconds}} s.",
+          "unchanged": "Al scherp. Gelaten op {{position}}.",
+          "no-stars": "Geen sterren om op scherp te stellen. De focus bleef waar hij was.",
+          "no-minimum": "Geen scherpste punt gevonden. De focus bleef waar hij was."
+        }
+      },
+      "combined": "Gecombineerde stack: {{file}}",
+      "subframesIn": "Elk beeld staat in de map {{folder}}.",
+      "downloadJpg": "JPG downloaden",
+      "downloadFits": "FITS downloaden"
+    },
+    "autofocus": {
+      "start": "Autofocus",
+      "cancel": "Stoppen",
+      "hint": "Vindt de scherpste focus aan de hand van de stergrootte in een paar korte opnamen. Er moeten sterren in beeld zijn.",
+      "running": "Focus wordt bemonsterd, tot nu toe {{count}}.",
+      "cancelled": "Gestopt. De focus is teruggezet.",
+      "curve": "Stergrootte op elke geprobeerde focuspositie",
+      "nativeDone": "Scherpstelling {{from}} → {{to}} in {{seconds}} s."
+    },
+    "history": {
+      "freeSubs": {
+        "present": "De telescoop bevat nog {{size}} aan subframes van dit doel ({{count}} bestanden).",
+        "notCopied": "{{count}} van die bestanden hebben nog geen kopie in je bibliotheek.",
+        "button": "{{size}} vrijmaken",
+        "confirm": "Deze subframes van de telescoop verwijderen? Dit kan niet ongedaan worden gemaakt.",
+        "delete": "{{size}} verwijderen",
+        "keep": "Bewaren",
+        "done": "{{size}} vrijgemaakt op de telescoop."
+      },
+      "page": {
+        "title": "Sessies",
+        "empty": "Nog geen afgeronde sessies. Een sessie verschijnt hier zodra de telescoop een doel klaar heeft.",
+        "frames": "{{stacked}} gestackt, {{dropped}} afgevallen",
+        "parts_one": "{{count}} deel",
+        "parts_other": "{{count}} delen",
+        "nightOf": "Nacht van {{date}}",
+        "targets_one": "{{count}} doel",
+        "targets_other": "{{count}} doelen",
+        "storageFull_one": "Opslag vol in {{count}} sessie",
+        "storageFull_other": "Opslag vol in {{count}} sessies",
+        "showEarlier": "Eerdere nachten tonen ({{count}})",
+        "handRecording": "Handmatige opname",
+        "noTarget": "Sessie zonder doel",
+        "libraryFrames_one": "{{count}} losse opname in je bibliotheek",
+        "libraryFrames_other": "{{count}} losse opnames in je bibliotheek",
+        "whenCol": "Tijd",
+        "filter": "Filter {{name}}",
+        "mosaic": "Nebulis-mozaïek",
+        "mosaicPanels_one": "{{count}} paneel",
+        "mosaicPanels_other": "{{count}} panelen",
+        "reason": {
+          "manual": "Handmatig",
+          "plan": "Plan",
+          "capture": "Opname"
+        },
+        "integrated": "Geïntegreerd",
+        "framesCol": "Gestackt / weggelaten",
+        "imaging": "{{time}} opname",
+        "emptyHidden_one": "Nog {{count}} tonen zonder gestapelde beelden",
+        "emptyHidden_other": "Nog {{count}} tonen zonder gestapelde beelden"
+      },
+      "last": {
+        "line": "Laatste sessie: {{target}}, {{date}}",
+        "view": "Geschiedenis bekijken"
+      },
+      "title": "Sessies vannacht",
+      "readings": "Metingen van de sessie",
+      "close": "Sluiten",
+      "listLabel": "Afgeronde sessies",
+      "complete": "Klaar",
+      "integration": "{{time}} belicht",
+      "syncing": "Synchroniseren",
+      "inLibrary": "In de bibliotheek",
+      "syncedToLibrary": "Gesynchroniseerd met de bibliotheek",
+      "syncAgain": "Opnieuw synchroniseren",
+      "syncFailed": "Synchronisatie mislukt: {{message}}",
+      "pictureAlt": "Laatste stack van {{name}}",
+      "noPicture": "Geen beeld bewaard. De stack stond tijdens deze sessie niet op het scherm.",
+      "when": "Nacht van {{night}}, {{start}} tot {{end}}",
+      "notMeasured": "De stergrootte is niet gemeten. Die wordt alleen gemeten terwijl de bedieningspagina tijdens de sessie open is.",
+      "includeSubFrames": "Losse opnames meenemen",
+      "sync": "{{name}} naar de bibliotheek synchroniseren",
+      "openInLibrary": "Openen in de bibliotheek",
+      "csv": "CSV downloaden",
+      "outOfSpaceShort": "Opslag telescoop vol",
+      "outOfSpace": "De opslag van de telescoop was bijna vol ({{free}} MB vrij). Dan stopt hij met het opslaan van beelden, dus deze sessie eindigde waarschijnlijk vroeg, rond {{time}}. Maak ruimte vrij voor het volgende plan.",
+      "syncHelp": "Kopieert dit object van de telescoop via de gewone synchronisatie: alle nachten, foto's en video's inbegrepen. Bestanden die al in de bibliotheek staan worden overgeslagen.",
+      "progress": "{{done}} van {{total}} gesynchroniseerd",
+      "pluggedIn": "Aangesloten, {{percent}}%",
+      "figures": {
+        "battery": "Accu",
+        "filter": "Filter",
+        "temperature": "Hoogste temperatuur van de telescoop",
+        "wifi": "Zwakste wifi",
+        "integration": "Integratie",
+        "frames": "Gestackt / afgekeurd",
+        "libraryFrames": "Losse opnames in de bibliotheek",
+        "exposure": "Belichting",
+        "duration": "Duur",
+        "starSize": "Stergrootte",
+        "stars": "Sterren",
+        "roundness": "Rondheid",
+        "verdict": "Beeldkwaliteit"
+      },
+      "verdict": {
+        "unknown": "Te weinig om te beoordelen",
+        "good": "Ziet er goed uit",
+        "watch": "Het bekijken waard",
+        "poor": "Slecht"
+      },
+      "partsTitle": "Delen",
+      "panelsTitle": "Panelen",
+      "syncShort": "Sync",
+      "deleteSession": "Sessie verwijderen",
+      "confirmDeleteSession": "Druk nogmaals om te verwijderen",
+      "deleteNote": "Haalt deze sessie en de metingen uit de geschiedenis. Beelden in je bibliotheek blijven ongemoeid."
+    },
+    "scope": {
+      "title": "Telescoopgereedschap",
+      "key": {
+        "title": "Seestar-verbindingssleutel",
+        "landing": {
+          "title": "Verbind met je Seestar",
+          "lead": "Nebulis heeft een sleutel uit de Seestar-app van ZWO nodig voordat het je telescoop kan bedienen. Twee stappen, en je doet het maar één keer.",
+          "downloadTitle": "Downloaden",
+          "stepLabel": "Stap {{n}}",
+          "downloadBody": "Haal het Seestar-appbestand op bij ZWO.",
+          "downloadHint": "Kies op de pagina van ZWO onder Seestar <b>Google Drive Download</b>, niet Google Play, en sla het bestand op.",
+          "whyLabel": "Waarom is een sleutel nodig?",
+          "whyText": "Je Seestar accepteert sommige opdrachten, zoals de arm bewegen of pooluitlijning, alleen als ze met een sleutel zijn ondertekend. ZWO bouwt die sleutel in zijn Seestar-app in, dus Nebulis leest hem uit het app-bestand. Alleen de sleutel wordt bewaard, verder niets uit de app.",
+          "downloadButton": "ZWO-downloadpagina openen",
+          "uploadTitle": "Uploaden",
+          "uploadBody": "Kies het bestand dat je hebt bewaard. Nebulis bewaart alleen de sleutel."
+        },
+        "explain": "Voor de verbinding met de Seestar is een sleutel nodig die ZWO in zijn Seestar-app bouwt. Download de app hieronder en importeer hem. Na het importeren kun je het gedownloade bestand verwijderen.",
+        "steps": {
+          "download": "Download het Seestar-appbestand",
+          "upload": "Upload het hier",
+          "uploadBody": "Kies het .apk- of .xapk-bestand dat je hebt opgeslagen. Nebulis bewaart alleen de sleutel.",
+          "done": "Klaar",
+          "pending": "Arm, batterij en pooluitlijning komen beschikbaar zodra de sleutel is ingelezen."
+        },
+        "ready": "Verbindingssleutel klaar:",
+        "choose": "Kies het Seestar-appbestand",
+        "reading": "Bestand wordt gelezen",
+        "replace": "Ander bestand gebruiken",
+        "remove": "Sleutel verwijderen",
+        "getLink": "ZWO's downloadpagina openen",
+        "getHelp": "Gebruik onder Seestar de Android-download met het label „Google Drive Download”, niet de Google Play-link, en bewaar het bestand.",
+        "mirrorHint": "Werkt die download niet, probeer dan <a>APKPure</a>, een site van derden die niet door ZWO of Nebulis wordt beheerd."
+      },
+      "battery": "Stroom en arm",
+      "charge": "Batterij",
+      "charging": "Laadt op",
+      "arm": {
+        "label": "Arm",
+        "open": "Open",
+        "closed": "Gesloten",
+        "openButton": "Arm openen",
+        "closeButton": "Arm sluiten",
+        "eqPark": "Sluiten voor een wig (EQ-modus)"
+      },
+      "mode": {
+        "label": "Montuurmodus",
+        "eq": "EQ (op een wig)",
+        "altAz": "Alt-Az"
+      },
+      "heater": {
+        "label": "Dauwverwarming",
+        "offOnArmClose": "Dauwverwarming uitzetten als de arm sluit"
+      },
+      "polar": {
+        "title": "Pooluitlijning",
+        "needEq": "Pooluitlijning vraagt de telescoop in EQ-modus op een wig. Sluit eerst de arm met het EQ-vakje aangevinkt.",
+        "band": "Meten in",
+        "bands": {
+          "2": "30° ten zuiden van het zenit",
+          "3": "Zenit",
+          "4": "30° ten noorden van het zenit"
+        },
+        "start": "Starten",
+        "again": "Opnieuw meten",
+        "stop": "Stoppen",
+        "steps": {
+          "starting": "Starten",
+          "moving-first": "Naar het eerste punt bewegen",
+          "solving-first": "Het eerste punt oplossen",
+          "moving-second": "Naar het tweede punt draaien",
+          "solving-second": "Het tweede punt oplossen",
+          "solving-third": "Het derde punt oplossen",
+          "measuring": "De fout meten"
+        },
+        "result": "Azimut {{az}}°, hoogte {{alt}}°.",
+        "advice": "Verschuif de wig evenveel in de andere richting en druk dan op Opnieuw meten."
+      },
+      "power": {
+        "reboot": "Opnieuw opstarten",
+        "confirmReboot": "Herstart bevestigen",
+        "shutdown": "Afsluiten",
+        "confirmShutdown": "Afsluiten bevestigen"
+      },
+      "dark": {
+        "label": "Darkbibliotheek",
+        "building": "Wordt gemaakt…",
+        "build": "Darks maken",
+        "stop": "Darks stoppen",
+        "warning": "Zolang er darks worden gemaakt, kan er niet worden opgenomen.",
+        "idle": "Niet bezig"
+      }
+    },
+    "ops": {
+      "level": {
+        "ok": "OK",
+        "warn": "Controleren",
+        "fail": "Probleem",
+        "info": "Opmerking"
+      },
+      "tabs": {
+        "label": "Onderdelen van het controlecentrum",
+        "history": "Geschiedenis",
+        "operate": "Bedienen",
+        "instruments": "Instrumenten",
+        "setup": "Instellen"
+      },
+      "strip": {
+        "short": {
+          "battery": "Accu",
+          "temperature": "Toestel",
+          "wifi": "Wifi",
+          "storage": "Opslag",
+          "readiness": "Klaar",
+          "toCheck": "nakijken"
+        },
+        "label": "Meters van de telescoop",
+        "battery": "Batterij",
+        "temperature": "Temperatuur",
+        "wifi": "Wi-Fi",
+        "storage": "Opslag",
+        "mount": "Montuur",
+        "readiness": "Gereedheid",
+        "full": "Vol",
+        "onBattery": "Op batterij",
+        "left": "nog ongeveer {{time}}",
+        "batteryTemp": "Batterij {{value}}",
+        "band": "{{band}} GHz",
+        "freeOf": "vrij van {{total}}",
+        "storageNone": "Vol",
+        "storageLeftTip": "Ongeveer {{time}} opnemen voordat de telescoop stopt met opslaan (hij heeft 1 GB vrij nodig).",
+        "storageRate": "{{rate}} MB per minuut, uit de laatste {{count}} sessies van deze telescoop.",
+        "storageRateEstimate": "Ongeveer {{rate}} MB per minuut, geschat uit de grootte van één beeld.",
+        "tracking": "Volgt",
+        "notTracking": "Volgt niet",
+        "working": "Bezig: {{jobs}}",
+        "allClear": "Alles in orde",
+        "batteryTrend": "Batterijniveau sinds het openen van deze pagina",
+        "temperatureTrend": "Temperatuur sinds het openen van deze pagina",
+        "wifiTrend": "Wi-Fi-signaal sinds het openen van deze pagina",
+        "trend": "Op basis van {{minutes}} min metingen."
+      },
+      "signal": {
+        "excellent": "Uitstekend",
+        "good": "Goed",
+        "fair": "Matig",
+        "weak": "Zwak"
+      },
+      "verdict": {
+        "ready": "Klaar om te fotograferen",
+        "check": "{{count}} om te controleren",
+        "blocked": "Niet klaar",
+        "unknown": "Controleren"
+      },
+      "readiness": {
+        "title": "Gereedheid",
+        "hide": "Geslaagde controles verbergen",
+        "show": "{{count}} geslaagde controles tonen",
+        "allPass": "Alle {{count}} controles geslaagd",
+        "openSetup": "Instellen openen",
+        "checks": {
+          "link": {
+            "title": "Verbinding met de telescoop",
+            "hint": "Nebulis kan de telescoop niet bereiken, of hij is niet verbonden. Druk hierboven op Verbinden."
+          },
+          "control": {
+            "title": "Besturingskanaal",
+            "hint": "Nodig voor de arm, de batterij, de pooluitlijning en de metingen op deze pagina. Importeer het Seestar-appbestand bij Instellen."
+          },
+          "battery": {
+            "title": "Batterij",
+            "hint": "De batterij is bijna leeg. Sluit de telescoop aan op stroom voor een lange sessie."
+          },
+          "storage": {
+            "title": "Vrije ruimte op de telescoop",
+            "hint": "De ruimte raakt op. Kopieer foto's van de telescoop en maak ruimte vrij."
+          },
+          "wifi": {
+            "title": "Wi-Fi-signaal",
+            "hint": "Een zwak signaal verliest beelden en opdrachten. Zet de telescoop en de router dichter bij elkaar."
+          },
+          "arm": {
+            "title": "Arm",
+            "hint": "De arm is ingeklapt. Open hem voordat je gaat fotograferen."
+          },
+          "polar": {
+            "title": "Pooluitlijning",
+            "hint": "Voer de pooluitlijning bij Instellen uit of herhaal haar voor scherpe lange belichtingen."
+          },
+          "filter": {
+            "title": "Filterwiel",
+            "hint": "Het wiel staat op Dark, dus de foto's worden zwart. Kies IR of LP."
+          },
+          "clock": {
+            "title": "Klok van de telescoop",
+            "hint": "De klok loopt niet goed, en dat stoort het richten en volgen. Synchroniseer hem via de Seestar-app."
+          },
+          "thermal": {
+            "title": "Temperatuur",
+            "hint": "De telescoop wordt warm. Laat hem afkoelen in de schaduw."
+          },
+          "busy": {
+            "title": "Activiteit van de telescoop",
+            "hint": "De telescoop is bezig met een eigen taak. Wacht tot die klaar is, of stop hem eerst."
+          },
+          "location": {
+            "title": "Positie van de telescoop",
+            "hint": "De telescoop denkt ergens anders te staan dan je waarneemlocatie. Corrigeer de locatie in de Seestar-app."
+          }
+        }
+      },
+      "compass": {
+        "n": "N",
+        "e": "O",
+        "s": "Z",
+        "w": "W"
+      },
+      "horizon": "horizon",
+      "pointing": {
+        "title": "Richting",
+        "azimuth": "Azimut",
+        "altitude": "Hoogte",
+        "ra": "Rechte klimming",
+        "dec": "Declinatie",
+        "moving": "Beweegt",
+        "tilt": "Hoek van de hellingsensor",
+        "gravity": "Zwaartekracht (x, y, z)"
+      },
+      "optics": {
+        "title": "Optiek en beeldveld",
+        "fieldLabel": "Het beeldveld van de telescoop op schaal naast de volle maan",
+        "moon": "Maan",
+        "configured": "Ingestelde brandpuntsafstand",
+        "measured": "Gemeten met plate solving",
+        "plateScale": "Beeldschaal per pixel",
+        "field": "Beeldveld",
+        "lastSolve": "Laatste plate solve",
+        "noSolve": "De telescoop heeft nog geen plate solve gedaan.",
+        "where": "Keek naar",
+        "stars": "Herkende sterren",
+        "rotation": "Rotatie",
+        "lastSolveAt": "Laatst gezien",
+        "solveNow": "Nu oplossen",
+        "solving": "Oplossen…",
+        "solveHint": "Vraagt de telescoop om het huidige beeld te plate-solven. Dit commando is nog niet op hardware geverifieerd."
+      },
+      "hardware": {
+        "title": "Hardware",
+        "sensor": "Sensor (aantal pixels)",
+        "pixel": "Pixelgrootte",
+        "focal": "Brandpuntsafstand",
+        "ratio": "Brandpuntsverhouding",
+        "pattern": "Kleurpatroon",
+        "gain": "Gain",
+        "hotPixels": "Gemapte hotpixels",
+        "model": "Model",
+        "firmware": "Firmware",
+        "system": "App-build",
+        "mainCamera": "Hoofdcamera",
+        "wideCamera": "Groothoekcamera",
+        "focusers": "Focusers",
+        "mainFocuser": "Focuser hoofdcamera",
+        "wideFocuser": "Focuser groothoek",
+        "wheel": "Filterwiel",
+        "testExposure": "{{seconds}} s test",
+        "testExposureTitle": "Belichtingstijd die de telescoop gebruikt voor testbeelden met dit filter",
+        "features": "Functies van dit model"
+      },
+      "system": {
+        "title": "Vitale functies",
+        "window": "laatste {{minutes}} min",
+        "range": "{{low}} tot {{high}}",
+        "power": "Stroom en temperatuur",
+        "battery": "Batterij",
+        "charger": "Lader",
+        "cpuTemp": "Temperatuur van de telescoop",
+        "batteryTemp": "Batterijtemperatuur",
+        "batteryTrend": "Verloop van de batterij",
+        "tempTrend": "Temperatuurverloop",
+        "network": "Netwerk",
+        "signal": "Signaal",
+        "quality": "Kwaliteit",
+        "band": "Band",
+        "frequency": "Frequentie",
+        "signalTrend": "Verloop van het Wi-Fi-signaal",
+        "storage": "Opslag",
+        "freeOf": "vrij van {{total}}",
+        "used": "{{percent}}% gebruikt",
+        "savingHere": "foto's worden hier opgeslagen",
+        "usb": "Er is een USB-schijf aangesloten.",
+        "clock": "Klok en positie",
+        "scopeTime": "Klok van de telescoop",
+        "zone": "Tijdzone",
+        "drift": "Klok",
+        "inSync": "Gesynchroniseerd",
+        "off": "{{seconds}} s afwijking",
+        "position": "Positie van de telescoop",
+        "site": "Waarneemlocatie",
+        "matchesSite": "Komt overeen met {{site}}",
+        "apartFromSite": "{{degrees}}° van {{site}}",
+        "syncClock": "Klok synchroniseren",
+        "syncingClock": "Klok wordt gezet…",
+        "clockSynced": "Klok gezet.",
+        "sendLocation": "Locatie sturen",
+        "sendingLocation": "Locatie wordt gestuurd…",
+        "locationSent": "Locatie gestuurd."
+      },
+      "cleanup": {
+        "button": "Ruimte vrijmaken",
+        "buttonTip": "De ruwe losse opnames op de telescoop zoeken en verwijderen",
+        "title": "Ruimte vrijmaken op de Seestar",
+        "intro": "Dit scant de telescoop op zijn mappen met losse opnames, die op _sub eindigen. Ze bevatten de ruwe opnames naast de gestapelde beelden van elk doel en nemen meestal het grootste deel van de opslag in. Je kunt één map of alle mappen verwijderen.",
+        "permanent": "Verwijderen haalt de bestanden van de Seestar. Dit kan niet ongedaan worden gemaakt.",
+        "notSyncing": "Nebulis kopieert geen losse opnames van deze telescoop (Losse opnames importeren staat uit), dus wat je hier verwijdert is voorgoed weg.",
+        "enableSubs": "Import van losse opnames aanzetten",
+        "enablingSubs": "Aanzetten...",
+        "enableCost": "Dit kopieert bij de volgende synchronisatie ongeveer {{size}} naar Nebulis en blijft nieuwe losse opnames bij elke synchronisatie meekopiëren.",
+        "enabledNote": "Import van losse opnames staat aan. Eerst synchroniseren kopieert ze nu naar Nebulis.",
+        "openSettings": "Instellingen openen",
+        "syncFirst": "Eerst synchroniseren",
+        "syncing": "Synchroniseren...",
+        "syncFirstHint": "Kopieer de bestanden van deze telescoop naar Nebulis voordat je iets verwijdert.",
+        "syncDone": "Synchronisatie klaar. De lijst hieronder is bijgewerkt.",
+        "scanning": "Telescoop wordt gescand...",
+        "scanFailed": "De opslag van de telescoop kon niet worden gelezen: {{message}}",
+        "rescan": "Opnieuw scannen",
+        "none": "Geen mappen met losse opnames op de telescoop. Niets om vrij te maken.",
+        "total": "Mappen: {{count}}, {{size}}",
+        "files": "Bestanden: {{count}}",
+        "delete": "Verwijderen",
+        "hasFolders": "Bevat andere mappen en blijft daarom ongemoeid.",
+        "confirmTitle": "Van de Seestar verwijderen?",
+        "confirmOne": "Dit verwijdert {{name}} definitief van de Seestar: {{size}} in {{files}} bestanden. Dit kan niet ongedaan worden gemaakt.",
+        "confirmAll": "Dit verwijdert {{count}} mappen definitief van de Seestar: {{size}} in {{files}} bestanden. Dit kan niet ongedaan worden gemaakt.",
+        "confirmButton": "{{size}} verwijderen",
+        "freed": "{{size}} vrijgemaakt op de Seestar.",
+        "failedFolder": "{{name}}: {{error}}",
+        "notFound": "is niet gevonden op de telescoop",
+        "busyImport": "Er loopt een synchronisatie. Verwijderen kan daarna.",
+        "close": "Sluiten",
+        "allCopied_one": "Dit bestand staat in je bibliotheek.",
+        "allCopied_other": "Alle {{count}} bestanden staan in je bibliotheek.",
+        "someNotCopied_one": "{{count}} bestand ({{size}}) staat niet in je bibliotheek. Verwijderen haalt de enige kopie weg.",
+        "someNotCopied_other": "{{count}} bestanden ({{size}}) staan niet in je bibliotheek. Verwijderen haalt de enige kopieën weg.",
+        "select": "{{name}} selecteren",
+        "deleteSelected": "Selectie verwijderen ({{count}})",
+        "untickedHint": "Mappen met bestanden die niet in je bibliotheek staan, zijn eerst niet aangevinkt. Je kunt ze nog steeds selecteren en verwijderen.",
+        "confirmUncopied_one": "{{count}} van deze bestanden staat niet in je bibliotheek ({{size}}). Verwijderen haalt de enige kopie weg.",
+        "confirmUncopied_other": "{{count}} van deze bestanden staan niet in je bibliotheek ({{size}}). Verwijderen haalt de enige kopieën weg.",
+        "confirmAnyway": "Toch verwijderen ({{size}})"
+      },
+      "events": {
+        "title": "Gebeurtenissen van de telescoop",
+        "empty": "Niets sinds Nebulis verbinding maakte met de telescoop. Zijn taken verschijnen hier terwijl hij werkt; eerdere staan in Geschiedenis.",
+        "routineOnly": "Tot nu toe alleen routinemeldingen over frames."
+      },
+      "jump": {
+        "label": "Secties op deze pagina"
+      },
+      "armPower": {
+        "title": "Arm en modus"
+      },
+      "powerStrip": {
+        "text": "De telescoop herstarten of uitzetten. Beide vragen een tweede druk."
+      },
+      "setup": {
+        "sections": {
+          "telescope": "Telescoop",
+          "alignment": "Uitlijning en scherpstelling",
+          "storage": "Opslag en instellingen",
+          "power": "Stroom"
+        },
+        "locked": "Vergrendeld tijdens het opnemen"
+      },
+      "on": "Aan",
+      "off": "Uit",
+      "polar": {
+        "targetLabel": "Pooluitlijningsdoel: de stip is waar de as van het montuur naartoe wijst, het midden is de pool",
+        "total": "Totale fout",
+        "azimuth": "Azimutfout",
+        "altitude": "Hoogtefout",
+        "noResult": "Geen pooluitlijning opgeslagen.",
+        "lastSeen": "Laatst uitgelijnd: {{time}}"
+      },
+      "settings": {
+        "title": "Instellingen van de telescoop",
+        "expand": "Tonen",
+        "collapse": "Verbergen",
+        "readOnly": "Hier alleen te lezen. Wijzig ze in de Seestar-app.",
+        "none": "De telescoop heeft geen instellingen gemeld.",
+        "sections": {
+          "goto": "Richten en scherpstellen",
+          "saving": "Stapelen en opslaan",
+          "telescope": "Telescoop"
+        },
+        "groups": {
+          "preview": "Voorbeeld",
+          "stack": "Stacken",
+          "timelapse": "Timelapse",
+          "motion_monitor": "Bewegingsmelder",
+          "mosaic": "Mozaïek",
+          "sequence": "Planverloop",
+          "other": "Overig"
+        },
+        "labels": {
+          "auto_af": "Autofocus na het richten",
+          "stack_after_goto": "Stacken na het richten",
+          "plan_target_af": "Autofocus per plandoel",
+          "viewplan_gohome": "Terug naar huis na het plan",
+          "heater_enable": "Dauwverwarming",
+          "auto_power_off": "Automatisch uitschakelen",
+          "stack_save_discrete_frame": "Elk beeld opslaan",
+          "stack_save_discrete_ok_frame": "Geslaagde beelden opslaan",
+          "stack_dbe": "Achtergrondextractie",
+          "stack_drizzle2x": "Drizzle 2x",
+          "auto_master_dark": "Automatische master dark",
+          "enable_dark_library": "Darkbibliotheek",
+          "beep_volume": "Pieptoonvolume",
+          "light_brightness": "Helderheid van het statuslampje",
+          "expert_mode": "Expertmodus",
+          "connect_lock": "Verbindingsslot",
+          "guest_mode": "Gastmodus",
+          "preview_image_transfer_mode": "Beeldoverdracht"
+        },
+        "editable": "Schakelaars en vakjes wijzigen de telescoop. Al het andere is alleen-lezen.",
+        "saving": "Opslaan…"
+      },
+      "storage": {
+        "title": "Opslag",
+        "intro": "Kopieert wat je opneemt van de telescoop naar je bibliotheek, zonder dat je op Synchroniseren drukt. Elke schakelaar geldt alleen voor deze telescoop.",
+        "viewOnly": "Alleen een beheerder kan dit wijzigen.",
+        "switches": {
+          "syncAfterPlanTarget": {
+            "label": "Synchroniseren als een plandoel klaar is",
+            "hint": "Synchroniseert een doel zodra de telescoop het heeft afgerond. Een doel dat voor opnieuw focussen is gestopt, is niet klaar en wordt gesynchroniseerd als het klaar is."
+          },
+          "syncAfterManualRun": {
+            "label": "Synchroniseren als ik een handmatige run stop",
+            "hint": "Synchroniseert als je op Stop drukt of de telescoop de stack beëindigt. Niet als een run mislukt."
+          },
+          "syncSubFrames": {
+            "label": "Ook subframes synchroniseren",
+            "hint": "Kopieert ook de subframebestanden, voor beide synchronisaties hierboven. Ze zijn groot. Dit hangt niet af van de subframe-instelling van de telescoop zelf."
+          }
+        }
+      },
+      "dewHeater": {
+        "title": "Dauwverwarming",
+        "summary": "Verwarmt binnen {{on}} van het dauwpunt, stopt bij {{off}}",
+        "adjust": "Aanpassen",
+        "hide": "Verbergen",
+        "intro": "Verwarmt de optiek als die het dauwpunt nadert. Zet het aan via de missiekaart of het venster Plan uitvoeren.",
+        "viewOnly": "Alleen een beheerder kan dit wijzigen.",
+        "loading": "Laden",
+        "reset": "Terug naar standaard",
+        "default": "Standaard: {{value}} {{unit}}.",
+        "sections": {
+          "trigger": "Wanneer verwarmen",
+          "limits": "Grenzen"
+        },
+        "fields": {
+          "onMarginC": {
+            "label": "Verwarmen bij deze afstand tot dauw",
+            "unit": "°C",
+            "hint": "De verwarming gaat aan als de optiek hooguit zoveel graden boven het dauwpunt zit. In een heldere, windstille nacht zit de optiek naar schatting enkele graden onder de luchttemperatuur."
+          },
+          "offMarginC": {
+            "label": "Stoppen bij deze afstand tot dauw",
+            "unit": "°C",
+            "hint": "De verwarming gaat pas uit als de optiek minstens zover boven het dauwpunt zit. Deze waarde ligt boven de eerste, zodat de verwarming niet blijft wisselen."
+          },
+          "lookAheadMin": {
+            "label": "Vooruitkijken",
+            "unit": "min",
+            "hint": "De verwachting zoveel minuten verder wordt ook bekeken, zodat de verwarming warm is voordat de dauw komt. 0 zet het uit."
+          },
+          "minOnMin": {
+            "label": "Minimale tijd aan",
+            "unit": "min",
+            "hint": "Als de bewaking de verwarming aanzet, blijft hij minstens zo lang aan."
+          },
+          "batteryFloorPercent": {
+            "label": "Accu-ondergrens",
+            "unit": "%",
+            "hint": "Onder dit accuniveau, zonder lader, blijft de verwarming uit. 0 zet het uit."
+          }
+        }
+      },
+      "focusGuard": {
+        "title": "Automatisch opnieuw focussen",
+        "intro": "Stelt tijdens een opname opnieuw scherp als de sterren zachter worden. Zet het aan via de missiekaart als je begint met opnemen.",
+        "viewOnly": "Alleen een beheerder kan dit wijzigen.",
+        "loading": "Laden",
+        "reset": "Standaardwaarden",
+        "default": "Standaard: {{value}} {{unit}}.",
+        "sections": {
+          "trigger": "Wanneer opnieuw focussen",
+          "retry": "Als het focussen mislukt",
+          "limits": "Grenzen"
+        },
+        "fields": {
+          "softerPercent": {
+            "label": "Sterren zoveel groter",
+            "unit": "%",
+            "hint": "Opnieuw focussen als de sterren zoveel groter zijn dan aan het begin van de run. Sterren zwellen ook op in wolken, dus een dalend aantal sterren zet nooit een nieuwe focus in gang."
+          },
+          "confirmFrames": {
+            "label": "Vergeleken beelden",
+            "unit": "beelden",
+            "hint": "Hoeveel van de nieuwste beelden samen worden gelezen. Meer beelden betekent minder valse alarmen en een tragere reactie."
+          },
+          "cooldownMin": {
+            "label": "Wachttijd tussen twee focusacties",
+            "unit": "min",
+            "hint": "De kortste tijd tussen twee keer opnieuw focussen."
+          },
+          "retries": {
+            "label": "Nieuwe pogingen",
+            "unit": "",
+            "hint": "Extra pogingen als het focussen mislukt, meestal omdat wolken de sterren verbergen."
+          },
+          "retryWaitMin": {
+            "label": "Eerste wachttijd voor een nieuwe poging",
+            "unit": "min",
+            "hint": "Elke volgende wachttijd is twee keer zo lang, tot maximaal 15 minuten."
+          },
+          "maxRecoveryMin": {
+            "label": "Opgeven na",
+            "unit": "min",
+            "hint": "Het hele herstel, nieuwe pogingen inbegrepen. Lukt het focussen niet binnen deze tijd, dan stopt het en blijft de telescoop gestopt."
+          },
+          "maxRefocuses": {
+            "label": "Maximaal aantal keren opnieuw focussen per run",
+            "unit": "",
+            "hint": "Daarna stopt de bewaker met kijken en meldt dat, want er is waarschijnlijk iets anders mis dan de focus."
+          }
+        },
+        "summary": "Opnieuw scherpstellen als sterren {{percent}}% groeien, hoogstens {{max}} keer per opname",
+        "adjust": "Aanpassen",
+        "hide": "Verbergen"
+      },
+      "keyBanner": "Sommige functies hebben de Seestar-verbindingssleutel nodig.",
+      "keyBannerButton": "Instellen openen",
+      "needKey": "Importeer het Seestar-appbestand bij Instellen om te zien wat de telescoop meldt.",
+      "noTelemetry": "De telescoop heeft nog niet geantwoord op zijn besturingskanaal.",
+      "log": {
+        "title": "Sessielogboek",
+        "recording": "Opname loopt",
+        "explain": "Terwijl Nebulis vastlegt of een plan uitvoert, logt het elke 15 seconden de batterij, temperatuur, het Wi-Fi-signaal, de vrije ruimte en de richting van de telescoop en noteert waar het stond bij de start. Zet de opname handmatig aan voor een nacht met de Seestar-app.",
+        "settingsIntro": "Terwijl Nebulis vastlegt of een plan uitvoert, logt het elke 15 seconden de batterij, temperatuur, het Wi-Fi-signaal, de vrije ruimte en de richting van de telescoop en noteert waar het stond bij de start. De metingen van elke sessie staan in de details, op het tabblad Geschiedenis.",
+        "recordNow": "Nu opnemen",
+        "showAll": "Alles tonen ({{count}})",
+        "showFewer": "Minder tonen",
+        "events": "Gebeurtenissen ({{count}})",
+        "polarStart": "Pooluitlijning bij de start: {{total}} (gemeten {{when}})",
+        "keep": {
+          "label": "Logs bewaren",
+          "d30": "1 maand",
+          "d90": "3 maanden",
+          "d180": "6 maanden",
+          "d365": "1 jaar",
+          "d0": "Altijd",
+          "note": "Oudere afgeronde sessies worden automatisch verwijderd."
+        },
+        "stopRecording": "Opname stoppen",
+        "loading": "Metingen laden",
+        "trends": {
+          "battery": "Accu",
+          "temperature": "Temperatuur van de telescoop",
+          "signal": "Wi-Fi-signaal",
+          "free": "Vrije ruimte",
+          "stacked": "Gestapelde frames",
+          "altitude": "Hoogte",
+          "focuser": "Focuserpositie",
+          "tilt": "Kanteling",
+          "cloud": "Bewolking (verwachting)",
+          "dewpoint": "Dauwpunt (verwachting)",
+          "wind": "Wind (verwachting)"
+        },
+        "chart": {
+          "label": "Metingen van de sessie in de tijd. Beweeg erover voor de cijfers op een moment.",
+          "legend": "Tonen in grafiek",
+          "tooFew": "Nog te weinig metingen voor een grafiek."
+        },
+        "frames": "{{stacked}} van {{taken}} beelden gestapeld"
+      }
+    },
+    "center": {
+      "sideBySide": "Naast elkaar",
+      "sideBySideTest": "Naast elkaar (zelfde telescoop, test)",
+      "singleView": "Enkele weergave",
+      "switcher": "Telescopen",
+      "online": "Online",
+      "offline": "Offline",
+      "checking": "Controleren",
+      "manage": "Telescopen beheren",
+      "emptyTitle": "Nog geen Seestar ingesteld",
+      "emptyBody": "Het controlecentrum werkt met een Seestar in je netwerk. Voeg er een toe bij Instellingen en kom dan hier terug.",
+      "emptyButton": "Instellingen openen"
+    },
+    "stage": {
+      "tools": "Handmatige bediening",
+      "close": "Sluiten",
+      "move": "Bewegen",
+      "focus": "Focus",
+      "camera": "Camera",
+      "sky": "Lucht",
+      "enlarge": "Beeld vergroten",
+      "resetZoom": "Zoom herstellen",
+      "enlargedTitle": "Live beeld, vergroot",
+      "planetBar": "Planeetbediening",
+      "planetTune": "Focus en gain",
+      "planetCenter": "Centreren",
+      "planetAdjust": "Aanpassen",
+      "planetPhoto": "Foto",
+      "planetVideo": "Video",
+      "planetStop": "Stop",
+      "closeEnlarged": "Vergroot beeld sluiten",
+      "framesStacked": "Gestapelde beelden",
+      "dropped": "{{count}} verworpen",
+      "stats": "Opnamecijfers",
+      "sizeTrend": "Sterrengrootte tijdens de opname",
+      "title": "Live beeld"
+    },
+    "quick": {
+      "title": "Nu meteen",
+      "filter": "Filter",
+      "heater": "Dauwverwarming",
+      "focus": "Focus",
+      "focusing": "Focussen…",
+      "autofocus": "Autofocus",
+      "autofocusBusy": "Autofocus staat uit zolang een sessie stackt. Stop de sessie om scherp te stellen.",
+      "gain": "Gain",
+      "cancelAutofocus": "Autofocus annuleren",
+      "filterLocked": "De telescoop weigert een filterwissel tijdens een opname. Stop eerst de opname."
+    },
+    "mission": {
+      "title": "Opnamemissie",
+      "mode": {
+        "label": "Modus",
+        "target": "Eén object",
+        "plan": "Plan van vannacht",
+        "best": "Nu het best",
+        "sky": "Hemel",
+        "short": {
+          "target": "Object",
+          "best": "Nu best",
+          "plan": "Plan"
+        }
+      },
+      "aim": {
+        "title": "Richten",
+        "empty": "Kies een object of voer een positie in"
+      },
+      "prep": {
+        "title": "Voorbereiden",
+        "none": "Niets voor het eerste beeld",
+        "centre": "Centreren",
+        "focus": "Autofocus",
+        "gain": "Auto-gain"
+      },
+      "shoot": {
+        "title": "Opnemen",
+        "stopAfter": "Stoppen na",
+        "frames": "{{count}} beelden"
+      },
+      "start": "Opname starten: {{name}}",
+      "flow": {
+        "centre": "Centreren",
+        "focus": "Focus",
+        "gain": "Gain",
+        "capture": "Opnemen",
+        "save": "Opslaan"
+      },
+      "plan": {
+        "noneTitle": "Geen plan actief",
+        "noneBody": "Het plan van vannacht start je vanuit de Planner. Zodra het loopt, staat hier elk object met starttijd en wat de telescoop doet.",
+        "openPlanner": "Planner openen",
+        "running": "Plan van vannacht loopt",
+        "range": "{{from}} tot {{to}}",
+        "progress": "Doel {{current}} van {{total}}",
+        "nextUp": "Hierna: {{name}} om {{time}}",
+        "nextUpNoTime": "Hierna: {{name}}",
+        "readyTitle": "Plan van vannacht",
+        "readyBody_one": "{{count}} blok staat klaar om naar de telescoop te sturen.",
+        "readyBody_other": "{{count}} blokken staan klaar om naar de telescoop te sturen.",
+        "send": "Naar telescoop sturen",
+        "telescopeRunning": "Plan op de telescoop",
+        "count_one": "{{count}} doel",
+        "count_other": "{{count}} doelen",
+        "status": {
+          "done": "Klaar",
+          "now": "Wordt nu opgenomen",
+          "next": "Hierna",
+          "skipped": "Overgeslagen"
+        },
+        "frames": "{{count}} opnames",
+        "lpFilter": "LP-filter",
+        "belowHorizon": "Onder de horizon",
+        "altitudeRising": "{{alt}}° en stijgend",
+        "altitudeSetting": "{{alt}}° en dalend"
+      },
+      "native": {
+        "prep": {
+          "focus": "Autofocus",
+          "lp": "LP-filter",
+          "focusLabel": "Autofocus na het richten",
+          "focusHint": "De telescoop focust zelf zodra hij op het doel staat.",
+          "focusAlwaysHint": "Altijd aan. Wijzig het in Instellingen, Telescopen.",
+          "lpLabel": "Lichtvervuilingsfilter gebruiken",
+          "lpRecommended": "Aanbevolen"
+        },
+        "shoot": {
+          "note": "De telescoop stackt tot je stopt en bewaart zijn eigen bestanden. Nebulis haalt ze op bij de volgende import."
+        },
+        "flow": {
+          "aim": "Richten › Oplossen › Focus › Stacken",
+          "here": "Stacken waar hij al op gericht is"
+        },
+        "phase": {
+          "idle": "Klaar",
+          "arm": "Arm wordt omhoog gebracht",
+          "aiming": "Richt op {{target}} en lost op",
+          "stacking": "Stackt {{target}}",
+          "live": "Kijkt naar {{target}}",
+          "stopped": "Gestopt",
+          "failed": "Starten lukt niet",
+          "ended": "Stack gestopt om {{time}}",
+          "stackingPlain": "Stapelen"
+        },
+        "running": "De telescoop doet dit zelf. Het live beeld is zijn eigen stack.",
+        "again": "Iets anders opnemen",
+        "solar": {
+          "leave": "Ander doel kiezen",
+          "moon": "Maan",
+          "sun": "Zon",
+          "mercury": "Mercurius",
+          "venus": "Venus",
+          "mars": "Mars",
+          "jupiter": "Jupiter",
+          "saturn": "Saturnus",
+          "uranus": "Uranus",
+          "neptune": "Neptunus",
+          "planetHint": "De telescoop toont de planeet live. De eerste richting zoekt sterren om mee te vergelijken en een planeetbeeld heeft er geen, dus een mislukte solve aan het begin is normaal.",
+          "hint": "De telescoop richt zich erop en toont zijn camera live. Stoppen beëindigt het.",
+          "sunHint": "Alleen met een zonfilter gemonteerd. Kijk nooit door de telescoop naar de zon.",
+          "confirm": "Ik heb het zonnefilter op de telescoop geplaatst."
+        },
+        "camera": {
+          "label": "Camera",
+          "main": "Hoofdcamera",
+          "wide": "Groothoek",
+          "hint": "Wisselt tussen de hoofdcamera en de groothoekcamera, zoals de cameraknop in de Seestar-app."
+        },
+        "planet": {
+          "autofocus": "Autofocus",
+          "autofocusStop": "Focussen stoppen",
+          "autofocusHint": "Start de autofocus van de telescoop. Die meet de sterrengrootte en heeft dus sterren in beeld nodig.",
+          "center": "Op doel centreren",
+          "centered": "Gecentreerd op doel",
+          "centerHint": "De telescoop blijft zijn richting bijstellen om de planeet in het midden van het beeld te houden.",
+          "zoom": "Zoom",
+          "zoomHint": "Hoeveel van het live beeld de stream toont. Hoger is dichterbij.",
+          "zoomStep": "{{scale}}x",
+          "photo": "Foto opslaan",
+          "recordVideo": "Video opnemen",
+          "recordRaw": "Raw opnemen",
+          "recordRawHint": "Slaat de ruwe beelden op in plaats van een mp4.",
+          "view": "Weergave",
+          "capture": "Vastleggen",
+          "scanConfirm": "Staat {{name}} in beeld?",
+          "scanConfirmYes": "Ja, volgen",
+          "scanConfirmHint": "De telescoop zoekt het object. Zie je het in beeld, bevestig dan en het volgen begint.",
+          "stopRecording": "Opname stoppen",
+          "stopRecordingRaw": "Raw-opname stoppen",
+          "saved": "Opgeslagen op de telescoop: {{path}}"
+        },
+        "next": "Volgende",
+        "busy": "De Nebulis-opname loopt. Stop die eerst.",
+        "image": "{{name}} opnemen",
+        "watch": {
+          "moved": "De montering wijst {{offset}} van het doel.",
+          "dropping": "De stack verwerpt beelden en voegt er geen toe. De telescoop is misschien aangestoten, of er trekken wolken voorbij.",
+          "stackEnded": "De stack van de telescoop draait niet meer.",
+          "trackingRestored": "De volging was gestopt en is weer aangezet."
+        },
+        "exposureLocked": "Stel dit in voor de start. De telescoop wijzigt dit niet tijdens het stacken, dus stop de opname om het te wijzigen.",
+        "stack": {
+          "label": "Gestapeld / verworpen",
+          "value": "{{stacked}} / {{dropped}}"
+        },
+        "stopStacking": "Stapelen stoppen, beeld behouden",
+        "mosaic": {
+          "label": "Mozaïek",
+          "off": "Enkel beeld",
+          "scale": "{{scale}}×",
+          "rotation": "Rotatie",
+          "hint": "De telescoop legt de panelen zelf neer en laat ze overlappen; het duurt langer dan één beeld."
+        },
+        "dewHeater": {
+          "label": "Automatische dauwverwarming",
+          "hint": "Zet de dauwverwarming tijdens de sessie zelf aan en uit op basis van de weersverwachting voor de locatie. De grenzen staan in Instellingen.",
+          "status": {
+            "heating": {
+              "margin": "Verwarming aan op {{power}}%: de optiek zit {{margin}} °C boven het dauwpunt.",
+              "humidity": "Verwarming aan op {{power}}%: de lucht is erg vochtig.",
+              "lookAhead": "Verwarming aan op {{power}}%: het dauwpunt komt binnen het uur dichterbij.",
+              "hold": "Verwarming aan op {{power}}%. Blijft aan voor de minimale tijd."
+            },
+            "off": "De verwarmingsbewaking staat aan. De optiek zit {{margin}} °C boven het dauwpunt, dus nog geen verwarming.",
+            "manual": "Je hebt de verwarming zelf geschakeld, dus de verwarmingsbewaking is gestopt.",
+            "alreadyOn": "De verwarming stond al aan toen de sessie begon, dus de bewaking laat hem met rust."
+          },
+          "warning": {
+            "noWeather": "Geen verwachting voor de waarneemlocatie, dus de bewaking kan niet beslissen. Controleer de positie van de locatie in Instellingen.",
+            "commandFailed": "De telescoop nam de verwarmingsopdracht niet aan. Bij de volgende controle volgt een nieuwe poging.",
+            "batteryLow": "De accu is bijna leeg en laadt niet op, dus de verwarming blijft uit."
+          }
+        },
+        "focusGuard": {
+          "label": "Automatisch opnieuw focussen",
+          "hint": "Let op de sterrengrootte terwijl het stackt. Drijft de focus weg, dan stopt het, focust opnieuw en begint weer. De grenzen staan in Setup.",
+          "status": {
+            "collecting": "Het automatisch opnieuw focussen leert de sterrengrootte ({{have}} van {{need}} beelden).",
+            "watching": "Het automatisch opnieuw focussen staat aan. De sterren zijn {{recent}} px groot; het scherpst tot nu toe was {{baseline}} px.",
+            "cloudy": "Het automatisch opnieuw focussen staat aan en wacht: minder sterren, waarschijnlijk wolken.",
+            "refocusing": "Gestopt om opnieuw te focussen. Poging {{attempt}}.",
+            "waiting": "Geen sterren om op te focussen. Volgende poging om {{time}}.",
+            "seeing": "De sterren zijn groter ({{recent}} px tegenover {{baseline}} px), maar de temperatuur van de telescoop is niet veranderd. Waarschijnlijk ligt het aan de lucht of de hoogte van het doel, niet aan de focus.",
+            "trails": "De sterren zijn uitgerekt, waarschijnlijk door wind of volging, dus de wacht stelt niet opnieuw scherp."
+          },
+          "stopped": {
+            "maxRefocuses_one": "Het automatisch opnieuw focussen is gestopt na {{count}} keer opnieuw focussen. Het opnemen gaat door; controleer de focus.",
+            "maxRefocuses_other": "Het automatisch opnieuw focussen is gestopt na {{count}} keer opnieuw focussen. Het opnemen gaat door; controleer de focus.",
+            "noStars": "Opnieuw focussen lukte niet: geen sterren gevonden, waarschijnlijk wolken. Het opnemen is gestopt.",
+            "focusFailed": "Opnieuw focussen lukte niet. Het opnemen is gestopt.",
+            "timeout": "Opnieuw focussen opgegeven bij de tijdslimiet. Het opnemen is gestopt.",
+            "stopFailed": "De stack kon niet worden gestopt om opnieuw te focussen. Controleer de telescoop.",
+            "restartFailed": "Opnieuw gefocust, maar het opnemen begon niet weer. Start het vanaf hier.",
+            "noRequest": "Het automatisch opnieuw focussen kan deze run niet opnieuw starten en staat daarom uit."
+          },
+          "refocused_one": "{{count}} keer opnieuw gefocust. Laatst om {{time}}, de sterren waren {{percent}}% groter.",
+          "refocused_other": "{{count}} keer opnieuw gefocust. Laatst om {{time}}, de sterren waren {{percent}}% groter.",
+          "warning": {
+            "noFrames": "Het automatisch opnieuw focussen ziet geen beelden. Controleer of de telescoop sub-frames opslaat (de Seestar-instelling om elk beeld te bewaren), anders kan ze de focus niet bewaken.",
+            "stalled": "Al een tijd geen nieuwe beelden, dus het automatisch opnieuw focussen heeft niets te beoordelen. Controleer de telescoop.",
+            "shareUnreadable": "Het automatisch opnieuw focussen kan de bestanden van de telescoop niet lezen. Controleer de netwerkshare."
+          },
+          "resumed": {
+            "noStars": "Opnieuw scherpstellen lukte niet: geen sterren gevonden, waarschijnlijk wolken. De opname is hervat met de oude focus en de wacht staat uit voor deze sessie.",
+            "focusFailed": "Opnieuw scherpstellen lukte niet. De opname is hervat met de oude focus en de wacht staat uit voor deze sessie.",
+            "timeout": "Het scherpstellen is gestaakt bij de tijdslimiet. De opname is hervat met de oude focus en de wacht staat uit voor deze sessie."
+          },
+          "notHelped": "De laatste keer scherpstellen maakte de sterren niet kleiner. Controleer de focus zelf.",
+          "planStopped": {
+            "restartFailed": "Opnieuw scherpgesteld, maar het plan is niet opnieuw gestart. Stuur het opnieuw vanuit de Planner.",
+            "stopFailed": "Het plan kon niet worden gestopt om opnieuw scherp te stellen. Controleer de telescoop."
+          }
+        },
+        "stopImaging": "Opname stoppen"
+      },
+      "method": {
+        "label": "Opname",
+        "nebulis": "Nebulis",
+        "telescope": "Telescoop",
+        "nebulisHelp": "Nebulis focust, stackt en bewaart zelf, dus je krijgt beeldstatistieken en elke belichtingstijd.",
+        "telescopeHelp": "De telescoop gaat naar het doel, focust, stackt en bewaart zijn eigen bestanden. Nebulis kijkt alleen mee.",
+        "needsKey": "Vraagt de sleutel van de Seestar-app. Importeer die bij Instellingen."
+      }
+    },
+    "best": {
+      "loading": "Laden.",
+      "noLocation": "Stel je waarneemlocatie in om te zien wat nu de moeite waard is.",
+      "failed": "De lijst kon niet worden geladen. Probeer het zo opnieuw.",
+      "none": "Er staat nu niets de moeite waard boven de horizongrens.",
+      "imaged": "Opgenomen",
+      "details": "Details tonen",
+      "close": "Sluiten",
+      "noDescription": "Geen beschrijving beschikbaar.",
+      "tonight": "Nu {{now}}°. Komt op om {{riseTime}}, hoogste stand {{peak}}° rond {{peakTime}}, gaat onder om {{setTime}}.",
+      "filters": "Lijst filteren",
+      "hideImaged": "Nog niet opgenomen",
+      "noneFiltered": "Op dit moment past niets bij deze filters.",
+      "kind": {
+        "galaxy": "Sterrenstelsels",
+        "nebula": "Nevels",
+        "cluster": "Sterrenhopen"
+      },
+      "altitudeLabel": "Hoogte nu {{now}} graden, hoogste punt vanavond {{peak}} graden",
+      "phase": {
+        "rising": "Stijgt nog. Hoogste punt {{peak}}° rond {{peakTime}}.",
+        "setting": "Voorbij het hoogste punt, gaat onder om {{setTime}}.",
+        "peaking": "Op het hoogste punt, {{peak}}° rond {{peakTime}}."
+      },
+      "imageHint": "Gaat erheen, centreert, focust en begint te stapelen",
+      "goHint": "Gaat er met de montering heen",
+      "image": "Opnemen",
+      "imageTarget": "Maak opname van {{name}}",
+      "goTo": "Ga naar",
+      "notReady": "Verbind de telescoop en open de arm om dit te gebruiken.",
+      "parked": "De arm is gesloten. Open hem om te fotograferen.",
+      "busy": "De telescoop is al aan het opnemen. Stop eerst die opname om iets anders vast te leggen.",
+      "imageNow": "Nu opnemen"
+    },
+    "bar": {
+      "label": "Wat de telescoop doet",
+      "stopAll": "Alles stoppen",
+      "stopHint": "Stopt alles wat de telescoop doet: bewegen, scherpstellen, opnemen en elk plan.",
+      "storageLow": "De telescoop heeft nog opslag voor ongeveer {{minutes}} min. Maak ruimte vrij, anders stopt hij met het opslaan van beelden.",
+      "dismiss": "Sluiten",
+      "showMessages": "Meldingen tonen ({{count}})",
+      "ended": "De stack van de telescoop stopte om {{time}}. Dat gebeurde niet vanaf hier, dus controleer wolken, volgen of de app van de telescoop.",
+      "short": {
+        "command": "Opdracht mislukt",
+        "telemetry": "Geen metingen",
+        "stalled": "{{minutes}} min geen opnamen",
+        "storage": "Opslag: nog {{minutes}} min",
+        "ended": "Stack gestopt {{time}}"
+      }
+    },
+    "insights": {
+      "tonight": {
+        "title": "{{name}} vannacht",
+        "chart": "Hoogte van {{name}} gedurende de nacht",
+        "peak": "Hoogste punt {{alt}}°",
+        "drops": "Te laag",
+        "rises": "Hoog genoeg",
+        "highestAtDawn": "Hoogst bij dageraad",
+        "highestAtDusk": "Hoogst bij schemering",
+        "above": "Boven {{alt}}°",
+        "restOfNight": "Rest van de nacht",
+        "notTonight": "Niet vannacht",
+        "inTime": "over {{time}}",
+        "nightEnds": "Einde nacht",
+        "limitHint": "Onder {{alt}}° is de lucht dik en zit de horizon vaak in de weg.",
+        "now": "nu {{alt}}°"
+      },
+      "lasts": {
+        "title": "Houdt het vol?",
+        "battery": "Accu",
+        "storage": "Opslag",
+        "fine": "Langer dan de nacht",
+        "short": "Op om {{time}}, {{minutes}} min te vroeg",
+        "measuring": "Wordt gemeten",
+        "charging": "Laadt op"
+      },
+      "sky": {
+        "title": "Bewolking vannacht",
+        "average": "Bewolking: gemiddeld {{percent}}%",
+        "chart": "Bewolking per uur",
+        "hour": "{{time}}: {{percent}}% bewolkt",
+        "skyTitle": "Weer",
+        "clearUntil": "Helder tot {{time}}"
+      },
+      "next": {
+        "title": "Andere goede doelen nu",
+        "inPlan": "Volgende in het plan: {{name}}",
+        "pickHint": "Zet het in het doelformulier voor je volgende sessie. De telescoop beweegt niet."
+      },
+      "activity": {
+        "title": "Recente activiteit",
+        "frames_one": "{{count}} opname toegevoegd",
+        "frames_other": "{{count}} opnamen toegevoegd",
+        "line": "{{subject}}: {{state}}",
+        "subject": {
+          "stack": "Stack",
+          "view": "Opnameweergave",
+          "wide": "Groothoekcamera",
+          "autofocus": "Autofocus",
+          "goto": "Ga naar",
+          "solve": "Platesolving",
+          "save": "Afbeelding opslaan",
+          "darks": "Darks",
+          "exposure": "Belichting"
+        },
+        "state": {
+          "started": "gestart",
+          "finished": "klaar",
+          "canceled": "geannuleerd",
+          "failed": "mislukt"
+        }
+      }
+    },
+    "link": {
+      "checking": "Controleren…",
+      "live": "Verbonden",
+      "stale": "Laatst gehoord {{age}} geleden",
+      "offline": "Geen reactie",
+      "offlineSince": "Geen reactie · laatst gehoord {{age}} geleden",
+      "hint": {
+        "checking": "De telescoop wordt om zijn eerste meting gevraagd.",
+        "live": "De server las de telescoop zojuist uit. Alles hieronder komt uit die meting.",
+        "stale": "De telescoop heeft de laatste controles niet beantwoord. Wat hieronder staat is het laatste dat hij meldde en kan dus verouderd zijn.",
+        "offline": "De telescoop reageert niet. De kaarten hieronder wachten erop."
+      }
+    },
+    "placeholder": {
+      "session": {
+        "title": "Sessie",
+        "hint": "Wat de telescoop opneemt, zodra hij reageert."
+      },
+      "controls": {
+        "title": "Filter, focus en gain",
+        "hint": "Verschijnt zodra de telescoop verbindt."
+      },
+      "mount": {
+        "title": "Montering",
+        "hint": "Positie, tracking en parkeren, zodra hij reageert."
+      }
+    },
+    "disconnectHint": "Stopt met het lezen en tonen van de telescoop. Een lopende opname gaat door; de eigen voortgangscontrole blijft elke 30 seconden actief.",
+    "skyLauncher": {
+      "title": "De hemel verkennen",
+      "intro": "Opent Stellarium Web in een venster boven deze pagina, gecentreerd op waar je telescoop naartoe wijst. Sleep en zoom om een doel te vinden.",
+      "use": "Sleep het kader over een doel en druk op Go to. Het doel komt in het richtformulier. De telescoop beweegt pas als jij daar iets start.",
+      "data": "Hemeldata laadt terwijl je rondkijkt. De eerste keer dat je een gebied bekijkt, downloadt je Nebulis-server de data van de servers van Stellarium, dus je hebt een internetverbinding nodig. Daarna staat het in de cache.",
+      "credit": "Stellarium Web is gemaakt door het Stellarium-team en is gratis, opensourcesoftware. Nebulis draait een eigen kopie.",
+      "ack": "Begrepen",
+      "launch": "Hemelweergave starten",
+      "howItWorks": "Zo werkt het",
+      "powered": "Mogelijk gemaakt door Stellarium Web"
+    },
+    "slewing": {
+      "title": "Telescoop beweegt",
+      "to": "Beweegt naar {{target}}…",
+      "theTarget": "het doel"
+    },
+    "tonight": {
+      "title": "Vannacht",
+      "plan_one": "{{count}} blok gepland, eerst {{name}} om {{time}}",
+      "plan_other": "{{count}} blokken gepland, eerst {{name}} om {{time}}",
+      "noPlan": "Er is niets gepland voor vannacht.",
+      "best": "Nu het beste"
+    },
+    "startCheck": {
+      "title": "Voordat je begint",
+      "intro": "Nebulis ziet een paar dingen. Je kunt toch starten.",
+      "batteryShort": "De accu moet ongeveer {{minutes}} min meegaan, dat is {{shortMinutes}} min te kort tot het einde van deze sessie (het doel zakt weg, of het wordt licht).",
+      "targetLow": "{{name}} staat nu op {{alt}}°, onder je grens van {{minAlt}}°.",
+      "targetSetting": "{{name}} zakt over ongeveer {{minutes}} min onder {{minAlt}}°.",
+      "cloudy": "De komende twee uur wordt ongeveer {{percent}}% bewolking voorspeld.",
+      "dewLikely": "Dauw is waarschijnlijk en de dauwverwarming staat uit.",
+      "polarOff": "De poolrichting wijkt {{degrees}}° af, sterren kunnen uitgerekt worden.",
+      "proceed": "Toch starten",
+      "cancel": "Annuleren"
+    },
+    "storagePrompt": {
+      "title": "Weinig ruimte op de telescoop",
+      "bodyLow": "Er past ongeveer {{minutes}} minuten opnemen op de telescoop ({{free}} GB vrij). Als hij vol is, worden beelden niet meer opgeslagen.",
+      "bodyFull": "De telescoop heeft {{free}} GB vrij en stopt onder 1 GB met opslaan. Maak ruimte vrij voordat je gaat opnemen.",
+      "freeUp": "Ruimte vrijmaken",
+      "startAnyway": "Toch starten",
+      "cancel": "Annuleren"
+    },
+    "imagePrompt": {
+      "title": "Huidige opname stoppen?",
+      "body": "De telescoop fotografeert {{current}}. Stoppen en in plaats daarvan {{next}} opnemen?",
+      "theTarget": "het doel",
+      "keep": "Doorgaan met opnemen",
+      "stopAndImage": "Stoppen en opnemen",
+      "stopping": "Bezig met stoppen..."
+    },
+    "goToPrompt": {
+      "title": "Huidige opname stoppen?",
+      "body": "De telescoop fotografeert {{target}}. Stoppen en naar het nieuwe veld gaan?",
+      "theTarget": "het huidige doel",
+      "keep": "Doorgaan met opnemen",
+      "stopAndGo": "Stoppen en gaan",
+      "stopping": "Bezig met stoppen..."
+    },
+    "sky": {
+      "title": "De hemel verkennen",
+      "frameTitle": "Stellarium Web",
+      "openInBrowser": "Openen in de browser",
+      "close": "Sluiten",
+      "centeredOn": "gecentreerd op {{name}}",
+      "atTelescope": "op waar de telescoop naartoe wijst",
+      "noSite": "Stel eerst een waarneemlocatie in.",
+      "reading": "De hemel wordt ingelezen…",
+      "field": "Kader",
+      "view": "Weergave",
+      "hint": "Sleep de oranje greep om het kader over je doel te leggen. Valt het kader buiten beeld, druk dan op Kader centreren om het naar het midden van de weergave te halen. Druk daarna op Go to: het doel komt in het richtformulier, waar je een belichting kiest en op Opnemen drukt. De telescoop beweegt pas daarna.",
+      "goTo": "Go to",
+      "goToHint": "Zet dit kader in het richtformulier en sluit de hemelweergave. De telescoop beweegt nog niet.",
+      "centerFrame": "Kader centreren",
+      "centerFrameHint": "Verplaatst het kader naar het midden van wat je bekijkt. De telescoop beweegt niet.",
+      "selected": "{{name}} geselecteerd",
+      "useObject": "{{name}} gebruiken",
+      "useObjectHint": "Vult het richtformulier met {{name}} op zijn eigen positie. De telescoop beweegt nog niet.",
+      "useObjectNoPosition": "De hemelweergave kon de positie van dit object niet lezen. Verplaats het naar het midden van de weergave en druk op Ga naar."
+    }
+  },
+  "libraryIndex": {
+    "title": "Bibliotheekindex",
+    "description": "Nebulis houdt een lijst bij van elk bestand in je bibliotheek, zodat pagina's snel openen, hoe groot hij ook wordt. Scan opnieuw als je bestanden buiten de app hebt gewijzigd.",
+    "foldersIndexed": "Geïndexeerde mappen",
+    "foldersValue": "{{done}} van {{total}}",
+    "filesIndexed": "Geïndexeerde bestanden",
+    "filesMissing": "Ontbrekende bestanden",
+    "lastCheck": "Laatst gecontroleerd {{time}}",
+    "neverChecked": "Nog niet gecontroleerd",
+    "lastFull": "Laatste volledige scan {{time}}",
+    "indexing": "Bibliotheek indexeren: {{done}} van {{total}} mappen",
+    "unreachable": "De bibliotheekmap kon niet worden gelezen, dus er is niets gewijzigd. Bestanden blijven vermeld zoals ze waren.",
+    "missingNote": "Ontbrekende bestanden worden weggelaten uit aantallen en lijsten. Ze komen terug als de bestanden terugkomen.",
+    "rescan": "Bibliotheek opnieuw scannen",
+    "rescanning": "Scannen...",
+    "started": "Scan gestart. Hij draait op de achtergrond.",
+    "failed": "Kon de scan niet starten.",
+    "missing": {
+      "view": "Bekijk welke bestanden ontbreken",
+      "modalTitle": "Ontbrekende bestanden",
+      "modalIntro": "De index vermeldt deze bestanden, maar de laatste scan vond ze niet op de schijf. Ze blijven buiten tellingen en lijsten tot ze terug zijn. Scan opnieuw zodra de schijf verbonden is of een import klaar is.",
+      "loading": "Lijst laden...",
+      "loadFailed": "De lijst kon niet worden geladen.",
+      "empty": "Er ontbreken geen bestanden.",
+      "showing": "{{shown}} van {{total}} getoond",
+      "since": "Ontbreekt sinds {{time}}",
+      "files_one": "{{count}} bestand",
+      "files_other": "{{count}} bestanden",
+      "copyPath": "Pad kopiëren",
+      "close": "Sluiten"
+    }
+  },
+  "sso": {
+    "title": "Single sign-on (OIDC)",
+    "description": "Wachtwoorden blijven werken. Inloggen via je provider komt erbij.",
+    "enabled": "Single sign-on aanzetten",
+    "issuerUrl": "Issuer-URL",
+    "issuerUrlHelp": "Het adres van de provider, bijvoorbeeld https://auth.example.com/application/o/nebulis/",
+    "clientId": "Client-ID",
+    "clientSecret": "Clientgeheim",
+    "clientSecretSaved": "Opgeslagen. Laat leeg om het te behouden.",
+    "publicBaseUrl": "Openbare URL van deze server",
+    "publicBaseUrlHelp": "Het adres waarop Nebulis wordt geopend. Je provider stuurt mensen hierheen terug.",
+    "buttonLabel": "Tekst van de knop",
+    "scopes": "Scopes",
+    "autoCreate": "Accounts maken voor nieuwe aanmeldingen (als Kijker)",
+    "autoCreateHelp": "Als dit uit staat, kunnen alleen mensen die al aan een Nebulis-account gekoppeld zijn zo inloggen. Als het aan staat, krijgt iedereen die bij deze provider kan inloggen een account, dus laat het uit bij openbare providers zoals Google.",
+    "redirectUri": "Redirect-URI",
+    "redirectUriHelp": "Registreer deze bij je provider.",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "test": "Verbinding testen",
+    "testing": "Testen…",
+    "testOk": "Provider gevonden op {{issuer}}. Client-ID, geheim en redirect-URI worden bij de eerste aanmelding gecontroleerd.",
+    "testFailed": "Provider niet bereikbaar: {{message}}",
+    "insecure": "Deze provider gebruikt onversleuteld http. Gebruik https, tenzij hij alleen in je thuisnetwerk bereikbaar is.",
+    "save": "Opslaan",
+    "saving": "Opslaan…",
+    "saved": "Opgeslagen",
+    "matchByEmail": "Inloggen via overeenkomend e-mailadres",
+    "matchByEmailHelp": "Logt het account in waarvan het e-mailadres gelijk is aan wat je provider doorgeeft, als de provider het als geverifieerd markeert, en koppelt de twee. Dit geldt ook voor beheerdersaccounts. Zet het alleen aan als je provider controleert dat mensen het e-mailadres bezitten waarmee ze zich registreren: bij open registratie zonder controle kan iedereen een adres claimen, ook dat van een beheerder. Elk e-mailadres kan maar bij één Nebulis-account horen, en je eigen account heeft een e-mailadres nodig voordat je dit kunt aanzetten.",
+    "noEmailNote_one": "{{count}} account heeft geen e-mailadres en kan zo niet inloggen totdat er een is ingesteld onder Account, Gebruikers.",
+    "noEmailNote_other": "{{count}} accounts hebben geen e-mailadres en kunnen zo niet inloggen totdat er een is ingesteld onder Account, Gebruikers.",
+    "matchByEmailWarning": "Laat dit alleen aan staan als je provider controleert dat mensen hun e-mailadres bezitten. Anders kan iemand het adres van een ander registreren, ook dat van een beheerder, en als die persoon worden aangemeld.",
+    "matchByEmailHttp": "Koppelen op e-mail wordt niet gebruikt bij een provider via http. Gebruik https of koppel accounts handmatig.",
+    "lockoutNote_one": "{{count}} account heeft geen wachtwoord en kan na deze wijziging pas weer aanmelden als een beheerder er een instelt.",
+    "lockoutNote_other": "{{count}} accounts hebben geen wachtwoord en kunnen na deze wijziging pas weer aanmelden als een beheerder er een instelt."
+  },
+  "signIn": {
+    "title": "Jouw aanmelding",
+    "description": "Koppel je account bij {{label}} om zonder wachtwoord in te loggen.",
+    "link": "{{label}}-account koppelen",
+    "unlink": "Ontkoppelen",
+    "none": "Nog geen gekoppelde accounts.",
+    "lastUsed": "Laatst gebruikt {{when}}",
+    "never": "Nog niet gebruikt",
+    "linked": "Account gekoppeld.",
+    "off": "Single sign-on staat niet aan op deze server.",
+    "linkedAccount": "{{account}} gekoppeld.",
+    "lastSignIn": "Dit is de enige manier om in je account te komen. Vraag een beheerder eerst een wachtwoord in te stellen."
+  },
+  "tleCatalog": {
+    "title": "Satellietcatalogus",
+    "description": "Baangegevens van satellieten (TLE), gedownload van CelesTrak.",
+    "stale": "Verouderd",
+    "current": "Actueel",
+    "notLoaded": "Niet geladen",
+    "satelliteCount": "{{count}} satellieten van CelesTrak, elke 24 uur bijgewerkt.",
+    "lastDownload": "Laatste download: {{date}}",
+    "archiveRange_one": "Historisch archief: {{oldest}} – {{newest}} ({{count}} dagelijkse momentopname)",
+    "archiveRange_other": "Historisch archief: {{oldest}} – {{newest}} ({{count}} dagelijkse momentopnamen)",
+    "noArchiveYet": "Nog geen historisch archief. Na elke dagelijkse download wordt een momentopname opgeslagen.",
+    "usingSeed": "Op deze server is nog geen download gelukt. De meegeleverde momentopname van {{date}} wordt gebruikt.",
+    "downloadFailed": "Laatste download mislukt. {{error}}",
+    "retryInMinutes": "Volgende automatische poging over ongeveer {{time}}. De gecachte catalogus blijft beschikbaar.",
+    "retryMinutesUnit": "{{count}} min",
+    "retryHoursUnit": "{{count}} h",
+    "rateLimitHint": "Een 403-fout of herhaalde time-outs betekent meestal dat CelesTrak het aantal verzoeken vanaf het IP-adres van deze server beperkt. Haal minder vaak gegevens op of neem contact op met CelesTrak om het IP-adres te laten controleren.",
+    "refreshNowTitle": "Haal nu de nieuwste baanelementen van CelesTrak op",
+    "refreshing": "Vernieuwen…",
+    "refreshNow": "Nu vernieuwen",
+    "catalogRefreshed": "Catalogus vernieuwd",
+    "refreshFailed": "Vernieuwen is mislukt"
   }
 }

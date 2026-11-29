@@ -157,12 +157,12 @@ export function SettingsSearch({ isDark, isAdmin, onSelect }: Props) {
             type="button"
             onClick={() => { setQuery(''); inputRef.current?.focus(); }}
             aria-label={t('search.clear')}
-            className="shrink-0 rounded p-0.5 hover:text-accent-500"
+            className="shrink-0 rounded-lg p-0.5 hover:text-accent-500"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         ) : (
-          <kbd className={`hidden lg:block shrink-0 rounded border px-1.5 text-[0.625rem] font-medium ${
+          <kbd className={`hidden lg:block shrink-0 rounded-lg border px-1.5 text-[0.625rem] font-medium ${
             isDark ? 'border-slate-700 text-slate-600' : 'border-slate-200 text-slate-400'
           }`}>/</kbd>
         )}
@@ -191,7 +191,7 @@ export function SettingsSearch({ isDark, isAdmin, onSelect }: Props) {
                 }`}
               >
                 <span className={`block text-[0.8125rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{r.label}</span>
-                <span className={`block text-[0.7188rem] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{r.trail}</span>
+                <span className={`block text-[0.75rem] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{r.trail}</span>
               </button>
             </li>
           ))}

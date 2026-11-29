@@ -41,7 +41,6 @@ export interface PosterSpec {
   accent: string;
 }
 
-const STATS_KEY = '__stats';
 const MAX_COLUMNS = 40;
 
 /**
@@ -163,7 +162,7 @@ export async function renderPoster(spec: PosterSpec, scale = 1): Promise<HTMLCan
     key: t.id,
     span: !t.imaged ? { cols: 1, rows: 1 } : spec.overrides[t.id]?.span ?? t.span,
   }));
-  if (!spec.imagedOnly) items.push({ key: STATS_KEY, span: { cols: 2, rows: 1 } });
+  // The count is printed once, in the footer. It used to also take a 2x1 cell in the grid, which read as a stray tile.
 
   const areaW = W - margin * 2;
   const areaH = H - margin - headerH - footerH - margin * 0.5;
@@ -193,16 +192,6 @@ export async function renderPoster(spec: PosterSpec, scale = 1): Promise<HTMLCan
     const w = p.placed.cols * cell + (p.placed.cols - 1) * gap;
     const h = p.placed.rows * cell + (p.placed.rows - 1) * gap;
 
-    if (p.key === STATS_KEY) {
-      ctx.fillStyle = '#07080d';
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = `600 ${Math.min(h * 0.32, 34 * unit)}px ${display}`;
-      ctx.fillText(`${spec.imagedCount} / ${spec.total}`, x + w / 2, y + h / 2, w - 8 * unit);
-      continue;
-    }
     const tile = byId.get(p.key);
     if (!tile) continue;
     const label = tileLabel(tile);

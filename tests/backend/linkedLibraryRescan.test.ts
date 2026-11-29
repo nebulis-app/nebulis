@@ -257,7 +257,7 @@ describe('rescan repairs a link that an earlier run left broken', () => {
   });
 });
 
-describe('uncatalogued objects', () => {
+describe('uncataloged objects', () => {
   it('get a space-free id and keep the folder spelling as their name', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nebulis-rescan-source-'));
     roots.push(root);
@@ -273,7 +273,7 @@ describe('uncatalogued objects', () => {
 });
 
 describe('nicknames learned from folder labels', () => {
-  function labelledRoot(): string {
+  function labeledRoot(): string {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nebulis-rescan-source-'));
     roots.push(root);
     const dir = path.join(root, '1. Caldwell Objects', 'C 1 - Cepheus Old Cluster');
@@ -283,7 +283,7 @@ describe('nicknames learned from folder labels', () => {
   }
 
   it('stores the name on the object, shows it in the scan, and returns it with the library list', async () => {
-    const root = labelledRoot();
+    const root = labeledRoot();
     const scan = await scanSource(root, SETTINGS);
     expect(scan.objects[0]).toMatchObject({ objectId: 'NGC188', aliases: ['C1'], nicknames: ['Cepheus Old Cluster'] });
 

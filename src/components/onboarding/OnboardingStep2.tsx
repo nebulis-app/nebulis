@@ -24,6 +24,7 @@ import { hostAddressError } from '../../lib/hostAddress';
 import { DwarfLocalPathPicker } from '../ui/DwarfLocalPathPicker';
 import { LocalPathPicker } from '../ui/LocalPathPicker';
 import { HelpBlockText } from '../ui/HelpBlockText';
+import { Select } from '../ui/Select';
 
 export type TestStatus = 'idle' | 'testing' | 'success' | 'error';
 
@@ -102,8 +103,8 @@ export function OnboardingStep2({
   return (
     <>
       <div className="flex items-center gap-3 mb-1">
-        <div className={`p-2 rounded-xl ${isDark ? 'bg-teal-500/10' : 'bg-teal-50'}`}>
-          <Telescope className="w-5 h-5 text-teal-500" />
+        <div className={`p-2 rounded-xl ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
+          <Telescope className="w-5 h-5 text-accent-500" />
         </div>
         <div>
           <h3 className={`font-display font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
@@ -117,19 +118,19 @@ export function OnboardingStep2({
 
       <div>
         <label className={labelClass}>{t('step2.telescopeTypeLabel')}</label>
-        <select
+        <Select
           value={kind}
           onChange={e => {
             const newKind: TelescopeKind | '' = e.target.value ? toTelescopeKind(e.target.value) : '';
             onKindChange(newKind);
           }}
-          className={inputClass}
+          isDark={isDark}
         >
           <option value="" disabled>{t('step2.selectPlaceholder')}</option>
           {TELESCOPE_KINDS.map(k => (
             <option key={k} value={k}>{TELESCOPE_PRESETS[k].label}</option>
           ))}
-        </select>
+        </Select>
         <p className={helperClass}>{t('step2.telescopeTypeHelp')}</p>
       </div>
 
@@ -156,7 +157,7 @@ export function OnboardingStep2({
               onClick={() => onTransportModeChange(networkMode)}
               className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
                 effectiveMode === networkMode
-                  ? (isDark ? 'bg-teal-500/15 border border-teal-500/50 text-teal-200' : 'bg-teal-50 border border-teal-300 text-teal-900')
+                  ? (isDark ? 'bg-accent-500/15 border border-accent-500/50 text-accent-200' : 'bg-accent-50 border border-accent-300 text-accent-700')
                   : (isDark ? 'border border-slate-800 text-slate-400 hover:border-slate-700' : 'border border-slate-200 text-slate-600 hover:border-slate-300')
               }`}
             >
@@ -168,7 +169,7 @@ export function OnboardingStep2({
               onClick={() => onTransportModeChange('local')}
               className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
                 effectiveMode === 'local'
-                  ? (isDark ? 'bg-teal-500/15 border border-teal-500/50 text-teal-200' : 'bg-teal-50 border border-teal-300 text-teal-900')
+                  ? (isDark ? 'bg-accent-500/15 border border-accent-500/50 text-accent-200' : 'bg-accent-50 border border-accent-300 text-accent-700')
                   : (isDark ? 'border border-slate-800 text-slate-400 hover:border-slate-700' : 'border border-slate-200 text-slate-600 hover:border-slate-300')
               }`}
             >
@@ -233,8 +234,8 @@ export function OnboardingStep2({
                 disabled={testStatus === 'testing' || !hostname.trim() || !kind || !!hostError}
                 className={`shrink-0 inline-flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition disabled:opacity-50 ${
                   isDark
-                    ? 'bg-teal-500/10 text-teal-400 hover:bg-teal-500/20 border border-teal-500/30'
-                    : 'bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200'
+                    ? 'bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 border border-accent-500/30'
+                    : 'bg-accent-50 text-accent-700 hover:bg-accent-100 border border-accent-200'
                 }`}
               >
                 {testStatus === 'testing' ? (

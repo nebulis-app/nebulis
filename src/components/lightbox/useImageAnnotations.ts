@@ -16,8 +16,10 @@ const EMPTY_IDS: ReadonlySet<string> = new Set();
  * solve is requested once per path and the query polls until it lands, so the
  * rings quietly move from "approximate" to "solved". A failed solve is not
  * retried automatically: that would loop on a frame with too few stars.
+ *
+ * Starting a solve is admin only on the server, so a viewer never requests one (`canSolve`).
  */
-export function useImageAnnotations(path: string | null | undefined, enabled: boolean) {
+export function useImageAnnotations(path: string | null | undefined, enabled: boolean, canSolve: boolean) {
   const queryClient = useQueryClient();
   const key = ['annotations', path] as const;
 
@@ -44,12 +46,12 @@ export function useImageAnnotations(path: string | null | undefined, enabled: bo
   const requested = useRef<Set<string>>(new Set());
   const { mutate: requestSolve } = solveMutation;
   useEffect(() => {
-    if (!enabled || !path || !data) return;
+    if (!enabled || !canSolve || !path || !data) return;
     if (!data.solver.ready || data.quality === 'solved') return;
     if (data.solve.state !== 'idle' || requested.current.has(path)) return;
     requested.current.add(path);
     requestSolve(path);
-  }, [enabled, path, data, requestSolve]);
+  }, [enabled, canSolve, path, data, requestSolve]);
 
   const installMutation = useMutation({
     mutationFn: installPlateSolver,

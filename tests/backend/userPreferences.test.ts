@@ -16,6 +16,7 @@ import db from '../../server/lib/db';
 import {
   getWatermarkPresets, setWatermarkPresets, getLastSeenVersion, setLastSeenVersion,
   getSupportAskSeenAt, setSupportAskSeen,
+  getControlIntroSeenAt, setControlIntroSeen,
   WatermarkPresetsBodySchema, type WatermarkPreset,
 } from '../../server/lib/userPreferences';
 
@@ -183,5 +184,21 @@ describe('support ask (supportAskSeenAt)', () => {
     setSupportAskSeen('u2');
     expect(getSupportAskSeenAt('u2')).not.toBeNull();
     expect(db.prepare<[string], { c: number }>('SELECT COUNT(*) AS c FROM userPreferences WHERE userId = ?').get('u1')!.c).toBe(1);
+  });
+});
+
+describe('Control intro (controlIntroSeenAt)', () => {
+  it('is null until seen, then the first dismissal keeps its date, per user', () => {
+    expect(getControlIntroSeenAt('u1')).toBeNull();
+    const first = setControlIntroSeen('u1', new Date('2026-11-27T23:31:00Z'));
+    expect(first).toBe('2026-11-27T23:31:00.000Z');
+    expect(setControlIntroSeen('u1', new Date('2026-12-25T10:00:00Z'))).toBe(first);
+    expect(getControlIntroSeenAt('u2')).toBeNull();
+  });
+
+  it('does not disturb the same row\'s other preferences', () => {
+    setSupportAskSeen('u1', new Date('2026-11-02T00:00:00Z'));
+    setControlIntroSeen('u1');
+    expect(getSupportAskSeenAt('u1')).toBe('2026-11-02T00:00:00.000Z');
   });
 });

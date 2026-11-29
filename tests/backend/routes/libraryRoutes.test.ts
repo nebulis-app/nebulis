@@ -129,8 +129,9 @@ describe('import scan and commit', () => {
     expect(await importStatus()).toMatchObject({ running: false });
     const history = await request(app).get('/import/history?limit=5');
     expect(history.status).toBe(200);
+    // Nothing is running, so there is nothing to stop: the answer says so instead of claiming success.
     const cancel = await request(app).post('/import/cancel').send({});
-    expect(cancel.body.data).toEqual({ cancelled: true });
+    expect(cancel.body.data).toEqual({ cancelled: false });
   });
 });
 

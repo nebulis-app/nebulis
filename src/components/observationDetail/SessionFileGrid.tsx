@@ -9,6 +9,8 @@ import { thumbSrcFor, canPreviewImage } from '../../lib/sessionImageSrc';
 import { processedFormatLabel as formatLabel } from '../../lib/processedFormats';
 import { formatBytes } from '../../lib/utils';
 import { SESSION_FILE_DRAG_TYPE } from './ObservationTabs';
+import { choiceSelected, segment, segmentGroup } from '../filters/selection';
+import { buttonClass } from '../ui/buttonClass';
 
 const GALLERY_PAGE_SIZE = 24;
 
@@ -29,28 +31,29 @@ export function SessionFileControls({ viewMode, onViewModeChange, compareMode, o
 
   return (
     <div className="flex items-center gap-2">
+      {/* A ghost button at rest; while compare is on it shows the neutral selected look (section 2.5, row 3),
+          since it switches how the grid behaves rather than narrowing it. */}
       <button
+        type="button"
         onClick={onToggleCompareMode}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
-          compareMode
-            ? isDark ? 'bg-accent-500/10 text-accent-400 border border-accent-500/30' : 'bg-accent-300 text-accent-700 border border-accent-400'
-            : isDark ? 'text-slate-500 hover:text-accent-400 hover:bg-accent-500/10 border border-transparent' : 'text-slate-400 hover:text-accent-500 hover:bg-accent-50 border border-transparent'
-        }`}
+        aria-pressed={compareMode}
+        className={compareMode
+          ? `inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${choiceSelected(isDark)}`
+          : buttonClass('ghost', 'md', isDark, 'gap-1.5')}
         title={compareMode ? t('observationDetail.sessionFileGrid.exitCompareTitle') : t('observationDetail.sessionFileGrid.compareTitle')}
       >
-        <Columns className="w-3.5 h-3.5" />
+        <Columns className="w-4 h-4" aria-hidden="true" />
         {compareMode ? t('observationDetail.sessionFileGrid.exitCompare') : t('observationDetail.sessionFileGrid.compare')}
       </button>
-      <div className={`flex rounded-xl overflow-hidden border ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+      {/* Picks which files the grid shows; one is always picked, so it is the shared segmented control. */}
+      <div role="group" aria-label={t('observationDetail.sessionFileGrid.viewModeLabel')} className={segmentGroup(isDark)}>
         {(['all', 'image', 'fits'] as const).map(mode => (
           <button
             key={mode}
+            type="button"
+            aria-pressed={viewMode === mode}
             onClick={() => onViewModeChange(mode)}
-            className={`px-3 py-1.5 text-xs font-medium transition ${
-              viewMode === mode
-                ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
-                : isDark ? 'bg-slate-900 text-slate-400 hover:bg-slate-800' : 'bg-white text-slate-500 hover:bg-slate-50'
-            }`}
+            className={segment(isDark, viewMode === mode)}
           >
             {viewModeLabels[mode]}
           </button>
@@ -106,15 +109,12 @@ export function SessionFileGrid({
   const { t } = useTranslation('observations');
 
   return (
-    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`}>
+    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
       {files.length > 0 ? (
         <>
-          {/* auto-fill, not auto-fit: a night with two files keeps two tile-sized
-              columns instead of stretching each across half the page. */}
-          <div
-            className="grid gap-3 p-4"
-            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 200px), 1fr))' }}
-          >
+          {/* Two columns on a phone; from sm, auto-fill rather than auto-fit, so a night with two files keeps two
+              tile-sized columns instead of stretching each across half the page. */}
+          <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
             {files.slice(galleryPage * GALLERY_PAGE_SIZE, (galleryPage + 1) * GALLERY_PAGE_SIZE).map((file, localIdx) => {
               const globalIdx = galleryPage * GALLERY_PAGE_SIZE + localIdx;
               const isSessionImage = sessionImagePath
@@ -139,18 +139,16 @@ export function SessionFileGrid({
                     onDragPathChange(file.path);
                   }}
                   onDragEnd={() => onDragPathChange(null)}
-                  className={`group rounded-xl overflow-hidden border cursor-pointer transition-opacity ${draggingPath === file.path ? 'opacity-40' : ''} ${
-                    compareSlot === 1
-                      ? 'border-accent-500 ring-2 ring-accent-500/40'
-                      : compareSlot === 2
-                        ? 'border-violet-500 ring-2 ring-violet-500/40'
-                        : isFitsInCompareMode
-                          ? `opacity-40 cursor-not-allowed ${isDark ? 'border-slate-800 bg-slate-800' : 'border-slate-200 bg-slate-100'}`
-                          : isDark ? 'border-slate-800 bg-slate-800' : 'border-slate-200 bg-slate-100'
+                  // A thumbnail with its caption under it, not a card inside the panel's card: 8px corners
+                  // (design-reference section 5). Compare picks ring the picture.
+                  className={`group min-w-0 cursor-pointer transition-opacity ${draggingPath === file.path ? 'opacity-40' : ''} ${
+                    isFitsInCompareMode ? 'opacity-40 cursor-not-allowed' : ''
                   }`}
                 >
                   {/* Image area */}
-                  <div className="relative aspect-square">
+                  <div className={`relative aspect-square overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'} ${
+                    compareSlot === 1 ? 'ring-2 ring-accent-500' : compareSlot === 2 ? 'ring-2 ring-violet-500' : ''
+                  }`}>
                     <button
                       onClick={() => (compareMode && !isFitsInCompareMode) ? toggleCompareItem(file.path, { name: file.name, downloadUrl: file.downloadUrl, thumbUrl: file.thumbUrl, previewUrl: file.previewUrl, exposure: file.exposure, frameCount: file.frameCount, filter: file.filter }) : openGallery(globalIdx)}
                       className="w-full h-full block cursor-pointer [&_canvas]:object-cover"
@@ -184,7 +182,7 @@ export function SessionFileGrid({
 
                     {/* Session image crown badge */}
                     {isSessionImage && isImageFile && (
-                      <div className="absolute top-1.5 left-1.5 p-1.5 rounded-full bg-amber-400/90 text-white pointer-events-none">
+                      <div className="absolute top-1.5 left-1.5 p-1.5 rounded-full bg-accent-400 text-slate-950 pointer-events-none">
                         <Crown className="w-3.5 h-3.5" />
                       </div>
                     )}
@@ -194,7 +192,7 @@ export function SessionFileGrid({
                       <button
                         onClick={e => { e.stopPropagation(); handleSetSessionImage(file.path); }}
                         disabled={settingSessionImage}
-                        className="absolute top-1.5 left-1.5 p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-accent-500"
+                        className="absolute top-1.5 left-1.5 p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 hover:text-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500"
                         title={t('observationDetail.sessionFileGrid.setAsSessionImage')}
                       >
                         <Crown className="w-3.5 h-3.5" />
@@ -257,17 +255,9 @@ export function SessionFileGrid({
                       else if (ext === 'TIFF' || ext === 'TIF') label = 'TIFF';
                       if (!label) return null;
                       return (
-                        <>
-                          {(label === 'FIT' || label === 'TIFF') && (
-                            <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[0.5625rem] font-bold tracking-wide text-white/90 group-hover:opacity-0">
-                              {label}
-                            </span>
-                          )}
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/60 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                          <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.5625rem] font-medium tracking-wide text-white/50 opacity-0 transition-opacity group-hover:opacity-100">
-                            {label}
-                          </span>
-                        </>
+                        <div className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-white ring-1 ring-inset ring-white/15 pointer-events-none">
+                          {label}
+                        </div>
                       );
                     })()}
 
@@ -282,7 +272,7 @@ export function SessionFileGrid({
                   </div>
 
                   {/* Footer — name + size (every tile shares the page's date), never darkened by hover */}
-                  <div className={`px-2 py-1.5 ${isDark ? 'bg-slate-900/80' : 'bg-white/90'}`}>
+                  <div className="px-0.5 pt-1.5">
                     <p className={`flex items-center justify-between gap-2 text-[0.6875rem] ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                       <span className="truncate font-medium" title={file.name}>
                         {/* A stack's filename is mostly the same for every

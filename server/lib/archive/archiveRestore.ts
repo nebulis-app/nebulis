@@ -316,7 +316,7 @@ export async function restoreArchivedFiles(
       // The Library grid and the observation lists read session rows, not file rows,
       // so a night whose row went away would show no sessions for a file that is back.
       if (fields.captureDate !== null) {
-        objectStmts.addSession.run(objectId, observingNightDate(fields.captureDate, fields.captureTime));
+        objectStmts.addSession.run(objectId, observingNightDate(fields.captureDate, fields.captureTime, fileName));
       }
     }
     touchedObjects.add(objectId);

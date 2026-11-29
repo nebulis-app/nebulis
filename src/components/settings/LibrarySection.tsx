@@ -34,6 +34,7 @@ export function LibrarySection({
           <Toggle
             checked={form.galleryProcessedOnlyDefault ?? false}
             onChange={v => setForm(f => ({ ...f, galleryProcessedOnlyDefault: v }))}
+            label={t('librarySection.display.galleryProcessedOnly.label')}
           />
         </Row>
         <Row
@@ -44,6 +45,7 @@ export function LibrarySection({
           <Toggle
             checked={form.galleryFavoritesDefault ?? false}
             onChange={v => setForm(f => ({ ...f, galleryFavoritesDefault: v }))}
+            label={t('librarySection.display.galleryFavorites.label')}
           />
         </Row>
       </Sec>
@@ -66,6 +68,7 @@ export function LibrarySection({
           <Toggle
             checked={(form.preferredCatalog ?? 'default') === 'caldwell'}
             onChange={v => setForm(f => ({ ...f, preferredCatalog: v ? 'caldwell' : 'default' }))}
+            label={t('librarySection.organization.preferCaldwell.label')}
           />
         </Row>
         <Row
@@ -76,6 +79,7 @@ export function LibrarySection({
           <Toggle
             checked={form.groupObservingNights ?? true}
             onChange={v => setForm(f => ({ ...f, groupObservingNights: v }))}
+            label={t('librarySection.organization.groupByNight.label')}
           />
         </Row>
         <Row
@@ -146,6 +150,7 @@ export function LibrarySection({
           <Toggle
             checked={form.planetariumShowInfo ?? true}
             onChange={v => setForm(f => ({ ...f, planetariumShowInfo: v }))}
+            label={t('librarySection.display.slideshowShowInfo.label')}
           />
         </Row>
         <Row
@@ -156,6 +161,7 @@ export function LibrarySection({
           <Toggle
             checked={form.planetariumProcessedOnlyDefault ?? false}
             onChange={v => setForm(f => ({ ...f, planetariumProcessedOnlyDefault: v }))}
+            label={t('librarySection.display.slideshowProcessedOnly.label')}
           />
         </Row>
         <Row
@@ -166,6 +172,7 @@ export function LibrarySection({
           <Toggle
             checked={form.slideshowRotateCCW ?? false}
             onChange={v => setForm(f => ({ ...f, slideshowRotateCCW: v }))}
+            label={t('librarySection.imageBehavior.rotate.label')}
           />
         </Row>
       </Sec>

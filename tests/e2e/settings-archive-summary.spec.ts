@@ -49,16 +49,16 @@ test.describe('Settings — archive summary', () => {
     await expect(page.getByRole('heading', { name: 'Ready to turn it on?' })).toBeVisible();
   }
 
-  test('names the destination and whether subframes are included', async ({ page }) => {
+  test('names the destination and whether sub-frames are included', async ({ page }) => {
     await openWith(page, { path: '/Volumes/Archive', includeSubframes: true });
     await expect(page.getByText('Copies every object in your library to /Volumes/Archive.')).toBeVisible();
-    await expect(page.getByText('Subframes are included in the copy.')).toBeVisible();
+    await expect(page.getByText('Sub-frames are included in the copy.')).toBeVisible();
   });
 
-  test('says subframes are left out when they are', async ({ page }) => {
+  test('says sub-frames are left out when they are', async ({ page }) => {
     await openWith(page, { includeSubframes: false });
-    await expect(page.getByText('Subframes are left out, so only finished images are copied.')).toBeVisible();
-    await expect(page.getByText('Subframes are included in the copy.')).toHaveCount(0);
+    await expect(page.getByText('Sub-frames are left out, so only finished images are copied.')).toBeVisible();
+    await expect(page.getByText('Sub-frames are included in the copy.')).toHaveCount(0);
   });
 
   test('describes a stored selection rather than claiming the whole library', async ({ page }) => {
@@ -118,24 +118,24 @@ test.describe('Settings — archive summary', () => {
 
     await openWith(page, { retentionEnabled: true, retentionDays: 30, retentionSubframesOnly: true });
     await expect(
-      page.getByText('Subframes are deleted from the archive 30 days after they were last archived. Finished images, and files your library no longer has, are kept.'),
+      page.getByText('Sub-frames are deleted from the archive 30 days after they were last archived. Finished images, and files your library no longer has, are kept.'),
     ).toBeVisible();
 
     // The singular is a different sentence in English, so it is asserted rather than
     // left to the reader to assume the plural key covers it.
     await openWith(page, { retentionEnabled: true, retentionDays: 1, retentionSubframesOnly: true });
     await expect(
-      page.getByText('Subframes are deleted from the archive 1 day after they were last archived. Finished images, and files your library no longer has, are kept.'),
+      page.getByText('Sub-frames are deleted from the archive 1 day after they were last archived. Finished images, and files your library no longer has, are kept.'),
     ).toBeVisible();
   });
 
-  test('says subframes will be deleted from this local Nebulis instance when that option is on', async ({ page }) => {
+  test('says sub-frames will be deleted from this local Nebulis instance when that option is on', async ({ page }) => {
     await openWith(page, { removeLocalAfter: false });
     await expect(page.getByText(/are also deleted from this local Nebulis instance/)).toHaveCount(0);
 
     await openWith(page, { removeLocalAfter: true });
     await expect(
-      page.getByText('Subframes are also deleted from this local Nebulis instance once their archived copy is verified.'),
+      page.getByText('Sub-frames are also deleted from this local Nebulis instance once their archived copy is verified.'),
     ).toBeVisible();
   });
 
@@ -143,7 +143,7 @@ test.describe('Settings — archive summary', () => {
     test('shows the stored settings before anything is changed', async ({ page }) => {
       await openReviewWith(page, { path: '/Volumes/Archive', includeSubframes: true });
       await expect(page.getByText('Copies every object in your library to /Volumes/Archive.')).toBeVisible();
-      await expect(page.getByText('Subframes are included in the copy.')).toBeVisible();
+      await expect(page.getByText('Sub-frames are included in the copy.')).toBeVisible();
       await expect(page.getByText('Runs only when you press Archive now.')).toBeVisible();
     });
 
@@ -151,10 +151,10 @@ test.describe('Settings — archive summary', () => {
       await openReviewWith(page, { includeSubframes: true });
 
       await changeStep(page, 'What to copy', async () => {
-        await page.getByRole('switch', { name: /include subframes/i }).click();
+        await page.getByRole('switch', { name: /include sub-frames/i }).click();
         await page.getByRole('spinbutton', { name: 'Wait before archiving' }).fill('7');
       });
-      await expect(page.getByText('Subframes are left out, so only finished images are copied.')).toBeVisible();
+      await expect(page.getByText('Sub-frames are left out, so only finished images are copied.')).toBeVisible();
       await expect(page.getByText('Only files at least 7 days old are archived; newer captures wait.')).toBeVisible();
     });
 
@@ -193,14 +193,14 @@ test.describe('Settings — archive summary', () => {
       ).toBeVisible();
 
       await changeStep(page, 'Cleanup', async () => {
-        await page.getByRole('button', { name: 'Subframes only', exact: true }).click();
-        await page.getByRole('switch', { name: /remove local subframes after archiving/i }).click();
+        await page.getByRole('button', { name: 'Sub-frames only', exact: true }).click();
+        await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).click();
       });
       await expect(
-        page.getByText('Subframes are deleted from the archive 30 days after they were last archived. Finished images, and files your library no longer has, are kept.'),
+        page.getByText('Sub-frames are deleted from the archive 30 days after they were last archived. Finished images, and files your library no longer has, are kept.'),
       ).toBeVisible();
       await expect(
-        page.getByText('Subframes are also deleted from this local Nebulis instance once their archived copy is verified.'),
+        page.getByText('Sub-frames are also deleted from this local Nebulis instance once their archived copy is verified.'),
       ).toBeVisible();
     });
 

@@ -4,7 +4,7 @@
  * The folder-import wizard used to resolve a folder to an object with one
  * rule: `normalizeCatalogId(folderName)` had to be a catalog id on its own.
  * That works for a telescope's own folders ("M 42", "NGC 7000") but not for a
- * library the user has organised themselves, which is exactly what the "Files
+ * library the user has organized themselves, which is exactly what the "Files
  * already on the computer" option is for. Folder names like
  * "M42 - Orion Nebula", "M42_2024-01-15", "Seestar_M42", "Orion Nebula" or
  * "Bodes Galaxy" all fell through and became library objects named after the
@@ -77,7 +77,7 @@ function designationTokens(folderName: string): string[] {
  *
  * Order matters:
  *  1. The existing exact rule, so designation-shaped folders keep the exact
- *     behaviour (including the imaging-suffix stripping) they had before.
+ *     behavior (including the imaging-suffix stripping) they had before.
  *  2. One designation embedded in a longer name ("M42 - Orion Nebula").
  *  3. The folder name is an object's display or common name, ignoring case,
  *     spaces, and punctuation ("Bodes Galaxy" -> "Bode's Galaxy").
@@ -117,7 +117,8 @@ function identifyBase(folderName: string): IdentifiedObject | null {
   if (found.size > 1) return null;
 
   // 3. Full-name match, punctuation-insensitive.
-  const byName = findCatalogEntryByExactName(trimmed);
+  // `directKey` has the imaging suffix removed, so "Andromeda Galaxy_mosaic" matches too.
+  const byName = findCatalogEntryByExactName(trimmed) ?? findCatalogEntryByExactName(directKey);
   if (byName) return fromEntry(resolveCanonicalId(byName.id), byName);
 
   return null;

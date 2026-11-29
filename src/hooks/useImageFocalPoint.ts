@@ -13,13 +13,13 @@ export function useImageFocalPoint(src: string | null): FocalPoint {
       setFocalPoint(DEFAULT_FOCAL_POINT);
       return;
     }
-    let cancelled = false;
+    let canceled = false;
     setFocalPoint(DEFAULT_FOCAL_POINT);
     getImageFocalPoint(src).then((point) => {
-      if (!cancelled) setFocalPoint(point);
+      if (!canceled) setFocalPoint(point);
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [src]);
 

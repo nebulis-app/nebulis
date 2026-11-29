@@ -13,6 +13,7 @@ import { X, Search, Loader2, AlertCircle, Check } from 'lucide-react';
 import { getLibraryObjects, getLibrarySessions, attachCalibrationBundle, type CalibrationAttachmentSummary } from '../lib/api/library';
 import { getInputClass } from './ui/formClasses';
 import { Modal } from './ui/Modal';
+import { Select } from './ui/Select';
 
 /** "Whole object" is stored server-side as the empty string (see
  *  calibrationAttachments.ts's WHOLE_OBJECT_DATE) — mirrored here so the
@@ -164,17 +165,17 @@ export function AttachCalibrationModal({
                 <label className={`block text-[0.8125rem] font-medium mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                   {t('calibrations.attachModal.appliesTo')}
                 </label>
-                <select
+                <Select
                   value={date}
                   onChange={e => setDate(e.target.value)}
                   disabled={sessionsLoading}
-                  className={getInputClass(isDark)}
+                  isDark={isDark}
                 >
                   <option value={WHOLE_OBJECT_DATE}>{t('calibrations.attachModal.everySession')}</option>
                   {(sessions ?? []).map(s => (
                     <option key={s.date} value={s.date}>{s.date}</option>
                   ))}
-                </select>
+                </Select>
                 <p className={`text-xs mt-1.5 leading-relaxed ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                   {t('calibrations.attachModal.hint')}
                 </p>
@@ -204,7 +205,7 @@ export function AttachCalibrationModal({
             type="button"
             onClick={handleAttach}
             disabled={!selectedObject || pending}
-            className="px-4 py-2 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 transition disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-action text-action-ink text-sm font-medium hover:bg-action-hover transition disabled:opacity-50 inline-flex items-center gap-1.5"
           >
             {pending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {t('calibrations.attachModal.attach')}

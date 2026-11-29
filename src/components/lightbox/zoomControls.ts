@@ -60,12 +60,12 @@ export function useFitsZoomControls() {
     zoomPercent: Math.round(effective * 100),
     isFit: zoom === null,
     canZoomIn: effective < 16,
-    canZoomOut: effective > 0.05,
+    canZoomOut: zoom !== null && effective > fitZoom + 1e-6,
     setFit: () => setZoom(null),
     setActualSize: () => setZoom(1),
     zoomIn: () => setZoom(Math.min(16, effective * STEP)),
-    zoomOut: () => setZoom(Math.max(0.05, effective / STEP)),
-  }), [effective, zoom]);
+    zoomOut: () => setZoom(effective / STEP <= fitZoom ? null : effective / STEP),
+  }), [effective, zoom, fitZoom]);
 
   return { controls, zoom, setZoom, setFitZoom, stretch, setStretch, reset };
 }

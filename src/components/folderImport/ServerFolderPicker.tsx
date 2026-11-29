@@ -140,7 +140,7 @@ export function ServerFolderPicker({ isDark, onChange, suggestedPath }: {
       {/* Drives */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className={`text-xs font-medium uppercase tracking-wide ${sub}`}>{t('serverFolderPicker.drives')}</span>
+          <span className={`text-xs font-medium ${sub}`}>{t('serverFolderPicker.drives')}</span>
           <button
             type="button"
             onClick={() => refetchVolumes()}
@@ -186,7 +186,7 @@ export function ServerFolderPicker({ isDark, onChange, suggestedPath }: {
           session, and Nebulis runs as a service), so a UNC path is the way to
           reach a NAS. */}
       <div>
-        <span className={`text-xs font-medium uppercase tracking-wide ${sub}`}>{t('serverFolderPicker.orEnterPath')}</span>
+        <span className={`text-xs font-medium ${sub}`}>{t('serverFolderPicker.orEnterPath')}</span>
         <form
           className="flex items-center gap-2 mt-2"
           onSubmit={e => { e.preventDefault(); void goToTypedPath(manualPath); }}
@@ -208,7 +208,7 @@ export function ServerFolderPicker({ isDark, onChange, suggestedPath }: {
           <button
             type="submit"
             disabled={!manualPath.trim() || checkingManual}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
           >
             {checkingManual ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CornerDownLeft className="w-3.5 h-3.5" />}
             {t('serverFolderPicker.open')}
@@ -224,7 +224,7 @@ export function ServerFolderPicker({ isDark, onChange, suggestedPath }: {
                 type="button"
                 onClick={() => void goToTypedPath(p)}
                 title={p}
-                className={`max-w-[16rem] truncate px-2 py-1 rounded-md text-xs font-mono border transition ${
+                className={`max-w-[16rem] truncate px-2 py-1 rounded-lg text-xs font-mono border transition ${
                   isDark ? 'border-slate-800 text-slate-400 hover:bg-slate-800/50' : 'border-slate-200 text-slate-500 hover:bg-slate-50'
                 }`}
               >
@@ -238,7 +238,7 @@ export function ServerFolderPicker({ isDark, onChange, suggestedPath }: {
       {/* Folder navigation */}
       {volume && (
         <div>
-          <span className={`text-xs font-medium uppercase tracking-wide ${sub}`}>{t('serverFolderPicker.folderToImport')}</span>
+          <span className={`text-xs font-medium ${sub}`}>{t('serverFolderPicker.folderToImport')}</span>
           <div className="flex items-center gap-2 mt-2 mb-2">
             <button
               type="button"

@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   summarize,
-  bucketByMonth,
-  yearsWithObservations,
   nearestObservedDate,
 } from '../../src/lib/observationStats';
 import type { ObservationSummary } from '../../src/lib/api/observations';
@@ -71,51 +69,6 @@ describe('summarize', () => {
     expect(totals).toEqual({
       sessions: 0, nights: 0, objects: 0, files: 0, firstDate: null, lastDate: null,
     });
-  });
-});
-
-describe('bucketByMonth', () => {
-  it('always returns twelve months so the chart keeps its shape', () => {
-    const buckets = bucketByMonth([obs('2026-08-11', 'M42')], 2026);
-    expect(buckets).toHaveLength(12);
-    expect(buckets.map(b => b.month)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-  });
-
-  it('separates sessions from nights within a month', () => {
-    const buckets = bucketByMonth([
-      obs('2026-08-11', 'M42'),
-      obs('2026-08-11', 'M31'),
-      obs('2026-08-24', 'M13'),
-    ], 2026);
-    expect(buckets[7]).toEqual({ month: 7, sessions: 3, nights: 2 });
-  });
-
-  it('ignores other years', () => {
-    const buckets = bucketByMonth([
-      obs('2025-08-11', 'M42'),
-      obs('2026-08-11', 'M31'),
-    ], 2026);
-    expect(buckets[7].sessions).toBe(1);
-  });
-
-  it('leaves an unobserved month at zero rather than omitting it', () => {
-    const buckets = bucketByMonth([obs('2026-08-11', 'M42')], 2026);
-    expect(buckets[4]).toEqual({ month: 4, sessions: 0, nights: 0 });
-  });
-});
-
-describe('yearsWithObservations', () => {
-  it('lists each year once, oldest first', () => {
-    expect(yearsWithObservations([
-      obs('2026-08-11', 'M42'),
-      obs('2024-01-02', 'M31'),
-      obs('2026-01-05', 'M13'),
-      obs('2025-06-06', 'M8'),
-    ])).toEqual([2024, 2025, 2026]);
-  });
-
-  it('is empty for an empty record', () => {
-    expect(yearsWithObservations([])).toEqual([]);
   });
 });
 

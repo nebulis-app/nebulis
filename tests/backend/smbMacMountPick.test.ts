@@ -1,6 +1,6 @@
 /**
  * Two Seestars share a share name (`EMMC Images`) and a login (`guest`), so when one is open in Finder, the other must not
- * take over its mount, while one telescope mounted by IP by Nebulis and by Bonjour name by Finder must still be recognised.
+ * take over its mount, while one telescope mounted by IP by Nebulis and by Bonjour name by Finder must still be recognized.
  */
 import { describe, it, expect } from 'vitest';
 import { parseMountLine, compareHosts, pickExistingMount, type MountedShare } from '../../server/lib/smb.mac';

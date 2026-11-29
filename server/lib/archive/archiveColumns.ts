@@ -63,7 +63,7 @@ export const ARCHIVE_SETTINGS_COLUMNS: ReadonlyArray<ArchiveSettingsColumn> = [
   { name: 'archiveCopyMinAgeDays', ddl: 'archiveCopyMinAgeDays INTEGER NOT NULL DEFAULT 0' },
   /** Whether the age filter above is armed. OFF by default: a fresh install, and
    *  one upgrading into this column, copies everything as soon as it is selected,
-   *  which is the behaviour this feature did not have before. No backfill is
+   *  which is the behavior this feature did not have before. No backfill is
    *  needed the way archiveRetentionEnabled needed one: there is no prior
    *  "already configured" period for an upgrading install to have set. */
   { name: 'archiveCopyMinAgeEnabled', ddl: 'archiveCopyMinAgeEnabled INTEGER NOT NULL DEFAULT 0' },
@@ -109,7 +109,7 @@ export const ARCHIVE_SETTINGS_COLUMNS: ReadonlyArray<ArchiveSettingsColumn> = [
   /** Empty means a guest connection, which is what many NAS shares want. */
   { name: 'archiveNetworkUsername', ddl: "archiveNetworkUsername TEXT NOT NULL DEFAULT ''" },
   /** Sealed with secretBox, never returned by a route. Mirrors
-   *  `libraryNetworkPasswordSealed` (server/lib/db.ts) so the two are recognisable
+   *  `libraryNetworkPasswordSealed` (server/lib/db.ts) so the two are recognizable
    *  as the same kind of thing. */
   { name: 'archiveNetworkPasswordSealed', ddl: "archiveNetworkPasswordSealed TEXT NOT NULL DEFAULT ''" },
   /** Folder inside the share. Empty means the share root, which has to be chosen
@@ -127,7 +127,7 @@ export const ARCHIVE_SETTINGS_COLUMNS: ReadonlyArray<ArchiveSettingsColumn> = [
  * One column needs more than a default. `archiveRetentionEnabled` defaults to 0,
  * which is right for a fresh install, but an install that upgrades into it may
  * already have a retention period set: turning pruning off underneath it would be
- * a silent behaviour change. So the hour the column is created, it is backfilled
+ * a silent behavior change. So the hour the column is created, it is backfilled
  * from the period that was already configured. A period of 0 stays off, because
  * that already meant "keep everything".
  */

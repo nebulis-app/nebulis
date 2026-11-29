@@ -21,7 +21,7 @@ export interface MoonGeometry {
    * gibbous. Getting this backwards renders every phase as its own complement.
    */
   sweep: 0 | 1;
-  /** SVG path for the lit region, centred on the origin, lit limb to the right. */
+  /** SVG path for the lit region, centered on the origin, lit limb to the right. */
   path: string;
   /** Illumination clamped to 0..1. */
   fraction: number;

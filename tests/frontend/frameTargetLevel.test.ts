@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { targetLevelText } from '../../src/components/frameAnalysis/frameFormat';
+import { targetLevelText } from '../../src/lib/frameReview/verdict';
 
 const t = (key: string, opts?: Record<string, unknown>) => `${key.split('.').pop()}:${JSON.stringify(opts ?? {})}`;
 

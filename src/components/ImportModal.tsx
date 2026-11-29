@@ -18,6 +18,7 @@ import { Modal } from './ui/Modal';
 import { CloseConfirm } from './ui/CloseConfirm';
 import { ServerFolderPicker } from './folderImport/ServerFolderPicker';
 import { formatFocal } from '../lib/rigLabel';
+import { Select } from './ui/Select';
 
 interface PickedFile {
   file: File;
@@ -136,7 +137,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   // running in the background, and its eventual resolution could still fire
   // onReview into a caller that had already moved on.
   const uploadAbortRef = useRef<AbortController | null>(null);
-  // Staging session id, known once the first batch lands. Held so cancelling
+  // Staging session id, known once the first batch lands. Held so canceling
   // can tell the server to delete what was already uploaded instead of leaving
   // it to the cleanup sweep.
   const tmpIdRef = useRef<string | null>(null);
@@ -378,7 +379,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
       setPhase('done');
       onReview(result.tmpPath, includeSubframes, includeFits, telescopeId || null, archiveAll, result.tmpId, opticalConfigId || null);
     } catch (err) {
-      // A cancelled upload already unmounted (or is about to) via the discard
+      // A canceled upload already unmounted (or is about to) via the discard
       // path — don't flash an error or bounce the phase back to 'staging' on
       // the way out.
       if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -703,7 +704,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
                   type="checkbox"
                   checked={includeSubframes}
                   onChange={e => setIncludeSubframes(e.target.checked)}
-                  className="w-4 h-4 rounded accent-accent-500"
+                  className="w-4 h-4 rounded-lg accent-accent-500"
                 />
                 {t('importModal.includeSubframes')}
                 <span className={`text-xs ${mutedText}`}>{t('importModal.includeSubframesHint')}</span>
@@ -714,7 +715,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
                   type="checkbox"
                   checked={archiveAll}
                   onChange={e => setArchiveAll(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded accent-accent-500"
+                  className="w-4 h-4 mt-0.5 rounded-lg accent-accent-500"
                 />
                 <span>
                   {t('importModal.archiveEverything')}
@@ -726,19 +727,17 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
                 <label htmlFor="import-captured-with" className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
                   {t('importModal.capturedWith')}
                 </label>
-                <select
+                <Select
                   id="import-captured-with"
                   value={telescopeId}
                   onChange={e => { setTelescopeId(e.target.value); setOpticalConfigId(''); }}
-                  className={`w-full px-3 py-2 rounded-lg border text-sm outline-none transition ${
-                    isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
-                  }`}
+                  isDark={isDark}
                 >
                   <option value="">{t('importModal.notSureMixedSources')}</option>
                   {activeTelescopes.map(scope => (
                     <option key={scope.id} value={scope.id}>{scope.name}</option>
                   ))}
-                </select>
+                </Select>
                 <p className={`text-xs ${mutedText}`}>{t('importModal.capturedWithHint')}</p>
               </div>
               {chosenConfigs.length > 0 && (
@@ -746,19 +745,17 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
                   <label htmlFor="import-optics" className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
                     {t('importModal.opticalTrain')}
                   </label>
-                  <select
+                  <Select
                     id="import-optics"
                     value={opticalConfigId}
                     onChange={e => setOpticalConfigId(e.target.value)}
-                    className={`w-full px-3 py-2 rounded-lg border text-sm outline-none transition ${
-                      isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
-                    }`}
+                    isDark={isDark}
                   >
                     <option value="">{t('importModal.opticalTrainAuto')}</option>
                     {chosenConfigs.map(c => (
                       <option key={c.id} value={c.id}>{`${c.name} · ${formatFocal(c.focalLengthMm)}`}</option>
                     ))}
-                  </select>
+                  </Select>
                   <p className={`text-xs ${mutedText}`}>{t('importModal.opticalTrainHint')}</p>
                 </div>
               )}
@@ -843,7 +840,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
               type="button"
               onClick={() => setStep(step === 1 ? 2 : 3)}
               disabled={step === 1 && !canLeaveStep1}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
             >
               {step === 1 && locateStatus === 'checking' && source === 'upload'
                 ? <><RotateCw className="w-4 h-4 animate-spin" />{t('importModal.checking')}</>
@@ -854,7 +851,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
               type="button"
               onClick={startImport}
               disabled={!chosen}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
             >
               {chosen === 'link' ? <ArrowRight className="w-4 h-4" /> : chosen === 'copy' ? <Copy className="w-4 h-4" /> : <Upload className="w-4 h-4" />}
               {chosen === 'link'
@@ -925,7 +922,7 @@ function MethodCard({
           {t(`importModal.method.${method}.title`)}
         </span>
         {recommended && (
-          <span className={`px-1.5 py-0.5 rounded text-[0.625rem] font-semibold uppercase tracking-wide ${isDark ? 'bg-accent-500/20 text-accent-300' : 'bg-accent-100 text-accent-700'}`}>
+          <span className={`px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold uppercase tracking-wide ${isDark ? 'bg-accent-500/20 text-accent-300' : 'bg-accent-100 text-accent-700'}`}>
             {t('importModal.recommended')}
           </span>
         )}

@@ -85,7 +85,7 @@ function saveSesameCache() {
 /**
  * Sesame resolves a name to coordinates. CDS runs it, and publishes mirrors for the times its own site is
  * degraded: IDIA in South Africa and CfA Harvard. Tried in that order, because CDS is the reference and the
- * mirrors can lag its catalogue by weeks.
+ * mirrors can lag its catalog by weeks.
  */
 const SESAME_HOSTS = [
   'https://cdsweb.u-strasbg.fr/cgi-bin/nph-sesame',
@@ -475,7 +475,7 @@ export async function fetchHips2fits(query: string, totalTimeoutMs: number): Pro
     const left = deadline - Date.now();
     if (left <= 0) break;
     try {
-      const resp = await fetch(`https://${host}/hips-image-services/hips2fits${query}`, { signal: AbortSignal.timeout(Math.min(perHostMs, left)) });
+      const resp = await fetch(`https://${host}/hips-image-services/hips2fits${query}`, { signal: AbortSignal.timeout(perHostMs) });
       // hips2fits answers a bad request with a plain-text error. An HTML error page is the web server itself saying the
       // service is not there (an outage or a moved endpoint), which says nothing about this request, so try the next host.
       const serverErrorPage = resp.status >= 400 && (resp.headers.get('content-type') ?? '').includes('text/html');

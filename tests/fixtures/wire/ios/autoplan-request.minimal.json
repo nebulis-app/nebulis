@@ -1,0 +1,37 @@
+{
+  "focus" : "all",
+  "jitter" : 0,
+  "maxObjects" : 4,
+  "minAlt" : 30,
+  "moonIllumination" : 20,
+  "observerLat" : 51.5,
+  "observerLon" : -0.12,
+  "slotMinutes" : 30,
+  "targets" : [
+    {
+      "altNow" : 0,
+      "azNow" : 0,
+      "commonNames" : [
+
+      ],
+      "dec" : 41.27,
+      "goals" : [
+        {
+          "filter" : null,
+          "goalSec" : 3600,
+          "remainingSec" : 1800
+        }
+      ],
+      "id" : "M31",
+      "isAlreadyImaged" : false,
+      "isInWishlist" : false,
+      "maxAlt" : 0,
+      "name" : "Andromeda Galaxy",
+      "ra" : 10.68,
+      "type" : "Galaxy"
+    }
+  ],
+  "unimagedOnly" : false,
+  "windowEnd" : "2026-11-16T04:56:00Z",
+  "windowStart" : "2026-11-15T18:10:00Z"
+}

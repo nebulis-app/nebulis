@@ -227,7 +227,7 @@ export function setActiveSite(id: string | null): void {
  * Decide which site a request computes for. Precedence, highest first:
  *
  *  1. `siteId` — an explicitly named site.
- *  2. `lat` + `lon` — an ad-hoc override (phone GPS while travelling with the
+ *  2. `lat` + `lon` — an ad-hoc override (phone GPS while traveling with the
  *     scope). Returns a transient site carrying the active site's sky settings,
  *     since the caller supplied coordinates but no horizon or mask.
  *  3. The active site.

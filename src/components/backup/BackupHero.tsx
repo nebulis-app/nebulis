@@ -15,7 +15,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { FolderSync, Download, RefreshCw, X, Clock, AlertTriangle, Ban } from 'lucide-react';
 import { CollapsibleHero } from '../ui/CollapsibleHero';
 import { PAGE_HERO } from '../../lib/heroImagery';
-import { formatBytes } from '../../lib/utils';
+import { formatBytes, inkOnFill } from '../../lib/utils';
 import { formatDuration, formatEta, formatRelativeShort } from '../../lib/timeFormat';
 import { formatNumber } from '../../lib/formatLocale';
 import type { ImportStatus } from '../../lib/api/library';
@@ -136,10 +136,10 @@ export function BackupHero({
             // The panel below names the failure. This says what it means for
             // the library, which is the part a person actually wants.
             <span className="inline-flex items-center gap-1.5">
-              {status?.cancelled
+              {status?.canceled
                 ? <Ban className="h-3.5 w-3.5 shrink-0 text-amber-300" />
                 : <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-300" />}
-              {status?.cancelled
+              {status?.canceled
                 ? t('backupHero.stoppedPartway')
                 : t('backupHero.waitingOnTelescope')}
             </span>
@@ -153,13 +153,13 @@ export function BackupHero({
   const actionButton = (
       running ? (
         // Thumbnail warming is a quick local pass with no cancellation hook
-        // of its own, so cancelling then would sit and do nothing until it
+        // of its own, so canceling then would sit and do nothing until it
         // finished anyway. The button is only offered during the transfer.
         !warming && status?.runId ? (
           <button
             onClick={onCancel}
             disabled={cancelPending}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-50 sm:w-auto"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-50 sm:w-auto"
           >
             <X className="h-4 w-4" />
             {cancelPending ? t('backupHero.cancelling') : t('backupHero.cancel')}
@@ -170,8 +170,8 @@ export function BackupHero({
           onClick={onSync}
           disabled={syncDisabled}
           title={syncDisabled ? t('backupHero.noTelescopeReachable') : undefined}
-          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-          style={{ background: accent, boxShadow: `0 8px 24px -12px ${accent}` }}
+          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+          style={{ background: accent, color: inkOnFill(accent) }}
         >
           {syncPending
             ? <RefreshCw className="h-4 w-4 animate-spin" />
@@ -201,7 +201,7 @@ export function BackupHero({
               {t('backupHero.title')}
             </h1>
 
-            <p className="mt-2 text-[0.8125rem] text-white/55">{statusLine}</p>
+            <p className="mt-2 text-[0.8125rem] text-white/60">{statusLine}</p>
           </div>
 
           {actionButton}
@@ -262,10 +262,10 @@ function LiveProgress({
   return (
     <div className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
-        <span className="text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-white/45">
+        <span className="text-[0.6875rem] font-medium text-white/50">
           {warming ? t('backupHero.generatingThumbnails') : t('backupHero.syncingInProgress')}
         </span>
-        <span className="flex items-center gap-3 text-xs text-white/45">
+        <span className="flex items-center gap-3 text-xs text-white/50">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5" />
             {formatDuration(elapsed)}
@@ -296,7 +296,7 @@ function LiveProgress({
             <div className="font-display text-base font-bold leading-none tracking-tight text-white tabular-nums">
               {value}
             </div>
-            <div className="mt-1.5 text-[0.625rem] font-medium uppercase tracking-[0.14em] text-white/45">
+            <div className="mt-1.5 text-[0.625rem] font-medium text-white/50">
               {label}
             </div>
           </div>
@@ -356,7 +356,7 @@ function IdleStats({
           }`}>
             {value}
           </div>
-          <div className="mt-1.5 text-[0.625rem] font-medium uppercase tracking-[0.14em] text-white/45">
+          <div className="mt-1.5 text-[0.625rem] font-medium text-white/50">
             {label}
           </div>
         </div>

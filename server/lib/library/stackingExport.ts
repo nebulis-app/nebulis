@@ -31,9 +31,11 @@ import { buildSessionReport } from '../frameAnalysis/service.js';
 import { resolveLibraryFile } from './fileResolver.js';
 import { dominantTelescopeForSession } from './libraryFiles.js';
 import { getFilterAliasMap, normalizeFilterName } from './integration.js';
+import { indexedFileStats } from './libraryIndex.js';
+import { headerValuesOf, type HeaderValues } from './fitsHeaderCache.js';
 
 /** Canonical filter name (built-in and user aliases, as in the integration
- *  breakdown), so a light shot through "H" finds flats labelled "Ha" when the
+ *  breakdown), so a light shot through "H" finds flats labeled "Ha" when the
  *  user aliased them. Null for no filter. */
 type FilterNormalizer = (raw: string | null | undefined) => string | null;
 function filterNormalizer(): FilterNormalizer {
@@ -42,6 +44,22 @@ function filterNormalizer(): FilterNormalizer {
 }
 
 const HEADER_BYTES = 2880 * 10;
+
+/** Headers read at once. Under the thread pool's size, so a plan does not starve other file work. */
+const READ_AT_ONCE = 8;
+
+/** `fn` over every item, a few at a time, results in the items' order. */
+async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const at = next++;
+      out[at] = await fn(items[at]);
+    }
+  }));
+  return out;
+}
 
 // ─── Lights ─────────────────────────────────────────────────────────────────
 
@@ -62,8 +80,6 @@ export interface LightInfo {
   /** The header says the frame is already calibrated (see isPrecalibrated). */
   precalibrated: boolean;
 }
-
-type HeaderValues = Record<string, string | number | boolean>;
 
 const num = (v: unknown): number | null => {
   const n = typeof v === 'number' ? v : Number.parseFloat(String(v ?? ''));
@@ -141,30 +157,31 @@ export function readLightSettings(
  * graded bad, and a frame that has not been measured is kept. `unmeasured` says how many have no grade yet, so the
  * dialog can offer to measure them before exporting.
  */
-function nightLights(objectId: string, night: string, normalize: FilterNormalizer): { lights: LightInfo[]; unmeasured: number } {
+async function nightLights(objectId: string, night: string, normalize: FilterNormalizer): Promise<{ lights: LightInfo[]; unmeasured: number }> {
   const report = buildSessionReport([objectId], night);
-  const lights: LightInfo[] = [];
-  for (const row of report.frames) {
+  // Size and date come from the library index where it has them, so a saved header costs no disk call at all.
+  const indexed = indexedFileStats(report.frames.map(row => row.path));
+  const read = await mapLimit(report.frames, READ_AT_ONCE, async (row): Promise<LightInfo | null> => {
     const resolved = resolveLibraryFile(row.path);
-    if (!resolved) continue; // outside the library or gone: nothing to export
-    let bytes = 0;
-    try { bytes = fs.statSync(resolved.abs).size; } catch { /* listed but gone: zero bytes, still listed */ }
-    const header = readHeaderValues(resolved.abs);
+    if (!resolved) return null; // outside the library or gone: nothing to export
+    // Listed but gone: zero bytes, still listed.
+    const stamp = indexed.get(row.path) ?? await fs.promises.stat(resolved.abs).catch(() => ({ size: 0, mtimeMs: 0 }));
+    const header = await headerValuesOf(resolved.abs, stamp);
     const settings = readLightSettings(resolved.abs, row.name, header);
-    lights.push({
+    return {
       relPath: row.path,
       fileName: row.name,
       abs: resolved.abs,
-      bytes,
+      bytes: stamp.size,
       night,
       ...settings,
       filter: normalize(settings.filter),
       kept: row.kept,
       rig: rigFromHeader(header),
       precalibrated: isPrecalibrated(header),
-    });
-  }
-  return { lights, unmeasured: report.total - report.measured };
+    };
+  });
+  return { lights: read.filter((light): light is LightInfo => light !== null), unmeasured: report.graded ? report.total - report.measured : 0 };
 }
 
 // ─── Calibration candidates ─────────────────────────────────────────────────
@@ -181,9 +198,10 @@ const candidateId = (c: CandidateRef) => `${c.scope ?? ''}\u0000${c.folderName}\
 const bundleId = (scope: string | null, folderName: string, key: string) => `${scope ?? ''}\u0000${folderName}\u0000${key}`;
 
 /** The rig of a bundle, from the header of its first FITS file. */
-function bundleRig(files: CalibrationFile[]): RigInfo | null {
+async function bundleRig(files: CalibrationFile[]): Promise<RigInfo | null> {
   const fits = files.find(f => /\.(fits?|fts)$/i.test(f.name));
-  return fits ? rigFromHeader(readHeaderValues(fits.path)) : null;
+  if (!fits) return null;
+  return rigFromHeader(await headerValuesOf(fits.path, { size: fits.size, mtimeMs: Date.parse(fits.modifiedAt) || 0 }));
 }
 
 function sumBytes(files: CalibrationFile[]): number {
@@ -200,7 +218,7 @@ function sumBytes(files: CalibrationFile[]): number {
  * all of them. Filter labels go through the same aliases as the integration
  * breakdown.
  */
-function listCalibrationCandidates(normalize: FilterNormalizer = filterNormalizer()): CandidateWithFiles[] {
+async function listCalibrationCandidates(normalize: FilterNormalizer = filterNormalizer()): Promise<CandidateWithFiles[]> {
   const out: CandidateWithFiles[] = [];
   for (const group of listCalibrationLibrary()) {
     for (const set of group.settingsGroups) {
@@ -229,7 +247,7 @@ function listCalibrationCandidates(normalize: FilterNormalizer = filterNormalize
       for (const [filter, files] of byFilter) {
         out.push({
           ...base,
-          rig: bundleRig(files),
+          rig: await bundleRig(files),
           name: split && filter ? `${base.name}_${filter}` : base.name,
           filter: filter || null,
           fileCount: files.length,
@@ -337,17 +355,17 @@ const median = (xs: number[]) => {
   return Math.round((s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) * 10) / 10;
 };
 
-export function buildStackingPlan(
+export async function buildStackingPlan(
   objectId: string,
   nights: string[],
   opts: { includeNotKept?: boolean; precalibrated?: boolean } = {},
-): StackingPlanWithFiles {
+): Promise<StackingPlanWithFiles> {
   const includeNotKept = !!opts.includeNotKept;
   const allPrecalibrated = !!opts.precalibrated;
   const sortedNights = [...new Set(nights)].sort();
   const unmeasuredByNight: Record<string, number> = {};
   const normalize = filterNormalizer();
-  const candidateList = listCalibrationCandidates(normalize);
+  const candidateList = await listCalibrationCandidates(normalize);
   const candidates = new Map(candidateList.map(c => [candidateId(c), c]));
   const byBundle = new Map<string, CandidateWithFiles[]>();
   for (const c of candidateList) {
@@ -358,7 +376,7 @@ export function buildStackingPlan(
   const lights: LightInfo[] = [];
   const groups: PlanGroup[] = [];
   for (const night of sortedNights) {
-    const { lights: nightFrames, unmeasured } = nightLights(objectId, night, normalize);
+    const { lights: nightFrames, unmeasured } = await nightLights(objectId, night, normalize);
     unmeasuredByNight[night] = unmeasured;
     lights.push(...nightFrames);
     const scope = dominantTelescopeForSession(objectId, night);

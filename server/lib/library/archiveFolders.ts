@@ -19,7 +19,7 @@
  * observation of anything in the sky, and that is the one objection to
  * object-hood here that no amount of code can fix.
  *
- * Under-modelling is deliberate and reversible: bytes already in the library can
+ * Under-modeling is deliberate and reversible: bytes already in the library can
  * be promoted into a real calibration-frame feature later as a migration over
  * data we hold, rather than asking the user to re-import.
  */
@@ -386,7 +386,7 @@ export async function resolveArchiveDestination(
  * than being overwritten: losing the user's bytes is the one outcome this whole
  * feature exists to prevent.
  *
- * `shouldCancel` is polled between files so a cancelled import stops here too,
+ * `shouldCancel` is polled between files so a canceled import stops here too,
  * keeping whatever already landed.
  */
 export async function copyToArchive(
@@ -417,7 +417,7 @@ export async function copyToArchive(
         archiveDir, candidate.relPath, candidate.size, candidate.absPath, opts.selfNestingGuardDir,
       );
       if (alreadyPresent && opts.deleteSourceAfterCopy) {
-        // "Already present" is a name-and-size judgement, which is enough to skip
+        // "Already present" is a name-and-size judgment, which is enough to skip
         // a copy but not to justify deleting the source. Two things it can mean
         // that must never cost the user a file:
         //  - the source lives inside the archive itself, so it IS the archived

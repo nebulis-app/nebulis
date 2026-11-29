@@ -94,7 +94,7 @@ export const CALIBRATION_FOLDER_NAMES: readonly string[] = [
 /** The frame type a folder name maps to, or `'mixed'` for Dwarf's blended
  *  folder, or null when the name isn't a recognized calibration folder.
  *  Case-insensitive, exact-match only (a user's own folder that merely
- *  contains one of these words, e.g. "Dark Nebulae Targets", must not match —
+ *  contains one of these words, e.g. "Dark Nebulas Targets", must not match —
  *  same guarantee `isNonObjectFolder` gives every other entry). */
 export function calibrationTypeForFolderName(name: string): CalibrationFrameType | 'mixed' | null {
   const lower = name.toLowerCase();

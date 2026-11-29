@@ -14,8 +14,10 @@ import { mockAllRoutes, json, ok } from './fixtures/mocks';
  *    essentially every FIRST run of the tour on a fresh install, since the
  *    telescopes step (right before it) only explains how to add one, it
  *    doesn't require it;
- *  - the "done" step anchors on the Help nav link, which is a user-toggleable
- *    item (Settings → Navigation Bar) and can be hidden entirely.
+ *  - the "done" step used to anchor on the Help nav link, which is a
+ *    user-toggleable item (Settings → Navigation Bar) and could be hidden
+ *    entirely; Help now lives in the profile menu, so the step anchors on the
+ *    always-present profile button instead.
  *
  * Before the fix, an unresolved anchor left the user looking at a
  * content-free "Looking for this step, keep going" placeholder while the
@@ -126,7 +128,7 @@ test.describe('Guided tour: full walkthrough', () => {
     await expect(page.locator('.nbl-tour')).toHaveCount(0);
   });
 
-  test('the final step still shows its real content with Help hidden from the nav', async ({ page }) => {
+  test('the final step anchors on the profile button even with Help hidden from the nav', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('nebulis-nav-hidden', JSON.stringify(['help']));
       localStorage.setItem('nebulis-nav-forecast-default-seeded-v1', '1');
@@ -134,6 +136,7 @@ test.describe('Guided tour: full walkthrough', () => {
     await startTour(page);
     await walkToEnd(page); // walks all the way to "done" and clicks Finish.
     await expect(page.locator('.nbl-tour')).toHaveCount(0);
+    await expect(page.locator('[data-tour-anchor="top-nav-profile"]')).toBeVisible();
   });
 
   // Another realistic fresh-install state: a telescope is configured (so the

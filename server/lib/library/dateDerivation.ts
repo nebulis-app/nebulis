@@ -30,8 +30,7 @@
  * rather than being baked in here.
  *
  * Filename beats FITS DATE-OBS (see deriveFileDate below) rather than the
- * other way around: DATE-OBS is always UTC (see the note in
- * satelliteTracker.ts), while SeeStar/Dwarf filenames encode the *local*
+ * other way around: DATE-OBS is always UTC, while SeeStar/Dwarf filenames encode the *local*
  * capture time — and the live SMB/USB import path (runImport in import.ts)
  * derives its session date from the filename/session-folder only; it never
  * reads DATE-OBS at all. Trusting FITS first here meant a file with a
@@ -42,8 +41,8 @@
  */
 import fs from 'fs';
 import { parseFitsHeader } from '../fitsParser.js';
-import { parseFilename, isPlausibleCalendarDate } from '../telescopeFiles.js';
-import { exifDateFromFile } from '../exifDate.js';
+import { parseFilename, isPlausibleCalendarDate, observingNightDate } from '../telescopeFiles.js';
+import { exifDateTimeFromFile } from '../exifDate.js';
 import { lookupTimeZoneForCoordinates } from '../observerTimezone.js';
 import { localParts } from '../timezone.js';
 
@@ -81,6 +80,9 @@ const FITS_HEADER_BYTES = 28800;
 
 const FITS_EXTENSIONS = new Set(['.fit', '.fits', '.fts']);
 
+/** The cards that say when the picture was taken. `DATE` is not one: it is usually when the file was written. */
+const CAPTURE_DATE_KEYS = ['DATE-OBS', 'DATE_OBS', 'DATEOBS'];
+
 /** Pull the date (and time when present) out of a FITS DATE-OBS card.
  *  Handles the two common shapes:
  *    DATE-OBS = '2024-01-15T22:30:45.123'   (combined)
@@ -94,7 +96,7 @@ const FITS_EXTENSIONS = new Set(['.fit', '.fits', '.fts']);
  *  local and wins. The zone comes from the header's own site coordinates,
  *  else `timeZone` (callers pass the active site's), else the process zone.
  *  Returns null when the file isn't FITS or carries no usable date. */
-export function deriveFromFits(absPath: string, timeZone?: string): DerivedDate | null {
+export function deriveFromFits(absPath: string, timeZone?: string, keys: string[] = CAPTURE_DATE_KEYS): DerivedDate | null {
   let fd: number | null = null;
   try {
     fd = fs.openSync(absPath, 'r');
@@ -105,7 +107,7 @@ export function deriveFromFits(absPath: string, timeZone?: string): DerivedDate 
     const values = header.values;
 
     const localDate = firstString(values, ['DATE-LOC', 'DATE_LOC']);
-    const rawDate = localDate ?? firstString(values, ['DATE-OBS', 'DATE_OBS', 'DATEOBS', 'DATE']);
+    const rawDate = localDate ?? firstString(values, keys);
     if (!rawDate) return null;
 
     const isoMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}):(\d{2}))?/);
@@ -226,6 +228,14 @@ export function deriveFromMtime(mtime: Date, timeZone?: string): DerivedDate {
   return { date: `${p.year}-${pad(p.month)}-${pad(p.day)}`, source: 'mtime', time: `${pad(p.hour)}${pad(p.minute)}${pad(p.second)}` };
 }
 
+/** The observing night of a file's modified time, read on the site's clock rather than UTC. */
+export function mtimeNight(iso: string, timeZone?: string): string | null {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return null;
+  const { date, time } = deriveFromMtime(at, timeZone);
+  return date && observingNightDate(date, time);
+}
+
 export interface DeriveOptions {
   /** Skip the mtime fallback so files with no real date signal land in the
    *  unsorted tray instead of being grouped by a copy timestamp. mtime is a
@@ -277,8 +287,14 @@ export function deriveFileDate(
   // Try EXIF DateTimeOriginal for JPEG/PNG files (e.g. Dwarf stacked.jpg
   // preview images that have no date in their filename).
   if (ext === '.jpg' || ext === '.jpeg' || ext === '.png') {
-    const exifDate = exifDateFromFile(absPath);
-    if (exifDate) return { date: exifDate, source: 'filename', time: null };
+    const exif = exifDateTimeFromFile(absPath);
+    if (exif) return { date: exif.date, source: 'filename', time: exif.time };
+  }
+
+  // Better than the modified time, which a copy rewrites, but no more than a guess.
+  if (FITS_EXTENSIONS.has(ext)) {
+    const written = deriveFromFits(absPath, options.timeZone, ['DATE']);
+    if (written) return { ...written, source: 'mtime' };
   }
 
   if (options.useMtimeFallback !== false) {

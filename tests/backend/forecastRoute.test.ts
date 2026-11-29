@@ -99,7 +99,7 @@ describe('GET /forecast — empty upstream result is not cached', () => {
     expect(second.data.hourly.length).toBe(1);
   });
 
-  it('honours ?refresh=1 immediately when the cached entry is empty', async () => {
+  it('honors ?refresh=1 immediately when the cached entry is empty', async () => {
     buildForecastCalls.empty = true;
     await fetch(`${baseUrl}/forecast?lat=40&lon=-105`);
 

@@ -86,7 +86,7 @@ describe('isUpTonight: browser and server agree in the site zone', () => {
     const targets = [
       { ra: 0.71, dec: 41.27 },  // M31: up in the evening
       { ra: 5.58, dec: -5.39 },  // M42: rises after midnight in October
-      { ra: 17.76, dec: -29 },   // galactic centre: down all night in late October
+      { ra: 17.76, dec: -29 },   // galactic center: down all night in late October
     ];
     for (const now of instants) {
       for (const { ra, dec } of targets) {

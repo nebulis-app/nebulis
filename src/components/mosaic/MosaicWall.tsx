@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Focus, Maximize2, Minimize2, Minus, Plus, Share2, Type } from 'lucide-react';
+import { Focus, Loader2, Maximize2, Minimize2, Minus, Plus, Share2, Type } from 'lucide-react';
 import { layoutMosaic, type Placement } from '../../lib/mosaic/mosaicPacker';
+import { mosaicPictureSize } from '../../lib/mosaic/mosaicPictures';
 import { useTheme } from '../../hooks/useTheme';
 import { MosaicShareDialog } from './MosaicShareDialog';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
@@ -28,28 +29,26 @@ interface Props {
   ariaLabel: string;
   /** Names the saved picture. Without it the wall offers no share button. */
   shareFileBase?: string;
+  /** True while the caller is still gathering what sizes the tiles: the stage shows, but not a wall that would be
+   *  re-packed a moment later. */
+  loading?: boolean;
 }
 
 interface Camera { cx: number; cy: number; s: number }
 interface Size { w: number; h: number }
 
-const BUCKETS = [96, 256, 512, 1024, 2048];
 /** On-screen long side of the tile under the pointer, in CSS pixels. */
 const ENLARGED_LONG_SIDE = 340;
 const MAX_POP = 8;
 const DRAG_SLOP = 4;
 
-function bucketFor(px: number): number {
-  return BUCKETS.find(b => b >= px) ?? BUCKETS[BUCKETS.length - 1];
-}
-
 function readLabels(key: string): boolean {
   try { return localStorage.getItem(key) === '1'; } catch { return false; }
 }
 
-export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFileBase }: Props) {
+export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFileBase, loading = false }: Props) {
   const { t } = useTranslation('library');
-  const { isNight } = useTheme();
+  const { isNight, isDark } = useTheme();
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -132,7 +131,7 @@ export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFi
 
   const moveTo = useCallback((c: Camera, animate = false) => {
     const s = Math.min(limits.hi, Math.max(limits.lo, c.s));
-    // At or below "fit" the whole wall is on screen, so there is nothing to pan to: hold it centred.
+    // At or below "fit" the whole wall is on screen, so there is nothing to pan to: hold it centered.
     const atFit = s <= fit.s * 1.001;
     const clamped: Camera = {
       s,
@@ -369,10 +368,13 @@ export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFi
   }
 
   const line = isNight ? 'rgba(248, 113, 113, 0.75)' : 'rgba(255, 255, 255, 0.95)';
-  const btn = 'flex items-center justify-center w-8 h-8 rounded-full text-slate-100 bg-slate-950/70 ring-1 ring-inset ring-white/15 hover:bg-slate-800/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 transition-colors';
+  const btnLook = isDark
+    ? 'text-slate-100 bg-slate-950/70 ring-white/15 hover:bg-slate-800/90'
+    : 'text-slate-700 bg-white/90 ring-slate-300 hover:bg-white';
+  const btn = `flex items-center justify-center w-8 h-8 rounded-full ring-1 ring-inset ${btnLook} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 transition-colors`;
 
   return (
-    <div ref={rootRef} className={isFull ? 'fixed inset-0 z-[60] flex flex-col gap-2 p-4 bg-slate-950' : 'space-y-2'}>
+    <div ref={rootRef} className={isFull ? `fixed inset-0 z-[60] flex flex-col gap-2 p-4 ${isDark ? 'bg-slate-950' : 'bg-slate-100'}` : 'space-y-2'}>
         {isFull && <BodyScrollLock />}
         <div className="flex items-center justify-end gap-1.5">
           <button type="button" className={`${btn} ${labels ? 'ring-accent-400 text-accent-300' : ''}`} onClick={toggleLabels}
@@ -396,7 +398,7 @@ export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFi
             title={isFull ? t('mosaic.exitFullscreen') : t('mosaic.fullscreen')}>
             {isFull ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
-          {shareFileBase && (
+          {shareFileBase && !loading && (
             <button type="button" className={btn} onClick={() => setSharing(true)}
               aria-label={t('mosaic.share.open')} title={t('mosaic.share.open')}>
               <Share2 className="w-4 h-4" />
@@ -405,7 +407,7 @@ export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFi
         </div>
     <div
       ref={stageRef}
-      className={`mosaic-stage rounded-2xl ring-1 ring-inset ring-slate-700/60 ${isFull ? 'flex-1 min-h-0' : ''}`}
+      className={`mosaic-stage rounded-2xl ring-1 ring-inset ${isDark ? 'ring-slate-700/60' : 'ring-slate-300'} ${isFull ? 'flex-1 min-h-0' : ''}`}
       style={{
         height: isFull ? undefined : 'clamp(420px, calc(100vh - 200px), 1200px)',
         '--mosaic-line': line,
@@ -419,14 +421,24 @@ export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFi
       onPointerLeave={() => { if (!drag.current?.moved) setHotId(null); }}
       onKeyDown={onKeyDown}
     >
-      <div ref={layerRef} className="mosaic-layer" data-hovering={hotId !== null} style={{ width: layout.width, height: layout.height }}>
+      {loading && (
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          role="status"
+          aria-label={t('mosaic.loading')}
+        >
+          <Loader2 className={`w-5 h-5 animate-spin ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+        </div>
+      )}
+      {/* Kept mounted while loading so the camera has a layer to write to; it is empty until the tiles arrive. */}
+      <div ref={layerRef} className={`mosaic-layer ${loading ? 'invisible' : ''}`} data-hovering={hotId !== null} style={{ width: layout.width, height: layout.height }}>
         {visible.map(p => {
           const tile = tileById.get(p.id);
           if (!tile) return null;
           const isHot = p.id === hotId;
           const longPx = Math.max(p.w, p.h) * cam.s * (isHot ? hotFactor : 1);
           const shortPx = Math.min(p.w, p.h) * cam.s;
-          const src = shortPx < 4 ? undefined : tile.imageUrl(bucketFor(longPx * dpr));
+          const src = shortPx < 4 ? undefined : tile.imageUrl(mosaicPictureSize(longPx * dpr));
           return (
             <a
               key={p.id}

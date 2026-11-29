@@ -38,7 +38,7 @@ describe('calibrationTypeForFolderName', () => {
 
   it('returns null for ordinary object folders, including ones that merely contain the word', () => {
     expect(calibrationTypeForFolderName('M31')).toBeNull();
-    expect(calibrationTypeForFolderName('Dark Nebulae Targets')).toBeNull();
+    expect(calibrationTypeForFolderName('Dark Nebulas Targets')).toBeNull();
     expect(calibrationTypeForFolderName('Darkness')).toBeNull();
   });
 

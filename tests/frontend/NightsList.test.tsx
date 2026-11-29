@@ -17,7 +17,7 @@ beforeAll(async () => {
 function group(over: Partial<MediaGroup>): MediaGroup {
   return {
     key: '2026-10-03|30.0s', label: '2026-10-03|30.0s', date: '2026-10-03', telescope: null, count: 3, subCount: 3, frames: 3,
-    exposure: '30.0s', integrationSec: 90, pinned: false, ...over,
+    exposure: '30.0s', integrationSec: 90, integrationSource: 'subs', pinned: false, ...over,
   };
 }
 
@@ -44,6 +44,41 @@ describe('NightsList', () => {
     expect(html.match(/Open night/g)).toHaveLength(2);
     expect(html).toContain('5 frames');
     expect(html).toContain('2m');
+    // Two nights get a totals row.
+    expect(html).toContain('2 nights');
+    expect(html).toContain('6 frames');
+  });
+
+  it('shows frames and integration read from the stacked files, marked as such, and no Quality column', () => {
+    const html = render([
+      group({ key: '2026-10-03|10.0s', exposure: null, count: 2, subCount: 0, frames: 120, integrationSec: 1200, integrationSource: 'stacks' }),
+    ]);
+    expect(html).toContain('120 × 10.0s');
+    expect(html).toContain('20m');
+    expect(html).toContain('From the frame count in the stacked file');
+    expect(html).not.toContain('>Quality<');
+    expect(html).toContain('Quality is measured from sub-frames');
+  });
+
+  it('keeps the Quality column once a night has sub-frames', () => {
+    const html = render([group({})]);
+    expect(html).toContain('>Quality<');
+    expect(html).not.toContain('Quality is measured from sub-frames');
+  });
+
+  it('lays the nights out as cards in the grid layout', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ThemeProvider>
+            <NightsList objectId="M31" observations={[group({}), group({ key: '2026-10-04|30.0s', date: '2026-10-04' })]} items={[]} layout="grid" />
+          </ThemeProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(html.match(/aspect-video/g)).toHaveLength(2);
+    expect(html).not.toContain('>Quality<');
   });
 
   it('offers the exposure settings only for a night shot at more than one', () => {
@@ -87,8 +122,10 @@ describe('NightsList', () => {
       );
     });
     expect(host.textContent).not.toContain('10.0s');
+    // The settings count sits in the Frames cell as a small toggle; narrow screens get the fuller wording.
     const button = host.querySelector('button');
-    expect(button?.textContent).toContain('Show 2 exposure settings');
+    expect(button?.textContent).toContain('2 settings');
+    expect(host.textContent).toContain('Show 2 exposure settings');
     await act(async () => { button?.click(); });
     expect(host.textContent).toContain('10.0s');
     expect(host.textContent).toContain('20.0s');

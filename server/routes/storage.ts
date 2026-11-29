@@ -8,7 +8,7 @@ import { cachedSmbListDir as smbListDir, BASE_PATH, isTelescopeOnline } from '..
 import { isObjectFolder, isSubFolder, getObjectFromSubFolder, normalizeCatalogId, getFileCategory } from '../lib/telescopeFiles.js';
 import { getCatalogEntry } from '../lib/catalogLookup.js';
 import { DATA_DIR } from '../lib/paths.js';
-import { getLibraryDir, isOnSameDeviceAsLibrary, describeLibraryLocation, getLibraryLocationInfo, isLibraryAvailable, isDefaultLocation, isNetworkLocation, isLibraryPinned, setLibraryPath, withTimeout, LIBRARY_IO_TIMEOUT_MS, LIBRARY_STATS_IO_TIMEOUT_MS } from '../lib/libraryPath.js';
+import { getLibraryDir, isOnSameDeviceAsLibrary, describeLibraryLocation, getLibraryLocationInfo, isLibraryAvailable, isDefaultLocation, isNetworkLocation, isLibraryPinned, setLibraryPath, withTimeout, LIBRARY_IO_TIMEOUT_MS } from '../lib/libraryPath.js';
 import { isLibraryMigrating } from '../lib/libraryMaintenance.js';
 import { acquireLibraryLock, isLibraryBusy, libraryBusyMessage, libraryBusyRefusal } from '../lib/libraryBusy.js';
 import { listVolumes, listDirectories, normalizeUserPath } from '../lib/volumes.js';
@@ -36,7 +36,6 @@ import { retireArchiveManifest } from '../lib/archive/archiveManifest.js';
 import zlib from 'zlib';
 import { requireAdmin } from '../middleware/auth.js';
 import { strictRateLimiter } from '../middleware/rateLimit.js';
-import { getLibraryObjectNames } from '../lib/localLibrary.js';
 import { pickDefaultTarget } from '../lib/telescopes.js';
 import { logEvent } from '../lib/systemLog.js';
 import { isRecord } from '../lib/typeGuards.js';
@@ -73,6 +72,8 @@ import {
   deleteDatabaseBackup,
   readLastAttempt,
 } from '../lib/dbBackup.js';
+import { getLibraryObjectSizes } from '../lib/library/storageSizes.js';
+import { formatBytes } from '../lib/formatBytes.js';
 
 const router = Router();
 
@@ -268,21 +269,6 @@ router.get('/', async (_req: Request, res: Response) => {
 
 const execFileAsync = promisify(execFile);
 
-// Decimal (SI, /1000) rather than binary (/1024): matches what Finder and
-// Disk Utility report for disk capacity, so this figure lines up with what
-// the user sees there for the same bytes. Keep in sync with the client copy
-// in src/lib/utils.ts.
-const SIZE_KB = 1000;
-const SIZE_MB = SIZE_KB * 1000;
-const SIZE_GB = SIZE_MB * 1000;
-
-function formatBytes(bytes: number): string {
-  if (bytes < SIZE_KB) return `${bytes} B`;
-  if (bytes < SIZE_MB) return `${(bytes / SIZE_KB).toFixed(1)} KB`;
-  if (bytes < SIZE_GB) return `${(bytes / SIZE_MB).toFixed(1)} MB`;
-  return `${(bytes / SIZE_GB).toFixed(2)} GB`;
-}
-
 // ─── System storage ──────────────────────────────────────────────────
 
 /**
@@ -438,36 +424,6 @@ function dirStats(dir: string): { size: number; files: number } {
   return { size, files };
 }
 
-/** Async, timeout-bounded twin of dirStats() for the library tree, which may
- *  live on a network share where a sync walk would block the whole event loop.
- *  Uses LIBRARY_STATS_IO_TIMEOUT_MS (not the shorter interactive-request bound)
- *  because this only ever runs off the background cache refresh below, never a
- *  request handler directly. A file whose stat times out is dropped from BOTH
- *  size and files, not just size, so the two figures stay consistent with each
- *  other rather than fileCount silently outrunning size. */
-async function dirStatsAsync(dir: string): Promise<{ size: number; files: number }> {
-  let size = 0, files = 0;
-  let entries: fs.Dirent[];
-  try {
-    entries = await withTimeout(fs.promises.readdir(dir, { withFileTypes: true }), LIBRARY_STATS_IO_TIMEOUT_MS);
-  } catch {
-    return { size, files };
-  }
-  for (const e of entries) {
-    const full = path.join(dir, e.name);
-    if (e.isDirectory()) {
-      const sub = await dirStatsAsync(full);
-      size += sub.size; files += sub.files;
-    } else if (e.isFile()) {
-      try {
-        size += (await withTimeout(fs.promises.stat(full), LIBRARY_STATS_IO_TIMEOUT_MS)).size;
-        files++;
-      } catch { /* skip: dropped from both size and files together */ }
-    }
-  }
-  return { size, files };
-}
-
 interface DataDirEntry {
   name: string;
   size: number;
@@ -532,90 +488,12 @@ router.get('/system', async (_req: Request, res: Response) => {
   });
 });
 
-// ─── Library objects storage ─────────────────────────────────────────
-
-interface LibraryObjectStat {
-  objectId: string;
-  name: string;
-  size: number;
-  sizeFormatted: string;
-  fileCount: number;
-}
-
-interface LibraryStatsCache {
-  objects: LibraryObjectStat[];
-  computedAt: number;
-  computing: boolean;
-}
-
-const libraryCache: LibraryStatsCache = { objects: [], computedAt: 0, computing: false };
-const LIBRARY_CACHE_TTL = 5 * 60 * 1000;
-
-async function computeLibraryStats(): Promise<void> {
-  if (libraryCache.computing) return;
-  // Skip while migrating or when the library (possibly a network share) isn't
-  // reachable: a walk of a stale mount is pointless and the sync variant would
-  // freeze the whole event loop. Keep the last-known cache rather than wiping
-  // it to empty on a transient disconnect.
-  if (isLibraryMigrating() || !(await isLibraryAvailable())) return;
-  libraryCache.computing = true;
-
-  const LIBRARY_DIR = getLibraryDir();
-  try {
-    // Pull display names from DB (non-deleted objects)
-    const rows = getLibraryObjectNames();
-
-    const nameMap = new Map(rows.map(r => [r.folderName, { objectId: r.objectId, name: r.objectName || r.folderName }]));
-
-    const results: LibraryObjectStat[] = [];
-
-    let entries: fs.Dirent[] = [];
-    try {
-      entries = await withTimeout(fs.promises.readdir(LIBRARY_DIR, { withFileTypes: true }), LIBRARY_STATS_IO_TIMEOUT_MS);
-    } catch { /* library dir missing or unresponsive */ }
-
-    for (const e of entries) {
-      if (!e.isDirectory()) continue;
-      const stats = await dirStatsAsync(path.join(LIBRARY_DIR, e.name));
-      const meta = nameMap.get(e.name);
-      results.push({
-        objectId: meta?.objectId ?? e.name,
-        name: meta?.name ?? e.name,
-        size: stats.size,
-        sizeFormatted: formatBytes(stats.size),
-        fileCount: stats.files,
-      });
-    }
-
-    results.sort((a, b) => b.size - a.size);
-    libraryCache.objects = results;
-    libraryCache.computedAt = Date.now();
-  } finally {
-    libraryCache.computing = false;
-  }
-}
-
-// Kick off initial computation non-blocking. unref: same reasoning as
-// scheduleStorageRefresh above — importing this router must not pin a
-// process/test-worker's event loop open.
-setTimeout(() => { void computeLibraryStats().catch(() => { /* best-effort */ }); }, 8_000).unref?.();
-setInterval(() => { void computeLibraryStats().catch(() => { /* best-effort */ }); }, LIBRARY_CACHE_TTL).unref?.();
-
 // GET /api/v1/storage/library
+// Read from the database, so it answers at once. Walking the folders took about 25 minutes on a network library,
+// and showed an empty library until it finished.
 router.get('/library', (_req: Request, res: Response) => {
-  const age = Date.now() - libraryCache.computedAt;
-  const isStale = age > LIBRARY_CACHE_TTL || libraryCache.computedAt === 0;
-
-  if (libraryCache.computedAt === 0 && !libraryCache.computing) {
-    void computeLibraryStats().catch(() => { /* best-effort */ });
-  } else if (isStale && !libraryCache.computing) {
-    void computeLibraryStats().catch(() => { /* best-effort */ });
-  }
-
-  res.apiSuccess(
-    { objects: libraryCache.objects },
-    { cacheAge: Math.round(age / 1000), computing: libraryCache.computing },
-  );
+  const objects = getLibraryObjectSizes().map(r => ({ ...r, sizeFormatted: formatBytes(r.size) }));
+  res.apiSuccess({ objects }, { cacheAge: 0, computing: false });
 });
 
 // ─── Library location & migration ────────────────────────────────────────────
@@ -785,7 +663,7 @@ router.post('/library-location/reset', requireAdmin, async (req: Request, res: R
   // can't act on (Linux/Docker), which is precisely the "gone for good" case
   // this route exists to recover from. Both functions resolve through the same
   // never-throwing path builder today, so this is about intent rather than
-  // behaviour: describing what is about to be cleared must never be able to
+  // behavior: describing what is about to be cleared must never be able to
   // fail the reset itself.
   const previousPath = describeLibraryLocation();
   if (isDefaultLocation()) {
@@ -1742,7 +1620,7 @@ router.post('/archive/run', requireAdmin, strictRateLimiter, async (req: Request
 // POST /api/v1/storage/archive/run/cancel — stop the run in progress, however it started.
 //
 // Takes effect at the next file boundary. Files already copied stay on the disk and in
-// the record; local removal and pruning are skipped for a cancelled run.
+// the record; local removal and pruning are skipped for a canceled run.
 router.post('/archive/run/cancel', requireAdmin, strictRateLimiter, (_req: Request, res: Response) => {
   if (!isArchiveRunning() || !cancelArchiveRun()) {
     res.apiError(409, 'ARCHIVE_NOT_RUNNING', 'There is no archive run to cancel.');

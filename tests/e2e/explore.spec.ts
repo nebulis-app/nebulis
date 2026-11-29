@@ -46,6 +46,8 @@ async function mockExplore(page: Page) {
   });
   await page.route('**/api/explore/categories**', r => r.fulfill(json(ok({
     locationSet: true, siteId: 'site-1', siteName: 'Home',
+    // A fixed dark window so the Explore cards can ask which objects are already planned.
+    nightStart: '2026-11-22T18:00:00.000Z', nightEnd: '2026-11-23T06:00:00.000Z', observerTimezone: 'America/Los_Angeles',
     categories: [
       { id: 'showpieces', total: 67, visibleHere: 62, goodTonight: 50 },
       { id: 'galaxies', total: 3062, visibleHere: 2449, goodTonight: 1512 },
@@ -94,6 +96,38 @@ test.describe('Explore', () => {
     await expect(galaxies).toContainText('1,512 up tonight');
     await expect(page.getByRole('link', { name: 'Showpieces' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Supernova remnants' })).toBeVisible();
+  });
+
+  test('Plan tonight reads as amber ink at rest and takes dark ink when its card is hovered', async ({ page }) => {
+    await mockExplore(page);
+    await page.goto('/explore');
+    const plan = page.getByRole('button', { name: /Plan tonight/ }).first();
+    await expect(plan).toBeVisible();
+    const ink = () => plan.evaluate((el) => {
+      const m = getComputedStyle(el).color.match(/[\d.]+/g) ?? ['255', '255', '255'];
+      return Math.max(...m.slice(0, 3).map(Number));
+    });
+    // At rest it is the action's amber ink, not one of five identical fills.
+    expect(await ink()).toBeGreaterThan(150);
+    // Under the pointer it becomes the filled primary, where dark ink is the readable pair.
+    await plan.hover();
+    await expect.poll(ink).toBeLessThan(80);
+  });
+
+  test('an object already on tonight\'s plan reads Add another instead of Plan tonight', async ({ page }) => {
+    await mockExplore(page);
+    // The plan already holds M42: the card must say so and keep offering a second block,
+    // not fall back to "Plan tonight" as if the add had been undone.
+    await page.route('**/api/planned-sessions**', r => r.fulfill(json(ok([{
+      id: 7, objectId: 'M42', objectName: 'Great Orion Nebula', ra: 5.59, dec: -5.39,
+      startTime: '2026-11-23T03:00:00.000Z', endTime: '2026-11-23T04:30:00.000Z',
+      notes: '', framingSetup: null, createdAt: '2026-11-22T18:00:00.000Z', updatedAt: '2026-11-22T18:00:00.000Z',
+    }]))));
+    await page.goto('/explore');
+
+    await expect(page.getByRole('button', { name: 'Add another' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Plan tonight' })).toHaveCount(0);
+    await expect(page.getByTitle(/^On tonight: /)).toBeVisible();
   });
 
   test('typing a designation lists it with its visibility and adds it to the wishlist', async ({ page }) => {
@@ -145,8 +179,8 @@ test.describe('Explore', () => {
     await expect(page).toHaveURL(/\/explore\/clusters\?visibility=tonight$/);
     await expect(page.getByRole('heading', { name: 'Star clusters', level: 2 })).toBeVisible();
 
-    // The breadcrumb's first step goes back to the Discover landing.
-    await page.getByRole('navigation', { name: 'Where you are' }).getByRole('link', { name: 'Discover' }).click();
+    // The Discover tab goes back to the landing page.
+    await page.getByRole('tab', { name: 'Discover' }).click();
     await expect(page).toHaveURL(/\/explore$/);
   });
 
@@ -179,22 +213,33 @@ test.describe('Explore', () => {
     await tile.click();
     await expect(page).toHaveURL(/\/explore\/all\?catalog=ic/);
     await expect(page.getByRole('heading', { name: 'IC objects' })).toBeVisible();
+    // The button says a filter is on while the popover is closed.
+    const filters = page.getByRole('button', { name: /^Filters/ });
+    await expect(filters).toContainText('1');
+    await filters.click();
     await expect(page.getByRole('button', { name: 'IC', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => asked.some(u => new URL(u).searchParams.get('catalog') === 'ic')).toBe(true);
 
     // Number orders by the catalog's own numbering, so it is offered only while a catalog is chosen.
-    await page.getByRole('button', { name: 'Number', exact: true }).click();
+    const sortButton = page.getByRole('button', { name: /^Sort/ });
+    await sortButton.click();
+    await page.getByRole('option', { name: 'Number' }).click();
+    await expect(sortButton).toHaveText('Number');
     await expect(page).toHaveURL(/sort=number/);
     await expect.poll(() => asked.some(u => new URL(u).searchParams.get('sort') === 'number')).toBe(true);
 
     // Another catalog replaces it; All catalogs removes it. A reload keeps the view.
+    await filters.click();
     await page.getByRole('button', { name: 'Caldwell', exact: true }).click();
     await expect(page).toHaveURL(/catalog=caldwell/);
     await page.reload();
+    await filters.click();
     await expect(page.getByRole('button', { name: 'Caldwell', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'All catalogs' }).click();
     await expect(page).not.toHaveURL(/catalog=/);
-    await expect(page.getByRole('button', { name: 'Number', exact: true })).toHaveCount(0);
+    await sortButton.click();
+    await expect(page.getByRole('option', { name: 'Brightest' })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Number' })).toHaveCount(0);
   });
 
   test('the page behind an object popup does not scroll, over the popup or over the backdrop', async ({ page }) => {
@@ -207,7 +252,7 @@ test.describe('Explore', () => {
 
     // The page is taller than the window, so it could scroll if nothing stopped it.
     expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
-    expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('hidden');
 
     // A wheel over the dark area beside the popup, which is where the report said the page moved.
     await page.mouse.move(40, 300);
@@ -217,7 +262,7 @@ test.describe('Explore', () => {
 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Open in Planner' })).toBeHidden();
-    expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
     await page.mouse.wheel(0, 900);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
@@ -236,6 +281,145 @@ test.describe('Explore', () => {
     expect(imageRequests.every(u => /\/M42\//.test(u))).toBe(true);
   });
 
+  test('the results controls stay out of the way: cards start high, extra filters open from one button', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 812 });
+    await mockExplore(page);
+    await page.goto('/explore/galaxies');
+
+    const card = page.getByRole('button', { name: /Open M31/ });
+    await expect(card).toBeVisible();
+    expect((await card.boundingBox())!.y).toBeLessThan(300);
+
+    // Closed: no catalog row and no toggles on the page, and no count on the button.
+    const filters = page.getByRole('button', { name: /^Filters/ });
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(filters).toHaveText('Filters');
+    await expect(page.getByRole('button', { name: 'Messier', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: 'Not yet imaged' })).toHaveCount(0);
+
+    await filters.click();
+    await page.getByRole('button', { name: 'Messier', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Not yet imaged' }).click();
+    await expect(filters).toContainText('2');
+
+    // Escape closes it and hands focus back, so a keyboard user is not dropped at the top of the page.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Filters' })).toHaveCount(0);
+    await expect(filters).toBeFocused();
+  });
+
+  test('Filters sits beside Sort on the right, and its popover opens inside the window', async ({ page }) => {
+    await mockExplore(page);
+    for (const width of [1440, 800, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/explore/galaxies');
+      const filters = page.getByRole('button', { name: /^Filters/ });
+      await expect(filters).toBeVisible();
+      const f = (await filters.boundingBox())!;
+      const s = (await page.getByRole('button', { name: /^Sort/ }).boundingBox())!;
+      expect(Math.abs(f.y - s.y), `same line at ${width}`).toBeLessThanOrEqual(1);
+      expect(s.x - (f.x + f.width), `next to Sort at ${width}`).toBeLessThan(80);
+      expect(s.x + s.width, `at the right edge at ${width}`).toBeGreaterThan(width - 48);
+      await filters.click();
+      const pop = (await page.getByRole('dialog', { name: 'Filters' }).boundingBox())!;
+      expect(pop.x, `popover left edge at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(pop.x + pop.width, `popover right edge at ${width}`).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test('Sort is a button that shows the choice, and its menu works from the keyboard', async ({ page }) => {
+    await mockExplore(page);
+    await page.goto('/explore/galaxies');
+    const button = page.getByRole('button', { name: /^Sort/ });
+    await expect(button).toHaveText('Best');
+    await expect(button).toHaveAccessibleName('Sort: Best');
+    await expect(page.locator('select')).toHaveCount(0);
+
+    // Opening lands on the current choice; arrows move, Enter picks, focus comes back to the button.
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('option', { name: 'Best', exact: true })).toBeFocused();
+    await expect(page.getByRole('option', { name: 'Best', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/sort=bright/);
+    await expect(button).toHaveText('Brightest');
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    // Only one of the two menus is open at a time.
+    await button.click();
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  });
+
+  test('on a phone the filters popover stays on screen and the page does not scroll sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockExplore(page);
+    await page.goto('/explore/galaxies');
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    const box = (await page.getByRole('dialog', { name: 'Filters' }).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test('in Night mode the selected category and visibility stay readable', async ({ page }) => {
+    await mockExplore(page);
+    await page.addInitScript(() => localStorage.setItem('nebulis-theme', 'night'));
+    await page.goto('/explore/galaxies');
+    // Contrast of the label against its own fill: the red palette repaints a light "selected" fill nearly black.
+    const contrast = (el: Element) => {
+      const lum = (css: string) => {
+        const [r, g, b] = (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map(v => {
+          const c = v / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(el);
+      const [hi, lo] = [lum(style.color), lum(style.backgroundColor)].sort((a, b) => b - a);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    for (const selected of [
+      page.getByRole('group', { name: 'Categories' }).getByRole('link', { name: 'Galaxies' }),
+      page.getByRole('button', { name: 'Visible from here' }),
+    ]) {
+      await expect.poll(() => selected.evaluate(contrast)).toBeGreaterThan(3);
+    }
+  });
+
+  test('the controls follow the design reference: one input fill, aligned header, filled chips, display figures', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 812 });
+    await mockExplore(page);
+    await page.goto('/explore/galaxies');
+    const search = page.getByRole('combobox', { name: 'Search the sky' });
+    const sort = page.getByRole('button', { name: /^Sort/ });
+    const filters = page.getByRole('button', { name: /^Filters/ });
+    const fill = (l: typeof search) => l.evaluate(e => getComputedStyle(e).backgroundColor);
+    await expect(filters).toBeVisible();
+
+    // Search, Filters and Sort are the same kind of 40px control, so they share one fill.
+    await page.mouse.move(0, 0);
+    await expect.poll(() => fill(sort)).toBe(await fill(filters));
+    expect(await fill(search)).toBe(await fill(filters));
+
+    const middle = async (l: typeof search) => { const b = (await l.boundingBox())!; return b.y + b.height / 2; };
+    const title = await middle(page.getByRole('heading', { name: 'Explore', level: 1 }));
+    expect(Math.abs((await middle(search)) - title)).toBeLessThanOrEqual(1);
+
+    const chip = page.getByRole('group', { name: 'Categories' }).getByRole('link', { name: 'Showpieces' });
+    expect(await fill(chip)).not.toBe('rgba(0, 0, 0, 0)');
+    expect(await chip.evaluate(e => getComputedStyle(e).paddingLeft)).toBe('10px');
+
+    expect(await page.getByText('2', { exact: true }).evaluate(e => getComputedStyle(e).fontFamily)).toContain('Space Grotesk');
+  });
+
   test('Fits my scope sends the field of view, and cards show how each object fits it', async ({ page }) => {
     browseUrls.length = 0;
     await mockExplore(page);
@@ -244,6 +428,7 @@ test.describe('Explore', () => {
     await expect(page.getByRole('button', { name: /Open M31/ }).locator('xpath=ancestor::div[contains(@class,"group")][1]')).toContainText(/mosaic/i);
     await expect(page.getByRole('button', { name: /Open NGC253/ }).locator('xpath=ancestor::div[contains(@class,"group")][1]')).toContainText(/fits/i);
 
+    await page.getByRole('button', { name: /^Filters/ }).click();
     // State lives in the URL, so it flips a render after the click.
     await page.getByRole('checkbox', { name: 'Fits my scope' }).click();
     await expect(page.getByRole('checkbox', { name: 'Fits my scope' })).toBeChecked();

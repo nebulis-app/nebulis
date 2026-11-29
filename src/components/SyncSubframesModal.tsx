@@ -43,7 +43,7 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
   const startedRef = useRef(false);
   // Cleanup sets this; the effect re-arms it so a StrictMode cleanup doesn't
   // abort the run the surviving instance still owns.
-  const cancelledRef = useRef(false);
+  const canceledRef = useRef(false);
   // Set only once our own sync is confirmed running (from the first status
   // poll after 'syncing' starts). Null while 'starting' or 'waiting' — in
   // 'waiting' the active run belongs to someone else (e.g. the auto-import
@@ -82,7 +82,7 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
           else await syncObjectSubFrames(objectIdRef.current, opts);
           break; // lock acquired, sync started
         } catch (err) {
-          if (cancelledRef.current) return;
+          if (canceledRef.current) return;
           const msg = err instanceof Error ? err.message : '';
           const isLocked = msg.toLowerCase().includes('already in progress');
           if (isLocked && attempt < 20) {
@@ -96,7 +96,7 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
             const finished = await new Promise<boolean>(resolve => {
               let waitErrors = 0;
               const tick = async () => {
-                if (cancelledRef.current) { resolve(false); return; }
+                if (canceledRef.current) { resolve(false); return; }
                 try {
                   const s = await getImportStatus();
                   waitErrors = 0;
@@ -104,11 +104,11 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
                 } catch {
                   if (++waitErrors >= 5) { resolve(false); return; }
                 }
-                if (!cancelledRef.current) setTimeout(tick, 2000);
+                if (!canceledRef.current) setTimeout(tick, 2000);
               };
               setTimeout(tick, 2000);
             });
-            if (cancelledRef.current) return;
+            if (canceledRef.current) return;
             if (!finished) {
               setPhase('error');
               setErrorMsg(tRef.current('syncSubframesModal.lostConnectionWaiting'));
@@ -122,17 +122,17 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
         }
       }
 
-      if (cancelledRef.current) return;
+      if (canceledRef.current) return;
       setPhase('syncing');
 
       let consecutiveErrors = 0;
 
       pollRef.current = setInterval(async () => {
-        if (cancelledRef.current) { stopPolling(); return; }
+        if (canceledRef.current) { stopPolling(); return; }
         try {
           const s = await getImportStatus();
           consecutiveErrors = 0;
-          if (cancelledRef.current) return;
+          if (canceledRef.current) return;
           setStatus(s);
           if (!ownRunIdRef.current && s.runId) ownRunIdRef.current = s.runId;
           if (!s.running) {
@@ -155,7 +155,7 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
           }
         } catch {
           consecutiveErrors++;
-          if (!cancelledRef.current && consecutiveErrors >= 3) {
+          if (!canceledRef.current && consecutiveErrors >= 3) {
             stopPolling();
             setPhase('error');
             setErrorMsg(tRef.current('syncSubframesModal.lostConnectionStatus'));
@@ -165,18 +165,18 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
     }
 
     // Re-arm after a StrictMode cleanup, then start at most once per instance.
-    cancelledRef.current = false;
+    canceledRef.current = false;
     if (!startedRef.current) {
       startedRef.current = true;
       start();
     }
 
     return () => {
-      cancelledRef.current = true;
+      canceledRef.current = true;
       stopPolling();
       // Cancel our own in-flight server sync so the lock is released
       // promptly. Scoped to ownRunIdRef: while 'starting' or 'waiting' we
-      // don't yet know (or don't own) the active run, and cancelling without
+      // don't yet know (or don't own) the active run, and canceling without
       // a runId would kill whatever import happens to be running, e.g. an
       // unrelated auto-import that raced in first.
       if (!completedRef.current && ownRunIdRef.current) {

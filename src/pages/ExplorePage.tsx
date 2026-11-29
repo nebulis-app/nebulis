@@ -1,7 +1,7 @@
 /**
  * Explore: the place to find something to photograph, and to keep the list of
  * what you found. A global search over the whole catalog (any name or
- * designation) sits in the banner above two tabs: Discover (tonight's best
+ * designation) sits in the page header above two tabs: Discover (tonight's best
  * targets from your site, and large tiles to browse by kind) and Wishlist
  * (what you have saved, see ExploreWishlist). Route: /explore, with
  * `?tab=wishlist` for the second tab (the old /wishlist redirects there) and
@@ -17,9 +17,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, MoonStar, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
-import { useExploreSite } from '../hooks/useExploreSite';
+import { useActiveSite } from '../hooks/useActiveSite';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { useExploreActions } from '../components/explore/useExploreActions';
+import { useExploreSchedule } from '../components/explore/useExploreSchedule';
 import { useExploreNight, withNight } from '../components/explore/useExploreNight';
 import { getBestTonight, getExploreCategories, EXPLORE_CATALOG_IDS, type ExploreRow } from '../lib/api/explore';
 import { ExploreShell, type ExploreTab } from '../components/explore/ExploreShell';
@@ -33,7 +34,7 @@ import { EXPLORE_CATEGORIES } from '../components/explore/categoryMeta';
 export function ExplorePage() {
   const { t } = useTranslation('catalogs');
   const { isDark } = useTheme();
-  const explore = useExploreSite();
+  const explore = useActiveSite();
   const { site, siteId, ready } = explore;
   const actions = useExploreActions(siteId);
   const fov = useResolvedFov();
@@ -66,6 +67,13 @@ export function ExplorePage() {
     staleTime: 60_000,
   });
 
+  // What is already on tonight's plan, so a card keeps saying so after an add.
+  const schedule = useExploreSchedule(
+    categories.data?.nightStart,
+    categories.data?.nightEnd,
+    categories.data?.observerTimezone ?? undefined,
+  );
+
   const locationSet = categories.data?.locationSet ?? Boolean(site?.latitude != null);
   const bestRows = useMemo(() => best.data?.results ?? [], [best.data]);
   const statsById = useMemo(() => new Map((categories.data?.categories ?? []).map(c => [c.id, c])), [categories.data]);
@@ -80,8 +88,8 @@ export function ExplorePage() {
   return (
     <>
       <ExploreShell
-        explore={explore}
-        locationSet={locationSet}
+        siteId={siteId}
+        sitesReady={ready}
         fov={fov}
         night={night.night}
         upLabel={night.upLabel}
@@ -114,7 +122,7 @@ export function ExplorePage() {
                     {t('explore.best.seeAll')}<ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
-                <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+                <div className="thin-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
                   {bestRows.map(row => (
                     <ExploreCard
                       key={row.id}
@@ -129,6 +137,7 @@ export function ExplorePage() {
                       upLabel={night.upLabel}
                       planning={actions.planning === row.id}
                       planNote={actions.notes[row.id]}
+                      scheduledLabel={schedule.scheduledTimes.get(row.id)}
                     />
                   ))}
                 </div>

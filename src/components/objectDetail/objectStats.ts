@@ -11,7 +11,7 @@
  * which only some telescopes write, so integration and frame counts are null
  * when nothing recorded them. Null means unknown and must never render as 0.
  */
-import type { CaptureMetric } from '../../lib/captureMetrics';
+import { formatDuration, type CaptureMetric } from '../../lib/captureMetrics';
 import type { Session, SessionCaptureSummary } from '../../types';
 import { formatRelativeDuration, formatDate, formatNumber } from '../../lib/formatLocale';
 
@@ -36,9 +36,11 @@ export interface ObjectTotals {
 }
 
 export function summarizeObject(
-  sessions: readonly Session[],
+  allSessions: readonly Session[],
   captureByDate: Record<string, SessionCaptureSummary> | undefined,
 ): ObjectTotals {
+  // A night with no picture left is not counted, here as on the Nights tab. (An older server sends no flag.)
+  const sessions = allSessions.filter(s => s.hasPicture !== false);
   const nights = new Set<string>();
   let firstNight: string | null = null;
   let lastNight: string | null = null;
@@ -58,15 +60,22 @@ export function summarizeObject(
     stacked += s.stackedCount ?? 0;
   }
 
-  // Keyed by night, so a night that produced both a base and a variant session
-  // contributes its capture runs once rather than twice.
+  // Keyed by night. A night's sidecar record is held per date, so it is read once. The session rows' own figures
+  // (the server's fallbacks: sub-frame exposures, else the stacked file's name) are per object, so a night that has
+  // both a base and a variant session adds both.
   let integrationSec: number | null = null;
   let framesStacked: number | null = null;
+  const addKnown = (total: number | null, value: number | null | undefined) =>
+    value == null ? total : (total ?? 0) + value;
   for (const date of nights) {
     const capture = captureByDate?.[date];
-    if (!capture) continue;
-    if (capture.integrationSec != null) integrationSec = (integrationSec ?? 0) + capture.integrationSec;
-    if (capture.framesStacked != null) framesStacked = (framesStacked ?? 0) + capture.framesStacked;
+    const ofNight = sessions.filter(s => s.date === date);
+    const nightIntegration = capture?.integrationSec
+      ?? ofNight.reduce<number | null>((n, s) => addKnown(n, s.integrationSec), null);
+    const nightFrames = capture?.framesStacked
+      ?? ofNight.reduce<number | null>((n, s) => addKnown(n, s.framesStacked), null);
+    integrationSec = addKnown(integrationSec, nightIntegration);
+    framesStacked = addKnown(framesStacked, nightFrames);
   }
 
   return {
@@ -83,11 +92,10 @@ export function summarizeObject(
 }
 
 /** Seconds as "12h 30m" / "45m". Matches the observation page's capture rail. */
+/** Integration as every other place on the object page writes it (`formatDuration`), so the banner, the Integration
+ *  card and a night's heading never disagree by a rounding. */
 export function formatIntegration(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
-  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  return `${Math.max(1, m)}m`;
+  return formatDuration(seconds);
 }
 
 /** `YYYY-MM-DD` as "Mar 2024". Built locally so it never shifts a night. */
@@ -129,48 +137,49 @@ export function nightsAgo(date: string, t: TFunc): string {
  * Capped at five cells: past that the rail wraps to two rows on a laptop and
  * stops reading as a rule under the picture.
  */
-export function buildObjectMetrics(totals: ObjectTotals, t: TFunc): CaptureMetric[] {
+export function buildObjectMetrics(totals: ObjectTotals, t: TFunc, { integration = true } = {}): CaptureMetric[] {
   const metrics: CaptureMetric[] = [];
 
+  // Nights, not observations: a variant shot beside its base on one night used to count twice and read as a
+  // different number from the Nights tab. The observation count rides along as the hint when the two differ.
   metrics.push({
-    key: 'observations',
-    value: String(totals.observations),
-    label: t('objectDetail.captureStats.observations', { count: totals.observations }),
-    // Only worth saying when the two counts differ, which means a variant was
-    // shot alongside the base on one of the nights.
-    hint: totals.nights !== totals.observations ? t('objectDetail.captureStats.nightsHint', { count: totals.nights }) : undefined,
+    key: 'nights',
+    value: String(totals.nights),
+    label: t('objectDetail.captureStats.nights', { count: totals.nights }),
+    hint: totals.nights !== totals.observations ? t('objectDetail.captureStats.observationsHint', { count: totals.observations }) : undefined,
   });
 
-  if (totals.integrationSec != null) {
-    metrics.push({
-      key: 'integration',
-      value: formatIntegration(totals.integrationSec),
-      label: t('objectDetail.captureStats.integration'),
-      hint: totals.framesStacked != null ? t('objectDetail.captureStats.framesHint', { count: totals.framesStacked }) : undefined,
-    });
-  }
+  // Integration is the number an imager tracks on a target, so it has a cell even when nothing recorded it: an
+  // honest "not measured" says why it is missing, where leaving the cell out just looked like an oversight.
+  if (integration) metrics.push({
+    key: 'integration',
+    value: totals.integrationSec != null ? formatIntegration(totals.integrationSec) : t('objectDetail.captureStats.notMeasured'),
+    label: t('objectDetail.captureStats.integration'),
+    hint: totals.integrationSec != null ? undefined : t('objectDetail.captureStats.notMeasuredHint'),
+  });
 
-  if (totals.subFrames > 0) {
+  // Frames the stacks are built from, else the raw sub-frames on disk. Both say how much light there is.
+  if (totals.framesStacked != null && totals.framesStacked > 0) {
+    metrics.push({
+      key: 'frames',
+      value: formatNumber(totals.framesStacked),
+      label: t('objectDetail.captureStats.frames'),
+      hint: totals.subFrames > 0 ? t('objectDetail.captureStats.subFramesHint', { count: totals.subFrames }) : undefined,
+    });
+  } else if (totals.subFrames > 0) {
     metrics.push({
       key: 'subs',
       value: formatNumber(totals.subFrames),
       label: t('objectDetail.captureStats.subFrames'),
     });
-  } else if (totals.stacked > 0) {
-    metrics.push({
-      key: 'stacked',
-      value: formatNumber(totals.stacked),
-      label: t('objectDetail.captureStats.stack', { count: totals.stacked }),
-    });
   }
 
-  if (totals.processed > 0) {
-    metrics.push({
-      key: 'processed',
-      value: formatNumber(totals.processed),
-      label: t('objectDetail.captureStats.processed'),
-    });
-  }
+  metrics.push({
+    key: 'processed',
+    value: formatNumber(totals.processed),
+    label: t('objectDetail.captureStats.processed'),
+    hint: totals.processed === 0 && totals.stacked > 0 ? t('objectDetail.captureStats.stacksToProcess', { count: totals.stacked }) : undefined,
+  });
 
   return metrics.slice(0, 5);
 }

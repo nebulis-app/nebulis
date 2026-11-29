@@ -1,7 +1,7 @@
 /**
  * Which kind of filter suits a night, from the Moon alone.
  *
- * Broadband (L/RGB, a colour camera without a filter) needs a dark sky;
+ * Broadband (L/RGB, a color camera without a filter) needs a dark sky;
  * narrowband (Ha, OIII, SII, dual-band) copes with moonlight. Over the night's
  * dark window:
  *

@@ -15,7 +15,7 @@
 import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDraggable } from '@dnd-kit/core';
-import { Search, Info, MoonStar, ArrowUp, Check, Plus, Star, ChevronRight, Compass, X } from 'lucide-react';
+import { Search, Info, MoonStar, ArrowUp, Check, Plus, Star, ChevronRight, Compass, Telescope, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IntegrationRemainingChips } from './IntegrationRemainingChips';
 import { LibraryViewMenu, type TargetOrder, type TargetScope } from './LibraryViewMenu';
@@ -37,6 +37,7 @@ import { useResolvedFov } from '../../hooks/useResolvedFov';
 import { useWishlist } from '../../hooks/useWishlist';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin } from '../../lib/telescopeFov';
 import { FitBadge } from '../FitBadge';
+import { choiceSelected } from '../filters/selection';
 
 /** Minimal shape the details modal needs — satisfied by both observable
  *  targets and unobservable catalog entries. */
@@ -317,7 +318,7 @@ export function LibraryPanel({
                 onClick={onOpenExplore}
                 title={t('libraryPanel.openExploreTitle')}
                 aria-label={t('libraryPanel.openExploreTitle')}
-                className={`rounded-md p-1 transition ${isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
+                className={`rounded-lg p-1 transition ${isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
               >
                 <Compass className="h-4 w-4" />
               </button>
@@ -379,9 +380,10 @@ export function LibraryPanel({
             <button
               key={f}
               onClick={() => setFilter(f)}
+              aria-pressed={filter === f}
               className={`rounded-full px-2.5 py-1 text-xs transition ${
                 filter === f
-                  ? 'bg-accent-500 text-white'
+                  ? choiceSelected(isDark)
                   : isDark
                     ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -432,7 +434,7 @@ export function LibraryPanel({
         )}
         {unobservable.length > 0 && (
           <>
-            <div className={`flex items-center gap-2 px-3 pt-4 pb-2 text-[0.6875rem] font-medium uppercase tracking-wide ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+            <div className={`flex items-center gap-2 px-3 pt-4 pb-2 text-[0.6875rem] font-medium ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
               <MoonStar className="w-3.5 h-3.5" />
               {t('libraryPanel.notObservableHeading')}
             </div>
@@ -559,10 +561,10 @@ const LibraryRow = memo(function LibraryRow({
         />
         {target.isAlreadyImaged && (
           <span
-            className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-900"
+            className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-slate-950 text-white/90 ring-1 ring-inset ring-white/20"
             title={t('libraryPanel.alreadyInLibrary')}
           >
-            <Check className="h-2 w-2" strokeWidth={3} />
+            <Telescope className="h-2.5 w-2.5" />
           </span>
         )}
       </div>
@@ -624,7 +626,7 @@ const LibraryRow = memo(function LibraryRow({
           type="button"
           onClick={(e) => { e.stopPropagation(); onShowDetails(target); }}
           onPointerDown={(e) => e.stopPropagation()}
-          className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+          className={`hidden h-7 w-7 items-center justify-center rounded-full transition sm:flex ${
             isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           }`}
           aria-label={t('libraryPanel.showDetailsFor', { name: target.name })}
@@ -638,10 +640,14 @@ const LibraryRow = memo(function LibraryRow({
             type="button"
             onClick={(e) => { e.stopPropagation(); onQuickAdd(target); }}
             onPointerDown={(e) => e.stopPropagation()}
-            className={`relative flex h-7 w-7 items-center justify-center rounded-full transition ${
+            className={`relative flex h-7 w-7 items-center justify-center rounded-full ring-1 ring-inset transition ${
               isScheduled
-                ? isDark ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25' : 'bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600/25'
-                : 'bg-accent-500 text-white hover:bg-accent-600'
+                ? isDark
+                  ? 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/25 hover:bg-emerald-500/25'
+                  : 'bg-emerald-600/10 text-emerald-700 ring-emerald-600/25 hover:bg-emerald-600/20'
+                : isDark
+                  ? 'text-slate-300 ring-slate-600 hover:bg-accent-500 hover:text-slate-950 hover:ring-accent-500'
+                  : 'text-slate-600 ring-slate-300 hover:bg-accent-500 hover:text-white hover:ring-accent-500'
             }`}
             aria-label={t('libraryPanel.addToSchedule', { name: target.name })}
             title={isScheduled ? t('libraryPanel.alreadyScheduled') : t('libraryPanel.scheduleAtHighest')}
@@ -664,6 +670,18 @@ const LibraryRow = memo(function LibraryRow({
         <div className="flex flex-wrap items-center gap-1.5">
           <FilterRecommendationChip recommendations={filterRec} isDark={isDark} />
           <IntegrationRemainingChips objectId={target.id} isDark={isDark} />
+          {/* On a phone the row has no room for an info button, so details open from here. */}
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onShowDetails(target); }}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium sm:hidden ${
+              isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+            aria-label={t('libraryPanel.showDetailsFor', { name: target.name })}
+          >
+            <Info className="h-3 w-3" />
+            {t('libraryPanel.showDetails')}
+          </button>
         </div>
         {hasLocation && (
           <AltitudeChart

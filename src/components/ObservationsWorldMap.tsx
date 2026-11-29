@@ -5,7 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { ObservationLocation } from '../lib/api/observations';
 import type { TelescopeProfile } from '../lib/api/telescopes';
-import { cleanCatalogId, formatObjectName } from '../lib/utils';
+import { cleanCatalogId, escapeHtml, formatObjectName } from '../lib/utils';
 
 interface ObservationsWorldMapProps {
   locations: ObservationLocation[];
@@ -40,14 +40,6 @@ interface Site {
 // dark-sky sites stay separate.
 const siteKey = (lat: number, lon: number) => `${lat.toFixed(2)},${lon.toFixed(2)}`;
 
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 function hexToRgba(hex: string, alpha: number): string {
   const h = hex.replace('#', '');
   const r = parseInt(h.slice(0, 2), 16);
@@ -79,7 +71,7 @@ function computeSiteStyle(
   // from dwarfing small ones), clamped to a comfortable range.
   const size = Math.round(22 + 20 * Math.sqrt(count / maxCount));
 
-  // Colour by telescope when every observation at the site is from the same
+  // Color by telescope when every observation at the site is from the same
   // scope; otherwise use the brand accent.
   const scopeIds = new Set(site.observations.map(o => o.telescopeId ?? ''));
   const singleScope = showTelescopeUI && scopeIds.size === 1 ? [...scopeIds][0] : '';

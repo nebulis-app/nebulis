@@ -54,7 +54,7 @@ const objectsOf = (id: string) =>
   db.prepare<[string], { objectId: string }>('SELECT DISTINCT objectId FROM libraryFiles WHERE sourceId = ?').all(id).map(r => r.objectId);
 
 describe('reclassify on a linked folder, then rescan', () => {
-  it('a new link of the same folder honours an earlier reclassify', async () => {
+  it('a new link of the same folder honors an earlier reclassify', async () => {
     const root = makeRoot();
     const first = await commitSource(root, SETTINGS, { label: 'x' });
     reclassifyObject('M31', 'NGC7000', { remember: false });

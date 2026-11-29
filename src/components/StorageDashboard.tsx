@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Trash2, Calendar, Image, AlertCircle, ArrowUpDown, FolderOpen } from 'lucide-react';
 import { getStorageStats, getSystemStorage, getLibraryStorage } from '../lib/api/storage';
+import { PageHeader } from './ui/PageHeader';
 import { useTheme } from '../hooks/useTheme';
 import { formatBytes } from '../lib/utils';
 import { formatDate as formatLocaleDate, formatNumber } from '../lib/formatLocale';
@@ -34,8 +35,9 @@ interface DiskUsage {
   usedPercent: number;
 }
 
-function usageColor(pct: number): 'red' | 'yellow' | 'emerald' {
-  return pct >= 90 ? 'red' : pct >= 75 ? 'yellow' : 'emerald';
+// Capacity is teal; amber warns and red is kept for a disk that is nearly full.
+function usageColor(pct: number): 'red' | 'amber' | 'teal' {
+  return pct >= 95 ? 'red' : pct >= 80 ? 'amber' : 'teal';
 }
 
 function DiskBar({ disk, isDark }: { disk: DiskUsage; isDark: boolean }) {
@@ -49,8 +51,8 @@ function DiskBar({ disk, isDark }: { disk: DiskUsage; isDark: boolean }) {
           {t('storageDashboard.usedOfMiddle')}{' '}
           <span className="font-semibold">{disk.totalFormatted}</span>
         </span>
-        <span className={`font-mono font-semibold ${
-          color === 'red' ? 'text-red-500' : color === 'yellow' ? 'text-yellow-500' : 'text-emerald-500'
+        <span className={`font-display font-semibold tabular-nums ${
+          color === 'red' ? 'text-red-500' : color === 'amber' ? 'text-amber-500' : 'text-teal-500'
         }`}>
           {disk.usedPercent}%
         </span>
@@ -58,7 +60,7 @@ function DiskBar({ disk, isDark }: { disk: DiskUsage; isDark: boolean }) {
       <div className={`h-3 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
         <div
           className={`h-full rounded-full transition-all duration-700 ${
-            color === 'red' ? 'bg-red-500' : color === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-500'
+            color === 'red' ? 'bg-red-500' : color === 'amber' ? 'bg-amber-500' : 'bg-teal-500'
           }`}
           style={{ width: `${disk.usedPercent}%` }}
         />
@@ -75,7 +77,7 @@ function StatLine({ label, value, note, isDark }: { label: string; value: string
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className={`text-xs font-medium uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{label}</span>
+        <span className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{label}</span>
         <span className={`text-lg font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>{value}</span>
       </div>
       {note && <p className={`mt-1 text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{note}</p>}
@@ -221,7 +223,7 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
 
   const cardClass = `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`;
   const tileClass = `p-4 rounded-xl ${isDark ? 'bg-slate-800' : 'bg-slate-50'}`;
-  const tileLabel = `text-xs font-medium uppercase tracking-wider mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`;
+  const tileLabel = `text-xs font-medium mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`;
   const tileValue = `text-xl font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`;
 
   const SortHeader = ({ label, field, className }: { label: string; field: SortKey; className?: string }) => (
@@ -286,13 +288,13 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
     return (
       <div className="space-y-8">
         {!embedded && (
-          <div className="text-center space-y-3">
-            <div className={`h-9 w-64 mx-auto rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
-            <div className={`h-5 w-96 mx-auto rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
+          <div className="space-y-3">
+            <div className={`h-9 w-48 rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
+            <div className={`h-4 w-80 rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
           </div>
         )}
         <div className={`${cardClass} p-6 space-y-4`}>
-          <div className={`h-5 w-40 rounded ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
+          <div className={`h-5 w-40 rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
           <div className="grid grid-cols-3 gap-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className={`h-20 rounded-xl ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
@@ -300,7 +302,7 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
           </div>
         </div>
         <div className={`${cardClass} p-6 space-y-4`}>
-          <div className={`h-5 w-40 rounded ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
+          <div className={`h-5 w-40 rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
           <div className="grid grid-cols-3 gap-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className={`h-20 rounded-xl ${isDark ? 'bg-slate-800' : 'bg-slate-100'} animate-pulse`} />
@@ -315,11 +317,7 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
     return (
       <div className="space-y-8">
         {!embedded && (
-          <div className="text-center space-y-3">
-            <h1 className={`font-display text-4xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              {t('storageDashboard.loadingTitle')}
-            </h1>
-          </div>
+          <PageHeader title={t('storageDashboard.loadingTitle')} />
         )}
         <div className={`text-center py-16 space-y-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           <AlertCircle className="w-12 h-12 mx-auto text-accent-500/50" />
@@ -343,17 +341,10 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
     // every section below is a `Sec` (SettingsUI.tsx), which already carries
     // its own `mt-10 first:mt-0` for card-to-card spacing.
     <>
-      {/* Hero header — suppressed when embedded inside the Settings → Storage tab,
+      {/* Page header, suppressed when embedded inside the Settings Storage pane,
           which already renders its own page heading from the active-tab metadata. */}
       {!embedded && (
-        <div className="text-center space-y-3">
-          <h1 className={`font-display text-4xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            {t('storageDashboard.title')}
-          </h1>
-          <p className={`text-lg max-w-2xl mx-auto ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            {t('storageDashboard.subtitle')}
-          </p>
-        </div>
+        <PageHeader title={t('storageDashboard.title')} subtitle={t('storageDashboard.subtitle')} />
       )}
 
       {/* ── Disks ─────────────────────────────────────────────────────
@@ -362,8 +353,9 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
           only exists once the library has been moved to a separate drive; with
           one card the grid simply has one column. */}
       <div className="mt-10 first:mt-0 grid gap-x-6 lg:grid-cols-2">
-        <div>
+        <div className="flex min-w-0">
           <Sec
+            fill
             title={t('storageDashboard.localServer.title')}
             description={t('storageDashboard.localServer.description')}
             isDark={isDark}
@@ -406,8 +398,9 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
         </div>
 
         {systemStorage?.libraryDisk && (
-          <div className="mt-10 lg:mt-0">
+          <div className="mt-10 flex min-w-0 lg:mt-0">
             <Sec
+              fill
               title={t('storageDashboard.libraryDrive.title')}
               description={t('storageDashboard.libraryDrive.description')}
               isDark={isDark}
@@ -475,7 +468,7 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
                             <Image className="w-4 h-4 text-teal-400 shrink-0" />
                             <Link
                               to={`/object/${encodeURIComponent(obj.objectId)}`}
-                              className={`truncate rounded transition-colors hover:underline ${
+                              className={`truncate rounded-lg transition-colors hover:underline ${
                                 isDark ? 'hover:text-accent-300' : 'hover:text-accent-700'
                               }`}
                             >
@@ -584,7 +577,7 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
                               <Image className="w-4 h-4 text-accent-500 shrink-0" />
                               <Link
                                 to={`/object/${encodeURIComponent(obj.id)}`}
-                                className={`truncate rounded transition-colors hover:underline ${
+                                className={`truncate rounded-lg transition-colors hover:underline ${
                                   isDark ? 'hover:text-accent-300' : 'hover:text-accent-700'
                                 }`}
                               >

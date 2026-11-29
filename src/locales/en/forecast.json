@@ -102,6 +102,14 @@
     "precip": "Precip"
   },
   "imagingWindow": {
+    "dewFrom": "Dew risk from {{time}}: plan a dew heater.",
+    "dewWatchFrom": "Dew possible from {{time}}: the air gets within 5°C of the dew point.",
+    "colJet": "Jet stream",
+    "colMargin": "Dew spread",
+    "colPrecip": "Rain",
+    "jetNote": "Upper-level wind (500 hPa). Above about 80 km/h (50 mph) it tends to blur the stars.",
+    "marginNote": "Air temperature minus dew point. Under about 5°C (9°F) is worth watching; under 3°C (5°F) the app warns of dew.",
+    "seeingNote": "A rough estimate from 7Timer's weather model. Treat it as a guide, not a measurement.",
     "ariaLabel": "Tonight's imaging window",
     "title": "Tonight's imaging window",
     "astronomicalDark": "Astronomical darkness",
@@ -116,6 +124,7 @@
     "colWind": "Wind",
     "colTemp": "Temp",
     "colDew": "Dew",
+    "swipeHint": "Swipe sideways for more columns.",
     "moonDown": "Down",
     "dewRisk": "Risk",
     "moonSummary": "Moon {{percent}}% illuminated.",

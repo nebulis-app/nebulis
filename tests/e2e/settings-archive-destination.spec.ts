@@ -180,7 +180,7 @@ test.describe('Settings — choosing the archive destination', () => {
 
     await dialog.getByRole('button', { name: 'Forget the saved password', exact: true }).click();
     // The credential changed, so the connection test no longer stands and the save has
-    // to wait for a new one. That is the honest behaviour, not a wart.
+    // to wait for a new one. That is the honest behavior, not a wart.
     await expect(dialog.getByText(/a password is saved/i)).toHaveCount(0);
     await dialog.getByRole('button', { name: /test connection/i }).click();
     await expect(dialog.getByText(/^Connected\./)).toBeVisible();

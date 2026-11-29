@@ -282,7 +282,7 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
                   type="checkbox"
                   checked={selected.has(file.relPath)}
                   onChange={() => toggle(file.relPath)}
-                  className="h-4 w-4 shrink-0 rounded accent-accent-500"
+                  className="h-4 w-4 shrink-0 rounded-lg accent-accent-500"
                 />
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-[0.8125rem] ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
@@ -321,7 +321,7 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
             type="button"
             onClick={restoreEverything}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-action px-4 py-2 text-sm font-medium text-action-ink transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {progress ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
             {progress
@@ -334,7 +334,7 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
             type="button"
             onClick={restore}
             disabled={busy || selected.size === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-action px-4 py-2 text-sm font-medium text-action-ink transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Check className="h-3.5 w-3.5" />
             {t('archiveDisk.restoreSelected', { count: selected.size })}

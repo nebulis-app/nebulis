@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Filter, Grid3x3, ImagePlus, LayoutGrid, ScanSearch, SlidersHorizontal, Star } from 'lucide-react';
+import { Filter, Grid3x3, ImagePlus, LayoutGrid, SlidersHorizontal, Star } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useSunWording } from './solarObjectContext';
@@ -11,36 +11,45 @@ import { ActiveFilterChips, FilterSection, Pill, PopoverResetButton, type Active
 import type { ObjectMedia } from '../../lib/api/library';
 import { MEDIA_GROUPS, MEDIA_SORTS, MEDIA_TABS, defaultGroupFor, type MediaCounts, type MediaViewState } from './useObjectMedia';
 import { TILE_DEFAULT, TILE_MAX, TILE_MIN, TILE_STEP, type TileSize } from './tileSizing';
+import { FILTER_ON, TAB_ACTIVE, TAB_COUNT_ACTIVE, toolbarIdle } from '../filters/selection';
+
+export type NightsLayout = 'list' | 'grid';
 
 interface Props {
   state: MediaViewState;
   update: (patch: Partial<MediaViewState>) => void;
+  /** The Nights tab's layout, kept by the page. */
+  nightsLayout?: NightsLayout;
+  onNightsLayoutChange?: (layout: NightsLayout) => void;
   clearFilters: () => void;
   activeFilterCount: number;
   counts: MediaCounts | undefined;
   facets: ObjectMedia['facets'] | undefined;
   size: TileSize;
   onSizeChange: (size: TileSize) => void;
+  /** False when nothing on this view is drawn at the chosen size (every night is a one-row night, say). The slider is
+   *  then shown disabled, so the setting is still where people look for it. */
+  tileSizeApplies?: boolean;
   /** Admin only: opens the file picker for a processed-image upload. */
   onUpload: (() => void) | null;
-  /** Admin only: opens the frame review on the Subframes tab, where it takes the place of Add image. */
-  onReview: (() => void) | null;
 }
 
-export function MediaTabs({ state, update, counts, isAdmin, solar = false, trailing }: Pick<Props, 'state' | 'update' | 'counts'> & {
+export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSyncSubframes = true, trailing }: Pick<Props, 'state' | 'update' | 'counts'> & {
   isAdmin: boolean;
   /** The Sun: its Nights tab reads Days. */
   solar?: boolean;
+  /** False when no telescope could ever supply sub-frames (an object built from uploads alone): the Subframes tab
+   *  would be empty for good, so it is left out until something lands in it. */
+  canSyncSubframes?: boolean;
   /** The page's controls, shown at the right of the tab row. */
   trailing?: React.ReactNode;
 }) {
   const { t } = useTranslation('library');
-  const { isDark, isNight, isSpace } = useTheme();
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
-  const accentBorder = isNight ? 'border-red-400' : isSpace ? 'border-violet-400' : 'border-accent-500';
+  const { isDark } = useTheme();
   // Hide a tab with nothing in it, but never the one you are on, Images, Subframes, Nights, or (for an admin, who can
   // add to it) Projects. Subframes explains how to get them when there are none.
-  const tabs = MEDIA_TABS.filter(id => id === 'all' || id === 'sub' || id === 'nights' || (id === 'project' && isAdmin)
+  const tabs = MEDIA_TABS.filter(id => id === 'all' || id === 'nights' || (id === 'project' && isAdmin)
+    || (id === 'sub' && (canSyncSubframes || (counts?.[id] ?? 0) > 0))
     || id === state.tab || (counts?.[id] ?? 0) > 0);
 
   // Same underlined row as the observation page's ObservationTabs, so the two pages navigate alike.
@@ -59,15 +68,17 @@ export function MediaTabs({ state, update, counts, isAdmin, solar = false, trail
             onClick={() => update({ tab: id })}
             className={`font-display text-[0.8125rem] font-medium inline-flex items-center gap-2 px-3.5 py-2.5 border-b-2 -mb-px whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
               active
-                ? `${accentText} ${accentBorder}`
+                ? TAB_ACTIVE
                 : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
             }`}
           >
             {t(`objectMedia.tab.${solar && id === 'nights' ? 'days' : id}`)}
-            {count > 0 && (
+            {/* Every tab carries its count once the counts are known, zero included: a tab with no badge next to
+                tabs with badges read as "not loaded" rather than "empty". */}
+            {counts && (
               <span className={`text-[0.6875rem] font-sans tabular-nums px-1.5 py-px rounded-full ${
                 active
-                  ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
+                  ? TAB_COUNT_ACTIVE
                   : isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-500'
               }`}>
                 {count}
@@ -100,56 +111,37 @@ function ToolbarButton({ icon, label, open, active, badge, onClick }: {
       onClick={onClick}
       aria-haspopup="dialog"
       aria-expanded={open}
-      className={`${TOOLBAR_BTN} ${
-        active
-          ? isDark ? 'bg-accent-500/15 text-accent-400 ring-accent-500/30' : 'bg-accent-500 text-white ring-accent-500'
-          : isDark ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100'
-      }`}
+      className={`${TOOLBAR_BTN} h-10 ${active ? FILTER_ON : toolbarIdle(isDark)}`}
     >
       {icon}
       {label}
       {badge ? (
-        <span className={`min-w-[1.25rem] px-1 rounded-full text-xs text-center ${isDark ? 'bg-accent-500/25' : 'bg-white/25'}`}>{badge}</span>
+        <span className="min-w-[1.25rem] rounded-full bg-accent-500/25 px-1 text-center text-xs">{badge}</span>
       ) : null}
-      <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
     </button>
   );
 }
 
 /** View, Filters and the tab's add button. Sits at the right of the tab row. */
 export function MediaToolbar({
-  state, update, clearFilters, activeFilterCount, counts, facets, size, onSizeChange, onUpload, onReview,
+  state, update, clearFilters, activeFilterCount, counts, facets, size, onSizeChange, onUpload,
+  nightsLayout = 'list', onNightsLayoutChange, tileSizeApplies = true,
 }: Props) {
   const { t } = useTranslation('library');
   const { isDark } = useTheme();
 
+  // The same controls on every tab, so the row does not change shape as you move between them.
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {state.tab !== 'nights' && <ViewPopover state={state} update={update} size={size} onSizeChange={onSizeChange} />}
+      <ViewPopover state={state} update={update} size={size} onSizeChange={onSizeChange} nightsLayout={nightsLayout} onNightsLayoutChange={onNightsLayoutChange} tileSizeApplies={tileSizeApplies} />
       <FilterPopover state={state} update={update} clearFilters={clearFilters} count={activeFilterCount} facets={facets} counts={counts} />
-      {state.tab === 'sub' ? onReview && (
-        <button
-          type="button"
-          onClick={onReview}
-          title={t('objectMedia.analyzeFramesTitle')}
-          className={`${TOOLBAR_BTN} font-semibold ${
-            isDark
-              ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 ring-accent-500/30'
-              : 'bg-accent-500 text-white hover:bg-accent-600 ring-accent-500'
-          }`}
-        >
-          <ScanSearch className="h-4 w-4" />
-          {t('objectMedia.toolbar.reviewFrames')}
-        </button>
-      ) : state.tab !== 'nights' && onUpload && (
+      {state.tab !== 'nights' && onUpload && (
+        // Quiet, like View and Filters: the banner's Add observation is the page's one accent button.
+        // Not on Subframes: an uploaded picture is not a sub-frame, and that tab is for working through them.
         <button
           type="button"
           onClick={onUpload}
-          className={`${TOOLBAR_BTN} font-semibold ${
-            isDark
-              ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 ring-accent-500/30'
-              : 'bg-accent-500 text-white hover:bg-accent-600 ring-accent-500'
-          }`}
+          className={`${TOOLBAR_BTN} h-10 ${toolbarIdle(isDark)}`}
         >
           <ImagePlus className="h-4 w-4" />
           {t('objectMedia.toolbar.addImage')}
@@ -160,7 +152,10 @@ export function MediaToolbar({
 }
 
 /** One removable chip per active filter, under the tab row. */
-export function MediaFilterChips({ state, update, clearFilters, facets }: Pick<Props, 'state' | 'update' | 'clearFilters' | 'facets'>) {
+export function MediaFilterChips({ state, update, clearFilters, facets, hideNight = false }: Pick<Props, 'state' | 'update' | 'clearFilters' | 'facets'> & {
+  /** The page already names the night (one night of sub-frames, with its own heading and way back). */
+  hideNight?: boolean;
+}) {
   const { t } = useTranslation('library');
   const { isDark } = useTheme();
 
@@ -174,7 +169,7 @@ export function MediaFilterChips({ state, update, clearFilters, facets }: Pick<P
   }
   if (state.filter) chips.push({ key: 'filter', label: state.filter, clear: () => update({ filter: '' }) });
   if (state.format) chips.push({ key: 'format', label: state.format, clear: () => update({ format: '' }) });
-  if (state.night) {
+  if (state.night && !hideNight) {
     chips.push({
       key: 'night',
       label: formatDate(new Date(`${state.night}T12:00:00`), { year: 'numeric', month: 'short', day: 'numeric' }),
@@ -195,15 +190,18 @@ export function MediaFilterChips({ state, update, clearFilters, facets }: Pick<P
 }
 
 /** Group by and sort, as pills in the same "View" popover the Library uses. */
-function ViewPopover({ state, update, size, onSizeChange }: Pick<Props, 'state' | 'update' | 'size' | 'onSizeChange'>) {
+function ViewPopover({ state, update, size, onSizeChange, nightsLayout = 'list', onNightsLayoutChange, tileSizeApplies = true }: Pick<Props, 'state' | 'update' | 'size' | 'onSizeChange' | 'nightsLayout' | 'onNightsLayoutChange' | 'tileSizeApplies'>) {
   const { t } = useTranslation('library');
   const sun = useSunWording();
   const { isDark } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false), { enabled: open, closeOnEscape: true });
+  // The Nights tab is a list of nights, not a grid of files: its only choices are the layout and the order.
+  const nights = state.tab === 'nights';
+  const showsTiles = !nights;
   // Tile size is a display preference, so it resets with the rest but doesn't light the dot.
-  const custom = state.group !== defaultGroupFor(state.tab) || state.sort !== 'newest';
+  const custom = nights ? state.sort !== 'newest' || nightsLayout !== 'list' : state.group !== defaultGroupFor(state.tab) || state.sort !== 'newest';
 
   return (
     <div ref={ref} className="relative">
@@ -221,24 +219,34 @@ function ViewPopover({ state, update, size, onSizeChange }: Pick<Props, 'state' 
             isDark={isDark}
             label={t('gallery.reset')}
             disabled={!custom && size === TILE_DEFAULT}
-            onReset={() => { update({ group: defaultGroupFor(state.tab), sort: 'newest' }); onSizeChange(TILE_DEFAULT); }}
+            onReset={() => { update({ group: defaultGroupFor(state.tab), sort: 'newest' }); onSizeChange(TILE_DEFAULT); onNightsLayoutChange?.('list'); }}
           />
-          <FilterSection title={t('objectMedia.toolbar.groupBy')} isDark={isDark}>
-            {MEDIA_GROUPS.map(id => (
-              <Pill key={id} active={state.group === id} isDark={isDark} onClick={() => update({ group: id })}>
-                {t(`objectMedia.groupBy.${id}`, sun)}
-              </Pill>
-            ))}
-          </FilterSection>
+          {nights ? (
+            <FilterSection title={t('objectMedia.toolbar.layout')} isDark={isDark}>
+              {(['list', 'grid'] as const).map(id => (
+                <Pill kind="choice" key={id} active={nightsLayout === id} isDark={isDark} onClick={() => onNightsLayoutChange?.(id)}>
+                  {t(`objectMedia.nightsLayout.${id}`)}
+                </Pill>
+              ))}
+            </FilterSection>
+          ) : (
+            <FilterSection title={t('objectMedia.toolbar.groupBy')} isDark={isDark}>
+              {MEDIA_GROUPS.map(id => (
+                <Pill kind="choice" key={id} active={state.group === id} isDark={isDark} onClick={() => update({ group: id })}>
+                  {t(`objectMedia.groupBy.${id}`, sun)}
+                </Pill>
+              ))}
+            </FilterSection>
+          )}
           <FilterSection title={t('objectMedia.toolbar.sort')} isDark={isDark}>
-            {MEDIA_SORTS.map(id => (
-              <Pill key={id} active={state.sort === id} isDark={isDark} onClick={() => update({ sort: id })}>
+            {MEDIA_SORTS.filter(id => !nights || id !== 'time').map(id => (
+              <Pill kind="choice" key={id} active={state.sort === id} isDark={isDark} onClick={() => update({ sort: id })}>
                 {t(`objectMedia.sort.${id}`)}
               </Pill>
             ))}
           </FilterSection>
-          <FilterSection title={t('objectMedia.toolbar.tileSize')} isDark={isDark}>
-            <div className="flex w-full items-center gap-2">
+          {showsTiles && <FilterSection title={t('objectMedia.toolbar.tileSize')} isDark={isDark}>
+            <div className={`flex w-full items-center gap-2 ${tileSizeApplies ? '' : 'opacity-50'}`}>
               <Grid3x3 className={`h-4 w-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
               <input
                 type="range"
@@ -247,12 +255,19 @@ function ViewPopover({ state, update, size, onSizeChange }: Pick<Props, 'state' 
                 step={TILE_STEP}
                 value={size}
                 onChange={e => onSizeChange(Number(e.target.value))}
+                disabled={!tileSizeApplies}
                 aria-label={t('objectMedia.toolbar.tileSize')}
-                className="flex-1 cursor-pointer accent-amber-400"
+                aria-describedby={tileSizeApplies ? undefined : 'tile-size-unused'}
+                className="flex-1 cursor-pointer accent-amber-400 disabled:cursor-not-allowed"
               />
               <LayoutGrid className={`h-4 w-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
             </div>
-          </FilterSection>
+            {!tileSizeApplies && (
+              <p id="tile-size-unused" className={`mt-1.5 w-full text-[0.6875rem] leading-snug ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                {t('objectMedia.toolbar.tileSizeUnused')}
+              </p>
+            )}
+          </FilterSection>}
         </div>
       )}
     </div>
@@ -280,6 +295,7 @@ function FilterPopover({ state, update, clearFilters, count, facets, counts }: {
   const lightFilters = (facets?.filters.length ?? 0) > 1 || state.filter ? facets?.filters ?? [] : [];
   const formats = (facets?.formats.length ?? 0) > 1 || state.format ? facets?.formats ?? [] : [];
   const nights = (facets?.nights.length ?? 0) > 1 || state.night ? facets?.nights ?? [] : [];
+  // Frames are not favorited, so Subframes has nothing to narrow by it (unless the filter is somehow already on).
   const showFavorites = state.favorites || (counts?.all ?? 0) > 0;
   const countStyle = 'tabular-nums opacity-60';
 

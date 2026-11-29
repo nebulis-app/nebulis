@@ -1,3 +1,4 @@
+/* eslint-disable local/no-off-scale-radius -- miniature theme previews, drawn at 1/10 scale */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme, type Theme, THEME_OPTIONS } from '../../hooks/useTheme';
@@ -6,8 +7,9 @@ import { useUiScale, UI_SCALE_MIN, UI_SCALE_MAX, UI_SCALE_STEP } from '../../hoo
 import { useCompactBanners } from '../../hooks/useCollapsedHero';
 import { useNavVisibility, type NavItemId } from '../../hooks/useNavVisibility';
 import type { Settings as SettingsType } from '../../types';
-import { Sec, Row, Seg, RadioCard, Toggle, getInputClass } from './SettingsUI';
-import { Library, Images, Calendar, CloudMoon, Crosshair, Compass, BookOpen, Aperture, Settings as SettingsIcon, HelpCircle, GripVertical, Lock } from 'lucide-react';
+import { Sec, Row, Seg, RadioCard, Toggle } from './SettingsUI';
+import { Library, Images, Calendar, CloudMoon, Crosshair, Compass, BookOpen, Aperture, Telescope, Settings as SettingsIcon, HelpCircle, GripVertical, Lock } from 'lucide-react';
+import { Select } from '../ui/Select';
 
 const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
   library:       <Library className="w-4 h-4" />,
@@ -15,6 +17,7 @@ const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
   observations:  <Calendar className="w-4 h-4" />,
   forecast:      <CloudMoon className="w-4 h-4" />,
   planner:       <Crosshair className="w-4 h-4" />,
+  control:       <Telescope className="w-4 h-4" />,
   explore:       <Compass className="w-4 h-4" />,
   catalogs:      <BookOpen className="w-4 h-4" />,
   calibrations:  <Aperture className="w-4 h-4" />,
@@ -92,7 +95,7 @@ export function GeneralSection({
       {/* Language */}
       <Sec title={t('settings.language.title')} description={t('settings.language.description')} isDark={isDark}>
         <Row label={t('settings.language.label')} isDark={isDark}>
-          <select
+          <Select
             aria-label={t('settings.language.label')}
             value={language}
             onChange={(e) => {
@@ -100,12 +103,12 @@ export function GeneralSection({
               const match = languages.find(l => l.code === code);
               if (match) setLanguage(match.code);
             }}
-            className={`${getInputClass(isDark)} !w-auto !py-2 text-[0.8125rem]`}
+            isDark={isDark} className="w-auto"
           >
             {languages.map(l => (
               <option key={l.code} value={l.code}>{l.label}</option>
             ))}
-          </select>
+          </Select>
         </Row>
       </Sec>
 
@@ -141,6 +144,7 @@ export function GeneralSection({
             checked={nebulaBackdrop}
             onChange={setNebulaBackdrop}
             disabled={theme !== 'dark'}
+            label={tSettings('appearance.nebulaBackdrop.label')}
           />
         </Row>
         <Row
@@ -182,7 +186,7 @@ export function GeneralSection({
           description={tSettings('appearance.compactBanners.description')}
           isDark={isDark}
         >
-          <Toggle checked={compactBanners} onChange={setCompactBanners} />
+          <Toggle checked={compactBanners} onChange={setCompactBanners} label={tSettings('appearance.compactBanners.label')} />
         </Row>
       </Sec>
 
@@ -244,7 +248,7 @@ export function GeneralSection({
                   if (e.key === 'ArrowUp') { e.preventDefault(); moveItem(item.id, -1); }
                   if (e.key === 'ArrowDown') { e.preventDefault(); moveItem(item.id, 1); }
                 }}
-                className={`shrink-0 p-1 rounded cursor-grab active:cursor-grabbing touch-none ${
+                className={`shrink-0 p-1 rounded-lg cursor-grab active:cursor-grabbing touch-none ${
                   isDark ? 'text-slate-600 hover:text-slate-400' : 'text-slate-300 hover:text-slate-500'
                 }`}
               >
@@ -270,7 +274,7 @@ export function GeneralSection({
                 )}
               </div>
               <div className="shrink-0 flex items-center">
-                <Toggle checked={isVisible(item.id)} onChange={() => toggle(item.id)} disabled={locked} />
+                <Toggle checked={isVisible(item.id)} onChange={() => toggle(item.id)} disabled={locked} label={t(item.labelKey)} />
               </div>
             </div>
           );

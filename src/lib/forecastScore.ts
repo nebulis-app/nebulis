@@ -6,7 +6,7 @@
  * original page-local version; only its home moved.
  */
 import type { ForecastHour } from './api/planner';
-import { formatTime12 } from './formatLocale';
+import { formatClock } from './formatLocale';
 
 /** The band label and recommendation sentence both live in common.json (not
  *  forecast.json/planner.json) since this scoring engine is shared by the
@@ -90,6 +90,17 @@ export function scoreRingColor(score: number, isNight = false): string {
 
 export function scoreHex(score: number, isNight = false): string {
   return bandFor(score, isNight).hex;
+}
+
+/** The same bands in ink dark enough to read on the pale light-theme panel (WCAG 3:1 or better for large text). */
+const LIGHT_PANEL_HEX = ['#047857', '#047857', '#2563eb', '#b45309', '#c2410c', '#b91c1c'];
+
+/** The band's color for text drawn on a pale panel. Night keeps its red ladder, which is already dark enough. */
+export function scoreInkHex(score: number, isNight = false): string {
+  if (isNight) return bandFor(score, true).hex;
+  const bands = SCORE_BANDS;
+  const index = bands.findIndex(b => score >= b.min);
+  return LIGHT_PANEL_HEX[index === -1 ? bands.length - 1 : index];
 }
 
 export function scoreLabel(score: number, t: TFunc): string {
@@ -219,7 +230,7 @@ export function localHour(date: Date, timeZone?: string): number {
 export function formatTime(iso: string, timeZone?: string): string {
   if (!iso) return '-';
   try {
-    return formatTime12(new Date(iso), timeZone);
+    return formatClock(new Date(iso), timeZone);
   } catch {
     return '-';
   }

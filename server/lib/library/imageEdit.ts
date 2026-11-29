@@ -43,7 +43,7 @@ export interface RenderOptions {
 export async function renderEditedPicture(opts: RenderOptions): Promise<{ width: number; height: number }> {
   const { edit } = opts;
   // limitInputPixels off: the whole point is large stacks, and the file is one the library already holds.
-  const decoded = sharp(opts.sourcePath, { limitInputPixels: false }).rotate().toColourspace('srgb');
+  const decoded = sharp(opts.sourcePath, { limitInputPixels: false }).rotate().toColorspace('srgb');
   let pic = await toRaw(opts.format === 'jpeg' ? decoded.flatten({ background: '#000' }) : decoded);
 
   if (edit.crop) {

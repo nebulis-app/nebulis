@@ -45,7 +45,7 @@ class Boundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => this.setState({ error: null })}
-              className="px-4 py-2 bg-accent-500 text-white rounded-lg text-sm font-medium hover:bg-accent-600 transition"
+              className="px-4 py-2 bg-action text-action-ink rounded-xl text-sm font-medium hover:bg-action-hover transition"
             >
               {t('tryAgain')}
             </button>

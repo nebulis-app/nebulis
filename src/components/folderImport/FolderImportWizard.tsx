@@ -120,10 +120,10 @@ export function FolderImportWizard({
   // invisibly, then commit a plan the user already discarded — against a
   // staging dir handleClose had already deleted via discardImportTempSession.
   // Same pattern as SyncSubframesModal's cancelledRef.
-  const cancelledRef = useRef(false);
+  const canceledRef = useRef(false);
   useEffect(() => {
-    cancelledRef.current = false;
-    return () => { cancelledRef.current = true; };
+    canceledRef.current = false;
+    return () => { canceledRef.current = true; };
   }, []);
 
   const card = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
@@ -158,7 +158,7 @@ export function FolderImportWizard({
     mutationFn: async (plan: ImportCommitPlan) => {
       let attempt = 0;
       while (true) {
-        if (cancelledRef.current) throw new Error(t('folderImportWizard.importCancelledError'));
+        if (canceledRef.current) throw new Error(t('folderImportWizard.importCancelledError'));
         try {
           return await commitFolderImport(plan);
         } catch (err) {
@@ -173,7 +173,7 @@ export function FolderImportWizard({
           const finished = await new Promise<boolean>(resolve => {
             let waitErrors = 0;
             const tick = async () => {
-              if (cancelledRef.current) { resolve(false); return; }
+              if (canceledRef.current) { resolve(false); return; }
               try {
                 const s = await getImportStatus();
                 waitErrors = 0;
@@ -181,11 +181,11 @@ export function FolderImportWizard({
               } catch {
                 if (++waitErrors >= 5) { resolve(false); return; }
               }
-              if (!cancelledRef.current) setTimeout(tick, 2000);
+              if (!canceledRef.current) setTimeout(tick, 2000);
             };
             setTimeout(tick, 2000);
           });
-          if (cancelledRef.current) throw new Error(t('folderImportWizard.importCancelledError'));
+          if (canceledRef.current) throw new Error(t('folderImportWizard.importCancelledError'));
           if (!finished) throw new Error(t('folderImportWizard.lostConnectionWaiting'));
         }
       }
@@ -403,7 +403,7 @@ export function FolderImportWizard({
             objectsDone={statusQuery.data?.objectsDone ?? 0}
             objectsTotal={statusQuery.data?.objectsTotal ?? totals.objects}
             error={statusQuery.data?.error ?? null}
-            cancelling={cancelRequested}
+            canceling={cancelRequested}
             archivedFiles={statusQuery.data?.archivedFiles ?? 0}
             archivePath={statusQuery.data?.archivePath ?? null}
             restackArchivedFiles={statusQuery.data?.restackArchivedFiles ?? 0}
@@ -449,7 +449,7 @@ export function FolderImportWizard({
             <button
               onClick={handleCommit}
               disabled={totals.files === 0 || commitMutation.isPending}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
             >
               {commitMutation.isPending
                 ? <><RotateCw className="w-4 h-4 animate-spin" /> {t('folderImportWizard.starting')}</>
@@ -473,7 +473,7 @@ export function FolderImportWizard({
 
       {phase === 'done' && (
         <div className={`flex items-center justify-end px-6 py-4 border-t ${border}`}>
-          <button onClick={handleClose} className="px-5 py-2 rounded-xl text-sm font-medium bg-accent-500 text-white hover:bg-accent-600 transition">
+          <button onClick={handleClose} className="px-5 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition">
             {t('folderImportWizard.done')}
           </button>
         </div>
@@ -483,7 +483,7 @@ export function FolderImportWizard({
 }
 
 function CommitProgress({
-  phase, filesTotal, filesDone, objectsDone, objectsTotal, error, cancelling,
+  phase, filesTotal, filesDone, objectsDone, objectsTotal, error, canceling,
   archivedFiles, archivePath, restackArchivedFiles, restackArchivePath,
 }: {
   phase: Phase;
@@ -492,7 +492,7 @@ function CommitProgress({
   objectsDone: number;
   objectsTotal: number;
   error: string | null;
-  cancelling: boolean;
+  canceling: boolean;
   /** Files kept from the calibration/daytime folders, which are copied as
    *  files rather than imported as objects. Zero unless archive mode is on. */
   archivedFiles: number;
@@ -511,7 +511,7 @@ function CommitProgress({
   // Every file is accounted for but the server has not reported done: it is
   // saving objects, looking up catalog details and warming thumbnails. Say so
   // rather than leaving a full bar and a frozen count that looks hung.
-  const finishing = !cancelling && filesTotal > 0 && filesDone >= filesTotal;
+  const finishing = !canceling && filesTotal > 0 && filesDone >= filesTotal;
 
   if (phase === 'done' && error) {
     return (
@@ -560,7 +560,7 @@ function CommitProgress({
           {finishing
             ? t('folderImportWizard.finishingProgress')
             : <>
-                {cancelling ? t('folderImportWizard.cancellingProgress') : t('folderImportWizard.importingProgress')}{' '}
+                {canceling ? t('folderImportWizard.cancellingProgress') : t('folderImportWizard.importingProgress')}{' '}
                 {t('folderImportWizard.progressOf', { done: filesDone, total: t('folderImportWizard.filesCount', { count: filesTotal }) })}
                 {objectsTotal > 0 ? t('folderImportWizard.progressObject', { current: Math.min(objectsDone + 1, objectsTotal), total: objectsTotal }) : ''}
               </>}

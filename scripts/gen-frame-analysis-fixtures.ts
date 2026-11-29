@@ -19,7 +19,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { precessFromJ2000 } from '../server/lib/seestar/precession.js';
+import { precessFromJ2000 } from '../server/lib/precession.js';
 import { FRAME_METRICS_VERSION, measureFrame, type FrameMetrics, type TargetSpec } from '../server/lib/frameAnalysis/measure.js';
 import { rankFrames, rankNight, type NightFrame } from '../server/lib/frameAnalysis/ranking.js';
 

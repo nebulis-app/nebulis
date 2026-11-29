@@ -309,6 +309,46 @@ describe('assignRigSets', () => {
     expect(assignRigSets([train({}), train({ camera: 'ZWO ASI2600MM Pro' })]).sets.size).toBe(2);
   });
 
+  // Telescope.live's capture software wrote INSTRUME = 'FLI' for a while, then the full model, for one camera.
+  const PL16803 = { px: [4096, 4096] as [number, number], pixelUm: 9 };
+  const PL9000 = { px: [3056, 3056] as [number, number], pixelUm: 12 };
+  const spa2 = (over: Partial<LightTrain>) => train({ telescopeId: 'spa2', name: 'SPA-2', focalLengthMm: 5600, ...over });
+
+  it('folds a shortened camera name into the full one when the sensor is the same', () => {
+    const { ids, sets } = assignRigSets([
+      spa2({ camera: 'FLI PL16803', sensor: PL16803 }),
+      spa2({ camera: 'FLI', sensor: PL16803 }),
+      spa2({ camera: 'FLI', sensor: { px: [4096, 4096], pixelUm: null } }),
+    ]);
+    expect(sets.size).toBe(1);
+    expect(new Set(ids).size).toBe(1);
+    // The set is named after the full name, whichever light came first.
+    const first = assignRigSets([spa2({ camera: 'FLI', sensor: PL16803 }), spa2({ camera: 'FLI PL16803', sensor: PL16803 })]);
+    expect([...first.sets.values()][0].train.camera).toBe('FLI PL16803');
+  });
+
+  it('keeps a shortened name apart when its sensor differs, is unknown, or fits two cameras', () => {
+    // Another sensor: another camera of the same brand.
+    expect(assignRigSets([spa2({ camera: 'FLI PL16803', sensor: PL16803 }), spa2({ camera: 'FLI', sensor: PL9000 })]).sets.size).toBe(2);
+    // No sensor in the header: nothing says it is the same camera.
+    expect(assignRigSets([spa2({ camera: 'FLI PL16803', sensor: PL16803 }), spa2({ camera: 'FLI', sensor: null })]).sets.size).toBe(2);
+    // Not a word-for-word start ("FL" is not "FLI").
+    expect(assignRigSets([spa2({ camera: 'FLI PL16803', sensor: PL16803 }), spa2({ camera: 'FL', sensor: PL16803 })]).sets.size).toBe(2);
+    // Two full names with that sensor: which one is unknown.
+    expect(assignRigSets([
+      spa2({ camera: 'FLI PL16803', sensor: PL16803 }),
+      spa2({ camera: 'FLI ProLine PL16803', sensor: PL16803 }),
+      spa2({ camera: 'FLI', sensor: PL16803 }),
+    ]).sets.size).toBe(3);
+  });
+
+  it('does not fold names across telescopes or configurations', () => {
+    expect(assignRigSets([
+      spa2({ camera: 'FLI PL16803', sensor: PL16803 }),
+      spa2({ telescopeId: 'chi1', name: 'CHI-1', camera: 'FLI', sensor: PL16803 }),
+    ]).sets.size).toBe(2);
+  });
+
   it('keeps two configurations apart even at the same focal length', () => {
     expect(assignRigSets([train({ configId: 'a', configName: 'A' }), train({ configId: 'b', configName: 'B' })]).sets.size).toBe(2);
   });

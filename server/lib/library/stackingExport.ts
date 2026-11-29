@@ -366,6 +366,9 @@ export interface LightTrain {
   focalLengthMm: number | null;
   /** INSTRUME, when the header says. */
   camera: string | null;
+  /** The sensor, from the header: full size in unbinned pixels and pixel size. Tells a shortened INSTRUME
+   *  ("FLI") from another camera: see assignRigSets. */
+  sensor?: { px: [number, number]; pixelUm: number | null } | null;
 }
 
 /** Two focal lengths within this share are one train: FOCALLEN is often the
@@ -374,6 +377,35 @@ export interface LightTrain {
 const RIG_FOCAL_TOLERANCE = 0.05;
 
 const normRigName = (s: string | null) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const rigWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+type Sensor = NonNullable<LightTrain['sensor']>;
+const sameSensor = (a: Sensor, b: Sensor) =>
+  a.px[0] === b.px[0] && a.px[1] === b.px[1]
+  && (a.pixelUm === null || b.pixelUm === null || Math.abs(a.pixelUm - b.pixelUm) <= 0.05 * Math.max(a.pixelUm, b.pixelUm));
+
+/**
+ * Capture software does not always write the camera's full name: Telescope.live's FLI PL16803 is `FLI PL16803` in
+ * some years and `FLI` in others. Within one train, a name that is the start of another, word for word, is that
+ * camera when every sensor it was seen with is one the longer name was seen with too. Two cameras that only share a
+ * brand keep their own sets, and so does a name whose sensor is unknown. Returns each normalized name's canonical one.
+ */
+function cameraAliases(names: Map<string, { raw: string; sensors: Sensor[] }>): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [norm, a] of names) {
+    if (a.sensors.length === 0) continue;
+    const words = rigWords(a.raw);
+    const fits = [...names].filter(([other, b]) => {
+      if (other === norm) return false;
+      const longer = rigWords(b.raw);
+      return longer.length > words.length && words.every((w, i) => longer[i] === w)
+        && a.sensors.every(sa => b.sensors.some(sb => sameSensor(sa, sb)));
+    });
+    // Two longer names it could be ("FLI PL16803", "FLI PL9000" with one sensor): leave it alone.
+    if (fits.length === 1) out.set(norm, fits[0][0]);
+  }
+  return out;
+}
 
 /**
  * The train of each light: the telescope its file was imported for, else the
@@ -405,10 +437,11 @@ function trainResolver(objectId: string): (light: LightInfo) => LightTrain {
     const night = nightOf(light.night);
     const telescopeId = light.telescopeId ?? night.telescopeId;
     const camera = light.rig?.camera ?? null;
+    const sensor = light.rig?.sensorPx ? { px: light.rig.sensorPx, pixelUm: light.rig.pixelUm ?? null } : null;
     if (!telescopeId) {
       return {
         source: 'header', telescopeId: null, name: light.rig?.telescope ?? light.rig?.mount ?? null,
-        configId: null, configName: null, focalLengthMm: light.rig?.focalLengthMm ?? null, camera,
+        configId: null, configName: null, focalLengthMm: light.rig?.focalLengthMm ?? null, camera, sensor,
       };
     }
     const own = telescopeId === night.telescopeId;
@@ -419,7 +452,7 @@ function trainResolver(objectId: string): (light: LightInfo) => LightTrain {
     );
     return {
       source: 'session', telescopeId, name: names.get(telescopeId) ?? null,
-      configId: optics.configId, configName: optics.configName, focalLengthMm: optics.focalLengthMm, camera,
+      configId: optics.configId, configName: optics.configName, focalLengthMm: optics.focalLengthMm, camera, sensor,
     };
   };
 }
@@ -442,17 +475,32 @@ export function assignRigSets(trains: readonly LightTrain[]): { ids: string[]; s
   const baseOf = (t: LightTrain) => `${t.source}|${t.telescopeId ?? normRigName(t.name)}|${t.configId ?? ''}`;
   const bases = trains.map(baseOf);
 
+  // Each train's camera names with the sensors seen under them, to fold a shortened name into the full one.
+  const namesByBase = new Map<string, Map<string, { raw: string; sensors: Sensor[] }>>();
+  trains.forEach((t, i) => {
+    const cam = normRigName(t.camera);
+    if (!cam) return;
+    const names = namesByBase.get(bases[i]) ?? new Map<string, { raw: string; sensors: Sensor[] }>();
+    const entry = names.get(cam) ?? { raw: t.camera!, sensors: [] };
+    if (t.sensor && !entry.sensors.some(x => sameSensor(x, t.sensor!))) entry.sensors.push(t.sensor);
+    names.set(cam, entry);
+    namesByBase.set(bases[i], names);
+  });
+  const aliasesByBase = new Map([...namesByBase].map(([base, names]) => [base, cameraAliases(names)]));
+  const canonicalCam = (base: string, cam: string) => aliasesByBase.get(base)?.get(cam) ?? cam;
+  const rawName = (base: string, cam: string) => namesByBase.get(base)?.get(cam)?.raw ?? null;
+
   const camerasByBase = new Map<string, Set<string>>();
   trains.forEach((t, i) => {
     const cam = normRigName(t.camera);
     if (!cam) return;
     const set = camerasByBase.get(bases[i]) ?? new Set<string>();
-    set.add(cam);
+    set.add(canonicalCam(bases[i], cam));
     camerasByBase.set(bases[i], set);
   });
   const cams = trains.map((t, i) => {
     const cam = normRigName(t.camera);
-    if (cam) return cam;
+    if (cam) return canonicalCam(bases[i], cam);
     const known = camerasByBase.get(bases[i]);
     return known && known.size === 1 ? [...known][0] : '';
   });
@@ -488,7 +536,9 @@ export function assignRigSets(trains: readonly LightTrain[]): { ids: string[]; s
   trains.forEach((t, i) => {
     const existing = sets.get(ids[i]);
     if (!existing) {
-      sets.set(ids[i], { id: ids[i], train: { ...t, focalLengthMm: focalOf(t, i) } });
+      // A set's camera is the full name, even when its first light carried the shortened one.
+      const camera = cams[i] ? rawName(bases[i], cams[i]) ?? t.camera : t.camera;
+      sets.set(ids[i], { id: ids[i], train: { ...t, camera, focalLengthMm: focalOf(t, i) } });
     } else if (!existing.train.camera && t.camera) {
       existing.train = { ...existing.train, camera: t.camera };
     }

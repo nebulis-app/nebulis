@@ -322,18 +322,37 @@ export interface NightFrame {
   filter: string | null;
   exposure: string | null;
   metrics: FrameMetrics;
+  /** The optical train recorded for the frame's night (see `sessionTrainKey` in sessionOptics.ts), or null/absent
+   *  when none is, and the train is then read from the headers. */
+  train?: string | null;
 }
 
 /**
- * Frames are compared only with frames taken the same way: the same filter and exposure, through the same camera at
- * the same focal length (a library can hold one object shot with several telescopes, or a smart telescope and a
- * rig), at the same frame size (binning, crop). FOCALLEN is often rounded or entered by hand, so focal lengths
- * within 5 % of the shortest one in their group count as the same train (see `focalGroups`).
+ * Frames are compared only with frames taken the same way: the same filter and exposure, through the same optical
+ * train (a library can hold one object shot with several telescopes, or one OTA with and without a reducer), at the
+ * same frame size (binning, crop).
+ *
+ * The train is the one recorded for the session (Settings → Telescopes → optical configurations, chosen per night or
+ * matched by focal length; see sessionOptics.ts) when there is one: two nights with and without the reducer then
+ * never mix, even when their headers look alike. Without one it is read from the headers, as before: the same camera
+ * at the same focal length, where FOCALLEN, often rounded or entered by hand, counts as the same within 5 % of the
+ * shortest one in its group (see `focalGroups`).
  */
+export function comparisonKey(
+  filter: string | null,
+  exposure: string | null,
+  m: Pick<FrameMetrics, 'rig' | 'width' | 'height'>,
+  focalOf: (focal: number) => number,
+  train: string | null = null,
+): string {
+  const how = train !== null
+    ? [`train:${train}`]
+    : [(m.rig.camera ?? '').toLowerCase(), m.rig.focal !== null ? focalOf(m.rig.focal) : ''];
+  return [(filter ?? '').trim().toLowerCase(), (exposure ?? '').trim(), ...how, `${m.width}x${m.height}`].join('|');
+}
+
 function setKey(f: NightFrame, focalOf: (focal: number) => number): string {
-  const m = f.metrics;
-  const focal = m.rig.focal !== null ? focalOf(m.rig.focal) : '';
-  return [(f.filter ?? '').trim().toLowerCase(), (f.exposure ?? '').trim(), (m.rig.camera ?? '').toLowerCase(), focal, `${m.width}x${m.height}`].join('|');
+  return comparisonKey(f.filter, f.exposure, f.metrics, focalOf, f.train ?? null);
 }
 
 /**
@@ -342,14 +361,23 @@ function setKey(f: NightFrame, focalOf: (focal: number) => number): string {
  * and judged together the weaker set would read as clouded. `other` is the object's measured frames from other nights.
  * The reference is that of the night's largest set.
  */
-export function rankNight(frames: NightFrame[], other: NightFrame[]): { verdicts: FrameVerdict[]; reference: FrameReference | null } {
+export function rankNight(frames: NightFrame[], other: NightFrame[]): {
+  verdicts: FrameVerdict[];
+  reference: FrameReference | null;
+  /** The night's largest set: its frames and the other nights' frames it was compared with, as indices into the
+   *  arrays given. Null when no frame was given. */
+  mainSet: { frames: number[]; other: number[] } | null;
+} {
   const focalOf = focalGroups([...frames.map(f => f.metrics.rig.focal), ...other.map(o => o.metrics.rig.focal)].filter((f): f is number => f !== null));
   const history = new Map<string, FrameMetrics[]>();
-  for (const o of other) {
+  const historyIndices = new Map<string, number[]>();
+  other.forEach((o, i) => {
     const key = setKey(o, focalOf);
     const list = history.get(key);
     if (list) list.push(o.metrics); else history.set(key, [o.metrics]);
-  }
+    const indices = historyIndices.get(key);
+    if (indices) indices.push(i); else historyIndices.set(key, [i]);
+  });
   const groups = new Map<string, number[]>();
   frames.forEach((f, i) => {
     const key = setKey(f, focalOf);
@@ -358,12 +386,17 @@ export function rankNight(frames: NightFrame[], other: NightFrame[]): { verdicts
   });
   const verdicts = new Array<FrameVerdict>(frames.length);
   let reference: FrameReference | null = null;
+  let mainSet: { frames: number[]; other: number[] } | null = null;
   let largest = 0;
   for (const [key, indices] of groups) {
     const ranked = rankFrames(indices.map(i => frames[i].metrics), history.get(key) ?? []);
     indices.forEach((frameIndex, k) => { verdicts[frameIndex] = ranked.verdicts[k]; });
     // The summary line describes the night's main set.
-    if (indices.length > largest) { largest = indices.length; reference = ranked.reference; }
+    if (indices.length > largest) {
+      largest = indices.length;
+      reference = ranked.reference;
+      mainSet = { frames: indices, other: historyIndices.get(key) ?? [] };
+    }
   }
-  return { verdicts, reference };
+  return { verdicts, reference, mainSet };
 }

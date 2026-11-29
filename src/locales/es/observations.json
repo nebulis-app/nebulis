@@ -630,6 +630,16 @@
         "spotsOtherNights_other": "{{count}} sombras redondas que otras noches no tienen: rocío o escarcha cerca del sensor. Los flats tomados en otro momento no las corregirán.",
         "spotsThisNight_one": "Una sombra redonda que la mayoría de los fotogramas de esta noche no tienen: rocío o escarcha cerca del sensor, que apareció y se fue.",
         "spotsThisNight_other": "{{count}} sombras redondas que la mayoría de los fotogramas de esta noche no tienen: rocío o escarcha cerca del sensor, que apareció y se fue."
+      },
+      "nightSky": "Fondo de cielo esta noche: {{value}} e⁻/s por píxel",
+      "nightSkyArcsec": "({{value}} e⁻/s por segundo de arco²)",
+      "nightSkyBrighter": "{{mag}} mag más brillante que el {{night}}, la noche más oscura con este filtro, esta exposición y este telescopio.",
+      "nightSkyDarkest": "La noche más oscura con este filtro, esta exposición y este telescopio.",
+      "nightSkyAdu": "Fondo de cielo esta noche: {{value}} ADU/s por píxel sobre el dark (sin electrones: no se conoce la profundidad del convertidor de esta cámara)",
+      "sky": {
+        "value": "{{value}} e⁻/s",
+        "adu": "{{value}} ADU/s",
+        "title": "Fondo de cielo en electrones por segundo y por píxel, restado el nivel de {{bundle}}"
       }
     },
     "frameList": {
@@ -817,6 +827,7 @@
       "dark_expired": "Más antiguos que la validez de dark/bias definida en Ajustes",
       "no_flat": "No hay flats para {{filter}}",
       "flat_other_night": "Tomados a {{days}} d de esta noche: comprueba que nada se movió en el tren óptico",
+      "flat_other_angle": "Los flats usados están girados {{delta}}° respecto a estos lights ({{bundle}}): sin problema tras un giro de meridiano, pero no si se giró la cámara",
       "no_flat_calibration": "Ni flat darks ni bias para calibrar los flats",
       "bias_expired": "Bias más antiguo que la validez de dark/bias definida en Ajustes",
       "unknown_settings": "No se encontró la exposición en la cabecera FITS ni en el nombre: puede que los darks no coincidan"

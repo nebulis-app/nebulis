@@ -28,6 +28,7 @@ const ISSUE_ROW: Record<StackingIssue['code'], 'dark' | 'flat' | 'flatDark' | 'b
   dark_expired: 'dark',
   no_flat: 'flat',
   flat_other_night: 'flat',
+  flat_other_angle: 'flat',
   no_flat_calibration: 'flatDark',
   bias_expired: 'bias',
   unknown_settings: null,
@@ -329,6 +330,8 @@ function GroupCard({ group: g, includeNotKept, multiNight }: { group: StackingPl
     g.gain !== null ? t('stackingExport.gain', { value: g.gain }) : null,
     g.binning !== null ? `bin ${g.binning}` : null,
     g.sensorTempC !== null ? `${g.sensorTempC} °C` : null,
+    // A night can hold two rotations (before and after a meridian flip), each with its own flats.
+    g.cameraAngleDeg != null ? `${g.cameraAngleDeg}°` : null,
     g.camera,
   ].filter(Boolean).join(' · ');
   const groupIssues = g.issues.filter(i => ISSUE_ROW[i.code] === null);

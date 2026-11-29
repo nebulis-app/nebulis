@@ -54,7 +54,8 @@ export const FULL_PASS_INTERVAL_MS = 7 * 86_400_000;
 // ─── What a file name says, stored once ──────────────────────────────────────
 
 /** Bump when parseFilename's answers change, so every row is re-derived by the next pass. */
-export const PARSER_VERSION = 1;
+// 2: ASIAIR names with a decimal camera angle (`_16.0deg_`, from a rotator) parse as subs.
+export const PARSER_VERSION = 2;
 
 /** The parts of a parsed file name the calendar reads, as stored on a row. */
 export interface FileFacts {

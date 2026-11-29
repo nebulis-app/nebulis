@@ -1721,7 +1721,7 @@ export const getIntegrationProgress = () =>
 // ── Stacking export: kept lights + matched calibration, as a ZIP ──
 export type StackingCalType = 'bias' | 'dark' | 'flat' | 'flatDark';
 export type StackingIssueCode =
-  | 'no_dark' | 'dark_temp_far' | 'dark_expired' | 'no_flat' | 'flat_other_night'
+  | 'no_dark' | 'dark_temp_far' | 'dark_expired' | 'no_flat' | 'flat_other_night' | 'flat_other_angle'
   | 'no_flat_calibration' | 'bias_expired' | 'unknown_settings';
 
 export interface StackingIssue {
@@ -1746,6 +1746,8 @@ export interface StackingCalibration {
   filter: string | null;
   capturedAt: string | null;
   isExpired: boolean;
+  /** Flats: the camera angle they were shot at, when known. */
+  cameraAngleDeg?: number | null;
   deltaTempC?: number;
   deltaDays?: number;
 }
@@ -1760,6 +1762,11 @@ export interface StackingPlanGroup {
   sensorTempC: number | null;
   camera: string | null;
   telescope: string | null;
+  /** The mount, for ASIAIR lights, whose TELESCOP names it (`telescope` is then null). */
+  mount?: string;
+  /** Camera offset and rotator angle of the lights, when the headers say. */
+  offset?: number | null;
+  cameraAngleDeg?: number | null;
   /** Already calibrated (header, or asked for): no calibration frames. */
   precalibrated: boolean;
   frames: number;

@@ -656,15 +656,45 @@ export function ObjectDetail() {
       : null,
   ].filter((v): v is string => !!v);
 
+  // The object is in the trash and not back in the library: its page must offer Restore, whether or not the
+  // catalog knows it. A catalog object (NGC 869, M31) used to get its ordinary catalog page here, with the only way
+  // back a small "N deleted items" link that is easy to miss, so a deleted catalog object could not be restored from
+  // the interface at all.
+  const deletedEntry = !baseObject ? deletedObjectsForThis[0] : undefined;
+  const deletedPanelContent = deletedEntry ? (
+    <>
+      <RotateCcw className={`mx-auto mb-4 h-10 w-10 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
+      <p className={`text-lg font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+        {t('objectDetail.wasDeleted', { name: deletedEntry.objectName || deletedEntry.objectId })}
+      </p>
+      <p className={`mt-1 text-sm ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+        {t('objectDetail.deletedHint')}
+      </p>
+      <button
+        type="button"
+        onClick={() => restoreObjectMutation.mutate(deletedEntry.objectId)}
+        disabled={restoreObjectMutation.isPending}
+        className={`mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed ${
+          isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+        }`}
+      >
+        {restoreObjectMutation.isPending
+          ? <RotateCw className="h-3.5 w-3.5 animate-spin" />
+          : <RotateCcw className="h-3.5 w-3.5" />}
+        {t('objectDetail.restore')}
+      </button>
+      {trashError && (
+        <p className={`mt-3 text-sm ${isDark ? 'text-red-300' : 'text-red-600'}`}>{trashError}</p>
+      )}
+    </>
+  ) : null;
+
   // Show a not-found page when the object exists in neither the library nor the
   // catalog. `allObjects === undefined` means the query is still loading.
   const notFound = allObjects !== undefined && !baseObject && catalogNotFound;
   if (notFound) {
-    // A deleted (not merely nonexistent) object still lands here whenever it
-    // isn't a recognized catalog id — a custom/non-cataloged target has no
-    // other page to show its restore button on, so it goes here instead of
-    // the generic empty state.
-    const deletedEntry = deletedObjectsForThis[0];
+    // A deleted (not merely nonexistent) object that isn't a recognized catalog id has no other page to show its
+    // restore panel on, so it goes here instead of the generic empty state.
     return (
       <div className="space-y-6">
         <Link
@@ -679,32 +709,8 @@ export function ObjectDetail() {
         <div className={`rounded-2xl border p-12 text-center ${
           isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'
         }`}>
-          {deletedEntry ? (
-            <>
-              <RotateCcw className={`mx-auto mb-4 h-10 w-10 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
-              <p className={`text-lg font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                {t('objectDetail.wasDeleted', { name: deletedEntry.objectName || deletedEntry.objectId })}
-              </p>
-              <p className={`mt-1 text-sm ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                {t('objectDetail.deletedHint')}
-              </p>
-              <button
-                type="button"
-                onClick={() => restoreObjectMutation.mutate(deletedEntry.objectId)}
-                disabled={restoreObjectMutation.isPending}
-                className={`mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed ${
-                  isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                }`}
-              >
-                {restoreObjectMutation.isPending
-                  ? <RotateCw className="h-3.5 w-3.5 animate-spin" />
-                  : <RotateCcw className="h-3.5 w-3.5" />}
-                {t('objectDetail.restore')}
-              </button>
-              {trashError && (
-                <p className={`mt-3 text-sm ${isDark ? 'text-red-300' : 'text-red-600'}`}>{trashError}</p>
-              )}
-            </>
+          {deletedPanelContent ? (
+            deletedPanelContent
           ) : (
             <>
               <AlertTriangle className={`mx-auto mb-4 h-10 w-10 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
@@ -787,6 +793,16 @@ export function ObjectDetail() {
 
   return (
     <div className="space-y-6">
+      {deletedPanelContent && (
+        <div
+          data-object-deleted
+          className={`rounded-2xl border p-8 text-center ${
+            isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'
+          }`}
+        >
+          {deletedPanelContent}
+        </div>
+      )}
       <TourAnchor id="object-processed" className="block">
       <ObjectHero
         displayName={displayName}

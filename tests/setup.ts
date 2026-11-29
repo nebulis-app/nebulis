@@ -13,6 +13,25 @@ declare module 'vitest' {
   }
 }
 
+// ─── Web storage under jsdom on Node 25+ ────────────────────────────────────
+// Node 25 ships its own global `localStorage` and `sessionStorage` (Web Storage
+// behind --localstorage-file). Without that flag they are undefined, and because
+// they are already on the global object, Vitest does not copy jsdom's storage
+// over them: `window` is the global object here, so `window.localStorage` and a
+// bare `localStorage.getItem(...)` both hit Node's undefined one, and about 300
+// frontend tests fail with "Cannot read properties of undefined". CI and the
+// Docker image run Node 24, which has no such global, so they pass there. Point
+// both names at the storage of the JSDOM instance Vitest exposes as `jsdom`.
+const jsdomWindow = (globalThis as { jsdom?: { window: Window } }).jsdom?.window;
+if (jsdomWindow) {
+  for (const name of ['localStorage', 'sessionStorage'] as const) {
+    const storage = jsdomWindow[name];
+    if (storage && globalThis[name] !== storage) {
+      Object.defineProperty(globalThis, name, { value: storage, configurable: true, writable: true });
+    }
+  }
+}
+
 // ─── Per-run shared DATA_DIR ────────────────────────────────────────────────
 // vitest.config.ts points DATA_DIR at `<repo>/.test-data`. That path used to be
 // shared by every vitest process on the machine, so two runs at once (a watch

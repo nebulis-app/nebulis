@@ -1,7 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as fc from 'fast-check';
 import { localDateKey, localParts, zonedDateTimeToUtc } from '../../server/lib/timezone';
 import { rolloverDateUnconditional, OBSERVING_NIGHT_ROLLOVER_HOUR, isPlausibleCalendarDate } from '../../server/lib/telescopeFiles';
+
+// Property runs over every IANA zone (up to 1,500 draws a case): about a second alone, but past Vitest's 5 s
+// default when other suites share the machine. Give it room so a busy run does not fail on time alone.
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * timezone.property.test.ts samples eight hand-picked zones. A DST rule is per zone, so a Southern

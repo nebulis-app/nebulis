@@ -361,14 +361,23 @@ function setKey(f: NightFrame, focalOf: (focal: number) => number): string {
  * and judged together the weaker set would read as clouded. `other` is the object's measured frames from other nights.
  * The reference is that of the night's largest set.
  */
-export function rankNight(frames: NightFrame[], other: NightFrame[]): { verdicts: FrameVerdict[]; reference: FrameReference | null } {
+export function rankNight(frames: NightFrame[], other: NightFrame[]): {
+  verdicts: FrameVerdict[];
+  reference: FrameReference | null;
+  /** The night's largest set: its frames and the other nights' frames it was compared with, as indices into the
+   *  arrays given. Null when no frame was given. */
+  mainSet: { frames: number[]; other: number[] } | null;
+} {
   const focalOf = focalGroups([...frames.map(f => f.metrics.rig.focal), ...other.map(o => o.metrics.rig.focal)].filter((f): f is number => f !== null));
   const history = new Map<string, FrameMetrics[]>();
-  for (const o of other) {
+  const historyIndices = new Map<string, number[]>();
+  other.forEach((o, i) => {
     const key = setKey(o, focalOf);
     const list = history.get(key);
     if (list) list.push(o.metrics); else history.set(key, [o.metrics]);
-  }
+    const indices = historyIndices.get(key);
+    if (indices) indices.push(i); else historyIndices.set(key, [i]);
+  });
   const groups = new Map<string, number[]>();
   frames.forEach((f, i) => {
     const key = setKey(f, focalOf);
@@ -377,12 +386,17 @@ export function rankNight(frames: NightFrame[], other: NightFrame[]): { verdicts
   });
   const verdicts = new Array<FrameVerdict>(frames.length);
   let reference: FrameReference | null = null;
+  let mainSet: { frames: number[]; other: number[] } | null = null;
   let largest = 0;
   for (const [key, indices] of groups) {
     const ranked = rankFrames(indices.map(i => frames[i].metrics), history.get(key) ?? []);
     indices.forEach((frameIndex, k) => { verdicts[frameIndex] = ranked.verdicts[k]; });
     // The summary line describes the night's main set.
-    if (indices.length > largest) { largest = indices.length; reference = ranked.reference; }
+    if (indices.length > largest) {
+      largest = indices.length;
+      reference = ranked.reference;
+      mainSet = { frames: indices, other: historyIndices.get(key) ?? [] };
+    }
   }
-  return { verdicts, reference };
+  return { verdicts, reference, mainSet };
 }

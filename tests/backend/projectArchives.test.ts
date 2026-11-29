@@ -26,7 +26,7 @@ import {
   getProjectArchivePath,
   deleteProjectArchive,
 } from '../../server/lib/library/projectArchives';
-import { stmts, getLocalObjects } from '../../server/lib/library/objects';
+import { stmts, getLocalObjects, setProcessingStatus } from '../../server/lib/library/objects';
 
 afterAll(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
@@ -190,5 +190,30 @@ describe('getLocalObjects — projectArchiveCount (library grid card)', () => {
     deleteProjectArchive(record.id);
 
     expect(getLocalObjects().find(o => o.id === 'NGC6960')?.projectArchiveCount).toBe(0);
+  });
+});
+
+describe('processing status after a project upload', () => {
+  const status = (objectId: string) => getLocalObjects().find(o => o.id === objectId)?.processingStatus;
+
+  it('moves an object still at "Not yet processed" to "Processing"', () => {
+    seedObject('M101', 'M101');
+    expect(status('M101')).toBe('unprocessed');
+    addProjectArchive('M101', stagedFile('p.zip'), 'p.zip', 'application/zip', '', '', '');
+    expect(status('M101')).toBe('processing');
+  });
+
+  it('leaves a status the user chose', () => {
+    seedObject('M51', 'M51');
+    setProcessingStatus('M51', 'processed');
+    addProjectArchive('M51', stagedFile('p.zip'), 'p.zip', 'application/zip', '', '', '');
+    expect(status('M51')).toBe('processed');
+  });
+
+  it('keeps the status when the last project is deleted', () => {
+    seedObject('M81', 'M81');
+    const record = addProjectArchive('M81', stagedFile('p.zip'), 'p.zip', 'application/zip', '', '', '');
+    deleteProjectArchive(record.id);
+    expect(status('M81')).toBe('processing');
   });
 });

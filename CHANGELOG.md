@@ -1,4 +1,19 @@
 # Changelog
+## 2.3.1
+### New
+- **Objects with a processing project show as Processing:** uploading a processing project to an object still marked "Not yet processed" changes it to **Processing**, so its Library card and page show it. A status you set yourself is kept. After upgrading, objects that already have a project change once, the same way. (thanks @jjmartres)
+- **Time zone for schedules:** **Settings -> General -> Time zone** sets the zone the external archive and nightly maintenance run in, and the archive page shows the next run. A server whose site had coordinates but no saved zone, common in Docker, ran these in UTC: after upgrading they run in the site's local time. Changing a site's zone no longer moves them. The site editor now has a **Time zone** field. (thanks @jjmartres)
+- **Meridian flip in the Planner:** for an ASIAIR, or another rig you mark as equatorial, a block that crosses the meridian shows when the flip happens and the time it costs, and warns when one side of it is under 30 minutes. Set the mount and the pause, 10 minutes by default, in **Settings -> Telescopes**, then edit the telescope and open **Import**. (thanks @jjmartres)
+- **Sky background in Frame Analysis:** when your Calibration Library has a matching dark or bias, each night shows how bright its sky was and how it compares with your darkest night taken the same way. In the frame table, hover or tap a frame's **Sky** value to see its own figure. Electrons per second are shown for cameras Nebulis knows, and ADU per second for others. Darks you add later are picked up. Frame Analysis measures your frames again once after upgrading. (thanks @jjmartres)
+- **Object measure for off-center frames:** Frame Analysis can now measure how plainly the object shows in mosaic panels and off-center frames with no plate solution. It borrows one from a matching frame taken within 4 hours. If there is none and ASTAP is installed, it solves one when you open the night, never during import or background analysis. This needs the header to record the pier side or rotator angle. (thanks @jjmartres)
+
+### Fixed
+- **Restoring a deleted catalog object:** a deleted Messier, NGC or IC object now shows that it was deleted, with a **Restore** button, at the top of its page. Before, the only way back was a small "deleted items" link at the bottom. (thanks @jjmartres)
+- **ASIAIR file names:** frames now import as sub-frames under their night when the name has a decimal camera angle from a rotator, such as `16.0deg`, or a **Custom Suffix** set in the ASIAIR app. Frames already imported without a night are not moved by upgrading. (thanks @jjmartres)
+- **ASIAIR calibration matching:** when a header has no exposure or temperature, they are now read correctly from file names that write them as `120_0s`, `-8_0C` or in milliseconds. (thanks @jjmartres)
+- **Stacking export calibration:** flats are now matched by camera rotator angle, darks and bias by camera offset, and two ASIAIR telescopes on one mount are told apart by focal length. A night with two camera angles, such as before and after a meridian flip, exports as two groups. When no flat is within 2 degrees, the nearest one is used and the export warns you. (thanks @jjmartres)
+- **Frame Analysis with a reducer:** if a telescope has optical configurations set up, nights shot through different ones are no longer compared with each other, even when their file headers look alike. (thanks @jjmartres)
+
 ## 2.3.0 (325) - November 28th, 2026
 ### New
 - **Control (BETA), Seestar only for now:** run your Seestar from the browser. Pick a target and press **Image**. The telescope goes to it, centers it and starts stacking.

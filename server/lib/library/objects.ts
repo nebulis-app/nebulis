@@ -912,6 +912,11 @@ export const stmts = {
   setProcessingStatus: db.prepare(
     'UPDATE libraryObjects SET processingStatus = ? WHERE objectId = ? AND deleted = 0'
   ),
+  // A processing project shows work has started: an object still at the default moves to 'processing'. A status the
+  // user chose is left alone (see addProjectArchive and the one-off backfill below).
+  markProcessingIfUnprocessed: db.prepare(
+    "UPDATE libraryObjects SET processingStatus = 'processing' WHERE objectId = ? AND processingStatus = 'unprocessed' AND deleted = 0"
+  ),
 
   // Sessions
   getSessions: db.prepare<[string], LibrarySessionRow>('SELECT * FROM librarySessions WHERE objectId = ? ORDER BY date ASC'),
@@ -1718,6 +1723,27 @@ const CURATED_DESCRIPTION_BACKFILL_VERSION = 1;
     if (filled > 0) {
       console.log(`[library] Backfilled ${filled} curated object description(s)`);
     }
+  }
+}
+
+// One-off: objects that already had a processing project before uploading one set 'processing' (addProjectArchive)
+// get the same status once, so existing libraries match. Run once only, so an object set back to "Not yet processed"
+// later is not changed again on the next start.
+{
+  const marker = db
+    .prepare<[], { projectStatusBackfillDone: number }>('SELECT projectStatusBackfillDone FROM appSettings WHERE id = 1')
+    .get();
+  if (marker && marker.projectStatusBackfillDone === 0) {
+    const changed = db.transaction(() => {
+      const n = db.prepare(
+        `UPDATE libraryObjects SET processingStatus = 'processing'
+          WHERE processingStatus = 'unprocessed' AND deleted = 0
+            AND objectId IN (SELECT objectId FROM projectArchives)`,
+      ).run().changes;
+      db.prepare('UPDATE appSettings SET projectStatusBackfillDone = 1 WHERE id = 1').run();
+      return n;
+    })();
+    if (changed > 0) console.log(`[library] Marked ${changed} object(s) with a processing project as Processing`);
   }
 }
 

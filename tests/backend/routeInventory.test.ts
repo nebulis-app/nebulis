@@ -29,6 +29,7 @@ import { settingsRouter } from '../../server/routes/settings';
 import { sitesRouter } from '../../server/routes/sites';
 import { skyEventsRouter } from '../../server/routes/skyEvents';
 import { storageRouter } from '../../server/routes/storage';
+import { storageGdriveBackupRouter } from '../../server/routes/storageGdrive';
 import { systemLogRouter } from '../../server/routes/systemLog';
 import { alertsRouter } from '../../server/routes/alerts';
 import { telescopeRouter } from '../../server/routes/telescope';
@@ -75,6 +76,7 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/catalog', 'catalogRouter'],
   ['/settings', 'settingsRouter'],
   ['/storage', 'storageRouter'],
+  ['/storage', 'storageGdriveBackupRouter'],
   ['/notes', 'notesRouter'],
   ['/object-notes', 'objectNotesRouter'],
   ['/telescopes', 'telescopesRouter'],
@@ -141,6 +143,7 @@ const ROUTERS: Record<string, Router> = {
   sitesRouter,
   skyEventsRouter,
   storageRouter,
+  storageGdriveBackupRouter,
   systemLogRouter,
   alertsRouter,
   telescopeRouter,

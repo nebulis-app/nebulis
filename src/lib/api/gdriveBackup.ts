@@ -1,5 +1,5 @@
 import { fetchJSON } from './client';
-import type { ArchiveRunProgress, ArchiveScheduleMode } from './storage';
+import type { ArchiveRunProgress, ArchiveScheduleMode, ScheduleView } from './storage';
 
 /**
  * The Google Drive backup: a destination of its own, next to the disk archive, with
@@ -24,8 +24,12 @@ export interface GdriveBackupConfig {
   scheduleMinute: number;
   scheduleIntervalHours: number;
   scheduleCron: string;
+  /** ISO start of the last complete run. A cancelled run leaves it, so the schedule stays due. */
   lastRunAt: string;
+  /** The last attempt's one-line result, complete or not. */
   lastResult: string;
+  /** ISO start of the attempt behind `lastResult`. */
+  lastAttemptAt: string;
 }
 
 /** What a settings save may carry. The switch has its own routes. */
@@ -57,6 +61,7 @@ export interface GdriveDestination {
 
 export interface GdriveBackupLastRun {
   trigger: 'scheduled' | 'manual';
+  startedAt: string;
   finishedAt: string;
   result: {
     ran: boolean;
@@ -76,7 +81,11 @@ export interface GdriveBackupStatus {
   progress?: ArchiveRunProgress;
   running?: boolean;
   lastRun?: GdriveBackupLastRun | null;
+  schedule?: GdriveBackupSchedule;
 }
+
+/** The schedule as the server runs it: the same view as the disk archive's. */
+export type GdriveBackupSchedule = ScheduleView;
 
 export interface GdriveSignInStatus {
   state: 'idle' | 'pending' | 'connected' | 'denied' | 'expired' | 'error';

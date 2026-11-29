@@ -21,6 +21,7 @@ import { catalogRouter } from './routes/catalog.js';
 import { settingsRouter } from './routes/settings.js';
 import { openapiRouter } from './routes/openapi.js';
 import { storageRouter } from './routes/storage.js';
+import { storageGdriveBackupRouter } from './routes/storageGdrive.js';
 import { uploadSnapshotsToGdriveInBackground } from './lib/archive/gdrive/driveArchive.js';
 import { notesRouter } from './routes/notes.js';
 import { objectNotesRouter } from './routes/objectNotes.js';
@@ -439,6 +440,8 @@ v1.use('/settings', settingsRouter);
 
 // Feature routes
 v1.use('/storage', storageRouter);
+// The Google Drive backup, a destination of its own next to the disk archive.
+v1.use('/storage', storageGdriveBackupRouter);
 v1.use('/notes', notesRouter);
 v1.use('/object-notes', objectNotesRouter);
 v1.use('/telescopes/:id/control', telescopeControlRouter);

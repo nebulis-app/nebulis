@@ -64,7 +64,6 @@
   "settings:archiveGdrive.clientIdPlaceholder": "An example OAuth client id",
   "help:archiveGdrive.limits.invalidClientTerm": "Google OAuth error code, shown verbatim",
   "settings:nav.gdrive": "Product name",
-  "settings:gdriveBackup.state.match": "Only the folder path, no words",
   "help:nav.sso": "'Single sign-on' is the standard Dutch term, used untranslated",
   "help:sso.title": "'Single sign-on' is the standard Dutch term, used untranslated",
   "settings:nav.sso": "'Single sign-on' is the standard Dutch term, used untranslated",

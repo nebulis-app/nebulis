@@ -603,6 +603,38 @@
       "reviewFrames_one": "1 Einzelbild prüfen",
       "reviewFrames_other": "{{count}} Einzelbilder prüfen",
       "exportForStacking": "Für Stacking exportieren"
+    },
+    "archiveContents": {
+      "show": "Inhalt anzeigen",
+      "hide": "Inhalt ausblenden",
+      "loading": "Archiv wird gelesen…",
+      "loadFailed": "Dieses Archiv konnte nicht geöffnet werden. {{error}}",
+      "finals": "Endergebnisse",
+      "noFinals": "Kein Endbild in diesem Archiv gefunden.",
+      "matchesProcessed": "Bearbeitetes Bild: {{title}}",
+      "downloadFile": "Datei herunterladen",
+      "downloadNamed": "{{name}} herunterladen",
+      "report": "Bericht",
+      "reportInvalid": "Der Bericht in diesem Archiv wird nicht angezeigt: {{reason}}",
+      "decision": {
+        "accepted": "Angenommen",
+        "rejected": "Abgelehnt",
+        "adjusted": "Angepasst",
+        "skipped": "Übersprungen"
+      },
+      "proposal": "Vorschlag:",
+      "decisionNote": "Entscheidung:",
+      "stagePreview": "Vorschau von {{stage}}",
+      "log": "Bearbeitungsprotokoll",
+      "logTruncated": "Nur der Anfang des Protokolls wird angezeigt. Lade es herunter, um alle {{size}} zu lesen.",
+      "files_one": "{{count}} Datei",
+      "files_other": "{{count}} Dateien",
+      "downloadArchive": "Archiv herunterladen",
+      "documentsHint": "Die Dokumentation des Archivs steht zum Herunterladen in der Dateiliste.",
+      "unreadable": "Diese Datei lässt sich nicht einzeln öffnen. Lade das ganze Archiv herunter.",
+      "skipped_one": "{{count}} Datei mit unsicherem Namen wurde ausgelassen.",
+      "skipped_other": "{{count}} Dateien mit unsicheren Namen wurden ausgelassen.",
+      "truncated": "Das Archiv enthält mehr Dateien, als aufgelistet werden können."
     }
   },
   "galleryPage": {

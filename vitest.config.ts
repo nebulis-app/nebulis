@@ -2,6 +2,14 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+// Run the workers in English, whatever the machine's locale. Several tests check
+// strings built with Intl (month names, "1 hour ago", "0.4") against English text,
+// and on a French machine they read "janv.", "il y a 1 heure" and "0,4". Node's
+// ICU picks its default locale from these variables when a process starts, so
+// they are set here, before Vitest forks its workers, and not in a setup file.
+process.env.LC_ALL = 'en_US.UTF-8';
+process.env.LANG = 'en_US.UTF-8';
+
 export default defineConfig({
   plugins: [react()],
   test: {

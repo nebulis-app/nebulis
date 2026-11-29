@@ -23,6 +23,7 @@ import { getCurrentVersion } from './appUpdate/platform.js';
 import { ensureArchiveColumns } from './archive/archiveColumns.js';
 import { ensureUniqueEmailIndex } from './userEmailIndex.js';
 import { ensureMatchByEmailColumn } from './oidc/columns.js';
+import { initialScheduleTimeZone } from './scheduleTimeZoneSeed.js';
 
 const DB_PATH = path.join(DATA_DIR, 'nebulis.db');
 
@@ -1500,6 +1501,11 @@ db.exec(`
     db.prepare('ALTER TABLE appSettings ADD COLUMN curatedDescriptionBackfillVersion INTEGER NOT NULL DEFAULT 0').run();
   }
 
+  // Whether objects that already had a processing project have been moved to 'processing' (objects.ts, once).
+  if (!asColsForCurated.some(c => c.name === 'projectStatusBackfillDone')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN projectStatusBackfillDone INTEGER NOT NULL DEFAULT 0').run();
+  }
+
   const lsCols = db.prepare<[], { name: string }>('PRAGMA table_info(librarySessions)').all();
   if (!lsCols.some(c => c.name === 'telescopeId')) {
     db.prepare('ALTER TABLE librarySessions ADD COLUMN telescopeId TEXT').run();
@@ -1701,6 +1707,18 @@ db.exec(`
   }
 }
 
+// Settings → Telescopes → a custom rig's mount, for the planner's meridian flip. Null mount reads as the kind's
+// default (an ASIAIR drives an equatorial mount, another rig is not assumed to); null pause reads as 10 minutes.
+{
+  const rigCols = db.prepare<[], { name: string }>('PRAGMA table_info(telescopeRigSettings)').all();
+  if (!rigCols.some(c => c.name === 'mount')) {
+    db.prepare("ALTER TABLE telescopeRigSettings ADD COLUMN mount TEXT CHECK (mount IN ('equatorial', 'altaz'))").run();
+  }
+  if (!rigCols.some(c => c.name === 'flipPauseMinutes')) {
+    db.prepare('ALTER TABLE telescopeRigSettings ADD COLUMN flipPauseMinutes INTEGER').run();
+  }
+}
+
 // Settings → Library → "Analyze frames after import". Off by default: measuring reads every FITS frame, so it is
 // opt-in. Opening a night's frame list still measures that night on demand.
 {
@@ -1736,6 +1754,30 @@ db.exec(`
   const metaCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryMeta)').all();
   if (!metaCols.some(c => c.name === 'nightlyBatchRanDate')) {
     db.prepare('ALTER TABLE libraryMeta ADD COLUMN nightlyBatchRanDate TEXT').run();
+  }
+}
+
+// Settings → General → "Time zone". The zone every scheduler runs in (disk archive,
+// nightly maintenance); see scheduleTimeZone.ts. Before it, the
+// schedulers read the default site's saved zone, empty for a site made from typed-in
+// coordinates, so a Docker server ran every schedule in UTC. An existing install
+// starts from that zone when it had one, else the one its coordinates give, else TZ.
+{
+  const zoneCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  if (!zoneCols.some(c => c.name === 'scheduleTimeZone')) {
+    db.prepare("ALTER TABLE appSettings ADD COLUMN scheduleTimeZone TEXT NOT NULL DEFAULT ''").run();
+    const row = db.prepare<[], { timezone: string | null; latitude: number | null; longitude: number | null }>(
+      'SELECT timezone, latitude, longitude FROM appSettings WHERE id = 1',
+    ).get();
+    if (row) {
+      const initial = initialScheduleTimeZone({
+        siteTimeZone: row.timezone,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        envTimeZone: process.env.TZ,
+      });
+      if (initial !== '') db.prepare('UPDATE appSettings SET scheduleTimeZone = ? WHERE id = 1').run(initial);
+    }
   }
 }
 

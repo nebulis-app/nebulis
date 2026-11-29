@@ -2316,7 +2316,7 @@ router.post('/frame-analysis/measure', requireAdmin, async (req: Request, res: R
   }
   try {
     if (!(await requireLibraryReachable(res))) return;
-    const { metrics, cached } = await measureLibraryFile(parsed.data.path, parsed.data.force === true);
+    const { metrics, cached } = await measureLibraryFile(parsed.data.path, parsed.data.force === true, { solve: true });
     // Measured, so it is not a frame that could not be read: without this the row kept its reason and
     // the night never stopped looking incomplete.
     clearFrameFailure(parsed.data.path);

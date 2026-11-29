@@ -6,7 +6,8 @@
  * at the same place show the same field (a dither moves it a few pixels), so one solution serves them all:
  *
  *   1. a frame that carries a solution in its header leaves it here for its neighbours;
- *   2. a frame without one borrows the solution of a frame of the same night, camera, frame size and pier side,
+ *   2. a frame without one borrows the solution of a frame of the same night, camera, focal length, frame size and pier
+ *      side (a header that shows no side borrows nothing),
  *      pointed within POINTING_TOLERANCE_DEG of it and taken within TIME_WINDOW_MS. The pier side matters: a meridian
  *      flip turns the picture by 180° at the same pointing;
  *   3. when there is none and the object cannot be found otherwise (the frame was not pointed at it), one frame of
@@ -34,6 +35,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS framePointingWcs (
   camera    TEXT NOT NULL,
   size      TEXT NOT NULL,
   side      TEXT NOT NULL,
+  focal     REAL,
   ra        REAL NOT NULL,
   dec       REAL NOT NULL,
   takenAt   REAL NOT NULL,
@@ -42,12 +44,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS framePointingWcs (
   savedAt   REAL NOT NULL
 )`);
 db.exec('CREATE INDEX IF NOT EXISTS idx_framePointingWcs_camera ON framePointingWcs(camera, size, side)');
-const nearby = db.prepare<[string, string, string, number, number], { ra: number; dec: number; takenAt: number; wcsJson: string | null; source: string; savedAt: number }>(
-  `SELECT ra, dec, takenAt, wcsJson, source, savedAt FROM framePointingWcs
+const nearby = db.prepare<[string, string, string, number, number], { focal: number | null; ra: number; dec: number; takenAt: number; wcsJson: string | null; source: string; savedAt: number }>(
+  `SELECT focal, ra, dec, takenAt, wcsJson, source, savedAt FROM framePointingWcs
     WHERE camera = ? AND size = ? AND side = ? AND takenAt BETWEEN ? AND ?`,
 );
-const insert = db.prepare<[string, string, string, number, number, number, string | null, string, number]>(
-  'INSERT INTO framePointingWcs (camera, size, side, ra, dec, takenAt, wcsJson, source, savedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+const insert = db.prepare<[string, string, string, number | null, number, number, number, string | null, string, number]>(
+  'INSERT INTO framePointingWcs (camera, size, side, focal, ra, dec, takenAt, wcsJson, source, savedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
 );
 
 /** What the header says about where and when a frame was taken, and whether it carries a solution. */
@@ -62,6 +64,8 @@ export interface FramePointing {
   ra: number;
   dec: number;
   takenAt: number;
+  /** FOCALLEN in mm: two identical cameras on different telescopes must not share a solution. */
+  focal: number | null;
   /** Arcseconds per file pixel, from FOCALLEN and XPIXSZ, when they are there. */
   scale: number | null;
   /** The header's own solution, when it has one. */
@@ -106,6 +110,7 @@ export function pointingFromHeader(v: Record<string, string | number | boolean>)
   return {
     camera: text(v['INSTRUME']) || text(v['TELESCOP']),
     size: `${width}x${height}`, width, height, side, ra, dec, takenAt, scale,
+    focal: focal !== undefined && focal > 0 ? focal : null,
     wcs: headerWcs(v),
   };
 }
@@ -124,9 +129,15 @@ function separationDeg(ra1: number, dec1: number, ra2: number, dec2: number): nu
   return 2 * Math.asin(Math.min(1, Math.sqrt(s))) / r;
 }
 
+/** Within 5 %, as frames are grouped. Unknown only matches unknown. */
+function sameFocalLength(a: number | null, b: number | null): boolean {
+  return a === null || b === null ? a === b : Math.abs(a - b) <= 0.05 * Math.max(a, b);
+}
+
 /** The nearest kept solution (or failed attempt) for a frame's field, or undefined. */
 function kept(p: FramePointing): { wcs: FileWcs | null; failedRecently: boolean } | undefined {
   const rows = nearby.all(p.camera, p.size, p.side, p.takenAt - TIME_WINDOW_MS, p.takenAt + TIME_WINDOW_MS)
+    .filter(r => sameFocalLength(r.focal, p.focal))
     .filter(r => separationDeg(r.ra, r.dec, p.ra, p.dec) <= POINTING_TOLERANCE_DEG)
     .sort((a, b) => Math.abs(a.takenAt - p.takenAt) - Math.abs(b.takenAt - p.takenAt));
   const solved = rows.find(r => r.wcsJson);
@@ -147,10 +158,12 @@ const inFlight = new Map<string, Promise<FileWcs | null>>();
  */
 export async function borrowedWcsFor(abs: string, target: TargetSpec | null, solver: PointingSolver | null): Promise<FileWcs | null> {
   const p = readPointing(abs);
-  if (!p) return null;
+  // With neither PIERSIDE nor ROTATOR a meridian flip cannot be seen, and a solution from the other side would put
+  // the object on the wrong side of the frame. Nothing is lent or borrowed then.
+  if (!p || !p.side) return null;
   if (p.wcs) {
     // Keep one solution per field per stretch of night: a neighbour within the window is already enough.
-    if (!kept(p)?.wcs) insert.run(p.camera, p.size, p.side, p.ra, p.dec, p.takenAt, JSON.stringify(p.wcs), 'header', Date.now());
+    if (!kept(p)?.wcs) insert.run(p.camera, p.size, p.side, p.focal, p.ra, p.dec, p.takenAt, JSON.stringify(p.wcs), 'header', Date.now());
     return null;
   }
   const hit = kept(p);
@@ -158,11 +171,11 @@ export async function borrowedWcsFor(abs: string, target: TargetSpec | null, sol
   // Solving costs seconds: only when the frame cannot be measured otherwise, and not again after a failure.
   if (!target || !solver || hit?.failedRecently) return null;
   if (p.scale !== null && pointedAtTarget(p.scale, p.ra, p.dec, target, p.takenAt)) return null;
-  const key = `${p.camera}|${p.size}|${p.side}|${p.ra.toFixed(1)}|${p.dec.toFixed(1)}`;
+  const key = `${p.camera}|${p.size}|${p.side}|${p.focal ?? ''}|${p.ra.toFixed(1)}|${p.dec.toFixed(1)}`;
   let job = inFlight.get(key);
   if (!job) {
     job = solver(abs, p).catch(() => null).then(wcs => {
-      insert.run(p.camera, p.size, p.side, p.ra, p.dec, p.takenAt, wcs ? JSON.stringify(wcs) : null, wcs ? 'solved' : 'failed', Date.now());
+      insert.run(p.camera, p.size, p.side, p.focal, p.ra, p.dec, p.takenAt, wcs ? JSON.stringify(wcs) : null, wcs ? 'solved' : 'failed', Date.now());
       return wcs;
     }).finally(() => inFlight.delete(key));
     inFlight.set(key, job);

@@ -20,9 +20,17 @@
  *
  * Every frame must also come from the same camera as the lights (INSTRUME,
  * sensor size and pixel size, see `sameCamera`), and flats from the same
- * telescope too (the TELESCOP header, see `sameTelescope`): another rig's
- * frames are never a fallback, the group gets no_dark / no_flat instead. The
- * library's telescope folder only breaks ties between flats that fit.
+ * telescope too (the TELESCOP header, or the focal length on an ASIAIR, see
+ * `sameTelescope`): another rig's frames are never a fallback, the group gets
+ * no_dark / no_flat instead. The library's telescope folder only breaks ties
+ * between flats that fit.
+ *
+ * Darks, flat darks and bias also need the lights' camera offset (OFFSET or
+ * BLKLEVEL), since it shifts every pixel's level. Flats need the lights'
+ * camera angle on a rotator (ROTATOR) within FLAT_ANGLE_TOLERANCE_DEG: a flat
+ * holds the dust and vignetting of the rotation it was shot at, and turning
+ * the camera turns them too. 0° and 180° are different angles: after a
+ * meridian flip the dust sits on the other side of the frame.
  *
  * "Same" for a setting means equal when both sides know it: a field missing
  * from a filename or header never blocks a match on its own (that is how the
@@ -36,8 +44,14 @@ export type CalType = 'bias' | 'dark' | 'flat' | 'flatDark';
 export interface RigInfo {
   /** INSTRUME. */
   camera: string | null;
-  /** TELESCOP. */
+  /** TELESCOP, except on an ASIAIR, which writes the mount there (see `mount`). */
   telescope: string | null;
+  /** The mount, set only when the frame comes from an ASIAIR: its TELESCOP
+   *  names the mount (`ZWO AM3N`), so the optics are told apart by focal
+   *  length instead. */
+  mount?: string | null;
+  /** FOCALLEN, in mm, when the header has it. */
+  focalLengthMm?: number | null;
   /** Full sensor size in unbinned pixels (NAXIS1/2 × binning), larger side first. */
   sensorPx: [number, number] | null;
   /** Unbinned pixel size in µm (XPIXSZ / binning). */
@@ -64,6 +78,10 @@ export interface CalCandidate {
   bytes: number;
   /** From the header of one of the bundle's files, when it has one. */
   rig?: RigInfo | null;
+  /** Camera offset (OFFSET / BLKLEVEL) from the same header. */
+  offset?: number | null;
+  /** Camera angle on a rotator, in degrees (flats). */
+  cameraAngleDeg?: number | null;
 }
 
 export interface LightGroupInput {
@@ -78,6 +96,10 @@ export interface LightGroupInput {
   scope: string | null;
   /** Camera and telescope from the lights' headers, when known. */
   rig?: RigInfo | null;
+  /** Camera offset (OFFSET / BLKLEVEL) of the lights. */
+  offset?: number | null;
+  /** Camera angle on a rotator, in degrees. */
+  cameraAngleDeg?: number | null;
 }
 
 export interface CalPick {
@@ -95,6 +117,7 @@ export type IssueCode =
   | 'dark_expired'
   | 'no_flat'
   | 'flat_other_night'
+  | 'flat_other_angle'
   | 'no_flat_calibration'
   | 'bias_expired'
   | 'unknown_settings';
@@ -116,10 +139,15 @@ export interface GroupMatch {
 }
 
 export const DARK_TEMP_TOLERANCE_C = 2;
+/** A rotator lands within a degree of where it is sent; past this, the dust in the flat no longer lines up. */
+export const FLAT_ANGLE_TOLERANCE_DEG = 2;
+/** Two focal lengths within this share are the same optics (an ASIAIR writes 609, 610 or 611 mm for one telescope). */
+const FOCAL_LENGTH_TOLERANCE = 0.05;
 
 const sameExposure = (a: number | null, b: number | null) =>
   a === null || b === null || Math.abs(a - b) <= Math.max(0.01, 0.005 * Math.max(a, b));
 const sameSetting = (a: number | null, b: number | null) => a === null || b === null || a === b;
+const sameOffset = (a: { offset?: number | null }, b: { offset?: number | null }) => sameSetting(a.offset ?? null, b.offset ?? null);
 const normFilter = (f: string | null) => (f ?? '').trim().toLowerCase() || null;
 const normName = (s: string | null) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '') || null;
 
@@ -144,11 +172,38 @@ export function sameCamera(a: RigInfo | null | undefined, b: RigInfo | null | un
 }
 
 /** Same telescope, for flats: the TELESCOP keyword agrees wherever both sides
- *  know it. The library's telescope folder is not a filter (a calibration
- *  library filed under another profile name still holds the right flats); it
- *  only ranks, see `otherFolder`. */
+ *  know it. An ASIAIR writes the mount there, so two telescopes on one mount
+ *  would look like one: when either side comes from an ASIAIR, the focal
+ *  lengths must agree too. The library's telescope folder is not a filter (a
+ *  calibration library filed under another profile name still holds the
+ *  right flats); it only ranks, see `otherFolder`. */
 function sameTelescope(group: LightGroupInput, c: CalCandidate): boolean {
-  return sameName(group.rig?.telescope ?? null, c.rig?.telescope ?? null);
+  const a = group.rig;
+  const b = c.rig;
+  if (!sameName(a?.telescope ?? null, b?.telescope ?? null)) return false;
+  if (!a?.mount && !b?.mount) return true;
+  const x = a?.focalLengthMm ?? null;
+  const y = b?.focalLengthMm ?? null;
+  return x === null || y === null || Math.abs(x - y) <= FOCAL_LENGTH_TOLERANCE * Math.max(x, y);
+}
+
+/** Degrees between two camera angles, the short way round (359° and 1° are 2° apart). */
+export function angleBetween(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+/**
+ * The angle each value belongs to, for splitting frames by rotation: angles
+ * within FLAT_ANGLE_TOLERANCE_DEG of the smallest one of a set count as that
+ * one. Null (no angle) stays null. The result follows the input's order.
+ */
+export function angleGroups(angles: readonly (number | null)[]): (number | null)[] {
+  const reps: number[] = [];
+  for (const a of [...new Set(angles.filter((v): v is number => v !== null))].sort((x, y) => x - y)) {
+    if (!reps.some(r => angleBetween(r, a) <= FLAT_ANGLE_TOLERANCE_DEG)) reps.push(a);
+  }
+  return angles.map(a => (a === null ? null : reps.find(r => angleBetween(r, a) <= FLAT_ANGLE_TOLERANCE_DEG)!));
 }
 
 /** 1 when both the night and the bundle name a telescope folder and they differ. */
@@ -198,6 +253,7 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
     && sameCamera(c.rig, group.rig)
     && sameExposure(c.exposureSec, group.exposureSec)
     && sameSetting(c.gain, group.gain)
+    && sameOffset(c, group)
     && sameSetting(c.binning, group.binning));
   const delta = (c: CalCandidate) =>
     c.sensorTempC === null || group.sensorTempC === null ? 0 : Math.abs(c.sensorTempC - group.sensorTempC);
@@ -225,7 +281,8 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
 
 function pickBias(group: LightGroupInput, all: CalCandidate[]): CalPick | null {
   const chosen = best(
-    all.filter(c => c.type === 'bias' && sameCamera(c.rig, group.rig) && sameSetting(c.gain, group.gain) && sameSetting(c.binning, group.binning)),
+    all.filter(c => c.type === 'bias' && sameCamera(c.rig, group.rig) && sameSetting(c.gain, group.gain) && sameOffset(c, group)
+      && sameSetting(c.binning, group.binning)),
     c => [group.scope && c.scope !== group.scope ? 1 : 0, c.isExpired ? 1 : 0, timeScore(c), -c.fileCount],
   );
   return chosen ? { candidate: chosen, source: 'matched' } : null;
@@ -235,6 +292,11 @@ function pickBias(group: LightGroupInput, all: CalCandidate[]): CalPick | null {
  * Flats for the group's filter. `attached` are the bundles attached to this
  * session (or the whole object); one without a filter label is taken when
  * the night has a single filter, since nothing else could tell them apart.
+ * Flats at the lights' camera angle come first, attached or not. When none is
+ * within the tolerance, the nearest angle is still used, with a
+ * flat_other_angle warning: an ASIAIR's angle is read against the sky, so it
+ * moves by 180° at a meridian flip while the camera stays put on the
+ * telescope, and refusing would leave half of a flipped night without flats.
  */
 export function pickFlat(
   group: LightGroupInput,
@@ -243,22 +305,40 @@ export function pickFlat(
   nightFilterCount: number,
 ): { pick: CalPick | null; issues: MatchIssue[] } {
   const filter = normFilter(group.filter);
-  const fits = (c: CalCandidate) => sameSetting(c.binning, group.binning)
+  const angleGap = (c: CalCandidate) => {
+    const a = group.cameraAngleDeg ?? null;
+    const b = c.cameraAngleDeg ?? null;
+    return a === null || b === null ? 0 : round1(angleBetween(a, b));
+  };
+  const fitsBesidesAngle = (c: CalCandidate) => c.type === 'flat'
+    && sameSetting(c.binning, group.binning)
     && sameCamera(c.rig, group.rig)
     && sameTelescope(group, c)
     && (normFilter(c.filter) === filter || (c.filter === null && nightFilterCount <= 1));
+  const fits = (c: CalCandidate) => fitsBesidesAngle(c) && angleGap(c) <= FLAT_ANGLE_TOLERANCE_DEG;
 
-  const att = best(attached.filter(c => c.type === 'flat' && fits(c)), c => [normFilter(c.filter) === filter ? 0 : 1, otherFolder(group, c), timeScore(c)]);
+  const att = best(attached.filter(fits), c => [normFilter(c.filter) === filter ? 0 : 1, angleGap(c), otherFolder(group, c), timeScore(c)]);
   if (att) {
     return { pick: { candidate: att, source: 'attached', deltaDays: daysFromNight(group.night, att.capturedAt) ?? undefined }, issues: [] };
   }
 
   // Unattached flats only match on an explicit filter label (or a lone
   // filter): guessing a filter for a mixed night would pair the wrong flats.
-  const pool = all.filter(c => c.type === 'flat' && fits(c));
+  const pool = all.filter(fits);
   const withDays = pool.map(c => ({ c, days: daysFromNight(group.night, c.capturedAt) }));
-  const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, otherFolder(group, c), timeScore(c)]);
-  if (!chosen) return { pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: group.filter ?? '' } }] };
+  const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, angleGap(c), otherFolder(group, c), timeScore(c)]);
+  if (!chosen) {
+    const turned = best([...attached, ...all].filter(fitsBesidesAngle), c => [angleGap(c), timeScore(c)]);
+    if (!turned) return { pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: group.filter ?? '' } }] };
+    return {
+      pick: {
+        candidate: turned,
+        source: attached.includes(turned) ? 'attached' : 'matched',
+        deltaDays: daysFromNight(group.night, turned.capturedAt) ?? undefined,
+      },
+      issues: [{ code: 'flat_other_angle', severity: 'warning', params: { bundle: turned.name, delta: angleGap(turned) } }],
+    };
+  }
   const issues: MatchIssue[] = chosen.days === 0
     ? []
     : [{ code: 'flat_other_night', severity: 'warning', params: { bundle: chosen.c.name, days: chosen.days ?? '?' } }];
@@ -277,6 +357,7 @@ export function pickFlatDark(
     && sameCamera(c.rig, lightRig)
     && sameExposure(c.exposureSec, flat.exposureSec)
     && sameSetting(c.gain, flat.gain)
+    && sameOffset(c, flat)
     && sameSetting(c.binning, flat.binning);
   const dist = (c: CalCandidate) => daysFromNight(night, c.capturedAt) ?? 1e6;
   const att = best(attached.filter(fits), c => [dist(c), timeScore(c)]);

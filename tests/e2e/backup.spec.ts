@@ -97,8 +97,11 @@ test.describe('Backup Status', () => {
 
   test('shows import history entry', async ({ page }) => {
     await expect(page.getByText('Seestar S50').first()).toBeVisible();
-    // The row states when the run finished and what it brought in.
-    await expect(page.getByText(/mar 15/i).first()).toBeVisible();
+    // The row states when the run finished and what it brought in. The mock run ends at 23:00 UTC, which is
+    // already the next day east of Greenwich: expect the day as the browser's own zone shows it, not "Mar 15".
+    const finished = new Date(MOCK.importHistory.entries[0].finishedAt);
+    const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(finished);
+    await expect(page.getByText(new RegExp(day, 'i')).first()).toBeVisible();
     await expect(page.getByText(/18 new files/i)).toBeVisible();
   });
 });

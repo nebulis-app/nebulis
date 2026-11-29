@@ -34,11 +34,11 @@ function rng(seed: number) {
 }
 
 /** The same field every time; only the header changes. */
-function frame(opts: { wcs?: FileWcs | null; ra?: number; dec?: number; at?: string; side?: string; seed?: number } = {}): Buffer {
+function frame(opts: { wcs?: FileWcs | null; ra?: number; dec?: number; at?: string; side?: string; seed?: number; focal?: number } = {}): Buffer {
   const random = rng(opts.seed ?? 7);
   const cards = [
     `SIMPLE  = ${'T'.padStart(20)}`.padEnd(80), card('BITPIX', 16), card('NAXIS', 2), card('NAXIS1', W), card('NAXIS2', H),
-    card('BZERO', 32768), card('EXPTIME', 120), card('INSTRUME', 'Test Cam'), card('FOCALLEN', 300), card('XPIXSZ', 2.9),
+    card('BZERO', 32768), card('EXPTIME', 120), card('INSTRUME', 'Test Cam'), card('FOCALLEN', opts.focal ?? 300), card('XPIXSZ', 2.9),
     card('RA', opts.ra ?? POINT.ra), card('DEC', opts.dec ?? POINT.dec), card('DATE-OBS', opts.at ?? '2026-10-13T22:00:00'),
     card('PIERSIDE', opts.side ?? 'WEST'),
   ];
@@ -105,6 +105,21 @@ describe('placing the object in a frame with no plate solution', () => {
     expect(await borrowedWcsFor(write(frame({ ra: POINT.ra + 3 * POINTING_TOLERANCE_DEG })), TARGET, null)).toBeNull();
     // Within the tolerance (a dither) it is the same field.
     expect(await borrowedWcsFor(write(frame({ ra: POINT.ra + POINTING_TOLERANCE_DEG / 4 })), TARGET, null)).toEqual(WCS);
+  });
+
+  it('lends nothing to the same camera on another telescope', async () => {
+    await borrowedWcsFor(write(frame({ wcs: WCS })), TARGET, null);
+    expect(await borrowedWcsFor(write(frame({ focal: 600 })), TARGET, null)).toBeNull();
+    // FOCALLEN is often typed by hand: within 5 % is the same optics.
+    expect(await borrowedWcsFor(write(frame({ focal: 305 })), TARGET, null)).toEqual(WCS);
+  });
+
+  it('neither lends, borrows nor solves when the header cannot show a meridian flip', async () => {
+    let solves = 0;
+    const solver = async () => { solves++; return WCS; };
+    await borrowedWcsFor(write(frame({ wcs: WCS, side: '' })), TARGET, null);
+    expect(await borrowedWcsFor(write(frame({ side: '' })), TARGET, solver)).toBeNull();
+    expect(solves).toBe(0);
   });
 
   it('solves one frame of a field nothing else places, keeps the answer, and does not try again after a failure', async () => {

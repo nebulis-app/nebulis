@@ -26,6 +26,15 @@
         },
         "ra": null,
         "dec": null,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
         "wcsSource": null
       }
     },
@@ -54,6 +63,15 @@
         },
         "ra": null,
         "dec": null,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
         "wcsSource": null
       }
     },
@@ -85,6 +103,15 @@
         },
         "ra": null,
         "dec": null,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
         "wcsSource": null
       }
     },
@@ -113,6 +140,15 @@
         },
         "ra": null,
         "dec": null,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
         "wcsSource": null
       }
     },
@@ -141,6 +177,15 @@
         },
         "ra": 83.82,
         "dec": -5.39,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 2
+        },
         "wcsSource": null
       }
     },
@@ -176,6 +221,15 @@
         },
         "ra": null,
         "dec": null,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
         "wcsSource": null
       }
     },
@@ -215,6 +269,15 @@
         },
         "ra": null,
         "dec": null,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
         "wcsSource": "header"
       }
     },
@@ -254,6 +317,15 @@
         },
         "ra": 83.82,
         "dec": -5.39,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
         "wcsSource": null
       }
     },
@@ -293,6 +365,15 @@
         },
         "ra": 84.15036,
         "dec": -5.374321,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
         "wcsSource": null
       }
     }

@@ -1,9 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { getById, getCatalog, getPlannerCatalog, filterCatalog, search, searchFiltered, plannerSearchFields } from '../../server/lib/dsoCatalog';
 import { normalizeDesignation, resolveCanonicalId } from '../../server/lib/catalogAliases';
 import { matchesSearch, isExactMatch, searchKey } from '../../src/lib/dsoSearch';
 import { SHARPLESS_CATALOG } from '../../server/lib/sharplessCatalog';
 import { rankTargets, resultsWithoutTarget, serverResultKeys, targetMatches } from '../../src/lib/plannerSearch';
+
+// Each case searches the full catalog: well under a second alone, but past Vitest's 5 s default when other
+// suites share the machine. Give it room so a busy run does not fail on time alone.
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * Every object must be findable by every name it has, in every spelling a

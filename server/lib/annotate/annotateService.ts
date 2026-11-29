@@ -27,6 +27,7 @@ import { headerNumber, parseDecToDegs, parseRaToDegs, readCdMatrix } from '../fi
 import { KIND_FOV_DEG } from '../companionGeometry.js';
 import { getAnnotationEntry as getDsoById } from './ringCentres.js';
 import { getAllProfiles, getProfileById } from '../telescopes.js';
+import { getOpticalConfigsForProfile } from '../telescopeOpticalConfigs.js';
 import { isUnsolvableObject } from './unsolvable.js';
 import { isGeometryEdited } from './geometryEdits.js';
 import { isTelescopeKind, type TelescopeKind } from '../types/telescopeKind.js';
@@ -75,6 +76,13 @@ const stmts = {
   ),
   objectScope: db.prepare<[string], { telescopeId: string }>(
     'SELECT telescopeId FROM libraryFiles WHERE objectId = ? AND telescopeId IS NOT NULL LIMIT 1',
+  ),
+  // A processed image lives in sessionProcessedImages, not libraryFiles: its object comes from its folder.
+  objectByFolder: db.prepare<[string], { objectId: string; primaryTelescopeId: string | null }>(
+    'SELECT objectId, primaryTelescopeId FROM libraryObjects WHERE folderName = ? AND deleted = 0',
+  ),
+  primaryTelescope: db.prepare<[string], { primaryTelescopeId: string | null }>(
+    'SELECT primaryTelescopeId FROM libraryObjects WHERE objectId = ?',
   ),
   getWcs: db.prepare<[string], { mtimeMs: number; source: string; wcsJson: string }>(
     'SELECT mtimeMs, source, wcsJson FROM fileWcs WHERE relPath = ?',
@@ -262,6 +270,28 @@ interface FrameContext {
   kindAssumed: boolean;
 }
 
+/** The object of a processed image (`<folder>/processed/<file>`), from the library's folder names. */
+function processedImageObject(relPath: string): { objectId: string; primaryTelescopeId: string | null } | null {
+  const parts = relPath.split('/');
+  if (parts.length < 3 || parts[1].toLowerCase() !== 'processed') return null;
+  return stmts.objectByFolder.get(parts[0]) ?? null;
+}
+
+/**
+ * The long side of the field, in degrees, from a telescope's optical configuration: the active one, else its only
+ * one. Undefined when the telescope has several and none is active, since picking one could be the wrong scale.
+ */
+export function configLongSideDeg(telescopeId: string | null): number | undefined {
+  if (!telescopeId) return undefined;
+  const configs = getOpticalConfigsForProfile(telescopeId);
+  const active = getProfileById(telescopeId)?.activeOpticalConfigId;
+  const config = configs.find(c => c.id === active) ?? (configs.length === 1 ? configs[0] : undefined);
+  if (!config || !(config.focalLengthMm > 0)) return undefined;
+  const longMm = Math.max(config.sensorWidthMm, config.sensorHeightMm);
+  if (!(longMm > 0)) return undefined;
+  return (2 * Math.atan(longMm / (2 * config.focalLengthMm)) * 180) / Math.PI;
+}
+
 async function buildContext(relPath: string): Promise<FrameContext> {
   const ext = relPath.split('.').pop()?.toLowerCase() ?? '';
   if (!IMAGE_EXTS.has(ext)) throw new AnnotateInputError('Only image files can be annotated', 415);
@@ -286,8 +316,9 @@ async function buildContext(relPath: string): Promise<FrameContext> {
   const { kind, assumed } = resolveKind(row, path.basename(relPath), twinValues, { width: meta.width, height: meta.height });
 
   // Where the frame probably points: its twin's recorded position, else the
-  // target's catalog position.
-  const objectId = row?.objectId ?? null;
+  // target's catalog position. A processed image has no libraryFiles row; its folder names its object.
+  const folderObject = row ? null : processedImageObject(relPath);
+  const objectId = row?.objectId ?? folderObject?.objectId ?? null;
   let center = twinValues ? centerFromFitsHeader(twinValues) : null;
   // A mosaic's object is recorded as e.g. "IC1805_mosaic", which the catalog does not know; its target is the part before.
   const isMosaic = /mosaic/i.test(relPath);
@@ -298,7 +329,14 @@ async function buildContext(relPath: string): Promise<FrameContext> {
   // The file's own optics are exact; the per-telescope table is the fallback, except for a mosaic, which is
   // wider than one frame: a wrong scale costs a whole failed search before the solver is left to find it.
   const fov = kind && !isMosaic ? KIND_FOV_DEG[kind] : undefined;
+  // Next to the file's own optics, the telescope's optical configuration: a processed JPEG carries no optics, and
+  // without a scale ASTAP searches every size and often finds nothing (a 0.53° CDK24 field, searched at 0.83°).
+  const telescopeId = row?.telescopeId
+    ?? (objectId ? stmts.objectScope.get(objectId)?.telescopeId ?? stmts.primaryTelescope.get(objectId)?.primaryTelescopeId : null)
+    ?? folderObject?.primaryTelescopeId
+    ?? null;
   const longSideDeg = (twinValues ? fovFromFitsOptics(twinValues)?.longSideDeg : undefined)
+    ?? (!isMosaic ? configLongSideDeg(telescopeId) : undefined)
     ?? (fov ? Math.max(fov.widthDeg, fov.heightDeg) : undefined);
 
   return {

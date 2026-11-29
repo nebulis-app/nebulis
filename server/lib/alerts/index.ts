@@ -1,7 +1,7 @@
 /**
  * Alerts: started by the composition root (server/index.ts).
  *
- * Events come from three places:
+ * Events come from:
  *   - imports: writeImportHistory (library/importHistory.ts) emits
  *     `import.finished` / `import.failed` directly;
  *   - the evening clear-night check (clearNight.ts);
@@ -9,6 +9,8 @@
  *   - a Seestar that stopped writing frames while capturing (imagingStalled.ts);
  *   - a Seestar whose storage will be full within minutes while it images (storageLow.ts);
  *   - a low battery, a large share of frames dropped, or clouds on the forecast, while it images (runAlerts.ts);
+ *   - an integration goal reached, or within reach of tonight's imaging (goalAlerts.ts);
+ *   - a night whose measured frames came out well below the object's other nights (poorNight.ts);
  *   - the update checker, through onUpdateAvailable (appUpdate/state.ts),
  *     announced once per version.
  */
@@ -18,6 +20,8 @@ import { startDewWarningScheduler } from './dewWarning.js';
 import { startImagingStalledScheduler } from './imagingStalled.js';
 import { startStorageLowScheduler } from './storageLow.js';
 import { startRunAlertScheduler } from './runAlerts.js';
+import { startGoalAlertScheduler } from './goalAlerts.js';
+import { startPoorNightScheduler } from './poorNight.js';
 import { emitAlert } from './delivery.js';
 import { getAlertState, setAlertState } from './store.js';
 
@@ -40,4 +44,6 @@ export function startAlerts(): void {
   startImagingStalledScheduler();
   startStorageLowScheduler();
   startRunAlertScheduler();
+  startGoalAlertScheduler();
+  startPoorNightScheduler();
 }

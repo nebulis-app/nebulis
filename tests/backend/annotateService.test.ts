@@ -48,6 +48,8 @@ describe('a processed image without a FITS twin', () => {
   afterEach(() => {
     fs.rmSync(path.join(getLibraryDir(), PROC), { force: true });
     db.prepare('DELETE FROM libraryObjects WHERE objectId = ?').run(FOLDER);
+    db.prepare('DELETE FROM librarySessions WHERE objectId = ?').run(FOLDER);
+    db.prepare('DELETE FROM sessionProcessedImages WHERE objectId = ?').run(FOLDER);
     if (profileId) deleteProfile(profileId);
     profileId = null;
   });
@@ -81,5 +83,37 @@ describe('a processed image without a FITS twin', () => {
     expect(configLongSideDeg(profile.id)).toBeUndefined();
     updateProfile(profile.id, { activeOpticalConfigId: added[1].id });
     expect(configLongSideDeg(profile.id)).toBeCloseTo(1.683, 2);
+  });
+
+  // Elendil-like rig: native 610 mm and a 0.75x reducer, the reducer active today.
+  const RIG = [
+    { name: 'Native', focalLengthMm: 610, sensorWidthMm: 11.2, sensorHeightMm: 6.3 },
+    { name: 'Reducer', focalLengthMm: 457, sensorWidthMm: 11.2, sensorHeightMm: 6.3 },
+  ];
+  const NATIVE_DEG = (2 * Math.atan(11.2 / 1220) * 180) / Math.PI;
+  const REDUCER_DEG = (2 * Math.atan(11.2 / 914) * 180) / Math.PI;
+  const addNight = (date: string, telescopeId: string, focal: number) =>
+    db.prepare('INSERT INTO librarySessions (objectId, date, telescopeId, fileFocalMm, focalResolved) VALUES (?, ?, ?, ?, 1)')
+      .run(FOLDER, date, telescopeId, focal);
+
+  it("follows the focal length the object's nights recorded, not today's active configuration", async () => {
+    const { profile, added } = await setUp(RIG);
+    updateProfile(profile.id, { activeOpticalConfigId: added[1].id });
+    addNight('2026-09-11', profile.id, 610);
+    addNight('2026-09-13', profile.id, 611);
+    expect(configLongSideDeg(profile.id, FOLDER)).toBeCloseTo(NATIVE_DEG, 3);
+    const result = await getAnnotations(PROC);
+    expect(result.pixelScaleArcsec).toBeCloseTo((NATIVE_DEG * 3600) / 1000, 0);
+  });
+
+  it('leaves the scale unknown when the nights went through different configurations, unless the image is dated', async () => {
+    const { profile, added } = await setUp(RIG);
+    updateProfile(profile.id, { activeOpticalConfigId: added[0].id });
+    addNight('2026-09-11', profile.id, 610);
+    addNight('2026-10-02', profile.id, 457);
+    expect(configLongSideDeg(profile.id, FOLDER)).toBeUndefined();
+    db.prepare(`INSERT INTO sessionProcessedImages (id, objectId, date, filename, originalName, size, mimeType, uploadedAt, source)
+      VALUES ('proc_fov_test', ?, '2026-10-02', ?, ?, 1, 'image/jpeg', 'x', 'user')`).run(FOLDER, path.basename(PROC), path.basename(PROC));
+    expect(configLongSideDeg(profile.id, FOLDER, path.basename(PROC))).toBeCloseTo(REDUCER_DEG, 3);
   });
 });

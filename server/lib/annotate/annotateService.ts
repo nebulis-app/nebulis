@@ -27,7 +27,8 @@ import { headerNumber, parseDecToDegs, parseRaToDegs, readCdMatrix } from '../fi
 import { KIND_FOV_DEG } from '../companionGeometry.js';
 import { getAnnotationEntry as getDsoById } from './ringCentres.js';
 import { getAllProfiles, getProfileById } from '../telescopes.js';
-import { getOpticalConfigsForProfile } from '../telescopeOpticalConfigs.js';
+import { getOpticalConfigsForProfile, type TelescopeOpticalConfig } from '../telescopeOpticalConfigs.js';
+import { resolveSessionOptics } from '../library/sessionOptics.js';
 import { isUnsolvableObject } from './unsolvable.js';
 import { isGeometryEdited } from './geometryEdits.js';
 import { isTelescopeKind, type TelescopeKind } from '../types/telescopeKind.js';
@@ -83,6 +84,9 @@ const stmts = {
   ),
   primaryTelescope: db.prepare<[string], { primaryTelescopeId: string | null }>(
     'SELECT primaryTelescopeId FROM libraryObjects WHERE objectId = ?',
+  ),
+  objectSessions: db.prepare<[string], { date: string; telescopeId: string | null; opticalConfigId: string | null; fileFocalMm: number | null }>(
+    'SELECT date, telescopeId, opticalConfigId, fileFocalMm FROM librarySessions WHERE objectId = ?',
   ),
   getWcs: db.prepare<[string], { mtimeMs: number; source: string; wcsJson: string }>(
     'SELECT mtimeMs, source, wcsJson FROM fileWcs WHERE relPath = ?',
@@ -277,19 +281,54 @@ function processedImageObject(relPath: string): { objectId: string; primaryTeles
   return stmts.objectByFolder.get(parts[0]) ?? null;
 }
 
-/**
- * The long side of the field, in degrees, from a telescope's optical configuration: the active one, else its only
- * one. Undefined when the telescope has several and none is active, since picking one could be the wrong scale.
- */
-export function configLongSideDeg(telescopeId: string | null): number | undefined {
-  if (!telescopeId) return undefined;
-  const configs = getOpticalConfigsForProfile(telescopeId);
-  const active = getProfileById(telescopeId)?.activeOpticalConfigId;
-  const config = configs.find(c => c.id === active) ?? (configs.length === 1 ? configs[0] : undefined);
+function longSideDeg(config: TelescopeOpticalConfig | undefined): number | undefined {
   if (!config || !(config.focalLengthMm > 0)) return undefined;
   const longMm = Math.max(config.sensorWidthMm, config.sensorHeightMm);
   if (!(longMm > 0)) return undefined;
   return (2 * Math.atan(longMm / (2 * config.focalLengthMm)) * 180) / Math.PI;
+}
+
+/**
+ * The long side of the field, in degrees, from the optical configuration that shot this object: the one its nights
+ * resolve to (the user's choice, else the focal length their FITS recorded; see sessionOptics.ts), preferring the
+ * night a processed image is dated to. A rig is often used both natively and through a reducer, and the active
+ * configuration says how it is set up today, not how it was the night the object was shot.
+ *
+ * Nights through different configurations leave the scale unknown rather than guessed. Only when no night resolves
+ * to any does the telescope's active configuration, else its only one, stand in.
+ */
+export function configLongSideDeg(telescopeId: string | null, objectId?: string | null, processedFile?: string | null): number | undefined {
+  if (objectId) {
+    const configsByProfile = new Map<string, TelescopeOpticalConfig[]>();
+    const configsOf = (id: string) => {
+      if (!configsByProfile.has(id)) configsByProfile.set(id, getOpticalConfigsForProfile(id));
+      return configsByProfile;
+    };
+    const resolved = new Map<string, TelescopeOpticalConfig>();
+    const byDate = new Map<string, string>();
+    for (const night of stmts.objectSessions.all(objectId)) {
+      const id = night.telescopeId ?? telescopeId;
+      if (!id) continue;
+      const configId = resolveSessionOptics(id, night, configsOf(id)).configId;
+      const config = configId ? configsByProfile.get(id)?.find(c => c.id === configId) : undefined;
+      if (!config) continue;
+      resolved.set(config.id, config);
+      byDate.set(night.date, config.id);
+    }
+    // Prepared here: library/objects.ts creates the table, and this module must not depend on its load order.
+    const date = processedFile
+      ? db.prepare<[string, string], { date: string | null }>('SELECT date FROM sessionProcessedImages WHERE objectId = ? AND filename = ?')
+        .get(objectId, processedFile)?.date
+      : null;
+    const dated = date ? byDate.get(date) : undefined;
+    if (dated) return longSideDeg(resolved.get(dated));
+    if (resolved.size === 1) return longSideDeg([...resolved.values()][0]);
+    if (resolved.size > 1) return undefined;
+  }
+  if (!telescopeId) return undefined;
+  const configs = getOpticalConfigsForProfile(telescopeId);
+  const active = getProfileById(telescopeId)?.activeOpticalConfigId;
+  return longSideDeg(configs.find(c => c.id === active) ?? (configs.length === 1 ? configs[0] : undefined));
 }
 
 async function buildContext(relPath: string): Promise<FrameContext> {
@@ -336,7 +375,7 @@ async function buildContext(relPath: string): Promise<FrameContext> {
     ?? folderObject?.primaryTelescopeId
     ?? null;
   const longSideDeg = (twinValues ? fovFromFitsOptics(twinValues)?.longSideDeg : undefined)
-    ?? (!isMosaic ? configLongSideDeg(telescopeId) : undefined)
+    ?? (!isMosaic ? configLongSideDeg(telescopeId, objectId, folderObject ? path.basename(relPath) : null) : undefined)
     ?? (fov ? Math.max(fov.widthDeg, fov.heightDeg) : undefined);
 
   return {

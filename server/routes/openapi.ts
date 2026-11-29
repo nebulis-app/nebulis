@@ -3881,7 +3881,7 @@ export const spec = {
           longitude:       nullable({ type: 'number', example: -74.006, description: 'Observer longitude, decimal degrees east' }),
           locationName:    strEx('New York, NY'),
           timezone:        { type: 'string', example: 'America/New_York', description: "The default observing site's zone, for astronomy. Schedules use scheduleTimeZone" },
-          scheduleTimeZone: { type: 'string', example: 'Europe/Paris', description: 'IANA zone every scheduler runs in (disk archive, Drive backup, nightly maintenance). Empty: not chosen' },
+          scheduleTimeZone: { type: 'string', example: 'Europe/Paris', description: 'IANA zone every scheduler runs in (disk archive, nightly maintenance). Empty: not chosen' },
           scheduleTimeZoneInUse: {
             type: 'object',
             readOnly: true,

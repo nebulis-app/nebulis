@@ -107,7 +107,7 @@
   },
   "scheduleTimeZone": {
     "title": "Time zone",
-    "description": "The time zone every schedule runs in: the disk archive, the Google Drive backup and the nightly maintenance. Observing sites keep their own zone for twilight and the forecast.",
+    "description": "The time zone every schedule runs in: the disk archive and the nightly maintenance. Observing sites keep their own zone for twilight and the forecast.",
     "label": "Schedules run in",
     "placeholder": "e.g. Europe/Paris",
     "useBrowser": "Use this browser’s ({{zone}})",

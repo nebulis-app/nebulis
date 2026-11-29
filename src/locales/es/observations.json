@@ -630,6 +630,16 @@
         "spotsOtherNights_other": "{{count}} sombras redondas que otras noches no tienen: rocío o escarcha cerca del sensor. Los flats tomados en otro momento no las corregirán.",
         "spotsThisNight_one": "Una sombra redonda que la mayoría de los fotogramas de esta noche no tienen: rocío o escarcha cerca del sensor, que apareció y se fue.",
         "spotsThisNight_other": "{{count}} sombras redondas que la mayoría de los fotogramas de esta noche no tienen: rocío o escarcha cerca del sensor, que apareció y se fue."
+      },
+      "nightSky": "Fondo de cielo esta noche: {{value}} e⁻/s por píxel",
+      "nightSkyArcsec": "({{value}} e⁻/s por segundo de arco²)",
+      "nightSkyBrighter": "{{mag}} mag más brillante que el {{night}}, la noche más oscura con este filtro, esta exposición y este telescopio.",
+      "nightSkyDarkest": "La noche más oscura con este filtro, esta exposición y este telescopio.",
+      "nightSkyAdu": "Fondo de cielo esta noche: {{value}} ADU/s por píxel sobre el dark (sin electrones: no se conoce la profundidad del convertidor de esta cámara)",
+      "sky": {
+        "value": "{{value}} e⁻/s",
+        "adu": "{{value}} ADU/s",
+        "title": "Fondo de cielo en electrones por segundo y por píxel, restado el nivel de {{bundle}}"
       }
     },
     "frameList": {

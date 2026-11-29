@@ -1,59 +1,38 @@
-# ── Dependencies & build output ──────────────────────────────────────
+# Dependencies and build output
 node_modules
 dist
 .pnpm-store
-# native installers + DMGs/exes (multi-GB); never needed in the image
 releases
 coverage
 test-results
 playwright-report
 
-# ── Secrets & local config ───────────────────────────────────────────
-# Never ship credentials into the build context or any image layer.
+# Secrets and local config
 .env
 .env.*
 seestar-settings.json
 /data/
 data
+**/*.local
 
-# ── Version control & editors ────────────────────────────────────────
+# Version control and editors
 .git
 .gitignore
 .vscode
 .idea
 
-# ── Docs & internal notes (CHANGELOG is bundled, so keep it) ──────────
+# Docs (CHANGELOG is bundled, so keep it)
 *.md
 !CHANGELOG.md
 docs
-internal-doc
-church-audit
-.claude
 
-# ── Tests & tooling not used by the production build ─────────────────
+# Tests and tooling not used by the production build
 tests
-installers
 .github
-# match at any depth (a bare pattern only matches the context root)
-**/*.log
-**/.DS_Store
-
-# ── Local scratch, tool state and secrets-bearing capture folders ────
-# Docker does not read .gitignore, so each one is named here. workers/ stays:
-# tsconfig.json references it and `npm run build` fails without it.
-.tmp
-.tools
 .help-shots
-.whatsnew-shots
 .test-data
 .test-tmp
 .test-tmp-*
-.impeccable
-.reasonix
-.dsh
-.agents
-.ai-agents
-agent
-lab-report
 logs
-**/*.local
+**/*.log
+**/.DS_Store

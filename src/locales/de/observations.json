@@ -630,6 +630,16 @@
         "spotsOtherNights_other": "{{count}} runde Schatten, die andere Nächte nicht haben: Tau oder Reif nahe am Sensor. Zu anderer Zeit aufgenommene Flats korrigieren sie nicht.",
         "spotsThisNight_one": "Ein runder Schatten, den die meisten Aufnahmen dieser Nacht nicht haben: Tau oder Reif nahe am Sensor, der kam und ging.",
         "spotsThisNight_other": "{{count}} runde Schatten, die die meisten Aufnahmen dieser Nacht nicht haben: Tau oder Reif nahe am Sensor, der kam und ging."
+      },
+      "nightSky": "Himmelshintergrund in dieser Nacht: {{value}} e⁻/s pro Pixel",
+      "nightSkyArcsec": "({{value}} e⁻/s pro Bogensekunde²)",
+      "nightSkyBrighter": "{{mag}} mag heller als am {{night}}, der dunkelsten Nacht mit diesem Filter, dieser Belichtung und diesem Teleskop.",
+      "nightSkyDarkest": "Die dunkelste Nacht mit diesem Filter, dieser Belichtung und diesem Teleskop.",
+      "nightSkyAdu": "Himmelshintergrund in dieser Nacht: {{value}} ADU/s pro Pixel über dem Dark (keine Elektronen: die Wandlertiefe dieser Kamera ist nicht bekannt)",
+      "sky": {
+        "value": "{{value}} e⁻/s",
+        "adu": "{{value}} ADU/s",
+        "title": "Himmelshintergrund in Elektronen pro Sekunde und Pixel, Pegel von {{bundle}} abgezogen"
       }
     },
     "frameList": {

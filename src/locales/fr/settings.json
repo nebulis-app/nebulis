@@ -107,7 +107,7 @@
   },
   "scheduleTimeZone": {
     "title": "Fuseau horaire",
-    "description": "Le fuseau horaire de toutes les planifications : l’archive sur disque, la sauvegarde Google Drive et la maintenance nocturne. Les sites d’observation gardent leur propre fuseau pour le crépuscule et la météo.",
+    "description": "Le fuseau horaire de toutes les planifications : l’archive sur disque et la maintenance nocturne. Les sites d’observation gardent leur propre fuseau pour le crépuscule et la météo.",
     "label": "Les planifications suivent",
     "placeholder": "par ex. Europe/Paris",
     "useBrowser": "Utiliser celui de ce navigateur ({{zone}})",

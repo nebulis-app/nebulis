@@ -107,7 +107,7 @@
   },
   "scheduleTimeZone": {
     "title": "Zona horaria",
-    "description": "La zona horaria de todas las programaciones: el archivo en disco, la copia en Google Drive y el mantenimiento nocturno. Los sitios de observación conservan su propia zona para el crepúsculo y el pronóstico.",
+    "description": "La zona horaria de todas las programaciones: el archivo en disco y el mantenimiento nocturno. Los sitios de observación conservan su propia zona para el crepúsculo y el pronóstico.",
     "label": "Las programaciones siguen",
     "placeholder": "p. ej. Europe/Paris",
     "useBrowser": "Usar la de este navegador ({{zone}})",

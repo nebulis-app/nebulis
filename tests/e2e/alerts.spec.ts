@@ -203,6 +203,23 @@ test.describe('Settings → Alerts: iPhones', () => {
     expect(put?.body).toMatchObject({ details: { dewLeadMinutes: 120 } });
   });
 
+  test('the poor-night alert asks how far below the other nights counts, and saves the choice for that iPhone', async ({ page }) => {
+    const server = await mockAlerts(page, [], [phone]);
+    await openAlerts(page);
+    await page.getByRole('button', { name: 'Choose alerts for My iPhone' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Alerts for My iPhone' });
+    await expect(dialog.getByRole('combobox', { name: 'Flag it at' })).toHaveCount(0);
+    await dialog.getByRole('checkbox', { name: /Integration goal reached/ }).check();
+    await dialog.getByRole('checkbox', { name: /Poor night/ }).check();
+    const margin = dialog.getByRole('combobox', { name: 'Flag it at' });
+    await expect(margin).toHaveValue('25');
+    await margin.selectOption('40');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    const put = server.requests.find(r => r.method === 'PUT' && r.path === '/api/alerts/devices/ph-1');
+    expect((put?.body as { events: string[] }).events).toEqual(expect.arrayContaining(['night.poor', 'goal.reached']));
+    expect(put?.body).toMatchObject({ details: { poorNightPoints: 40 } });
+  });
+
   test('a stored lead time that is not in the list still shows, and the row says it', async ({ page }) => {
     await mockAlerts(page, [], [{ ...phone, events: ['night.dew'], details: { dew: false, plan: false, dewLeadMinutes: 90 } }]);
     await openAlerts(page);

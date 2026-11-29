@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ALERT_EVENTS, DEW_LEAD_CHOICES, type AlertDetails, type AlertEventType } from '../../lib/api/alerts';
+import { ALERT_EVENTS, DEW_LEAD_CHOICES, POOR_NIGHT_POINT_CHOICES, type AlertDetails, type AlertEventType } from '../../lib/api/alerts';
 import { leadLabel } from './alertLead';
 import { Select } from '../ui/Select';
 
@@ -8,7 +8,8 @@ const DETAILS = ['plan', 'dew'] as const;
 /**
  * Which events one destination gets, and for the clear-night alert which extra lines it carries (tonight's plan, dew risk). The same choices
  * for a channel and for a phone, so both are set up the same way. The extras only show while "Clear night ahead" is ticked; their values are
- * kept if it is unticked and ticked again. The dew warning likewise shows how far ahead of the dew it should be sent, for this destination.
+ * kept if it is unticked and ticked again. The dew warning likewise shows how far ahead of the dew it should be sent, and the poor-night
+ * alert how far below the object's other nights a night must fall, for this destination.
  */
 export function AlertEventChoices({
   isDark, events, details, disabled, onChange,
@@ -54,6 +55,22 @@ export function AlertEventChoices({
                 >
                   {[...new Set<number>([...DEW_LEAD_CHOICES, details.dewLeadMinutes])].sort((x, y) => x - y).map(m => (
                     <option key={m} value={m}>{t('alerts.detail.lead', { time: leadLabel(m, t) })}</option>
+                  ))}
+                </Select>
+              </label>
+            )}
+            {e === 'night.poor' && events.includes('night.poor') && (
+              <label className="mt-2 ml-6 flex flex-wrap items-center gap-2.5 border-l pl-3.5 border-slate-700/50">
+                <span className={`text-[0.8125rem] ${strong}`}>{t('alerts.detail.poorLabel')}</span>
+                <Select
+                  value={details.poorNightPoints}
+                  disabled={disabled}
+                  onChange={ev => onChange({ events, details: { ...details, poorNightPoints: Number(ev.target.value) } })}
+                  isDark={isDark} size="sm" className="w-auto"
+                  aria-label={t('alerts.detail.poorLabel')}
+                >
+                  {[...new Set<number>([...POOR_NIGHT_POINT_CHOICES, details.poorNightPoints])].sort((x, y) => x - y).map(p => (
+                    <option key={p} value={p}>{t('alerts.detail.poorPoints', { count: p })}</option>
                   ))}
                 </Select>
               </label>

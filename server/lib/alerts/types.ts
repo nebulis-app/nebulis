@@ -11,7 +11,7 @@ export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 
 /** Events a channel can subscribe to. `test` is not subscribable: it goes to
  *  the one channel being tested. */
-export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'update.available'] as const;
+export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'update.available'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
 export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
@@ -173,34 +173,58 @@ export interface CloudsArrivingAlertData {
   timeZone: string;
 }
 
-/** The problems the night watchdog looks for in the latest frames. */
-export const WATCHDOG_PROBLEMS = ['soft', 'clouds', 'trails', 'spots'] as const;
-export type WatchdogProblem = (typeof WATCHDOG_PROBLEMS)[number];
+/** One filter's integration goal, as an alert names it. */
+export interface GoalFilterProgress {
+  /** Canonical filter name, or null for the "no filter" bucket. */
+  filter: string | null;
+  goalSec: number;
+  /** Integration the library holds for this filter. */
+  exposureSec: number;
+}
 
-/**
- * The night watchdog: most of the latest frames of a night being imaged show the same problem, or, after such an
- * alert, the latest frames are good again.
- */
-export interface WatchdogAlertData {
-  kind: 'problem' | 'recovered';
-  problem: WatchdogProblem;
+/** An object reached its integration goal for one or more filters. */
+export interface GoalReachedAlertData {
   objectId: string;
   objectName: string;
-  /** Observing night, YYYY-MM-DD (the session's date). */
+  /** The filters whose goal was reached since the last check. */
+  filters: GoalFilterProgress[];
+  /** True when every goal on the object is now reached. */
+  complete: boolean;
+}
+
+/** A goal whose time left fits in the hours the object is up tonight. */
+export interface GoalWithinReach extends GoalFilterProgress {
+  objectId: string;
+  objectName: string;
+  /** Hours the object is above the site's floor inside tonight's imaging window. */
+  hoursUp: number;
+}
+
+/** Goals that one night of imaging could finish, sent once at the evening check. */
+export interface GoalCloseAlertData {
+  siteName: string;
+  /** Observing night, YYYY-MM-DD (the evening's date). */
   night: string;
-  /** The frames looked at (the latest of one filter and exposure) and how many show the problem. */
-  window: number;
-  count: number;
-  filter: string | null;
-  /** The latest frame's file name. */
-  lastFrame: string;
-  /**
-   * The measure behind the problem, over the frames that show it: FWHM in arcseconds (pixels when the scale is
-   * unknown) against the night's typical value; how many fewer stars, in %; the elongation ratio; dew spots counted.
-   */
-  value: number | null;
-  typical: number | null;
-  unit: 'arcsec' | 'px' | 'percent' | 'ratio' | 'count' | null;
+  timeZone: string;
+  goals: GoalWithinReach[];
+}
+
+/** A night whose frames came out well below the object's other nights, once they were measured. */
+export interface PoorNightAlertData {
+  objectId: string;
+  objectName: string;
+  /** Observing night, YYYY-MM-DD. */
+  night: string;
+  /** Measured frames of that night. */
+  frames: number;
+  /** Share of those frames that belong in a stack (0-100). */
+  keptPercent: number;
+  /** Median frame score of the night (0-100). */
+  score: number;
+  /** The same two figures for the object's other nights (their median), and how many nights that is. */
+  usualKeptPercent: number;
+  usualScore: number;
+  otherNights: number;
 }
 
 export interface UpdateAlertData {
@@ -218,11 +242,14 @@ export type AlertEvent =
   | { type: 'battery.low'; occurredAt: string; data: BatteryLowAlertData }
   | { type: 'frames.dropping'; occurredAt: string; data: FramesDroppingAlertData }
   | { type: 'clouds.arriving'; occurredAt: string; data: CloudsArrivingAlertData }
-  | { type: 'night.watchdog'; occurredAt: string; data: WatchdogAlertData }
+  | { type: 'goal.reached'; occurredAt: string; data: GoalReachedAlertData }
+  | { type: 'goal.close'; occurredAt: string; data: GoalCloseAlertData }
+  | { type: 'night.poor'; occurredAt: string; data: PoorNightAlertData }
   | { type: 'update.available'; occurredAt: string; data: UpdateAlertData }
   | { type: 'test'; occurredAt: string; data: Record<string, never> };
 
-/** Extra lines a person can add to the clear-night alert, chosen per channel and per phone. Both are off until chosen. */
+/** Choices made per channel and per phone: extra lines a person can add to the clear-night alert (both off until chosen), and how some
+ *  other alerts behave. */
 export interface AlertDetails {
   /** Dew risk and the night's low temperature. */
   dew: boolean;
@@ -230,13 +257,25 @@ export interface AlertDetails {
   plan: boolean;
   /** For the dew warning: how many minutes before the dew is expected to send it. */
   dewLeadMinutes: number;
+  /**
+   * For the poor-night alert: how many points (on the 0-100 scales of the kept share and of the frame score) a night must fall below the
+   * object's other nights to count as poor.
+   */
+  poorNightPoints: number;
 }
 
 /** The dew warning goes out an hour ahead unless asked otherwise, and never closer than 15 minutes or further than 6 hours. */
 export const DEW_LEAD_DEFAULT_MINUTES = 60;
 export const DEW_LEAD_MIN_MINUTES = 15;
 export const DEW_LEAD_MAX_MINUTES = 360;
-export const NO_ALERT_DETAILS: AlertDetails = { dew: false, plan: false, dewLeadMinutes: DEW_LEAD_DEFAULT_MINUTES };
+/** A night is poor at 25 points below the usual unless asked otherwise: a few points is ordinary night-to-night change, and past 60 only a
+ *  wiped-out night would ever be flagged. */
+export const POOR_NIGHT_DEFAULT_POINTS = 25;
+export const POOR_NIGHT_MIN_POINTS = 10;
+export const POOR_NIGHT_MAX_POINTS = 60;
+export const NO_ALERT_DETAILS: AlertDetails = {
+  dew: false, plan: false, dewLeadMinutes: DEW_LEAD_DEFAULT_MINUTES, poorNightPoints: POOR_NIGHT_DEFAULT_POINTS,
+};
 
 export interface AlertConfig {
   language: AlertLanguage;

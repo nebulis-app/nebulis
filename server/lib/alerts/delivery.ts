@@ -196,6 +196,7 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
 const DEVICE_LINKS: Partial<Record<AlertEvent['type'], string>> = {
   'night.clear': 'nebulis://sky',
   'night.dew': 'nebulis://sky',
+  'night.watchdog': 'nebulis://library',
   'import.finished': 'nebulis://library',
   'import.failed': 'nebulis://settings',
   'goal.reached': 'nebulis://library',

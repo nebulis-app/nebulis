@@ -579,6 +579,29 @@
   },
   {
     "method": "GET",
+    "path": "/dso/comets",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/dso/comets",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/dso/comets/:kind/:designation",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/dso/curve/:objectId",
     "guards": [
       "<anonymous>"
@@ -1815,6 +1838,20 @@
   },
   {
     "method": "GET",
+    "path": "/library/project-archives/:id/contents",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/project-archives/:id/entry",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/redirects",
     "guards": [
       "<anonymous>"
@@ -2190,6 +2227,29 @@
   },
   {
     "method": "GET",
+    "path": "/planner/comets",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/planner/comets",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/planner/comets/:kind/:designation",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/planner/curve/:objectId",
     "guards": [
       "<anonymous>"
@@ -2546,13 +2606,6 @@
   {
     "method": "GET",
     "path": "/sky-events/iss-passes",
-    "guards": [
-      "<anonymous>"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/sky-events/iss-transits",
     "guards": [
       "<anonymous>"
     ]

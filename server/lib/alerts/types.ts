@@ -278,7 +278,6 @@ export type AlertEvent =
   | { type: 'night.poor'; occurredAt: string; data: PoorNightAlertData }
   | { type: 'update.available'; occurredAt: string; data: UpdateAlertData }
   | { type: 'iss.pass'; occurredAt: string; data: IssPassAlertData }
-  | { type: 'iss.transit'; occurredAt: string; data: IssTransitAlertData }
   | { type: 'test'; occurredAt: string; data: Record<string, never> };
 
 /** Choices made per channel and per phone: extra lines a person can add to the clear-night alert (both off until chosen), and how some
@@ -296,10 +295,6 @@ export interface AlertDetails {
    */
   poorNightPoints: number;
 }
-
-export const ISS_TRANSIT_RADIUS_DEFAULT_KM = 50;
-export const ISS_TRANSIT_RADIUS_MIN_KM = 5;
-export const ISS_TRANSIT_RADIUS_MAX_KM = 300;
 
 /** ISS passes: told 10 minutes ahead, for passes reaching 30° or more, unless asked otherwise. */
 export const ISS_LEAD_DEFAULT_MINUTES = 10;

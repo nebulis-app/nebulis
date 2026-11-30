@@ -27,8 +27,6 @@ export interface AlertDetails {
   poorNightPoints: number;
 }
 
-export const ISS_TRANSIT_RADIUS_CHOICES = [10, 25, 50, 100, 200] as const;
-
 /** How far ahead of an ISS pass, in minutes, and how high it must get, in degrees. */
 export const ISS_LEAD_CHOICES = [5, 10, 15, 30] as const;
 export const ISS_MIN_ALTITUDE_CHOICES = [10, 20, 30, 45, 60] as const;

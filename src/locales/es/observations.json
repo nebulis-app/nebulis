@@ -790,6 +790,8 @@
     "planFailed": "No se pudieron emparejar las tomas de calibración.",
     "matching": "Emparejando tomas de calibración…",
     "summary": "{{lights}} lights · {{calibration}} tomas de calibración · {{size}}",
+    "rigsNote": "Tomado con {{count}} equipos o trenes ópticos: el ZIP contiene un lote por equipo, cada uno en su carpeta con la calibración que le corresponde. Apila cada lote por separado.",
+    "unknownRig": "Equipo desconocido",
     "excluded_one": "{{count}} no conservada omitida",
     "excluded_other": "{{count}} no conservadas omitidas",
     "ready": "Calibración completa",

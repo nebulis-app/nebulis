@@ -790,6 +790,8 @@
     "planFailed": "Kalibratieopnamen konden niet worden gekoppeld.",
     "matching": "Kalibratieopnamen koppelen…",
     "summary": "{{lights}} lights · {{calibration}} kalibratieopnamen · {{size}}",
+    "rigsNote": "Opgenomen met {{count}} telescopen of optische opstellingen: de ZIP bevat één set per opstelling, elk in een eigen map met de kalibratie die erbij past. Stack elke set apart.",
+    "unknownRig": "Onbekende opstelling",
     "excluded_one": "{{count}} niet bewaard weggelaten",
     "excluded_other": "{{count}} niet bewaard weggelaten",
     "ready": "Kalibratie compleet",

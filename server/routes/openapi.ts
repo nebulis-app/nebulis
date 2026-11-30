@@ -2558,7 +2558,7 @@ export const spec = {
       LibraryStackingExportPlan: {
         type: 'object',
         additionalProperties: true,
-        description: 'The lights and matched calibration that would be exported, with totals and per-night detail.',
+        description: 'The lights and matched calibration that would be exported, with totals and per-night detail. When the lights come from several rigs or optical trains, `rigs` lists one set each (label, folder, nights, totals) and every group names its set in `rig`: the ZIP then holds one self-contained set per rig, in its own RIG_<label> folder. With one rig neither field is present.',
       },
       LibraryFileReplaceResult: {
         type: 'object',

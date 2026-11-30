@@ -18,7 +18,7 @@
 import fs from 'fs';
 import db from '../db.js';
 import { parseFitsHeader } from '../fitsParser.js';
-import { headerNumber } from '../fitsWcs.js';
+import { headerNumber, headerPointing } from '../fitsWcs.js';
 import { pointedAtTarget, type TargetSpec } from './field.js';
 import type { FileWcs } from './measure.js';
 
@@ -96,8 +96,9 @@ export function readPointing(abs: string): FramePointing | null {
 export function pointingFromHeader(v: Record<string, string | number | boolean>): FramePointing | null {
   const width = headerNumber(v, 'NAXIS1');
   const height = headerNumber(v, 'NAXIS2');
-  const ra = headerNumber(v, 'RA') ?? headerNumber(v, 'CRVAL1');
-  const dec = headerNumber(v, 'DEC') ?? headerNumber(v, 'CRVAL2');
+  const pointed = headerPointing(v);
+  const ra = pointed?.ra ?? headerNumber(v, 'CRVAL1');
+  const dec = pointed?.dec ?? headerNumber(v, 'CRVAL2');
   const dateObs = text(v['DATE-OBS']);
   const takenAt = dateObs ? Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(dateObs) ? dateObs : `${dateObs}Z`) : NaN;
   if (!width || !height || ra === undefined || dec === undefined || !Number.isFinite(takenAt)) return null;

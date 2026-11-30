@@ -1696,6 +1696,16 @@
           "short": "Alerte rosée",
           "label": "Alerte rosée",
           "help": "Envoyée peu avant la rosée attendue, une fois par nuit, seulement les nuits assez dégagées pour photographier. Choisissez ci-dessous l’avance."
+        },
+        "watchdog": {
+          "short": "Veilleur de nuit",
+          "label": "La nuit se dégrade",
+          "help": "Pendant une nuit d’imagerie, quand la plupart des dernières images sont floues, voilées, étirées ou tachées de rosée, puis quand elles redeviennent bonnes. Nécessite l’import automatique du télescope, idéalement toutes les 10 à 15 minutes."
+        },
+        "poor": {
+          "short": "Nuit médiocre",
+          "label": "Nuit médiocre",
+          "help": "Une fois mesurées les images d'une nuit importée récemment, quand la part d'images gardées ou leur score tombe nettement sous les autres nuits de l'objet (au moins deux, avec 20 images mesurées chacune). Choisissez l'écart ci-dessous."
         }
       },
       "import": {
@@ -1750,6 +1760,18 @@
           "short": "Nuages en approche",
           "label": "Nuages en approche",
           "help": "Envoyé une fois pendant qu'un Seestar prend des images, quand la prévision de l'heure suivante est de 70 % de nuages ou plus et que l'heure actuelle est plus dégagée."
+        }
+      },
+      "goal": {
+        "reached": {
+          "short": "Objectif atteint",
+          "label": "Objectif d'intégration atteint",
+          "help": "Quand l'intégration d'un objet dans un filtre atteint l'objectif fixé, une fois par objectif. Les objectifs déjà atteints quand vous activez cette alerte ne sont pas annoncés."
+        },
+        "close": {
+          "short": "Objectif à portée",
+          "label": "Objectif à portée ce soir",
+          "help": "À l'heure de la vérification du soir, les objectifs dont les heures restantes tiennent dans le temps où l'objet est visible pendant la fenêtre d'imagerie de cette nuit, une fois par objectif."
         }
       }
     },
@@ -1831,7 +1853,10 @@
       "leadHours_other": "{{count}} heures",
       "leadMinutes_one": "{{count}} minute",
       "leadMinutes_other": "{{count}} minutes",
-      "dewRow": "Alerte rosée : {{time}} avant la rosée"
+      "dewRow": "Alerte rosée : {{time}} avant la rosée",
+      "poorLabel": "Signaler à",
+      "poorPoints_one": "{{count}} point sous ses autres nuits",
+      "poorPoints_other": "{{count}} points sous ses autres nuits"
     }
   },
   "search": {

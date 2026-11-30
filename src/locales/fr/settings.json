@@ -1722,6 +1722,13 @@
           "help": "Une fois par nouvelle version de Nebulis."
         }
       },
+      "iss": {
+        "pass": {
+          "short": "Passage de l'ISS",
+          "label": "Passage de l'ISS",
+          "help": "Envoyé peu avant que la Station spatiale internationale traverse votre ciel après la tombée de la nuit, une fois par passage. Choisissez combien de temps avant, et à quelle hauteur un passage doit monter."
+        }
+      },
       "imaging": {
         "stalled": {
           "short": "Imagerie arrêtée",
@@ -3539,7 +3546,7 @@
   },
   "tleCatalog": {
     "title": "Catalogue de satellites",
-    "description": "Données orbitales des satellites (TLE), téléchargées depuis CelesTrak.",
+    "description": "Données orbitales des satellites (TLE), téléchargées depuis CelesTrak. Les passages de l'ISS récupèrent aussi les éléments de la station, au plus toutes les 4 heures.",
     "stale": "Obsolète",
     "current": "À jour",
     "notLoaded": "Non chargé",

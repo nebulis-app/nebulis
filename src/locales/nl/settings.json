@@ -1722,6 +1722,13 @@
           "help": "Eén keer per nieuwe Nebulis-versie."
         }
       },
+      "iss": {
+        "pass": {
+          "short": "ISS-overgang",
+          "label": "ISS-overgang",
+          "help": "Verstuurd kort voordat het Internationaal Ruimtestation na het donker worden over uw hemel trekt, één keer per overgang. Kies hoe lang vooraf en hoe hoog een overgang moet komen."
+        }
+      },
       "imaging": {
         "stalled": {
           "short": "Opname gestopt",
@@ -3539,7 +3546,7 @@
   },
   "tleCatalog": {
     "title": "Satellietcatalogus",
-    "description": "Baangegevens van satellieten (TLE), gedownload van CelesTrak.",
+    "description": "Baangegevens van satellieten (TLE), gedownload van CelesTrak. Voor ISS-overgangen worden ook de baanelementen van het station opgehaald, hoogstens elke 4 uur.",
     "stale": "Verouderd",
     "current": "Actueel",
     "notLoaded": "Niet geladen",

@@ -27,6 +27,10 @@ export interface AlertDetails {
   poorNightPoints: number;
 }
 
+/** How far ahead of an ISS pass, in minutes, and how high it must get, in degrees. */
+export const ISS_LEAD_CHOICES = [5, 10, 15, 30] as const;
+export const ISS_MIN_ALTITUDE_CHOICES = [10, 20, 30, 45, 60] as const;
+
 /** How far ahead of the dew a warning can be set to go, in minutes. A stored value outside these (set elsewhere) is still shown. */
 export const DEW_LEAD_CHOICES = [30, 60, 120, 180] as const;
 

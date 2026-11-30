@@ -1722,6 +1722,13 @@
           "help": "Once per new Nebulis version."
         }
       },
+      "iss": {
+        "pass": {
+          "short": "ISS pass",
+          "label": "ISS pass",
+          "help": "Sent shortly before the International Space Station crosses your sky after dark, once per pass. Choose how far ahead, and how high a pass must get."
+        }
+      },
       "imaging": {
         "stalled": {
           "short": "Imaging stopped",
@@ -3539,7 +3546,7 @@
   },
   "tleCatalog": {
     "title": "Satellite catalog",
-    "description": "Satellite orbit data (TLE), downloaded from CelesTrak.",
+    "description": "Satellite orbit data (TLE), downloaded from CelesTrak. ISS passes also fetch the station's own elements, at most every 4 hours.",
     "stale": "Stale",
     "current": "Current",
     "notLoaded": "Not loaded",

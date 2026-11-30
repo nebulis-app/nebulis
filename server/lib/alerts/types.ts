@@ -277,6 +277,7 @@ export type AlertEvent =
   | { type: 'goal.close'; occurredAt: string; data: GoalCloseAlertData }
   | { type: 'night.poor'; occurredAt: string; data: PoorNightAlertData }
   | { type: 'update.available'; occurredAt: string; data: UpdateAlertData }
+  | { type: 'iss.pass'; occurredAt: string; data: IssPassAlertData }
   | { type: 'test'; occurredAt: string; data: Record<string, never> };
 
 /** Choices made per channel and per phone: extra lines a person can add to the clear-night alert (both off until chosen), and how some
@@ -294,6 +295,14 @@ export interface AlertDetails {
    */
   poorNightPoints: number;
 }
+
+/** ISS passes: told 10 minutes ahead, for passes reaching 30° or more, unless asked otherwise. */
+export const ISS_LEAD_DEFAULT_MINUTES = 10;
+export const ISS_LEAD_MIN_MINUTES = 2;
+export const ISS_LEAD_MAX_MINUTES = 60;
+export const ISS_MIN_ALTITUDE_DEFAULT = 30;
+export const ISS_MIN_ALTITUDE_MIN = 10;
+export const ISS_MIN_ALTITUDE_MAX = 80;
 
 /** The dew warning goes out an hour ahead unless asked otherwise, and never closer than 15 minutes or further than 6 hours. */
 export const DEW_LEAD_DEFAULT_MINUTES = 60;

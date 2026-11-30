@@ -1722,6 +1722,13 @@
           "help": "Einmal pro neuer Nebulis-Version."
         }
       },
+      "iss": {
+        "pass": {
+          "short": "ISS-Überflug",
+          "label": "ISS-Überflug",
+          "help": "Wird kurz bevor die Internationale Raumstation nach Einbruch der Dunkelheit über Ihren Himmel zieht gesendet, einmal pro Überflug. Wählen Sie, wie lange vorher und wie hoch ein Überflug steigen muss."
+        }
+      },
       "imaging": {
         "stalled": {
           "short": "Aufnahme gestoppt",
@@ -3539,7 +3546,7 @@
   },
   "tleCatalog": {
     "title": "Satellitenkatalog",
-    "description": "Bahndaten der Satelliten (TLE), von CelesTrak heruntergeladen.",
+    "description": "Bahndaten der Satelliten (TLE), von CelesTrak heruntergeladen. Für ISS-Überflüge werden zusätzlich die Bahnelemente der Station abgerufen, höchstens alle 4 Stunden.",
     "stale": "Veraltet",
     "current": "Aktuell",
     "notLoaded": "Nicht geladen",

@@ -332,6 +332,16 @@ export function sessionTrainKey(
   date: string,
   configsByProfile: Map<string, TelescopeOpticalConfig[]> = opticalConfigsByProfile(),
 ): string | null {
+  const resolved = sessionOpticalConfig(objectId, date, configsByProfile);
+  return resolved ? `${resolved.telescopeId}|${resolved.config.id}` : null;
+}
+
+/** The optical configuration a session was shot through (see the module doc), with its telescope; null when none applies. */
+export function sessionOpticalConfig(
+  objectId: string,
+  date: string,
+  configsByProfile: Map<string, TelescopeOpticalConfig[]> = opticalConfigsByProfile(),
+): { telescopeId: string; config: TelescopeOpticalConfig } | null {
   const telescopeId = dominantTelescopeForSession(objectId, date);
   if (!telescopeId || (configsByProfile.get(telescopeId)?.length ?? 0) === 0) return null;
   const row = stmts.read.get(objectId, date);
@@ -340,7 +350,8 @@ export function sessionTrainKey(
     row ? { opticalConfigId: row.opticalConfigId, fileFocalMm: fitsFocalForSession(objectId, date, row) } : null,
     configsByProfile,
   );
-  return optics.configId ? `${telescopeId}|${optics.configId}` : null;
+  const config = optics.configId ? configsByProfile.get(telescopeId)?.find(c => c.id === optics.configId) : undefined;
+  return config ? { telescopeId, config } : null;
 }
 
 /**

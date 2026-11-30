@@ -269,7 +269,35 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
                 : <span className={isDark ? 'text-red-400' : 'text-red-700'}>{t('stackingExport.problems', { count: plan.totals.errors })}</span>}
             </div>
 
-            {plan.groups.map(g => <GroupCard key={g.id} group={g} includeNotKept={plan.includeNotKept} multiNight={plan.nights.length > 1} />)}
+            {plan.rigs && plan.rigs.length > 1 ? (
+              <>
+                {/* Lights from several rigs or optical trains are exported as one set each, never stacked together. */}
+                <p className={`text-xs ${muted}`}>{t('stackingExport.rigsNote', { count: plan.rigs.length })}</p>
+                {plan.rigs.map(rig => {
+                  const label = rig.label ?? t('stackingExport.unknownRig');
+                  return (
+                    <section key={rig.id} aria-label={label} className="space-y-2">
+                      <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+                        <h3 className={`font-semibold ${strong}`}>{label}</h3>
+                        <span className={`font-mono text-[0.6875rem] ${muted}`}>{rig.folder}/</span>
+                        <span className={`ml-auto tabular-nums ${muted}`}>
+                          {t('stackingExport.summary', {
+                            lights: rig.totals.lights,
+                            calibration: rig.totals.calibrationFrames,
+                            size: formatBytes(rig.totals.bytes),
+                          })}
+                        </span>
+                      </header>
+                      {plan.groups.filter(g => g.rig === rig.id).map(g => (
+                        <GroupCard key={g.id} group={g} includeNotKept={plan.includeNotKept} multiNight={plan.nights.length > 1} />
+                      ))}
+                    </section>
+                  );
+                })}
+              </>
+            ) : (
+              plan.groups.map(g => <GroupCard key={g.id} group={g} includeNotKept={plan.includeNotKept} multiNight={plan.nights.length > 1} />)
+            )}
 
             {plan.totals.errors > 0 && (
               <p className={`text-xs ${muted}`}>

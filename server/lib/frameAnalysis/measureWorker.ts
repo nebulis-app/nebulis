@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import { parentPort } from 'worker_threads';
-import { FrameDecodeError, measureFrame, type FileWcs, type TargetSpec } from './measure.js';
+import { FrameDecodeError, measureFrame, type FileWcs, type FrameOptics, type TargetSpec } from './measure.js';
 import { isRecord } from '../typeGuards.js';
 
 if (parentPort) {
@@ -21,8 +21,11 @@ if (parentPort) {
     const wcs: FileWcs | null = w && cd && typeof w.crval1 === 'number' && typeof w.crval2 === 'number'
       && typeof w.crpix1 === 'number' && typeof w.crpix2 === 'number'
       ? { crval1: w.crval1, crval2: w.crval2, crpix1: w.crpix1, crpix2: w.crpix2, cd } : null;
+    const o = isRecord(message.optics) ? message.optics : null;
+    const optics: FrameOptics | null = o && typeof o.focalMm === 'number' && o.focalMm > 0
+      ? { focalMm: o.focalMm, pixelUm: typeof o.pixelUm === 'number' && o.pixelUm > 0 ? o.pixelUm : null } : null;
     try {
-      const metrics = measureFrame(fs.readFileSync(abs), target, wcs);
+      const metrics = measureFrame(fs.readFileSync(abs), target, wcs, optics);
       port.postMessage({ id, ok: true, metrics });
     } catch (err) {
       port.postMessage({

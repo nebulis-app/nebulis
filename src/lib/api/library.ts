@@ -1777,6 +1777,25 @@ export interface StackingPlanGroup {
   flatDark: StackingCalibration | null;
   bias: StackingCalibration | null;
   issues: StackingIssue[];
+  /** The rig set (StackingRig.id) of the group, when the plan has several. */
+  rig?: string;
+}
+
+/** One rig or optical train's set, when an export has several: each goes in its own folder of the ZIP. */
+export interface StackingRig {
+  id: string;
+  /** e.g. "Elendil (Reducer 0.75x)"; null when nothing is known about it. */
+  label: string | null;
+  /** Its folder in the ZIP, e.g. `RIG_Elendil-Reducer-0-75x`. */
+  folder: string;
+  source: 'session' | 'header';
+  telescopeId: string | null;
+  telescope: string | null;
+  opticalConfig: string | null;
+  focalLengthMm: number | null;
+  camera: string | null;
+  nights: string[];
+  totals: StackingPlan['totals'];
 }
 
 export interface StackingPlan {
@@ -1787,6 +1806,8 @@ export interface StackingPlan {
   groups: StackingPlanGroup[];
   /** Nights with raw frames that have no analysis yet (counted as kept until measured). */
   unmeasuredByNight: Record<string, number>;
+  /** Only when the lights come from several rigs or optical trains. */
+  rigs?: StackingRig[];
   totals: { lights: number; excluded: number; calibrationFrames: number; bytes: number; errors: number; warnings: number };
 }
 

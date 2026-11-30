@@ -6,7 +6,7 @@
  * live here, one table per language. Every table has the same keys; the
  * parity test in tests/backend/alertMessages.test.ts keeps it that way.
  */
-import type { AlertDetails, AlertEvent, AlertLanguage, ClearNightAlertData, ImportAlertData } from './types.js';
+import type { AlertDetails, AlertEvent, AlertLanguage, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData, WatchdogAlertData } from './types.js';
 
 export interface AlertMessage {
   title: string;
@@ -74,7 +74,35 @@ const STRINGS = {
     droppingBody: '{dropped} of {total} frames dropped ({percent}%). Check focus, tracking and cloud.',
     cloudsTitle: 'Clouds arriving: {site}',
     cloudsBody: '{percent}% cloud forecast from {time}. The telescope is imaging now.',
+    goalReachedTitle: 'Goal reached: {object}',
+    goalReachedLine: '{goal} {filter} reached',
+    goalReachedLineNoFilter: '{goal} reached',
+    goalReachedComplete: 'Every goal on it is reached.',
+    goalCloseTitleOne: 'Goal within reach tonight: {object}',
+    goalCloseTitleMany: '{count} goals within reach tonight',
+    goalCloseLine: '{object}: {left} {filter} left, up {up} tonight',
+    goalCloseLineNoFilter: '{object}: {left} left, up {up} tonight',
+    poorTitle: 'Poor night: {object}',
+    poorKept: '{date}: {kept}% of {frames} frames kept, against {usual}% on its other nights',
+    poorScore: 'Frame score {score}, usually {usual}.',
     thisTelescope: 'the telescope',
+    watchdogSoft: 'soft focus',
+    watchdogClouds: 'clouds',
+    watchdogTrails: 'trailing',
+    watchdogSpots: 'dew spots',
+    watchdogTitle: '{object}: {problem}',
+    watchdogLine: '{count} of the last {window} frames: {problem}',
+    watchdogSoftDetail: 'FWHM {value} against {typical} earlier tonight',
+    watchdogCloudsDetail: '{value} fewer stars than earlier tonight',
+    watchdogTrailsDetail: 'Stars stretched {value}:1',
+    watchdogSpotsDetail: '{value} round shadows the other frames lack',
+    watchdogSoftAdvice: 'Check the focus.',
+    watchdogCloudsAdvice: 'Clouds or haze?',
+    watchdogTrailsAdvice: 'Check the guiding and the mount.',
+    watchdogSpotsAdvice: 'Dew or frost on the optics? Check the dew heater.',
+    watchdogLastFrame: 'Last frame: {frame}',
+    watchdogRecoveredTitle: '{object}: back to normal',
+    watchdogRecoveredBody: 'The last {window} frames are good again: no more {problem}.',
     seeing1: 'excellent', seeing2: 'good', seeing3: 'average', seeing4: 'poor', seeing5: 'bad',
     updateTitle: 'Nebulis {version} is available',
     updateBody: 'You are on {current}. Open Settings to update.',
@@ -129,7 +157,35 @@ const STRINGS = {
     droppingBody: '{dropped} images sur {total} écartées ({percent} %). Vérifiez la mise au point, le suivi et les nuages.',
     cloudsTitle: 'Nuages en approche : {site}',
     cloudsBody: '{percent} % de nuages prévus dès {time}. Le télescope prend des images en ce moment.',
+    goalReachedTitle: 'Objectif atteint : {object}',
+    goalReachedLine: 'Objectif de {goal} en {filter} atteint',
+    goalReachedLineNoFilter: 'Objectif de {goal} atteint',
+    goalReachedComplete: 'Tous ses objectifs sont atteints.',
+    goalCloseTitleOne: 'Objectif à portée ce soir : {object}',
+    goalCloseTitleMany: '{count} objectifs à portée ce soir',
+    goalCloseLine: '{object} : encore {left} en {filter}, visible {up} ce soir',
+    goalCloseLineNoFilter: '{object} : encore {left}, visible {up} ce soir',
+    poorTitle: 'Nuit médiocre : {object}',
+    poorKept: '{date} : {kept} % des {frames} images gardées, contre {usual} % les autres nuits',
+    poorScore: 'Score des images {score}, habituellement {usual}.',
     thisTelescope: 'le télescope',
+    watchdogSoft: 'mise au point floue',
+    watchdogClouds: 'nuages',
+    watchdogTrails: 'étoiles allongées',
+    watchdogSpots: 'taches de rosée',
+    watchdogTitle: '{object} : {problem}',
+    watchdogLine: '{count} des {window} dernières images : {problem}',
+    watchdogSoftDetail: 'FWHM {value} contre {typical} plus tôt dans la nuit',
+    watchdogCloudsDetail: '{value} d’étoiles en moins que plus tôt dans la nuit',
+    watchdogTrailsDetail: 'Étoiles étirées à {value}:1',
+    watchdogSpotsDetail: '{value} ombres rondes absentes des autres images',
+    watchdogSoftAdvice: 'Vérifiez la mise au point.',
+    watchdogCloudsAdvice: 'Nuages ou voile ?',
+    watchdogTrailsAdvice: 'Vérifiez le guidage et la monture.',
+    watchdogSpotsAdvice: 'Rosée ou givre sur l’optique ? Vérifiez la résistance anti-buée.',
+    watchdogLastFrame: 'Dernière image : {frame}',
+    watchdogRecoveredTitle: '{object} : retour à la normale',
+    watchdogRecoveredBody: 'Les {window} dernières images sont de nouveau bonnes : plus de {problem}.',
     seeing1: 'excellent', seeing2: 'bon', seeing3: 'moyen', seeing4: 'médiocre', seeing5: 'mauvais',
     updateTitle: 'Nebulis {version} est disponible',
     updateBody: 'Version installée : {current}. Ouvrez les paramètres pour mettre à jour.',
@@ -184,7 +240,35 @@ const STRINGS = {
     droppingBody: '{dropped} von {total} Bildern verworfen ({percent} %). Prüfen Sie Fokus, Nachführung und Wolken.',
     cloudsTitle: 'Wolken ziehen auf: {site}',
     cloudsBody: '{percent} % Bewölkung ab {time} vorhergesagt. Das Teleskop nimmt gerade auf.',
+    goalReachedTitle: 'Ziel erreicht: {object}',
+    goalReachedLine: 'Ziel von {goal} {filter} erreicht',
+    goalReachedLineNoFilter: 'Ziel von {goal} erreicht',
+    goalReachedComplete: 'Alle Ziele für dieses Objekt sind erreicht.',
+    goalCloseTitleOne: 'Ziel heute Nacht erreichbar: {object}',
+    goalCloseTitleMany: '{count} Ziele heute Nacht erreichbar',
+    goalCloseLine: '{object}: noch {left} {filter}, heute Nacht {up} sichtbar',
+    goalCloseLineNoFilter: '{object}: noch {left}, heute Nacht {up} sichtbar',
+    poorTitle: 'Schwache Nacht: {object}',
+    poorKept: '{date}: {kept} % von {frames} Bildern behalten, in den anderen Nächten {usual} %',
+    poorScore: 'Bildbewertung {score}, sonst {usual}.',
     thisTelescope: 'das Teleskop',
+    watchdogSoft: 'unscharfer Fokus',
+    watchdogClouds: 'Wolken',
+    watchdogTrails: 'verzogene Sterne',
+    watchdogSpots: 'Taufecken',
+    watchdogTitle: '{object}: {problem}',
+    watchdogLine: '{count} der letzten {window} Aufnahmen: {problem}',
+    watchdogSoftDetail: 'FWHM {value} gegenüber {typical} früher in der Nacht',
+    watchdogCloudsDetail: '{value} weniger Sterne als früher in der Nacht',
+    watchdogTrailsDetail: 'Sterne gestreckt auf {value}:1',
+    watchdogSpotsDetail: '{value} runde Schatten, die den anderen Aufnahmen fehlen',
+    watchdogSoftAdvice: 'Prüfen Sie den Fokus.',
+    watchdogCloudsAdvice: 'Wolken oder Dunst?',
+    watchdogTrailsAdvice: 'Prüfen Sie Nachführung und Montierung.',
+    watchdogSpotsAdvice: 'Tau oder Reif auf der Optik? Prüfen Sie die Taukappenheizung.',
+    watchdogLastFrame: 'Letzte Aufnahme: {frame}',
+    watchdogRecoveredTitle: '{object}: wieder normal',
+    watchdogRecoveredBody: 'Die letzten {window} Aufnahmen sind wieder gut. Problem behoben: {problem}.',
     seeing1: 'ausgezeichnet', seeing2: 'gut', seeing3: 'mittel', seeing4: 'schlecht', seeing5: 'sehr schlecht',
     updateTitle: 'Nebulis {version} ist verfügbar',
     updateBody: 'Installiert ist {current}. Öffnen Sie die Einstellungen zum Aktualisieren.',
@@ -239,7 +323,35 @@ const STRINGS = {
     droppingBody: '{dropped} de {total} fotogramas descartados ({percent} %). Revisa el enfoque, el seguimiento y las nubes.',
     cloudsTitle: 'Llegan nubes: {site}',
     cloudsBody: 'Nubosidad del {percent} % prevista desde las {time}. El telescopio está capturando ahora.',
+    goalReachedTitle: 'Objetivo alcanzado: {object}',
+    goalReachedLine: 'Objetivo de {goal} en {filter} alcanzado',
+    goalReachedLineNoFilter: 'Objetivo de {goal} alcanzado',
+    goalReachedComplete: 'Todos sus objetivos están alcanzados.',
+    goalCloseTitleOne: 'Objetivo al alcance esta noche: {object}',
+    goalCloseTitleMany: '{count} objetivos al alcance esta noche',
+    goalCloseLine: '{object}: faltan {left} en {filter}, visible {up} esta noche',
+    goalCloseLineNoFilter: '{object}: faltan {left}, visible {up} esta noche',
+    poorTitle: 'Mala noche: {object}',
+    poorKept: '{date}: se conserva el {kept} % de {frames} fotogramas, frente al {usual} % de sus otras noches',
+    poorScore: 'Puntuación de los fotogramas {score}, normalmente {usual}.',
     thisTelescope: 'el telescopio',
+    watchdogSoft: 'enfoque blando',
+    watchdogClouds: 'nubes',
+    watchdogTrails: 'estrellas alargadas',
+    watchdogSpots: 'manchas de rocío',
+    watchdogTitle: '{object}: {problem}',
+    watchdogLine: '{count} de las últimas {window} tomas: {problem}',
+    watchdogSoftDetail: 'FWHM {value} frente a {typical} antes esta noche',
+    watchdogCloudsDetail: '{value} menos estrellas que antes esta noche',
+    watchdogTrailsDetail: 'Estrellas estiradas {value}:1',
+    watchdogSpotsDetail: '{value} sombras redondas que las otras tomas no tienen',
+    watchdogSoftAdvice: 'Revisa el enfoque.',
+    watchdogCloudsAdvice: '¿Nubes o bruma?',
+    watchdogTrailsAdvice: 'Revisa el guiado y la montura.',
+    watchdogSpotsAdvice: '¿Rocío o escarcha en la óptica? Revisa el calefactor anticondensación.',
+    watchdogLastFrame: 'Última toma: {frame}',
+    watchdogRecoveredTitle: '{object}: todo normal de nuevo',
+    watchdogRecoveredBody: 'Las últimas {window} tomas vuelven a ser buenas: ya no hay {problem}.',
     seeing1: 'excelente', seeing2: 'bueno', seeing3: 'medio', seeing4: 'malo', seeing5: 'muy malo',
     updateTitle: 'Nebulis {version} está disponible',
     updateBody: 'Versión instalada: {current}. Abre Configuración para actualizar.',
@@ -294,7 +406,35 @@ const STRINGS = {
     droppingBody: '{dropped} van {total} beelden verworpen ({percent}%). Controleer focus, tracking en wolken.',
     cloudsTitle: 'Wolken trekken op: {site}',
     cloudsBody: '{percent}% bewolking voorspeld vanaf {time}. De telescoop neemt nu op.',
+    goalReachedTitle: 'Doel bereikt: {object}',
+    goalReachedLine: 'Doel van {goal} {filter} bereikt',
+    goalReachedLineNoFilter: 'Doel van {goal} bereikt',
+    goalReachedComplete: 'Alle doelen voor dit object zijn bereikt.',
+    goalCloseTitleOne: 'Doel vannacht binnen bereik: {object}',
+    goalCloseTitleMany: '{count} doelen vannacht binnen bereik',
+    goalCloseLine: '{object}: nog {left} {filter}, vannacht {up} zichtbaar',
+    goalCloseLineNoFilter: '{object}: nog {left}, vannacht {up} zichtbaar',
+    poorTitle: 'Slechte nacht: {object}',
+    poorKept: '{date}: {kept}% van {frames} beelden behouden, tegen {usual}% op de andere nachten',
+    poorScore: 'Beeldscore {score}, normaal {usual}.',
     thisTelescope: 'de telescoop',
+    watchdogSoft: 'onscherpe focus',
+    watchdogClouds: 'bewolking',
+    watchdogTrails: 'uitgerekte sterren',
+    watchdogSpots: 'dauwvlekken',
+    watchdogTitle: '{object}: {problem}',
+    watchdogLine: '{count} van de laatste {window} opnames: {problem}',
+    watchdogSoftDetail: 'FWHM {value} tegen {typical} eerder vannacht',
+    watchdogCloudsDetail: '{value} minder sterren dan eerder vannacht',
+    watchdogTrailsDetail: 'Sterren uitgerekt tot {value}:1',
+    watchdogSpotsDetail: '{value} ronde schaduwen die de andere opnames niet hebben',
+    watchdogSoftAdvice: 'Controleer de focus.',
+    watchdogCloudsAdvice: 'Wolken of nevel?',
+    watchdogTrailsAdvice: 'Controleer de guiding en de montering.',
+    watchdogSpotsAdvice: 'Dauw of rijp op de optiek? Controleer je dauwverwarming.',
+    watchdogLastFrame: 'Laatste opname: {frame}',
+    watchdogRecoveredTitle: '{object}: weer normaal',
+    watchdogRecoveredBody: 'De laatste {window} opnames zijn weer goed: geen {problem} meer.',
     seeing1: 'uitstekend', seeing2: 'goed', seeing3: 'gemiddeld', seeing4: 'slecht', seeing5: 'zeer slecht',
     updateTitle: 'Nebulis {version} is beschikbaar',
     updateBody: 'Geïnstalleerd: {current}. Open Instellingen om bij te werken.',
@@ -346,6 +486,42 @@ function objectList(d: ImportAlertData, s: (typeof STRINGS)[AlertLanguage]): str
   const shown = names.slice(0, MAX_LISTED_OBJECTS).join(', ');
   const rest = names.length - MAX_LISTED_OBJECTS;
   return rest > 0 ? `${shown} ${fill(s.more, { count: rest })}` : shown;
+}
+
+/** "November 27" / "27 novembre": a night is named by its evening, in the alert's language. */
+export function formatNight(night: string, lang: AlertLanguage): string {
+  const at = Date.parse(`${night}T12:00:00Z`);
+  if (!Number.isFinite(at)) return night;
+  try {
+    return new Intl.DateTimeFormat(lang, { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(at));
+  } catch {
+    return night;
+  }
+}
+
+/** Time left on a goal, rounded up to the half hour: "0 h left" would read as done. */
+function hoursLeft(sec: number, lang: AlertLanguage): string {
+  return formatHours(Math.max(0.5, Math.ceil((sec / 3600) * 2) / 2), lang);
+}
+
+/** One line per goal that fits tonight, the first few only, so a phone's lock screen is not filled by a long list. */
+function goalCloseBody(d: GoalCloseAlertData, lang: AlertLanguage): string {
+  const s = STRINGS[lang];
+  const lines = d.goals.slice(0, MAX_LISTED_OBJECTS).map(g => {
+    const vars = { object: g.objectName, left: hoursLeft(g.goalSec - g.exposureSec, lang), up: formatHours(g.hoursUp, lang), filter: g.filter ?? '' };
+    return fill(g.filter === null ? s.goalCloseLineNoFilter : s.goalCloseLine, vars);
+  });
+  const rest = d.goals.length - MAX_LISTED_OBJECTS;
+  if (rest > 0) lines.push(fill(s.more, { count: rest }));
+  return lines.join('\n');
+}
+
+function poorNightBody(d: PoorNightAlertData, lang: AlertLanguage): string {
+  const s = STRINGS[lang];
+  return [
+    fill(s.poorKept, { date: formatNight(d.night, lang), kept: d.keptPercent, frames: d.frames, usual: d.usualKeptPercent }),
+    fill(s.poorScore, { score: d.score, usual: d.usualScore }),
+  ].join('\n');
 }
 
 /** Under this much of the dark is "all night": the half-hour rounding of the hours would call it the same. */
@@ -424,10 +600,47 @@ function clearNightBody(d: ClearNightAlertData, lang: AlertLanguage, options: Al
   return lines.filter((l): l is string => l !== null).join('\n');
 }
 
-/** One of eight compass points for an azimuth, from a comma list in the message language (N first, clockwise). */
-export function compassPoint(azimuth: number, points: string): string {
-  const names = points.split(',');
-  return names[Math.round((((azimuth % 360) + 360) % 360) / 45) % 8] ?? '';
+const WATCHDOG_KEYS = {
+  soft: { name: 'watchdogSoft', detail: 'watchdogSoftDetail', advice: 'watchdogSoftAdvice', tag: 'eyeglasses' },
+  clouds: { name: 'watchdogClouds', detail: 'watchdogCloudsDetail', advice: 'watchdogCloudsAdvice', tag: 'cloud' },
+  trails: { name: 'watchdogTrails', detail: 'watchdogTrailsDetail', advice: 'watchdogTrailsAdvice', tag: 'shooting_star' },
+  spots: { name: 'watchdogSpots', detail: 'watchdogSpotsDetail', advice: 'watchdogSpotsAdvice', tag: 'droplet' },
+} as const;
+
+/** A watchdog measure with its unit: 3.4″, 3.4 px, 45 %, 1.6, 3. */
+function watchdogValue(value: number, unit: WatchdogAlertData['unit']): string {
+  switch (unit) {
+    case 'arcsec': return `${value.toFixed(1)}″`;
+    case 'px': return `${value.toFixed(1)} px`;
+    case 'percent': return `${Math.round(value)} %`;
+    case 'ratio': return value.toFixed(1);
+    default: return String(Math.round(value));
+  }
+}
+
+function watchdogMessage(d: WatchdogAlertData, s: (typeof STRINGS)[AlertLanguage]): AlertMessage {
+  const keys = WATCHDOG_KEYS[d.problem];
+  const problem = s[keys.name];
+  if (d.kind === 'recovered') {
+    return {
+      title: fill(s.watchdogRecoveredTitle, { object: d.objectName }),
+      body: fill(s.watchdogRecoveredBody, { window: d.window, problem }),
+      tags: ['white_check_mark'],
+      url: null,
+      lead: null,
+    };
+  }
+  const lines = [fill(s.watchdogLine, { count: d.count, window: d.window, problem })];
+  if (d.value !== null) {
+    lines.push(fill(s[keys.detail], {
+      value: watchdogValue(d.value, d.unit),
+      typical: d.typical !== null ? watchdogValue(d.typical, d.unit) : '?',
+    }));
+  }
+  lines.push(s[keys.advice]);
+  lines.push(fill(s.watchdogLastFrame, { frame: d.lastFrame }));
+  // The count is the point: a phone shows it under the title.
+  return { title: fill(s.watchdogTitle, { object: d.objectName, problem }), body: lines.join('\n'), tags: [keys.tag], url: null, lead: lines[0] ?? null };
 }
 
 export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: AlertFormatOptions = {}): AlertMessage {
@@ -496,18 +709,26 @@ export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: Ale
       const body = fill(s.cloudsBody, { percent: Math.round(d.percent), time: formatClock(d.from, d.timeZone) });
       return { title: fill(s.cloudsTitle, { site: d.siteName }), body, tags: ['cloud'], url: null, lead: body };
     }
-    case 'iss.pass': {
+    case 'night.watchdog':
+      return watchdogMessage(event.data, s);
+    case 'goal.reached': {
       const d = event.data;
-      const dir = (az: number) => compassPoint(az, s.issCompass);
-      const lines = [fill(s.issBody, {
-        from: dir(d.startAz), start: formatClock(d.start, d.timeZone),
-        alt: Math.round(d.maxAlt), peak: fill(s.issPeakDir, { dir: dir(d.peakAz) }), top: formatClock(d.peak, d.timeZone),
-        to: dir(d.endAz), end: formatClock(d.end, d.timeZone),
-      })];
-      if (d.magnitude !== null) lines.push(fill(s.issMag, { mag: d.magnitude.toFixed(1) }));
-      if (d.endsInShadow) lines.push(s.issShadow);
-      if (d.staleDays !== null) lines.push(fill(s.issStale, { days: d.staleDays }));
-      return { title: fill(s.issTitle, { minutes: d.leadMinutes, site: d.siteName }), body: lines.join('\n'), tags: ['satellite'], url: null, lead: lines[0] ?? null };
+      const lines = d.filters.map(f => fill(f.filter === null ? s.goalReachedLineNoFilter : s.goalReachedLine, {
+        goal: formatHours(f.goalSec / 3600, lang), filter: f.filter ?? '',
+      }));
+      if (d.complete) lines.push(s.goalReachedComplete);
+      return { title: fill(s.goalReachedTitle, { object: d.objectName }), body: lines.join('\n'), tags: ['trophy'], url: null, lead: lines[0] ?? null };
+    }
+    case 'goal.close': {
+      const d = event.data;
+      const title = d.goals.length === 1
+        ? fill(s.goalCloseTitleOne, { object: d.goals[0]!.objectName })
+        : fill(s.goalCloseTitleMany, { count: d.goals.length });
+      return { title, body: goalCloseBody(d, lang), tags: ['dart'], url: null, lead: null };
+    }
+    case 'night.poor': {
+      const body = poorNightBody(event.data, lang);
+      return { title: fill(s.poorTitle, { object: event.data.objectName }), body, tags: ['chart_with_downwards_trend'], url: null, lead: body.split('\n')[0] ?? null };
     }
     case 'update.available':
       return {

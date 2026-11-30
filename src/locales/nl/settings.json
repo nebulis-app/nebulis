@@ -1691,6 +1691,16 @@
           "short": "Dauwwaarschuwing",
           "label": "Dauwwaarschuwing",
           "help": "Wordt vlak voor de verwachte dauw verstuurd, één keer per nacht, alleen op nachten die helder genoeg zijn om te fotograferen. Kies hieronder hoe ver van tevoren."
+        },
+        "watchdog": {
+          "short": "Nachtwaker",
+          "label": "Nacht gaat mis",
+          "help": "Tijdens een opnamenacht, wanneer de meeste laatste opnames onscherp, bewolkt of uitgerekt zijn of dauwvlekken tonen, en opnieuw zodra ze weer goed zijn. Vereist de automatische import van de telescoop, liefst elke 10 tot 15 minuten."
+        },
+        "poor": {
+          "short": "Slechte nacht",
+          "label": "Slechte nacht",
+          "help": "Zodra de beelden van een onlangs geïmporteerde nacht gemeten zijn, als het aandeel behouden beelden of hun score duidelijk onder de andere nachten van het object valt (minstens twee, met elk 20 gemeten beelden). Kies hieronder hoeveel."
         }
       },
       "import": {
@@ -1757,6 +1767,18 @@
           "short": "Wolken trekken op",
           "label": "Wolken trekken op",
           "help": "Eén keer verstuurd terwijl een Seestar opneemt als de voorspelling voor het volgende uur 70% bewolking of meer is en het huidige uur helderder is."
+        }
+      },
+      "goal": {
+        "reached": {
+          "short": "Doel bereikt",
+          "label": "Integratiedoel bereikt",
+          "help": "Wanneer de integratie van een object in een filter het ingestelde doel bereikt, één keer per doel. Doelen die al bereikt zijn als u dit inschakelt, worden niet gemeld."
+        },
+        "close": {
+          "short": "Doel binnen bereik",
+          "label": "Doel vannacht binnen bereik",
+          "help": "Op de avondcontroletijd de doelen waarvan de resterende uren passen in de tijd dat het object zichtbaar is in het opnamevenster van vannacht, één keer per doel."
         }
       }
     },
@@ -1839,13 +1861,9 @@
       "leadMinutes_one": "{{count}} minuut",
       "leadMinutes_other": "{{count}} minuten",
       "dewRow": "Dauwwaarschuwing: {{time}} voor de dauw",
-      "issLeadLabel": "Hoe lang voor een ISS-overgang",
-      "issMinAltLabel": "Overgangen vanaf",
-      "issMinAlt": "{{deg}}° en hoger",
-      "issRow": "ISS-overgang: {{time}} vooraf, vanaf {{deg}}°",
-      "issTransitRadiusLabel": "Centrale lijn binnen",
-      "issTransitRadius": "{{km}} km",
-      "issTransitRow": "ISS-transit: centrale lijn binnen {{km}} km"
+      "poorLabel": "Melden vanaf",
+      "poorPoints_one": "{{count}} punt onder de andere nachten",
+      "poorPoints_other": "{{count}} punten onder de andere nachten"
     }
   },
   "search": {

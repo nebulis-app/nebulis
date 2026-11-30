@@ -1,7 +1,7 @@
 /**
  * Alerts: started by the composition root (server/index.ts).
  *
- * Events come from three places:
+ * Events come from:
  *   - imports: writeImportHistory (library/importHistory.ts) emits
  *     `import.finished` / `import.failed` directly;
  *   - the evening clear-night check (clearNight.ts);
@@ -9,8 +9,9 @@
  *   - a Seestar that stopped writing frames while capturing (imagingStalled.ts);
  *   - a Seestar whose storage will be full within minutes while it images (storageLow.ts);
  *   - a low battery, a large share of frames dropped, or clouds on the forecast, while it images (runAlerts.ts);
- *   - ISS passes, each destination at its own lead time and minimum altitude (issPass.ts);
- *   - ISS transits of the Moon and the Sun, a day and two hours ahead, within each destination's radius (issTransit.ts);
+ *   - an integration goal reached, or within reach of tonight's imaging (goalAlerts.ts);
+ *   - a night whose measured frames came out well below the object's other nights (poorNight.ts);
+ *   - a night being imaged that goes wrong (nightWatchdog.ts);
  *   - the update checker, through onUpdateAvailable (appUpdate/state.ts),
  *     announced once per version.
  */
@@ -20,8 +21,9 @@ import { startDewWarningScheduler } from './dewWarning.js';
 import { startImagingStalledScheduler } from './imagingStalled.js';
 import { startStorageLowScheduler } from './storageLow.js';
 import { startRunAlertScheduler } from './runAlerts.js';
-import { startIssPassScheduler } from './issPass.js';
-import { startIssTransitScheduler } from './issTransit.js';
+import { startGoalAlertScheduler } from './goalAlerts.js';
+import { startPoorNightScheduler } from './poorNight.js';
+import { startNightWatchdogScheduler } from './nightWatchdog.js';
 import { emitAlert } from './delivery.js';
 import { getAlertState, setAlertState } from './store.js';
 
@@ -44,6 +46,7 @@ export function startAlerts(): void {
   startImagingStalledScheduler();
   startStorageLowScheduler();
   startRunAlertScheduler();
-  startIssPassScheduler();
-  startIssTransitScheduler();
+  startGoalAlertScheduler();
+  startPoorNightScheduler();
+  startNightWatchdogScheduler();
 }

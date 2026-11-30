@@ -1691,6 +1691,16 @@
           "short": "Taupunkt-Warnung",
           "label": "Taupunkt-Warnung",
           "help": "Wird kurz vor der erwarteten Taubildung gesendet, einmal pro Nacht, nur in Nächten, die klar genug zum Fotografieren sind. Unten wählen Sie den Vorlauf."
+        },
+        "watchdog": {
+          "short": "Nachtwächter",
+          "label": "Nacht läuft schief",
+          "help": "Während einer Aufnahmenacht, wenn die meisten der letzten Aufnahmen unscharf, bewölkt, verzogen sind oder Taufecken zeigen, und erneut, sobald sie wieder gut sind. Benötigt den automatischen Import des Teleskops, am besten alle 10 bis 15 Minuten."
+        },
+        "poor": {
+          "short": "Schwache Nacht",
+          "label": "Schwache Nacht",
+          "help": "Sobald die Bilder einer kürzlich importierten Nacht vermessen sind, wenn ihr Anteil behaltener Bilder oder ihre Bildbewertung deutlich unter den anderen Nächten des Objekts liegt (mindestens zwei, mit je 20 vermessenen Bildern). Wählen Sie unten, wie deutlich."
         }
       },
       "import": {
@@ -1757,6 +1767,18 @@
           "short": "Wolken ziehen auf",
           "label": "Wolken ziehen auf",
           "help": "Wird einmal gesendet, während ein Seestar aufnimmt und die Vorhersage für die nächste Stunde 70 % Bewölkung oder mehr zeigt, die aktuelle Stunde aber klarer ist."
+        }
+      },
+      "goal": {
+        "reached": {
+          "short": "Ziel erreicht",
+          "label": "Integrationsziel erreicht",
+          "help": "Wenn die Integration eines Objekts in einem Filter das gesetzte Ziel erreicht, einmal pro Ziel. Ziele, die beim Einschalten schon erreicht sind, werden nicht gemeldet."
+        },
+        "close": {
+          "short": "Ziel erreichbar",
+          "label": "Ziel heute Nacht erreichbar",
+          "help": "Zur abendlichen Prüfzeit die Ziele, deren verbleibende Stunden in die Zeit passen, in der das Objekt im heutigen Aufnahmefenster sichtbar ist, einmal pro Ziel."
         }
       }
     },
@@ -1839,13 +1861,9 @@
       "leadMinutes_one": "{{count}} Minute",
       "leadMinutes_other": "{{count}} Minuten",
       "dewRow": "Taupunkt-Warnung: {{time}} vor dem Tau",
-      "issLeadLabel": "Wie lange vor einem ISS-Überflug",
-      "issMinAltLabel": "Überflüge ab",
-      "issMinAlt": "{{deg}}° und höher",
-      "issRow": "ISS-Überflug: {{time}} vorher, ab {{deg}}°",
-      "issTransitRadiusLabel": "Zentrallinie innerhalb von",
-      "issTransitRadius": "{{km}} km",
-      "issTransitRow": "ISS-Transit: Zentrallinie innerhalb von {{km}} km"
+      "poorLabel": "Melden ab",
+      "poorPoints_one": "{{count}} Punkt unter den anderen Nächten",
+      "poorPoints_other": "{{count}} Punkte unter den anderen Nächten"
     }
   },
   "search": {

@@ -12,9 +12,9 @@ import { getCatalogEntry } from '../catalogLookup.js';
 import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
 import { getLibraryObjectNames } from '../library/objects.js';
 import { getLibraryFileRow, sessionDateForRow } from '../library/libraryFiles.js';
-import { opticalConfigsByProfile, sessionTrainKey } from '../library/sessionOptics.js';
+import { opticalConfigsByProfile, sessionOpticalConfig, sessionTrainKey } from '../library/sessionOptics.js';
 import { normalizeCatalogId, parseFilename } from '../telescopeFiles.js';
-import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type FrameSky, type TargetSpec } from './measure.js';
+import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type FrameOptics, type FrameSky, type TargetSpec } from './measure.js';
 import { coerceMetrics } from './metricsRecord.js';
 import { bumpFrameAnalysisCache, forgetFrameRows, frameAnalysisGeneration } from './cache.js';
 import { borrowedWcsFor, type PointingSolver } from './pointingWcs.js';
@@ -93,6 +93,16 @@ function statLibraryFile(relPath: string): { abs: string; size: number; mtimeMs:
  * holds the file. Null for an object the catalog does not place or size (a comet, a custom name), which then gets
  * no target measurement.
  */
+/** The optics of the night a frame belongs to, from its telescope's optical configuration (sessionOptics.ts). */
+export function opticsForFile(relPath: string): FrameOptics | null {
+  const row = getLibraryFileRow(relPath);
+  const date = row ? sessionDateForRow(row) : null;
+  if (!row || !date) return null;
+  const config = sessionOpticalConfig(row.objectId, date)?.config;
+  if (!config || !(config.focalLengthMm > 0)) return null;
+  return { focalMm: config.focalLengthMm, pixelUm: config.pixelSizeUm && config.pixelSizeUm > 0 ? config.pixelSizeUm : null };
+}
+
 export function targetForFile(relPath: string): TargetSpec | null {
   const norm = relPath.replace(/\\/g, '/');
   let best: { objectId: string; folderName: string } | null = null;
@@ -191,7 +201,9 @@ export async function measureLibraryFile(
     } catch (err) {
       log.warn({ err, relPath }, '[frame-analysis] no plate solution borrowed');
     }
-    metrics = await measureOffThread(file.abs, target, borrowed);
+    let optics: FrameOptics | null = null;
+    try { optics = opticsForFile(relPath); } catch { /* no session or configuration: the header alone */ }
+    metrics = await measureOffThread(file.abs, target, borrowed, optics);
     metrics = { ...metrics, sky: await skyFor(metrics, file.abs, relPath) };
   } catch (err) {
     if (err instanceof FrameDecodeError) throw new FrameFileError('UNREADABLE', err.message);

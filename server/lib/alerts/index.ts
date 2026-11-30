@@ -11,6 +11,7 @@
  *   - a low battery, a large share of frames dropped, or clouds on the forecast, while it images (runAlerts.ts);
  *   - an integration goal reached, or within reach of tonight's imaging (goalAlerts.ts);
  *   - a night whose measured frames came out well below the object's other nights (poorNight.ts);
+ *   - a night being imaged that goes wrong (nightWatchdog.ts);
  *   - the update checker, through onUpdateAvailable (appUpdate/state.ts),
  *     announced once per version.
  */
@@ -22,6 +23,7 @@ import { startStorageLowScheduler } from './storageLow.js';
 import { startRunAlertScheduler } from './runAlerts.js';
 import { startGoalAlertScheduler } from './goalAlerts.js';
 import { startPoorNightScheduler } from './poorNight.js';
+import { startNightWatchdogScheduler } from './nightWatchdog.js';
 import { emitAlert } from './delivery.js';
 import { getAlertState, setAlertState } from './store.js';
 
@@ -46,4 +48,5 @@ export function startAlerts(): void {
   startRunAlertScheduler();
   startGoalAlertScheduler();
   startPoorNightScheduler();
+  startNightWatchdogScheduler();
 }

@@ -29,6 +29,7 @@ import {
 import { pushRelayUrl, sendToChannel, sendToDevice } from '../lib/alerts/delivery.js';
 import { lastClearNightCheck, nextClearNightCheck, runClearNightCheck } from '../lib/alerts/clearNight.js';
 import { getActiveSite } from '../lib/observingSites.js';
+import { siteTimeZone } from '../lib/siteTimeZone.js';
 import { ALERT_EVENTS, DEFAULT_DEVICE_EVENTS, type AlertChannel, type AlertDevice, type AlertEvent } from '../lib/alerts/types.js';
 import {
   AlertChannelBodySchema,
@@ -91,7 +92,8 @@ router.get('/', (_req: Request, res: Response) => {
     // When the evening check runs next, and in which time zone, so the page can say so instead of leaving it to be guessed.
     nextClearNightCheck: (() => {
       const site = getActiveSite();
-      return { ...nextClearNightCheck(new Date(), config.clearNight.checkTime, site.timezone, last?.night ?? null), timeZone: site.timezone };
+      const timeZone = siteTimeZone(site);
+      return { ...nextClearNightCheck(new Date(), config.clearNight.checkTime, timeZone, last?.night ?? null), timeZone };
     })(),
   });
 });

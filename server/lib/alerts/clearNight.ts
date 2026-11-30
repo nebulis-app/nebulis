@@ -13,6 +13,7 @@ import { DEFAULT_WINDOW_PREFS, windowPrefsOf, type ImagingWindowPrefs } from '..
 import type { ForecastHour } from '../forecastCache.js';
 import { forecastHours } from '../forecastHours.js';
 import { getActiveSite } from '../observingSites.js';
+import { siteTimeZone } from '../siteTimeZone.js';
 import { getInRange as plannedBetween } from '../plannedSessions.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from '../timezone.js';
 import { log } from '../logger.js';
@@ -196,7 +197,7 @@ export function lastClearNightCheck(): ClearNightCheck | null {
  */
 export async function runClearNightCheck(now: Date, send: boolean): Promise<ClearNightCheck> {
   const site = getActiveSite();
-  const tz = site.timezone;
+  const tz = siteTimeZone(site);
   const night = localDateKey(now, tz);
   const base = { night, checkedAt: now.toISOString(), sent: false };
   if (site.latitude == null || site.longitude == null) return { ...base, result: null, reason: 'no_site' };
@@ -265,7 +266,7 @@ async function tick(): Promise<void> {
   const site = getActiveSite();
   const now = new Date();
   const config = getAlertConfig();
-  if (!isClearNightCheckDue(now, config.clearNight.checkTime, site.timezone, lastClearNightCheck()?.night ?? null)) return;
+  if (!isClearNightCheckDue(now, config.clearNight.checkTime, siteTimeZone(site), lastClearNightCheck()?.night ?? null)) return;
 
   running = true;
   try {

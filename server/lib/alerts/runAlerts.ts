@@ -12,6 +12,7 @@ import { hasAlertListener } from './store.js';
 import { forecastHours } from '../forecastHours.js';
 import { getAllProfiles } from '../telescopes.js';
 import { getActiveSite } from '../observingSites.js';
+import { siteTimeZone } from '../siteTimeZone.js';
 import { isSeestarKind } from '../types/telescopeKind.js';
 import { getScopeLink } from '../seestar/scopeLink.js';
 import { getTelemetry } from '../seestar/telemetry.js';
@@ -119,7 +120,7 @@ export async function runRunAlertChecks(now: number = Date.now()): Promise<numbe
       const d = decideCloudsArriving(clouds.get(profile.id) ?? false, { imaging, nowPercent: soon?.now.cloudCover ?? null, soonPercent: soon?.next.cloudCover ?? null });
       clouds.set(profile.id, d.announced);
       if (d.send && soon) {
-        emitAlert({ type: 'clouds.arriving', occurredAt: at, data: { telescopeName: profile.name, siteName: site.name, percent: soon.next.cloudCover, from: soon.next.time, timeZone: site.timezone } });
+        emitAlert({ type: 'clouds.arriving', occurredAt: at, data: { telescopeName: profile.name, siteName: site.name, percent: soon.next.cloudCover, from: soon.next.time, timeZone: siteTimeZone(site) } });
         sent++;
       }
     } else if (!imaging) {

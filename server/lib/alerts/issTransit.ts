@@ -11,6 +11,7 @@ import { sendToChannel, sendToDevice, type DeliveryResult } from './delivery.js'
 import { getAlertState, listAlertChannels, listAlertDevices, setAlertState } from './store.js';
 import type { AlertEvent } from './types.js';
 import { getActiveSite } from '../observingSites.js';
+import { siteTimeZone } from '../siteTimeZone.js';
 import { TransitFinder, type IssTransit } from '../iss/transits.js';
 import { getIssTle, type IssTle } from '../iss/tle.js';
 import { log } from '../logger.js';
@@ -99,7 +100,7 @@ export async function runIssTransitAlerts(now: Date, tleSource: () => Promise<Is
         type: 'iss.transit',
         occurredAt: now.toISOString(),
         data: {
-          siteName: site.name, timeZone: site.timezone, body: transit.body, time: transit.time, durationSec: transit.durationSec,
+          siteName: site.name, timeZone: siteTimeZone(site), body: transit.body, time: transit.time, durationSec: transit.durationSec,
           distanceKm: transit.nearest.distanceKm, bearingDeg: transit.nearest.bearingDeg, siteInBand: transit.siteInBand,
           bandHalfWidthKm: transit.bandHalfWidthKm, stage, tleAgeHours: tle.ageHours,
         },

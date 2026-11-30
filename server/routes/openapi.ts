@@ -2372,6 +2372,100 @@ export const spec = {
           path:         { type: 'string' },
         },
       },
+      LibraryProjectArchiveContents: {
+        type: 'object',
+        description: 'What a zip processing archive holds, read from its central directory. The report format is documented in docs/processing-report.md.',
+        required: ['archiveId', 'entries', 'skipped', 'truncated', 'reportPath', 'report', 'reportError', 'finals', 'finalsSource', 'log', 'documents'],
+        properties: {
+          archiveId: { type: 'string' },
+          entries: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['path', 'size', 'kind', 'readable', 'previewable'],
+              properties: {
+                path:        { type: 'string' },
+                size:        { type: 'integer' },
+                kind:        { type: 'string', enum: ['image', 'log', 'report', 'document', 'other'] },
+                readable:    { type: 'boolean', description: 'Not encrypted, and stored or deflated, so it can be fetched on its own.' },
+                previewable: { type: 'boolean', description: 'A PNG, JPEG, WebP or GIF small enough to show inline.' },
+              },
+            },
+          },
+          skipped:     { type: 'integer', description: 'Entries left out because their names are unsafe (absolute, `..`, control characters).' },
+          truncated:   { type: 'boolean', description: 'The archive has more entries than are listed.' },
+          reportPath:  nullable({ type: 'string' }),
+          report: {
+            type: 'object',
+            nullable: true,
+            description: 'report.json, format `nebulis-processing-report` version 1. Stage previews are archive paths, or null.',
+            required: ['format', 'version', 'tool', 'stages'],
+            properties: {
+              format:    { type: 'string', const: 'nebulis-processing-report' },
+              version:   { type: 'integer', const: 1 },
+              tool:      { type: 'object', required: ['name'], properties: { name: { type: 'string' }, version: { type: 'string' } } },
+              target:    { type: 'object', required: ['name'], properties: { name: { type: 'string' } } },
+              createdAt: { type: 'string' },
+              summary:   { type: 'string' },
+              stages: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['name', 'measurements', 'preview'],
+                  properties: {
+                    name: { type: 'string' },
+                    measurements: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        required: ['label', 'value'],
+                        properties: { label: { type: 'string' }, value: { type: ['number', 'string'] }, unit: { type: 'string' } },
+                      },
+                    },
+                    proposal:     { type: 'string' },
+                    decision:     { type: 'string', enum: ['accepted', 'rejected', 'adjusted', 'skipped'] },
+                    decisionNote: { type: 'string' },
+                    preview:      nullable({ type: 'string' }),
+                  },
+                },
+              },
+            },
+          },
+          reportError: { type: ['string', 'null'], description: 'Why a report.json in the archive was not shown.' },
+          finals: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['path', 'title', 'size', 'previewable', 'processedImage'],
+              properties: {
+                path:        { type: 'string' },
+                title:       nullable({ type: 'string' }),
+                size:        { type: 'integer' },
+                previewable: { type: 'boolean' },
+                processedImage: {
+                  type: 'object',
+            nullable: true,
+                  required: ['id', 'title', 'thumbUrl'],
+                  properties: { id: { type: 'string' }, title: { type: 'string' }, thumbUrl: nullable({ type: 'string' }) },
+                },
+              },
+            },
+          },
+          finalsSource: { type: 'string', enum: ['report', 'convention'] },
+          log: {
+            type: 'object',
+            nullable: true,
+            required: ['path', 'text', 'size', 'truncated'],
+            properties: {
+              path:      { type: 'string' },
+              text:      { type: 'string', description: 'The first 256 KB of the log.' },
+              size:      { type: 'integer' },
+              truncated: { type: 'boolean' },
+            },
+          },
+          documents: { type: 'array', items: { type: 'string' } },
+        },
+      },
       LibraryDeletedId: {
         type: 'object',
         required: ['deleted', 'id'],
@@ -7184,6 +7278,39 @@ export const spec = {
           200: { description: 'The archive', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } },
           404: { description: 'Not found' },
           500: { description: 'Failed to send file' },
+        },
+      },
+    },
+    '/library/project-archives/{id}/contents': {
+      get: {
+        summary: 'What a processing archive holds',
+        tags: ['Library (Local)'],
+        description: 'File list, report, finals and log of a zip archive, read without unpacking it.',
+        parameters: [subIdParam('id')],
+        responses: {
+          200: jsonResponse('The contents', 'LibraryProjectArchiveContents'),
+          404: { description: 'NOT_FOUND' },
+          422: { description: 'NOT_A_ZIP or INVALID_ARCHIVE' },
+          503: { description: 'LIBRARY_UNAVAILABLE or LIBRARY_MIGRATING' },
+        },
+      },
+    },
+    '/library/project-archives/{id}/entry': {
+      get: {
+        summary: 'One file from a processing archive',
+        tags: ['Library (Local)'],
+        description: 'Streams one entry out of the zip. A PNG, JPEG, WebP or GIF is served inline unless `download=1`; anything else is an `application/octet-stream` attachment.',
+        parameters: [
+          subIdParam('id'),
+          { name: 'path', in: 'query', required: true, schema: { type: 'string' }, description: 'The entry path as listed in the contents.' },
+          { name: 'download', in: 'query', schema: { type: 'string', enum: ['1'] } },
+        ],
+        responses: {
+          200: { description: 'The file', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } }, 'image/*': { schema: { type: 'string', format: 'binary' } } } },
+          400: { description: 'INVALID_REQUEST' },
+          404: { description: 'NOT_FOUND' },
+          422: { description: 'INVALID_ARCHIVE or UNREADABLE_ENTRY' },
+          503: { description: 'LIBRARY_UNAVAILABLE or LIBRARY_MIGRATING' },
         },
       },
     },

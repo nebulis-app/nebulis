@@ -1815,6 +1815,20 @@
   },
   {
     "method": "GET",
+    "path": "/library/project-archives/:id/contents",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/project-archives/:id/entry",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/redirects",
     "guards": [
       "<anonymous>"

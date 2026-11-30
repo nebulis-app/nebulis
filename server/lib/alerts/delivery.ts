@@ -174,6 +174,7 @@ export function pushRelayUrl(): string {
 const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
   'night.clear': 4 * 3600,
   'night.dew': 3 * 3600,
+  'night.watchdog': 2 * 3600,
   // A stall is news for the next hour or so; by morning it is old.
   'imaging.stalled': 2 * 3600,
   // Space left is news while the run goes on.

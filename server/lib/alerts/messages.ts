@@ -6,7 +6,7 @@
  * live here, one table per language. Every table has the same keys; the
  * parity test in tests/backend/alertMessages.test.ts keeps it that way.
  */
-import type { AlertDetails, AlertEvent, AlertLanguage, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData } from './types.js';
+import type { AlertDetails, AlertEvent, AlertLanguage, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData, WatchdogAlertData } from './types.js';
 
 export interface AlertMessage {
   title: string;
@@ -674,6 +674,8 @@ export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: Ale
       const body = fill(s.cloudsBody, { percent: Math.round(d.percent), time: formatClock(d.from, d.timeZone) });
       return { title: fill(s.cloudsTitle, { site: d.siteName }), body, tags: ['cloud'], url: null, lead: body };
     }
+    case 'night.watchdog':
+      return watchdogMessage(event.data, s);
     case 'goal.reached': {
       const d = event.data;
       const lines = d.filters.map(f => fill(f.filter === null ? s.goalReachedLineNoFilter : s.goalReachedLine, {

@@ -11,7 +11,7 @@ export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 
 /** Events a channel can subscribe to. `test` is not subscribable: it goes to
  *  the one channel being tested. */
-export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'update.available'] as const;
+export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'update.available', 'iss.pass', 'iss.transit'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
 export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
@@ -278,7 +278,50 @@ export type AlertEvent =
   | { type: 'night.poor'; occurredAt: string; data: PoorNightAlertData }
   | { type: 'update.available'; occurredAt: string; data: UpdateAlertData }
   | { type: 'iss.pass'; occurredAt: string; data: IssPassAlertData }
+  | { type: 'iss.transit'; occurredAt: string; data: IssTransitAlertData }
   | { type: 'test'; occurredAt: string; data: Record<string, never> };
+
+/** A visible ISS pass coming up over the active site. Times are the visible stretch, ISO UTC; azimuths in degrees. */
+export interface IssPassAlertData {
+  siteName: string;
+  timeZone: string;
+  start: string;
+  peak: string;
+  end: string;
+  startAz: number;
+  peakAz: number;
+  endAz: number;
+  /** Highest altitude while visible, degrees. */
+  maxAlt: number;
+  /** Estimated, lower is brighter. */
+  magnitude: number | null;
+  /** It fades into Earth's shadow before it sets. */
+  endsInShadow: boolean;
+  /** How far ahead this destination asked to be told. */
+  leadMinutes: number;
+  /** Age of the orbital elements in days when they are old enough to be minutes off, else null. */
+  staleDays: number | null;
+}
+
+/** An ISS transit of the Moon or the Sun whose centre line passes near the active site. */
+export interface IssTransitAlertData {
+  siteName: string;
+  timeZone: string;
+  body: 'moon' | 'sun';
+  /** At the centre line's closest point to the site, ISO UTC to the tenth of a second. */
+  time: string;
+  durationSec: number;
+  /** From the site to the centre line, and which way (degrees from north). */
+  distanceKm: number;
+  bearingDeg: number;
+  /** The site is inside the band already. */
+  siteInBand: boolean;
+  bandHalfWidthKm: number;
+  /** `day`: the first notice, about a day ahead. `final`: worked out again with the latest elements, about 2 hours ahead. */
+  stage: 'day' | 'final';
+  /** Age of the orbital elements the times come from, hours. */
+  tleAgeHours: number;
+}
 
 /** Choices made per channel and per phone: extra lines a person can add to the clear-night alert (both off until chosen), and how some
  *  other alerts behave. */
@@ -294,7 +337,17 @@ export interface AlertDetails {
    * object's other nights to count as poor.
    */
   poorNightPoints: number;
+  /** For ISS passes: how many minutes before the pass becomes visible to send it. */
+  issLeadMinutes: number;
+  /** For ISS passes: only passes reaching at least this altitude, degrees. */
+  issMinAltitude: number;
+  /** For ISS transits: only transits whose centre line passes within this distance of the site, km. */
+  issTransitRadiusKm: number;
 }
+
+export const ISS_TRANSIT_RADIUS_DEFAULT_KM = 50;
+export const ISS_TRANSIT_RADIUS_MIN_KM = 5;
+export const ISS_TRANSIT_RADIUS_MAX_KM = 300;
 
 /** ISS passes: told 10 minutes ahead, for passes reaching 30° or more, unless asked otherwise. */
 export const ISS_LEAD_DEFAULT_MINUTES = 10;
@@ -315,6 +368,7 @@ export const POOR_NIGHT_MIN_POINTS = 10;
 export const POOR_NIGHT_MAX_POINTS = 60;
 export const NO_ALERT_DETAILS: AlertDetails = {
   dew: false, plan: false, dewLeadMinutes: DEW_LEAD_DEFAULT_MINUTES, poorNightPoints: POOR_NIGHT_DEFAULT_POINTS,
+  issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50,
 };
 
 export interface AlertConfig {

@@ -33,10 +33,12 @@ function dayLabel(iso: string, timeZone?: string): string {
   }
 }
 
-/** "10:24:56.0": a transit lasts a second or two, so the tenths matter. Seconds are the same in every zone. */
+/** "10:24:56.0", or "10:24:56.0 PM" on a 12 hour clock: a transit lasts a second or two, so the tenths matter. Seconds are
+ *  the same in every zone. */
 function timeWithTenths(iso: string, timeZone?: string): string {
   const secs = (((Date.parse(iso) / 1000) % 60) + 60) % 60;
-  return `${formatHm(new Date(iso), timeZone)}:${secs.toFixed(1).padStart(4, '0')}`;
+  // After the minutes, not at the end: a 12 hour clock ends with AM or PM.
+  return formatHm(new Date(iso), timeZone).replace(/\d{1,2}\D\d{2}/, hm => `${hm}:${secs.toFixed(1).padStart(4, '0')}`);
 }
 
 function useNow(stepMs: number): number {

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ALERT_EVENTS, DEW_LEAD_CHOICES, POOR_NIGHT_POINT_CHOICES, type AlertDetails, type AlertEventType } from '../../lib/api/alerts';
+import { ALERT_EVENTS, DEW_LEAD_CHOICES, ISS_LEAD_CHOICES, ISS_MIN_ALTITUDE_CHOICES, ISS_TRANSIT_RADIUS_CHOICES, POOR_NIGHT_POINT_CHOICES, type AlertDetails, type AlertEventType } from '../../lib/api/alerts';
 import { leadLabel } from './alertLead';
 import { Select } from '../ui/Select';
 
@@ -71,6 +71,54 @@ export function AlertEventChoices({
                 >
                   {[...new Set<number>([...POOR_NIGHT_POINT_CHOICES, details.poorNightPoints])].sort((x, y) => x - y).map(p => (
                     <option key={p} value={p}>{t('alerts.detail.poorPoints', { count: p })}</option>
+                  ))}
+                </Select>
+              </label>
+            )}
+            {e === 'iss.pass' && events.includes('iss.pass') && (
+              <div className="mt-2 ml-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-l pl-3.5 border-slate-700/50">
+                <label className="flex items-center gap-2.5">
+                  <span className={`text-[0.8125rem] ${strong}`}>{t('alerts.detail.leadLabel')}</span>
+                  <Select
+                    value={details.issLeadMinutes ?? 10}
+                    disabled={disabled}
+                    onChange={ev => onChange({ events, details: { ...details, issLeadMinutes: Number(ev.target.value) } })}
+                    isDark={isDark} size="sm" className="w-auto"
+                    aria-label={t('alerts.detail.issLeadLabel')}
+                  >
+                    {[...new Set<number>([...ISS_LEAD_CHOICES, details.issLeadMinutes ?? 10])].sort((x, y) => x - y).map(m => (
+                      <option key={m} value={m}>{t('alerts.detail.lead', { time: leadLabel(m, t) })}</option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="flex items-center gap-2.5">
+                  <span className={`text-[0.8125rem] ${strong}`}>{t('alerts.detail.issMinAltLabel')}</span>
+                  <Select
+                    value={details.issMinAltitude ?? 30}
+                    disabled={disabled}
+                    onChange={ev => onChange({ events, details: { ...details, issMinAltitude: Number(ev.target.value) } })}
+                    isDark={isDark} size="sm" className="w-auto"
+                    aria-label={t('alerts.detail.issMinAltLabel')}
+                  >
+                    {[...new Set<number>([...ISS_MIN_ALTITUDE_CHOICES, details.issMinAltitude ?? 30])].sort((x, y) => x - y).map(a => (
+                      <option key={a} value={a}>{t('alerts.detail.issMinAlt', { deg: a })}</option>
+                    ))}
+                  </Select>
+                </label>
+              </div>
+            )}
+            {e === 'iss.transit' && events.includes('iss.transit') && (
+              <label className="mt-2 ml-6 flex flex-wrap items-center gap-2.5 border-l pl-3.5 border-slate-700/50">
+                <span className={`text-[0.8125rem] ${strong}`}>{t('alerts.detail.issTransitRadiusLabel')}</span>
+                <Select
+                  value={details.issTransitRadiusKm ?? 50}
+                  disabled={disabled}
+                  onChange={ev => onChange({ events, details: { ...details, issTransitRadiusKm: Number(ev.target.value) } })}
+                  isDark={isDark} size="sm" className="w-auto"
+                  aria-label={t('alerts.detail.issTransitRadiusLabel')}
+                >
+                  {[...new Set<number>([...ISS_TRANSIT_RADIUS_CHOICES, details.issTransitRadiusKm ?? 50])].sort((x, y) => x - y).map(km => (
+                    <option key={km} value={km}>{t('alerts.detail.issTransitRadius', { km })}</option>
                   ))}
                 </Select>
               </label>

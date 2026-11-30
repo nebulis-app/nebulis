@@ -101,6 +101,8 @@ export interface Settings {
   scheduleTimeZoneInUse?: { timeZone: string; source: 'installation' | 'site' | 'server' };
   /** Read-only: the server process's own zone (UTC in most containers). */
   serverTimeZone?: string;
+  /** Let the planner ask JPL Horizons for comet and asteroid positions. Default off. */
+  cometEphemerides: boolean;
   /** Admin opt-in: serve the PixInsight update repository at /plugins/pixinsight/. Default off. */
   pixinsightEnabled: boolean;
   /** Object page layout: 'nights' (grid of observations) or 'media' (every picture on one page). Default 'nights'. */

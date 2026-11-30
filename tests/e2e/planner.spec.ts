@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockAllRoutes, ok, json } from './fixtures/mocks';
+import { MOCK, mockAllRoutes, ok, json } from './fixtures/mocks';
 import { lstHours } from '../../src/lib/altaz';
 
 // The planner is a split-pane layout: a searchable object library on the left
@@ -311,6 +311,173 @@ test.describe('Planner Page', () => {
       await planBlock(page, 'seestar-s50');
       await expect(page.getByText('Orion Nebula').first()).toBeVisible();
       await expect(page.locator('[data-meridian-flip]')).toHaveCount(0);
+    });
+  });
+
+  test.describe('comets tab', () => {
+    // Tonight's hourly positions: the comet drifts 0.1 h of RA an hour, so a block's position depends on its time.
+    function cometData(enabled = true) {
+      const t0 = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000;
+      const tonight = Array.from({ length: 12 }, (_, i) => ({
+        t: new Date(t0 + i * 3_600_000).toISOString(), ra: 10 + i * 0.1, dec: 20 + i * 0.05, az: 120 + i * 10, alt: 30 + i, mag: 6.1,
+      }));
+      const best = new Date(t0 + 4 * 3_600_000).toISOString();
+      const night = (dayOffset: number, alt: number, observable: boolean) => ({
+        start: new Date(t0 + dayOffset * 86_400_000).toISOString(), end: new Date(t0 + dayOffset * 86_400_000 + 8 * 3_600_000).toISOString(),
+        maxAlt: alt, bestTime: best, magnitude: 6.1, ra: 10.4, dec: 20.2, moonIllumination: 30, moonVerdict: 'ok', observable,
+      });
+      return ok({
+        enabled,
+        locationSet: true,
+        bodies: enabled ? [
+          {
+            body: { designation: 'C/2023 A3', kind: 'comet', label: 'C/2023 A3 (Tsuchinshan-ATLAS)', source: 'watchlist', libraryObjectId: null },
+            status: 'ok', message: null,
+            target: {
+              id: 'C/2023 A3', ngcName: 'C/2023 A3', name: 'C/2023 A3 (Tsuchinshan-ATLAS)', type: 'Comet', typeCode: 'Comet', constellation: null,
+              magnitude: 6.1, majorAxisArcmin: null, ra: 10.4, dec: 20.2, commonNames: ['C/2023 A3 (Tsuchinshan-ATLAS)'], aliases: [],
+              altNow: 31, azNow: 130, maxAlt: 41, maxAltTime: best, risesAt: tonight[0].t, setsAt: tonight[11].t,
+              isInWishlist: false, isAlreadyImaged: false, libraryObjectId: null,
+            },
+            nights: [night(0, 41, true), night(1, 43, true)],
+            tonight,
+          },
+          {
+            body: { designation: '12P', kind: 'comet', label: '12P/Pons-Brooks', source: 'library', libraryObjectId: '12P_Pons-Brooks' },
+            status: 'ok', message: null, target: null, nights: [night(0, 3, false), night(3, 25, true)], tonight: [],
+          },
+          {
+            body: { designation: 'C/2099 Y9', kind: 'comet', label: 'C/2099 Y9', source: 'watchlist', libraryObjectId: null },
+            status: 'not-found', message: 'Horizons knows no body by that designation', target: null, nights: [], tonight: [],
+          },
+        ] : [],
+      });
+    }
+
+    async function openComets(page: import('@playwright/test').Page, enabled = true) {
+      const posted: { comets: unknown[]; sessions: Record<string, unknown>[] } = { comets: [], sessions: [] };
+      await page.route('**/api/planner/comets**', route => {
+        if (route.request().method() === 'POST') {
+          posted.comets.push(route.request().postDataJSON());
+          return route.fulfill(json(ok({ designation: 'C/2023 A3', kind: 'comet', label: 'C/2023 A3', source: 'watchlist', libraryObjectId: null })));
+        }
+        return route.fulfill(json(cometData(enabled)));
+      });
+      await page.route('**/api/planned-sessions**', route => {
+        if (route.request().method() === 'POST') {
+          posted.sessions.push(route.request().postDataJSON());
+          return route.fulfill(json(ok({ id: 77, ...route.request().postDataJSON() })));
+        }
+        return route.fulfill(json(ok([])));
+      });
+      await page.reload();
+      await page.getByRole('button', { name: 'Comets', exact: true }).click();
+      return posted;
+    }
+
+    test('lists tonight, the next nights, and what Horizons does not know; only comets in the list', async ({ page }) => {
+      await openComets(page);
+      const panel = page.locator('[data-comets-panel]');
+      await expect(panel.locator('[data-comet="C/2023 A3"]')).toContainText(/Tonight: up to 41° at \d{1,2}:\d{2}( [AP]M)?, magnitude 6\.1/);
+      await expect(panel.locator('[data-comet="12P"]')).toContainText('Not high enough tonight. Next:');
+      await expect(panel.locator('[data-comet="12P"]').getByRole('link', { name: 'In your library' })).toHaveAttribute('href', '/object/12P_Pons-Brooks');
+      await expect(panel.locator('[data-comet="C/2099 Y9"]')).toContainText('JPL Horizons knows no body by that designation.');
+      await expect(page.locator('button[aria-label="Add C/2023 A3 (Tsuchinshan-ATLAS) to the schedule"]')).toBeVisible();
+      // The library list shows only comets (an empty night's suggestions below the timeline still name M42).
+      await expect(page.locator('button[aria-label="Add Orion Nebula to the schedule"]')).toHaveCount(0);
+    });
+
+    test('adds a comet by designation', async ({ page }) => {
+      const posted = await openComets(page);
+      await page.getByLabel('Add a comet or asteroid').fill('12P/Pons-Brooks');
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
+      await expect.poll(() => posted.comets.length).toBe(1);
+      expect(posted.comets[0]).toEqual({ input: '12P/Pons-Brooks' });
+    });
+
+    test("a comet's block takes the comet's position at the block's middle", async ({ page }) => {
+      const posted = await openComets(page);
+      await page.locator('button[aria-label="Add C/2023 A3 (Tsuchinshan-ATLAS) to the schedule"]').click();
+      await expect.poll(() => posted.sessions.length).toBe(1);
+      const block = posted.sessions[0] as { ra: number; dec: number; startTime: string; endTime: string };
+      const t0 = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000;
+      const middle = (new Date(block.startTime).getTime() + new Date(block.endTime).getTime()) / 2;
+      const hours = (middle - t0) / 3_600_000;
+      expect(block.ra).toBeCloseTo(10 + hours * 0.1, 3);
+      expect(block.dec).toBeCloseTo(20 + hours * 0.05, 3);
+    });
+
+    test("Optimize plan puts a moved comet block at the comet's new position, and Undo puts it back", async ({ page }) => {
+      const t0 = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000;
+      const at = (hours: number) => new Date(t0 + hours * 3_600_000).toISOString();
+      // The comet block sits late in the night at its position then; M42 leaves a gap before it.
+      let sessions = [
+        { id: 1, objectId: 'M42', objectName: 'Orion Nebula', ra: 5.59, dec: -5.39, startTime: at(2), endTime: at(3), notes: '', framingSetup: null, createdAt: at(0), updatedAt: at(0) },
+        { id: 2, objectId: 'C/2023 A3', objectName: 'C/2023 A3 (Tsuchinshan-ATLAS)', ra: 10 + 8.5 * 0.1, dec: 20 + 8.5 * 0.05, startTime: at(8), endTime: at(9), notes: '', framingSetup: null, createdAt: at(0), updatedAt: at(0) },
+      ];
+      const patches: { id: number; startTime?: string; endTime?: string; ra?: number; dec?: number }[] = [];
+      await page.route('**/api/planner/comets**', route => route.fulfill(json(cometData())));
+      await page.route('**/api/planned-sessions**', async route => {
+        const request = route.request();
+        if (request.method() === 'GET') return route.fulfill(json(ok(sessions)));
+        const id = Number(new URL(request.url()).pathname.split('/').pop());
+        const patch = request.postDataJSON() as (typeof patches)[number];
+        patches.push({ id, ...patch });
+        sessions = sessions.map(s => (s.id === id ? { ...s, ...patch } : s));
+        return route.fulfill(json(ok(sessions.find(s => s.id === id))));
+      });
+      await page.reload();
+
+      await page.getByRole('button', { name: 'Optimize plan' }).click();
+      await expect(page.getByText(/Packed into/)).toBeVisible();
+      const comet = patches.find(p => p.id === 2 && p.startTime !== at(8));
+      expect(comet).toBeDefined();
+      const hours = ((new Date(comet!.startTime!).getTime() + new Date(comet!.endTime ?? at(9)).getTime()) / 2 - t0) / 3_600_000;
+      expect(comet!.ra).toBeCloseTo(10 + hours * 0.1, 3);
+      expect(comet!.dec).toBeCloseTo(20 + hours * 0.05, 3);
+      // A fixed object moves without a position.
+      for (const p of patches.filter(q => q.id === 1)) expect(p.ra).toBeUndefined();
+
+      const before = patches.length;
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(page.getByText(/Packed into/)).toBeHidden();
+      const undone = patches.slice(before).find(p => p.id === 2);
+      expect(undone).toMatchObject({ startTime: at(8), endTime: at(9) });
+      expect(undone!.ra).toBeCloseTo(10 + 8.5 * 0.1, 6);
+      expect(undone!.dec).toBeCloseTo(20 + 8.5 * 0.05, 6);
+    });
+
+    test('shows the comets after turning the setting on in Settings, without waiting for the cache', async ({ page }) => {
+      // The Comets tab is first seen with the setting off (its answer is cached for ten minutes). Saving Settings must
+      // make the planner ask again.
+      let enabled = false;
+      let calls = 0;
+      await page.route('**/api/planner/comets**', route => { calls++; return route.fulfill(json(cometData(enabled))); });
+      await page.route('**/api/settings', route => {
+        if (route.request().method() === 'PUT' || route.request().method() === 'PATCH') enabled = true;
+        return route.fulfill(json(ok({ ...MOCK.settings, cometEphemerides: enabled })));
+      });
+      await page.reload();
+      await page.getByRole('button', { name: 'Comets', exact: true }).click();
+      await expect(page.locator('[data-comets-panel]')).toContainText('Turn on Comets and asteroids');
+      const before = calls;
+
+      await page.getByRole('link', { name: /settings/i }).first().click();
+      await page.getByRole('button', { name: 'Library', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Processing', exact: true }).first().click();
+      await page.getByRole('switch', { name: 'Comets and asteroids in the planner' }).click();
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+      await expect.poll(() => enabled).toBe(true);
+
+      await page.getByRole('link', { name: 'Planner', exact: true }).first().click();
+      await expect.poll(() => calls, { message: 'the planner asks again for the comets' }).toBeGreaterThan(before);
+      await page.getByRole('button', { name: 'Comets', exact: true }).click();
+      await expect(page.locator('[data-comet="C/2023 A3"]')).toContainText(/Tonight: up to 41°/);
+    });
+
+    test('says how to turn it on when the setting is off', async ({ page }) => {
+      await openComets(page, false);
+      await expect(page.locator('[data-comets-panel]')).toContainText('Turn on Comets and asteroids in Settings → Library');
     });
   });
 

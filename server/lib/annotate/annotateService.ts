@@ -26,7 +26,7 @@ import { parseFitsHeader } from '../fitsParser.js';
 import { headerNumber, parseDecToDegs, parseRaToDegs, readCdMatrix } from '../fitsWcs.js';
 import { KIND_FOV_DEG } from '../companionGeometry.js';
 import { getAnnotationEntry as getDsoById } from './ringCentres.js';
-import { getAllProfiles, getProfileById } from '../telescopes.js';
+import { getAllProfiles, getProfileById, getSettingsData } from '../telescopes.js';
 import { getOpticalConfigsForProfile, type TelescopeOpticalConfig } from '../telescopeOpticalConfigs.js';
 import { resolveSessionOptics } from '../library/sessionOptics.js';
 import { isUnsolvableObject } from './unsolvable.js';

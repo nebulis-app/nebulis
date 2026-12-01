@@ -1,0 +1,9 @@
+{
+  "hostname" : "seestar.local",
+  "kind" : "smb",
+  "localPath" : "",
+  "password" : "secret",
+  "priority" : 100,
+  "shareName" : "EMMC Images",
+  "username" : "guest"
+}

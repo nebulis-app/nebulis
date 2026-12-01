@@ -130,6 +130,28 @@ export function LibrarySection({
             label={t('librarySection.organization.autoMeasure.label')}
           />
         </Row>
+        <Row
+          label={t('librarySection.organization.solarSystem.label')}
+          description={t('librarySection.organization.solarSystem.description')}
+          isDark={isDark}
+        >
+          <Toggle
+            checked={form.annotateSolarSystem ?? false}
+            onChange={v => setForm(f => ({ ...f, annotateSolarSystem: v }))}
+            label={t('librarySection.organization.solarSystem.label')}
+          />
+        </Row>
+        <Row
+          label={t('librarySection.organization.comets.label')}
+          description={t('librarySection.organization.comets.description')}
+          isDark={isDark}
+        >
+          <Toggle
+            checked={form.cometEphemerides ?? false}
+            onChange={v => setForm(f => ({ ...f, cometEphemerides: v }))}
+            label={t('librarySection.organization.comets.label')}
+          />
+        </Row>
       </Sec>
       </>
     );

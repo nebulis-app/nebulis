@@ -47,7 +47,7 @@ beforeAll(async () => {
   app.use('/api/v1/library', libraryRouter);
   app.use('/api/v1/meta', metaRouter);
   server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   // One object, one night, two sub-frames, plus bias and flat bundles in the calibration archive.

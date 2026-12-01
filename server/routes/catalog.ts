@@ -10,6 +10,8 @@ import { parsePagination, paginate } from '../middleware/pagination.js';
 import { raToDegs, decToDegs } from '../lib/astroCalc.js';
 import { queryString } from '../lib/queryHelpers.js';
 import { normalizeCatalogId } from '../lib/telescopeFiles.js';
+import { looksLikeComet } from '../lib/library/movingObject.js';
+import { cometPicture } from '../lib/cometPicture.js';
 import { nearestObject } from '../lib/seestar/nowImaging.js';
 import { recordFor } from '../lib/dsoCatalogData.js';
 import { CATALOG_TIERS } from '../lib/catalogPack/manifest.js';
@@ -320,6 +322,20 @@ router.get('/:id/image', async (req: Request, res: Response) => {
     explicitSource
     ?? getPinnedCatalogSource(rawId)
     ?? (id !== rawId ? getPinnedCatalogSource(id) : null);
+
+  // A comet has no catalog master and no fixed position to fetch one for. An explicit `?source=` still goes the
+  // ordinary way. Kept for an hour only: importing the comet changes the answer under the same URL.
+  if (!explicitSource && looksLikeComet(String(req.params.id))) {
+    try {
+      const picture = await cometPicture(String(req.params.id), { width, height, fit });
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.type('image/jpeg').send(picture);
+    } catch (err) {
+      console.error('[catalog] comet picture failed for', req.params.id, err);
+      res.apiError(500, 'RESIZE_FAILED', 'Failed to resize image');
+    }
+    return;
+  }
 
   // ── Find best available master ──
   // Shared with /api/library/objects/:id/thumbnail via findCachedMaster, so

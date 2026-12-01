@@ -20,6 +20,18 @@ export function bumpFrameAnalysisCache(): void {
 }
 
 /**
+ * Drops the measurements of frames whose header gave no focal length, of one object or of all: their scale came from an
+ * optical configuration (`opticsForFile`), so a change to a night's setup or to a configuration makes them stale. A
+ * stored measurement is otherwise matched on the file alone and would keep the old scale. Reviews are kept.
+ */
+export function forgetBorrowedScaleMetrics(objectId?: string): void {
+  const noFocal = "json_valid(metricsJson) AND json_extract(metricsJson, '$.rig.focal') IS NULL";
+  if (objectId === undefined) db.prepare(`DELETE FROM frameMetrics WHERE ${noFocal}`).run();
+  else db.prepare(`DELETE FROM frameMetrics WHERE ${noFocal} AND relPath IN (SELECT relPath FROM libraryFiles WHERE objectId = ?)`).run(objectId);
+  bumpFrameAnalysisCache();
+}
+
+/**
  * Drops the measurement and the decision stored for a file that no longer exists.
  *
  * Every delete path in the library (a single file, a night's sub-frames, a session, an object, a

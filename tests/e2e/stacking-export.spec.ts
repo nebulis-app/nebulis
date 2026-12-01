@@ -152,6 +152,54 @@ test.describe('Export for stacking: the plan', () => {
   });
 });
 
+test.describe('Export for stacking: several rigs', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAllRoutes(page);
+  });
+
+  /** The same object shot natively and through a reducer: one set each, with its own flats. */
+  const rig = (id: string, label: string, folder: string, lights: number) => ({
+    id, label, folder, source: 'session', telescopeId: 't1', telescope: 'Elendil', opticalConfig: label, focalLengthMm: null,
+    camera: 'ZWO ASI585MC', nights: ['2024-03-15'],
+    totals: { lights, excluded: 0, calibrationFrames: 40, bytes: 1_000_000_000, errors: 0, warnings: 0 },
+  });
+  const twoRigs = {
+    ...plan([
+      { ...completeGroup, id: 'native', rig: 'r1', flat: cal('flat', 'Flats Ha native', { filter: 'Ha', deltaDays: 0 }) },
+      { ...completeGroup, id: 'reducer', rig: 'r2', frames: 30, kept: 30, flat: cal('flat', 'Flats Ha reducer', { filter: 'Ha', deltaDays: 0 }) },
+    ]),
+    rigs: [rig('r1', 'Elendil (Native)', 'RIG_Elendil-Native', 37), rig('r2', 'Elendil (Reducer 0.75x)', 'RIG_Elendil-Reducer-0-75x', 30)],
+  };
+
+  test('shows one set per rig, each with its folder, its lights and its calibration', async ({ page }) => {
+    await mockStacking(page, twoRigs);
+    await openDialog(page);
+    await expect(page.getByText(/Shot with 2 rigs or optical trains/)).toBeVisible();
+
+    const native = page.getByRole('region', { name: 'Elendil (Native)' });
+    await expect(native.getByRole('heading', { name: 'Elendil (Native)' })).toBeVisible();
+    await expect(native.getByText('RIG_Elendil-Native/')).toBeVisible();
+    await expect(native.getByText(/37 lights · 40 calibration frames/)).toBeVisible();
+    await expect(native.getByText('Flats Ha native')).toBeVisible();
+    await expect(native.getByText('Flats Ha reducer')).toHaveCount(0);
+
+    const reducer = page.getByRole('region', { name: 'Elendil (Reducer 0.75x)' });
+    await expect(reducer.getByText('RIG_Elendil-Reducer-0-75x/')).toBeVisible();
+    await expect(reducer.getByText('30 / 30 kept')).toBeVisible();
+    await expect(reducer.getByText('Flats Ha reducer')).toBeVisible();
+    // The whole export still downloads as one ZIP.
+    await expect(page.getByRole('button', { name: 'Download ZIP' })).toBeEnabled();
+  });
+
+  test('a single rig shows its groups as before, with no set', async ({ page }) => {
+    await mockStacking(page, plan([completeGroup]));
+    await openDialog(page);
+    await expect(page.getByText('37 / 40 kept')).toBeVisible();
+    await expect(page.getByText(/rigs or optical trains/)).toHaveCount(0);
+    await expect(page.getByText(/^RIG_/)).toHaveCount(0);
+  });
+});
+
 test.describe('Export for stacking: building the ZIP', () => {
   test.beforeEach(async ({ page }) => {
     await mockAllRoutes(page);

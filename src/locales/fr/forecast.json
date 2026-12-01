@@ -159,5 +159,63 @@
     "colClouds": "Nébulosité médiane",
     "colMoon": "Lune",
     "none": "n. d."
+  },
+  "issPasses": {
+    "title": "Passages de l'ISS",
+    "subtitle": "Quand la Station spatiale internationale traverse votre ciel après la tombée de la nuit cette semaine, au-dessus de {{deg}}°.",
+    "loading": "Calcul des passages…",
+    "unavailable": "L'orbite de la station n'est pas disponible pour le moment.",
+    "none": "Aucun passage visible au-dessus du seuil cette semaine.",
+    "stale": "Les données d'orbite datent de {{days}} jours : les heures peuvent varier de quelques minutes.",
+    "path": "Depuis le {{from}}, jusqu'à {{alt}}° au {{peak}}, vers le {{to}}",
+    "magnitude": "Magnitude {{mag}}",
+    "shadow": "Disparaît dans l'ombre",
+    "shadowTitle": "Elle disparaît dans l'ombre de la Terre avant de se coucher.",
+    "source": "Données d'orbite de CelesTrak, vieilles de {{hours}} h.",
+    "compass": {
+      "N": "nord",
+      "NE": "nord-est",
+      "E": "est",
+      "SE": "sud-est",
+      "S": "sud",
+      "SW": "sud-ouest",
+      "W": "ouest",
+      "NW": "nord-ouest"
+    }
+  },
+  "issTransits": {
+    "title": "Transits de l'ISS devant la Lune et le Soleil",
+    "subtitle": "Où la station passe devant le disque de la Lune ou du Soleil dans la semaine à venir. La bande où il faut se trouver est étroite : vérifiez de nouveau peu avant.",
+    "loading": "Recherche des transits…",
+    "radiusLabel": "À moins de",
+    "none": "Aucun transit cette semaine avec la ligne centrale à moins de {{distance}}.",
+    "body": {
+      "moon": "Lune",
+      "sun": "Soleil"
+    },
+    "durationAlt": "{{duration}} s, à {{alt}}° de hauteur",
+    "inMinutes_one": "dans {{count}} minute",
+    "inMinutes_other": "dans {{count}} minutes",
+    "inHours_one": "dans {{count}} h {{minutes}} min",
+    "inHours_other": "dans {{count}} h {{minutes}} min",
+    "inDays_one": "dans {{count}} jour",
+    "inDays_other": "dans {{count}} jours",
+    "inBand": "Vous êtes dans la bande, large de {{width}}. La ligne centrale est à {{distance}} au {{dir}}.",
+    "openMap": "Voir la ligne centrale sur une carte",
+    "solarSafety": "Ne regardez jamais le Soleil sans filtre solaire certifié sur le télescope et le chercheur.",
+    "recompute": "D'après des données d'orbite vieilles de {{hours}} h. La ligne centrale se déplace quand les données sont mises à jour : vérifiez de nouveau à l'approche du moment.",
+    "mapLabel": "Carte de la ligne centrale et de sa bande autour de votre site",
+    "visible": "Visible depuis votre site",
+    "notVisible": "Non visible depuis votre site",
+    "travel": "Déplacez-vous d'au moins {{travel}} à vol d'oiseau vers le {{dir}} pour atteindre la bande. La ligne centrale est à {{distance}} ; la bande fait {{width}} de large.",
+    "preliminary": "Provisoire",
+    "preliminaryTip": "L'heure et la ligne centrale changeront avec des données d'orbite plus récentes. Vérifiez de nouveau à l'approche du moment.",
+    "sketchLabel": "Croquis de la bande autour de votre site",
+    "legendSite": "Votre site",
+    "legendNearest": "Point le plus proche de la ligne centrale",
+    "legendLine": "Ligne centrale",
+    "legendBand": "Bande où le transit est visible",
+    "openPoint": "Ouvrir le point le plus proche dans OpenStreetMap",
+    "close": "Fermer"
   }
 }

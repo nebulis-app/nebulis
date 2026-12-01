@@ -21,7 +21,7 @@ import fs from 'fs';
 import path from 'path';
 import { detectDrives, readDeviceIdNear, type DetectedDrive } from './driveEnumeration.js';
 import { identityRootOf, readIdentity, writeIdentityIfMissing } from './deviceIdentity.js';
-import { setDriveBindings, driveBlocksForProfile, type DriveBlock } from './driveBindingState.js';
+import { setDriveBindings, driveBlocksForProfile, type DriveBlock, type DriveMismatch } from './driveBindingState.js';
 import {
   getTransportsForProfile, selectActiveTransport, invalidateActiveTransportCache, type TelescopeTransport,
 } from './telescopeTransports.js';
@@ -134,24 +134,28 @@ function blockMessage(profile: TelescopeProfile, b: DriveBlock): string {
 /**
  * Settle which transport an import should use, or say why none can be used. Replaces a bare `selectActiveTransport`
  * in the import paths: it scans first (so a drive that moved is followed), and it refuses to import from a USB drive
- * that belongs to a different telescope.
+ * that belongs to a different telescope. `mismatch` is set when no telescope owns the refused drive.
  */
 export async function prepareActiveTransport(
   profile: TelescopeProfile,
-): Promise<{ transport: TelescopeTransport | null; error: string | null }> {
-  if (profile.trackDeviceIdentity) {
-    await refreshDriveBindings({ force: true });
-  }
+): Promise<{ transport: TelescopeTransport | null; error: string | null; mismatch?: DriveMismatch }> {
+  // Scanned even with tracking off on this telescope: the scan is what forgets a refusal from before it was turned off.
+  await refreshDriveBindings({ force: true });
   const transport = selectActiveTransport(profile.id);
+  const refused = (error: string, transportId: string, path: string, ownerName: string | null) => ({
+    transport: null,
+    error,
+    ...(ownerName ? {} : { mismatch: { profileId: profile.id, transportId, path } }),
+  });
 
   if (transport?.kind === 'local' && profile.trackDeviceIdentity) {
     // The scan is a few seconds old at most, but this is the last look before files are copied.
     const check = await checkDriveMatchesProfile(profile, transport.localPath);
-    if (!check.ok) return { transport: null, error: check.message };
+    if (!check.ok) return refused(check.message, transport.id, transport.localPath, check.ownerName);
   }
   if (!transport) {
     const block = driveBlocksForProfile(profile.id)[0];
-    if (block) return { transport: null, error: blockMessage(profile, block) };
+    if (block) return refused(blockMessage(profile, block), block.transportId, block.path, block.ownerName);
   }
   return { transport, error: null };
 }
@@ -160,7 +164,7 @@ export async function prepareActiveTransport(
 export async function checkDriveMatchesProfile(
   profile: TelescopeProfile,
   localPath: string,
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<{ ok: true } | { ok: false; message: string; ownerName: string | null }> {
   const here = localPath ? await readDeviceIdNear(localPath) : null;
   if (!here) return { ok: true };
   const owner = getProfileByDeviceId(here);
@@ -169,7 +173,8 @@ export async function checkDriveMatchesProfile(
   } else if (!owner || owner.id === profile.id) {
     return { ok: true };
   }
-  return { ok: false, message: blockMessage(profile, { transportId: '', profileId: profile.id, path: localPath, foundDeviceId: here, ownerName: owner?.name ?? null }) };
+  const ownerName = owner?.name ?? null;
+  return { ok: false, ownerName, message: blockMessage(profile, { transportId: '', profileId: profile.id, path: localPath, foundDeviceId: here, ownerName }) };
 }
 
 // ─── Storage reached over the network ───────────────────────────────────────

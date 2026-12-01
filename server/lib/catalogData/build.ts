@@ -127,11 +127,13 @@ export async function buildCatalogData() {
   }
   for (const n of openNgc) {
     const messierStr = n.messier != null ? String(n.messier) : null;
-    const matchId = (messierStr ?? n.id).toUpperCase();
+    // The designation ("M45"), not the bare number, as `searchCatalog` does: the curated rows are keyed "M45".
+    const messierId = messierStr != null ? `M${messierStr}` : null;
+    const matchId = (messierId ?? n.id).toUpperCase();
     const ids = [n.id, n.ngcName, messierStr != null ? `M${messierStr}` : null, ...(n.commonNames ?? [])].filter((v: unknown) => v != null && String(v) !== '').map(String).map(searchNorm);
     const hay = [n.id, messierStr, n.name, n.constellation, n.type, ...(n.commonNames ?? [])].filter(Boolean).join(' ').toLowerCase();
     searchRows.push({
-      e: intern(strip({ id: messierStr ?? n.id, name: n.name ?? messierStr ?? n.id, type: n.type, constellation: n.constellation ?? '', magnitude: n.magnitude ?? undefined, description: '', ra: n.ra != null ? String(n.ra) : undefined, dec: n.dec != null ? String(n.dec) : undefined })),
+      e: intern(strip({ id: messierId ?? n.id, name: n.name ?? messierId ?? n.id, type: n.type, constellation: n.constellation ?? '', magnitude: n.magnitude ?? undefined, description: '', ra: n.ra != null ? String(n.ra) : undefined, dec: n.dec != null ? String(n.dec) : undefined })),
       ids, name: n.name ?? '', hay, src: 'ngc', mid: matchId,
     });
   }

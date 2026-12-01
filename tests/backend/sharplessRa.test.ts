@@ -36,7 +36,7 @@ describe('Sharpless RA is converted to hours like every other catalog entry', ()
     app.use((req, _res, next) => { req.id = 't'; req.userId = 'u'; req.userRole = 'admin'; next(); });
     app.use('/catalogs', catalogsRouter);
     const server = http.createServer(app);
-    await new Promise<void>(resolve => server.listen(0, resolve));
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/catalogs/sharpless/progress`;
       const body = await (await fetch(url)).json() as { data: { objects: Array<{ id: string; ra: number | null }> } };

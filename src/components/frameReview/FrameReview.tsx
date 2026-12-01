@@ -84,11 +84,14 @@ interface Props {
    * is not mounted yet (nothing is drawn meanwhile); leaving the prop out keeps them in place, above the filters.
    */
   headerSlot?: HTMLElement | null;
+  /** A review asked for from outside the list (the object banner): the viewer opens as soon as the frames are in. */
+  autoReview?: boolean;
+  onAutoReviewStarted?: () => void;
 }
 
 export function FrameReview({
   objectId, objectName, date, includeVariants = false, isAdmin, onFramesDeleted, variant = 'panel',
-  extraActions, moreItems = [], onExportForStacking, headerSlot,
+  extraActions, moreItems = [], onExportForStacking, headerSlot, autoReview = false, onAutoReviewStarted,
 }: Props) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
@@ -306,6 +309,16 @@ export function FrameReview({
     setFilter('toDecide');
     setViewerIndex(0);
   }, []);
+  // A review asked for from outside starts once the report is in. The caller then clears the request, so closing the
+  // viewer does not open it again.
+  const [autoStarted, setAutoStarted] = useState(false);
+  if (autoReview !== autoStarted && (!autoReview || data)) {
+    setAutoStarted(autoReview);
+    if (autoReview && isAdmin && summary.toDecide > 0) startReview();
+  }
+  useEffect(() => {
+    if (autoReview && autoStarted) onAutoReviewStarted?.();
+  }, [autoReview, autoStarted, onAutoReviewStarted]);
 
   /**
    * Try one frame again. The server clears its stored attempt count, which is what makes the next
@@ -889,7 +902,8 @@ export function FrameReview({
               score: row.verdict.score,
               grade: row.verdict.grade,
               flags: row.verdict.flags,
-              reason: row.verdict.reasons[0] ? reasonText(t, row.verdict.reasons[0]) : null,
+              flagReasons: Object.fromEntries(row.verdict.reasons.map(r => [r.flag, reasonText(t, r)])),
+              reason: null,
             };
           },
           upcomingFor: path => {

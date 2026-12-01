@@ -89,6 +89,9 @@ const UpdateBodySchema = z.object({
   filter: z.string().max(64).nullable().optional(),
   /** Mark a block as deliberately skipped (or clear the mark). */
   skipped: z.boolean().optional(),
+  /** A new position, for a comet or asteroid block moved to another time (it is somewhere else then). */
+  ra: z.number().min(0).lt(24).optional(),
+  dec: z.number().min(-90).max(90).optional(),
 });
 
 router.get('/', (req: Request, res: Response) => {

@@ -1,18 +1,50 @@
 # Changelog
-## 2.3.1
+## 2.3.1 (329) - November 30th, 2026
 ### New
-- **Objects with a processing project show as Processing:** uploading a processing project to an object still marked "Not yet processed" changes it to **Processing**, so its Library card and page show it. A status you set yourself is kept. After upgrading, objects that already have a project change once, the same way. (thanks @jjmartres)
-- **Time zone for schedules:** **Settings -> General -> Time zone** sets the zone the external archive and nightly maintenance run in, and the archive page shows the next run. A server whose site had coordinates but no saved zone, common in Docker, ran these in UTC: after upgrading they run in the site's local time. Changing a site's zone no longer moves them. The site editor now has a **Time zone** field. (thanks @jjmartres)
-- **Meridian flip in the Planner:** for an ASIAIR, or another rig you mark as equatorial, a block that crosses the meridian shows when the flip happens and the time it costs, and warns when one side of it is under 30 minutes. Set the mount and the pause, 10 minutes by default, in **Settings -> Telescopes**, then edit the telescope and open **Import**. (thanks @jjmartres)
-- **Sky background in Frame Analysis:** when your Calibration Library has a matching dark or bias, each night shows how bright its sky was and how it compares with your darkest night taken the same way. In the frame table, hover or tap a frame's **Sky** value to see its own figure. Electrons per second are shown for cameras Nebulis knows, and ADU per second for others. Darks you add later are picked up. Frame Analysis measures your frames again once after upgrading. (thanks @jjmartres)
-- **Object measure for off-center frames:** Frame Analysis can now measure how plainly the object shows in mosaic panels and off-center frames with no plate solution. It borrows one from a matching frame taken within 4 hours. If there is none and ASTAP is installed, it solves one when you open the night, never during import or background analysis. This needs the header to record the pier side or rotator angle. (thanks @jjmartres)
+- **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))
+- **ISS passes:** the Sky Forecast page lists visible passes of the International Space Station over your site, with times, direction and brightness. A new **ISS pass** alert, off by default in **Settings -> Alerts**, tells you shortly before one. (thanks [@jjmartres](https://github.com/jjmartres))
+- **ISS transits of the Moon and the Sun:** the Sky Forecast page also lists crossings near your site in the next week: exact time, how far to travel, a map and a solar filter warning. Distances follow your wind speed unit. The **ISS transit** alert, off by default, warns a day and two hours ahead. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Notable objects, asteroids and comets on your pictures:** under **Object names**, solved pictures now also point out rarities such as quasars and black holes when one is in the frame, each with a short story (22 so far). You can also search for TON 618 and plan it. **Settings -> Library -> Asteroids and comets** also shows what was in the frame, by sending the patch of sky and time, not your location, to IMCCE SkyBoT. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Night going wrong alert:** tells you when most of the latest frames are soft, clouded, trailed or dewed, and when they recover. Off by default, in **Settings -> Alerts**. It needs automatic sub-frame import during the night, ideally every 5 to 15 minutes. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Goal and poor-night alerts:** **Integration goal reached**, **Goal within reach tonight** (enough clear hours forecast, Moon not considered) and **Poor night** (far fewer or lower-scoring frames than usual). Off by default, in **Settings -> Alerts**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Plan My Night knows your telescope:** on the web, it now favors targets that fit your telescope's frame, uses its filters, and leans toward narrowband targets under a bright Moon. Integration goals show about how many more nights they need. With a telescope set up, plans can differ from before. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Meridian flip in the Planner:** for ASIAIR and other equatorial rigs, a block that crosses the meridian shows when the flip happens, and warns when one side is under 30 minutes. To set up, edit the telescope in **Settings -> Telescopes** and open the **Import** tab. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Sky background in Frame Analysis:** with a matching dark or bias in your Calibration Library, each night shows how bright its sky was compared with your darkest comparable night. Hover or tap a frame's **Sky** value for its own figure. Frames are measured again once after upgrading. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Object value for off-center frames:** mosaic panels and off-center frames with no plate solution can now be measured, using a matching frame from within 4 hours, or ASTAP when you open the night. The header must record the pier side or rotator angle. (thanks [@jjmartres](https://github.com/jjmartres))
+- **One stacking export set per telescope setup:** an object shot with different telescopes, cameras or reducers exports as separate folders, each with its own calibration and README. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Objects with a processing project show as Processing:** uploading a project to an unprocessed object now marks it **Processing**, including projects you already have. When you then upload a processed image, Nebulis asks once whether to mark it **Processed**. A status you set yourself is kept. (thanks [@jjmartres](https://github.com/jjmartres))
+- **See inside a processing project:** open a stored project zip on an object page to see its final images, processing log, stage report and file list, and download single files without the whole archive. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Time zone for schedules:** **Settings -> General -> Time zone** sets the zone for the disk archive and nightly maintenance, from a searchable list, and the archive page shows the next run. Sites have their own **Time zone** field. A server that ran these in UTC now uses the site's local time. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Back to top:** after scrolling a long way down any page, an arrow button at the bottom right takes you back up. Clicking the current tab in the top bar does the same.
+
+### Updated
+- **Settings -> General is tidier:** **Appearance** and the navigation bar, saved in your browser, come first, with the language now under **Appearance**. Units and the schedule time zone share one section that applies to the whole server, and only an admin can change it. The **Compact page banners** switch is gone, since most pages no longer have a banner. The Backup Status banner starts folded, and remembers whether you opened it.
+- **Navigation bar list:** **Settings** and **Help** are no longer in the list under **Settings -> General -> Navigation bar**. **Settings** has its own button, and **Help** is always in your profile menu, even if you had turned it off.
+- **Calibrations header:** the large banner is gone. The page now has the same plain header as **Library** and **Gallery**, with the totals beside the title and your telescope on the right.
+- **Disconnect from your telescope:** the Control page now has a labeled **Disconnect** button. Nebulis stops all control until you press **Connect**. The telescope is not stopped or parked.
+- **Why a frame was flagged:** in the frame review viewer, hover or tap a flag such as **Clouds** to see the reason, in place of the single line of text in the header.
+- **Frame review stretch slider:** it now stands upright beside the frame, and stays flat on phones. Double-click it to reset.
+- **Sub-frames tab:** the table now uses the full width. The column with the night list and integration card is no longer shown on this tab.
+- **Header and sign-in:** there is a new browser tab icon. The icon beside the Nebulis name in the header is gone, as is the "Sign in to your library" line on the sign-in screen.
 
 ### Fixed
-- **Restoring a deleted catalog object:** a deleted Messier, NGC or IC object now shows that it was deleted, with a **Restore** button, at the top of its page. Before, the only way back was a small "deleted items" link at the bottom. (thanks @jjmartres)
-- **ASIAIR file names:** frames now import as sub-frames under their night when the name has a decimal camera angle from a rotator, such as `16.0deg`, or a **Custom Suffix** set in the ASIAIR app. Frames already imported without a night are not moved by upgrading. (thanks @jjmartres)
-- **ASIAIR calibration matching:** when a header has no exposure or temperature, they are now read correctly from file names that write them as `120_0s`, `-8_0C` or in milliseconds. (thanks @jjmartres)
-- **Stacking export calibration:** flats are now matched by camera rotator angle, darks and bias by camera offset, and two ASIAIR telescopes on one mount are told apart by focal length. A night with two camera angles, such as before and after a meridian flip, exports as two groups. When no flat is within 2 degrees, the nearest one is used and the export warns you. (thanks @jjmartres)
-- **Frame Analysis with a reducer:** if a telescope has optical configurations set up, nights shot through different ones are no longer compared with each other, even when their file headers look alike. (thanks @jjmartres)
+- **Seestar firmware 10:** ZWO's Seestar firmware 10, released November 30th, 2026, changes how apps talk to the telescope. Control now uses the encrypted connection that firmware 10 requires. Firmware 9 connects as before.
+- **Alert times on a Docker server:** for a site with no saved time zone, alerts could use the server's UTC clock, so the evening check ran at the wrong hour and messages showed the wrong times. They now use the zone at the site's coordinates.
+- **Calibration matching on a Docker server:** the age of a calibration set is now counted in your site's time zone, not the server's, so the right flats are chosen.
+- **Apple TV not finding a Docker server:** a server in Docker no longer hands out the container's internal address. When the host port differs from the container's, such as `8095:8080`, it learns the right port when an admin signs in to the web app on it. Set `PUBLISHED_PORT` to choose it yourself. The Apple TV side of the fix comes in the next Apple TV release, which searches your network directly when Docker hides the server from the usual search.
+- **Review frames button at the top of an object page:** it now opens the frame viewer. Before, it often did nothing.
+- **Settings header:** on a wide window, the figures no longer jump up beside the **Settings** title on some tabs, such as **Slideshow**. They now always sit below it.
+- **Frame review thumbnail strip:** it no longer overflows at larger interface sizes, or changes width as you step through a night.
+- **USB drive refused as a different one:** the sync error on the Library and Backup Status pages now has a **Use this drive** button when no other telescope owns the drive. Turning off **Track this telescope across Wi-Fi and USB** takes effect at once, and saving a telescope's settings clears its old sync error.
+- **Deleted catalog objects looked untouched:** a deleted object's page now says it was deleted and has a **Restore** button at the top. (thanks [@jjmartres](https://github.com/jjmartres))
+- **ASIAIR file names:** names with a decimal rotator angle or a **Custom Suffix** now import as sub-frames under their night. Frames already imported without a night are not moved. (thanks [@jjmartres](https://github.com/jjmartres))
+- **ASIAIR frames imported too soon:** an import over the network during a session could copy a frame the ASIAIR was still writing, or fail with a size mismatch. Very new files now wait for the next import.
+- **ASIAIR calibration matching:** exposure and temperature missing from a header are now read correctly from names such as `120_0s` or `-8_0C`. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Stacking export calibration:** flats now match by rotator angle, darks and bias by offset, and two ASIAIRs on one mount are told apart by focal length. With no flat within 2 degrees, the nearest is used and you are warned. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Frame Analysis mixed setups:** frames shot with and without a reducer could be compared with each other. Different optical configurations, telescopes and cameras are now graded separately. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Missing Object values:** frames that store the telescope's pointing as text, such as Telescope.live's, now get an **Object** value in Frame Analysis. When the header has no focal length, it comes from your telescope's optical setup. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Object names on processed images:** pictures from your own camera and telescope can now be annotated more often. Nebulis takes the position from the object they are filed under and the field width from your telescope's optical setup. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Telescope equipment edits kept:** **Save Changes** now also saves **What it shoots with**. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.0 (325) - November 28th, 2026
 ### New
@@ -76,7 +108,7 @@
 - **Favorites replaced the Library's type filter:** the Favorites button now works together with the type filter, so you can see your favorite galaxies. **Filters** has a dropdown arrow like **View** and **Add**.
 - **Gallery toolbar:** **Filters** has a dropdown arrow too, **View** stays on screen on narrow phones, and the Gallery no longer says you have no favorites or processed images when another filter is only hiding them.
 - **Night page tabs stay put:** picking a tab no longer scrolls the tabs to the top of the page, as on the object page.
-- **Hour labels on night charts drifted off the hour:** fixed for the nights Lord Howe Island moves its clock by half an hour. (thanks @jjmartres)
+- **Hour labels on night charts drifted off the hour:** fixed for the nights Lord Howe Island moves its clock by half an hour. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Pictures filed under the wrong object:** names that differ only in capitals are one object, and deleting one of an existing pair no longer removes the other's files. Planet videos are sorted by planet, a comet is one object however it is spelled, and short or mosaic names such as `Horsehead` or `Andromeda Galaxy_mosaic` are recognized.
 - **Pictures filed under the wrong night:** a run that went past 7 AM no longer splits into two nights or counts its hours twice. Photos dated only by their camera data follow the same after-midnight rule, deleted nights stay deleted when you change night grouping, and file names from NINA are dated.
 - **Export for stacking froze a network library:** planning a night read every frame while nothing else could load, about a minute and a half for 300 frames. Now the app stays usable, several frames are read at once, and it opens in seconds the next time.
@@ -86,7 +118,7 @@
 - **Linked folder nights after midnight:** a frame taken after midnight in a linked folder counted toward the next day's night. Those frames go on the night they were shot, and existing nights are corrected on the next start.
 - **Downloads from linked folders failed:** downloading sub-frames for an object in a linked folder, such as from PixInsight, stopped with "Object not found in local library". Linked files in a ZIP go in a folder named after the object instead of `@src`.
 - **Sync all sub-frames used the wrong telescope:** on an object imaged with two telescopes, each night now syncs from the telescope that shot it.
-- **Export for stacking mixed calibration frames:** darks, bias and flat darks now match only lights from the same camera, and flats only from the same telescope. A new **Lights already calibrated** box exports lights that need no calibration. (thanks @jjmartres)
+- **Export for stacking mixed calibration frames:** darks, bias and flat darks now match only lights from the same camera, and flats only from the same telescope. A new **Lights already calibrated** box exports lights that need no calibration. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Deleted nights came back:** when one of a night's files could not be removed, the night reappeared on the calendar with its old picture.
 - **Failed deletes said they worked:** deleting a processed image, project archive or sub-frame whose file could not be removed dropped the record anyway. The record now stays and you see the error.
 - **Reassign all telescopes did nothing to nights:** it reported the sessions as moved, but they stayed on the old telescope. They now move.
@@ -122,7 +154,7 @@
 - **Missing files in a linked folder:** the notice and Help now say a missing file stays in the index for 24 hours and is removed on a scan after that, instead of "until a second scan".
 
 ### Fixed
-- **Processed images no longer show "Unknown date" in the Gallery:** a picture added from the object page, and a Dwarf restack, belongs to no single night, so the Gallery had no date for it. It now shows the day it was added, in your observing site's time zone. thanks @jjmartres)
+- **Processed images no longer show "Unknown date" in the Gallery:** a picture added from the object page, and a Dwarf restack, belongs to no single night, so the Gallery had no date for it. It now shows the day it was added, in your observing site's time zone. (thanks [@jjmartres](https://github.com/jjmartres))
 - **The page behind a popup no longer scrolls:** with an object card, a share dialog, the planner's date picker or most other popups open, scrolling over the dark area around the popup moved the page underneath. The page now stays put until the popup closes, including when one popup is opened from another.
 - **Dropping a folder no longer imports its neighbors**: when the browser and the server ran on the same computer, dropping a folder with no sub-folders also listed the folders next to it. Now only the folder you dropped is listed. A folder of nights imports as one object with those nights, not one object per night.
 - **Favorites no longer vanish:** a favorited picture was lost when the picture was marked as processed, sent back to its night, or saved over in the image editor, because the star was tied to the old file name. It now follows the picture, and deleting a picture clears its star.
@@ -133,7 +165,7 @@
 - **Sync all sub-frames repairs a short copy:** a frame cut off by a dropped connection used to count as already synced because a file of that name was there. A copy whose length does not match the telescope's is downloaded again.
 - **Framing pictures when CDS is unavailable**: when the CDS cutout service could not be reached, the framing and mosaic preview switched to a different survey, so it no longer matched the sensor frame and fit verdict. Nebulis now draws the same DSS2 survey itself from the ESA Sky, MAST and CASDA mirrors, north up and centered on the object.
 - **CDS mirrors:** name lookups (Sesame) and angular sizes (SIMBAD) now fall back to the mirrors CDS publishes at CfA Harvard and IDIA when the CDS site is unavailable, instead of quietly returning nothing.
-- **Deleting an object no longer leaves empty nights behind:** the nights of a deleted object stayed in the library with no files, and came back as empty sessions when the object was restored or imported again. Deleting one of those empty nights then blocked a later import of that date. A deleted object's nights are now removed with it, so a new import starts clean. (thanks @jjmartres)
+- **Deleting an object no longer leaves empty nights behind:** the nights of a deleted object stayed in the library with no files, and came back as empty sessions when the object was restored or imported again. Deleting one of those empty nights then blocked a later import of that date. A deleted object's nights are now removed with it, so a new import starts clean. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.2.2 (312) - November 11th, 2026
 ### Fixed
@@ -145,8 +177,8 @@
 - **Three more observing catalogs:** the Catalogs page now includes the RASC Finest NGC list, the Abell planetary nebulas and the Berkeley open clusters, each with its own progress board, "My Catalog" wall, reference images, descriptions, distances and constellation data. A filter in the Catalogs banner lets you hide the programs you do not follow, and the hub cards are more compact to make room for all seven.
 - **Observable filter:** the catalog boards and the My Catalog wall have an Observable switch that hides objects that never rise above your minimum altitude from your site. It is off until you turn it on, it is remembered, and it needs a site location.
 - **Plan My Night, narrowband option:** a new checkbox, "I shoot through a dual-band or narrowband filter", sits under the cloud setting. Check it when your telescope has a built-in dual-band filter, such as a SeeStar's, and the plan uses the narrowband Moon limit for emission nebulas, so more of them are offered on moonlit nights. It is remembered, and a narrowband filter in Gear still counts without it.
-- **Two weeks ahead:** the Forecast page has a new card under the nights, with one bar for each of the next 15 nights. A bar shows the chance of a usable night, worked out from about 100 runs of three weather models (the share that give at least 3 dark hours with clouds at 30% or less). Nights past the first week are shown faded as a trend. Hover or tab to a bar for the cloud range, each model's own odds and the Moon. It follows each site's imaging window and needs the server to reach the internet. ([@jjmartres](https://github.com/jjmartres))
-- **Imaging window:** choose what counts as tonight for each site, under **Settings -> Sky -> Sites -> Edit**. Start from astronomical or nautical night, which often suits narrowband filters, and move either end by a number of minutes. The Forecast, night score, Planner, Explore, "Up tonight" and the clear-night alert all use it, so they agree. ([@jjmartres](https://github.com/jjmartres))
+- **Two weeks ahead:** the Forecast page has a new card under the nights, with one bar for each of the next 15 nights. A bar shows the chance of a usable night, worked out from about 100 runs of three weather models (the share that give at least 3 dark hours with clouds at 30% or less). Nights past the first week are shown faded as a trend. Hover or tab to a bar for the cloud range, each model's own odds and the Moon. It follows each site's imaging window and needs the server to reach the internet. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Imaging window:** choose what counts as tonight for each site, under **Settings -> Sky -> Sites -> Edit**. Start from astronomical or nautical night, which often suits narrowband filters, and move either end by a number of minutes. The Forecast, night score, Planner, Explore, "Up tonight" and the clear-night alert all use it, so they agree. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Updated
 - **Large libraries open fast:** Observations, the Gallery, an object's pages, Nights and the reports used to read every folder of your library from disk each time you opened them, so a library of 40,000 files behind a Docker volume or a network share took about 15 seconds. Nebulis now keeps an index of what is in the library and answers from it, in well under a second however large it grows, and checks the disk in the background. Files you add or delete outside the app are picked up by a nightly check and a full scan every week, and a file that is gone drops out of counts and lists at once. **Settings -> Storage -> Location** shows what the index holds and has a *Rescan library* button; Observations shows a one-line notice while it is still being built after an update, or when the library folder cannot be reached. If a drive or share is unplugged, nothing is marked missing.
@@ -202,30 +234,30 @@
   - At each block's start time it slews to the target, centers it by plate solving (optional), selects the block's filter, keeps it tracking until the block ends, then moves to the next. A block that is already over is skipped, and one that is already under way starts at once.
   - A bar above the timeline shows which block it is on, what it is doing and a countdown, with a dot per block, and **Pause**, **Skip** and **Stop** (admin). The telescope's control page banner shows *Plan 2 of 4* while it runs. *Park when the plan is done* is optional.
   - It points and tracks the telescope; it does not start the telescope's own capture, so start that in the Seestar app. A run lives on the server: restarting the server ends it, leaving the telescope tracking. Seestar only for now.
-- **Frame quality:** a night's Sub-frames list (on its observation page) shows what is wrong with each raw frame. ([@jjmartres](https://github.com/jjmartres))
+- **Frame quality:** a night's Sub-frames list (on its observation page) shows what is wrong with each raw frame. (thanks [@jjmartres](https://github.com/jjmartres))
   - Every frame gets a score from 0 to 100 and a Good, Fair or Bad grade against the rest of its night, with flags for clouds, faint objects, star trails, soft stars, satellite or plane streaks, sensor spots, no stars and noise.
   - Sort any column, see the whole night in a strip, hide good frames with Flagged only, and rest on a row for a larger preview with every reason in words.
   - Select bad frames and discard them (a frame in a linked folder asks first).
   - Opening a night measures it in the background. **Settings -> Library** can measure new nights automatically. **Analyze Frames**, on an object page, opens the same review with a night picker.
   - Mark frames Keep, Reject or back to following their grade (K and X in the picture viewer), and export a night's numbers as a CSV with an accepted column for PixInsight or Siril scripts.
-- **Export for stacking:** the object menu builds a ZIP of the kept lights from the nights you pick. ([@jjmartres](https://github.com/jjmartres))
+- **Export for stacking:** the object menu builds a ZIP of the kept lights from the nights you pick. (thanks [@jjmartres](https://github.com/jjmartres))
   - It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download.
   - Combine subs can leave out rejected and bad frames.
-- **Integration per filter:** the object page has an Integration card with the time shot through each filter, a goal you can set per filter, and what is left. ([@jjmartres](https://github.com/jjmartres))
+- **Integration per filter:** the object page has an Integration card with the time shot through each filter, a goal you can set per filter, and what is left. (thanks [@jjmartres](https://github.com/jjmartres))
   - Library, Wishlist and Planner cards show it as "4h left · Ha".
   - Merge filter names that differ between telescopes (Ha, H-alpha, H) under **Settings -> Library -> Filter aliases**.
   - **Suggest goals** in the Goals field proposes hours per filter from how bright the object is, your site's Bortle class, how much the Moon may cost and a quality level (Standard, Deep or Showpiece). The Wishlist popup has it too, so you can plan a target before importing anything.
   - Pick the telescope you will shoot with and it only names filters that telescope can use (a SeeStar or Dwarf counts as a color camera; list an ASIAIR or custom rig's camera and filters under **Settings -> Telescopes**). It is an estimate: Use these hours fills the goal fields, and nothing is saved until you press Save.
-- **PixInsight connector:** a script that connects PixInsight to your Nebulis library. ([@jjmartres](https://github.com/jjmartres))
+- **PixInsight connector:** a script that connects PixInsight to your Nebulis library. (thanks [@jjmartres](https://github.com/jjmartres))
   - Browse your objects and nights from inside PixInsight and download a night's sub-frames.
   - Find the matching darks, flats and bias in your Calibration Library.
   - Back up process icons and project files to an object's Project archives.
   - Turn it on under **Settings -> Features** (off by default), then add the repository URL shown there in PixInsight (**Resources -> Updates -> Manage Repositories**).
   - It signs in with a personal key from **Settings -> API keys**. A key acts as you, with your access (a viewer's key is read-only), shows when it was last used and can be revoked at any time. You can have up to 5.
-- **Rigs and optical trains:** each night is tied to one of its telescope's optical configurations (Native, Reducer 0.75x). ([@jjmartres](https://github.com/jjmartres))
+- **Rigs and optical trains:** each night is tied to one of its telescope's optical configurations (Native, Reducer 0.75x). (thanks [@jjmartres](https://github.com/jjmartres))
   - The rig is the one chosen on the observation page, else read from the focal length in the pictures' headers, else the telescope's only configuration.
   - The object page can group nights by rig, the Observations list has a Rig column and filter, and folder import has an Optical train choice.
-- **Alerts:** **Settings -> Alerts** sends a message to an ntfy topic, a Discord or Slack channel, or any webhook (Home Assistant, n8n). ([@jjmartres](https://github.com/jjmartres))
+- **Alerts:** **Settings -> Alerts** sends a message to an ntfy topic, a Discord or Slack channel, or any webhook (Home Assistant, n8n). (thanks [@jjmartres](https://github.com/jjmartres))
   - Choose events per channel: a clear night is coming, an import finishes or fails, or an update is available. Channels can be paused or tested.
   - The clear-night check runs once each evening at a time you choose.
   - Messages come in English, French, German, Spanish and Dutch, and webhooks can be signed.
@@ -256,12 +288,12 @@
   - The Wi-Fi name and password, the serial number and any setting that looks like a credential never leave the server.
 
 ### Updated
-- **Plan My Night:** smarter about weather, filters and the Moon. ([@jjmartres](https://github.com/jjmartres))
+- **Plan My Night:** smarter about weather, filters and the Moon. (thanks [@jjmartres](https://github.com/jjmartres))
   - It reads the hourly forecast, leaves cloudy slots empty and says which, and puts small targets in the steadiest air. Turn this off in the Plan My Night dialog.
   - It suggests the filter with the most time left that the Moon allows, and favors objects with time left toward their goals.
   - Objects you can only image in narrowband count as narrowband only when your Gear lists a dual-band, tri-band or narrowband filter.
   - Mark a block broadband or narrowband. A nebula 40 degrees from a full Moon is no longer flagged red when shot through a narrowband filter, and the night header says which kind of filter suits tonight.
-- **Plan vs actual:** scheduled blocks show how much was captured ("1h 40m / 3h"), and the Observations calendar shows planned nights next to what you shot. ([@jjmartres](https://github.com/jjmartres))
+- **Plan vs actual:** scheduled blocks show how much was captured ("1h 40m / 3h"), and the Observations calendar shows planned nights next to what you shot. (thanks [@jjmartres](https://github.com/jjmartres))
   - Plan a missed block again the next night or mark it skipped.
   - A block that ended less than a day ago with nothing imported yet shows "Awaiting import".
 - **Best tonight** means the same thing in Planner, Explore and Wishlist: how well a target is placed tonight, blended with how rewarding it is to shoot.
@@ -342,7 +374,7 @@
 
 ### Updated
 - Night mode: colors that still showed through (blue, green, and so on) are now red, so the whole app stays in night colors.
-- Navigation bar: on screens narrower than 1024 px the menu is behind a hamburger button, with a drawer that adapts to orientation. ([@jjmartres](https://github.com/jjmartres))
+- Navigation bar: on screens narrower than 1024 px the menu is behind a hamburger button, with a drawer that adapts to orientation. (thanks [@jjmartres](https://github.com/jjmartres))
 - Library: objects remember the popular name from your folder name. A folder called "C 1 - Polarissima Cluster" gives the nickname "Polarissima Cluster", which shows on the object card and in Gallery search.
 - Processed images: admins can drag a finished image onto the Processed tab, or use the new button on each image, to mark it as processed.
 - Add Telescope: now a step-by-step wizard with import presets.
@@ -354,18 +386,18 @@
 - Import: deeply nested folders (for example Astro/2025/Clusters/Globular/Old/M92) now resolve to the right object instead of a category folder name.
 - Import: a browser upload with no date in its name or metadata now keeps its file modified date instead of the upload day.
 - Thumbnails: previews no longer stay blank when the data folder path includes a hidden folder (for example ~/.nebulis).
-- Calibrations: attaching a second flat set no longer detaches the first, so multi-filter rigs can attach Ha and SII flats to the same object or night. ([@jjmartres](https://github.com/jjmartres))
-- ZWO ASIAIR: a sync no longer freezes at "Copying Calibration frames" on a corrupted, endlessly repeating folder structure, and it stops early if the ASIAIR drops off the network. ([@jjmartres](https://github.com/jjmartres))
+- Calibrations: attaching a second flat set no longer detaches the first, so multi-filter rigs can attach Ha and SII flats to the same object or night. (thanks [@jjmartres](https://github.com/jjmartres))
+- ZWO ASIAIR: a sync no longer freezes at "Copying Calibration frames" on a corrupted, endlessly repeating folder structure, and it stops early if the ASIAIR drops off the network. (thanks [@jjmartres](https://github.com/jjmartres))
 - Sync: Cancel now stops the calibration and RESTACKED archive steps right away.
 
 ## 2.1.0 (282) - September 20th, 2026
 ### New
 - Localization: the web app is now available in German, French, and Spanish (Settings -> General -> Language), AI-translated and not yet checked by a native speaker. If you spot a wrong or awkward phrase, or want to contribute a language that isn't listed, open a pull request against the public GitHub repo (nebulis-app/nebulis) - src/locales/CONTRIBUTING-TRANSLATIONS.md walks through exactly what to change and how. You can also send translation feedback to support@nebulis.app.
-- Calibrations: a new top-nav section (optional) groups your bias, dark, flat, and flat-dark frames by exposure, binning, gain, and sensor temperature, with one-click ZIP downloads per group, an expiry flag for old dark/bias sets, and the ability to attach flats to the object or night they belong to. (Settings -> Telescopes) ([@jjmartres](https://github.com/jjmartres))
-- Processing Projects: archive your Siril or PixInsight working project (.zip, up to 20 GB) from an object page, with upload progress, cancel, download, and delete. ([@jjmartres](https://github.com/jjmartres))
-- Library: objects get a manual Processing status (Unprocessed / Processing / Processed) with a matching filter. ([@jjmartres](https://github.com/jjmartres))
-- Catalogs: catalog objects now suggest filters for color and mono cameras based on object type. ([@jjmartres](https://github.com/jjmartres))
-- Sky Forecast: an hourly imaging window table (clouds, seeing, Moon, humidity, wind, dew risk) and a Light pollution tile (Bortle class, auto-filled) now sit under tonight's hero, with the same Bortle tile in the Planner's weather popup. ([@jjmartres](https://github.com/jjmartres))
+- Calibrations: a new top-nav section (optional) groups your bias, dark, flat, and flat-dark frames by exposure, binning, gain, and sensor temperature, with one-click ZIP downloads per group, an expiry flag for old dark/bias sets, and the ability to attach flats to the object or night they belong to. (Settings -> Telescopes) (thanks [@jjmartres](https://github.com/jjmartres))
+- Processing Projects: archive your Siril or PixInsight working project (.zip, up to 20 GB) from an object page, with upload progress, cancel, download, and delete. (thanks [@jjmartres](https://github.com/jjmartres))
+- Library: objects get a manual Processing status (Unprocessed / Processing / Processed) with a matching filter. (thanks [@jjmartres](https://github.com/jjmartres))
+- Catalogs: catalog objects now suggest filters for color and mono cameras based on object type. (thanks [@jjmartres](https://github.com/jjmartres))
+- Sky Forecast: an hourly imaging window table (clouds, seeing, Moon, humidity, wind, dew risk) and a Light pollution tile (Bortle class, auto-filled) now sit under tonight's hero, with the same Bortle tile in the Planner's weather popup. (thanks [@jjmartres](https://github.com/jjmartres))
 - Planner: a Varied mix button spreads targets across nebulas, galaxies, and clusters instead of just the best scorers, and each target has an arrow that expands its altitude chart in place.
 - Library: object pages get a Reclassify option (the "..." menu) for fixing a target whose designation was ambiguous or wrong on import, with an option to remember the fix for future imports.
 - Image viewer: Gallery and Processed Images get a fullscreen button and a Rotate button (90° steps, view-only).
@@ -379,7 +411,7 @@
 - Planner: quick-adding a target with the "+" button now avoids the Moon the same way "Plan My Night" already does.
 
 ### Fixed
-- ZWO ASIAIR: flat-dark frames (Autorun/FlatDark, Plan/FlatDark) were never fetched during a live sync, so they never reached the Calibrations library. They are archived now. ([@jjmartres](https://github.com/jjmartres))
+- ZWO ASIAIR: flat-dark frames (Autorun/FlatDark, Plan/FlatDark) were never fetched during a live sync, so they never reached the Calibrations library. They are archived now. (thanks [@jjmartres](https://github.com/jjmartres))
 - Catalog filters: supernova remnants now show up consistently as nebulas across the Planner, Catalogs board, and library breakdown.
 - Settings: the Data Sources note now says what's actually sent (site coordinates for weather and light pollution, object names for catalog lookups).
 - Storage: on macOS, free space now counts purgeable space (like local Time Machine snapshots) as free, matching what Finder and Disk Utility show, instead of reporting hundreds of gigabytes less than what's actually available.
@@ -389,11 +421,11 @@
 ## 2.0.2 (263) - September 15th, 2026
 ### Updated
 - Added a prewarm task for calendar view observation thumbnails to speed up rendering on mobile clients
-- Added a Gallery toggle to Settings -> General -> Navigation bar, so the Gallery menu item can be hidden from the top nav the same way Forecast, Planner, Catalogs, and Help already can. ([@jjmartres](https://github.com/jjmartres))
+- Added a Gallery toggle to Settings -> General -> Navigation bar, so the Gallery menu item can be hidden from the top nav the same way Forecast, Planner, Catalogs, and Help already can. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Fixed
-- ZWO ASIAIR: light frames from a real ASIAIR were not recognized, so imports landed on one undated, oddly-named object instead of being grouped by night. Filenames are now read correctly. ([@jjmartres](https://github.com/jjmartres))
-- ZWO ASIAIR: multi-word object names (for example IC 5146) did not match the catalog. They match correctly now. ([@jjmartres](https://github.com/jjmartres))
+- ZWO ASIAIR: light frames from a real ASIAIR were not recognized, so imports landed on one undated, oddly-named object instead of being grouped by night. Filenames are now read correctly. (thanks [@jjmartres](https://github.com/jjmartres))
+- ZWO ASIAIR: multi-word object names (for example IC 5146) did not match the catalog. They match correctly now. (thanks [@jjmartres](https://github.com/jjmartres))
 - MacOS: Start Service in the menu bar could silently do nothing on newer versions of macOS (27), with no error message and nothing in the logs. It now double-checks that the service is really running and retries a different way when it isn't.
 - Mosaic captures from a SeeStar (where the filename places "mosaic" before the object name) were imported as an unrecognized object with no coordinates instead of being matched to the catalog. Fixed, and existing mosaic objects affected by this are repaired automatically.
 - Other minor bug Fixed and security improvements

@@ -132,7 +132,7 @@ function parseCuratedFileEntry(value: unknown): CuratedFileEntry | null {
 }
 
 const norm = (id: string): string => normalizeDesignation(id).toUpperCase().replace(/\s+/g, '');
-const DESIGNATION_SHAPE = /^(SH2-|ABELL|BERK|NGC|IC|CED|VDB|LBN|LDN|UGC|PGC|ARP|MEL|STOCK|HCG|M|C|B)\d/;
+const DESIGNATION_SHAPE = /^(SH2-|ABELL|BERK|NGC|IC|CED|VDB|LBN|LDN|UGC|PGC|ARP|MEL|STOCK|HCG|TON|M|C|B)\d/;
 
 // ─── OpenNGC cross-references + skeleton fallback ────────────────────────────
 

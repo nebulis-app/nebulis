@@ -159,4 +159,12 @@ describe('night window', () => {
     expect(_internal.daysFromNight(NIGHT, '2026-09-08T00:00:00')).toBe(1);
     expect(_internal.daysFromNight(NIGHT, null)).toBeNull();
   });
+
+  it("counts from the site's noon, not the server machine's", () => {
+    // 11:00 UTC is 06:00 in Chicago, before the night's noon there; in a UTC container it read as the same night.
+    const before = `${NIGHT}T11:00:00Z`;
+    expect(_internal.daysFromNight(NIGHT, before, 'America/Chicago')).toBe(1);
+    expect(_internal.daysFromNight(NIGHT, `${NIGHT}T17:30:00Z`, 'America/Chicago')).toBe(0);
+    expect(_internal.daysFromNight(NIGHT, `${NIGHT}T00:30:00Z`, 'Pacific/Auckland')).toBe(0);
+  });
 });

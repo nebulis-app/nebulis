@@ -1,4 +1,8 @@
 {
+  "driveMismatch": {
+    "useDrive": "Utiliser ce lecteur",
+    "hint": "S’il s’agit du bon lecteur, associez-le à ce télescope, puis relancez la synchronisation."
+  },
   "calibrations": {
     "linkedNote": "Lu directement dans votre dossier lié. Nebulis ne modifie ni ne supprime jamais ces fichiers.",
     "pageTitle": "Calibrations",
@@ -94,6 +98,12 @@
       "attach": "Associer",
       "error": "Impossible d'associer ce lot. Réessayez."
     }
+  },
+  "processedPrompt": {
+    "message": "Image traitée ajoutée à {{name}}. L’objet est-il terminé ?",
+    "confirm": "Marquer comme traité",
+    "dismiss": "Ignorer",
+    "failed": "Le statut n’a pas été modifié. Réessayez."
   },
   "processingStatus": {
     "unprocessed": "Pas encore traité",
@@ -603,6 +613,38 @@
       "reviewFrames_one": "Examiner 1 brute",
       "reviewFrames_other": "Examiner {{count}} brutes",
       "exportForStacking": "Exporter pour l'empilement"
+    },
+    "archiveContents": {
+      "show": "Voir le contenu",
+      "hide": "Masquer le contenu",
+      "loading": "Lecture de l'archive…",
+      "loadFailed": "Impossible d'ouvrir cette archive. {{error}}",
+      "finals": "Images finales",
+      "noFinals": "Aucune image finale dans cette archive.",
+      "matchesProcessed": "Image traitée : {{title}}",
+      "downloadFile": "Télécharger le fichier",
+      "downloadNamed": "Télécharger {{name}}",
+      "report": "Rapport",
+      "reportInvalid": "Le rapport de cette archive n'est pas affiché : {{reason}}",
+      "decision": {
+        "accepted": "Acceptée",
+        "rejected": "Refusée",
+        "adjusted": "Ajustée",
+        "skipped": "Ignorée"
+      },
+      "proposal": "Proposition :",
+      "decisionNote": "Décision :",
+      "stagePreview": "Aperçu de {{stage}}",
+      "log": "Journal de traitement",
+      "logTruncated": "Seul le début du journal est affiché. Téléchargez-le pour lire les {{size}}.",
+      "files_one": "{{count}} fichier",
+      "files_other": "{{count}} fichiers",
+      "downloadArchive": "Télécharger l'archive",
+      "documentsHint": "La documentation de l'archive est dans la liste des fichiers, à télécharger.",
+      "unreadable": "Ce fichier ne peut pas être ouvert seul. Téléchargez l'archive entière.",
+      "skipped_one": "{{count}} fichier au nom dangereux a été écarté.",
+      "skipped_other": "{{count}} fichiers aux noms dangereux ont été écartés.",
+      "truncated": "L'archive contient plus de fichiers que la liste ne peut en afficher."
     }
   },
   "galleryPage": {
@@ -1765,6 +1807,75 @@
       "original": "Fichier d'origine",
       "originalHint": "Tel qu'il a été capturé, sans les noms.",
       "failed": "L'image annotée n'a pas pu être créée. Essayez avec l'original."
+    },
+    "layers": {
+      "notable": "Objets remarquables",
+      "solarSystem": "Astéroïdes et comètes"
+    },
+    "solarSystem": {
+      "loading": "Interrogation de SkyBoT (IMCCE)…",
+      "inexact": "Nécessite une image résolue astrométriquement : un champ estimé est trop imprécis pour des points.",
+      "disabled": "Activez d'abord Astéroïdes et comètes dans Réglages → Bibliothèque.",
+      "noTime": "Aucune heure de prise de vue unique n'est connue pour cette image (intégration de plusieurs nuits, ou export sans fichier FITS à côté).",
+      "unavailable": "SkyBoT est injoignable. Réessayez plus tard.",
+      "none": "Aucun astéroïde ni comète plus brillant que la magnitude 20.",
+      "found_one": "{{count}} astéroïde ou comète.",
+      "found_other": "{{count}} astéroïdes et comètes.",
+      "fainter_one": "{{count}} plus faible non affiché.",
+      "fainter_other": "{{count}} plus faibles non affichés.",
+      "motion": "Se déplace de {{value}}″ par heure",
+      "distance": "À {{value}} ua",
+      "jpl": "Base JPL des petits corps",
+      "credit": "Position à l'heure de la prise de vue, d'après SkyBoT (IMCCE).",
+      "family": {
+        "mainBelt": "Astéroïde de la ceinture principale",
+        "nearEarth": "Géocroiseur",
+        "comet": "Comète",
+        "trojan": "Troyen de Jupiter",
+        "transNeptunian": "Objet transneptunien",
+        "centaur": "Centaure",
+        "marsCrosser": "Aréocroiseur",
+        "hungaria": "Astéroïde de type Hungaria",
+        "planet": "Planète",
+        "other": "Corps du Système solaire"
+      }
+    },
+    "notable": {
+      "kind": {
+        "quasar": "Quasar",
+        "blackHole": "Trou noir",
+        "lens": "Lentille gravitationnelle",
+        "blazar": "Blazar",
+        "microquasar": "Microquasar",
+        "massiveStar": "Étoile massive",
+        "supernova": "Supernova",
+        "pulsar": "Pulsar",
+        "planetHost": "Étoile à planète"
+      },
+      "about": {
+        "3c273": "Le premier quasar identifié (1963), et le plus brillant du ciel. Cette faible étoile est le cœur d'une galaxie située à environ 2,4 milliards d'années-lumière, alimenté par un trou noir plus lumineux que toute sa galaxie.",
+        "cygx1": "Le premier trou noir confirmé. L'étoile visible, HDE 226868, est une supergéante bleue qui perd son gaz au profit d'un compagnon invisible d'environ 21 masses solaires, à 7 000 années-lumière.",
+        "m87star": "Le trou noir au cœur de M87, le premier jamais photographié (Event Horizon Telescope, 2019). Il pèse 6,5 milliards de soleils et alimente un jet de 5 000 années-lumière que les images profondes peuvent montrer.",
+        "sgrastar": "Le trou noir au centre de notre galaxie, d'environ 4 millions de masses solaires, à 26 000 années-lumière. La poussière le cache en lumière visible ; il est indiqué ici pour son emplacement.",
+        "twinquasar": "La première lentille gravitationnelle découverte (1979) : un seul quasar vu deux fois, à 6″ d'écart, parce qu'une galaxie au premier plan courbe sa lumière. Les deux images arrivent à environ 417 jours d'intervalle.",
+        "einsteincross": "Un quasar à 8 milliards d'années-lumière vu quatre fois autour du cœur d'une galaxie plus proche qui courbe sa lumière. Les quatre images sont à moins de 2″ les unes des autres.",
+        "mrk421": "L'un des blazars les plus proches, à environ 400 millions d'années-lumière : une galaxie dont le jet pointe presque droit vers nous, et l'une des premières sources observées en rayons gamma au TeV.",
+        "mrk501": "Un blazar proche, à environ 450 millions d'années-lumière, dont le jet pointe vers nous. Sa luminosité varie d'une nuit à l'autre.",
+        "bllac": "Le prototype de toute une classe de blazars. Longtemps cataloguée comme étoile variable, elle s'est révélée être le cœur d'une galaxie à 900 millions d'années-lumière.",
+        "oj287": "Un blazar à 3,5 milliards d'années-lumière, qui abriterait deux trous noirs en orbite. Il s'embrase environ tous les 12 ans et est photographié depuis les années 1890.",
+        "ss433": "Un microquasar de notre propre galaxie, à 18 000 années-lumière : une étoile qui alimente un compagnon compact lançant des jets au quart de la vitesse de la lumière.",
+        "ton618": "Un quasar alimenté par l’un des trous noirs les plus massifs connus, estimé à des dizaines de milliards de soleils. La lumière de ce faible point est partie il y a près de 11 milliards d’années, bien avant la naissance du Soleil.",
+        "pks2155": "Un blazar brillant du ciel austral dont le jet pointe presque droit vers nous. Sa lumière a voyagé environ 1,5 milliard d’années. En 2006, ses rayons gamma se sont emballés, variant en quelques minutes.",
+        "3c279": "Un blazar dont la lumière a voyagé environ 5 milliards d’années. Des nœuds de son jet semblent aller plus vite que la lumière : une illusion due à de la matière qui fonce presque droit vers nous à une vitesse proche de celle de la lumière.",
+        "lmcx1": "Un trou noir d’environ 11 masses solaires dans le Grand Nuage de Magellan, une galaxie voisine à environ 160 000 années-lumière. Il arrache du gaz à une étoile géante compagne, et c’est cette étoile que votre image peut enregistrer.",
+        "gx339": "Un trou noir qui se nourrit d’une étoile compagne, à environ 26 000 années-lumière. Découvert au début des années 1970, il entre en éruption à quelques années d’intervalle et reste le plus souvent très faible entre-temps.",
+        "sn1987a": "L’endroit où l’on a vu une étoile exploser en 1987, à environ 168 000 années-lumière : la supernova la plus proche observée depuis 1604, alors visible à l’œil nu. Ce qu’il en reste est faible et très difficile à distinguer.",
+        "etacar": "Une étoile énorme et instable à environ 7 500 années-lumière. Lors d’une éruption dans les années 1840, elle est devenue la deuxième étoile la plus brillante du ciel nocturne et a rejeté au moins dix soleils de gaz, qui l’entoure encore.",
+        "crabpulsar": "Le cœur en rotation de l’étoile que l’on a vue exploser en 1054, à environ 6 500 années-lumière. Cette étoile à neutrons de la nébuleuse du Crabe tourne environ 30 fois par seconde, mais ressemble à une étoile faible ordinaire.",
+        "v404cyg": "Un trou noir d’environ 9 masses solaires, à 7 800 années-lumière, autour duquel une étoile compagne tourne en 6,5 jours. En juin 2015, ses sursauts en ont fait par moments l’objet le plus brillant du ciel en rayons X.",
+        "apm08279": "Un quasar très lointain dont la lumière est partie il y a environ 12 milliards d’années. Une galaxie située devant lui agit comme une lentille gravitationnelle et le fait paraître bien plus brillant qu’il ne le serait sans elle.",
+        "51peg": "Une étoile semblable au Soleil à environ 50 années-lumière. En 1995, elle est devenue la première étoile de ce type connue pour avoir une planète : une géante gazeuse qui en fait le tour en 4,2 jours. La découverte a valu une part du prix Nobel de physique 2019. La planète elle-même n’est pas visible ici."
+      }
     }
   }
 }

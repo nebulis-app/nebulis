@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockAllRoutes, MOCK } from './fixtures/mocks';
+import { mockAllRoutes, mockViewerAuth, MOCK } from './fixtures/mocks';
 
 /**
  * The shared `MOCK.telescopes` fixture carries no `archivedAt` field, so the
@@ -88,6 +88,22 @@ test.describe('Settings Page', () => {
     expect(total).toBeGreaterThan(0);
   });
 
+  test('header figures stay below the title on every Library tab', async ({ page }) => {
+    // Wide enough for a short tab description to fit beside the title, which is when the line used to jump up.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    // Drop one figure so the mock line is short enough to fit, as a real install's can be.
+    await page.route('**/api/storage/system', r => r.fulfill(json({ ...MOCK.systemStorage, disk: null })));
+    await page.reload();
+    await page.getByRole('button', { name: 'Library', exact: true }).first().click();
+    const header = page.locator('[data-screen-label="Settings"] header');
+    for (const tab of ['Display', 'Gallery', 'Slideshow', 'Organization', 'Processing']) {
+      await page.getByRole('button', { name: tab, exact: true }).first().click();
+      const title = await header.getByRole('heading', { level: 1 }).boundingBox();
+      const figures = await header.locator('p').first().boundingBox();
+      expect(figures!.y, tab).toBeGreaterThanOrEqual(title!.y + title!.height);
+    }
+  });
+
   // ─── Per-telescope connection ─────────────────────────────────────────────
   // The global SMB form (hostname/share/username) and its "Test connection"
   // button were removed from Settings. Connection details are now configured
@@ -158,6 +174,55 @@ test.describe('Settings Page', () => {
     expect((putBody as { temperatureUnit?: string }).temperatureUnit).toBe('celsius');
   });
 
+  // ─── General layout ─────────────────────────────────────────────────────────
+  // Settings that stay in this browser come first; the ones saved for the whole server share the last section.
+  test('General is three sections: this browser first, the server last', async ({ page }) => {
+    await expect(page.locator('section[data-setting-label] h3')).toHaveText(['Appearance', 'Navigation bar', 'Units and time zone']);
+
+    const appearance = page.locator('section[data-setting-label="Appearance"]');
+    await expect(appearance).toContainText('Saved in this browser');
+    await expect(appearance.locator('div[data-setting-label]')).toHaveText([/Display language/, /Interface size/, /Nebula backdrop/]);
+    await expect(page.getByText('Compact page banners')).toHaveCount(0);
+
+    const server = page.locator('section[data-setting-label="Units and time zone"]');
+    await expect(server).toContainText('Applies to everyone on this server, after you save.');
+    await expect(server.locator('div[data-setting-label]')).toHaveText([/Temperature/, /Wind speed/, /Schedules run in/]);
+  });
+
+  test('a viewer sees the server settings but cannot change them, and can still change their own', async ({ page }) => {
+    await mockViewerAuth(page);
+    await page.reload();
+
+    const server = page.locator('section[data-setting-label="Units and time zone"]');
+    await expect(server).toContainText('Only an admin can change these.');
+    await expect(server.getByRole('button', { name: '°C', exact: true })).toBeDisabled();
+    await expect(server.getByRole('button', { name: 'km/h', exact: true })).toBeDisabled();
+    await expect(server.getByRole('button', { name: /^Schedules run in:/ })).toBeDisabled();
+    await expect(server.getByRole('button', { name: /^Use this browser/ })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Display language' })).toBeEnabled();
+  });
+
+  // design-reference.md, section 6: a dropdown in a Settings row is as wide as what it shows.
+  test('the time zone box fits its value, with no empty stretch before the offset', async ({ page }) => {
+    await page.route('**/api/settings', r => r.fulfill(json({ ...MOCK.settings, scheduleTimeZone: 'America/Chicago' })));
+    await page.reload();
+
+    const field = page.getByRole('button', { name: /^Schedules run in:/ });
+    await expect(field).toContainText('America/Chicago');
+    const gap = await field.evaluate(el => {
+      const [name, offset] = Array.from(el.children);
+      const text = document.createRange();
+      text.selectNodeContents(name!);
+      return offset!.getBoundingClientRect().left - text.getBoundingClientRect().right;
+    });
+    expect(gap).toBeLessThanOrEqual(12);
+    expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+
+    // The shortcut beside it is a control too: it needs a target a finger can hit.
+    const shortcut = page.getByRole('button', { name: /^Use this browser/ });
+    if (await shortcut.count()) expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+  });
+
   test('the installation time zone says what an unset one means, and is sent on save', async ({ page }) => {
     let putBody: Record<string, unknown> | null = null;
     await page.route('**/api/settings', async r => {
@@ -166,11 +231,14 @@ test.describe('Settings Page', () => {
     });
     await page.reload();
 
-    const field = page.getByRole('combobox', { name: 'Schedules run in' });
-    await expect(field).toHaveValue('');
+    const field = page.getByRole('button', { name: /^Schedules run in:/ });
+    await expect(field).toHaveText('Not chosen');
     await expect(page.getByText(/Not chosen: schedules use the server’s own zone \(UTC\)/)).toBeVisible();
 
-    await field.fill('Europe/Paris');
+    await field.click();
+    await page.getByRole('combobox', { name: 'Search city, region or offset' }).fill('paris');
+    await page.getByRole('option', { name: /Europe\/Paris/ }).click();
+    await expect(field).toContainText('Europe/Paris');
     await page.getByRole('button', { name: /save/i }).click();
     await expect.poll(() => putBody).not.toBeNull();
     expect(putBody).toMatchObject({ scheduleTimeZone: 'Europe/Paris' });
@@ -406,6 +474,82 @@ test.describe('Telescope rig: mount and meridian flip', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).last().click();
     await expect.poll(() => putBody).not.toBeNull();
     expect(putBody).toMatchObject({ sensorType: 'mono', filters: ['Ha'], mount: 'equatorial', flipPauseMinutes: 5 });
+  });
+
+  // A local folder, so the window's Save Changes is enabled.
+  const SAVABLE = { ...ASIAIR, localPath: '/mnt/asiair' };
+
+  test('Save Changes also saves edits left in "What it shoots with"', async ({ page }) => {
+    // Real case: the camera, filters and mount were filled in, then only the window's Save Changes was clicked, and
+    // the block's edits were lost with the window.
+    await mockAllRoutes(page);
+    await page.goto('/settings');
+    await page.route('**/api/telescopes', r => r.fulfill(json([SAVABLE])));
+    const order: string[] = [];
+    let rigBody: Record<string, unknown> | null = null;
+    await page.route('**/api/telescopes/rig-1/rig', r => {
+      order.push('rig');
+      rigBody = r.request().postDataJSON() as Record<string, unknown>;
+      return r.fulfill(json({ sensorType: 'color', filters: ['H', 'SII'], mount: 'equatorial', flipPauseMinutes: 10 }));
+    });
+    await page.route('**/api/telescopes/rig-1', r => {
+      if (r.request().method() === 'PUT') order.push('telescope');
+      return r.fulfill(json(SAVABLE));
+    });
+    await page.reload();
+    await openTelescopeEditor(page, 'Import');
+
+    await page.getByRole('button', { name: 'Color', exact: true }).click();
+    await page.getByLabel('Filters you own').fill('H, SII');
+    await page.getByRole('group', { name: 'Mount' }).getByRole('button', { name: 'Equatorial', exact: true }).click();
+    await page.getByLabel('Pause at the flip (minutes)').fill('10');
+    await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+
+    await expect.poll(() => order).toEqual(['rig', 'telescope']);
+    expect(rigBody).toMatchObject({ sensorType: 'color', filters: ['H', 'SII'], mount: 'equatorial', flipPauseMinutes: 10 });
+  });
+
+  test('Save Changes saves nothing and stays open while the flip pause is invalid', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/settings');
+    await page.route('**/api/telescopes', r => r.fulfill(json([SAVABLE])));
+    let rigCalls = 0;
+    let telescopeCalls = 0;
+    await page.route('**/api/telescopes/rig-1/rig', r => { rigCalls++; return r.fulfill(json(ASIAIR.rig)); });
+    await page.route('**/api/telescopes/rig-1', r => {
+      if (r.request().method() === 'PUT') telescopeCalls++;
+      return r.fulfill(json(SAVABLE));
+    });
+    await page.reload();
+    await openTelescopeEditor(page, 'Import');
+
+    await page.getByLabel('Filters you own').fill('H, SII');
+    await page.getByLabel('Pause at the flip (minutes)').fill('90');
+    await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+
+    // The reason is shown beside the field and again by the window's own button.
+    await expect(page.getByText('A whole number of minutes from 0 to 60, or blank for 10.')).toHaveCount(2);
+    await expect(page.getByLabel('Filters you own')).toHaveValue('H, SII');
+    expect(rigCalls).toBe(0);
+    expect(telescopeCalls).toBe(0);
+  });
+
+  test('Save Changes sends no rig when nothing in it changed', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/settings');
+    await page.route('**/api/telescopes', r => r.fulfill(json([SAVABLE])));
+    let rigCalls = 0;
+    let telescopeCalls = 0;
+    await page.route('**/api/telescopes/rig-1/rig', r => { rigCalls++; return r.fulfill(json(ASIAIR.rig)); });
+    await page.route('**/api/telescopes/rig-1', r => {
+      if (r.request().method() === 'PUT') telescopeCalls++;
+      return r.fulfill(json(SAVABLE));
+    });
+    await page.reload();
+    await openTelescopeEditor(page, 'Import');
+    await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+    await expect.poll(() => telescopeCalls).toBe(1);
+    expect(rigCalls).toBe(0);
   });
 
   test('a pause outside 0 to 60 minutes cannot be saved', async ({ page }) => {

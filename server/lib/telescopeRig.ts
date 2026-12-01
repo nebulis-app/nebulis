@@ -86,22 +86,23 @@ export function getRig(profileId: string): TelescopeRig {
 }
 
 /**
- * Saves the rig. `mount` and `flipPauseMinutes` are optional so a caller that only edits the camera and filters
- * (an older client, say) keeps what was saved for the mount.
+ * Saves the rig. `sensorType`, `mount` and `flipPauseMinutes` are optional so a caller that edits only part of it
+ * (an older client, or a Swift one, which leaves a nil out) keeps what was saved for the rest.
  */
 export function setRig(
   profileId: string,
-  rig: Pick<TelescopeRig, 'sensorType' | 'filters'> & Partial<Pick<TelescopeRig, 'mount' | 'flipPauseMinutes'>>,
+  rig: Pick<TelescopeRig, 'filters'> & Partial<Pick<TelescopeRig, 'sensorType' | 'mount' | 'flipPauseMinutes'>>,
 ): TelescopeRig {
   const filters = cleanRigFilters(rig.filters);
   const before = getRig(profileId);
+  const sensorType = rig.sensorType !== undefined ? rig.sensorType : before.sensorType;
   const mount = rig.mount !== undefined ? rig.mount : before.mount;
   const pause = rig.flipPauseMinutes !== undefined ? rig.flipPauseMinutes : before.flipPauseMinutes;
   if (pause !== null && (!Number.isInteger(pause) || pause < 0 || pause > MAX_FLIP_PAUSE_MINUTES)) {
     throw new RangeError(`The flip pause is a whole number of minutes from 0 to ${MAX_FLIP_PAUSE_MINUTES}`);
   }
-  stmts.upsert.run(profileId, rig.sensorType, JSON.stringify(filters), mount, pause, new Date().toISOString());
-  return { sensorType: rig.sensorType, filters, mount, flipPauseMinutes: pause };
+  stmts.upsert.run(profileId, sensorType, JSON.stringify(filters), mount, pause, new Date().toISOString());
+  return { sensorType, filters, mount, flipPauseMinutes: pause };
 }
 
 /**

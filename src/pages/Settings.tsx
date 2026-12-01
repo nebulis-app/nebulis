@@ -124,6 +124,9 @@ export function SettingsPage() {
       // Settings changes affect object naming/enrichment; the library grid keys
       // on ['library-objects'], not ['objects'] (which nothing declares).
       queryClient.invalidateQueries({ queryKey: ['library-objects'] });
+      // The planner keeps its comets answer for ten minutes, and that answer says whether the Comets setting is on:
+      // without this, turning it on left the Comets tab saying to turn it on until the cache ran out.
+      queryClient.invalidateQueries({ queryKey: ['planner-comets'] });
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 1500);
     },

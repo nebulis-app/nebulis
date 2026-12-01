@@ -87,7 +87,7 @@ describe('C3: reclassify is refused while an import holds the library', () => {
     });
     app.use('/library', libraryRouter);
     server = http.createServer(app);
-    await new Promise<void>(resolve => server.listen(0, resolve));
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     return () => new Promise<void>(resolve => server.close(() => resolve()));
   });

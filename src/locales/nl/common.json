@@ -6,8 +6,6 @@
   },
   "settings": {
     "language": {
-      "title": "Taal",
-      "description": "De taal waarin Nebulis wordt weergegeven. Standaard wordt de taal van je browser gebruikt.",
       "label": "Weergavetaal"
     }
   },
@@ -36,7 +34,6 @@
   "auth": {
     "title": "Inloggen bij Nebulis",
     "username": "Gebruikersnaam",
-    "subtitle": "Log in bij je bibliotheek",
     "usernamePlaceholder": "Je gebruikersnaam",
     "password": "Wachtwoord",
     "passwordPlaceholder": "Je wachtwoord",
@@ -69,6 +66,7 @@
     "saveSettingsFailed": "Je instellingen konden niet worden opgeslagen. Controleer de verbinding met de server en probeer het opnieuw."
   },
   "layout": {
+    "backToTop": "Terug naar boven",
     "skipToMainContent": "Ga naar de hoofdinhoud",
     "syncPlaceholderTitle": "Voeg een telescoop toe in Instellingen en synchroniseer daarna hier",
     "startingFallback": "voorbereiden",

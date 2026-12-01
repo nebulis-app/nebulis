@@ -36,6 +36,8 @@ interface Props {
  *  for them beside it. From `sm` up they sit in the row and the scroller keeps clear of them. */
 const SM_QUERY = '(min-width: 640px)';
 
+/** The pixel sizes below are at a 16px root. Tiles, gaps and padding are rem, so they are scaled by the actual root:
+ *  the Interface size setting and very wide windows both raise it. */
 /** Tile width (`w-16` = 64px) plus the row's `gap-2` (8px). */
 const TILE_SLOT_PX = 72;
 /** What the row adds beyond its tiles' slots: its 16px of padding less the gap after the last tile. */
@@ -43,12 +45,6 @@ const ROW_EXTRA_PX = 8;
 /** An overflow marker is narrower than a tile, but budgeting it a full slot
  *  keeps the fit math simple and guarantees the row never overflows. */
 const MARKER_SLOTS = 1;
-/** Floor on neighbors shown either side, so a very narrow window (or a tiny
- *  measured width) still leaves room to navigate rather than windowing down
- *  to just the active tile. Two, not three: with the zoom readout and the count
- *  docked beside it, a portrait panel's strip has room for about seven slots,
- *  and a floor of seven tiles plus two overflow markers ran under the count. */
-const MIN_SIDE = 2;
 
 /**
  * Thumbnail strip, windowed around the current index so an observation with
@@ -75,16 +71,18 @@ export function LightboxThumbStrip({
   end: endSlot,
   endOnlyWhenWindowed = false,
 }: Props) {
+  const [rootScale, setRootScale] = useState(1);
   // Tile (`h-16 w-16` = 64px, or `h-11 w-11` = 44px compact) plus the row's 8px gap, and the row's own padding.
-  const slotPx = compact ? 52 : TILE_SLOT_PX;
-  const rowExtraPx = compact ? 4 : ROW_EXTRA_PX;
+  const slotPx = (compact ? 52 : TILE_SLOT_PX) * rootScale;
+  const rowExtraPx = (compact ? 4 : ROW_EXTRA_PX) * rootScale;
   const { t } = useTranslation('library');
   const stripRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const startRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
-  /** Room kept free on both sides of the scroller for the docked ends, the same on both so the tiles stay centered. */
+  /** Room kept free on both sides of the scroller for the docked ends, the same on both so the tiles stay centered.
+   *  It only grows while the viewer is open: a narrower count must not make room for one more tile. */
   const [sideWidest, setSideWidest] = useState(0);
   /** From `sm` up the ends sit in the row; below it they float over the picture and wear `on-photo` glass. */
   const docked = useMediaQuery(SM_QUERY);
@@ -105,11 +103,11 @@ export function LightboxThumbStrip({
   useLayoutEffect(() => {
     const el = stripRef.current;
     if (!el) return;
+    setRootScale((parseFloat(getComputedStyle(el.ownerDocument.documentElement).fontSize) || 16) / 16);
     const cs = getComputedStyle(el);
     const width = el.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
     if (width > 0) setContainerWidth(prev => (Math.abs(prev - width) < 1 ? prev : width));
-  }, [index, entries.length, sideWidest, docked]);
-
+  }, [index, entries.length, sideWidest, docked, containerWidth]);
 
   // Before the first ResizeObserver callback lands, fall back to the `window`
   // prop rather than a guessed width, so there's no flash of an under-filled
@@ -117,7 +115,8 @@ export function LightboxThumbStrip({
   // The row is `n` tiles with a gap between each, plus its own padding, so it needs `n * 72 + 8`: counting a bare
   // `width / 72` let a full row run a few pixels past the strip and show a scrollbar.
   const maxTiles = containerWidth > 0
-    ? Math.max(MIN_SIDE * 2 + 1, Math.floor((containerWidth - rowExtraPx) / slotPx))
+    // Never more than fits, down to the current tile alone: a floor of several tiles ran under the docked ends.
+    ? Math.max(1, Math.floor((containerWidth - rowExtraPx) / slotPx))
     : fallbackSide * 2 + 1;
 
   /**
@@ -132,27 +131,22 @@ export function LightboxThumbStrip({
    */
   let start = 0;
   let end = entries.length;
-  if (entries.length > maxTiles) {
-    const fit = (budget: number) => {
-      const visible = Math.min(entries.length, Math.max(MIN_SIDE * 2 + 1, budget));
-      const s = Math.min(
-        Math.max(0, index - Math.floor((visible - 1) / 2)),
-        entries.length - visible,
-      );
-      return { s, e: s + visible };
-    };
-
-    // First pass ignoring overflow markers, then — only if a marker turns out
-    // to be needed on that side — shrink the tile budget by one slot per
-    // marker and recompute. Reserving marker space that never renders would
-    // under-fill the strip for no reason.
-    ({ s: start, e: end } = fit(maxTiles));
-    const reserved = (start > 0 ? MARKER_SLOTS : 0) + (end < entries.length ? MARKER_SLOTS : 0);
-    if (reserved > 0) ({ s: start, e: end } = fit(maxTiles - reserved));
+  const windowed = entries.length > maxTiles;
+  if (windowed) {
+    // Every slot is filled and there are always `maxTiles` of them, so the row never changes width as you step through
+    // a night. In the middle two are overflow markers; at either end the one not needed holds another frame instead.
+    const between = Math.max(1, maxTiles - 2 * MARKER_SLOTS);
+    const atAnEnd = Math.max(1, maxTiles - MARKER_SLOTS);
+    const centered = index - Math.floor((between - 1) / 2);
+    if (centered <= 0) end = atAnEnd;
+    else if (centered + between >= entries.length) start = entries.length - atAnEnd;
+    else {
+      start = centered;
+      end = centered + between;
+    }
   }
   /** How far the overflow markers jump: one screenful of tiles. */
   const page = end - start;
-  const windowed = start > 0 || end < entries.length;
   const showEnd = !!endSlot && (!endOnlyWhenWindowed || windowed);
 
   // The docked ends change width (the zoom readout goes from "Fit" to "250%", the count comes and goes), so they
@@ -163,7 +157,7 @@ export function LightboxThumbStrip({
   useEffect(() => {
     const observer = new ResizeObserver(() => {
       const widest = Math.max(startRef.current?.offsetWidth ?? 0, endRef.current?.offsetWidth ?? 0);
-      setSideWidest(prev => (Math.abs(prev - widest) < 1 ? prev : widest));
+      setSideWidest(prev => (widest - prev < 1 ? prev : widest));
     });
     if (startRef.current) observer.observe(startRef.current);
     if (endRef.current) observer.observe(endRef.current);
@@ -191,7 +185,8 @@ export function LightboxThumbStrip({
 
   if (entries.length <= 1) return null;
 
-  const markerClass = 'flex-shrink-0 rounded-full px-2.5 py-1.5 text-[0.625rem] font-medium tabular-nums '
+  // A marker is exactly a tile wide, so it and a frame can swap places without the row moving.
+  const markerClass = `${compact ? 'w-11' : 'w-16'} flex-shrink-0 rounded-full py-1.5 text-center text-[0.625rem] font-medium tabular-nums `
     + 'text-white/50 outline-none transition hover:bg-white/10 hover:text-white '
     + 'focus-visible:ring-2 focus-visible:ring-white/60';
 
@@ -211,7 +206,8 @@ export function LightboxThumbStrip({
           a box around mostly empty space. */}
       <div
         ref={stripRef}
-        className="overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        data-thumb-scroller=""
+        className="no-scrollbar overflow-x-auto pb-1"
         style={sideReserve ? { paddingLeft: sideReserve, paddingRight: sideReserve } : undefined}
       >
         <div className={`mx-auto flex w-max items-center gap-2 rounded-2xl bg-white/[0.04] ${compact ? 'p-1.5' : 'p-2'}

@@ -1,6 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import http from 'http';
 import type { AddressInfo } from 'net';
+
+// The clear night check asks for a live forecast; the night's date does not depend on it.
+vi.mock('../../server/lib/forecastHours.js', () => ({ forecastHours: async () => null }));
+
 import { createSite, setActiveSite } from '../../server/lib/observingSites';
 import { createAlertChannel, deleteAlertChannel, listAlertChannels, setAlertConfig, setAlertState } from '../../server/lib/alerts/store';
 import { runGoalAlerts, _resetGoalAlertsForTests, type GoalAlertSources } from '../../server/lib/alerts/goalAlerts';

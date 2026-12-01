@@ -111,6 +111,7 @@ export function Row({
   description,
   isDark,
   badge,
+  note,
   children,
 }: {
   label: string;
@@ -118,6 +119,8 @@ export function Row({
   isDark: boolean;
   /** Small pill after the label, e.g. "Beta". */
   badge?: string;
+  /** Short text that stays in view under the label: what the current choice means. */
+  note?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -133,18 +136,21 @@ export function Row({
         isDark ? 'border-slate-800/70' : 'border-slate-100'
       }`}
     >
-      <div className="min-w-0 flex items-center gap-1.5">
-        <div className={`text-[0.8125rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-          {label}
+      <div className="min-w-0 flex flex-col justify-center">
+        <div className="min-w-0 flex items-center gap-1.5">
+          <div className={`text-[0.8125rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+            {label}
+          </div>
+          {badge && (
+            <span className={`shrink-0 rounded-full border px-2 py-px text-[0.625rem] font-semibold uppercase tracking-wider ${
+              isDark ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-amber-300 bg-amber-50 text-amber-700'
+            }`}>
+              {badge}
+            </span>
+          )}
+          {description && <InfoTooltip text={description} isDark={isDark} />}
         </div>
-        {badge && (
-          <span className={`shrink-0 rounded-full border px-2 py-px text-[0.625rem] font-semibold uppercase tracking-wider ${
-            isDark ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-amber-300 bg-amber-50 text-amber-700'
-          }`}>
-            {badge}
-          </span>
-        )}
-        {description && <InfoTooltip text={description} isDark={isDark} />}
+        {note && <div className="mt-0.5 text-[0.75rem]">{note}</div>}
       </div>
       <div className="min-w-0 flex items-center justify-start md:justify-end">
         {children}

@@ -220,9 +220,12 @@ export function LightboxFrame({
   const positionCarriesMore = (remaining !== undefined && remaining > 0 && remaining < count) || (!!upcoming && upcoming.length > 0);
 
   /* Position in the list, next to the arrows and thumbnails that move through it, which leaves the title room for its file name. */
+  // The pill holds the width of the last position from the start, so it does not grow between frame 9 and frame 10.
+  // The digits not there yet are padding split over both ends, which keeps the contents centered.
+  const padCh = (String(count).length - String(index + 1).length) / 2;
   const position = (
-    <span className="pointer-events-none inline-flex h-7 select-none items-center gap-1 rounded-full
-      bg-black/30 px-2.5 text-[0.75rem] font-medium tabular-nums text-white/85 ring-1 ring-inset ring-white/10 backdrop-blur-sm">
+    <span style={{ paddingInline: `calc(0.625rem + ${padCh}ch)` }} className="pointer-events-none inline-flex h-7 select-none items-center gap-1 rounded-full
+      bg-black/30 text-[0.75rem] font-medium tabular-nums text-white/85 ring-1 ring-inset ring-white/10 backdrop-blur-sm">
       {index + 1}
       <span className="text-white/30">/</span>
       {count}

@@ -203,7 +203,8 @@
     "orderBestTitle": "Ordered by Best tonight: how well placed a target is, and how rewarding it is to shoot",
     "orderConditionsTitle": "Ordered by Best conditions: how well placed a target is tonight",
     "openExploreTitle": "Find more targets for this night in Explore",
-    "findMoreInExplore": "Find more in Explore"
+    "findMoreInExplore": "Find more in Explore",
+    "filterComets": "Comets"
   },
   "nightStrip": {
     "legendLabel": "Rating key",
@@ -474,7 +475,11 @@
     "title": "{{filter}}: {{done}} of {{goal}}",
     "noFilter": "No filter",
     "complete": "Goals reached",
-    "completeTitle": "Every integration goal on this object is reached"
+    "completeTitle": "Every integration goal on this object is reached",
+    "nights_one": "≈ {{count}} night",
+    "nights_other": "≈ {{count}} nights",
+    "nightsTitle": "Based on {{duration}} of subs on a typical night with the planner's telescope",
+    "nightsTitleKept": "Based on {{duration}} of kept subs on a typical night with the planner's telescope ({{pct}} % of reviewed subs kept)"
   },
   "planOutcome": {
     "status": {
@@ -600,5 +605,32 @@
     "monitorFocusWarning": "If the stars soften, Nebulis stops the plan, refocuses and sends the rest of it again. The telescope starts a plan from the beginning, so a target can end up as more than one image. History shows everything from one target as one run.",
     "dewHeater": "Auto dew heater",
     "dewHeaterHelp": "Turns the dew heater on and off by itself from the site forecast until the plan ends. It leaves a heater that was already on alone."
+  },
+  "comets": {
+    "disabled": "Turn on Comets and asteroids in Settings → Library to see where they are.",
+    "searchOrAdd": "Search or add: 12P, C/2023 A3…",
+    "checking": "Checking “{{name}}” with JPL…",
+    "addNamed": "Add “{{name}}”",
+    "libraryNote": "Comets in your library appear here.",
+    "addHint": "To follow another, type its name or designation above.",
+    "loading": "Asking JPL Horizons…",
+    "kind": {
+      "comet": "Comet",
+      "asteroid": "Asteroid"
+    },
+    "inLibrary": "In your library",
+    "jplTitle": "Orbit and ephemeris on JPL's Small-Body Database",
+    "remove": "Remove {{name}}",
+    "notFound": "JPL Horizons knows no body by that designation.",
+    "unavailable": "JPL Horizons could not be reached. Try again later.",
+    "tonight": "Tonight: up to {{alt}}° at {{time}}",
+    "tonightMag": "Tonight: up to {{alt}}° at {{time}}, magnitude {{mag}}",
+    "nextUp": "Not high enough tonight. Next: {{date}}, up to {{alt}}°",
+    "notUp": "Not high enough in the dark over the next two weeks.",
+    "bestNights": "Nights it is high enough",
+    "nightTitle": "Best at {{time}}, Moon {{moon}} % lit",
+    "objectTitle": "Where it is",
+    "openPlanner": "Plan it",
+    "ephemeris": "Ephemeris of {{designation}} (JPL)"
   }
 }

@@ -11,10 +11,10 @@ import { isRecord } from '../typeGuards.js';
 import { getCatalogEntry } from '../catalogLookup.js';
 import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
 import { getLibraryObjectNames } from '../library/objects.js';
-import { getLibraryFileRow, sessionDateForRow } from '../library/libraryFiles.js';
-import { opticalConfigsByProfile, sessionTrainKey } from '../library/sessionOptics.js';
+import { getLibraryFileRow, getLibraryFilesForObject, sessionDateForRow } from '../library/libraryFiles.js';
+import { opticalConfigsByProfile, resolveFrameOptics, sessionTrainKey, type FrameOpticsHint } from '../library/sessionOptics.js';
 import { normalizeCatalogId, parseFilename } from '../telescopeFiles.js';
-import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type FrameSky, type TargetSpec } from './measure.js';
+import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type FrameOptics, type FrameSky, type TargetSpec } from './measure.js';
 import { coerceMetrics } from './metricsRecord.js';
 import { bumpFrameAnalysisCache, forgetFrameRows, frameAnalysisGeneration } from './cache.js';
 import { borrowedWcsFor, type PointingSolver } from './pointingWcs.js';
@@ -73,6 +73,12 @@ function writeStored(relPath: string, size: number, mtimeMs: number, metrics: Fr
   bumpFrameAnalysisCache();
 }
 
+/** Adds the sky to a stored measurement. `measuredAt` stays: nothing was measured, and the poor-night alert goes by it. */
+function addStoredSky(relPath: string, metrics: FrameMetrics): void {
+  db.prepare('UPDATE frameMetrics SET metricsJson = ? WHERE relPath = ?').run(JSON.stringify(metrics), relPath);
+  bumpFrameAnalysisCache();
+}
+
 // ─── Measuring ────────────────────────────────────────────────────────────
 
 function statLibraryFile(relPath: string): { abs: string; size: number; mtimeMs: number } {
@@ -86,6 +92,21 @@ function statLibraryFile(relPath: string): { abs: string; size: number; mtimeMs:
   }
   if (!stat.isFile()) throw new FrameFileError('NOT_FOUND', 'File not found');
   return { abs: resolved.abs, size: stat.size, mtimeMs: Math.round(stat.mtimeMs) };
+}
+
+/**
+ * The optics one frame was shot through, from the optical configuration of its own telescope (else its night's), as
+ * `resolveFrameOptics` picks it. Null when no configuration applies.
+ */
+export function opticsForFile(relPath: string): FrameOptics | null {
+  const row = getLibraryFileRow(relPath);
+  const date = row ? sessionDateForRow(row) : null;
+  if (!row || !date) return null;
+  const configs = opticalConfigsByProfile();
+  const resolved = resolveFrameOptics(row.objectId, date, { telescopeId: row.telescopeId }, configs);
+  const config = resolved && configs.get(resolved.telescopeId)?.find(c => c.id === resolved.optics.configId);
+  if (!config || !(config.focalLengthMm > 0)) return null;
+  return { focalMm: config.focalLengthMm, pixelUm: config.pixelSizeUm && config.pixelSizeUm > 0 ? config.pixelSizeUm : null };
 }
 
 /**
@@ -145,7 +166,7 @@ export function fillMissingSky(paths: readonly string[]): Promise<void> {
         if (!sky) continue;
         // Read again: the frame can have been measured anew while the dark was being read.
         const latest = readStored(relPath, file.size, file.mtimeMs);
-        if (latest && !latest.sky) writeStored(relPath, file.size, file.mtimeMs, { ...latest, sky });
+        if (latest && !latest.sky) addStoredSky(relPath, { ...latest, sky });
       } catch (err) {
         log.warn({ err, relPath }, '[frame-analysis] sky background not filled in');
       }
@@ -191,7 +212,13 @@ export async function measureLibraryFile(
     } catch (err) {
       log.warn({ err, relPath }, '[frame-analysis] no plate solution borrowed');
     }
-    metrics = await measureOffThread(file.abs, target, borrowed);
+    let optics: FrameOptics | null = null;
+    try {
+      optics = opticsForFile(relPath);
+    } catch (err) {
+      log.warn({ err, relPath }, '[frame-analysis] optical configuration not read');
+    }
+    metrics = await measureOffThread(file.abs, target, borrowed, optics);
     metrics = { ...metrics, sky: await skyFor(metrics, file.abs, relPath) };
   } catch (err) {
     if (err instanceof FrameDecodeError) throw new FrameFileError('UNREADABLE', err.message);
@@ -306,6 +333,8 @@ export interface FrameAnalysisRow {
   /** Null until the frame has been measured. */
   metrics: FrameMetrics | null;
   verdict: FrameVerdict | null;
+  /** The set the frame was judged in: frames sharing it were compared with each other. Null until measured. */
+  comparisonSet: string | null;
   /** The user's own call, or null to follow the grade. */
   review: FrameReview | null;
   /** Whether the frame belongs in a stack: the review if there is one, else not graded bad. */
@@ -370,14 +399,17 @@ function prune<T extends { at: number }>(cache: Map<string, T>, now: number): vo
 /** Re-exported so a caller that changes the measured set from outside this module has one door. */
 export { bumpFrameAnalysisCache } from './cache.js';
 
-/** The train of each (object, night) a report touches, looked up once. */
-function trainLookup(): (objectId: string, date: string | null) => string | null {
+/**
+ * The train of each frame a report touches, from the telescope that frame was imported for: a night shot with two rigs
+ * holds two trains. Looked up once per object, night, telescope and focal length.
+ */
+function trainLookup(): (objectId: string, date: string | null, frame: FrameOpticsHint) => string | null {
   const configs = opticalConfigsByProfile();
   const cache = new Map<string, string | null>();
-  return (objectId, date) => {
+  return (objectId, date, frame) => {
     if (!date) return null;
-    const key = `${objectId}|${date}`;
-    if (!cache.has(key)) cache.set(key, sessionTrainKey(objectId, date, configs));
+    const key = `${objectId}|${date}|${frame.telescopeId ?? ''}|${frame.focalMm ?? ''}`;
+    if (!cache.has(key)) cache.set(key, sessionTrainKey(objectId, date, configs, frame));
     return cache.get(key) ?? null;
   };
 }
@@ -423,7 +455,7 @@ function readOtherNights(objectIds: string[]): OtherNightFrame[] {
       // one recorded for the frame's own night (null when there is none, or the frame has no library row).
       const fileRow = getLibraryFileRow(row.relPath);
       const night = fileRow ? sessionDateForRow(fileRow) : null;
-      const train = fileRow ? trainOf(fileRow.objectId, night) : null;
+      const train = fileRow ? trainOf(fileRow.objectId, night, { telescopeId: fileRow.telescopeId, focalMm: metrics.rig.focal }) : null;
       // `night` is for the sky comparison.
       out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, train, night, path: row.relPath });
     }
@@ -535,7 +567,7 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
         // A file that cannot be read has nothing to show; it stays unmeasured and the measure call explains why.
       }
     }
-    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, review: null, kept: true };
+    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, review: null, kept: true };
   });
 
   const measuredRows = frames.filter(r => r.metrics !== null);
@@ -544,13 +576,14 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
   const otherNights = otherNightsMetrics(objectIds, new Set(frames.map(f => f.path)));
   const trainOf = trainLookup();
   const objectOfPath = new Map(perObject.flatMap(o => o.files.map(f => [f.path, o.id] as const)));
+  const telescopeOfPath = new Map(holding.flatMap(id => getLibraryFilesForObject(id).map(f => [f.relPath, f.telescopeId] as const)));
   const ranked = rankNight(measuredRows.map(r => ({
     filter: r.file.filter,
     exposure: r.file.exposure,
     metrics: r.metrics!,
-    train: trainOf(objectOfPath.get(r.path) ?? objectIds[0] ?? '', date),
+    train: trainOf(objectOfPath.get(r.path) ?? objectIds[0] ?? '', date, { telescopeId: telescopeOfPath.get(r.path), focalMm: r.metrics!.rig.focal }),
   })), otherNights);
-  measuredRows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; });
+  measuredRows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; row.comparisonSet = ranked.keys[i]; });
   const reference: FrameReference | null = ranked.reference;
   // The sky line describes the night's main set, against the other nights of that same set.
   const main = ranked.mainSet;

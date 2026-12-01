@@ -32,7 +32,8 @@ import { getLocalObjects } from '../lib/localLibrary.js';
 import { getPlannerCatalog, searchFiltered as searchDso, filterCatalog, getById, getByName, plannerSearchFields, type DsoSort } from '../lib/dsoCatalog.js';
 import { altAz, getNightWindow, visibilityWindow, altitudeCurve, moonPhaseName } from '../lib/astroCalc.js';
 import { observerTimezoneForCoordinates } from '../lib/observerTimezone.js';
-import { isPlausibleCalendarDate, observingNightAnchor } from '../lib/telescopeFiles.js';
+import { isPlausibleCalendarDate, observingNightAnchor, observingNightDateKey } from '../lib/telescopeFiles.js';
+import { addDaysToDateKey } from '../lib/timezone.js';
 import { generateNightPlanDetailed, AUTO_PLAN_FOCUSES } from '../lib/autoPlan.js';
 import { indexForecastHours, slotSkyQuality, DEFAULT_MAX_CLOUD_COVER } from '../lib/skyQuality.js';
 import {
@@ -49,7 +50,14 @@ import { focusGuardConfigPatchSchema } from '../lib/seestar/focusGuardConfig.js'
 import { dewHeaterConfigPatchSchema } from '../lib/seestar/dewHeaterConfig.js';
 import { planetCorrectionBody, planetRecordingBody, planetZoomBody } from '../lib/seestar/planetViewSchemas.js';
 import { log } from '../lib/logger.js';
+import { requireAdmin } from '../middleware/auth.js';
+import { getSettingsData } from '../lib/telescopes.js';
+import { mapLimit } from '../lib/deadline.js';
+import { EPHEMERIS_DAYS, HorizonsError, ephemerisFor, positionAt } from '../lib/horizons.js';
+import { SmallBodyInputError, aboveFloor, addToWatchlist, bodyNights, listSmallBodies, parseSmallBodyInput, removeFromWatchlist } from '../lib/cometPlanner.js';
 import { hasNarrowbandCapableFilter } from '../lib/gear.js';
+import { narrowbandCapableFor } from '../lib/trainRate.js';
+import { getProfileById } from '../lib/telescopes.js';
 import { checkMoonProximity, moonThresholdForIllumination, moonVerdictFor } from '../lib/moonProximity.js';
 import { checkBlockVisibility, type VisibleSkyMap } from '../lib/visibilityCheck.js';
 import { computeBestTonightScore } from '../lib/bestTonightScore.js';
@@ -61,6 +69,9 @@ import { WishlistPatchBodySchema } from '../lib/wishlistSchemas.js';
 import { parseLocalNoon, resolvePlannerDarkWindow, resolvePlannerTimelineWindow } from '../lib/plannerNight.js';
 import { SiteBodySchema } from '../lib/observingSiteSchemas.js';
 import { PanelPlanBodySchema } from '../lib/seestar/panelPlan.js';
+import { StackingExportSchema } from '../lib/stackingExportSchema.js';
+import { ProcessingStatusBodySchema } from '../lib/processingStatusSchema.js';
+import { RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema } from '../lib/telescopeSchemas.js';
 
 const router = Router();
 
@@ -138,6 +149,157 @@ function plannerCacheKey(
   const hp = horizonProfile ? horizonProfile.join(',') : '';
   return `${lat}:${lon}:${observerTimezone}:${dateParam ?? 'today'}:${minAlt}:${typeFilter ?? ''}:${hp}:${windowPrefsKey(window)}`;
 }
+
+// ─── Comets and bright asteroids (JPL Horizons, opt-in) ─────────────────────
+
+const SmallBodyKindSchema = z.enum(['comet', 'asteroid']);
+
+/**
+ * GET /api/v1/planner/comets
+ *   The comets and asteroids the planner knows (the ones added, and the library's comets), each with its nights
+ *   over the next EPHEMERIS_DAYS and, when it clears the site's floor tonight, a planner target placed where it is at
+ *   its best time, with tonight's hourly positions for blocks placed at other times. Same site and date parameters
+ *   as /tonight. Asks JPL Horizons only when the setting is on, once per body, day and site.
+ */
+router.get('/comets', async (req: Request, res: Response) => {
+  const parsed = PlannerTonightQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
+    return;
+  }
+  // Each new place is a new round of requests to JPL. The app asks by saved site, so free coordinates are an admin's.
+  if ((parsed.data.lat !== undefined || parsed.data.lon !== undefined) && req.userRole !== 'admin') {
+    res.apiError(403, 'FORBIDDEN', 'Only an admin can ask for other coordinates. Send siteId instead.');
+    return;
+  }
+  const enabled = getSettingsData().cometEphemerides === true;
+  const bodies = listSmallBodies();
+  const site = resolveSite({ siteId: parsed.data.siteId, lat: parsed.data.lat, lon: parsed.data.lon });
+  if (!enabled || site.latitude === null || site.longitude === null) {
+    res.apiSuccess({ enabled, locationSet: site.latitude !== null, bodies: bodies.map(body => ({ body, status: 'idle', message: null, target: null, nights: [], tonight: [] })) });
+    return;
+  }
+  const lat = site.latitude;
+  const lon = site.longitude;
+  const observerTimezone = await observerTimezoneForCoordinates(lat, lon, site.timezone || null);
+  // Each new date is a new round of requests too: a viewer gets last night through the nights already looked ahead to.
+  if (parsed.data.date && req.userRole !== 'admin') {
+    const today = observingNightDateKey(new Date(), observerTimezone);
+    if (parsed.data.date < addDaysToDateKey(today, -1) || parsed.data.date > addDaysToDateKey(today, EPHEMERIS_DAYS)) {
+      res.apiError(403, 'FORBIDDEN', `Only an admin can ask for comets more than ${EPHEMERIS_DAYS} days ahead or before last night.`);
+      return;
+    }
+  }
+  const anchor = parsed.data.date ? parseLocalNoon(parsed.data.date, observerTimezone) : observingNightAnchor(new Date(), observerTimezone);
+  const windowPrefs = windowPrefsOf(site);
+  const minAlt = parsed.data.minAlt ?? site.minAlt;
+  // One imaging window per night, tonight first; the last ephemeris day is left out so every window is covered.
+  const windows: { start: Date; end: Date }[] = [];
+  for (let n = 0; n < EPHEMERIS_DAYS - 1; n++) {
+    const night = getNightWindow(new Date(anchor.getTime() + n * 86_400_000), lat, lon, windowPrefs);
+    const w = resolvePlannerDarkWindow(night) ?? resolvePlannerTimelineWindow(night);
+    if (w) windows.push(w);
+  }
+  const tonightTimeline = resolvePlannerTimelineWindow(getNightWindow(anchor, lat, lon, windowPrefs));
+  const wishlistIds = new Set(loadWishlist());
+
+  const results = await mapLimit(bodies, 3, async body => {
+    try {
+      const rows = await ephemerisFor(body.designation, body.kind, { latitude: lat, longitude: lon }, anchor);
+      const nights = bodyNights(rows, windows, { latitude: lat, longitude: lon }, minAlt);
+      const tonightNight = nights[0];
+      const tonight = tonightTimeline
+        ? rows.filter(r => { const t = new Date(r.t).getTime(); return t >= tonightTimeline.start.getTime() - 3_600_000 && t <= tonightTimeline.end.getTime() + 3_600_000; })
+        : [];
+      let target = null;
+      if (tonightNight?.observable && tonightNight.ra !== null && tonightNight.dec !== null && windows[0]) {
+        const { risesAt, setsAt } = aboveFloor(rows, windows[0], minAlt);
+        const now = positionAt(rows, new Date());
+        const nowAltAz = now ? altAz(now.ra, now.dec, lat, lon, new Date()) : null;
+        target = {
+          id: body.designation,
+          ngcName: body.designation,
+          name: body.label,
+          type: body.kind === 'comet' ? 'Comet' : 'Asteroid',
+          typeCode: body.kind === 'comet' ? 'Comet' : 'Asteroid',
+          constellation: null,
+          magnitude: tonightNight.magnitude,
+          majorAxisArcmin: null,
+          ra: tonightNight.ra,
+          dec: tonightNight.dec,
+          commonNames: body.label !== body.designation ? [body.label] : [],
+          aliases: [],
+          altNow: nowAltAz ? Math.round(nowAltAz.alt * 10) / 10 : 0,
+          azNow: nowAltAz ? Math.round(nowAltAz.az * 10) / 10 : 0,
+          maxAlt: tonightNight.maxAlt ?? 0,
+          maxAltTime: tonightNight.bestTime,
+          risesAt,
+          setsAt,
+          isInWishlist: wishlistIds.has(body.designation),
+          isAlreadyImaged: body.libraryObjectId !== null,
+          libraryObjectId: body.libraryObjectId,
+        };
+      }
+      return { body, status: 'ok', message: null, target, nights, tonight };
+    } catch (err) {
+      if (!(err instanceof HorizonsError)) throw err;
+      log.warn({ designation: body.designation, err: err.message }, '[planner] comet ephemeris failed');
+      return { body, status: err.code, message: err.message, target: null, nights: [], tonight: [] };
+    }
+  });
+  res.apiSuccess({ enabled, locationSet: true, bodies: results });
+});
+
+/**
+ * POST /api/v1/planner/comets — add a comet or asteroid: `{ input: "C/2023 A3" | "12P" | "4" | "Vesta" }`.
+ * Saved only once JPL has answered for it, so a mistyped name never becomes a card.
+ */
+router.post('/comets', requireAdmin, async (req: Request, res: Response) => {
+  const parsed = z.object({ input: z.string().min(1).max(80) }).safeParse(req.body);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  // Opt-in: with the setting off Nebulis does not talk to JPL, so there is nothing to check a name against.
+  if (getSettingsData().cometEphemerides !== true) {
+    res.apiError(409, 'COMETS_OFF', 'Turn on Comets and asteroids in Settings → Library first');
+    return;
+  }
+  try {
+    const body = parseSmallBodyInput(parsed.data.input);
+    // The same ask the list makes next, so its answer is already kept. Without a location any place will do.
+    const site = resolveSite({});
+    const place = { latitude: site.latitude ?? 0, longitude: site.longitude ?? 0 };
+    const timeZone = await observerTimezoneForCoordinates(place.latitude, place.longitude, site.timezone || null);
+    await ephemerisFor(body.designation, body.kind, place, observingNightAnchor(new Date(), timeZone));
+    res.apiSuccess(addToWatchlist(parsed.data.input));
+  } catch (err) {
+    if (err instanceof HorizonsError) {
+      if (err.code === 'not-found') res.apiError(404, 'NOT_FOUND', err.message);
+      else res.apiError(503, 'JPL_UNAVAILABLE', err.message);
+      return;
+    }
+    if (err instanceof SmallBodyInputError) {
+      res.apiError(422, 'VALIDATION_ERROR', err.message);
+      return;
+    }
+    throw err;
+  }
+});
+
+/** DELETE /api/v1/planner/comets/:kind/:designation — remove one the user added (library comets stay). */
+router.delete('/comets/:kind/:designation', requireAdmin, (req: Request, res: Response) => {
+  const kind = SmallBodyKindSchema.safeParse(req.params.kind);
+  if (!kind.success) {
+    res.apiError(422, 'VALIDATION_ERROR', 'kind must be comet or asteroid');
+    return;
+  }
+  if (!removeFromWatchlist(kind.data, String(req.params.designation))) {
+    res.apiError(404, 'NOT_FOUND', 'Not on the list');
+    return;
+  }
+  res.apiSuccess({ removed: true });
+});
 
 // GET /api/v1/planner/tonight
 router.get('/tonight', async (req: Request, res: Response) => {
@@ -447,6 +609,8 @@ const PlanCandidateSchema = z.object({
     goalSec: z.number().min(0),
     remainingSec: z.number().min(0),
   })).max(50).optional(),
+  /** How the object fills the shooting telescope's field (client `classifyFit`). Omitted: no effect. */
+  frameFit: z.enum(['fits', 'tight', 'tiny', 'mosaic']).nullable().optional(),
 });
 
 const AutoPlanBodySchema = z.object({
@@ -483,6 +647,9 @@ const AutoPlanBodySchema = z.object({
   favorGoals: z.boolean().optional(),
   /** Overrides the gear lookup: can this user shoot narrowband? Absent = ask the Gear inventory. */
   narrowbandCapable: z.boolean().optional(),
+  /** The telescope that will shoot (Settings → Telescopes profile id). Its own filters decide narrowband, and
+   *  narrowband targets gain on a bright Moon when it has them. Omitted: planned as before. */
+  telescopeId: z.string().max(200).nullable().optional(),
 });
 
 /**
@@ -537,7 +704,8 @@ router.post('/plan', async (req: Request, res: Response) => {
     return;
   }
 
-  const narrowbandCapable = body.narrowbandCapable ?? hasNarrowbandCapableFilter();
+  const telescope = body.telescopeId ? getProfileById(body.telescopeId) : null;
+  const narrowbandCapable = body.narrowbandCapable ?? (telescope ? narrowbandCapableFor(telescope.id) : hasNarrowbandCapableFilter());
   const forecast = body.useForecast ? await forecastHoursFor(body.observerLat, body.observerLon) : null;
   const indexedHours = forecast ? indexForecastHours(forecast.hours) : null;
   const maxCloudCover = body.maxCloudCover ?? DEFAULT_MAX_CLOUD_COVER;
@@ -562,6 +730,7 @@ router.post('/plan', async (req: Request, res: Response) => {
     avoidIds: body.avoidIds,
     favorGoals: body.favorGoals,
     narrowbandCapable,
+    preferNarrowbandOnBrightMoon: telescope != null && narrowbandCapable,
   });
 
   res.apiSuccess(
@@ -592,6 +761,7 @@ router.post('/plan', async (req: Request, res: Response) => {
         })),
       },
       narrowbandCapable,
+      telescopeId: telescope?.id ?? null,
       goals: {
         requested: body.favorGoals === true,
         complete: goalsComplete.map(t => ({ id: t.id, name: t.name })),
@@ -740,4 +910,5 @@ export { router as plannerRouter };
 export const WIRE_REQUEST_SCHEMAS = { AutoPlanBodySchema, VerdictBodySchema, WishlistPatchBodySchema, SiteBodySchema, ScopeSyncBodySchema: scopeSyncConfigPatchSchema,
   FocusGuardSettingsBodySchema: focusGuardConfigPatchSchema, DewHeaterSettingsBodySchema: dewHeaterConfigPatchSchema,
   PlanetCorrectionBodySchema: planetCorrectionBody, PlanetZoomBodySchema: planetZoomBody, PlanetRecordingBodySchema: planetRecordingBody,
-  PanelPlanBodySchema };
+  PanelPlanBodySchema, StackingExportSchema,
+  ProcessingStatusBodySchema, RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema };

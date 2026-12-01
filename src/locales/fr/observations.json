@@ -790,6 +790,8 @@
     "planFailed": "Impossible d’apparier les poses de calibration.",
     "matching": "Appariement des poses de calibration…",
     "summary": "{{lights}} lights · {{calibration}} poses de calibration · {{size}}",
+    "rigsNote": "Pris avec {{count}} instruments ou trains optiques : le ZIP contient un lot par instrument, chacun dans son dossier avec la calibration qui lui correspond. Empilez chaque lot à part.",
+    "unknownRig": "Instrument inconnu",
     "excluded_one": "{{count}} non gardée écartée",
     "excluded_other": "{{count}} non gardées écartées",
     "ready": "Calibration complète",

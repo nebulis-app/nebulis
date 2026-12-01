@@ -117,11 +117,13 @@ async function attempt(req: AlertRequest): Promise<DeliveryResult> {
   }
 }
 
-/** One destination's choices about the clear-night lines, and the unit the person reads temperatures in. */
+/** One destination's choices about the clear-night lines, and the units the person reads temperatures and distances in. */
 function formatOptions(details: AlertDetails): AlertFormatOptions {
   return {
     details,
     temperatureUnit: getSettingsData().temperatureUnit === 'celsius' ? 'celsius' : 'fahrenheit',
+    // Distances follow the wind speed unit, as on the web (src/lib/distance.ts).
+    distanceUnit: getSettingsData().windSpeedUnit === 'kmh' ? 'km' : 'mi',
   };
 }
 
@@ -181,9 +183,18 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
   'battery.low': 2 * 3600,
   'frames.dropping': 2 * 3600,
   'clouds.arriving': 2 * 3600,
+  'night.watchdog': 2 * 3600,
+  // Library news: still worth reading the next morning.
+  'goal.reached': 12 * 3600,
+  'night.poor': 12 * 3600,
+  // About tonight's imaging, so stale once the night has begun.
+  'goal.close': 4 * 3600,
   'import.finished': 12 * 3600,
   'import.failed': 12 * 3600,
   'update.available': 24 * 3600,
+  // A pass alert is worthless once the pass is over.
+  'iss.pass': 15 * 60,
+  'iss.transit': 2 * 3600,
   test: 300,
 };
 
@@ -191,9 +202,15 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
 const DEVICE_LINKS: Partial<Record<AlertEvent['type'], string>> = {
   'night.clear': 'nebulis://sky',
   'night.dew': 'nebulis://sky',
+  'night.watchdog': 'nebulis://library',
   'import.finished': 'nebulis://library',
   'import.failed': 'nebulis://settings',
+  'goal.reached': 'nebulis://library',
+  'goal.close': 'nebulis://planner',
+  'night.poor': 'nebulis://library',
   'update.available': 'nebulis://settings',
+  'iss.pass': 'nebulis://sky',
+  'iss.transit': 'nebulis://sky',
 };
 
 /**

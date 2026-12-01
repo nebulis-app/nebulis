@@ -365,6 +365,13 @@ export const updateProfileTransport = (profileId: string, transportId: string, d
     { method: 'PUT', body: JSON.stringify(data) },
   );
 
+/** Pair the telescope with the drive now at this USB connection, after Nebulis refused it as a different one. */
+export const claimTransportDrive = (profileId: string, transportId: string) =>
+  fetchJSON<{ pairing: unknown }>(
+    `/telescopes/${encodeURIComponent(profileId)}/transports/${encodeURIComponent(transportId)}/use-drive`,
+    { method: 'POST' },
+  );
+
 /** Remove a transport. The server refuses to delete a profile's last transport. */
 export const deleteProfileTransport = (profileId: string, transportId: string) =>
   fetchJSON<{ deleted: boolean }>(
@@ -377,6 +384,20 @@ export const deleteProfileTransport = (profileId: string, transportId: string) =
 // can carry several named optical setups — e.g. "Native" and "0.8x Reducer"
 // on the same OTA. Manage them from AddTelescopeModal in edit mode; pick
 // which is active via updateTelescope's `activeOpticalConfigId`.
+
+/** What a telescope gathers in a night and keeps (server/lib/trainRate.ts). */
+export interface TelescopeNightRate {
+  telescopeId: string;
+  nights: number;
+  /** Median seconds of light subs per night; null below 2 nights. */
+  medianNightSec: number | null;
+  reviewedFrames: number;
+  /** Share of reviewed subs kept; null below 20 reviewed. */
+  keptRatio: number | null;
+}
+
+export const getTelescopeNightRate = (profileId: string) =>
+  fetchJSON<TelescopeNightRate>(`/telescopes/${encodeURIComponent(profileId)}/night-rate`);
 
 export const saveTelescopeRig = (profileId: string, rig: TelescopeRig) =>
   fetchJSON<TelescopeRig>(`/telescopes/${encodeURIComponent(profileId)}/rig`, {

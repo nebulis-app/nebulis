@@ -34,9 +34,9 @@ export default defineConfig({
     env: {
       DATA_DIR: path.join(process.cwd(), '.test-data'),
     },
-    // Backend tests share a single SQLite database — run files sequentially
-    // to prevent concurrent beforeEach cleanups from racing across test files.
-    fileParallelism: false,
+    // Test files run in parallel. Each worker has its own copy of the SQLite database (tests/setup.ts), so
+    // one file's cleanup cannot race another's. Anything else two files could share (a fixed port, a fixed
+    // folder) has to be made unique per file.
     // A stray `.only` would silently narrow the suite and leave CI green.
     allowOnly: false,
     coverage: {

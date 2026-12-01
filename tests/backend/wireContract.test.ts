@@ -45,6 +45,12 @@ const SCHEMA_FOR_REQUEST: Record<string, ZodType> = {
   'planet-zoom-request': WIRE_REQUEST_SCHEMAS.PlanetZoomBodySchema,
   'planet-recording-request': WIRE_REQUEST_SCHEMAS.PlanetRecordingBodySchema,
   'telescope-panel-plan-request': WIRE_REQUEST_SCHEMAS.PanelPlanBodySchema,
+  'stacking-export-request': WIRE_REQUEST_SCHEMAS.StackingExportSchema,
+  'processing-status-request': WIRE_REQUEST_SCHEMAS.ProcessingStatusBodySchema,
+  'telescope-rig-request': WIRE_REQUEST_SCHEMAS.RigBodySchema,
+  'telescope-reassign-request': WIRE_REQUEST_SCHEMAS.ReassignBodySchema,
+  'telescope-test-connection-request': WIRE_REQUEST_SCHEMAS.TestConnectionBodySchema,
+  'telescope-transport-request': WIRE_REQUEST_SCHEMAS.TransportBodySchema,
   // The site settings schema is admin-only and no app sends it, so it has no fixture entry. It is still checked for bare nullables below.
   // Fixtures are never hand-written. Phase B of docs/superpowers/plans/2026-11-17-oidc-sign-in.md: Mac done, iOS and Android to do.
 };

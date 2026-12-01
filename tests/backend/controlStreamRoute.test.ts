@@ -63,7 +63,7 @@ beforeAll(async () => {
   app.use((req, _res, next) => { req.id = 'test-request'; req.userId = 'u'; req.username = 'u'; req.userRole = req.headers['x-test-role'] === 'viewer' ? 'viewer' : 'admin'; next(); });
   app.use('/telescopes/:id/control', telescopeControlRouter);
   server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   saveConnectionKey(KEY);
   id = createProfile({ name: 'Stream Seestar', kind: 'seestar-s50-pro', hostname: '127.0.0.1' }).id;

@@ -171,7 +171,7 @@ beforeAll(async () => {
   app.use((req, _res, next) => { const user = typeof req.headers['x-test-user'] === 'string' ? req.headers['x-test-user'] : 'test-user'; req.id = 'test-request'; req.userId = user; req.username = user; req.userRole = req.headers['x-test-role'] === 'viewer' ? 'viewer' : 'admin'; next(); });
   app.use('/telescopes/:id/control', telescopeControlRouter);
   server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   saveConnectionKey(KEY);
   id = createProfile({ name: 'Native Seestar', kind: 'seestar-s50-pro', hostname: '127.0.0.1' }).id;
@@ -1085,6 +1085,40 @@ describe('Connect and Disconnect, driven natively', () => {
     await call('POST', '/native/imaging/stop');
   });
 
+  it('closes the connection on Disconnect and lets nothing else open it until Connect', async () => {
+    await status();
+    const link = getScopeLink('127.0.0.1');
+    await link.request('test_connection');
+    expect(link.connected).toBe(true);
+    await call('POST', '/disconnect');
+    await settle();
+    expect(link.connected).toBe(false);
+    // A background job (an alert, the arm watcher, auto sync) asks over the same link: refused, nothing sent.
+    const before = scope.received.length;
+    await expect(link.request('test_connection')).rejects.toMatchObject({ kind: 'released' });
+    expect(scope.received.length).toBe(before);
+    await call('POST', '/connect');
+    await expect(link.request('test_connection')).resolves.toMatchObject({ code: 0 });
+  });
+
+  it('refuses a command while disconnected', async () => {
+    await call('POST', '/disconnect');
+    const refused = await call('POST', '/slew', { ra: 5.588, dec: -5.39 });
+    expect(refused.status).toBe(409);
+    expect(refused.json.error).toMatchObject({ code: 'DISCONNECTED' });
+    await call('POST', '/connect');
+  });
+
+  it('stays disconnected after a server restart', async () => {
+    await call('POST', '/disconnect');
+    // What a restart loses is everything held in memory; the choice is read back from the database.
+    vi.resetModules();
+    const fresh = await import('../../server/lib/seestar/native/connection');
+    expect(fresh.isNativeDisconnected(id)).toBe(true);
+    await call('POST', '/connect');
+    expect(fresh.isNativeDisconnected(id)).toBe(false);
+  });
+
   it('does not stop what the telescope is doing', async () => {
     await call('POST', '/native/imaging', { target: { name: 'M42', ra: 5.588, dec: -5.39 }, exposureS: 10 });
     await settle();
@@ -1364,7 +1398,10 @@ describe('the telescope\'s own imaging', () => {
     await settle();
 
     expect((await call('GET', '/native/imaging')).json.data).toMatchObject({ running: true, phase: 'stacking', target: 'M42', exposureS: 20 });
-    expect(sent().slice(0, 8)).toEqual(['iscope_get_app_state', 'get_device_state', 'iscope_get_app_state', 'set_setting', 'set_setting', 'iscope_start_view', 'scope_set_track_state', 'iscope_start_stack']);
+    expect(sent().slice(0, 3)).toEqual(['iscope_get_app_state', 'get_device_state', 'iscope_get_app_state']);
+    // The commands, in order. The watch reads the state every 25 ms here, so on a slow machine a read lands between two of them.
+    expect(sent().filter(m => m !== 'iscope_get_app_state' && m !== 'get_device_state').slice(0, 5))
+      .toEqual(['set_setting', 'set_setting', 'iscope_start_view', 'scope_set_track_state', 'iscope_start_stack']);
     expect(sent()).toContain('iscope_start_stack');
     expect(scope.received.find(f => f.method === 'scope_set_track_state')?.params).toBe(true);
     expect(scope.received.filter(f => f.method === 'set_setting').map(f => f.params)).toEqual([{ exp_ms: { stack_l: 20000 } }, { auto_af: true }]);

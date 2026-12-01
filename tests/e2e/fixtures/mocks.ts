@@ -1235,12 +1235,14 @@ export async function mockRouteError(page: Page, pattern: string, message: strin
 }
 
 /**
- * Page banners start minimized (Settings > General > Compact banners). A test that reads something only the open
+ * Page banners start minimized. A test that reads something only the open
  * banner shows (a heading, a progress bar, a footer control) calls this before it navigates.
  */
 export async function expandBanners(page: Page) {
   await page.addInitScript(() => {
-    try { localStorage.setItem('nebulis-compact-banners', '0'); } catch { /* storage unavailable: the default applies */ }
+    try {
+      for (const name of ['backup']) localStorage.setItem(`nebulis-${name}-hero-collapsed`, '0');
+    } catch { /* storage unavailable: the default applies */ }
   });
 }
 

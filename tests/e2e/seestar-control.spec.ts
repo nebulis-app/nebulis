@@ -283,6 +283,20 @@ test.describe('Seestar control page', () => {
     await expect(page.getByRole('button', { name: 'Park' })).toHaveCount(0);
   });
 
+  test('after Disconnect it says so, and shows no live badge or old readings', async ({ page }) => {
+    await setup(page, connected);
+    let released = false;
+    const letGo = { ...connected, mount: { ...connected.mount, connected: false, ra: null, dec: null } };
+    await page.route('**/api/telescopes/seestar-1/control/status', r => r.fulfill(json(ok(released ? letGo : connected))));
+    await page.route('**/api/telescopes/seestar-1/control/disconnect', r => { released = true; return r.fulfill(json(ok(letGo))); });
+    await page.goto('/control/seestar-1');
+    await expect(page.locator('[data-link="live"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
+    await expect(page.getByText('Not connected').first()).toBeVisible();
+    await expect(page.locator('[data-link]')).toHaveCount(0);
+  });
+
   test('says the telescope is live while it answers, with how long ago it did', async ({ page }) => {
     await setup(page, connected);
     await page.goto('/control/seestar-1');

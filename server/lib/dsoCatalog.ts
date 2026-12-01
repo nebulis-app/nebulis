@@ -116,6 +116,7 @@ const TYPE_CODE_BY_LABEL: Record<string, string> = {
   'Nebula': 'Neb',
   'Star Cloud': '*Ass',
   'Double Star': '**',
+  'Quasar': 'QSO',
   'Other': 'Other',
 };
 

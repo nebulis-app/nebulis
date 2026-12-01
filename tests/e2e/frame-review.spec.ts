@@ -354,14 +354,17 @@ test.describe('Sub-frames review: the viewer decides', () => {
     return dialog;
   };
 
-  test('the header carries the verdict and the reason', async ({ page }) => {
+  test('the header carries the verdict, and the chip tells the reason', async ({ page }) => {
     await mockFrames(page, undefined, twoQueued());
     await openSubframes(page);
     const dialog = await openFirstFrame(page);
     await expect(dialog).toContainText('18');
     await expect(dialog).toContainText('Bad');
     // The reason sentence, not just the numbers behind it.
-    await expect(dialog).toContainText('against about 240');
+    const tip = page.getByRole('tooltip');
+    await expect(tip).toHaveCount(0);
+    await dialog.getByText('Clouds', { exact: true }).hover();
+    await expect(tip).toContainText('against about 240');
   });
 
   test('K keeps the frame and moves to the next one', async ({ page }) => {
@@ -763,5 +766,139 @@ test.describe('Sub-frames review: starting the review', () => {
     await bar.getByRole('button', { name: 'Undo' }).click();
     await expect.poll(() => reviews.at(-1)).toEqual({ path: '/data/library/M42/2024-03-15/sub_002.fit', keep: null });
     await expect(bar).toContainText('1 frame put back');
+  });
+});
+
+/** The strip under a long night: as many tiles as fit and no more, whatever the interface size. */
+test.describe('Sub-frame viewer thumbnail strip', () => {
+  for (const scale of ['1', '1.1', '1.25', '1.5']) {
+    test(`never overflows or shows a scroll bar at interface size ${scale}`, async ({ page }) => {
+      await mockAllRoutes(page);
+      await page.addInitScript(s => localStorage.setItem('nebulis-ui-scale', s), scale);
+      const rows = Array.from({ length: 40 }, (_, i) => {
+        const n = String(i + 1).padStart(2, '0');
+        const f = { ...file(1), name: `sub_0${n}.fit`, path: `/data/library/M42/2024-03-15/sub_0${n}.fit`, timestamp: `2024-03-15T21:${n}:00Z` };
+        return { ...row(1, bad, null, false), path: f.path, name: f.name, timestamp: f.timestamp, downloadUrl: f.downloadUrl, file: f };
+      });
+      await mockFrames(page, undefined, { frames: rows, measured: 40, total: 40 });
+      const subs = rows.map(r => r.file);
+      await page.route('**/api/library/observations/**', r =>
+        r.fulfill(json(ok({ ...MOCK.observationDetail, files: subs, subFiles: subs }))));
+
+      await page.setViewportSize({ width: 1170, height: 1560 });
+      await openSubframes(page);
+      await page.getByRole('button', { name: 'Review 40 frames' }).click();
+      const scroller = page.locator('[data-thumb-scroller]');
+      await expect(scroller).toBeVisible();
+      await expect(scroller).toHaveCSS('scrollbar-width', 'none');
+
+      // The free width changes with the panel and with the counter beside it, so one size proves little.
+      const overflows: string[] = [];
+      // Under about 710px at 150% the docked zoom and count leave no room for a tile with both markers.
+      for (let width = 1170; width >= 710; width -= 20) {
+        await page.setViewportSize({ width, height: 1560 });
+        await page.keyboard.press('ArrowRight');
+        // Past the panel's 300ms width transition.
+        await page.waitForTimeout(450);
+        const extra = await scroller.evaluate(el => el.scrollWidth - el.clientWidth);
+        if (extra > 0) overflows.push(`${width}px: ${extra}px`);
+      }
+      expect(overflows).toEqual([]);
+    });
+  }
+});
+
+/** The stretch slider: upright beside the frame where there is room, and it gives the keyboard back. */
+test.describe('Sub-frame viewer stretch slider', () => {
+  async function openViewer(page: Page, size: { width: number; height: number }) {
+    await mockAllRoutes(page);
+    // Three undecided frames, so the review queue has somewhere to go.
+    await mockFrames(page, undefined, { frames: [1, 2, 3].map(n => row(n, bad, null, false)) });
+    await page.setViewportSize(size);
+    await openSubframes(page);
+    await page.getByRole('button', { name: /^Review \d+ frame/ }).click();
+    const slider = page.getByRole('dialog').getByRole('slider', { name: /stretch/i });
+    await expect(slider).toBeVisible();
+    await page.waitForTimeout(450);
+    return slider;
+  }
+
+  // A tall window, a short one, and a narrow one where the frame has no margin of its own.
+  for (const size of [{ width: 1170, height: 1560 }, { width: 1280, height: 720 }, { width: 700, height: 900 }]) {
+    test(`stands clear of the frame and the arrows at ${size.width}x${size.height}`, async ({ page }) => {
+      const slider = await openViewer(page, size);
+      await expect(slider).toHaveAttribute('aria-orientation', 'vertical');
+      const pill = (await page.locator('[data-stretch-control]').boundingBox())!;
+      const stage = (await page.locator('[data-fits-stage]').boundingBox())!;
+      expect(pill.height).toBeGreaterThan(pill.width * 2);
+      expect(pill.x + pill.width).toBeLessThanOrEqual(stage.x);
+      const next = (await page.getByRole('button', { name: /next image/i }).boundingBox())!;
+      expect(pill.y).toBeGreaterThanOrEqual(next.y + next.height);
+    });
+  }
+
+  test('up raises the stretch, and a double click puts it back', async ({ page }) => {
+    const slider = await openViewer(page, { width: 1170, height: 1560 });
+    const box = (await slider.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + 8);
+    expect(Number(await slider.inputValue())).toBeGreaterThan(0.8);
+    await slider.dblclick({ position: { x: box.width / 2, y: box.height - 8 } });
+    await expect(slider).toHaveValue('0.5');
+  });
+
+  test('the keyboard works again after a mouse drag', async ({ page }) => {
+    const slider = await openViewer(page, { width: 1170, height: 1560 });
+    const box = (await slider.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + 20);
+    await page.mouse.up();
+    await expect(slider).not.toBeFocused();
+    const dialog = page.getByRole('dialog');
+    const title = await dialog.textContent();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => dialog.textContent()).not.toBe(title);
+  });
+
+  test('stays horizontal on a phone, where a downward drag closes the viewer', async ({ page }) => {
+    const slider = await openViewer(page, { width: 390, height: 844 });
+    await expect(slider).toHaveAttribute('aria-orientation', 'horizontal');
+  });
+});
+
+/** Stepping through a night must not make the strip grow, shrink or move under the pointer. */
+test.describe('Sub-frame viewer thumbnail strip while stepping', () => {
+  test('keeps the same slots and width from the first frame to the last, with none left blank', async ({ page }) => {
+    await mockAllRoutes(page);
+    // 120 frames, so the position goes from one digit to three.
+    const rows = Array.from({ length: 120 }, (_, i) => {
+      const f = { ...file(1), name: `sub_${i + 1}.fit`, path: `/data/library/M42/2024-03-15/sub_${i + 1}.fit` };
+      return { ...row(1, bad, null, false), path: f.path, name: f.name, file: f };
+    });
+    await mockFrames(page, undefined, { frames: rows, measured: 120, total: 120 });
+    const subs = rows.map(r => r.file);
+    await page.route('**/api/library/observations/**', r =>
+      r.fulfill(json(ok({ ...MOCK.observationDetail, files: subs, subFiles: subs }))));
+    await page.setViewportSize({ width: 1170, height: 1560 });
+    await openSubframes(page);
+    await page.getByRole('button', { name: 'Review 120 frames' }).click();
+    const row_ = page.locator('[data-thumb-scroller] > div');
+    await expect(row_).toBeVisible();
+    await page.waitForTimeout(450);
+
+    const shape = () => row_.evaluate(el =>
+      `${el.children.length} slots, ${el.querySelectorAll(':scope > :not(button)').length} blank, ${Math.round(el.getBoundingClientRect().width)}px at ${Math.round(el.getBoundingClientRect().x)}`);
+    const seen = new Set<string>();
+    // The first frames, the step into two and three digits, and the very end.
+    for (const jump of ['Home', 100, 'End'] as const) {
+      if (jump === 100) for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+      if (jump === 'End') for (let i = 0; i < 107; i++) await page.keyboard.press('ArrowRight');
+      for (let i = 0; i < (jump === 'Home' ? 12 : 1); i++) {
+        await page.waitForTimeout(60);
+        seen.add(await shape());
+        if (jump === 'Home') await page.keyboard.press('ArrowRight');
+      }
+    }
+    expect([...seen]).toEqual([expect.stringContaining(' 0 blank, ')]);
   });
 });

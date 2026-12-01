@@ -1,23 +1,33 @@
 /**
  * Whether Nebulis is connected to a telescope it drives over the scope's own channel. There is nothing to connect over that channel (it
  * opens when first used), so "connected" here is Nebulis's own state: Disconnect lets go of the telescope, and Connect picks it up again.
- * It is kept in memory, so a restart of the server reconnects.
+ * It is saved, so a restart of the server stays disconnected.
  *
- * Disconnect does not stop what the telescope is doing. A run the scope is stacking carries on; Nebulis just stops reading it, stops
- * watching it and stops showing its picture, until Connect.
+ * While disconnected the link refuses every command (`setScopeLinkGate` below), so nothing on this server reaches the telescope's
+ * control channel. Disconnect does not stop what the telescope is doing: a run it is stacking carries on, unwatched, until Connect.
  */
+import db from '../../db.js';
+import { getAllProfiles } from '../../telescopes.js';
 import type { SeestarStatus } from '../controlTypes.js';
+import { setScopeLinkGate } from '../scopeLink.js';
 
-const disconnected = new Set<string>();
+export const isNativeDisconnected = (id: string): boolean =>
+  db.prepare<[string], { telescopeId: string }>('SELECT telescopeId FROM scopeDisconnected WHERE telescopeId = ?').get(id) !== undefined;
 
-export const isNativeDisconnected = (id: string): boolean => disconnected.has(id);
-export const markNativeDisconnected = (id: string): void => { disconnected.add(id); };
-export const markNativeConnected = (id: string): void => { disconnected.delete(id); };
+export const markNativeDisconnected = (id: string): void => {
+  db.prepare('INSERT OR IGNORE INTO scopeDisconnected (telescopeId) VALUES (?)').run(id);
+};
+
+export const markNativeConnected = (id: string): void => {
+  db.prepare('DELETE FROM scopeDisconnected WHERE telescopeId = ?').run(id);
+};
 
 /** For tests. */
 export function resetNativeConnections(): void {
-  disconnected.clear();
+  db.prepare('DELETE FROM scopeDisconnected').run();
 }
+
+setScopeLinkGate(host => getAllProfiles().some(p => p.hostname.trim() === host && isNativeDisconnected(p.id)));
 
 /** The status of a telescope Nebulis has let go of: reachable (nothing asked it), but not connected, so the page offers Connect. */
 export function disconnectedStatus(name: string | null, now: Date = new Date()): SeestarStatus {

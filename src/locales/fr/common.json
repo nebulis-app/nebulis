@@ -6,8 +6,6 @@
   },
   "settings": {
     "language": {
-      "title": "Langue",
-      "description": "La langue d'affichage de Nebulis. Détectée depuis votre navigateur par défaut.",
       "label": "Langue d'affichage"
     }
   },
@@ -36,7 +34,6 @@
   "auth": {
     "title": "Connexion à Nebulis",
     "username": "Nom d'utilisateur",
-    "subtitle": "Connectez-vous à votre bibliothèque",
     "usernamePlaceholder": "Votre nom d'utilisateur",
     "password": "Mot de passe",
     "passwordPlaceholder": "Votre mot de passe",
@@ -69,6 +66,7 @@
     "saveSettingsFailed": "Impossible d'enregistrer vos paramètres. Vérifiez la connexion au serveur, puis réessayez."
   },
   "layout": {
+    "backToTop": "Retour en haut",
     "skipToMainContent": "Passer au contenu principal",
     "syncPlaceholderTitle": "Ajoutez un télescope dans Paramètres, puis synchronisez depuis ici",
     "startingFallback": "démarrage",

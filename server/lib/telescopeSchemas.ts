@@ -139,7 +139,8 @@ export const ProbeIdentityBodySchema = z.object({
 });
 
 export const RigBodySchema = z.object({
-  sensorType: z.enum(['color', 'mono']).nullable(),
+  sensorType: z.enum(['color', 'mono']).nullable().optional()
+    .describe('Omitted keeps the saved value; null means not said.'),
   filters: z.array(z.string().max(MAX_RIG_FILTER_LENGTH)).max(MAX_RIG_FILTERS),
   mount: z.enum(['equatorial', 'altaz']).nullable().optional()
     .describe('What the rig rides on, for the planner\'s meridian flip. Omitted keeps the saved value; null means not said.'),

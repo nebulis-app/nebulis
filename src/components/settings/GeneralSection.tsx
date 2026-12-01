@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useTheme, type Theme, THEME_OPTIONS } from '../../hooks/useTheme';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useUiScale, UI_SCALE_MIN, UI_SCALE_MAX, UI_SCALE_STEP } from '../../hooks/useUiScale';
-import { useCompactBanners } from '../../hooks/useCollapsedHero';
+import { useAuth } from '../../contexts/AuthContext';
 import { useNavVisibility, type NavItemId } from '../../hooks/useNavVisibility';
 import type { Settings as SettingsType } from '../../types';
-import { Sec, Row, Seg, RadioCard, Toggle, getInputClass } from './SettingsUI';
-import { browserTimeZone, knownTimeZones } from '../../lib/timeZones';
-import { Library, Images, Calendar, CloudMoon, Crosshair, Compass, BookOpen, Aperture, Telescope, Settings as SettingsIcon, HelpCircle, GripVertical, Lock } from 'lucide-react';
+import { Sec, Row, Seg, RadioCard, Toggle } from './SettingsUI';
+import { browserTimeZone, isKnownTimeZone, nextOffsetChange } from '../../lib/timeZones';
+import { TimeZonePicker, TimeZoneNote } from '../ui/TimeZonePicker';
+import { Library, Images, Calendar, CloudMoon, Crosshair, Compass, BookOpen, Aperture, Telescope, GripVertical } from 'lucide-react';
 import { Select } from '../ui/Select';
 
 const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
@@ -22,8 +23,6 @@ const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
   explore:       <Compass className="w-4 h-4" />,
   catalogs:      <BookOpen className="w-4 h-4" />,
   calibrations:  <Aperture className="w-4 h-4" />,
-  settings:      <SettingsIcon className="w-4 h-4" />,
-  help:          <HelpCircle className="w-4 h-4" />,
 };
 
 /** Tiny mini-UI swatches that hint at what the theme looks like. */
@@ -70,7 +69,8 @@ export function GeneralSection({
   const { t } = useTranslation('common');
   const { t: tSettings } = useTranslation('settings');
   const { theme, setTheme, nebulaBackdrop, setNebulaBackdrop } = useTheme();
-  const [compactBanners, setCompactBanners] = useCompactBanners();
+  // Units and the schedule time zone are saved for the whole server, which only an admin can do.
+  const { isAdmin } = useAuth();
   const [uiScale, setUiScale] = useUiScale();
   // The slider drags a draft value and applies it on release: resizing the page
   // under the pointer while it is held makes the thumb jump away from the cursor.
@@ -81,7 +81,7 @@ export function GeneralSection({
     setScaleDraft(null);
   };
   const { language, setLanguage, languages } = useLanguage();
-  const { isVisible, toggle, isLocked, orderedItems, reorderItems, moveItem } = useNavVisibility();
+  const { isVisible, toggle, orderedItems, reorderItems, moveItem } = useNavVisibility();
   const [draggedId, setDraggedId] = useState<NavItemId | null>(null);
   const [dragOverId, setDragOverId] = useState<NavItemId | null>(null);
   // Matches the server default (server/lib/types/appSettings.ts /
@@ -93,28 +93,8 @@ export function GeneralSection({
 
   return (
     <>
-      {/* Language */}
-      <Sec title={t('settings.language.title')} description={t('settings.language.description')} isDark={isDark}>
-        <Row label={t('settings.language.label')} isDark={isDark}>
-          <Select
-            aria-label={t('settings.language.label')}
-            value={language}
-            onChange={(e) => {
-              const code = e.target.value;
-              const match = languages.find(l => l.code === code);
-              if (match) setLanguage(match.code);
-            }}
-            isDark={isDark} className="w-auto"
-          >
-            {languages.map(l => (
-              <option key={l.code} value={l.code}>{l.label}</option>
-            ))}
-          </Select>
-        </Row>
-      </Sec>
-
-      {/* Appearance — theme cards only. The nav toggles used to share this card
-          via a second nested card; they are their own section now. */}
+      {/* Appearance, navigation: both saved in this browser and applied at once. What is saved for the
+          whole server comes last. */}
       <Sec
         title={tSettings('appearance.title')}
         description={tSettings('appearance.description')}
@@ -136,17 +116,21 @@ export function GeneralSection({
             />
           ))}
         </div>
-        <Row
-          label={tSettings('appearance.nebulaBackdrop.label')}
-          description={tSettings('appearance.nebulaBackdrop.description')}
-          isDark={isDark}
-        >
-          <Toggle
-            checked={nebulaBackdrop}
-            onChange={setNebulaBackdrop}
-            disabled={theme !== 'dark'}
-            label={tSettings('appearance.nebulaBackdrop.label')}
-          />
+        <Row label={t('settings.language.label')} isDark={isDark}>
+          <Select
+            aria-label={t('settings.language.label')}
+            value={language}
+            onChange={(e) => {
+              const code = e.target.value;
+              const match = languages.find(l => l.code === code);
+              if (match) setLanguage(match.code);
+            }}
+            isDark={isDark} className="w-auto"
+          >
+            {languages.map(l => (
+              <option key={l.code} value={l.code}>{l.label}</option>
+            ))}
+          </Select>
         </Row>
         <Row
           label={tSettings('appearance.uiScale.label')}
@@ -183,29 +167,32 @@ export function GeneralSection({
           </div>
         </Row>
         <Row
-          label={tSettings('appearance.compactBanners.label')}
-          description={tSettings('appearance.compactBanners.description')}
+          label={tSettings('appearance.nebulaBackdrop.label')}
+          description={tSettings('appearance.nebulaBackdrop.description')}
           isDark={isDark}
         >
-          <Toggle checked={compactBanners} onChange={setCompactBanners} label={tSettings('appearance.compactBanners.label')} />
+          <Toggle
+            checked={nebulaBackdrop}
+            onChange={setNebulaBackdrop}
+            disabled={theme !== 'dark'}
+            label={tSettings('appearance.nebulaBackdrop.label')}
+          />
         </Row>
       </Sec>
 
       {/* Navigation — every top-menu tab, reorderable by drag-and-drop (or the
-          grip handle's arrow keys) and toggleable except Settings, which stays
-          locked on since it's the only way back to this screen. */}
+          grip handle's arrow keys) and toggleable. */}
       <Sec
         title={tSettings('navigation.title')}
         description={tSettings('navigation.description')}
         isDark={isDark}
       >
-        {/* Two columns from md up, filled column by column (1-6 down the left,
-            7-11 down the right) so the order reads top to bottom, and each row
+        {/* Two columns from md up, filled column by column (1-5 down the left,
+            6-9 down the right) so the order reads top to bottom, and each row
             carries its position number so it is never ambiguous. -mb-px hides
-            the last row's divider. md:grid-rows-6 must stay ceil(items / 2). */}
-        <div className="-mb-px grid grid-cols-1 md:grid-flow-col md:grid-cols-2 md:grid-rows-6">
+            the last row's divider. md:grid-rows-5 must stay ceil(items / 2). */}
+        <div className="-mb-px grid grid-cols-1 md:grid-flow-col md:grid-cols-2 md:grid-rows-5">
         {orderedItems.map((item, index) => {
-          const locked = isLocked(item.id);
           const isDragging = draggedId === item.id;
           const isDragOver = dragOverId === item.id && draggedId !== null && draggedId !== item.id;
           return (
@@ -265,17 +252,9 @@ export function GeneralSection({
                 <span className={`text-[0.8125rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                   {t(item.labelKey)}
                 </span>
-                {locked && (
-                  <span className={`inline-flex items-center gap-1 text-[0.6875rem] font-medium px-1.5 py-0.5 rounded-full ${
-                    isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'
-                  }`}>
-                    <Lock className="w-2.5 h-2.5" />
-                    {tSettings('navigation.alwaysOn')}
-                  </span>
-                )}
               </div>
               <div className="shrink-0 flex items-center">
-                <Toggle checked={isVisible(item.id)} onChange={() => toggle(item.id)} disabled={locked} label={t(item.labelKey)} />
+                <Toggle checked={isVisible(item.id)} onChange={() => toggle(item.id)} label={t(item.labelKey)} />
               </div>
             </div>
           );
@@ -283,10 +262,10 @@ export function GeneralSection({
         </div>
       </Sec>
 
-      {/* Units */}
+      {/* Units and time zone: saved for the whole server, with Save */}
       <Sec
         title={tSettings('units.title')}
-        description={tSettings('units.description')}
+        description={tSettings(isAdmin ? 'units.description' : 'units.adminOnly')}
         isDark={isDark}
       >
         <Row label={tSettings('units.temperature.label')} description={tSettings('units.temperature.description')} isDark={isDark}>
@@ -298,6 +277,7 @@ export function GeneralSection({
             ]}
             onChange={(id) => setForm(f => ({ ...f, temperatureUnit: id }))}
             isDark={isDark}
+            disabled={!isAdmin}
           />
         </Row>
         <Row label={tSettings('units.windSpeed.label')} description={tSettings('units.windSpeed.description')} isDark={isDark}>
@@ -309,79 +289,68 @@ export function GeneralSection({
             ]}
             onChange={(id) => setForm(f => ({ ...f, windSpeedUnit: id }))}
             isDark={isDark}
+            disabled={!isAdmin}
           />
         </Row>
+        <ScheduleTimeZoneRow isDark={isDark} form={form} setForm={setForm} disabled={!isAdmin} />
       </Sec>
-
-      <ScheduleTimeZoneSection isDark={isDark} form={form} setForm={setForm} />
     </>
   );
 }
 
 /**
- * Settings → General → Time zone: the zone every scheduler runs in (disk archive,
+ * Settings → General → Units and time zone → Schedules run in: the zone every scheduler runs in (disk archive,
  * nightly maintenance). It belongs to the installation, not to
  * an observing site, because schedules run once for the whole server.
  */
-function ScheduleTimeZoneSection({
+function ScheduleTimeZoneRow({
   isDark,
   form,
   setForm,
+  disabled,
 }: {
   isDark: boolean;
   form: Partial<SettingsType>;
   setForm: React.Dispatch<React.SetStateAction<Partial<SettingsType>>>;
+  disabled: boolean;
 }) {
   const { t: tSettings } = useTranslation('settings');
-  const zones = knownTimeZones();
   const browserZone = browserTimeZone();
   const value = form.scheduleTimeZone ?? '';
   // Only refuse what the browser can tell is wrong; the server checks again on save.
-  const unknown = value !== '' && zones.length > 0 && !zones.includes(value);
+  const unknown = value !== '' && !isKnownTimeZone(value);
+  const changes = value !== '' && !unknown && nextOffsetChange(value, new Date()) !== null;
   const inUse = form.scheduleTimeZoneInUse;
   const server = form.serverTimeZone ?? 'UTC';
+  // What the choice means, under the label. Null when there is nothing to say, so the row gets no empty line.
+  const muted = isDark ? 'text-slate-400' : 'text-slate-500';
+  let note: React.ReactNode = null;
+  if (unknown) note = <p className={isDark ? 'text-red-400' : 'text-red-600'}>{tSettings('scheduleTimeZone.unknown')}</p>;
+  else if (changes) note = <TimeZoneNote zone={value} className={muted} />;
+  else if (value === '' && inUse?.source === 'site') note = <p className={muted}>{tSettings('scheduleTimeZone.fromSite', { zone: inUse.timeZone })}</p>;
+  else if (value === '') note = <p className={isDark ? 'text-amber-300' : 'text-amber-700'}>{tSettings('scheduleTimeZone.fromServer', { zone: server })}</p>;
 
   return (
-    <Sec title={tSettings('scheduleTimeZone.title')} description={tSettings('scheduleTimeZone.description')} isDark={isDark}>
-      <Row label={tSettings('scheduleTimeZone.label')} isDark={isDark}>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            list="schedule-time-zones"
-            value={value}
-            placeholder={tSettings('scheduleTimeZone.placeholder')}
-            aria-label={tSettings('scheduleTimeZone.label')}
-            aria-invalid={unknown}
-            spellCheck={false}
-            onChange={e => setForm(f => ({ ...f, scheduleTimeZone: e.target.value.trim() }))}
-            className={`w-56 ${getInputClass(isDark)}`}
-          />
-          <datalist id="schedule-time-zones">
-            {zones.map(zone => <option key={zone} value={zone} />)}
-          </datalist>
-          {browserZone && browserZone !== value && (
-            <button
-              type="button"
-              onClick={() => setForm(f => ({ ...f, scheduleTimeZone: browserZone }))}
-              className={`text-[0.75rem] underline underline-offset-2 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
-            >
-              {tSettings('scheduleTimeZone.useBrowser', { zone: browserZone })}
-            </button>
-          )}
-        </div>
-      </Row>
-      {/* Only when there is something to say: an empty block here still drew a divider and a blank strip. */}
-      {(unknown || value === '') && (
-        <div className="px-5 py-3 text-[0.75rem]">
-          {unknown && <p className={isDark ? 'text-red-400' : 'text-red-600'}>{tSettings('scheduleTimeZone.unknown')}</p>}
-          {!unknown && inUse?.source === 'site' && (
-            <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>{tSettings('scheduleTimeZone.fromSite', { zone: inUse.timeZone })}</p>
-          )}
-          {!unknown && inUse?.source !== 'site' && (
-            <p className={isDark ? 'text-amber-300' : 'text-amber-700'}>{tSettings('scheduleTimeZone.fromServer', { zone: server })}</p>
-          )}
-        </div>
-      )}
-    </Sec>
+    <Row label={tSettings('scheduleTimeZone.label')} description={tSettings('scheduleTimeZone.description')} note={note} isDark={isDark}>
+      <div className="flex flex-wrap items-center gap-2 md:justify-end">
+        <TimeZonePicker
+          label={tSettings('scheduleTimeZone.label')}
+          value={value}
+          invalid={unknown}
+          onChange={zone => setForm(f => ({ ...f, scheduleTimeZone: zone }))}
+          className="w-auto"
+          disabled={disabled}
+        />
+        {!disabled && browserZone && browserZone !== value && (
+          <button
+            type="button"
+            onClick={() => setForm(f => ({ ...f, scheduleTimeZone: browserZone }))}
+            className={`inline-flex min-h-9 items-center text-[0.75rem] underline underline-offset-2 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
+          >
+            {tSettings('scheduleTimeZone.useBrowser', { zone: browserZone })}
+          </button>
+        )}
+      </div>
+    </Row>
   );
 }

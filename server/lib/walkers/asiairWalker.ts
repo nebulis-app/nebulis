@@ -267,6 +267,24 @@ export async function discoverAsiairObjects(profile: TelescopeProfile): Promise<
 }
 
 /**
+ * How long a file has to sit unchanged before it is imported.
+ *
+ * An ASIAIR writes a frame, then rewrites it some 10 to 15 seconds later with the plate solution added to the header
+ * (one more 2,880 byte block). An import in between copied the first version, and kept it: the copy matches the size
+ * recorded for it, which is how the importer knows a file edited here from a half-copied one.
+ */
+export const ASIAIR_SETTLE_MS = 60_000;
+
+/**
+ * Whether the device may still be writing this file. The two clocks need not agree, so only a date close to now on
+ * either side counts: a device whose clock is far off is imported from as before, never held back for good.
+ */
+export function asiairFileIsSettling(mtime: string | undefined, now: number): boolean {
+  if (!mtime) return false;
+  return Math.abs(now - Date.parse(mtime)) < ASIAIR_SETTLE_MS;
+}
+
+/**
  * List every file for one object across all its sources.
  *
  * `Live/` output goes into `files` (a finished stack is the object's image);
@@ -280,14 +298,20 @@ export async function listAsiairObjectFiles(
 ): Promise<{ files: SmbEntry[]; subFiles: SmbEntry[] }> {
   const files: SmbEntry[] = [];
   const subFiles: SmbEntry[] = [];
+  // A folder or drive on this computer is a copy someone made, and its dates can be those of the copying.
+  const live = profile.connectionType !== 'local';
+  let settling = 0;
 
   for (const source of object._asiairSources ?? []) {
     const entries = await listDirSafe(source.dir, profile, 'list');
+    const now = Date.now();
     const wanted = source.looseNames ? new Set(source.looseNames) : null;
 
     for (const entry of entries) {
       if (entry.type !== 'file') continue;
       if (wanted && !wanted.has(entry.name)) continue;
+      // Left for the next import.
+      if (live && asiairFileIsSettling(entry.mtime, now)) { settling++; continue; }
       // Tag with the source directory so the path can be rebuilt. The name the
       // file lands under locally is recovered from the basename in
       // import.ts — ASIAIR files keep their original names.
@@ -298,6 +322,7 @@ export async function listAsiairObjectFiles(
   }
 
   debugLog('walker:asiair', `"${object.folderName}": ${files.length} live file(s), ${subFiles.length} frame(s) across ${object._asiairSources?.length ?? 0} source(s)`);
+  if (settling > 0) debugLog('walker:asiair', `"${object.folderName}": ${settling} file(s) still being written, left for the next import`);
   return { files, subFiles };
 }
 

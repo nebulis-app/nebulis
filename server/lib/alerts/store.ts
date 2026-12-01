@@ -24,8 +24,20 @@ import {
   DEW_LEAD_DEFAULT_MINUTES,
   DEW_LEAD_MAX_MINUTES,
   DEW_LEAD_MIN_MINUTES,
+  ISS_LEAD_DEFAULT_MINUTES,
+  ISS_LEAD_MAX_MINUTES,
+  ISS_LEAD_MIN_MINUTES,
+  ISS_MIN_ALTITUDE_DEFAULT,
+  ISS_MIN_ALTITUDE_MAX,
+  ISS_MIN_ALTITUDE_MIN,
+  ISS_TRANSIT_RADIUS_DEFAULT_KM,
+  ISS_TRANSIT_RADIUS_MAX_KM,
+  ISS_TRANSIT_RADIUS_MIN_KM,
   EVENING_HHMM,
   NO_ALERT_DETAILS,
+  POOR_NIGHT_DEFAULT_POINTS,
+  POOR_NIGHT_MAX_POINTS,
+  POOR_NIGHT_MIN_POINTS,
 } from './types.js';
 
 interface ChannelRow {
@@ -89,7 +101,12 @@ function parseEvents(raw: string): AlertEventType[] {
 export function parseDetails(raw: string | null | undefined): AlertDetails {
   try {
     const v = JSON.parse(raw ?? '{}') as Partial<Record<keyof AlertDetails, unknown>> | null;
-    return { dew: v?.dew === true, plan: v?.plan === true, dewLeadMinutes: leadOrDefault(v?.dewLeadMinutes) };
+    return {
+      dew: v?.dew === true, plan: v?.plan === true, dewLeadMinutes: leadOrDefault(v?.dewLeadMinutes), poorNightPoints: pointsOrDefault(v?.poorNightPoints),
+      issLeadMinutes: intInRange(v?.issLeadMinutes, ISS_LEAD_MIN_MINUTES, ISS_LEAD_MAX_MINUTES, ISS_LEAD_DEFAULT_MINUTES),
+      issMinAltitude: intInRange(v?.issMinAltitude, ISS_MIN_ALTITUDE_MIN, ISS_MIN_ALTITUDE_MAX, ISS_MIN_ALTITUDE_DEFAULT),
+      issTransitRadiusKm: intInRange(v?.issTransitRadiusKm, ISS_TRANSIT_RADIUS_MIN_KM, ISS_TRANSIT_RADIUS_MAX_KM, ISS_TRANSIT_RADIUS_DEFAULT_KM),
+    };
   } catch {
     return { ...NO_ALERT_DETAILS };
   }
@@ -100,9 +117,29 @@ function leadOrDefault(v: unknown): number {
   return typeof v === 'number' && Number.isInteger(v) && v >= DEW_LEAD_MIN_MINUTES && v <= DEW_LEAD_MAX_MINUTES ? v : DEW_LEAD_DEFAULT_MINUTES;
 }
 
+/** The same for the poor-night margin, in whole points. */
+function pointsOrDefault(v: unknown): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= POOR_NIGHT_MIN_POINTS && v <= POOR_NIGHT_MAX_POINTS ? v : POOR_NIGHT_DEFAULT_POINTS;
+}
+
+function intInRange(v: unknown, min: number, max: number, fallback: number): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
+}
+
 /** A change to some of the switches leaves the others as they were. */
 export function mergeDetails(current: AlertDetails, patch: Partial<AlertDetails> | undefined): AlertDetails {
-  return { dew: patch?.dew ?? current.dew, plan: patch?.plan ?? current.plan, dewLeadMinutes: patch?.dewLeadMinutes === undefined ? current.dewLeadMinutes : leadOrDefault(patch.dewLeadMinutes) };
+  return {
+    dew: patch?.dew ?? current.dew,
+    plan: patch?.plan ?? current.plan,
+    dewLeadMinutes: patch?.dewLeadMinutes === undefined ? current.dewLeadMinutes : leadOrDefault(patch.dewLeadMinutes),
+    poorNightPoints: patch?.poorNightPoints === undefined ? current.poorNightPoints : pointsOrDefault(patch.poorNightPoints),
+    issLeadMinutes: patch?.issLeadMinutes === undefined ? current.issLeadMinutes
+      : intInRange(patch.issLeadMinutes, ISS_LEAD_MIN_MINUTES, ISS_LEAD_MAX_MINUTES, ISS_LEAD_DEFAULT_MINUTES),
+    issMinAltitude: patch?.issMinAltitude === undefined ? current.issMinAltitude
+      : intInRange(patch.issMinAltitude, ISS_MIN_ALTITUDE_MIN, ISS_MIN_ALTITUDE_MAX, ISS_MIN_ALTITUDE_DEFAULT),
+    issTransitRadiusKm: patch?.issTransitRadiusKm === undefined ? current.issTransitRadiusKm
+      : intInRange(patch.issTransitRadiusKm, ISS_TRANSIT_RADIUS_MIN_KM, ISS_TRANSIT_RADIUS_MAX_KM, ISS_TRANSIT_RADIUS_DEFAULT_KM),
+  };
 }
 
 function fromRow(row: ChannelRow): AlertChannel {
@@ -183,13 +220,15 @@ export function updateAlertChannel(
   return getAlertChannel(id);
 }
 
-/** A removed destination forgets which night it was last warned of dew, so adding it back is not met by a warning already counted as sent. */
-function forgetDewWarnings(id: string): void {
+/** A removed destination forgets what it was last sent (the night it was warned of dew, the poor nights it was told about), so adding it
+ *  back is not met by alerts already counted as sent. */
+function forgetSentAlerts(id: string): void {
   stmts.removeState.run(`dew.sent.${id}`);
+  stmts.removeState.run(`night.poor.sent.${id}`);
 }
 
 export function deleteAlertChannel(id: string): boolean {
-  forgetDewWarnings(id);
+  forgetSentAlerts(id);
   return stmts.remove.run(id).changes > 0;
 }
 
@@ -323,7 +362,7 @@ export function updateAlertDevice(
 }
 
 export function deleteAlertDevice(id: string): boolean {
-  forgetDewWarnings(id);
+  forgetSentAlerts(id);
   return deviceStmts.remove.run(id).changes > 0;
 }
 

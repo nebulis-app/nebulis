@@ -352,6 +352,10 @@
       "autoMeasure": {
         "label": "Analyser les images après l’import",
         "description": "Évalue en arrière-plan chaque nouvelle image brute une fois l’import terminé, pour que la liste des sous-images soit déjà remplie à l’ouverture d’une nuit. Chaque fichier FITS est lu, c’est donc désactivé par défaut. Ouvrir une nuit l’analyse toujours à la demande."
+      },
+      "comets": {
+        "label": "Comètes et astéroïdes dans le planificateur",
+        "description": "Le planificateur peut proposer des comètes et des astéroïdes brillants : ceux que vous ajoutez dans son onglet Comètes, et les comètes déjà présentes dans votre bibliothèque. Il demande au service gratuit Horizons du JPL (NASA) où chacun se trouvera depuis votre site au cours des deux prochaines semaines, une fois par jour et par comète, et conserve la réponse."
       }
     },
     "calibration": {
@@ -537,7 +541,8 @@
       "legacySurvey": "Deuxième secours pour les images du ciel là où SDSS n'a pas de couverture. Ne couvre qu'une partie du ciel.",
       "nominatim": "Transforme les coordonnées de votre lieu d'observation en nom de lieu.",
       "nebulisDownloads": "Paquets de catalogue et mises à jour de l'app. Nebulis y cherche les nouvelles versions et les télécharge depuis ce serveur.",
-      "nebulisPush": "Envoie les alertes à l'iPhone, uniquement si vous les activez."
+      "nebulisPush": "Envoie les alertes à l'iPhone, uniquement si vous les activez.",
+      "horizons": "Positions et éclat prévu des comètes et astéroïdes depuis votre site, pour l'onglet Comètes du planificateur"
     }
   },
   "siteManager": {
@@ -1691,6 +1696,16 @@
           "short": "Alerte rosée",
           "label": "Alerte rosée",
           "help": "Envoyée peu avant la rosée attendue, une fois par nuit, seulement les nuits assez dégagées pour photographier. Choisissez ci-dessous l’avance."
+        },
+        "watchdog": {
+          "short": "Veilleur de nuit",
+          "label": "La nuit se dégrade",
+          "help": "Pendant une nuit d’imagerie, quand la plupart des dernières images sont floues, voilées, étirées ou tachées de rosée, puis quand elles redeviennent bonnes. Nécessite l’import automatique du télescope, idéalement toutes les 10 à 15 minutes."
+        },
+        "poor": {
+          "short": "Nuit médiocre",
+          "label": "Nuit médiocre",
+          "help": "Une fois mesurées les images d'une nuit importée récemment, quand la part d'images gardées ou leur score tombe nettement sous les autres nuits de l'objet (au moins deux, avec 20 images mesurées chacune). Choisissez l'écart ci-dessous."
         }
       },
       "import": {
@@ -1710,6 +1725,18 @@
           "short": "Mise à jour",
           "label": "Mise à jour disponible",
           "help": "Une fois par nouvelle version de Nebulis."
+        }
+      },
+      "iss": {
+        "pass": {
+          "short": "Passage de l'ISS",
+          "label": "Passage de l'ISS",
+          "help": "Envoyé peu avant que la Station spatiale internationale traverse votre ciel après la tombée de la nuit, une fois par passage. Choisissez combien de temps avant, et à quelle hauteur un passage doit monter."
+        },
+        "transit": {
+          "short": "Transit de l'ISS",
+          "label": "Transit de l'ISS devant la Lune ou le Soleil",
+          "help": "Envoyé la veille, puis 2 heures avant avec les données d'orbite les plus récentes, quand la station passe devant la Lune ou le Soleil près de votre site. Choisissez jusqu'où vous iriez en voiture."
         }
       },
       "imaging": {
@@ -1745,6 +1772,18 @@
           "short": "Nuages en approche",
           "label": "Nuages en approche",
           "help": "Envoyé une fois pendant qu'un Seestar prend des images, quand la prévision de l'heure suivante est de 70 % de nuages ou plus et que l'heure actuelle est plus dégagée."
+        }
+      },
+      "goal": {
+        "reached": {
+          "short": "Objectif atteint",
+          "label": "Objectif d'intégration atteint",
+          "help": "Quand l'intégration d'un objet dans un filtre atteint l'objectif fixé, une fois par objectif. Les objectifs déjà atteints quand vous activez cette alerte ne sont pas annoncés."
+        },
+        "close": {
+          "short": "Objectif à portée",
+          "label": "Objectif à portée ce soir",
+          "help": "À l'heure de la vérification du soir, les objectifs dont les heures restantes tiennent dans le temps où l'objet est visible pendant la fenêtre d'imagerie de cette nuit, une fois par objectif."
         }
       }
     },
@@ -1826,7 +1865,17 @@
       "leadHours_other": "{{count}} heures",
       "leadMinutes_one": "{{count}} minute",
       "leadMinutes_other": "{{count}} minutes",
-      "dewRow": "Alerte rosée : {{time}} avant la rosée"
+      "dewRow": "Alerte rosée : {{time}} avant la rosée",
+      "poorLabel": "Signaler à",
+      "poorPoints_one": "{{count}} point sous ses autres nuits",
+      "poorPoints_other": "{{count}} points sous ses autres nuits",
+      "issLeadLabel": "Combien de temps avant un passage de l'ISS",
+      "issMinAltLabel": "Passages à partir de",
+      "issMinAlt": "{{deg}}° et plus",
+      "issRow": "Passage de l'ISS : {{time}} avant, {{deg}}° et plus",
+      "issTransitRadiusLabel": "Ligne centrale à moins de",
+      "issTransitRadius": "{{km}} km",
+      "issTransitRow": "Transit de l'ISS : ligne centrale à moins de {{km}} km"
     }
   },
   "search": {
@@ -3514,7 +3563,7 @@
   },
   "tleCatalog": {
     "title": "Catalogue de satellites",
-    "description": "Données orbitales des satellites (TLE), téléchargées depuis CelesTrak.",
+    "description": "Données orbitales des satellites (TLE), téléchargées depuis CelesTrak. Les passages de l'ISS récupèrent aussi les éléments de la station, au plus toutes les 4 heures.",
     "stale": "Obsolète",
     "current": "À jour",
     "notLoaded": "Non chargé",

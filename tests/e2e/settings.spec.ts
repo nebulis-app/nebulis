@@ -408,6 +408,57 @@ test.describe('Telescope rig: mount and meridian flip', () => {
     expect(putBody).toMatchObject({ sensorType: 'mono', filters: ['Ha'], mount: 'equatorial', flipPauseMinutes: 5 });
   });
 
+  // A local folder, so the window's Save Changes is enabled.
+  const SAVABLE = { ...ASIAIR, localPath: '/mnt/asiair' };
+
+  test('Save Changes also saves edits left in "What it shoots with"', async ({ page }) => {
+    // Real case: the camera, filters and mount were filled in, then only the window's Save Changes was clicked, and
+    // the block's edits were lost with the window.
+    await mockAllRoutes(page);
+    await page.goto('/settings');
+    await page.route('**/api/telescopes', r => r.fulfill(json([SAVABLE])));
+    const order: string[] = [];
+    let rigBody: Record<string, unknown> | null = null;
+    await page.route('**/api/telescopes/rig-1/rig', r => {
+      order.push('rig');
+      rigBody = r.request().postDataJSON() as Record<string, unknown>;
+      return r.fulfill(json({ sensorType: 'color', filters: ['H', 'SII'], mount: 'equatorial', flipPauseMinutes: 10 }));
+    });
+    await page.route('**/api/telescopes/rig-1', r => {
+      if (r.request().method() === 'PUT') order.push('telescope');
+      return r.fulfill(json(SAVABLE));
+    });
+    await page.reload();
+    await openTelescopeEditor(page, 'Import');
+
+    await page.getByRole('button', { name: 'Color', exact: true }).click();
+    await page.getByLabel('Filters you own').fill('H, SII');
+    await page.getByRole('group', { name: 'Mount' }).getByRole('button', { name: 'Equatorial', exact: true }).click();
+    await page.getByLabel('Pause at the flip (minutes)').fill('10');
+    await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+
+    await expect.poll(() => order).toEqual(['rig', 'telescope']);
+    expect(rigBody).toMatchObject({ sensorType: 'color', filters: ['H', 'SII'], mount: 'equatorial', flipPauseMinutes: 10 });
+  });
+
+  test('Save Changes sends no rig when nothing in it changed', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/settings');
+    await page.route('**/api/telescopes', r => r.fulfill(json([SAVABLE])));
+    let rigCalls = 0;
+    let telescopeCalls = 0;
+    await page.route('**/api/telescopes/rig-1/rig', r => { rigCalls++; return r.fulfill(json(ASIAIR.rig)); });
+    await page.route('**/api/telescopes/rig-1', r => {
+      if (r.request().method() === 'PUT') telescopeCalls++;
+      return r.fulfill(json(SAVABLE));
+    });
+    await page.reload();
+    await openTelescopeEditor(page, 'Import');
+    await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+    await expect.poll(() => telescopeCalls).toBe(1);
+    expect(rigCalls).toBe(0);
+  });
+
   test('a pause outside 0 to 60 minutes cannot be saved', async ({ page }) => {
     await mockAllRoutes(page);
     await page.goto('/settings');

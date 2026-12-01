@@ -352,6 +352,10 @@
       "autoMeasure": {
         "label": "Frames nach dem Import analysieren",
         "description": "Bewertet jedes neue Rohbild im Hintergrund, sobald ein Import abgeschlossen ist, damit die Subframe-Liste beim Öffnen einer Nacht schon gefüllt ist. Jede FITS-Datei wird gelesen, deshalb ist die Option standardmäßig aus. Beim Öffnen einer Nacht wird sie weiterhin bei Bedarf analysiert."
+      },
+      "comets": {
+        "label": "Kometen und Asteroiden im Planer",
+        "description": "Der Planer kann Kometen und helle Asteroiden vorschlagen: die, die Sie im Tab Kometen hinzufügen, und die Kometen, die schon in Ihrer Bibliothek sind. Er fragt den kostenlosen Dienst Horizons des NASA-JPL, wo jeder in den nächsten zwei Wochen von Ihrem Standort aus stehen wird, einmal pro Tag und Komet, und speichert die Antwort."
       }
     },
     "calibration": {
@@ -537,7 +541,8 @@
       "legacySurvey": "Zweiter Ersatz für Himmelsbilder, wo SDSS keine Abdeckung hat. Deckt nur einen Teil des Himmels ab.",
       "nominatim": "Wandelt die Koordinaten deines Beobachtungsstandorts in einen Ortsnamen um.",
       "nebulisDownloads": "Katalogpakete und App-Updates. Nebulis prüft hier auf neue Versionen und lädt sie von hier herunter.",
-      "nebulisPush": "Stellt iPhone-Benachrichtigungen zu, nur wenn du sie aktivierst."
+      "nebulisPush": "Stellt iPhone-Benachrichtigungen zu, nur wenn du sie aktivierst.",
+      "horizons": "Positionen und vorhergesagte Helligkeit von Kometen und Asteroiden von Ihrem Standort aus, für den Tab Kometen des Planers"
     }
   },
   "siteManager": {
@@ -1691,6 +1696,16 @@
           "short": "Taupunkt-Warnung",
           "label": "Taupunkt-Warnung",
           "help": "Wird kurz vor der erwarteten Taubildung gesendet, einmal pro Nacht, nur in Nächten, die klar genug zum Fotografieren sind. Unten wählen Sie den Vorlauf."
+        },
+        "watchdog": {
+          "short": "Nachtwächter",
+          "label": "Nacht läuft schief",
+          "help": "Während einer Aufnahmenacht, wenn die meisten der letzten Aufnahmen unscharf, bewölkt, verzogen sind oder Taufecken zeigen, und erneut, sobald sie wieder gut sind. Benötigt den automatischen Import des Teleskops, am besten alle 10 bis 15 Minuten."
+        },
+        "poor": {
+          "short": "Schwache Nacht",
+          "label": "Schwache Nacht",
+          "help": "Sobald die Bilder einer kürzlich importierten Nacht vermessen sind, wenn ihr Anteil behaltener Bilder oder ihre Bildbewertung deutlich unter den anderen Nächten des Objekts liegt (mindestens zwei, mit je 20 vermessenen Bildern). Wählen Sie unten, wie deutlich."
         }
       },
       "import": {
@@ -1710,6 +1725,18 @@
           "short": "Update",
           "label": "Update verfügbar",
           "help": "Einmal pro neuer Nebulis-Version."
+        }
+      },
+      "iss": {
+        "pass": {
+          "short": "ISS-Überflug",
+          "label": "ISS-Überflug",
+          "help": "Wird kurz bevor die Internationale Raumstation nach Einbruch der Dunkelheit über Ihren Himmel zieht gesendet, einmal pro Überflug. Wählen Sie, wie lange vorher und wie hoch ein Überflug steigen muss."
+        },
+        "transit": {
+          "short": "ISS-Transit",
+          "label": "ISS-Transit vor Mond oder Sonne",
+          "help": "Wird einen Tag vorher gesendet und 2 Stunden vorher mit den neuesten Bahndaten erneut, wenn die Station nahe Ihrem Standort vor Mond oder Sonne zieht. Wählen Sie, wie weit Sie fahren würden."
         }
       },
       "imaging": {
@@ -1745,6 +1772,18 @@
           "short": "Wolken ziehen auf",
           "label": "Wolken ziehen auf",
           "help": "Wird einmal gesendet, während ein Seestar aufnimmt und die Vorhersage für die nächste Stunde 70 % Bewölkung oder mehr zeigt, die aktuelle Stunde aber klarer ist."
+        }
+      },
+      "goal": {
+        "reached": {
+          "short": "Ziel erreicht",
+          "label": "Integrationsziel erreicht",
+          "help": "Wenn die Integration eines Objekts in einem Filter das gesetzte Ziel erreicht, einmal pro Ziel. Ziele, die beim Einschalten schon erreicht sind, werden nicht gemeldet."
+        },
+        "close": {
+          "short": "Ziel erreichbar",
+          "label": "Ziel heute Nacht erreichbar",
+          "help": "Zur abendlichen Prüfzeit die Ziele, deren verbleibende Stunden in die Zeit passen, in der das Objekt im heutigen Aufnahmefenster sichtbar ist, einmal pro Ziel."
         }
       }
     },
@@ -1826,7 +1865,17 @@
       "leadHours_other": "{{count}} Stunden",
       "leadMinutes_one": "{{count}} Minute",
       "leadMinutes_other": "{{count}} Minuten",
-      "dewRow": "Taupunkt-Warnung: {{time}} vor dem Tau"
+      "dewRow": "Taupunkt-Warnung: {{time}} vor dem Tau",
+      "poorLabel": "Melden ab",
+      "poorPoints_one": "{{count}} Punkt unter den anderen Nächten",
+      "poorPoints_other": "{{count}} Punkte unter den anderen Nächten",
+      "issLeadLabel": "Wie lange vor einem ISS-Überflug",
+      "issMinAltLabel": "Überflüge ab",
+      "issMinAlt": "{{deg}}° und höher",
+      "issRow": "ISS-Überflug: {{time}} vorher, ab {{deg}}°",
+      "issTransitRadiusLabel": "Zentrallinie innerhalb von",
+      "issTransitRadius": "{{km}} km",
+      "issTransitRow": "ISS-Transit: Zentrallinie innerhalb von {{km}} km"
     }
   },
   "search": {
@@ -3514,7 +3563,7 @@
   },
   "tleCatalog": {
     "title": "Satellitenkatalog",
-    "description": "Bahndaten der Satelliten (TLE), von CelesTrak heruntergeladen.",
+    "description": "Bahndaten der Satelliten (TLE), von CelesTrak heruntergeladen. Für ISS-Überflüge werden zusätzlich die Bahnelemente der Station abgerufen, höchstens alle 4 Stunden.",
     "stale": "Veraltet",
     "current": "Aktuell",
     "notLoaded": "Nicht geladen",

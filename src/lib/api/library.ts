@@ -1,5 +1,5 @@
-import type { AstroObject, Session, ProcessedImage, ProjectArchive, SessionCaptureSummary, ProcessingStatus, GalleryCrop, SessionFile } from '../../types';
-export type { ProcessedImage, ProjectArchive, ProcessingStatus };
+import type { AstroObject, Session, ProcessedImage, ProjectArchive, ProjectArchiveContents, SessionCaptureSummary, ProcessingStatus, GalleryCrop, SessionFile } from '../../types';
+export type { ProcessedImage, ProjectArchive, ProjectArchiveContents, ProcessingStatus };
 import { fetchJSON, authHeaders, BASE, ApiRequestError } from './client';
 import type { ConnectionType as TransportKind } from './telescopes';
 import { currentThemeId } from '../catalogImage';
@@ -1208,6 +1208,16 @@ export function uploadProjectArchive(
   });
 }
 
+/** What a zip project archive holds (report, finals, log, file list), read
+ *  on the server from the zip's directory without unpacking it. */
+export const getProjectArchiveContents = (id: string) =>
+  fetchJSON<ProjectArchiveContents>(`/library/project-archives/${encodeURIComponent(id)}/contents`);
+
+/** URL of one file inside a project archive. A safe image comes back inline
+ *  unless `download` is set; anything else is always a download. */
+export const projectArchiveEntryUrl = (id: string, entryPath: string, download = false) =>
+  `${BASE}/library/project-archives/${encodeURIComponent(id)}/entry?path=${encodeURIComponent(entryPath)}${download ? '&download=1' : ''}`;
+
 export const deleteProjectArchive = (objectId: string, id: string) =>
   fetchJSON<{ deleted: boolean; id: string }>(
     `/library/objects/${encodeURIComponent(objectId)}/project-archives/${encodeURIComponent(id)}`,
@@ -1777,6 +1787,25 @@ export interface StackingPlanGroup {
   flatDark: StackingCalibration | null;
   bias: StackingCalibration | null;
   issues: StackingIssue[];
+  /** The rig set (StackingRig.id) of the group, when the plan has several. */
+  rig?: string;
+}
+
+/** One rig or optical train's set, when an export has several: each goes in its own folder of the ZIP. */
+export interface StackingRig {
+  id: string;
+  /** e.g. "Elendil (Reducer 0.75x)"; null when nothing is known about it. */
+  label: string | null;
+  /** Its folder in the ZIP, e.g. `RIG_Elendil-Reducer-0-75x`. */
+  folder: string;
+  source: 'session' | 'header';
+  telescopeId: string | null;
+  telescope: string | null;
+  opticalConfig: string | null;
+  focalLengthMm: number | null;
+  camera: string | null;
+  nights: string[];
+  totals: StackingPlan['totals'];
 }
 
 export interface StackingPlan {
@@ -1787,6 +1816,8 @@ export interface StackingPlan {
   groups: StackingPlanGroup[];
   /** Nights with raw frames that have no analysis yet (counted as kept until measured). */
   unmeasuredByNight: Record<string, number>;
+  /** Only when the lights come from several rigs or optical trains. */
+  rigs?: StackingRig[];
   totals: { lights: number; excluded: number; calibrationFrames: number; bytes: number; errors: number; warnings: number };
 }
 

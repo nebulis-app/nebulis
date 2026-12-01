@@ -603,6 +603,38 @@
       "reviewFrames_one": "1 subframe beoordelen",
       "reviewFrames_other": "{{count}} subframes beoordelen",
       "exportForStacking": "Exporteren voor stacken"
+    },
+    "archiveContents": {
+      "show": "Inhoud tonen",
+      "hide": "Inhoud verbergen",
+      "loading": "Archief wordt gelezen…",
+      "loadFailed": "Dit archief kon niet worden geopend. {{error}}",
+      "finals": "Eindbeelden",
+      "noFinals": "Geen eindbeeld gevonden in dit archief.",
+      "matchesProcessed": "Bewerkte afbeelding: {{title}}",
+      "downloadFile": "Bestand downloaden",
+      "downloadNamed": "{{name}} downloaden",
+      "report": "Rapport",
+      "reportInvalid": "Het rapport in dit archief wordt niet getoond: {{reason}}",
+      "decision": {
+        "accepted": "Aanvaard",
+        "rejected": "Afgewezen",
+        "adjusted": "Aangepast",
+        "skipped": "Overgeslagen"
+      },
+      "proposal": "Voorstel:",
+      "decisionNote": "Beslissing:",
+      "stagePreview": "Voorbeeld van {{stage}}",
+      "log": "Verwerkingslog",
+      "logTruncated": "Alleen het begin van het log wordt getoond. Download het om alle {{size}} te lezen.",
+      "files_one": "{{count}} bestand",
+      "files_other": "{{count}} bestanden",
+      "downloadArchive": "Archief downloaden",
+      "documentsHint": "De documentatie van het archief staat in de bestandenlijst, om te downloaden.",
+      "unreadable": "Dit bestand kan niet los worden geopend. Download het hele archief.",
+      "skipped_one": "{{count}} bestand met een onveilige naam is weggelaten.",
+      "skipped_other": "{{count}} bestanden met onveilige namen zijn weggelaten.",
+      "truncated": "Het archief bevat meer bestanden dan er getoond kunnen worden."
     }
   },
   "galleryPage": {

@@ -1364,7 +1364,10 @@ describe('the telescope\'s own imaging', () => {
     await settle();
 
     expect((await call('GET', '/native/imaging')).json.data).toMatchObject({ running: true, phase: 'stacking', target: 'M42', exposureS: 20 });
-    expect(sent().slice(0, 8)).toEqual(['iscope_get_app_state', 'get_device_state', 'iscope_get_app_state', 'set_setting', 'set_setting', 'iscope_start_view', 'scope_set_track_state', 'iscope_start_stack']);
+    expect(sent().slice(0, 3)).toEqual(['iscope_get_app_state', 'get_device_state', 'iscope_get_app_state']);
+    // The commands, in order. The watch reads the state every 25 ms here, so on a slow machine a read lands between two of them.
+    expect(sent().filter(m => m !== 'iscope_get_app_state' && m !== 'get_device_state').slice(0, 5))
+      .toEqual(['set_setting', 'set_setting', 'iscope_start_view', 'scope_set_track_state', 'iscope_start_stack']);
     expect(sent()).toContain('iscope_start_stack');
     expect(scope.received.find(f => f.method === 'scope_set_track_state')?.params).toBe(true);
     expect(scope.received.filter(f => f.method === 'set_setting').map(f => f.params)).toEqual([{ exp_ms: { stack_l: 20000 } }, { auto_af: true }]);

@@ -790,6 +790,8 @@
     "planFailed": "Kalibrierbilder konnten nicht zugeordnet werden.",
     "matching": "Kalibrierbilder werden zugeordnet…",
     "summary": "{{lights}} Lights · {{calibration}} Kalibrierbilder · {{size}}",
+    "rigsNote": "Mit {{count}} Setups oder optischen Aufbauten aufgenommen: Das ZIP enthält einen Satz pro Setup, jeden in einem eigenen Ordner mit der passenden Kalibrierung. Stacke jeden Satz für sich.",
+    "unknownRig": "Unbekanntes Setup",
     "excluded_one": "{{count}} nicht behaltenes ausgelassen",
     "excluded_other": "{{count}} nicht behaltene ausgelassen",
     "ready": "Kalibrierung vollständig",

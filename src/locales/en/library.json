@@ -603,6 +603,38 @@
       "reviewFrames_one": "Review 1 frame",
       "reviewFrames_other": "Review {{count}} frames",
       "exportForStacking": "Export for stacking"
+    },
+    "archiveContents": {
+      "show": "Show what is inside",
+      "hide": "Hide contents",
+      "loading": "Reading the archive…",
+      "loadFailed": "This archive could not be opened. {{error}}",
+      "finals": "Final images",
+      "noFinals": "No final image found in this archive.",
+      "matchesProcessed": "Processed image: {{title}}",
+      "downloadFile": "Download file",
+      "downloadNamed": "Download {{name}}",
+      "report": "Report",
+      "reportInvalid": "The report in this archive is not shown: {{reason}}",
+      "decision": {
+        "accepted": "Accepted",
+        "rejected": "Rejected",
+        "adjusted": "Adjusted",
+        "skipped": "Skipped"
+      },
+      "proposal": "Proposal:",
+      "decisionNote": "Decision:",
+      "stagePreview": "Preview of {{stage}}",
+      "log": "Processing log",
+      "logTruncated": "Only the start of the log is shown. Download it to read all {{size}}.",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "downloadArchive": "Download archive",
+      "documentsHint": "The archive's documentation is in the file list, to download.",
+      "unreadable": "This file cannot be opened on its own. Download the whole archive.",
+      "skipped_one": "{{count}} file with an unsafe name was left out.",
+      "skipped_other": "{{count}} files with unsafe names were left out.",
+      "truncated": "The archive has more files than can be listed."
     }
   },
   "galleryPage": {

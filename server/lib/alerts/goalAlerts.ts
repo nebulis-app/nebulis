@@ -17,6 +17,7 @@ import type { GoalFilterProgress, GoalReachedAlertData, GoalWithinReach } from '
 import { getIntegrationProgressForGoalObjects, type ObjectIntegrationProgress } from '../library/integration.js';
 import { getLibraryObjectNames } from '../library/objects.js';
 import { getActiveSite, type ObservingSite } from '../observingSites.js';
+import { siteTimeZone } from '../siteTimeZone.js';
 import { windowPrefsOf } from '../imagingWindow.js';
 import { getById } from '../dsoCatalog.js';
 import { rankNights } from '../explore/nights.js';
@@ -97,7 +98,8 @@ export function hoursUpTonight(objectId: string, site: ObservingSite, night: str
   if (site.latitude == null || site.longitude == null) return null;
   const entry = getById(objectId);
   if (!entry) return null;
-  const { latitude: lat, longitude: lon, timezone } = site;
+  const { latitude: lat, longitude: lon } = site;
+  const timezone = siteTimeZone(site);
   const prefs = windowPrefsOf(site);
   const [ranked] = rankNights(entry, { lat, lon, minAlt: site.minAlt, horizonProfile: site.horizonProfile, timezone }, [night],
     date => darkWindow(date, lat, lon, timezone, prefs));
@@ -129,7 +131,7 @@ export async function runGoalAlerts(now: Date, sources: GoalAlertSources = libra
 
   const site = getActiveSite();
   const closeDue = hasAlertListener('goal.close') && site.latitude != null && site.longitude != null
-    && isClearNightCheckDue(now, getAlertConfig().clearNight.checkTime, site.timezone, getAlertState<string>(CLOSE_NIGHT_KEY));
+    && isClearNightCheckDue(now, getAlertConfig().clearNight.checkTime, siteTimeZone(site), getAlertState<string>(CLOSE_NIGHT_KEY));
   if (!reachedDue && !closeDue) return 0;
 
   const progress = sources.progress();
@@ -150,14 +152,15 @@ export async function runGoalAlerts(now: Date, sources: GoalAlertSources = libra
   }
 
   if (closeDue) {
-    const night = localDateKey(now, site.timezone);
+    const timeZone = siteTimeZone(site);
+    const night = localDateKey(now, timeZone);
     setAlertState(CLOSE_NIGHT_KEY, night);
     const announced = getAlertState<string[]>(CLOSE_ANNOUNCED_KEY) ?? [];
     const goals = goalsWithinReach(progress, id => sources.hoursUp(id, site, night), new Set(announced), nameOf);
     if (goals.length > 0) {
       const keys = goals.map(g => closeKey(g.objectId, g.filter, g.goalSec));
       setAlertState(CLOSE_ANNOUNCED_KEY, [...announced, ...keys].slice(-MAX_ANNOUNCED));
-      await dispatchAlert({ type: 'goal.close', occurredAt: at, data: { siteName: site.name, night, timeZone: site.timezone, goals } });
+      await dispatchAlert({ type: 'goal.close', occurredAt: at, data: { siteName: site.name, night, timeZone, goals } });
       sent++;
     }
   }

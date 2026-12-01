@@ -92,11 +92,17 @@ jobs:
 
   e2e:
     # Separate job because it needs a browser binary and its own dev server.
-    # These 23 specs existed but ran in no workflow at all, so UI regressions
+    # The specs once ran in no workflow at all, so UI regressions
     # (renamed exports, moved actions, changed labels) reached users with every
     # other check green. The suite is deterministic headless Chromium.
+    # Split in three: one worker needs about half an hour for the whole suite, and
+    # the job was cut at 20 minutes before it could report anything.
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
 
     steps:
       - uses: actions/checkout@v4
@@ -121,7 +127,7 @@ jobs:
       # the API with page.route, so no backend is required), and sets
       # retries: 2 / workers: 1 when CI is set, which GitHub Actions does.
       - name: Run end-to-end tests
-        run: pnpm exec playwright test
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/3
 
       # The report is the only readable failure detail (screenshots, traces on
       # first retry), and playwright-report/ is gitignored, so keep it here.
@@ -129,7 +135,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore

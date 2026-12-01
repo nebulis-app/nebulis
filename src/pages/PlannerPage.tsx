@@ -32,7 +32,7 @@ import { CalendarRange, CalendarPlus, Check, Copy, Loader2, ListTree, Frame, Moo
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../hooks/useTheme';
-import { getPlannerTargets, getForecastForSite, getBlockVerdicts, type ForecastHour, type PlannerTarget } from '../lib/api/planner';
+import { getPlannerTargets, getPlannerComets, getForecastForSite, getBlockVerdicts, type EphemerisRow, type ForecastHour, type PlannerTarget } from '../lib/api/planner';
 import { useActiveSite } from '../hooks/useActiveSite';
 import { windowPrefsOf } from '../lib/imagingWindow';
 import { listPlannedSessions, createPlannedSession, updatePlannedSession, deletePlannedSession, type PlannedSession, type PlannedSessionCreate } from '../lib/api/plannedSessions';
@@ -63,6 +63,8 @@ import { FRAMING_MOSAIC_ENABLED } from '../lib/framingMosaic';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { flipInBlock, flipSettingsFor, type BlockFlip } from '../lib/meridianFlip';
 import { listTelescopes } from '../lib/api/telescopes';
+import { bodyPositionFor, placeMovingBody } from '../lib/cometPosition';
+import { CometsPanel } from '../components/planner/CometsPanel';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin, TELESCOPE_PROFILE_PREFIX } from '../lib/telescopeFov';
 import { FitBadge } from '../components/FitBadge';
 import { filterRecommendations } from '../lib/filterRecommendations';
@@ -203,6 +205,38 @@ export function PlannerPage() {
   });
   const planner = plannerQuery.data;
   const observerTimezone = planner?.observerTimezone || settingsTimezone;
+
+  // Comets and asteroids (JPL Horizons, opt-in): the server answers with the list even when the setting is off, so the
+  // Comets tab can say how to turn it on. Tonight's ones join the targets like any other.
+  const cometsQuery = useQuery({
+    queryKey: ['planner-comets', effectiveSiteId, isToday ? 'today' : selectedDateKey],
+    queryFn: () => getPlannerComets({
+      ...(isToday ? {} : { date: selectedDateKey }),
+      ...(effectiveSiteId ? { siteId: effectiveSiteId } : {}),
+    }),
+    enabled: sitesReady,
+    staleTime: 10 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+  const comets = cometsQuery.data;
+  const plannerTargets = useMemo(() => {
+    const base = planner?.targets ?? [];
+    const moving = (comets?.bodies ?? []).flatMap(b => (b.target ? [b.target] : []));
+    return moving.length > 0 ? [...base, ...moving] : base;
+  }, [planner?.targets, comets]);
+  // A comet moves through the night: a block takes the position at its middle, from tonight's hourly rows.
+  const bodyRowsRef = useRef(new Map<string, EphemerisRow[]>());
+  useEffect(() => {
+    bodyRowsRef.current = new Map((comets?.bodies ?? []).filter(b => b.tonight.length > 0).map(b => [b.body.designation, b.tonight]));
+  }, [comets]);
+  const placeBody = useCallback(<T extends PlannedSessionCreate>(block: T): T => placeMovingBody(block, bodyRowsRef.current), []);
+  // The same for a block moved to other times (drag, resize, Optimize plan, its Undo): the position to save with the
+  // new times, or nothing for a fixed object.
+  const movedBodyPosition = useCallback(
+    (objectId: string, startTime: string, endTime: string): { ra: number; dec: number } | Record<string, never> =>
+      bodyPositionFor(objectId, startTime, endTime, bodyRowsRef.current) ?? {},
+    [],
+  );
   useEffect(() => {
     if (!observerTimezone || dateTouched) return;
     setSelectedDate(plannerToday(new Date(), observerTimezone));
@@ -393,14 +427,15 @@ export function PlannerPage() {
 
   // ── Mutations ──────────────────────────────────────────────────────────
   const createMut = useMutation({
-    mutationFn: createPlannedSession,
+    mutationFn: (vars: PlannedSessionCreate) => createPlannedSession(placeBody(vars)),
     // Optimistically add the block so it appears on the timeline immediately,
     // even while catalog thumbnails are still loading. Those image requests can
     // saturate the browser's per-host connection pool, which otherwise delays
     // both this POST and the follow-up refetch, making a dropped block look
     // stuck on "Saving" and never appear. The real row replaces the temp one as
     // soon as the server responds.
-    onMutate: async (vars: PlannedSessionCreate) => {
+    onMutate: async (rawVars: PlannedSessionCreate) => {
+      const vars = placeBody(rawVars);
       await queryClient.cancelQueries({ queryKey: ['planned-sessions'] });
       const tempId = makeTempId();
       const now = new Date().toISOString();
@@ -443,7 +478,7 @@ export function PlannerPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['planned-sessions'] }),
   });
   const updateMut = useMutation({
-    mutationFn: (vars: { id: number; patch: { startTime?: string; endTime?: string; framingSetup?: string; filterBand?: FilterBand | null; filter?: string | null } }) =>
+    mutationFn: (vars: { id: number; patch: { startTime?: string; endTime?: string; framingSetup?: string; filterBand?: FilterBand | null; filter?: string | null; ra?: number; dec?: number } }) =>
       updatePlannedSession(vars.id, vars.patch),
     onMutate: async (vars) => {
       await queryClient.cancelQueries({ queryKey: ['planned-sessions'] });
@@ -507,7 +542,7 @@ export function PlannerPage() {
   const [arrangingPlan, setArrangingPlan] = useState(false);
   const [arrangeNotice, setArrangeNotice] = useState<string | null>(null);
   const [arrangeUndo, setArrangeUndo] = useState<
-    { id: number; startTime: string; endTime: string }[] | null
+    { id: number; startTime: string; endTime: string; ra?: number; dec?: number }[] | null
   >(null);
   // handleQuickAdd (the target list's "+" button, the only way to schedule on
   // a phone where drag-and-drop isn't available) used to fail several of its
@@ -658,9 +693,16 @@ export function PlannerPage() {
       const newStart = new Date(clampedStart);
       const newEnd = new Date(clampedStart + originalDuration);
       if (minutesBetween(newStart, newEnd) < MIN_BLOCK_MINUTES) return;
-      updateMutate({ id, patch: { startTime: newStart.toISOString(), endTime: newEnd.toISOString() } });
+      updateMutate({
+        id,
+        patch: {
+          startTime: newStart.toISOString(),
+          endTime: newEnd.toISOString(),
+          ...movedBodyPosition(session.objectId, newStart.toISOString(), newEnd.toISOString()),
+        },
+      });
     }
-  }, [createMutate, updateMutate, sessions, timelineStartIso, timelineEndIso]);
+  }, [createMutate, updateMutate, sessions, timelineStartIso, timelineEndIso, movedBodyPosition]);
 
   const handleResize = useCallback(
     (id: number, edge: 'top' | 'bottom', deltaMinutes: number, commit: boolean) => {
@@ -694,10 +736,13 @@ export function PlannerPage() {
       if (minutesBetween(newStart, newEnd) < MIN_BLOCK_MINUTES) return;
       updateMutate({
         id,
-        patch: edge === 'top' ? { startTime: newStart.toISOString() } : { endTime: newEnd.toISOString() },
+        patch: {
+          ...(edge === 'top' ? { startTime: newStart.toISOString() } : { endTime: newEnd.toISOString() }),
+          ...movedBodyPosition(session.objectId, newStart.toISOString(), newEnd.toISOString()),
+        },
       });
     },
-    [sessions, timelineStartIso, timelineEndIso, updateMutate],
+    [sessions, timelineStartIso, timelineEndIso, updateMutate, movedBodyPosition],
   );
 
   const handleCopyFromPrevNight = useCallback(async () => {
@@ -724,7 +769,7 @@ export function PlannerPage() {
           const newStart = clampTime(new Date(new Date(s.startTime).getTime() + DAY_MS), windowStart, windowEnd);
           const newEnd = clampTime(new Date(new Date(s.endTime).getTime() + DAY_MS), windowStart, windowEnd);
           if (minutesBetween(newStart, newEnd) < MIN_BLOCK_MINUTES) return Promise.resolve();
-          return createPlannedSession({
+          return createPlannedSession(placeBody({
             objectId: s.objectId,
             objectName: s.objectName,
             ra: s.ra,
@@ -733,7 +778,7 @@ export function PlannerPage() {
             endTime: newEnd.toISOString(),
             filterBand: s.filterBand ?? null,
             filter: s.filter ?? null,
-          });
+          }));
         }),
       );
       await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
@@ -745,7 +790,7 @@ export function PlannerPage() {
     } finally {
       setCopyingPrevNight(false);
     }
-  }, [observerLat, observerLon, timelineStartIso, timelineEndIso, queryClient, t]);
+  }, [observerLat, observerLon, timelineStartIso, timelineEndIso, queryClient, t, placeBody]);
 
   // Moon-proximity + sky-visibility verdicts for placed blocks. Computed
   // server-side (POST /planner/verdict, see server/lib/autoPlan.ts's sibling
@@ -1026,8 +1071,8 @@ export function PlannerPage() {
    */
   // Pulled into locals so the callback's dependency list names exactly what it
   // reads. Naming `planner?.targets` there makes the React Compiler infer the
-  // whole `planner` object and refuse to preserve the memoization.
-  const plannerTargets = planner?.targets;
+  // whole `planner` object and refuse to preserve the memoization. The targets
+  // are `plannerTargets` above, tonight's comets included.
   const plannerMoonIllumination = planner?.moonIllumination;
   const handleAddAllWishlistToPlan = useCallback(async (wishlistTargets: WishlistItem[]) => {
     if (observerLat == null || observerLon == null || !timelineStartIso || !timelineEndIso) return;
@@ -1066,14 +1111,14 @@ export function PlannerPage() {
         const start = clampTime(snapToGrid(slot.start), tStart, tEnd);
         const end = clampTime(new Date(start.getTime() + DEFAULT_BLOCK_MINUTES * 60_000), tStart, tEnd);
         if (minutesBetween(start, end) < MIN_BLOCK_MINUTES) continue;
-        await createPlannedSession({
+        await createPlannedSession(placeBody({
           objectId: target.id,
           objectName: target.name,
           ra: target.ra,
           dec: target.dec,
           startTime: start.toISOString(),
           endTime: end.toISOString(),
-        });
+        }));
         busy.push({ start: start.getTime(), end: end.getTime() });
       }
       await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
@@ -1087,7 +1132,7 @@ export function PlannerPage() {
     } finally {
       setAddingAllWishlist(false);
     }
-  }, [observerLat, observerLon, timelineStartIso, timelineEndIso, darkStartIso, darkEndIso, sessions, plannerTargets, plannerMoonIllumination, queryClient]);
+  }, [observerLat, observerLon, timelineStartIso, timelineEndIso, darkStartIso, darkEndIso, sessions, plannerTargets, plannerMoonIllumination, queryClient, placeBody]);
 
   /** The best few targets not yet on the night, offered inside an empty stretch. */
   const gapSuggestions = useMemo<GapSuggestion[]>(() => {
@@ -1138,7 +1183,7 @@ export function PlannerPage() {
             minSeparation: b.moonSeparation,
             illumination: nightMoonIllumination ?? 0,
           });
-        await createPlannedSession({
+        await createPlannedSession(placeBody({
           objectId: b.target.id,
           objectName: b.target.name,
           ra: b.target.ra,
@@ -1147,11 +1192,11 @@ export function PlannerPage() {
           endTime: b.end.toISOString(),
           filterBand: pick?.band ?? b.filterBand ?? null,
           filter: pick?.filter ?? null,
-        });
+        }));
       }
       await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
     },
-    [queryClient, timelineStartIso, timelineEndIso, integrationProgressFor, nightMoonIllumination],
+    [queryClient, timelineStartIso, timelineEndIso, integrationProgressFor, nightMoonIllumination, placeBody],
   );
 
   /**
@@ -1232,9 +1277,16 @@ export function PlannerPage() {
       return;
     }
 
+    // A comet's block moved to other times is at the comet's position then; Undo puts back the old position too.
+    const positionById = new Map(changes.flatMap(b => {
+      const s = previousById.get(b.id);
+      return s ? [[b.id, movedBodyPosition(s.objectId, b.start.toISOString(), b.end.toISOString())] as const] : [];
+    }));
     const undo = changes.flatMap(b => {
       const s = previousById.get(b.id);
-      return s ? [{ id: s.id, startTime: s.startTime, endTime: s.endTime }] : [];
+      if (!s) return [];
+      const moved = 'ra' in (positionById.get(b.id) ?? {});
+      return [{ id: s.id, startTime: s.startTime, endTime: s.endTime, ...(moved ? { ra: s.ra, dec: s.dec } : {}) }];
     });
 
     setArrangingPlan(true);
@@ -1249,7 +1301,7 @@ export function PlannerPage() {
         ? old.map(s => {
             const arranged = arrangedById.get(s.id);
             return arranged
-              ? { ...s, startTime: arranged.start.toISOString(), endTime: arranged.end.toISOString() }
+              ? { ...s, startTime: arranged.start.toISOString(), endTime: arranged.end.toISOString(), ...positionById.get(s.id) }
               : s;
           })
         : old,
@@ -1260,6 +1312,7 @@ export function PlannerPage() {
         await updatePlannedSession(change.id, {
           startTime: change.start.toISOString(),
           endTime: change.end.toISOString(),
+          ...positionById.get(change.id),
         });
       }
       const first = result.blocks[0];
@@ -1291,6 +1344,7 @@ export function PlannerPage() {
     nightForecastHours,
     queryClient,
     t,
+    movedBodyPosition,
   ]);
 
   const handleUndoArrange = useCallback(async () => {
@@ -1303,6 +1357,7 @@ export function PlannerPage() {
         await updatePlannedSession(previous.id, {
           startTime: previous.startTime,
           endTime: previous.endTime,
+          ...(previous.ra != null && previous.dec != null ? { ra: previous.ra, dec: previous.dec } : {}),
         });
       }
       setArrangeUndo(null);
@@ -1458,7 +1513,7 @@ export function PlannerPage() {
 
   const targetsPane = (
     <LibraryPanel
-      targets={planner?.targets ?? []}
+      targets={plannerTargets}
       initialQuery={initialSearch}
       observerLat={observerLat}
       observerLon={observerLon}
@@ -1471,6 +1526,7 @@ export function PlannerPage() {
       onQuickAdd={hasWindow ? handleQuickAdd : undefined}
       onShowDetails={handleShowTargetDetails}
       onOpenExplore={() => navigate(`/explore/all?visibility=tonight&sort=tonight&night=${selectedDateKey}`)}
+      cometsPanel={<CometsPanel data={comets} loading={cometsQuery.isLoading} isDark={isDark} observerTimezone={observerTimezone} />}
     />
   );
 
@@ -1739,7 +1795,7 @@ export function PlannerPage() {
 
       {autoPlanOpen && autoPlanRange && observerLat != null && observerLon != null && (
         <AutoPlanModal
-          targets={planner?.targets ?? []}
+          targets={plannerTargets}
           observerLat={observerLat}
           observerLon={observerLon}
           scheduleStart={autoPlanRange.start}

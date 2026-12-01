@@ -1,5 +1,5 @@
-import type { AstroObject, Session, ProcessedImage, ProjectArchive, SessionCaptureSummary, ProcessingStatus, GalleryCrop, SessionFile } from '../../types';
-export type { ProcessedImage, ProjectArchive, ProcessingStatus };
+import type { AstroObject, Session, ProcessedImage, ProjectArchive, ProjectArchiveContents, SessionCaptureSummary, ProcessingStatus, GalleryCrop, SessionFile } from '../../types';
+export type { ProcessedImage, ProjectArchive, ProjectArchiveContents, ProcessingStatus };
 import { fetchJSON, authHeaders, BASE, ApiRequestError } from './client';
 import type { ConnectionType as TransportKind } from './telescopes';
 import { currentThemeId } from '../catalogImage';
@@ -1207,6 +1207,16 @@ export function uploadProjectArchive(
     xhr.send(formData);
   });
 }
+
+/** What a zip project archive holds (report, finals, log, file list), read
+ *  on the server from the zip's directory without unpacking it. */
+export const getProjectArchiveContents = (id: string) =>
+  fetchJSON<ProjectArchiveContents>(`/library/project-archives/${encodeURIComponent(id)}/contents`);
+
+/** URL of one file inside a project archive. A safe image comes back inline
+ *  unless `download` is set; anything else is always a download. */
+export const projectArchiveEntryUrl = (id: string, entryPath: string, download = false) =>
+  `${BASE}/library/project-archives/${encodeURIComponent(id)}/entry?path=${encodeURIComponent(entryPath)}${download ? '&download=1' : ''}`;
 
 export const deleteProjectArchive = (objectId: string, id: string) =>
   fetchJSON<{ deleted: boolean; id: string }>(

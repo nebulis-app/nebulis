@@ -15,6 +15,12 @@ import {
   ALERT_LANGUAGES,
   DEW_LEAD_MAX_MINUTES,
   DEW_LEAD_MIN_MINUTES,
+  ISS_LEAD_MAX_MINUTES,
+  ISS_LEAD_MIN_MINUTES,
+  ISS_MIN_ALTITUDE_MAX,
+  ISS_MIN_ALTITUDE_MIN,
+  ISS_TRANSIT_RADIUS_MAX_KM,
+  ISS_TRANSIT_RADIUS_MIN_KM,
   EVENING_HHMM,
   POOR_NIGHT_MAX_POINTS,
   POOR_NIGHT_MIN_POINTS,
@@ -47,6 +53,12 @@ export const AlertDetailsPatchSchema = z.object({
     .describe('Minutes before the expected dew to send the dew warning'),
   poorNightPoints: z.number().int().min(POOR_NIGHT_MIN_POINTS).max(POOR_NIGHT_MAX_POINTS).optional()
     .describe("Points (0-100 scale) a night's kept share or frame score must fall below the object's other nights for the poor-night alert"),
+  issLeadMinutes: z.number().int().min(ISS_LEAD_MIN_MINUTES).max(ISS_LEAD_MAX_MINUTES).optional()
+    .describe('Minutes before a visible ISS pass to send its alert'),
+  issMinAltitude: z.number().int().min(ISS_MIN_ALTITUDE_MIN).max(ISS_MIN_ALTITUDE_MAX).optional()
+    .describe('Only ISS passes reaching at least this altitude, degrees'),
+  issTransitRadiusKm: z.number().int().min(ISS_TRANSIT_RADIUS_MIN_KM).max(ISS_TRANSIT_RADIUS_MAX_KM).optional()
+    .describe('Only ISS transits whose centre line passes within this distance of the site, km'),
 });
 
 export const AlertChannelBodySchema = z.object({
@@ -95,6 +107,9 @@ export const AlertDetailsSchema = z.object({
   plan: z.boolean(),
   dewLeadMinutes: z.number().int(),
   poorNightPoints: z.number().int(),
+  issLeadMinutes: z.number().int(),
+  issMinAltitude: z.number().int(),
+  issTransitRadiusKm: z.number().int(),
 });
 
 export const AlertChannelSchema = z.object({

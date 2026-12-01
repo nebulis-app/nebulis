@@ -603,6 +603,38 @@
       "reviewFrames_one": "Examiner 1 brute",
       "reviewFrames_other": "Examiner {{count}} brutes",
       "exportForStacking": "Exporter pour l'empilement"
+    },
+    "archiveContents": {
+      "show": "Voir le contenu",
+      "hide": "Masquer le contenu",
+      "loading": "Lecture de l'archive…",
+      "loadFailed": "Impossible d'ouvrir cette archive. {{error}}",
+      "finals": "Images finales",
+      "noFinals": "Aucune image finale dans cette archive.",
+      "matchesProcessed": "Image traitée : {{title}}",
+      "downloadFile": "Télécharger le fichier",
+      "downloadNamed": "Télécharger {{name}}",
+      "report": "Rapport",
+      "reportInvalid": "Le rapport de cette archive n'est pas affiché : {{reason}}",
+      "decision": {
+        "accepted": "Acceptée",
+        "rejected": "Refusée",
+        "adjusted": "Ajustée",
+        "skipped": "Ignorée"
+      },
+      "proposal": "Proposition :",
+      "decisionNote": "Décision :",
+      "stagePreview": "Aperçu de {{stage}}",
+      "log": "Journal de traitement",
+      "logTruncated": "Seul le début du journal est affiché. Téléchargez-le pour lire les {{size}}.",
+      "files_one": "{{count}} fichier",
+      "files_other": "{{count}} fichiers",
+      "downloadArchive": "Télécharger l'archive",
+      "documentsHint": "La documentation de l'archive est dans la liste des fichiers, à télécharger.",
+      "unreadable": "Ce fichier ne peut pas être ouvert seul. Téléchargez l'archive entière.",
+      "skipped_one": "{{count}} fichier au nom dangereux a été écarté.",
+      "skipped_other": "{{count}} fichiers aux noms dangereux ont été écartés.",
+      "truncated": "L'archive contient plus de fichiers que la liste ne peut en afficher."
     }
   },
   "galleryPage": {

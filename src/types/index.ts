@@ -103,6 +103,8 @@ export interface Settings {
   serverTimeZone?: string;
   /** Let Annotate ask IMCCE SkyBoT for the asteroids and comets in a picture. Default off. */
   annotateSolarSystem: boolean;
+  /** Let the planner ask JPL Horizons for comet and asteroid positions. Default off. */
+  cometEphemerides: boolean;
   /** Admin opt-in: serve the PixInsight update repository at /plugins/pixinsight/. Default off. */
   pixinsightEnabled: boolean;
   /** Object page layout: 'nights' (grid of observations) or 'media' (every picture on one page). Default 'nights'. */
@@ -347,6 +349,48 @@ export interface ProjectArchive {
   url: string;
   /** Relative library path (folderName/project-archives/filename). */
   path: string;
+}
+
+/** One stage of a processing report (docs/processing-report.md, format version 1). */
+export interface ProcessingReportStage {
+  name: string;
+  measurements: { label: string; value: number | string; unit?: string }[];
+  proposal?: string;
+  decision?: 'accepted' | 'rejected' | 'adjusted' | 'skipped';
+  decisionNote?: string;
+  /** Archive path of a safe preview image, or null. */
+  preview: string | null;
+}
+
+export interface ProcessingReport {
+  format: 'nebulis-processing-report';
+  version: 1;
+  tool: { name: string; version?: string };
+  target?: { name: string };
+  createdAt?: string;
+  summary?: string;
+  stages: ProcessingReportStage[];
+}
+
+/** What a zip processing archive holds, as GET /project-archives/:id/contents returns it. */
+export interface ProjectArchiveContents {
+  archiveId: string;
+  entries: { path: string; size: number; kind: 'image' | 'log' | 'report' | 'document' | 'other'; readable: boolean; previewable: boolean }[];
+  skipped: number;
+  truncated: boolean;
+  reportPath: string | null;
+  report: ProcessingReport | null;
+  reportError: string | null;
+  finals: {
+    path: string;
+    title: string | null;
+    size: number;
+    previewable: boolean;
+    processedImage: { id: string; title: string; thumbUrl: string | null } | null;
+  }[];
+  finalsSource: 'report' | 'convention';
+  log: { path: string; text: string; size: number; truncated: boolean } | null;
+  documents: string[];
 }
 
 /** A framing window on an object's picture: center (0..1 of the image) and

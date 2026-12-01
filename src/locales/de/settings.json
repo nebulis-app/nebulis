@@ -356,6 +356,10 @@
       "solarSystem": {
         "label": "Asteroiden und Kometen",
         "description": "Annotieren kann die Asteroiden und Kometen zeigen, die zum Aufnahmezeitpunkt im Bild standen. Dafür wird der kostenlose Dienst SkyBoT des IMCCE (Paris) nach Himmelsposition und Aufnahmezeit des Bildes gefragt, nur wenn Sie die Ebene im Betrachter einschalten, und die Antwort wird gespeichert. Erfordert ein astrometrisch gelöstes Bild mit bekannter Aufnahmezeit."
+      },
+      "comets": {
+        "label": "Kometen und Asteroiden im Planer",
+        "description": "Der Planer kann Kometen und helle Asteroiden vorschlagen: die, die Sie im Tab Kometen hinzufügen, und die Kometen, die schon in Ihrer Bibliothek sind. Er fragt den kostenlosen Dienst Horizons des NASA-JPL, wo jeder in den nächsten zwei Wochen von Ihrem Standort aus stehen wird, einmal pro Tag und Komet, und speichert die Antwort."
       }
     },
     "calibration": {
@@ -542,7 +546,8 @@
       "nominatim": "Wandelt die Koordinaten deines Beobachtungsstandorts in einen Ortsnamen um.",
       "nebulisDownloads": "Katalogpakete und App-Updates. Nebulis prüft hier auf neue Versionen und lädt sie von hier herunter.",
       "nebulisPush": "Stellt iPhone-Benachrichtigungen zu, nur wenn du sie aktivierst.",
-      "skybot": "Positionen von Asteroiden und Kometen zu einem bestimmten Zeitpunkt, für die Ebene Asteroiden und Kometen in Annotieren"
+      "skybot": "Positionen von Asteroiden und Kometen zu einem bestimmten Zeitpunkt, für die Ebene Asteroiden und Kometen in Annotieren",
+      "horizons": "Positionen und vorhergesagte Helligkeit von Kometen und Asteroiden von Ihrem Standort aus, für den Tab Kometen des Planers"
     }
   },
   "siteManager": {
@@ -1727,6 +1732,18 @@
           "help": "Einmal pro neuer Nebulis-Version."
         }
       },
+      "iss": {
+        "pass": {
+          "short": "ISS-Überflug",
+          "label": "ISS-Überflug",
+          "help": "Wird kurz bevor die Internationale Raumstation nach Einbruch der Dunkelheit über Ihren Himmel zieht gesendet, einmal pro Überflug. Wählen Sie, wie lange vorher und wie hoch ein Überflug steigen muss."
+        },
+        "transit": {
+          "short": "ISS-Transit",
+          "label": "ISS-Transit vor Mond oder Sonne",
+          "help": "Wird einen Tag vorher gesendet und 2 Stunden vorher mit den neuesten Bahndaten erneut, wenn die Station nahe Ihrem Standort vor Mond oder Sonne zieht. Wählen Sie, wie weit Sie fahren würden."
+        }
+      },
       "imaging": {
         "stalled": {
           "short": "Aufnahme gestoppt",
@@ -1856,7 +1873,14 @@
       "dewRow": "Taupunkt-Warnung: {{time}} vor dem Tau",
       "poorLabel": "Melden ab",
       "poorPoints_one": "{{count}} Punkt unter den anderen Nächten",
-      "poorPoints_other": "{{count}} Punkte unter den anderen Nächten"
+      "poorPoints_other": "{{count}} Punkte unter den anderen Nächten",
+      "issLeadLabel": "Wie lange vor einem ISS-Überflug",
+      "issMinAltLabel": "Überflüge ab",
+      "issMinAlt": "{{deg}}° und höher",
+      "issRow": "ISS-Überflug: {{time}} vorher, ab {{deg}}°",
+      "issTransitRadiusLabel": "Zentrallinie innerhalb von",
+      "issTransitRadius": "{{km}} km",
+      "issTransitRow": "ISS-Transit: Zentrallinie innerhalb von {{km}} km"
     }
   },
   "search": {
@@ -3544,7 +3568,7 @@
   },
   "tleCatalog": {
     "title": "Satellitenkatalog",
-    "description": "Bahndaten der Satelliten (TLE), von CelesTrak heruntergeladen.",
+    "description": "Bahndaten der Satelliten (TLE), von CelesTrak heruntergeladen. Für ISS-Überflüge werden zusätzlich die Bahnelemente der Station abgerufen, höchstens alle 4 Stunden.",
     "stale": "Veraltet",
     "current": "Aktuell",
     "notLoaded": "Nicht geladen",

@@ -356,6 +356,10 @@
       "solarSystem": {
         "label": "Asteroids and comets",
         "description": "Annotate can show the asteroids and comets that were in a picture when it was taken. It asks the free IMCCE SkyBoT service in Paris about the picture's sky position and capture time, only when you turn the layer on in the viewer, and keeps the answer. Needs a plate-solved picture with a known capture time."
+      },
+      "comets": {
+        "label": "Comets and asteroids in the planner",
+        "description": "The planner can suggest comets and bright asteroids: the ones you add on its Comets tab, and the comets already in your library. It asks NASA JPL's free Horizons service where each one will be from your site over the next two weeks, once a day per comet, and keeps the answer."
       }
     },
     "calibration": {
@@ -542,7 +546,8 @@
       "nominatim": "Turns the coordinates of your observing site into a place name.",
       "nebulisDownloads": "Catalog packs and app updates. Nebulis checks here for new versions and downloads them from here.",
       "nebulisPush": "Delivers iPhone alerts, only when you turn them on.",
-      "skybot": "Positions of asteroids and comets at a given time, for the Asteroids and comets layer of Annotate"
+      "skybot": "Positions of asteroids and comets at a given time, for the Asteroids and comets layer of Annotate",
+      "horizons": "Comet and asteroid positions and predicted brightness from your site, for the planner's Comets tab"
     }
   },
   "siteManager": {
@@ -1727,6 +1732,18 @@
           "help": "Once per new Nebulis version."
         }
       },
+      "iss": {
+        "pass": {
+          "short": "ISS pass",
+          "label": "ISS pass",
+          "help": "Sent shortly before the International Space Station crosses your sky after dark, once per pass. Choose how far ahead, and how high a pass must get."
+        },
+        "transit": {
+          "short": "ISS transit",
+          "label": "ISS transit of the Moon or the Sun",
+          "help": "Sent a day ahead, then again 2 hours ahead with the latest orbit data, when the station crosses the Moon or the Sun near your site. Choose how far you would drive."
+        }
+      },
       "imaging": {
         "stalled": {
           "short": "Imaging stopped",
@@ -1856,7 +1873,14 @@
       "dewRow": "Dew warning: {{time}} before the dew",
       "poorLabel": "Flag it at",
       "poorPoints_one": "{{count}} point below its other nights",
-      "poorPoints_other": "{{count}} points below its other nights"
+      "poorPoints_other": "{{count}} points below its other nights",
+      "issLeadLabel": "How far ahead of an ISS pass",
+      "issMinAltLabel": "Passes from",
+      "issMinAlt": "{{deg}}° and higher",
+      "issRow": "ISS pass: {{time}} before, {{deg}}° and higher",
+      "issTransitRadiusLabel": "Centre line within",
+      "issTransitRadius": "{{km}} km",
+      "issTransitRow": "ISS transit: centre line within {{km}} km"
     }
   },
   "search": {
@@ -3544,7 +3568,7 @@
   },
   "tleCatalog": {
     "title": "Satellite catalog",
-    "description": "Satellite orbit data (TLE), downloaded from CelesTrak.",
+    "description": "Satellite orbit data (TLE), downloaded from CelesTrak. ISS passes also fetch the station's own elements, at most every 4 hours.",
     "stale": "Stale",
     "current": "Current",
     "notLoaded": "Not loaded",

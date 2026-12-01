@@ -603,6 +603,38 @@
       "reviewFrames_one": "Revisar 1 subfotograma",
       "reviewFrames_other": "Revisar {{count}} subfotogramas",
       "exportForStacking": "Exportar para apilar"
+    },
+    "archiveContents": {
+      "show": "Ver el contenido",
+      "hide": "Ocultar el contenido",
+      "loading": "Leyendo el archivo…",
+      "loadFailed": "No se pudo abrir este archivo. {{error}}",
+      "finals": "Imágenes finales",
+      "noFinals": "No hay ninguna imagen final en este archivo.",
+      "matchesProcessed": "Imagen procesada: {{title}}",
+      "downloadFile": "Descargar el fichero",
+      "downloadNamed": "Descargar {{name}}",
+      "report": "Informe",
+      "reportInvalid": "El informe de este archivo no se muestra: {{reason}}",
+      "decision": {
+        "accepted": "Aceptada",
+        "rejected": "Rechazada",
+        "adjusted": "Ajustada",
+        "skipped": "Omitida"
+      },
+      "proposal": "Propuesta:",
+      "decisionNote": "Decisión:",
+      "stagePreview": "Vista previa de {{stage}}",
+      "log": "Registro de procesado",
+      "logTruncated": "Solo se muestra el principio del registro. Descárgalo para leer los {{size}}.",
+      "files_one": "{{count}} fichero",
+      "files_other": "{{count}} ficheros",
+      "downloadArchive": "Descargar el archivo",
+      "documentsHint": "La documentación del archivo está en la lista de ficheros, para descargar.",
+      "unreadable": "Este fichero no se puede abrir por separado. Descarga el archivo completo.",
+      "skipped_one": "Se ha omitido {{count}} fichero con un nombre no seguro.",
+      "skipped_other": "Se han omitido {{count}} ficheros con nombres no seguros.",
+      "truncated": "El archivo tiene más ficheros de los que se pueden listar."
     }
   },
   "galleryPage": {

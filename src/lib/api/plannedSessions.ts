@@ -61,6 +61,9 @@ interface PlannedSessionPatch {
   filter?: string | null;
   framingSetup?: string;
   skipped?: boolean;
+  /** A comet or asteroid block moved to another time takes the body's position then. */
+  ra?: number;
+  dec?: number;
 }
 
 export const listPlannedSessions = (range?: { from: string; to: string }) => {

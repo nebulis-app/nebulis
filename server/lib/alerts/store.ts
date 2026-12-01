@@ -24,6 +24,15 @@ import {
   DEW_LEAD_DEFAULT_MINUTES,
   DEW_LEAD_MAX_MINUTES,
   DEW_LEAD_MIN_MINUTES,
+  ISS_LEAD_DEFAULT_MINUTES,
+  ISS_LEAD_MAX_MINUTES,
+  ISS_LEAD_MIN_MINUTES,
+  ISS_MIN_ALTITUDE_DEFAULT,
+  ISS_MIN_ALTITUDE_MAX,
+  ISS_MIN_ALTITUDE_MIN,
+  ISS_TRANSIT_RADIUS_DEFAULT_KM,
+  ISS_TRANSIT_RADIUS_MAX_KM,
+  ISS_TRANSIT_RADIUS_MIN_KM,
   EVENING_HHMM,
   NO_ALERT_DETAILS,
   POOR_NIGHT_DEFAULT_POINTS,
@@ -94,6 +103,9 @@ export function parseDetails(raw: string | null | undefined): AlertDetails {
     const v = JSON.parse(raw ?? '{}') as Partial<Record<keyof AlertDetails, unknown>> | null;
     return {
       dew: v?.dew === true, plan: v?.plan === true, dewLeadMinutes: leadOrDefault(v?.dewLeadMinutes), poorNightPoints: pointsOrDefault(v?.poorNightPoints),
+      issLeadMinutes: intInRange(v?.issLeadMinutes, ISS_LEAD_MIN_MINUTES, ISS_LEAD_MAX_MINUTES, ISS_LEAD_DEFAULT_MINUTES),
+      issMinAltitude: intInRange(v?.issMinAltitude, ISS_MIN_ALTITUDE_MIN, ISS_MIN_ALTITUDE_MAX, ISS_MIN_ALTITUDE_DEFAULT),
+      issTransitRadiusKm: intInRange(v?.issTransitRadiusKm, ISS_TRANSIT_RADIUS_MIN_KM, ISS_TRANSIT_RADIUS_MAX_KM, ISS_TRANSIT_RADIUS_DEFAULT_KM),
     };
   } catch {
     return { ...NO_ALERT_DETAILS };
@@ -110,6 +122,10 @@ function pointsOrDefault(v: unknown): number {
   return typeof v === 'number' && Number.isInteger(v) && v >= POOR_NIGHT_MIN_POINTS && v <= POOR_NIGHT_MAX_POINTS ? v : POOR_NIGHT_DEFAULT_POINTS;
 }
 
+function intInRange(v: unknown, min: number, max: number, fallback: number): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
+}
+
 /** A change to some of the switches leaves the others as they were. */
 export function mergeDetails(current: AlertDetails, patch: Partial<AlertDetails> | undefined): AlertDetails {
   return {
@@ -117,6 +133,12 @@ export function mergeDetails(current: AlertDetails, patch: Partial<AlertDetails>
     plan: patch?.plan ?? current.plan,
     dewLeadMinutes: patch?.dewLeadMinutes === undefined ? current.dewLeadMinutes : leadOrDefault(patch.dewLeadMinutes),
     poorNightPoints: patch?.poorNightPoints === undefined ? current.poorNightPoints : pointsOrDefault(patch.poorNightPoints),
+    issLeadMinutes: patch?.issLeadMinutes === undefined ? current.issLeadMinutes
+      : intInRange(patch.issLeadMinutes, ISS_LEAD_MIN_MINUTES, ISS_LEAD_MAX_MINUTES, ISS_LEAD_DEFAULT_MINUTES),
+    issMinAltitude: patch?.issMinAltitude === undefined ? current.issMinAltitude
+      : intInRange(patch.issMinAltitude, ISS_MIN_ALTITUDE_MIN, ISS_MIN_ALTITUDE_MAX, ISS_MIN_ALTITUDE_DEFAULT),
+    issTransitRadiusKm: patch?.issTransitRadiusKm === undefined ? current.issTransitRadiusKm
+      : intInRange(patch.issTransitRadiusKm, ISS_TRANSIT_RADIUS_MIN_KM, ISS_TRANSIT_RADIUS_MAX_KM, ISS_TRANSIT_RADIUS_DEFAULT_KM),
   };
 }
 

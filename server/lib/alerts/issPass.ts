@@ -11,6 +11,7 @@ import { sendToChannel, sendToDevice, type DeliveryResult } from './delivery.js'
 import { getAlertState, listAlertChannels, listAlertDevices, setAlertState } from './store.js';
 import type { AlertEvent } from './types.js';
 import { getActiveSite } from '../observingSites.js';
+import { siteTimeZone } from '../siteTimeZone.js';
 import { PassCalculator, type IssPass } from '../iss/passes.js';
 import { getIssTle, type IssTle } from '../iss/tle.js';
 import { log } from '../logger.js';
@@ -83,7 +84,7 @@ export async function runIssPassAlerts(now: Date, tleSource: () => Promise<IssTl
       occurredAt: now.toISOString(),
       data: {
         siteName: site.name,
-        timeZone: site.timezone,
+        timeZone: siteTimeZone(site),
         start: pass.visible.start.t,
         peak: pass.visible.peak.t,
         end: pass.visible.end.t,

@@ -12,6 +12,7 @@ import { sendToChannel, sendToDevice, type DeliveryResult } from './delivery.js'
 import { getAlertConfig, getAlertState, listAlertChannels, listAlertDevices, setAlertState } from './store.js';
 import type { AlertEvent, DewForecast } from './types.js';
 import { getActiveSite } from '../observingSites.js';
+import { siteTimeZone } from '../siteTimeZone.js';
 import { addDaysToDateKey, localDateKey, localParts } from '../timezone.js';
 import { log } from '../logger.js';
 
@@ -61,9 +62,10 @@ export async function runDewWarnings(now: Date): Promise<number> {
   if (!hours) return 0;
 
   const config = getAlertConfig();
-  const night = observingNight(now, site.timezone);
+  const timeZone = siteTimeZone(site);
+  const night = observingNight(now, timeZone);
   const result = evaluateClearNight({
-    hours, lat: site.latitude, lon: site.longitude, timeZone: site.timezone, siteName: site.name, night,
+    hours, lat: site.latitude, lon: site.longitude, timeZone, siteName: site.name, night,
     maxCloudCover: config.clearNight.maxCloudCover, from: now,
   });
   if (!result || result.clearHours < config.clearNight.minClearHours) return 0;
@@ -77,7 +79,7 @@ export async function runDewWarnings(now: Date): Promise<number> {
     const outcome = await d.send({
       type: 'night.dew',
       occurredAt: now.toISOString(),
-      data: { siteName: site.name, night, timeZone: site.timezone, level: dew.level, from: dew.from, lowTempC: dew.lowTempC, leadMinutes: d.leadMinutes },
+      data: { siteName: site.name, night, timeZone, level: dew.level, from: dew.from, lowTempC: dew.lowTempC, leadMinutes: d.leadMinutes },
     });
     if (outcome.ok) {
       setAlertState(sentKey(d.id), night);

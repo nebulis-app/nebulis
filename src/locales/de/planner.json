@@ -684,12 +684,68 @@
       "belowHorizon": "Zu dieser Zeit unter dem Horizont.",
       "blocked": "Aufgegangen, aber hinter deinem Horizont oder außerhalb deines sichtbaren Himmels.",
       "openObject": "Objektseite öffnen",
-      "openCatalog": "Katalogseite öffnen"
+      "openCatalog": "Katalogseite öffnen",
+      "distance": "Entfernung"
     },
     "list": {
       "title": "Deine Objekte am Himmel um {{time}}",
       "empty": "Keines deiner fotografierten Objekte oder Wunschziele steht zu dieser Zeit über dem Horizont.",
       "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Ansicht",
+      "sky": "Himmel",
+      "universe": "Universum"
+    },
+    "tools": {
+      "play": "Die Nacht abspielen",
+      "pause": "Pause",
+      "download": "Als Bild herunterladen",
+      "layers": "Ebenen",
+      "fullscreen": "Vollbild"
+    },
+    "search": {
+      "label": "Ziel finden",
+      "placeholder": "Ziel finden…"
+    },
+    "sky": {
+      "title": "Der Himmel heute Nacht"
+    },
+    "universe": {
+      "galacticCenter": "Galaktisches Zentrum",
+      "sun": "Sonne",
+      "youAreHere": "Sie sind hier",
+      "arms": {
+        "perseus": "Perseus-Arm",
+        "sagittariusCarina": "Sagittarius-Carina-Arm",
+        "scutumCentaurus": "Scutum-Centaurus-Arm",
+        "norma": "Norma-Arm",
+        "outer": "Äußerer Arm",
+        "local": "Lokaler Arm"
+      },
+      "canvasLabel": "Die Milchstraße von oben, mit Ihren Zielen in ihrer Entfernung",
+      "minimap": "Milchstraße · von oben",
+      "wider": "Ansicht größer als die Galaxis",
+      "viewWidth": "Breite der Ansicht",
+      "region": {
+        "neighbourhood": "Nachbarschaft",
+        "milkyWay": "Milchstraße",
+        "localGroup": "Lokale Gruppe",
+        "deepSky": "Deep Sky"
+      },
+      "title": {
+        "milkyWay": "Die Milchstraße",
+        "localGroup": "Die Lokale Gruppe",
+        "deepSky": "Der tiefe Himmel"
+      },
+      "scale": "Maßstabsgetreu · Ansicht {{width}} breit · scrollen zum Zoomen",
+      "noDistances": "Für keines der gezeigten Objekte ist eine Entfernung bekannt.",
+      "unit": {
+        "ly": "Lj",
+        "kly": "kLj",
+        "Mly": "Mio. Lj",
+        "Gly": "Mrd. Lj"
+      }
     }
   }
 }

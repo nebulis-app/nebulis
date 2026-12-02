@@ -684,12 +684,68 @@
       "belowHorizon": "Below the horizon at this time.",
       "blocked": "Up, but behind your horizon or outside your visible sky.",
       "openObject": "Open object page",
-      "openCatalog": "Open catalog page"
+      "openCatalog": "Open catalog page",
+      "distance": "Distance"
     },
     "list": {
       "title": "Your objects up at {{time}}",
       "empty": "None of your imaged or wishlist objects is above the horizon at this time.",
       "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "View",
+      "sky": "Sky",
+      "universe": "Universe"
+    },
+    "tools": {
+      "play": "Play the night",
+      "pause": "Pause",
+      "download": "Download as a picture",
+      "layers": "Layers",
+      "fullscreen": "Full screen"
+    },
+    "search": {
+      "label": "Find a target",
+      "placeholder": "Find a target…"
+    },
+    "sky": {
+      "title": "Tonight's sky"
+    },
+    "universe": {
+      "galacticCenter": "Galactic centre",
+      "sun": "Sun",
+      "youAreHere": "You are here",
+      "arms": {
+        "perseus": "Perseus arm",
+        "sagittariusCarina": "Sagittarius–Carina arm",
+        "scutumCentaurus": "Scutum–Centaurus arm",
+        "norma": "Norma arm",
+        "outer": "Outer arm",
+        "local": "Local arm"
+      },
+      "canvasLabel": "The Milky Way seen from above, with your targets at their distance",
+      "minimap": "Milky Way · from above",
+      "wider": "View wider than the Galaxy",
+      "viewWidth": "Width of the view",
+      "region": {
+        "neighbourhood": "Neighbourhood",
+        "milkyWay": "Milky Way",
+        "localGroup": "Local Group",
+        "deepSky": "Deep sky"
+      },
+      "title": {
+        "milkyWay": "The Milky Way",
+        "localGroup": "The Local Group",
+        "deepSky": "The deep sky"
+      },
+      "scale": "True scale · view {{width}} across · scroll to zoom",
+      "noDistances": "None of the objects shown has a known distance yet.",
+      "unit": {
+        "ly": "ly",
+        "kly": "kly",
+        "Mly": "Mly",
+        "Gly": "Gly"
+      }
     }
   }
 }

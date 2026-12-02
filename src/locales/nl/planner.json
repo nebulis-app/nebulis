@@ -684,12 +684,68 @@
       "belowHorizon": "Op dit moment onder de horizon.",
       "blocked": "Boven de horizon, maar achter je eigen horizon of buiten je zichtbare hemel.",
       "openObject": "Objectpagina openen",
-      "openCatalog": "Cataloguspagina openen"
+      "openCatalog": "Cataloguspagina openen",
+      "distance": "Afstand"
     },
     "list": {
       "title": "Je objecten aan de hemel om {{time}}",
       "empty": "Geen van je gefotografeerde objecten of verlanglijstdoelen staat op dit moment boven de horizon.",
       "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Weergave",
+      "sky": "Hemel",
+      "universe": "Heelal"
+    },
+    "tools": {
+      "play": "De nacht afspelen",
+      "pause": "Pauze",
+      "download": "Downloaden als afbeelding",
+      "layers": "Lagen",
+      "fullscreen": "Volledig scherm"
+    },
+    "search": {
+      "label": "Doel zoeken",
+      "placeholder": "Doel zoeken…"
+    },
+    "sky": {
+      "title": "De hemel vannacht"
+    },
+    "universe": {
+      "galacticCenter": "Galactisch centrum",
+      "sun": "Zon",
+      "youAreHere": "U bent hier",
+      "arms": {
+        "perseus": "Perseusarm",
+        "sagittariusCarina": "Sagittarius-Carinaarm",
+        "scutumCentaurus": "Scutum-Centaurusarm",
+        "norma": "Winkelhaakarm",
+        "outer": "Buitenste arm",
+        "local": "Lokale arm"
+      },
+      "canvasLabel": "De Melkweg van bovenaf gezien, met uw doelen op hun afstand",
+      "minimap": "Melkweg · van bovenaf",
+      "wider": "Weergave breder dan de Melkweg",
+      "viewWidth": "Breedte van de weergave",
+      "region": {
+        "neighbourhood": "Omgeving",
+        "milkyWay": "Melkweg",
+        "localGroup": "Lokale Groep",
+        "deepSky": "Diepe hemel"
+      },
+      "title": {
+        "milkyWay": "De Melkweg",
+        "localGroup": "De Lokale Groep",
+        "deepSky": "De diepe hemel"
+      },
+      "scale": "Ware schaal · weergave {{width}} breed · scroll om te zoomen",
+      "noDistances": "Van geen van de getoonde objecten is al een afstand bekend.",
+      "unit": {
+        "ly": "lj",
+        "kly": "klj",
+        "Mly": "Mlj",
+        "Gly": "Glj"
+      }
     }
   }
 }

@@ -11,25 +11,28 @@
  * the filter, the selection, the camera frame); pan and zoom stay inside the canvas so they never re-render it.
  * The list of the user's objects in the sky, beside the map, is the same selection by keyboard and screen reader.
  */
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import SunCalc from 'suncalc';
-import { Map as MapIcon, Moon, RotateCcw, X, ExternalLink } from 'lucide-react';
+import { Download, ExternalLink, Layers, Map as MapIcon, Maximize, Moon, Pause, Play, RotateCcw, Search, X } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Select } from '../components/ui/Select';
 import { buttonClass } from '../components/ui/buttonClass';
 import { Pill } from '../components/filters/toolbarParts';
 import { LocationPrompt } from '../components/LocationPrompt';
 import { SkyDomeCanvas, type SkyCenterRequest, type SkyMoon } from '../components/skyMap/SkyDomeCanvas';
+import type { UniverseObject } from '../components/skyMap/UniverseCanvas';
+import { DistanceStrip, UniverseMinimap, UniverseView } from '../components/skyMap/UniverseView';
+import { formatDistance, homeView, mapPointOf, type FlyRequest, type ViewBox } from '../lib/galaxy';
 import { useTheme, type Theme } from '../hooks/useTheme';
 import { useActiveSite } from '../hooks/useActiveSite';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { getSkyDome, type SkyDomeObject, type SkyDomeStatus } from '../lib/api/catalog';
 import { windowPrefsOf } from '../lib/imagingWindow';
 import { buildTonightWindow } from '../lib/altaz';
-import { plannerToday, nightWindowFor, timelineWindowFor } from '../lib/nightWindow';
+import { localDateKey, plannerToday, nightWindowFor, timelineWindowFor } from '../lib/nightWindow';
 import { twilightMarksFor, twilightGradientCss } from '../lib/plannerNight';
 import { moonThresholdForIllumination } from '../lib/moonProximity';
 import { autoMosaicForObject, formatFovDeg, mosaicCoverageDeg, objectExtentArcmin } from '../lib/telescopeFov';
@@ -117,6 +120,41 @@ export function SkyMapPage() {
   const [themeBeforeNight, setThemeBeforeNight] = useState<Theme>(theme === 'night' ? 'dark' : theme);
 
   const scene = useMemo(() => buildScene(dome?.objects ?? []), [dome]);
+
+  // The Universe view: the same objects, those with a known distance, where they are seen from above the Galaxy.
+  const [mode, setMode] = useState<'sky' | 'universe'>('sky');
+  const [playing, setPlaying] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [fly, setFly] = useState<FlyRequest | null>(null);
+  const [universeView, setUniverseView] = useState<ViewBox | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const allUniverse = useMemo<UniverseObject[]>(() => scene.objects.flatMap(o => {
+    const d = o.distanceLy;
+    if (!d || !Number.isFinite(d) || d <= 0) return [];
+    const sizeLy = o.sizeArcmin ? 2 * d * Math.tan((o.sizeArcmin / 60 / 2) * Math.PI / 180) : null;
+    return [{ id: o.id, name: o.name, status: o.status, at: mapPointOf(o.ra, o.dec, d), distanceLy: d, sizeLy }];
+  }), [scene]);
+  const universeObjects = useMemo(() => allUniverse.filter(o => filter[o.status]), [allUniverse, filter]);
+  const universeCounts = useMemo(() => {
+    const c: Record<SkyDomeStatus, number> = { imaged: 0, wishlist: 0, catalog: 0 };
+    for (const o of universeObjects) c[o.status]++;
+    return c;
+  }, [universeObjects]);
+  // The canvas reports its view on every frame it draws; the page only re-renders when it really moved.
+  const onUniverseView = useCallback((v: ViewBox) => {
+    setUniverseView(prev => (prev && Math.abs(prev.cx - v.cx) < 1e-6 * (v.w / v.scale) && Math.abs(prev.cy - v.cy) < 1e-6 * (v.w / v.scale)
+      && Math.abs(prev.scale / v.scale - 1) < 1e-6 && prev.w === v.w && prev.h === v.h ? prev : v));
+  }, []);
+
+  // Play runs the night forward, a five-minute step every 150 ms, and stops at its end.
+  const atEnd = step >= steps;
+  const running = playing && !atEnd && mode === 'sky';
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setStepState(st => ({ ...st, step: Math.min(steps, st.step + 1) })), 150);
+    return () => window.clearInterval(id);
+  }, [running, steps]);
   const matrix = useMemo(() => (hasLocation ? horizonMatrix(time, lat, lon) : null), [hasLocation, time, lat, lon]);
   const frame = useMemo(() => (matrix ? projectScene(scene, matrix) : null), [scene, matrix]);
   const horizonProfile = site?.horizonProfile?.length === 36 ? site.horizonProfile : null;
@@ -193,171 +231,314 @@ export function SkyMapPage() {
     }
   }
 
-  const muted = isDark ? 'text-slate-400' : 'text-slate-500';
-  const card = `rounded-2xl border ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`;
+  // The stage is a night sky whatever the app theme, like the canvases on it; night mode keeps it red.
+  const muted = isNight ? 'text-red-800' : 'text-slate-400';
+  const strong = isNight ? 'text-red-500' : 'text-slate-100';
+  const glass = `rounded-2xl border backdrop-blur-md ${isNight ? 'border-red-950 bg-black/80' : 'border-white/10 bg-slate-950/75'}`;
+  const iconButton = (active = false) => `inline-flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-40 ${
+    active ? (isNight ? 'bg-red-900 text-red-200' : 'bg-white/15 text-white') : isNight ? 'text-red-600 hover:bg-red-950' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+  }`;
   const statusLabel = (s: SkyDomeStatus) => t(`skyMap.status.${s}`);
   const timeLabel = formatHm(time, tz);
   const nowInside = night != null && now >= night.start && now <= night.end;
+  const distanceText = (ly: number) => formatDistance(ly, {
+    ly: t('skyMap.universe.unit.ly'), kly: t('skyMap.universe.unit.kly'), Mly: t('skyMap.universe.unit.Mly'), Gly: t('skyMap.universe.unit.Gly'),
+  }, formatNumber);
 
-  const headerActions = (
-    <>
-      <button
-        type="button"
-        onClick={() => setCenterRequest({ x: 0, y: 0, zoom: 1, key: Date.now() })}
-        className={buttonClass('secondary', 'md', isDark)}
-      >
-        <RotateCcw className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden sm:inline">{t('skyMap.resetView')}</span>
-        <span className="sr-only sm:hidden">{t('skyMap.resetView')}</span>
-      </button>
-      <button
-        type="button"
-        onClick={toggleNight}
-        aria-pressed={isNight}
-        className={buttonClass(isNight ? 'quiet' : 'secondary', 'md', isDark)}
-      >
-        <Moon className="h-4 w-4" aria-hidden="true" />
-        {t('skyMap.nightMode')}
-      </button>
-    </>
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/\s+/g, '');
+    if (!q) return [];
+    const rank: Record<SkyDomeStatus, number> = { imaged: 0, wishlist: 1, catalog: 2 };
+    return scene.objects
+      .map((o, index) => ({ o, index }))
+      .filter(({ o }) => o.name.toLowerCase().replace(/\s+/g, '').includes(q) || o.id.toLowerCase().replace(/\s+/g, '').includes(q))
+      .sort((a, b) => rank[a.o.status] - rank[b.o.status] || a.o.name.length - b.o.name.length)
+      .slice(0, 8);
+  }, [query, scene]);
+
+  function pick(index: number) {
+    setQuery('');
+    const o = scene.objects[index];
+    if (mode === 'universe') {
+      const u = universeObjects.find(x => x.id === o.id);
+      if (u) {
+        selectUniverse(u);
+        return;
+      }
+      setMode('sky');
+    }
+    select(index, true);
+  }
+
+  function selectUniverse(o: UniverseObject) {
+    setSelectedId(o.id);
+    setFly({ cx: o.at.x, cy: o.at.y, widthLy: Math.max(1_500, Math.min(o.distanceLy * 1.2, 5e9)), key: Date.now() });
+  }
+
+  function download() {
+    const canvas = stageRef.current?.querySelector<HTMLCanvasElement>('canvas[data-sky-canvas], canvas[data-universe-canvas]');
+    if (!canvas) return;
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nebulis-${mode === 'sky' ? 'sky' : 'universe'}-${localDateKey(time)}-${formatHm(time, tz).replace(/\D/g, '')}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void stageRef.current?.requestFullscreen?.();
+  }
+
+  const universeTitle = !universeView ? 'milkyWay'
+    : universeView.w / universeView.scale < 200_000 ? 'milkyWay'
+    : universeView.w / universeView.scale < 2e7 ? 'localGroup' : 'deepSky';
+
+  const legend = (forUniverse: boolean) => (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('skyMap.filterLabel')}>
+      {ALL_STATUSES.map(s => (
+        <Pill key={s} active={filter[s]} isDark onClick={() => setFilter(f => ({ ...f, [s]: !f[s] }))}>
+          <span aria-hidden="true" className={`inline-block h-2 w-2 ${forUniverse ? universeSwatch(s, isNight) : statusSwatch(s, isNight)}`} />
+          {statusLabel(s)}
+          {forUniverse
+            ? <span className="text-xs opacity-60">{formatNumber(universeCounts[s])}</span>
+            : <span className="text-xs opacity-60" data-sky-count={s}>{formatNumber(states?.counts[s] ?? 0)}</span>}
+        </Pill>
+      ))}
+      {!forUniverse && (
+        <Pill active={showFov} isDark kind="choice" onClick={() => setShowFov(v => !v)}>
+          {t('skyMap.fov.show')}
+        </Pill>
+      )}
+    </div>
   );
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t('skyMap.title')}
-        icon={MapIcon}
-        subtitle={site?.name ? t('skyMap.subtitle', { site: site.name }) : t('skyMap.subtitleNoSite')}
-        actions={hasLocation ? headerActions : undefined}
-      />
-
+      {!hasLocation && (
+        <PageHeader title={t('skyMap.title')} icon={MapIcon} subtitle={site?.name ? t('skyMap.subtitle', { site: site.name }) : t('skyMap.subtitleNoSite')} />
+      )}
       {!hasLocation && !siteLoading && (
         <LocationPrompt
           isDark={isDark}
           isNight={isNight}
           isSpace={isSpace}
-          subText={muted}
+          subText={isDark ? 'text-slate-400' : 'text-slate-500'}
           description={t('skyMap.locationPrompt')}
           invalidateKeys={[['sites'], ['active-site']]}
         />
       )}
 
       {hasLocation && (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="min-w-0 space-y-4">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('skyMap.filterLabel')}>
-              {ALL_STATUSES.map(s => (
-                <Pill
-                  key={s}
-                  active={filter[s]}
-                  isDark={isDark}
-                  onClick={() => setFilter(f => ({ ...f, [s]: !f[s] }))}
-                >
-                  <span aria-hidden="true" className={`inline-block h-2 w-2 ${statusSwatch(s, isNight)}`} />
-                  {statusLabel(s)}
-                  <span className="text-xs opacity-60" data-sky-count={s}>{formatNumber(states?.counts[s] ?? 0)}</span>
-                </Pill>
-              ))}
-              <Pill active={showFov} isDark={isDark} kind="choice" onClick={() => setShowFov(v => !v)}>
-                {t('skyMap.fov.show')}
-              </Pill>
-            </div>
-
-            <div
-              className={`relative mx-auto aspect-square w-full max-w-[min(100%,78vh)] overflow-hidden rounded-2xl border ${
-                isDark ? 'border-slate-800' : 'border-slate-300'
-              }`}
-              data-sky-map
-              data-sky-time={time.toISOString()}
-              data-selected={selected?.id ?? ''}
-            >
-              {frame && states && sunMoon && (
-                <SkyDomeCanvas
-                  scene={scene}
-                  frame={frame}
-                  states={states.state}
-                  selectedIndex={selectedIndex}
-                  sun={sunMoon.sun}
-                  moon={sunMoon.moon}
-                  horizonProfile={horizonProfile}
-                  visibleSkyMap={visibleSkyMap}
-                  fovTiles={fovTiles}
+        <div ref={stageRef} className={`group/stage relative ${isNight ? '[&:fullscreen]:bg-black' : '[&:fullscreen]:bg-[#05070f]'}`} data-sky-stage>
+          <div
+            className={`relative h-[min(80dvh,56rem)] min-h-[30rem] overflow-hidden rounded-2xl border group-[:fullscreen]/stage:h-dvh group-[:fullscreen]/stage:rounded-none group-[:fullscreen]/stage:border-0 ${
+              isNight ? 'border-red-950 bg-black' : 'border-slate-800 bg-[#05070f]'
+            }`}
+          >
+            {mode === 'sky' ? (
+              <div className="absolute inset-x-0 top-0 bottom-0 md:bottom-40" data-sky-map data-sky-time={time.toISOString()} data-selected={selected?.id ?? ''}>
+                {frame && states && sunMoon && (
+                  <SkyDomeCanvas
+                    scene={scene}
+                    frame={frame}
+                    states={states.state}
+                    selectedIndex={selectedIndex}
+                    sun={sunMoon.sun}
+                    moon={sunMoon.moon}
+                    horizonProfile={horizonProfile}
+                    visibleSkyMap={visibleSkyMap}
+                    fovTiles={fovTiles}
+                    isNight={isNight}
+                    isDark
+                    labels={{
+                      cardinals: [tc('compass8.n'), tc('compass8.e'), tc('compass8.s'), tc('compass8.w')],
+                      ariaLabel: t('skyMap.canvasLabel', { site: site?.name ?? '', time: timeLabel }),
+                    }}
+                    centerRequest={centerRequest}
+                    onSelect={i => select(i, false)}
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="absolute inset-0" data-universe data-selected={selected?.id ?? ''}>
+                <UniverseView
+                  objects={universeObjects}
+                  selectedId={selectedId}
                   isNight={isNight}
-                  isDark={isDark}
-                  labels={{
-                    cardinals: [tc('compass8.n'), tc('compass8.e'), tc('compass8.s'), tc('compass8.w')],
-                    ariaLabel: t('skyMap.canvasLabel', { site: site?.name ?? '', time: timeLabel }),
-                  }}
-                  centerRequest={centerRequest}
-                  onSelect={i => select(i, false)}
+                  distance={distanceText}
+                  flyRequest={fly}
+                  onFly={r => setFly({ ...r, key: Date.now() })}
+                  onSelect={id => setSelectedId(id)}
+                  onView={onUniverseView}
+                  view={universeView}
                 />
-              )}
-              {(isLoading || isError) && (
-                <div className={`absolute inset-x-0 bottom-3 text-center text-xs ${muted}`} role="status">
-                  {isError ? t('skyMap.loadFailed') : t('skyMap.loading')}
-                </div>
-              )}
-            </div>
-            <p className={`text-center text-xs ${muted}`}>{t('skyMap.hint')}</p>
-
-            {night && (
-              <TimeScrubber
-                start={night.start}
-                end={night.end}
-                dark={night.dark}
-                marks={night.marks}
-                step={step}
-                steps={steps}
-                tz={tz}
-                isDark={isDark}
-                isNight={isNight}
-                timeLabel={timeLabel}
-                onStep={setStep}
-                onNow={nowInside ? () => setStep(stepAtTime(night.start, night.end, new Date())) : null}
-              />
+              </div>
             )}
-            {sunMoon && (
-              <p className={`text-xs ${muted}`} data-sky-moon>
-                {sunMoon.moon.alt > 0
-                  ? t('skyMap.moonUp', { percent: Math.round(sunMoon.moon.fraction * 100), alt: Math.round(sunMoon.moon.alt) })
-                  : t('skyMap.moonDown', { percent: Math.round(sunMoon.moon.fraction * 100) })}
-              </p>
+
+            {(isLoading || isError) && (
+              <div className={`absolute inset-x-0 top-16 text-center text-xs ${muted}`} role="status">
+                {isError ? t('skyMap.loadFailed') : t('skyMap.loading')}
+              </div>
+            )}
+
+            {/* Top bar: the page's name, the mode and the tools, the search. */}
+            <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
+              <div className="pointer-events-auto min-w-0 pt-1.5">
+                <h1 className={`text-xs font-semibold uppercase tracking-[0.18em] ${strong}`}>{t('skyMap.title')}</h1>
+                <p className={`truncate text-[0.6875rem] ${muted}`}>{site?.name}</p>
+              </div>
+              <div className={`pointer-events-auto order-last flex w-full items-center justify-center gap-1 sm:order-none sm:w-auto ${glass} rounded-full p-1`}>
+                <div className="flex items-center" role="group" aria-label={t('skyMap.mode.label')}>
+                  {(['sky', 'universe'] as const).map(m => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={mode === m}
+                      onClick={() => setMode(m)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+                        mode === m
+                          ? isNight ? 'bg-red-900 text-red-100' : 'bg-slate-100 text-slate-900'
+                          : isNight ? 'text-red-600 hover:text-red-400' : 'text-slate-300 hover:text-white'
+                      }`}
+                      data-sky-mode={m}
+                    >
+                      {t(`skyMap.mode.${m}`)}
+                    </button>
+                  ))}
+                </div>
+                <span className={`mx-1 h-5 w-px ${isNight ? 'bg-red-950' : 'bg-white/15'}`} aria-hidden="true" />
+                {mode === 'sky' && night && (
+                  <button type="button" className={iconButton(running)} onClick={() => { if (running) setPlaying(false); else { if (atEnd) setStep(0); setPlaying(true); } }} aria-pressed={running} aria-label={running ? t('skyMap.tools.pause') : t('skyMap.tools.play')} title={running ? t('skyMap.tools.pause') : t('skyMap.tools.play')}>
+                    {running ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+                  </button>
+                )}
+                <button type="button" className={iconButton()} onClick={download} aria-label={t('skyMap.tools.download')} title={t('skyMap.tools.download')}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <div className="relative">
+                  <button type="button" className={iconButton(layersOpen)} onClick={() => setLayersOpen(v => !v)} aria-expanded={layersOpen} aria-label={t('skyMap.tools.layers')} title={t('skyMap.tools.layers')}>
+                    <Layers className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  {layersOpen && (
+                    <div className={`absolute left-1/2 top-10 z-30 w-64 -translate-x-1/2 space-y-3 p-3 ${glass}`}>
+                      <p className={`text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${muted}`}>{t('skyMap.tools.layers')}</p>
+                      {legend(mode === 'universe')}
+                      <button
+                        type="button"
+                        onClick={() => (mode === 'sky' ? setCenterRequest({ x: 0, y: 0, zoom: 1, key: Date.now() }) : setFly({ ...homeView(universeView?.w ?? 1200, universeView?.h ?? 800), key: Date.now() }))}
+                        className={buttonClass('secondary', 'sm', true, 'w-full')}
+                      >
+                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        {t('skyMap.resetView')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <button type="button" className={iconButton(isNight)} onClick={toggleNight} aria-pressed={isNight} aria-label={t('skyMap.nightMode')} title={t('skyMap.nightMode')}>
+                  <Moon className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button type="button" className={iconButton()} onClick={toggleFullscreen} aria-label={t('skyMap.tools.fullscreen')} title={t('skyMap.tools.fullscreen')}>
+                  <Maximize className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="pointer-events-auto relative w-full max-w-[18rem] sm:w-72">
+                <label className="sr-only" htmlFor="sky-search">{t('skyMap.search.label')}</label>
+                <div className={`flex items-center gap-2 rounded-full px-3.5 py-2 ${glass}`}>
+                  <Search className={`h-4 w-4 shrink-0 ${muted}`} aria-hidden="true" />
+                  <input
+                    id="sky-search"
+                    type="search"
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && searchResults[0]) pick(searchResults[0].index); if (e.key === 'Escape') setQuery(''); }}
+                    placeholder={t('skyMap.search.placeholder')}
+                    className={`min-w-0 flex-1 bg-transparent text-sm outline-none ${isNight ? 'text-red-400 placeholder:text-red-900' : 'text-slate-100 placeholder:text-slate-500'}`}
+                    autoComplete="off"
+                  />
+                </div>
+                {searchResults.length > 0 && (
+                  <ul className={`absolute inset-x-0 top-11 z-30 max-h-80 overflow-y-auto p-1 ${glass}`} role="listbox">
+                    {searchResults.map(({ o, index }) => (
+                      <li key={o.id}>
+                        <button type="button" onClick={() => pick(index)} className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm ${isNight ? 'text-red-400 hover:bg-red-950' : 'text-slate-200 hover:bg-white/10'}`}>
+                          <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 ${statusSwatch(o.status, isNight)}`} />
+                          <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                          <span className={`shrink-0 text-xs ${muted}`}>{o.distanceLy ? distanceText(o.distanceLy) : o.id}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            {mode === 'universe' && (
+              <div className="absolute bottom-3 right-3 z-10 hidden md:block">
+                <UniverseMinimap view={universeView} isNight={isNight} onFly={r => setFly({ ...r, key: Date.now() })} />
+              </div>
             )}
           </div>
 
-          <div className="space-y-4">
-            {selected && selectedPos ? (
-              <section className={`${card} p-5`} aria-label={selected.name} data-sky-panel>
+          {/* The panels float over the map from md up; on a phone they follow it. */}
+          <div className="mt-3 space-y-3 md:pointer-events-none md:absolute md:inset-0 md:mt-0 md:space-y-0">
+            {mode === 'sky' && (
+              <section className={`${glass} p-4 md:pointer-events-auto md:absolute md:left-3 md:top-20 md:w-64`} aria-labelledby="sky-mine-title">
+                <h2 id="sky-mine-title" className={`text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${strong}`}>
+                  {t('skyMap.list.title', { time: timeLabel })}
+                </h2>
+                {mineUp.length === 0 ? (
+                  <p className={`mt-2 text-sm ${muted}`}>{t('skyMap.list.empty')}</p>
+                ) : (
+                  <ul className="mt-2 max-h-[min(40dvh,20rem)] space-y-0.5 overflow-y-auto" data-sky-list>
+                    {mineUp.map(({ o, index, alt, az, blocked }) => (
+                      <li key={o.id}>
+                        <button
+                          type="button"
+                          onClick={() => select(index, true)}
+                          aria-pressed={o.id === selectedId}
+                          data-sky-object={o.id}
+                          data-alt={alt.toFixed(2)}
+                          data-az={az.toFixed(2)}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors ${
+                            o.id === selectedId
+                              ? isNight ? 'bg-red-950 text-red-300' : 'bg-white/15 text-white'
+                              : isNight ? 'text-red-500 hover:bg-red-950/60' : 'text-slate-300 hover:bg-white/10'
+                          } ${blocked ? 'opacity-60' : ''}`}
+                        >
+                          <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 ${statusSwatch(o.status, isNight)}`} />
+                          <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                          <span className={`shrink-0 text-xs tabular-nums ${muted}`}>{t('skyMap.list.alt', { alt: Math.round(alt) })}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {selected && selectedPos && (
+              <section className={`${glass} p-4 md:pointer-events-auto md:absolute md:right-3 md:top-20 md:max-h-[calc(100%-15rem)] md:w-72 md:overflow-y-auto`} aria-label={selected.name} data-sky-panel>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className={`text-xs font-semibold uppercase tracking-wide ${muted}`}>{selected.id}</p>
-                    <h2 className={`font-display text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{selected.name}</h2>
+                    <p className={`text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${muted}`}>{selected.id}</p>
+                    <h2 className={`font-display text-lg font-semibold ${strong}`}>{selected.name}</h2>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(null)}
-                    aria-label={t('skyMap.panel.close')}
-                    className={buttonClass('ghost', 'sm', isDark, 'px-2')}
-                  >
+                  <button type="button" onClick={() => setSelectedId(null)} aria-label={t('skyMap.panel.close')} className={buttonClass('ghost', 'sm', true, 'px-2')}>
                     <X className="h-4 w-4" />
                   </button>
                 </div>
-                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                  <Fact label={t('skyMap.panel.type')} value={selected.type || '—'} isDark={isDark} />
-                  <Fact
-                    label={t('skyMap.panel.magnitude')}
-                    value={selected.magnitude != null ? formatNumber(selected.magnitude, { maximumFractionDigits: 1 }) : '—'}
-                    isDark={isDark}
-                  />
-                  <Fact
-                    label={t('skyMap.panel.altitude')}
-                    value={`${formatNumber(selectedPos.alt, { maximumFractionDigits: 1 })}°`}
-                    isDark={isDark}
-                    testId="sky-panel-alt"
-                  />
-                  <Fact label={t('skyMap.panel.azimuth')} value={`${formatNumber(selectedPos.az, { maximumFractionDigits: 1 })}°`} isDark={isDark} />
-                  <Fact label={t('skyMap.panel.status')} value={statusLabel(selected.status)} isDark={isDark} />
-                  <Fact label={t('skyMap.panel.at')} value={timeLabel} isDark={isDark} />
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+                  <Fact label={t('skyMap.panel.type')} value={selected.type || '—'} isDark />
+                  <Fact label={t('skyMap.panel.magnitude')} value={selected.magnitude != null ? formatNumber(selected.magnitude, { maximumFractionDigits: 1 }) : '—'} isDark />
+                  {selected.distanceLy ? <Fact label={t('skyMap.panel.distance')} value={distanceText(selected.distanceLy)} isDark /> : null}
+                  <Fact label={t('skyMap.panel.altitude')} value={`${formatNumber(selectedPos.alt, { maximumFractionDigits: 1 })}°`} isDark testId="sky-panel-alt" />
+                  <Fact label={t('skyMap.panel.azimuth')} value={`${formatNumber(selectedPos.az, { maximumFractionDigits: 1 })}°`} isDark />
+                  <Fact label={t('skyMap.panel.status')} value={statusLabel(selected.status)} isDark />
+                  <Fact label={t('skyMap.panel.at')} value={timeLabel} isDark />
                 </dl>
                 {selectedPos.alt < 0 ? (
                   <p className={`mt-3 text-xs ${muted}`}>{t('skyMap.panel.belowHorizon')}</p>
@@ -365,22 +546,14 @@ export function SkyMapPage() {
                   <p className={`mt-3 text-xs ${muted}`}>{t('skyMap.panel.blocked')}</p>
                 ) : null}
 
-                {showFov && (
+                {mode === 'sky' && showFov && (
                   <div className="mt-4 space-y-3">
                     <p className={`text-xs ${muted}`}>
                       {t('skyMap.fov.rig', { rig: fov.label, width: formatFovDeg(fov.widthDeg), height: formatFovDeg(fov.heightDeg) })}
                     </p>
                     <label className={`block text-xs font-medium ${muted}`}>
                       {t('skyMap.fov.rotation', { deg: rotation })}
-                      <input
-                        type="range"
-                        min={0}
-                        max={179}
-                        value={rotation}
-                        onChange={e => setRotation(Number(e.target.value))}
-                        className="nebulis-range mt-1 block"
-                        style={rangeFill((rotation / 179) * 100)}
-                      />
+                      <input type="range" min={0} max={179} value={rotation} onChange={e => setRotation(Number(e.target.value))} className="nebulis-range mt-1 block" style={rangeFill((rotation / 179) * 100)} />
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                       <label className={`text-xs font-medium ${muted}`}>
@@ -399,50 +572,56 @@ export function SkyMapPage() {
                   </div>
                 )}
 
-                <Link
-                  to={`/object/${encodeURIComponent(selected.libraryObjectId ?? selected.id)}`}
-                  className={buttonClass('secondary', 'md', isDark, 'mt-5 w-full')}
-                >
+                <Link to={`/object/${encodeURIComponent(selected.libraryObjectId ?? selected.id)}`} className={buttonClass('secondary', 'md', true, 'mt-4 w-full')}>
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   {selected.libraryObjectId ? t('skyMap.panel.openObject') : t('skyMap.panel.openCatalog')}
                 </Link>
               </section>
-            ) : (
-              <p className={`${card} p-5 text-sm ${muted}`}>{t('skyMap.panel.empty')}</p>
             )}
 
-            <section className={`${card} p-5`} aria-labelledby="sky-mine-title">
-              <h2 id="sky-mine-title" className={`font-display text-[0.875rem] font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {t('skyMap.list.title', { time: timeLabel })}
-              </h2>
-              {mineUp.length === 0 ? (
-                <p className={`mt-2 text-sm ${muted}`}>{t('skyMap.list.empty')}</p>
-              ) : (
-                <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto" data-sky-list>
-                  {mineUp.map(({ o, index, alt, az, blocked }) => (
-                    <li key={o.id}>
-                      <button
-                        type="button"
-                        onClick={() => select(index, true)}
-                        aria-pressed={o.id === selectedId}
-                        data-sky-object={o.id}
-                        data-alt={alt.toFixed(2)}
-                        data-az={az.toFixed(2)}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors ${
-                          o.id === selectedId
-                            ? isDark ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-900'
-                            : isDark ? 'text-slate-300 hover:bg-slate-800/60' : 'text-slate-700 hover:bg-slate-50'
-                        } ${blocked ? 'opacity-60' : ''}`}
-                      >
-                        <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 ${statusSwatch(o.status, isNight)}`} />
-                        <span className="min-w-0 flex-1 truncate">{o.name}</span>
-                        <span className={`shrink-0 text-xs tabular-nums ${muted}`}>
-                          {t('skyMap.list.alt', { alt: Math.round(alt) })}
+            <section className={`${glass} px-4 py-3 md:pointer-events-auto md:absolute md:bottom-3 md:left-1/2 md:w-[min(46rem,calc(100%-20rem))] md:-translate-x-1/2`} aria-label={mode === 'sky' ? t('skyMap.title') : t(`skyMap.universe.title.${universeTitle}`)}>
+              {mode === 'sky' ? (
+                <div className="space-y-2" title={t('skyMap.hint')}>
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <p className={`font-display text-base font-semibold ${strong}`}>{t('skyMap.sky.title')}</p>
+                    {legend(false)}
+                  </div>
+                  {night && (
+                    <TimeScrubber
+                      start={night.start}
+                      end={night.end}
+                      dark={night.dark}
+                      marks={night.marks}
+                      step={step}
+                      steps={steps}
+                      tz={tz}
+                      isDark
+                      isNight={isNight}
+                      timeLabel={timeLabel}
+                      onStep={s => { setPlaying(false); setStep(s); }}
+                      onNow={nowInside ? () => setStep(stepAtTime(night.start, night.end, new Date())) : null}
+                      extra={sunMoon && (
+                        <span data-sky-moon>
+                          {sunMoon.moon.alt > 0
+                            ? t('skyMap.moonUp', { percent: Math.round(sunMoon.moon.fraction * 100), alt: Math.round(sunMoon.moon.alt) })
+                            : t('skyMap.moonDown', { percent: Math.round(sunMoon.moon.fraction * 100) })}
                         </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                      )}
+                    />
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                    <p className={`font-display text-lg font-semibold ${strong}`}>{t(`skyMap.universe.title.${universeTitle}`)}</p>
+                    <p className={`text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${muted}`}>
+                      {t('skyMap.universe.scale', { width: universeView ? distanceText(universeView.w / universeView.scale) : '' })}
+                    </p>
+                  </div>
+                  {legend(true)}
+                  <DistanceStrip objects={universeObjects} view={universeView} isNight={isNight} distance={distanceText} onPick={selectUniverse} />
+                  {universeObjects.length === 0 && <p className={`text-xs ${muted}`}>{t('skyMap.universe.noDistances')}</p>}
+                </div>
               )}
             </section>
           </div>
@@ -458,6 +637,14 @@ function statusSwatch(status: SkyDomeStatus, isNight: boolean): string {
   if (status === 'imaged') return `rounded-full ${isNight ? 'bg-red-600' : 'bg-sky-400'}`;
   if (status === 'wishlist') return `rotate-45 ${isNight ? 'bg-red-500' : 'bg-amber-500'}`;
   return `rounded-full ring-1 ${isNight ? 'ring-red-800' : 'ring-slate-400'}`;
+}
+
+/** The Universe view's marks, as its canvas draws them: a gold disc, a dashed pink ring, a violet dot. */
+function universeSwatch(status: SkyDomeStatus, isNight: boolean): string {
+  if (isNight) return status === 'catalog' ? 'rounded-full bg-red-900' : status === 'wishlist' ? 'rounded-full ring-1 ring-red-600' : 'rounded-full bg-red-600';
+  if (status === 'imaged') return 'rounded-full bg-[#f2c46d]';
+  if (status === 'wishlist') return 'rounded-full border border-dashed border-[#f0a3c0]';
+  return 'rounded-full bg-violet-400/80';
 }
 
 function Fact({ label, value, isDark, testId }: { label: string; value: string; isDark: boolean; testId?: string }) {
@@ -482,6 +669,8 @@ interface ScrubberProps {
   timeLabel: string;
   onStep: (step: number) => void;
   onNow: (() => void) | null;
+  /** Said at the end of the marks' line (the Moon). */
+  extra?: ReactNode;
 }
 
 /**
@@ -489,7 +678,7 @@ interface ScrubberProps {
  * the site's imaging window outlined, and the twilight boundaries marked. The range input under it is the control,
  * so the keyboard and a phone's own slider handling both work.
  */
-function TimeScrubber({ start, end, dark, marks, step, steps, tz, isDark, isNight, timeLabel, onStep, onNow }: ScrubberProps) {
+function TimeScrubber({ start, end, dark, marks, step, steps, tz, isDark, isNight, timeLabel, onStep, onNow, extra }: ScrubberProps) {
   const { t } = useTranslation('planner');
   const span = end.getTime() - start.getTime();
   const pct = (d: Date) => Math.max(0, Math.min(100, ((d.getTime() - start.getTime()) / span) * 100));
@@ -555,12 +744,13 @@ function TimeScrubber({ start, end, dark, marks, step, steps, tz, isDark, isNigh
             {m.label} <span className="tabular-nums">{formatHm(m.at, tz)}</span>
           </span>
         ))}
+        {dark && (
+          <span className="whitespace-nowrap">
+            {t('skyMap.marks.imagingWindowRange', { from: formatHm(dark.start, tz), to: formatHm(dark.end, tz) })}
+          </span>
+        )}
+        {extra}
       </p>
-      {dark && (
-        <p className={`text-xs ${muted}`}>
-          {t('skyMap.marks.imagingWindowRange', { from: formatHm(dark.start, tz), to: formatHm(dark.end, tz) })}
-        </p>
-      )}
     </div>
   );
 }

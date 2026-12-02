@@ -9313,6 +9313,7 @@ export const spec = {
           'The catalog objects at or brighter than `magLimit` (and those with no magnitude that are at least 10 arcminutes across),',
           'plus every object in the library or on the wishlist whatever its magnitude, each with a `status` of `imaged`, `wishlist` or `catalog`.',
           'Positions are J2000 RA (hours) and Dec (degrees); the client places them in its own sky for any time, so the response does not depend on the site.',
+          '`distanceLy` is the distance from the Sun in light-years when the library or the curated catalog knows it, else null (the Universe view places objects with it).',
           'Cached for a minute on the server and in the browser (`Cache-Control: private, max-age=60`).',
         ].join('\n'),
         parameters: [

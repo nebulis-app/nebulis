@@ -684,12 +684,68 @@
       "belowHorizon": "Bajo el horizonte a esta hora.",
       "blocked": "Sobre el horizonte, pero detrás de tu horizonte local o fuera de tu cielo visible.",
       "openObject": "Abrir la página del objeto",
-      "openCatalog": "Abrir la página del catálogo"
+      "openCatalog": "Abrir la página del catálogo",
+      "distance": "Distancia"
     },
     "list": {
       "title": "Tus objetos en el cielo a las {{time}}",
       "empty": "Ninguno de tus objetos fotografiados o de tu lista de deseos está sobre el horizonte a esta hora.",
       "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Vista",
+      "sky": "Cielo",
+      "universe": "Universo"
+    },
+    "tools": {
+      "play": "Reproducir la noche",
+      "pause": "Pausa",
+      "download": "Descargar como imagen",
+      "layers": "Capas",
+      "fullscreen": "Pantalla completa"
+    },
+    "search": {
+      "label": "Buscar un objetivo",
+      "placeholder": "Buscar un objetivo…"
+    },
+    "sky": {
+      "title": "El cielo de esta noche"
+    },
+    "universe": {
+      "galacticCenter": "Centro galáctico",
+      "sun": "Sol",
+      "youAreHere": "Usted está aquí",
+      "arms": {
+        "perseus": "Brazo de Perseo",
+        "sagittariusCarina": "Brazo de Sagitario–Carina",
+        "scutumCentaurus": "Brazo de Escudo–Centauro",
+        "norma": "Brazo de Norma",
+        "outer": "Brazo exterior",
+        "local": "Brazo local"
+      },
+      "canvasLabel": "La Vía Láctea vista desde arriba, con sus objetivos a su distancia",
+      "minimap": "Vía Láctea · desde arriba",
+      "wider": "Vista más amplia que la Galaxia",
+      "viewWidth": "Anchura de la vista",
+      "region": {
+        "neighbourhood": "Vecindario",
+        "milkyWay": "Vía Láctea",
+        "localGroup": "Grupo Local",
+        "deepSky": "Cielo profundo"
+      },
+      "title": {
+        "milkyWay": "La Vía Láctea",
+        "localGroup": "El Grupo Local",
+        "deepSky": "El cielo profundo"
+      },
+      "scale": "Escala real · vista de {{width}} · rueda para ampliar",
+      "noDistances": "Ninguno de los objetos mostrados tiene aún una distancia conocida.",
+      "unit": {
+        "ly": "al",
+        "kly": "kal",
+        "Mly": "Mal",
+        "Gly": "Gal"
+      }
     }
   }
 }

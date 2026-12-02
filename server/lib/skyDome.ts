@@ -17,6 +17,8 @@ import { isSolarBodyId } from './solarSystem.js';
 import { loadScopeImagedIds } from './seestar/scopeImagedTargets.js';
 import { resolveCanonicalId } from './catalogAliases.js';
 import { raToHours, decToDegs } from './astroCalc.js';
+import { getCuratedRecord } from './catalogStore.js';
+import db from './db.js';
 
 export const SKY_DOME_DEFAULT_MAGNITUDE = 11.5;
 
@@ -47,6 +49,8 @@ export interface SkyDomeObject {
   libraryObjectId: string | null;
   /** Small picture of the user's own capture, for imaged objects in the library. */
   thumbnailUrl: string | null;
+  /** Distance from the Sun in light-years, when the library or the curated catalog knows it (the Universe view). */
+  distanceLy: number | null;
 }
 
 export interface SkyDomePayload {
@@ -77,6 +81,8 @@ export interface SkyDomeInputs {
   magnitudeLimit: number;
   /** Looks up an object the planner catalog does not list (a curated extra, a faint NGC). */
   lookup?: (id: string) => DsoEntry | undefined;
+  /** An object's distance in light-years, or null when unknown. */
+  distanceOf?: (id: string) => number | null;
 }
 
 /** The key two spellings of one object share: "NGC224", "ngc 224" and "M31" all give the same one. */
@@ -123,6 +129,7 @@ export function buildSkyDome(input: SkyDomeInputs): SkyDomePayload {
   const wishlist = new Map(input.wishlist.map(w => [canon(w.objectId), w]));
   const scopeImaged = new Set([...input.scopeImaged].map(canon));
   const lookup = input.lookup ?? (() => undefined);
+  const distanceOf = input.distanceOf ?? (() => null);
 
   const objects: SkyDomeObject[] = [];
   const placed = new Set<string>();
@@ -150,6 +157,7 @@ export function buildSkyDome(input: SkyDomeInputs): SkyDomePayload {
       status,
       libraryObjectId: lib?.id ?? null,
       thumbnailUrl: lib && status === 'imaged' && lib.hasThumbnail !== false ? thumbnailFor(lib.id) : null,
+      distanceLy: (lib ? distanceOf(lib.id) : null) ?? distanceOf(e.id),
     });
     placed.add(key);
   };
@@ -201,6 +209,23 @@ export function buildSkyDome(input: SkyDomeInputs): SkyDomePayload {
   return { magnitudeLimit: input.magnitudeLimit, counts, objects };
 }
 
+/**
+ * Distances, from the library's own objects first (what their pages show), then the curated catalog. Positive and
+ * finite only: a zero or a missing value means unknown, never "here".
+ */
+function distanceLookup(): (id: string) => number | null {
+  const library = new Map<string, number>();
+  for (const r of db.prepare<[], { objectId: string; distanceLy: number }>('SELECT objectId, distanceLy FROM libraryObjects WHERE distanceLy > 0').all()) {
+    library.set(r.objectId, r.distanceLy);
+  }
+  return id => {
+    const own = library.get(id);
+    if (own && Number.isFinite(own)) return own;
+    const curated = getCuratedRecord(id)?.distanceLy ?? null;
+    return curated && curated > 0 && Number.isFinite(curated) ? curated : null;
+  };
+}
+
 // A minute is short enough that a capture or a wishlist change shows on the next visit, and long enough that
 // opening the map on several devices, or reloading it, does not rebuild the library listing each time.
 const CACHE_TTL_MS = 60_000;
@@ -221,6 +246,7 @@ export function getSkyDome(magnitudeLimit = SKY_DOME_DEFAULT_MAGNITUDE): SkyDome
     scopeImaged: loadScopeImagedIds(),
     magnitudeLimit,
     lookup: getDsoById,
+    distanceOf: distanceLookup(),
   });
   // A few limits at most are ever asked for; the map itself always sends the default.
   if (cache.size > 8) cache.clear();

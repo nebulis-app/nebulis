@@ -56,6 +56,8 @@ export interface SkyDomeObject {
   status: SkyDomeStatus;
   libraryObjectId: string | null;
   thumbnailUrl: string | null;
+  /** Light-years from the Sun, when known; absent on an older server. */
+  distanceLy?: number | null;
 }
 
 export interface SkyDomePayload {

@@ -684,12 +684,68 @@
       "belowHorizon": "Sous l'horizon à cette heure.",
       "blocked": "Levé, mais derrière votre horizon ou hors de votre ciel visible.",
       "openObject": "Ouvrir la page de l'objet",
-      "openCatalog": "Ouvrir la page du catalogue"
+      "openCatalog": "Ouvrir la page du catalogue",
+      "distance": "Distance"
     },
     "list": {
       "title": "Vos objets levés à {{time}}",
       "empty": "Aucun de vos objets photographiés ou de votre liste d'envies n'est au-dessus de l'horizon à cette heure.",
       "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Vue",
+      "sky": "Ciel",
+      "universe": "Univers"
+    },
+    "tools": {
+      "play": "Faire défiler la nuit",
+      "pause": "Pause",
+      "download": "Télécharger en image",
+      "layers": "Calques",
+      "fullscreen": "Plein écran"
+    },
+    "search": {
+      "label": "Trouver une cible",
+      "placeholder": "Trouver une cible…"
+    },
+    "sky": {
+      "title": "Le ciel de cette nuit"
+    },
+    "universe": {
+      "galacticCenter": "Centre galactique",
+      "sun": "Soleil",
+      "youAreHere": "Vous êtes ici",
+      "arms": {
+        "perseus": "Bras de Persée",
+        "sagittariusCarina": "Bras Sagittaire–Carène",
+        "scutumCentaurus": "Bras Écu–Centaure",
+        "norma": "Bras de la Règle",
+        "outer": "Bras extérieur",
+        "local": "Bras local"
+      },
+      "canvasLabel": "La Voie lactée vue de dessus, avec vos cibles à leur distance",
+      "minimap": "Voie lactée · vue de dessus",
+      "wider": "Vue plus large que la Galaxie",
+      "viewWidth": "Largeur de la vue",
+      "region": {
+        "neighbourhood": "Voisinage",
+        "milkyWay": "Voie lactée",
+        "localGroup": "Groupe local",
+        "deepSky": "Ciel profond"
+      },
+      "title": {
+        "milkyWay": "La Voie lactée",
+        "localGroup": "Le Groupe local",
+        "deepSky": "Le ciel profond"
+      },
+      "scale": "Échelle réelle · vue de {{width}} · molette pour zoomer",
+      "noDistances": "Aucun des objets affichés n'a encore de distance connue.",
+      "unit": {
+        "ly": "al",
+        "kly": "kal",
+        "Mly": "Mal",
+        "Gly": "Gal"
+      }
     }
   }
 }

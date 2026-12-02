@@ -15,8 +15,8 @@ const DOME = {
   magnitudeLimit: 11.5,
   counts: { imaged: 2, wishlist: 1, catalog: 2 },
   objects: [
-    { id: 'NGC188', name: 'Polarissima Cluster', type: 'Open Cluster', typeCode: 'OCl', constellation: 'Cepheus', ra: 0.7975, dec: 85.255, magnitude: 8.1, sizeArcmin: 15, status: 'imaged', libraryObjectId: 'NGC188', thumbnailUrl: thumb('NGC188') },
-    { id: 'M82', name: 'Cigar Galaxy', type: 'Galaxy', typeCode: 'G', constellation: 'Ursa Major', ra: 9.9314, dec: 69.68, magnitude: 8.4, sizeArcmin: 11, status: 'imaged', libraryObjectId: 'M82', thumbnailUrl: thumb('M82') },
+    { id: 'NGC188', name: 'Polarissima Cluster', type: 'Open Cluster', typeCode: 'OCl', constellation: 'Cepheus', ra: 0.7975, dec: 85.255, magnitude: 8.1, sizeArcmin: 15, status: 'imaged', libraryObjectId: 'NGC188', thumbnailUrl: thumb('NGC188'), distanceLy: 5000 },
+    { id: 'M82', name: 'Cigar Galaxy', type: 'Galaxy', typeCode: 'G', constellation: 'Ursa Major', ra: 9.9314, dec: 69.68, magnitude: 8.4, sizeArcmin: 11, status: 'imaged', libraryObjectId: 'M82', thumbnailUrl: thumb('M82'), distanceLy: 12_000_000 },
     { id: 'NGC40', name: 'Bow-Tie Nebula', type: 'Planetary Nebula', typeCode: 'PN', constellation: 'Cepheus', ra: 0.2178, dec: 72.52, magnitude: 10.7, sizeArcmin: 1, status: 'wishlist', libraryObjectId: null, thumbnailUrl: null },
     { id: 'M81', name: "Bode's Galaxy", type: 'Galaxy', typeCode: 'G', constellation: 'Ursa Major', ra: 9.9258, dec: 69.065, magnitude: 6.9, sizeArcmin: 27, status: 'catalog', libraryObjectId: null, thumbnailUrl: null },
     { id: 'NGC2403', name: 'NGC 2403', type: 'Galaxy', typeCode: 'G', constellation: 'Camelopardalis', ra: 7.6145, dec: 65.6, magnitude: 8.4, sizeArcmin: 22, status: 'catalog', libraryObjectId: null, thumbnailUrl: null },
@@ -167,4 +167,16 @@ test('a screenshot of the map renders without errors', async ({ page }) => {
   await page.locator('[data-sky-object="NGC188"]').click();
   await page.screenshot({ path: test.info().outputPath('sky-map.png') });
   expect(errors).toEqual([]);
+});
+
+test('the Universe view places the objects at their distance, and a dot on the strip selects one', async ({ page }) => {
+  await openSkyMap(page);
+  await page.locator('[data-sky-mode="universe"]').click();
+  await expect(page.locator('[data-universe-canvas]')).toBeVisible();
+  await expect(page.getByText('The Milky Way', { exact: true })).toBeVisible();
+  // M82 is 12 million light-years off: out of the opening view, so a chip on the edge points at it.
+  await expect(page.locator('[data-universe-chip]', { hasText: 'Cigar Galaxy' })).toBeVisible();
+  await page.locator('[data-universe-strip]').getByRole('button', { name: 'Polarissima Cluster, 5,000 ly' }).click();
+  await expect(page.locator('[data-universe]')).toHaveAttribute('data-selected', 'NGC188');
+  await expect(page.locator('[data-sky-panel]').getByText('5,000 ly')).toBeVisible();
 });

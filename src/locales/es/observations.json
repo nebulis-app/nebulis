@@ -980,7 +980,8 @@
       "lastFrame": "Última toma",
       "autofocus": "Último autoenfoque",
       "flips": "Giros de meridiano",
-      "problems": "Problemas"
+      "problemsCount_one": "{{count}} problema",
+      "problemsCount_other": "{{count}} problemas"
     },
     "guiding": {
       "title": "Guiado",
@@ -1014,6 +1015,15 @@
         "overtemp": "El ASIAIR se sobrecalienta",
         "overcurrent": "Las salidas de alimentación del ASIAIR consumen demasiada corriente"
       }
+    },
+    "readOnlyHint": "Nebulis sigue este ASIAIR sin enviarle nada. Inicie, detenga y cambie el plan en la app ASIAIR.",
+    "state": {
+      "checking": "Comprobando…",
+      "unreachable": "No responde",
+      "capturing": "Capturando {{target}}",
+      "running": "Plan en curso",
+      "guiding": "Guiando",
+      "idle": "En reposo"
     }
   },
   "printReport": {

@@ -7,6 +7,8 @@ interface Props {
   isDark: boolean;
   /** Telescope profile id. */
   id: string;
+  /** Where the readings come from; a Seestar's control route unless given (an ASIAIR has its own). */
+  load?: (id: string) => Promise<SkyConditions | null>;
 }
 
 const VERDICT_TONE = { ok: 'text-emerald-500', caution: 'text-amber-500', warning: 'text-red-500' } as const;
@@ -21,11 +23,11 @@ function windText(kmh: number, unit: string): string {
 }
 
 /** The sky now at the observing site, in one row: cloud, dew, wind, seeing and the Moon. The detail behind each is in its tooltip. */
-export function ConditionsStrip({ isDark, id }: Props) {
+export function ConditionsStrip({ isDark, id, load = getSeestarConditions }: Props) {
   const { t } = useTranslation('settings');
   const conditions = useQuery({
     queryKey: ['seestar-conditions', id],
-    queryFn: () => getSeestarConditions(id),
+    queryFn: () => load(id),
     refetchInterval: 5 * 60_000,
     staleTime: 60_000,
     retry: false,

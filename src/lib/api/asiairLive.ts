@@ -1,5 +1,6 @@
 import { fetchJSON } from './client';
 import type { CaptureEventType } from './captureLog';
+import type { SkyConditions } from './seestarControl';
 
 /** Mirrors AsiairLive in server/lib/asiair/live.ts. */
 export interface AsiairLive {
@@ -51,3 +52,6 @@ export interface AsiairLive {
 
 /** An ASIAIR's night as it happens. Asking keeps the server listening to it; it stops a minute and a half after the last ask. */
 export const getAsiairLive = (id: string) => fetchJSON<AsiairLive>(`/telescopes/${encodeURIComponent(id)}/asiair/live`);
+
+/** The sky now at the observing site, the same readings a Seestar's Control page shows. */
+export const getAsiairConditions = (id: string) => fetchJSON<SkyConditions | null>(`/telescopes/${encodeURIComponent(id)}/asiair/conditions`);

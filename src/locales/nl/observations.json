@@ -980,7 +980,8 @@
       "lastFrame": "Laatste opname",
       "autofocus": "Laatste autofocus",
       "flips": "Meridiaanflips",
-      "problems": "Problemen"
+      "problemsCount_one": "{{count}} probleem",
+      "problemsCount_other": "{{count}} problemen"
     },
     "guiding": {
       "title": "Guiding",
@@ -1014,6 +1015,15 @@
         "overtemp": "De ASIAIR raakt oververhit",
         "overcurrent": "De voedingsuitgangen van de ASIAIR trekken te veel stroom"
       }
+    },
+    "readOnlyHint": "Nebulis volgt deze ASIAIR zonder iets te sturen. Start, stop en wijzig het plan in de ASIAIR-app.",
+    "state": {
+      "checking": "Controleren…",
+      "unreachable": "Antwoordt niet",
+      "capturing": "Opname van {{target}}",
+      "running": "Plan bezig",
+      "guiding": "Guiden",
+      "idle": "Rust"
     }
   },
   "printReport": {

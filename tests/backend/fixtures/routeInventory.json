@@ -1612,6 +1612,13 @@
   },
   {
     "method": "GET",
+    "path": "/library/objects/:objectId/sessions/:date/capture-log",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/objects/:objectId/sessions/:date/files",
     "guards": [
       "<anonymous>"

@@ -29,6 +29,8 @@ export interface JournalEntry {
   kind?: JournalKind | null;
   /** When the event happened (ISO), when given. Absent on older servers. */
   at?: string | null;
+  /** 'asiair' when the server wrote it from the ASIAIR's logs, else null. Absent on older servers. */
+  source?: string | null;
   createdAt: string;
   updatedAt: string;
 }

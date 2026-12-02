@@ -1,0 +1,10 @@
+{
+  "connectionType" : "smb",
+  "hostname" : "seestar.local",
+  "kind" : "seestar-s50",
+  "password" : "••••••••",
+  "profileId" : "scope-1",
+  "shareName" : "EMMC Images",
+  "transportId" : "t-1",
+  "username" : "guest"
+}

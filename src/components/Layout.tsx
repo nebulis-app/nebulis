@@ -4,7 +4,7 @@ import { isSeestarKind } from '../lib/telescopePresets';
 import { useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { ReactNode } from 'react';
+import type { ReactNode, MouseEvent } from 'react';
 import { useTheme, type Theme } from '../hooks/useTheme';
 import { useNavVisibility, type NavItemId } from '../hooks/useNavVisibility';
 import { getAllTelescopeStatus } from '../lib/api/telescopes';
@@ -24,10 +24,13 @@ import { LayoutMigrationPrompt } from './library/LayoutMigrationPrompt';
 import { MobileAppsSection } from './MobileMenu';
 import { SitePicker } from './SitePicker';
 import { navPillClass, navPillPressableClass } from './ui/navPillClass';
+import { BackToTop } from './ui/BackToTop';
+import { scrollPageToTop } from '../lib/scrollPageToTop';
 import { ConnectDeviceModal } from './settings/ConnectDeviceModal';
 import { EnterCodeModal } from './settings/EnterCodeModal';
 import { LibraryUnavailableBanner } from './LibraryUnavailableBanner';
 import { UpdateBanner } from './UpdateBanner';
+import { MarkProcessedPrompt } from './MarkProcessedPrompt';
 import { TourAnchor } from './tour/TourAnchor';
 import { useTour } from './tour/TourProvider';
 import { nightSafeColor } from '../lib/nightSafeColor';
@@ -48,10 +51,14 @@ const themeOptions: { id: Theme; labelKey: string; icon: ReactNode }[] = [
  *  logo's side is the strip's own left margin. */
 const NAV_STRIP_CLEARANCE = 24;
 
-/** Settings and Help are not places you work in, so they are not links in the
- *  desktop strip: Settings is the icon beside the location, and Help is a row
- *  in the profile menu. The phone/tablet drawer still lists both. */
-const UTILITY_NAV_IDS: ReadonlySet<NavItemId> = new Set<NavItemId>(['settings', 'help']);
+/** Settings and Help have fixed places, so they are not in the configurable list: on desktop Settings is the icon
+ *  beside the location and Help is a row in the profile menu. The phone/tablet drawer ends with both, because it
+ *  is the only way to Settings at that width. */
+type UtilityNavId = 'settings' | 'help';
+const UTILITY_NAV_ITEMS: { id: UtilityNavId; labelKey: string }[] = [
+  { id: 'settings', labelKey: 'nav.settings' },
+  { id: 'help',     labelKey: 'nav.help' },
+];
 
 /** Route/icon/active-match/tour-anchor per top-nav item, keyed by the same
  *  `NavItemId` the Settings → General "Navigation bar" list uses to control
@@ -64,7 +71,7 @@ const UTILITY_NAV_IDS: ReadonlySet<NavItemId> = new Set<NavItemId>(['settings', 
  *  nav strip renders from `orderedItems` instead of one hardcoded link per
  *  item — same "third kind of dynamic id" case that file's own doc comment
  *  anticipates (it already does this for SETTINGS_NAV). */
-export const NAV_LINK_CONFIG: Record<NavItemId, {
+export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
   to: string;
   /** Always an element (never a bare string/fragment) so the compact nav can
    *  `cloneElement` it with a smaller className without asserting the type. */
@@ -129,8 +136,7 @@ export function Layout({ children }: LayoutProps) {
   const hasSeestar = allStatus.some(s => isSeestarKind(s.kind));
   // Control is the Seestar's own page, so it only appears once a Seestar is set up.
   const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasSeestar));
-  // The desktop strip: the same list minus Settings and Help (UTILITY_NAV_IDS).
-  const stripNavItems = visibleNavItems.filter(item => !UTILITY_NAV_IDS.has(item.id));
+  const drawerNavItems = [...visibleNavItems, ...UTILITY_NAV_ITEMS];
   // Nav strip sizing is a measured decision, not an item count. The strip
   // follows the logo and the right-hand cluster sits at the far edge, so how
   // many labels fit depends on the room those two leave, and that room changes
@@ -146,7 +152,7 @@ export function Layout({ children }: LayoutProps) {
   // at full size, so it is cached and reused to decide when it can grow back.
   const fullNavWidthRef = useRef<number | null>(null);
   const navMeasuredForRef = useRef<string | null>(null);
-  const navSignature = `${i18n.language}|${stripNavItems.map(item => item.id).join(',')}`;
+  const navSignature = `${i18n.language}|${visibleNavItems.map(item => item.id).join(',')}`;
   const { active: tourActive, step: tourStep } = useTour();
   const { isAdmin } = useAuth();
   const location = useLocation();
@@ -385,8 +391,7 @@ export function Layout({ children }: LayoutProps) {
         <div className="max-w-[112.5rem] mx-auto px-4 sm:px-6 lg:px-8">
           <div ref={navBarRef} className="relative flex items-center h-16">
             {/* Logo */}
-            <Link to="/" ref={navLogoRef} className="flex items-center gap-3 group shrink-0">
-              <img src="/nebulis-64.png" alt="Nebulis" className="w-7 h-7" />
+            <Link to="/" ref={navLogoRef} className="flex items-center group shrink-0">
               <span className="font-display font-bold text-2xl tracking-tight">
                 Neb<span className="text-accent-500">ulis</span>
               </span>
@@ -394,8 +399,7 @@ export function Layout({ children }: LayoutProps) {
 
             {/* Nav links — text only, starting right after the logo. Order
                 and visibility come from Settings → General → Navigation bar
-                (useNavVisibility); Settings and Help are left out here (see
-                UTILITY_NAV_IDS). Whether the items render at full size or
+                (useNavVisibility). Whether the items render at full size or
                 compact is measured against the room between the logo and the
                 right-side cluster, not counted — see the sizing effect above.
                 The left margin is fixed in both sizes: it is part of what that
@@ -406,7 +410,7 @@ export function Layout({ children }: LayoutProps) {
               data-nav-strip
               className={`hidden lg:flex items-center shrink-0 whitespace-nowrap ml-8 mr-2 ${isCompactNav ? 'gap-0.5' : 'gap-1'}`}
             >
-              {stripNavItems.map(item => {
+              {visibleNavItems.map(item => {
                 const cfg = NAV_LINK_CONFIG[item.id];
                 const link = (
                   <NavLink
@@ -646,10 +650,7 @@ export function Layout({ children }: LayoutProps) {
                 </>
               )}
 
-              {/* Settings — the icon slot that used to hold Help. Settings is
-                  never hideable (it is where the nav itself is configured), so
-                  it earns the permanent slot; Help now lives in the profile
-                  menu below. */}
+              {/* Settings — always here, beside the profile menu that holds Help. */}
               <div className="hidden lg:block">
                 <TourAnchor id="nav-settings">
                   <Link
@@ -783,33 +784,29 @@ export function Layout({ children }: LayoutProps) {
                       </div>
                     </div>
 
-                    {/* Help — moved here when Settings took its icon slot in
-                        the top bar. Still follows the Help switch in
-                        Settings → Navigation bar. */}
-                    {isVisible('help') && (
-                      <div className={`px-3 py-2 border-b ${
-                        isNight ? 'border-[#2a0808]' : isSpace ? 'border-[#1e1a40]' : isDark ? 'border-slate-800' : 'border-slate-100'
-                      }`}>
-                        <TourAnchor id="nav-help">
-                          <Link
-                            to={NAV_LINK_CONFIG.help.to}
-                            onClick={() => setProfileOpen(false)}
-                            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm font-medium transition ${
-                              NAV_LINK_CONFIG.help.isActive(location.pathname)
-                                ? activeNavClass
-                                : isNight
-                                  ? 'text-red-600 hover:bg-red-950/30 hover:text-red-400'
-                                  : isDark
-                                    ? 'text-slate-300 hover:bg-slate-800'
-                                    : 'text-slate-600 hover:bg-slate-50'
-                            }`}
-                          >
-                            {NAV_LINK_CONFIG.help.icon}
-                            <span>{t('nav.help')}</span>
-                          </Link>
-                        </TourAnchor>
-                      </div>
-                    )}
+                    {/* Help — always here. */}
+                    <div className={`px-3 py-2 border-b ${
+                      isNight ? 'border-[#2a0808]' : isSpace ? 'border-[#1e1a40]' : isDark ? 'border-slate-800' : 'border-slate-100'
+                    }`}>
+                      <TourAnchor id="nav-help">
+                        <Link
+                          to={NAV_LINK_CONFIG.help.to}
+                          onClick={() => setProfileOpen(false)}
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm font-medium transition ${
+                            NAV_LINK_CONFIG.help.isActive(location.pathname)
+                              ? activeNavClass
+                              : isNight
+                                ? 'text-red-600 hover:bg-red-950/30 hover:text-red-400'
+                                : isDark
+                                  ? 'text-slate-300 hover:bg-slate-800'
+                                  : 'text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          {NAV_LINK_CONFIG.help.icon}
+                          <span>{t('nav.help')}</span>
+                        </Link>
+                      </TourAnchor>
+                    </div>
 
                     {/* Theme picker */}
                     <div className={`px-3 py-2.5`}>
@@ -914,14 +911,14 @@ export function Layout({ children }: LayoutProps) {
         >
           <div className="max-w-[112.5rem] mx-auto px-4 sm:px-6 py-2">
             <div className="portrait:grid portrait:grid-cols-2 portrait:sm:grid-cols-3 portrait:md:grid-cols-4 portrait:gap-1 landscape:flex landscape:flex-nowrap landscape:gap-1 landscape:overflow-x-auto landscape:pb-1 no-scrollbar">
-              {visibleNavItems.map(item => {
+              {drawerNavItems.map(item => {
                 const cfg = NAV_LINK_CONFIG[item.id];
                 const isActive = cfg.isActive(location.pathname);
                 const linkEl = (
                   <Link
                     key={item.id}
                     to={cfg.to}
-                    onClick={() => setMobileNavOpen(false)}
+                    onClick={e => { setMobileNavOpen(false); scrollUpIfAlreadyThere(e, cfg.to, location.pathname); }}
                     className={`relative flex items-center gap-2 rounded-xl font-medium transition-all
                       portrait:px-4 portrait:py-3 portrait:text-sm
                       landscape:shrink-0 landscape:px-3 landscape:py-1.5 landscape:text-xs
@@ -961,13 +958,23 @@ export function Layout({ children }: LayoutProps) {
       {/* Main content — one width for every page, matching the nav frame. */}
       <main
         id="main-content"
-        className="max-w-[112.5rem] mx-auto px-4 sm:px-6 lg:px-8 py-8"
+        tabIndex={-1}
+        className="max-w-[112.5rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 focus:outline-none"
       >
         <LibraryUnavailableBanner />
         {children}
       </main>
+      <BackToTop isDark={isDark} />
+      <MarkProcessedPrompt />
     </div>
   );
+}
+
+/** The router keeps the scroll position when a link points at the page already open, so tapping its tab does nothing.
+ *  Make it go to the top. A modified click opens another tab and must leave this one alone. */
+function scrollUpIfAlreadyThere(e: MouseEvent, to: string, pathname: string): void {
+  if (to !== pathname || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  scrollPageToTop();
 }
 
 function NavLink({
@@ -987,9 +994,11 @@ function NavLink({
   compact: boolean;
   children: ReactNode;
 }) {
+  const { pathname } = useLocation();
   return (
     <Link
       to={to}
+      onClick={e => scrollUpIfAlreadyThere(e, to, pathname)}
       // `transition-colors`, not `transition-all`: the `compact` flag changes
       // this element's padding, gap and font size, and the nav strip is sized
       // by measuring itself. A transition on those properties meant the sizing

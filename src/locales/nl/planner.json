@@ -203,7 +203,8 @@
     "orderBestTitle": "Gesorteerd op Beste vannacht: hoe goed een doel staat en hoe de moeite waard het is",
     "orderConditionsTitle": "Gesorteerd op Beste omstandigheden: hoe goed een doel vannacht staat",
     "openExploreTitle": "Meer doelen voor deze nacht vinden in Verkennen",
-    "findMoreInExplore": "Meer vinden in Verkennen"
+    "findMoreInExplore": "Meer vinden in Verkennen",
+    "filterComets": "Kometen"
   },
   "nightStrip": {
     "legendLabel": "Legenda",
@@ -474,7 +475,11 @@
     "title": "{{filter}}: {{done}} van {{goal}}",
     "noFilter": "Geen filter",
     "complete": "Doelen bereikt",
-    "completeTitle": "Alle integratiedoelen voor dit object zijn bereikt"
+    "completeTitle": "Alle integratiedoelen voor dit object zijn bereikt",
+    "nights_one": "≈ {{count}} nacht",
+    "nights_other": "≈ {{count}} nachten",
+    "nightsTitle": "Uitgaande van {{duration}} aan opnamen in een gewone nacht met de telescoop van de planner",
+    "nightsTitleKept": "Uitgaande van {{duration}} aan behouden opnamen in een gewone nacht met de telescoop van de planner ({{pct}} % van de beoordeelde opnamen behouden)"
   },
   "planOutcome": {
     "status": {
@@ -600,5 +605,32 @@
     "monitorFocusWarning": "Worden de sterren zachter, dan stopt Nebulis het plan, stelt opnieuw scherp en stuurt de rest opnieuw. De telescoop begint een plan van voren af aan, dus een doel kan als meer dan één beeld eindigen. De geschiedenis toont alles van één doel als één sessie.",
     "dewHeater": "Automatische dauwverwarming",
     "dewHeaterHelp": "Zet de dauwverwarming tot het plan eindigt zelf aan en uit op basis van de weersverwachting. Een verwarming die al aan stond, blijft met rust."
+  },
+  "comets": {
+    "disabled": "Zet Kometen en planetoïden aan bij Instellingen → Bibliotheek om te zien waar ze staan.",
+    "searchOrAdd": "Zoeken of toevoegen: 12P, C/2023 A3…",
+    "checking": "“{{name}}” controleren bij JPL…",
+    "addNamed": "“{{name}}” toevoegen",
+    "libraryNote": "Kometen uit uw bibliotheek verschijnen hier.",
+    "addHint": "Wilt u er nog een volgen, typ dan hierboven de naam of aanduiding.",
+    "loading": "JPL Horizons wordt gevraagd…",
+    "kind": {
+      "comet": "Komeet",
+      "asteroid": "Planetoïde"
+    },
+    "inLibrary": "In uw bibliotheek",
+    "jplTitle": "Baan en efemeriden in de database van kleine hemellichamen van het JPL",
+    "remove": "{{name}} verwijderen",
+    "notFound": "JPL Horizons kent geen hemellichaam met die aanduiding.",
+    "unavailable": "JPL Horizons is niet bereikbaar. Probeer het later opnieuw.",
+    "tonight": "Vannacht: tot {{alt}}° om {{time}}",
+    "tonightMag": "Vannacht: tot {{alt}}° om {{time}}, magnitude {{mag}}",
+    "nextUp": "Vannacht niet hoog genoeg. Volgende keer: {{date}}, tot {{alt}}°",
+    "notUp": "De komende twee weken niet hoog genoeg in de donkere nacht.",
+    "bestNights": "Nachten waarin hij hoog genoeg staat",
+    "nightTitle": "Op zijn best om {{time}}, maan voor {{moon}} % verlicht",
+    "objectTitle": "Waar hij staat",
+    "openPlanner": "Inplannen",
+    "ephemeris": "Efemeriden van {{designation}} (JPL)"
   }
 }

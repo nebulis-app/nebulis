@@ -74,6 +74,31 @@ export function parseDecToDegs(dec: string): number {
 }
 
 /**
+ * Where a frame was pointed, in degrees, from its header: RA/DEC, else OBJCTRA/OBJCTDEC. Null when neither reads.
+ *
+ * RA and DEC are degrees when they are numbers, but not every writer makes them numbers: Telescope.live's ACP writes
+ * `RA = '00 42 44.33'` and `DEC = '+41 16 07.7'`, sexagesimal hours and degrees. A number-only read lost every such
+ * frame's pointing, and `parseFloat` would read the RA as 0. OBJCTRA is hours by definition, sexagesimal or decimal.
+ */
+export function headerPointing(v: Record<string, unknown>): { ra: number; dec: number } | null {
+  const read = (raRaw: unknown, decRaw: unknown, raHours: boolean): { ra: number; dec: number } | null => {
+    let ra: number | null = null;
+    let dec: number | null = null;
+    if (typeof raRaw === 'number' && Number.isFinite(raRaw)) ra = raHours && raRaw <= 24 ? raRaw * 15 : raRaw;
+    else if (typeof raRaw === 'string' && raRaw.trim() && (parseSexagesimal(raRaw) || /^[+-]?(\d+\.?\d*|\.\d+)$/.test(raRaw.trim()))) {
+      ra = parseRaToDegs(raRaw, { decimalIsHours: raHours });
+    }
+    if (typeof decRaw === 'number' && Number.isFinite(decRaw)) dec = decRaw;
+    else if (typeof decRaw === 'string' && decRaw.trim() && (parseSexagesimal(decRaw) || /^[+-]?(\d+\.?\d*|\.\d+)$/.test(decRaw.trim()))) {
+      dec = parseDecToDegs(decRaw);
+    }
+    if (ra === null || dec === null || !Number.isFinite(ra) || !Number.isFinite(dec)) return null;
+    return ra >= 0 && ra <= 360 && dec >= -90 && dec <= 90 ? { ra, dec } : null;
+  };
+  return read(v['RA'], v['DEC'], false) ?? read(v['OBJCTRA'], v['OBJCTDEC'], true);
+}
+
+/**
  * Read a FITS header value that should be numeric.
  *
  * `parseFitsHeader` returns a `string` for any QUOTED card, and firmware does

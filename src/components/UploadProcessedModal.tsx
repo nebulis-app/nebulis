@@ -7,6 +7,7 @@ import { uploadProcessedImage, createProcessingRun, getLibrarySessions } from '.
 import { consumeCombinedSessions } from '../lib/lastCombinedSessions';
 import { canPreviewLocally, processedFormatLabel, PROCESSED_UPLOAD_EXTENSIONS } from '../lib/processedFormats';
 import { useTheme } from '../hooks/useTheme';
+import { useOfferMarkProcessed } from '../hooks/useOfferMarkProcessed';
 import { Modal } from './ui/Modal';
 
 interface Props {
@@ -22,6 +23,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
   const { t } = useTranslation('observations');
   const sun = useSunWording();
   const queryClient = useQueryClient();
+  const offerMarkProcessed = useOfferMarkProcessed();
 
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploadNotes, setUploadNotes] = useState('');
@@ -131,12 +133,13 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
         queryClient.invalidateQueries({ queryKey: ['processingRuns', objectId] }),
       ]);
       onClose();
+      offerMarkProcessed(objectId);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : t('observationDetail.uploadProcessedModal.uploadFailed'));
     } finally {
       setIsUploading(false);
     }
-  }, [uploadFile, isUploading, objectId, date, uploadTitle, uploadNotes, software, combineMultiple, selectedDates, queryClient, onClose, t]);
+  }, [uploadFile, isUploading, objectId, date, uploadTitle, uploadNotes, software, combineMultiple, selectedDates, queryClient, onClose, offerMarkProcessed, t]);
 
   // Guards both Escape and backdrop-click while an upload is in flight.
   const handleModalClose = () => {

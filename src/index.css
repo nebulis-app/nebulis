@@ -76,6 +76,31 @@
   display: none;
 }
 
+/* The FITS stretch slider, drawn from theme tokens. The browser's own track is bright white under a dark accent, which
+   is no good in Night. `--fill` is the value as a percentage; `white` and `accent` follow the theme. */
+.stretch-range {
+  appearance: none;
+  cursor: pointer;
+  --rest: color-mix(in srgb, var(--color-white) 18%, transparent);
+  background: linear-gradient(to right, var(--color-accent-500) var(--fill), var(--rest) var(--fill)) center / 100% 4px no-repeat;
+}
+.stretch-range[aria-orientation='vertical'] {
+  background: linear-gradient(to top, var(--color-accent-500) var(--fill), var(--rest) var(--fill)) center / 4px 100% no-repeat;
+}
+.stretch-range::-webkit-slider-runnable-track { height: 100%; }
+.stretch-range[aria-orientation='vertical']::-webkit-slider-runnable-track { height: auto; width: 100%; }
+.stretch-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: calc(1.125rem - 7px);
+  border-radius: 9999px;
+  background: var(--color-accent-500);
+}
+.stretch-range[aria-orientation='vertical']::-webkit-slider-thumb { margin-top: 0; margin-left: calc(1.125rem - 7px); }
+.stretch-range::-moz-range-track { background: transparent; }
+.stretch-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 9999px; background: var(--color-accent-500); }
+
 /* Horizontal rails that should still show they scroll, but in a slim, quiet bar and not the chunky system one. */
 .thin-scrollbar {
   scrollbar-width: thin;

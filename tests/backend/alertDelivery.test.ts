@@ -45,7 +45,7 @@ beforeAll(async () => {
       res.end();
     });
   });
-  await new Promise<void>(resolve => receiver.listen(0, resolve));
+  await new Promise<void>(resolve => receiver.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}`;
 });
 

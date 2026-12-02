@@ -38,6 +38,9 @@ interface Props {
     onFramesDeleted: () => void;
     /** Opens stacking export for one night, offered once the night's frames are all decided. */
     onExportNight?: (date: string) => void;
+    /** The night whose review the object banner asked for. */
+    reviewNight?: string | null;
+    onReviewStarted?: () => void;
   };
   /** Shown at the start of the heading row: the way back to every night and the arrows to the next one. */
   headerLead?: ReactNode;
@@ -313,6 +316,8 @@ export const MediaGroupSection = memo(function MediaGroupSection({
                 onFramesDeleted={list.onFramesDeleted}
                 onExportForStacking={list.onExportNight && group.date ? () => list.onExportNight?.(group.date as string) : undefined}
                 headerSlot={showHeader ? actionsSlot : undefined}
+                autoReview={list.reviewNight === group.date}
+                onAutoReviewStarted={list.onReviewStarted}
                 variant="embedded"
               />
             ) : (

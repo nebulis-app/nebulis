@@ -21,6 +21,7 @@ import {
 import { getAllTelescopeStatus, listTelescopes, type TelescopeProfile } from '../lib/api/telescopes';
 import { useTheme } from '../hooks/useTheme';
 import { SkippedNotice } from '../components/SkippedNotice';
+import { DriveMismatchAction } from '../components/DriveMismatchAction';
 import { BackupHero, type BackupRollup } from '../components/backup/BackupHero';
 import { TelescopeCard, type TelescopeCardModel } from '../components/backup/TelescopeCard';
 import { AddTelescopeModal } from '../components/settings/AddTelescopeModal';
@@ -200,6 +201,7 @@ export function BackupStatus() {
             }`}>
               {lastFailure.error}
             </p>
+            <DriveMismatchAction mismatch={lastFailure.driveMismatch} />
             {(lastFailure.startedAt ?? lastFailure.lastRun) && (
               <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
                 {t('backupStatus.attempted', { time: formatRelativeTime((lastFailure.startedAt ?? lastFailure.lastRun) as string) })}

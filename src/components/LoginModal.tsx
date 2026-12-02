@@ -90,7 +90,6 @@ export function LoginModal({ onLogin }: { onLogin: () => void }) {
         <h1 className={`font-display text-4xl font-bold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
           Neb<span className="text-accent-500">ulis</span>
         </h1>
-        <p className={`mt-2 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('auth.subtitle')}</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">

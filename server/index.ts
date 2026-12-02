@@ -87,7 +87,8 @@ import { DATA_DIR, LOGS_DIR } from './lib/paths.js';
 import { startSatelliteCatalogRefresh } from './lib/satelliteCatalog.js';
 import { satelliteRouter } from './routes/satellite.js';
 import { getInstanceId } from './lib/instanceId.js';
-import { getLanIP } from './lib/lanAddress.js';
+import { getAdvertisedHost, getAdvertisedPort, isRunningInContainer } from './lib/lanAddress.js';
+import { getLearnedPublishedPort, learnPublishedPort } from './lib/publishedPort.js';
 import { isRecord, parseJsonRecord } from './lib/typeGuards.js';
 import { redactUrl } from './lib/logSafe.js';
 import { scheduleAutoImport, purgeJunkFiles, purgeStaleImportTmp, scheduleImportTmpCleanup } from './lib/localLibrary.js';
@@ -209,6 +210,7 @@ if (startupBackupOutcome.status === 'created') {
 // Correlation ID: must run before timing so the request log line carries
 // requestId and before downstream handlers that may emit their own logs.
 app.use(correlationMiddleware);
+const IN_CONTAINER = isRunningInContainer();
 
 // Counts open requests so a shutdown can wait for them (lib/shutdown.ts).
 const requestTracker = createRequestTracker();
@@ -327,6 +329,9 @@ const v1 = express.Router();
 v1.use(apiEnvelope);
 v1.use(apiRateLimiter);
 v1.use(apiAuth);
+// In a container, the port the web app is opened on is the host's published port, which
+// discovery has to hand out (server/lib/publishedPort.ts). Outside one, PORT is already right.
+if (IN_CONTAINER) v1.use(learnPublishedPort);
 
 // Health
 v1.get('/health', (_req, res) => {
@@ -664,10 +669,11 @@ app.use((err: unknown, req: express.Request, res: express.Response, _next: expre
 
 const DISCOVERY_PORT = 47890;
 
-// The client derives the server's IP from the source address of the UDP response —
-// Docker's NAT rewrites the source to the host's LAN IP, so discovery works correctly
-// in bridge-mode containers. getLanIP() (server/lib/lanAddress.ts) is used only for the
-// payload `url` field as a hint when source-address derivation is unavailable.
+// The client derives the server's IP from the source address of the UDP response:
+// Docker's NAT rewrites the source to the host's LAN IP. The payload `url` is only a
+// hint, and in a container without ADVERTISED_HOST it is null rather than the bridge
+// address (getAdvertisedHost). A broadcast ping never reaches a bridge-mode container,
+// so the Apple TV also does a unicast sweep of its own /24.
 
 /**
  * Returns a friendly hostname suitable for display in clients (e.g. "Brent-MacBook"),
@@ -699,12 +705,13 @@ function startUDPResponder(httpPort: number): void {
       const req = parseJsonRecord(msg.toString());
       if (!req || req.service !== 'nebulis') return;
 
-      const ip = process.env.ADVERTISED_HOST || getLanIP();
-      const url = ip ? `http://${ip}:${httpPort}` : null;
+      const ip = getAdvertisedHost();
+      const port = getAdvertisedPort(httpPort, process.env, IN_CONTAINER ? getLearnedPublishedPort() : null);
+      const url = ip ? `http://${ip}:${port}` : null;
       const friendlyHostname = getFriendlyHostname();
       const response = Buffer.from(JSON.stringify({
         service: 'nebulis',
-        port: httpPort,
+        port,
         url,
         instanceId: getInstanceId(),
         ...(friendlyHostname ? { hostname: friendlyHostname } : {}),
@@ -720,6 +727,9 @@ function startUDPResponder(httpPort: number): void {
 
   socket.bind(DISCOVERY_PORT, () => {
     console.log(`  UDP discovery: listening on :${DISCOVERY_PORT}`);
+    if (IN_CONTAINER && !process.env.ADVERTISED_HOST?.trim()) {
+      console.log('  UDP discovery: in a container; apps find the server from the reply address. Publish 47890/udp. The host port is learned when an admin uses the web app (PUBLISHED_PORT overrides).');
+    }
   });
 
   process.on('SIGTERM', () => socket.close());
@@ -849,8 +859,9 @@ function onListening(): void {
     // Append .local only if the value looks like a bare hostname (no dots, not an IP)
     const hostname = rawHostname.includes('.') ? rawHostname : `${rawHostname}.local`;
     const friendlyHostname = getFriendlyHostname();
+    const advertisedPort = getAdvertisedPort(Number(PORT), process.env, IN_CONTAINER ? getLearnedPublishedPort() : null);
     const txtRecords = [
-      `url=http://${hostname}:${PORT}`,
+      `url=http://${hostname}:${advertisedPort}`,
       `version=1.0.0`,
       `instanceId=${getInstanceId()}`,
       ...(friendlyHostname ? [`hostname=${friendlyHostname}`] : []),
@@ -863,7 +874,7 @@ function onListening(): void {
       // mDNSResponder to see two responders on the same machine and triggers
       // a hostname conflict dialog on every launch.
       const child = spawn('dns-sd', [
-        '-R', 'Nebulis', '_nebulis._tcp', 'local.', String(PORT),
+        '-R', 'Nebulis', '_nebulis._tcp', 'local.', String(advertisedPort),
         ...txtRecords,
       ], { stdio: 'ignore' });
       child.on('error', (err) => {
@@ -873,7 +884,7 @@ function onListening(): void {
       process.once('exit', killDnsSd);
       process.once('SIGTERM', killDnsSd);
       process.once('SIGINT', killDnsSd);
-      console.log(`  mDNS:          _nebulis._tcp → http://${hostname}:${PORT}`);
+      console.log(`  mDNS:          _nebulis._tcp → http://${hostname}:${advertisedPort}`);
     } else {
       // Non-macOS (Windows, Linux, Docker): use the pure-JS bonjour-service package.
       const BonjourClass = resolveBonjourConstructor();
@@ -881,10 +892,10 @@ function onListening(): void {
       bonjour.publish({
         name: 'Nebulis',
         type: 'nebulis',
-        port: Number(PORT),
+        port: advertisedPort,
         txt: parseTxtRecords(txtRecords),
       });
-      console.log(`  mDNS:          _nebulis._tcp → http://${hostname}:${PORT}`);
+      console.log(`  mDNS:          _nebulis._tcp → http://${hostname}:${advertisedPort}`);
     }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);

@@ -2,13 +2,14 @@ import { useRef, useState } from 'react';
 import { usePanelHalfOpen } from './usePanelHalfOpen';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileArchive, Download, Trash2, Loader2, ChevronRight, ChevronDown, Plus } from 'lucide-react';
+import { FileArchive, Download, Trash2, Loader2, ChevronRight, ChevronDown, Plus, FolderOpen } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { getProjectArchives, deleteProjectArchive } from '../../lib/api/library';
 import { formatBytes } from '../../lib/utils';
 import { formatDate } from '../../lib/formatLocale';
 import { UploadProjectArchiveModal } from '../UploadProjectArchiveModal';
 import { ConfirmModal } from '../ConfirmModal';
+import { ProjectArchiveContentsView } from './ProjectArchiveContentsView';
 
 /**
  * Object-level list of uploaded processing-project archives — the working
@@ -58,6 +59,8 @@ export function ObjectProjectArchivesSection({
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // One archive open at a time: each can hold a full report and log.
+  const [openContentsId, setOpenContentsId] = useState<string | null>(null);
 
   const hasArchives = archives.length > 0;
   // Same null-means-follow-default / reset-on-object-change pattern as
@@ -149,62 +152,78 @@ export function ObjectProjectArchivesSection({
           {hasArchives && (
             <div className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
               {archives.map(archive => (
-                <div
-                  key={archive.id}
-                  className="flex items-start gap-3 p-4"
-                >
-                  <div className={`p-2 rounded-lg shrink-0 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
-                    <FileArchive className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className={`text-sm font-medium truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                        {archive.title || archive.originalName}
+                <div key={archive.id}>
+                  <div className="flex items-start gap-3 p-4">
+                    <div className={`p-2 rounded-lg shrink-0 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                      <FileArchive className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className={`text-sm font-medium truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                          {archive.title || archive.originalName}
+                        </p>
+                        {archive.software && (
+                          <span className={`text-[0.625rem] font-semibold tracking-wide px-1.5 py-0.5 rounded-full ${
+                            isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
+                          }`}>
+                            {archive.software}
+                          </span>
+                        )}
+                      </div>
+                      {archive.title && (
+                        <p className={`text-xs truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                          {archive.originalName}
+                        </p>
+                      )}
+                      {archive.notes && (
+                        <p className={`text-xs mt-1 whitespace-pre-wrap ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                          {archive.notes}
+                        </p>
+                      )}
+                      <p className={`text-[0.6875rem] mt-1 ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                        {formatBytes(archive.size)} · {formatDate(new Date(archive.uploadedAt), { month: 'short', day: 'numeric', year: 'numeric' })}
                       </p>
-                      {archive.software && (
-                        <span className={`text-[0.625rem] font-semibold tracking-wide px-1.5 py-0.5 rounded-full ${
-                          isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
-                        }`}>
-                          {archive.software}
-                        </span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {/\.zip$/i.test(archive.filename) && (
+                        <button
+                          type="button"
+                          onClick={() => setOpenContentsId(openContentsId === archive.id ? null : archive.id)}
+                          aria-expanded={openContentsId === archive.id}
+                          className={`p-2 rounded-lg transition ${
+                            openContentsId === archive.id
+                              ? isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-700'
+                              : isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                          }`}
+                          title={t(openContentsId === archive.id ? 'objectDetail.archiveContents.hide' : 'objectDetail.archiveContents.show')}
+                          aria-label={t(openContentsId === archive.id ? 'objectDetail.archiveContents.hide' : 'objectDetail.archiveContents.show')}
+                        >
+                          <FolderOpen className="w-4 h-4" />
+                        </button>
+                      )}
+                      <a
+                        href={archive.url}
+                        download={archive.originalName}
+                        className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
+                        title={t('objectDetail.projectArchivesSection.download')}
+                      >
+                        <Download className="w-4 h-4" />
+                      </a>
+                      {isAdmin && (
+                        <button
+                          onClick={() => setConfirmDeleteId(archive.id)}
+                          disabled={!!deletingId}
+                          className={`p-2 rounded-lg transition disabled:opacity-50 ${isDark ? 'text-slate-400 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-500 hover:bg-red-50 hover:text-red-600'}`}
+                          title={t('objectDetail.projectArchivesSection.delete')}
+                        >
+                          {deletingId === archive.id
+                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                            : <Trash2 className="w-4 h-4" />}
+                        </button>
                       )}
                     </div>
-                    {archive.title && (
-                      <p className={`text-xs truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                        {archive.originalName}
-                      </p>
-                    )}
-                    {archive.notes && (
-                      <p className={`text-xs mt-1 whitespace-pre-wrap ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                        {archive.notes}
-                      </p>
-                    )}
-                    <p className={`text-[0.6875rem] mt-1 ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
-                      {formatBytes(archive.size)} · {formatDate(new Date(archive.uploadedAt), { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </p>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <a
-                      href={archive.url}
-                      download={archive.originalName}
-                      className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
-                      title={t('objectDetail.projectArchivesSection.download')}
-                    >
-                      <Download className="w-4 h-4" />
-                    </a>
-                    {isAdmin && (
-                      <button
-                        onClick={() => setConfirmDeleteId(archive.id)}
-                        disabled={!!deletingId}
-                        className={`p-2 rounded-lg transition disabled:opacity-50 ${isDark ? 'text-slate-400 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-500 hover:bg-red-50 hover:text-red-600'}`}
-                        title={t('objectDetail.projectArchivesSection.delete')}
-                      >
-                        {deletingId === archive.id
-                          ? <Loader2 className="w-4 h-4 animate-spin" />
-                          : <Trash2 className="w-4 h-4" />}
-                      </button>
-                    )}
-                  </div>
+                  {openContentsId === archive.id && <ProjectArchiveContentsView archive={archive} isDark={isDark} />}
                 </div>
               ))}
             </div>

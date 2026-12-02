@@ -11,6 +11,7 @@ import { ObservationsHeader } from '../../src/components/observations/Observatio
 import { GalleryHeader } from '../../src/components/gallery/GalleryHeader';
 import { summarizeGallery } from '../../src/components/gallery/galleryUtils';
 import { CatalogsHeader } from '../../src/components/catalogs/CatalogsHeader';
+import { CalibrationHeader } from '../../src/components/library/CalibrationHeader';
 import { SettingsHeader } from '../../src/components/settings/SettingsHeader';
 import { TelescopeCard } from '../../src/components/backup/TelescopeCard';
 import { TonightPanel } from '../../src/components/objectDetail/TonightPanel';
@@ -91,6 +92,24 @@ describe('CatalogsHeader', () => {
     expect(render(false)).not.toContain(imaged);
     expect(render(true)).toContain(imaged);
     expect(render(true)).toContain('Caldwell 25%');
+  });
+});
+
+describe('CalibrationHeader', () => {
+  const render = (empty: boolean) => wrap(
+    <CalibrationHeader isDark empty={empty} totalFiles={20} totalBytes={1024} frameTypeCount={1} />,
+  );
+
+  it('is a plain header, not a banner', () => {
+    const html = render(false);
+    expect(html).toContain('<header');
+    expect(html).not.toContain('hero-panel');
+  });
+
+  it('shows no figures when there is nothing to count', () => {
+    const frames = i18n.t('calibrations.stats.frames', { ns: 'library' });
+    expect(render(false)).toContain(frames);
+    expect(render(true)).not.toContain(frames);
   });
 });
 

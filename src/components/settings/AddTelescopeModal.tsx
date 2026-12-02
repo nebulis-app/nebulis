@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect, type MutableRefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { X, RotateCw, HelpCircle, Telescope as TelescopeIcon, Check, Wifi, WifiOff, Usb, Network, Settings2, ChevronDown, Frame, Radar, Pin, Pencil, Trash2, Plus, ArrowLeft, ArrowRight, Camera } from 'lucide-react';
@@ -314,9 +314,13 @@ export function AddTelescopeModal({
     },
   });
 
+  // "What it shoots with" has its own Save. When it holds edits nobody saved, Save Changes saves them first: the
+  // main button reads as saving the whole window, and closing it used to drop the camera, filters, mount and pause.
+  const pendingRigSaveRef = useRef<(() => Promise<unknown>) | null>(null);
   const updateMutationInner = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!existing) throw new Error('No profile to edit');
+      if (pendingRigSaveRef.current) await pendingRigSaveRef.current();
       // Server treats the masked password as "no change". Send only when the
       // user actually typed a new one.
       const payload: Partial<TelescopeProfile> = {
@@ -1077,6 +1081,7 @@ export function AddTelescopeModal({
           {!wizard && showOptics && existing && (
             <RigSettingsEditor
               profile={existing}
+              pendingSaveRef={pendingRigSaveRef}
               isDark={isDark}
               inputClass={inputClass}
               labelClass={labelClass}
@@ -1305,9 +1310,12 @@ function splitFilterNames(text: string): string[] {
  * profile.
  */
 function RigSettingsEditor({
-  profile, isDark, inputClass, labelClass, helperClass,
+  profile, pendingSaveRef, isDark, inputClass, labelClass, helperClass,
 }: {
   profile: TelescopeProfile;
+  /** Set while this block holds unsaved edits, so the window's Save Changes can save them too. With an invalid pause
+   *  it rejects with the reason, so the window stays open instead of closing and dropping every edit. */
+  pendingSaveRef?: MutableRefObject<(() => Promise<unknown>) | null>;
   isDark: boolean;
   inputClass: string;
   labelClass: string;
@@ -1343,6 +1351,15 @@ function RigSettingsEditor({
     },
     onError: (err: Error) => setError(err.message),
   });
+
+  const { mutateAsync } = mutation;
+  useEffect(() => {
+    if (!pendingSaveRef) return;
+    pendingSaveRef.current = !dirty ? null
+      : pauseValid ? () => mutateAsync()
+        : () => Promise.reject(new Error(t('addTelescopeModal.rigFlipPauseInvalid')));
+    return () => { pendingSaveRef.current = null; };
+  }, [pendingSaveRef, dirty, pauseValid, mutateAsync, t]);
 
   const addQuick = (name: string) => {
     if (filters.some(f => f.toLowerCase() === name.toLowerCase())) return;

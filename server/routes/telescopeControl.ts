@@ -23,6 +23,7 @@ import {
   lookForRunningStack, nativeImagingState, selectedCameraOf, solarViewRunning, selectNativeCamera, confirmNativeScan, setNativePlanetCorrection, setNativePlanetZoom, setNativeWatching, startNativeImaging,
   startNativePlanetRecording, stopNativeImaging, stopNativePlanetRecording, takeNativePlanetPhoto,
 } from '../lib/seestar/native/imagingService.js';
+import { stopPreview } from '../lib/seestar/native/previewView.js';
 import { isNativeDisconnected, markNativeConnected, markNativeDisconnected, disconnectedStatus, unreachableStatus } from '../lib/seestar/native/connection.js';
 import { getLiveStack } from '../lib/liveStack/session.js';
 import { statusFromTelemetry } from '../lib/seestar/native/nativeStatus.js';
@@ -198,7 +199,8 @@ telescopeControlRouter.get('/stream', (req: Request, res: Response) => {
 
 /**
  * Connect and Disconnect are Nebulis's own: the native channel opens when it is first used, so Disconnect lets go (Nebulis stops
- * reading, watching and showing the telescope, which carries on with whatever it is doing) and Connect picks it up again.
+ * reading, watching and showing the telescope and closes the connection; the telescope carries on with whatever it is doing) and
+ * Connect picks it up again.
  */
 telescopeControlRouter.post('/connect', requireAdmin, async (req: Request, res: Response) => {
   const target = targetFor(req, res);
@@ -214,6 +216,9 @@ telescopeControlRouter.post('/connect', requireAdmin, async (req: Request, res: 
 telescopeControlRouter.post('/disconnect', requireAdmin, async (req: Request, res: Response) => {
   const target = targetFor(req, res);
   if (!target) return;
+  // The planet preview is Nebulis's own doing, so it is ended while commands still go through.
+  await stopPreview(target.id, linkFor(target));
+  getLiveStack(target.profile, 'view').stop();
   markNativeDisconnected(target.id);
   releaseController(target.id);
   setNativeWatching(target.id, false);
@@ -225,6 +230,7 @@ telescopeControlRouter.post('/disconnect', requireAdmin, async (req: Request, re
   // Nebulis lets go of the telescope, so it must not stop and restart a run behind the person's back.
   stopFocusGuard(target.id);
   await stopDewHeater(target.id, false);
+  linkFor(target).close();
   res.apiSuccess(await statusFor(target, true));
 });
 

@@ -3,13 +3,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
-  Clock, Contrast, Download, FileCode, FileImage, MoreHorizontal, Pencil, RotateCcw, Star, Trash2,
+  Clock, Download, FileCode, FileImage, MoreHorizontal, Pencil, RotateCcw, Star, Trash2,
 } from 'lucide-react';
 import { deleteLibraryFile } from '../lib/api/library';
 import { isLinkedPath } from '../lib/linkedPaths';
 import { FitsViewer } from './FitsViewer';
 import { FitsThumbnail } from './FitsThumbnail';
 import { ConfirmModal } from './ConfirmModal';
+import { Tip } from './ui/Tip';
 import { ImageHistoryPanel } from './gallery/ImageHistoryPanel';
 import type { SessionFile, ProcessedImage } from '../types';
 import { previewSrcFor, thumbSrcFor, canPreviewImage } from '../lib/sessionImageSrc';
@@ -30,6 +31,7 @@ import { AnnotationOverlay } from './lightbox/AnnotationOverlay';
 import { AnnotateToggle, FavoriteButton, ReviewActions, ShareButton } from './lightbox/LightboxActions';
 import { DetailsButton } from './lightbox/ViewerButtons';
 import { LightboxZoomPill } from './lightbox/LightboxZoomPill';
+import { StretchSlider } from './lightbox/StretchSlider';
 import { LightboxMenu, type LightboxMenuItem } from './lightbox/LightboxMenu';
 import { LightboxInfoPanel, type InfoRow } from './lightbox/LightboxInfoPanel';
 import { LB_ICON_BTN } from './lightbox/chrome';
@@ -52,7 +54,9 @@ export interface GalleryFrameVerdict {
   score: number | null;
   grade: 'good' | 'fair' | 'bad' | null;
   flags: string[];
-  /** The analyzer's first reason, or why the frame could not be read, in the display language. */
+  /** Why each flag was raised, in the display language. Shown as the tooltip of its chip. */
+  flagReasons?: Record<string, string>;
+  /** Why the frame could not be read. A graded frame says what is wrong on its chips instead. */
   reason: string | null;
 }
 
@@ -601,22 +605,8 @@ export function GalleryModal({
     : { kind: 'processed' as const, key: item.img.id };
   const hasHistory = item.kind === 'file' ? !!item.file.hasHistory : !!item.img.hasHistory;
 
-  const stretchControl = isFits ? (
-    // The stretch is a view control, so it sits with the zoom at the foot of the picture rather than in
-    // the header. The input stays a real range input: arrow keys are its keyboard interface, and the
-    // viewer's own key handler leaves inputs alone.
-    <div className="flex h-9 items-center gap-2 rounded-full bg-black/30 pl-2.5 pr-3
-      ring-1 ring-inset ring-white/10 backdrop-blur-sm">
-      <Contrast className="h-3.5 w-3.5 flex-shrink-0 text-white/50" />
-      <input
-        type="range" min="0" max="1" step="0.01" value={fits.stretch}
-        onChange={e => fits.setStretch(parseFloat(e.target.value))}
-        className="w-16 accent-accent-500 sm:w-20"
-        title={t('fitsViewer.stretch')}
-        aria-label={t('fitsViewer.stretch')}
-      />
-    </div>
-  ) : null;
+  // A view control, so it sits with the zoom at the foot of the picture rather than in the header.
+  const stretchControl = isFits ? <StretchSlider value={fits.stretch} onChange={fits.setStretch} /> : null;
 
   // The image viewer's compact header: the file's own actions in a menu, a Details card beside the title.
   const menuItems: LightboxMenuItem[] = [
@@ -778,9 +768,17 @@ export function GalleryModal({
               <span className="text-white/55">{t('galleryModal.notMeasured')}</span>
             )}
             {reviewVerdict.flags.map(flag => (
-              <span key={flag} className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[0.6875rem] text-white/70 ring-1 ring-inset ring-white/10">
-                {t(`observationDetail.frameAnalysisModal.flags.${flag}`, { ns: 'observations' })}
-              </span>
+              <Tip
+                key={flag}
+                text={reviewVerdict.flagReasons?.[flag]}
+                focusable
+                below
+                className="inline-flex cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+              >
+                <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[0.6875rem] text-white/70 ring-1 ring-inset ring-white/10">
+                  {t(`observationDetail.frameAnalysisModal.flags.${flag}`, { ns: 'observations' })}
+                </span>
+              </Tip>
             ))}
             {reviewState !== null && (
               <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ring-1 ring-inset ${
@@ -857,7 +855,9 @@ export function GalleryModal({
           </div>
         ) : isFits ? (
           <>
-            <div className={immersive ? 'absolute inset-0 flex flex-col' : 'absolute inset-2 flex flex-col sm:inset-4'}>
+            {/* From `sm` up the sides stay clear for the stretch slider (and the arrows). A portrait frame is limited by
+                the height and loses nothing; a wide one gives up the two columns instead of being covered. */}
+            <div data-fits-stage="" className={immersive ? 'absolute inset-0 flex flex-col' : 'absolute inset-2 flex flex-col sm:inset-x-14 sm:inset-y-4'}>
               <FitsViewer
                 url={item.kind === 'file' ? item.file.downloadUrl : item.img.url}
                 // The stage is night-side in every theme, so the FITS canvas and

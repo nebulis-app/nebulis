@@ -12,6 +12,7 @@ import { editRequestFor, type ObjectEditRequest } from './objectEditRequest';
 import { FitsThumbnail } from '../FitsThumbnail';
 import { formatDate } from '../../lib/formatLocale';
 import type { ProcessedImage } from '../../types';
+import { useOfferMarkProcessed } from '../../hooks/useOfferMarkProcessed';
 
 /**
  * Object-level rollup of every processed image an object has: the union of
@@ -358,6 +359,7 @@ function ObjectProcessedUploader({
 }) {
   const { t } = useTranslation('library');
   const queryClient = useQueryClient();
+  const offerMarkProcessed = useOfferMarkProcessed();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -378,6 +380,7 @@ function ObjectProcessedUploader({
     setIsUploading(true);
     try {
       await uploadObjectProcessedImage(objectId, file);
+      offerMarkProcessed(objectId);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['processed-images-all', objectId] }),
         queryClient.invalidateQueries({ queryKey: ['all-processed-images', objectId] }),
@@ -388,7 +391,7 @@ function ObjectProcessedUploader({
     } finally {
       setIsUploading(false);
     }
-  }, [accepted, isUploading, objectId, queryClient, t]);
+  }, [accepted, isUploading, objectId, offerMarkProcessed, queryClient, t]);
 
   return (
     <div className="space-y-2">

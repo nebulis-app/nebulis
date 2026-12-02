@@ -790,6 +790,8 @@
     "planFailed": "Could not match the calibration frames.",
     "matching": "Matching calibration frames…",
     "summary": "{{lights}} lights · {{calibration}} calibration frames · {{size}}",
+    "rigsNote": "Shot with {{count}} rigs or optical trains: the ZIP holds one set per rig, each in its own folder with the calibration that matches it. Stack each set on its own.",
+    "unknownRig": "Unknown rig",
     "excluded_one": "{{count}} not kept left out",
     "excluded_other": "{{count}} not kept left out",
     "ready": "Calibration complete",

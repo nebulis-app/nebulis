@@ -21,21 +21,17 @@ import { mockAllRoutes } from './fixtures/mocks';
  *  adds to these widths. */
 const ALL_NAV_IDS = [
   'library', 'gallery', 'observations', 'forecast', 'planner',
-  'explore', 'catalogs', 'calibrations', 'settings', 'help',
+  'explore', 'catalogs', 'calibrations',
 ];
 
-/** Nine items, every one except Calibrations and Explore. This is not the shipped default
+/** Seven items, every one except Calibrations and Explore. This is not the shipped default
  *  set (Forecast is off by default too); it is the width the "full size in the
  *  gap" case below was measured and tuned against, so it is pinned here on
- *  purpose. Changing which nine ids these are means re-checking that test's
+ *  purpose. Changing which seven ids these are means re-checking that test's
  *  1470px expectations. */
 const DEFAULT_NAV_IDS = ALL_NAV_IDS.filter(id => id !== 'calibrations' && id !== 'explore');
 
-/** How many of `ids` are links in the strip: all but Settings and Help. */
-const stripCount = (ids: string[]) => ids.filter(id => id !== 'settings' && id !== 'help').length;
-
-/** Turn every nav item in `ids` on. `settings` is always visible regardless;
- *  the seeded keys mark each hidden-by-default item's one-time default as
+/** Turn every nav item in `ids` on. The seeded keys mark each hidden-by-default item's one-time default as
  *  already applied (and the Wishlist-into-Explore merge as already done), so the
  *  explicit `nebulis-nav-hidden` list below is what decides. Without them
  *  `applyDefaultSeeds` would force its own defaults over this list. Items
@@ -85,7 +81,7 @@ test.describe('Top nav sizing', () => {
     await page.goto('/planner');
 
     const metrics = await navMetrics(page);
-    expect(metrics.items).toBe(stripCount(ALL_NAV_IDS));
+    expect(metrics.items).toBe(ALL_NAV_IDS.length);
     // text-sm (0.875rem), not the compact text-xs. Wide screens grow the root font (index.css), so 14px only holds at 1920px.
     const rootPx = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     expect(metrics.fontSize).toBeCloseTo(rootPx * 0.875, 1);
@@ -102,7 +98,7 @@ test.describe('Top nav sizing', () => {
     // The first commit renders at full size and the layout effect corrects it
     // before paint, so poll rather than read once.
     await expect.poll(async () => (await navMetrics(page)).fontSize).toBe(12);
-    expect((await navMetrics(page)).items).toBe(stripCount(ALL_NAV_IDS));
+    expect((await navMetrics(page)).items).toBe(ALL_NAV_IDS.length);
   });
 
   test('stays full size when the labels fit the gap', async ({ page }) => {
@@ -116,7 +112,7 @@ test.describe('Top nav sizing', () => {
 
     await expect.poll(async () => (await navMetrics(page)).fontSize).toBe(14);
     const metrics = await navMetrics(page);
-    expect(metrics.items).toBe(stripCount(DEFAULT_NAV_IDS));
+    expect(metrics.items).toBe(DEFAULT_NAV_IDS.length);
     expect(metrics.overlapLeft).toBeLessThan(-12);
     expect(metrics.overlapRight).toBeLessThan(0);
   });
@@ -133,6 +129,34 @@ test.describe('Top nav sizing', () => {
     const metrics = await navMetrics(page);
     expect(metrics.overlapLeft).toBeLessThan(0);
     expect(metrics.overlapRight).toBeLessThan(0);
+  });
+
+  test('the Navigation bar list leaves out Settings and Help, and Help cannot be hidden', async ({ page }) => {
+    await seedNavItems(page);
+    // A browser that had switched Help off while it was still in the list.
+    await page.addInitScript(() => localStorage.setItem('nebulis-nav-hidden', JSON.stringify(['help'])));
+    await mockAllRoutes(page);
+    await page.setViewportSize({ width: 1470, height: 900 });
+    await page.goto('/settings?tab=general');
+
+    const list = page.locator('section[data-setting-label="Navigation bar"]');
+    await expect(list.getByRole('switch', { name: 'Library' })).toBeVisible();
+    await expect(list.getByRole('switch', { name: 'Settings' })).toHaveCount(0);
+    await expect(list.getByRole('switch', { name: 'Help' })).toHaveCount(0);
+
+    await page.getByTitle('Profile & settings').click();
+    await expect(page.locator('nav.app-nav').getByRole('link', { name: 'Help' })).toBeVisible();
+  });
+
+  test('the phone menu still leads to Settings, which has no icon at that width', async ({ page }) => {
+    await seedNavItems(page, ['library']);
+    await mockAllRoutes(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/planner');
+
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/\/settings/);
   });
 
   test('Settings and Help are out of the strip but still reachable', async ({ page }) => {

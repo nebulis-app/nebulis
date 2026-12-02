@@ -67,9 +67,10 @@ describe('shared frame-analysis fixtures', () => {
     });
   }
 
-  it('covers a clean, a trailed, a streaked, a sparse and a mosaic-pointed Bayer frame, a shadow and both ways to place a target', () => {
+  it('covers a clean, a trailed, a streaked, a sparse and a mosaic-pointed Bayer frame, a shadow, both ways to place a target and a pointing written as text', () => {
     expect(Object.keys(expected.files).sort()).toEqual(
-      ['bayer-pointed.fits', 'clean.fits', 'shadow.fits', 'sparse.fits', 'streak.fits', 'target-pointed-of-date.fits', 'target-pointed.fits', 'target-solved.fits', 'trailed.fits'],
+      ['bayer-pointed.fits', 'clean.fits', 'shadow.fits', 'sparse.fits', 'streak.fits', 'target-pointed-objctra.fits', 'target-pointed-of-date.fits', 'target-pointed-text.fits',
+        'target-pointed.fits', 'target-solved.fits', 'trailed.fits'],
     );
   });
 
@@ -79,6 +80,8 @@ describe('shared frame-analysis fixtures', () => {
     expect(expected.files['target-pointed.fits'].metrics.target).not.toBeNull();
     // A Seestar's pointing is of the date, the catalog's position is J2000: still placed.
     expect(expected.files['target-pointed-of-date.fits'].metrics.target).not.toBeNull();
+    expect(expected.files['target-pointed-text.fits'].metrics.target).not.toBeNull();
+    expect(expected.files['target-pointed-objctra.fits'].metrics.target).not.toBeNull();
     expect(expected.files['target-solved.fits'].metrics.rig.scale).toBeCloseTo(2.4, 1);
   });
 });

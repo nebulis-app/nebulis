@@ -3132,6 +3132,13 @@
   },
   {
     "method": "GET",
+    "path": "/telescopes/:id/asiair/conditions",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/telescopes/:id/asiair/live",
     "guards": [
       "<anonymous>"

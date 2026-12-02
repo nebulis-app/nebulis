@@ -980,7 +980,8 @@
       "lastFrame": "Letzte Aufnahme",
       "autofocus": "Letzter Autofokus",
       "flips": "Meridian-Flips",
-      "problems": "Probleme"
+      "problemsCount_one": "{{count}} Problem",
+      "problemsCount_other": "{{count}} Probleme"
     },
     "guiding": {
       "title": "Guiding",
@@ -1014,6 +1015,15 @@
         "overtemp": "Das ASIAIR überhitzt",
         "overcurrent": "Die Stromausgänge des ASIAIR ziehen zu viel Strom"
       }
+    },
+    "readOnlyHint": "Nebulis verfolgt dieses ASIAIR, ohne ihm etwas zu senden. Starten, stoppen und ändern Sie den Plan in der ASIAIR-App.",
+    "state": {
+      "checking": "Wird geprüft…",
+      "unreachable": "Antwortet nicht",
+      "capturing": "Aufnahme von {{target}}",
+      "running": "Plan läuft",
+      "guiding": "Guiding",
+      "idle": "Bereit"
     }
   },
   "printReport": {

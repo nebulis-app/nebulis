@@ -1,116 +1,161 @@
 /**
- * The Control page for an ASIAIR: its night as it happens, read-only. The ASIAIR app keeps the controls; Nebulis listens to
- * the imager and guider events and reads the plan's log (server/lib/asiair/live.ts). Asked every five seconds while open.
+ * The Control page for an ASIAIR: its night as it happens, read-only, laid out like a Seestar's (the same dark bar, gauges, sky
+ * strip and cards). The ASIAIR app keeps the controls; Nebulis listens to the imager and guider events and reads the plan's
+ * log (server/lib/asiair/live.ts). Asked every five seconds while open.
  */
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Crosshair, Eye, Focus, ListChecks, Thermometer } from 'lucide-react';
+import { AlertTriangle, Camera, Cpu, Eye, Focus, ListChecks, RotateCw, Snowflake, Thermometer, Wifi } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
-import { getAsiairLive, type AsiairLive } from '../../lib/api/asiairLive';
+import { getAsiairConditions, getAsiairLive, type AsiairLive } from '../../lib/api/asiairLive';
 import { CAPTURE_PROBLEMS } from '../../lib/api/captureLog';
 import { eventLabel } from '../../lib/captureEvents';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatClock, formatNumber } from '../../lib/formatLocale';
 import { GuidingChart } from '../observationDetail/CaptureLogPanel';
-import { MICRO_LABEL, panelClasses } from './styles';
+import { ConditionsStrip } from './ConditionsStrip';
+import { OfflineCard } from './OfflineCard';
+import { VitalTile } from './VitalTile';
+import { MICRO_LABEL, statusCardClasses } from './styles';
 
 const POLL_MS = 5_000;
+const ICON = 'h-3.5 w-3.5';
+
+type T = (key: string, options?: Record<string, unknown>) => string;
+
+/** What the bar says the ASIAIR is doing, most telling first. */
+type Activity = 'unreachable' | 'capturing' | 'running' | 'guiding' | 'idle';
+
+function activityOf(live: AsiairLive | undefined, now: number): Activity | null {
+  if (!live) return null;
+  if (!live.imager.connected && !live.guider.connected) return 'unreachable';
+  const p = live.plan;
+  const exposureMs = (p.batch?.exposureSec ?? 60) * 1000;
+  if (p.running && p.lastFrameAt && now - Date.parse(p.lastFrameAt) < exposureMs + 5 * 60_000) return 'capturing';
+  if (p.running) return 'running';
+  if (live.guider.appState === 'Guiding') return 'guiding';
+  return 'idle';
+}
+
+// The bar is dark in every theme, as on a Seestar's page (ControlBar.tsx).
+const PILL_TONE: Record<Activity, string> = {
+  unreachable: 'bg-red-500/15 text-red-200 ring-red-400/30',
+  capturing: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30',
+  running: 'bg-sky-500/15 text-sky-200 ring-sky-400/30',
+  guiding: 'bg-sky-500/15 text-sky-200 ring-sky-400/30',
+  idle: 'bg-white/10 text-white/60 ring-white/15',
+};
+const DOT_TONE: Record<Activity, string> = {
+  unreachable: 'bg-red-400', capturing: 'bg-emerald-400 animate-pulse', running: 'bg-sky-400 animate-pulse', guiding: 'bg-sky-400', idle: 'bg-white/40',
+};
+const GROUP = 'inline-flex items-center gap-2 overflow-hidden rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm font-medium text-white/75 backdrop-blur-sm';
 
 export function AsiairControl({ id, name, leading }: { id: string; name: string; leading?: ReactNode }) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
-  const a = (key: string, options?: Record<string, unknown>) => t(`asiairControl.${key}`, options);
-  const c = (key: string, options?: Record<string, unknown>) => t(`observationDetail.captureLog.${key}`, options);
+  const a: T = (key, options) => t(`asiairControl.${key}`, options);
+  const c: T = (key, options) => t(`observationDetail.captureLog.${key}`, options);
   const query = useQuery({ queryKey: ['asiair-live', id], queryFn: () => getAsiairLive(id), refetchInterval: POLL_MS, retry: false });
   const live = query.data;
-  const muted = isDark ? 'text-slate-400' : 'text-slate-500';
-  const strong = isDark ? 'text-slate-100' : 'text-slate-900';
+  const now = query.dataUpdatedAt;
+  const activity = activityOf(live, now);
+  const reachable = activity !== null && activity !== 'unreachable';
+  const waiting = query.isPending;
+  const activityText = activity === null ? a('state.checking')
+    : activity === 'capturing' ? a('state.capturing', { target: live?.plan.target ?? '' })
+    : a(`state.${activity}`);
 
   return (
     <div className="-mt-3 space-y-3">
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-950 px-3 py-2 text-slate-100">
-        {leading}
-        <span className="ml-auto flex flex-wrap items-center gap-2 text-xs">
-          <LinkPill label={a('imager')} on={live?.imager.connected ?? null} />
-          <LinkPill label={a('guider')} on={live?.guider.connected ?? null} />
-          <span className="flex items-center gap-1 text-slate-400"><Eye className="h-3.5 w-3.5" aria-hidden="true" />{a('readOnly')}</span>
-        </span>
+      <div className="relative z-30 lg:sticky lg:top-[calc(var(--control-nav-height)+0.25rem)]">
+        <section aria-label={name} className="hero-soft hero-flat">
+          <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:flex-nowrap">
+            <h1 className="sr-only">{name}</h1>
+            {leading}
+            <div className="relative ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 lg:flex-nowrap">
+              <span role="status" className={`inline-flex min-w-0 max-w-full items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset xl:px-3 ${PILL_TONE[activity ?? 'idle']}`}>
+                <span className={`h-2 w-2 shrink-0 rounded-full ${DOT_TONE[activity ?? 'idle']}`} aria-hidden="true" />
+                <span className="truncate">{activityText}</span>
+              </span>
+              <span className={GROUP} title={a('readOnlyHint')}>
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                <span className="lg:max-xl:sr-only">{a('readOnly')}</span>
+              </span>
+            </div>
+          </div>
+        </section>
       </div>
 
       {query.isError && <p role="alert" className="text-sm text-red-500">{query.error.message}</p>}
-      {live && !live.host && <p className={`text-sm ${muted}`}>{a('noHost')}</p>}
-      {live && live.host && !live.imager.connected && !live.guider.connected && (
-        <p className={`text-sm ${muted}`}>{a('offline', { name })}</p>
-      )}
+      {live && !live.host && <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{a('noHost')}</p>}
 
-      {live && (
-        <div className="grid gap-3 lg:grid-cols-3">
-          <PlanCard live={live} a={a} muted={muted} strong={strong} isDark={isDark} now={query.dataUpdatedAt} />
-          <GuidingCard live={live} a={a} muted={muted} strong={strong} isDark={isDark} now={query.dataUpdatedAt} />
-          <CameraCard live={live} a={a} muted={muted} strong={strong} isDark={isDark} now={query.dataUpdatedAt} />
-        </div>
-      )}
+      <div className={statusCardClasses(isDark)}>
+        {live && <Gauges live={live} a={a} isDark={isDark} now={now} />}
+        <ConditionsStrip isDark={isDark} id={id} load={getAsiairConditions} />
+      </div>
 
-      {live && live.plan.recent.length > 0 && (
-        <section className={panelClasses(isDark)}>
-          <h2 className={`${MICRO_LABEL} flex items-center gap-1.5 ${muted}`}><ListChecks className="h-3.5 w-3.5" aria-hidden="true" />{a('events')}</h2>
-          <ol className="space-y-0.5 text-sm">
-            {live.plan.recent.map((e, i) => {
-              const problem = CAPTURE_PROBLEMS.has(e.type);
-              return (
-                <li key={`${e.at}-${i}`} className="flex gap-3" title={e.message}>
-                  <time dateTime={e.at} className={`shrink-0 tabular-nums ${muted}`}>{formatClock(new Date(e.at))}</time>
-                  <span className={problem ? 'flex items-center gap-1 text-red-500' : strong}>
-                    {problem && <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                    {eventLabel({ ...e, objectId: null }, c)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
-
-      {live && (
-        <details className={`text-xs ${muted}`}>
-          <summary className="cursor-pointer">{a('diagnostics')}</summary>
-          <p className="mt-1">
-            {live.logReadAt ? a('logRead', { time: formatClock(new Date(live.logReadAt)) }) : a('logNotRead')}
-            {live.plan.lastLineAt && ` · ${a('lastLine', { time: formatClock(new Date(live.plan.lastLineAt)) })}`}
-            {live.guider.pixelScale !== null && ` · ${a('pixelScale', { value: live.guider.pixelScale })}`}
-          </p>
-          {Object.keys(live.heard).length > 0 && (
-            <p className="mt-1 font-mono">{Object.entries(live.heard).map(([k, n]) => `${k} ×${n}`).join(' · ')}</p>
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)] xl:items-start">
+        <div className="min-w-0 space-y-2">
+          {live && (reachable || live.plan.night) ? (
+            <>
+              <PlanCard live={live} a={a} isDark={isDark} now={now} />
+              <GuidingCard live={live} a={a} isDark={isDark} now={now} />
+            </>
+          ) : (
+            <>
+              <OfflineCard isDark={isDark} waiting={waiting} icon={Camera} title={a('plan.title')} hint={a('offline', { name })} rows={2} />
+              <OfflineCard isDark={isDark} waiting={waiting} icon={Focus} title={a('guiding.title')} hint={a('guiding.unknown')} rows={3} />
+            </>
           )}
-        </details>
-      )}
+        </div>
+        <div className="min-w-0 space-y-2">
+          {live && live.plan.recent.length > 0 ? (
+            <section aria-label={a('events')} className={card(isDark)}>
+              <h2 className={`${MICRO_LABEL} mb-1.5 flex items-center gap-1.5 ${muted(isDark)}`}><ListChecks className={ICON} aria-hidden="true" />{a('events')}</h2>
+              <ol className="space-y-0.5 text-sm">
+                {live.plan.recent.map((e, i) => {
+                  const problem = CAPTURE_PROBLEMS.has(e.type);
+                  return (
+                    <li key={`${e.at}-${i}`} className="flex gap-3" title={e.message}>
+                      <time dateTime={e.at} className={`shrink-0 tabular-nums ${muted(isDark)}`}>{formatClock(new Date(e.at))}</time>
+                      <span className={problem ? 'flex min-w-0 items-center gap-1 text-red-500' : 'min-w-0'}>
+                        {problem && <AlertTriangle className={`${ICON} shrink-0`} aria-hidden="true" />}
+                        <span className="truncate">{eventLabel({ ...e, objectId: null }, c)}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ) : (
+            <OfflineCard isDark={isDark} waiting={waiting} icon={ListChecks} title={a('events')} hint={a('plan.none')} rows={3} />
+          )}
+          {live && (
+            <details className={`px-1 text-xs ${muted(isDark)}`}>
+              <summary className="cursor-pointer">{a('diagnostics')}</summary>
+              <p className="mt-1">
+                {live.logReadAt ? a('logRead', { time: formatClock(new Date(live.logReadAt)) }) : a('logNotRead')}
+                {live.plan.lastLineAt && ` · ${a('lastLine', { time: formatClock(new Date(live.plan.lastLineAt)) })}`}
+                {live.guider.pixelScale !== null && ` · ${a('pixelScale', { value: live.guider.pixelScale })}`}
+                {` · ${a('imager')} ${live.imager.connected ? '✓' : '✗'} · ${a('guider')} ${live.guider.connected ? '✓' : '✗'}`}
+              </p>
+              {Object.keys(live.heard).length > 0 && (
+                <p className="mt-1 break-words font-mono">{Object.entries(live.heard).map(([k, n]) => `${k} ×${n}`).join(' · ')}</p>
+              )}
+            </details>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-function LinkPill({ label, on }: { label: string; on: boolean | null }) {
-  const dot = on === null ? 'bg-slate-500' : on ? 'bg-emerald-400' : 'bg-red-500';
-  return (
-    <span className="flex items-center gap-1.5 rounded-full border border-slate-700 px-2 py-0.5">
-      <span className={`inline-block h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
-      {label}
-    </span>
-  );
-}
+const card = (isDark: boolean) => `rounded-2xl border p-2.5 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`;
+const muted = (isDark: boolean) => (isDark ? 'text-slate-400' : 'text-slate-500');
 
-type T = (key: string, options?: Record<string, unknown>) => string;
 /** `now` is when the answer came: times are said against it, not against a clock read while drawing. */
-interface CardProps { live: AsiairLive; a: T; muted: string; strong: string; isDark: boolean; now: number }
-
-function Fact({ label, value, muted, strong }: { label: string; value: ReactNode; muted: string; strong: string }) {
-  return (
-    <div>
-      <dt className={`text-xs ${muted}`}>{label}</dt>
-      <dd className={`text-sm font-medium tabular-nums ${strong}`}>{value ?? '–'}</dd>
-    </div>
-  );
-}
+interface CardProps { live: AsiairLive; a: T; isDark: boolean; now: number }
 
 const ago = (iso: string | number | null, a: T, now: number) => {
   if (iso === null) return null;
@@ -118,46 +163,87 @@ const ago = (iso: string | number | null, a: T, now: number) => {
   return a('ago', { count: min });
 };
 
-function PlanCard({ live, a, muted, strong, isDark, now }: CardProps) {
+const num = (v: number | null, digits = 1) => (v === null ? '-' : formatNumber(v, { maximumFractionDigits: digits }));
+
+/** The gauges row, as a Seestar's: one figure per tile, the detail in its tooltip. */
+function Gauges({ live, a, isDark, now }: CardProps) {
+  const im = live.imager;
+  const g = live.guider;
+  const unit = g.pixelScale !== null ? '″' : ' px';
+  const rms = g.recent.rmsTotal === null ? '-' : `${formatNumber(g.recent.rmsTotal, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${unit}`;
+  const rmsTone = g.recent.rmsTotal === null ? '' : g.pixelScale !== null && g.recent.rmsTotal > 2 ? 'text-amber-500' : '';
+  const updated = im.updatedAt !== null ? a('camera.updated', { ago: ago(im.updatedAt, a, now) }) : null;
+  return (
+    <section aria-label={a('camera.title')} className="grid grid-cols-3 gap-x-1 sm:grid-cols-6">
+      <VitalTile isDark={isDark} label={a('camera.sensor')} icon={<Thermometer className={ICON} aria-hidden="true" />} value={im.temperatureC === null ? '-' : `${num(im.temperatureC)} °C`} tip={updated} />
+      <VitalTile isDark={isDark} label={a('camera.cooler')} icon={<Snowflake className={ICON} aria-hidden="true" />} value={im.coolerPowerPct === null ? '-' : `${num(im.coolerPowerPct, 0)} %`} tip={updated} />
+      <VitalTile isDark={isDark} label={a('guiding.total')} icon={<Focus className={ICON} aria-hidden="true" />} value={rms} tone={rmsTone}
+        tip={`${a('guiding.ra')} ${g.recent.rmsRa === null ? '-' : formatNumber(g.recent.rmsRa, { maximumFractionDigits: 2 })}${unit} · ${a('guiding.dec')} ${g.recent.rmsDec === null ? '-' : formatNumber(g.recent.rmsDec, { maximumFractionDigits: 2 })}${unit}. ${a('guiding.window', { steps: g.recent.steps, lost: g.recent.starLost })}`} />
+      <VitalTile isDark={isDark} label={a('camera.rotator')} icon={<RotateCw className={ICON} aria-hidden="true" />} value={im.rotatorDeg === null ? '-' : `${num(im.rotatorDeg)}°`} />
+      <VitalTile isDark={isDark} label={a('camera.wifi')} icon={<Wifi className={ICON} aria-hidden="true" />} value={im.signalDbm === null ? '-' : `${im.signalDbm} dBm`} />
+      <VitalTile isDark={isDark} label={a('camera.asiair')} icon={<Cpu className={ICON} aria-hidden="true" />}
+        value={im.piTempC === null ? '-' : `${num(im.piTempC)} °C`}
+        tone={im.piWarning ? 'text-red-500' : ''}
+        tip={im.piWarning ? a(`camera.warning.${im.piWarning}`) : null} />
+    </section>
+  );
+}
+
+/** What is being imaged, like a Seestar's Now imaging card: the target, a live pill, the batch and the night's figures. */
+function PlanCard({ live, a, isDark, now }: CardProps) {
   const p = live.plan;
   const b = p.batch;
   const pct = b && b.count > 0 ? Math.min(100, (b.done / b.count) * 100) : null;
-  const state = !p.night ? a('plan.none') : p.running ? a('plan.running') : a('plan.stopped');
+  const facts: [string, string | null][] = [
+    [a('plan.tonight'), p.lights ? `${formatNumber(p.lights)} · ${formatDuration(p.integrationSec)}` : null],
+    [a('plan.lastFrame'), p.lastFrameAt ? `${formatClock(new Date(p.lastFrameAt))} (${ago(p.lastFrameAt, a, now)})` : null],
+    [a('plan.autofocus'), p.lastAutofocus ? [p.lastAutofocus.position, p.lastAutofocus.temperatureC !== null ? `${num(p.lastAutofocus.temperatureC)} °C` : null, formatClock(new Date(p.lastAutofocus.at))].filter(v => v !== null).join(' · ') : null],
+    [a('plan.flips'), p.flips ? `${p.flips}${p.lastFlipAt ? ` · ${formatClock(new Date(p.lastFlipAt))}` : ''}` : '0'],
+  ];
   return (
-    <section className={panelClasses(isDark)}>
-      <h2 className={`${MICRO_LABEL} flex items-center gap-1.5 ${muted}`}><Crosshair className="h-3.5 w-3.5" aria-hidden="true" />{a('plan.title')}</h2>
-      <div>
-        <p className={`text-lg font-semibold ${strong}`}>{p.target ?? '–'}</p>
-        <p className={`text-xs ${p.running ? 'text-emerald-500' : muted}`}>{state}{p.lastLineAt && ` · ${ago(p.lastLineAt, a, now)}`}</p>
+    <section aria-label={a('plan.title')} className={card(isDark)}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <h2 className="truncate font-display text-base font-semibold leading-tight">{p.target ?? a('plan.none')}</h2>
+        {p.running ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-emerald-500">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />
+            {a('plan.running')}
+          </span>
+        ) : p.night && (
+          <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>{a('plan.stopped')}</span>
+        )}
+        {p.problems > 0 && (
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-500"><AlertTriangle className={ICON} aria-hidden="true" />{a('plan.problemsCount', { count: p.problems })}</span>
+        )}
       </div>
+      {p.lastLineAt && <p className="mt-0.5 text-xs opacity-70">{a('lastLine', { time: `${formatClock(new Date(p.lastLineAt))} (${ago(p.lastLineAt, a, now)})` })}</p>}
       {b && (
-        <div>
+        <div className="mt-2">
           <div className="flex justify-between text-sm">
-            <span className={strong}>{a(b.frameType === 'flat' ? 'plan.flats' : 'plan.frames', { done: b.done, count: b.count })}</span>
-            {b.exposureSec !== null && <span className={muted}>{formatDuration(b.exposureSec)}</span>}
+            <span className="font-medium tabular-nums">{a(b.frameType === 'flat' ? 'plan.flats' : 'plan.frames', { done: b.done, count: b.count })}</span>
+            {b.exposureSec !== null && <span className={`tabular-nums ${muted(isDark)}`}>{formatDuration(b.exposureSec)}</span>}
           </div>
           {pct !== null && (
             <div className={`mt-1 h-1.5 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
-              <div className="h-full rounded-full bg-accent-500" style={{ width: `${pct}%` }} />
+              <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
             </div>
           )}
         </div>
       )}
-      <dl className="grid grid-cols-2 gap-2">
-        <Fact label={a('plan.tonight')} value={p.lights ? `${formatNumber(p.lights)} · ${formatDuration(p.integrationSec)}` : null} muted={muted} strong={strong} />
-        <Fact label={a('plan.lastFrame')} value={p.lastFrameAt ? `${formatClock(new Date(p.lastFrameAt))} (${ago(p.lastFrameAt, a, now)})` : null} muted={muted} strong={strong} />
-        <Fact label={a('plan.autofocus')} value={p.lastAutofocus ? `${p.lastAutofocus.position ?? '?'} · ${p.lastAutofocus.temperatureC !== null ? `${formatNumber(p.lastAutofocus.temperatureC, { maximumFractionDigits: 1 })} °C · ` : ''}${formatClock(new Date(p.lastAutofocus.at))}` : null} muted={muted} strong={strong} />
-        <Fact label={a('plan.flips')} value={p.flips ? `${p.flips}${p.lastFlipAt ? ` · ${formatClock(new Date(p.lastFlipAt))}` : ''}` : '0'} muted={muted} strong={strong} />
-        <Fact label={a('plan.problems')} value={<span className={p.problems ? 'text-red-500' : ''}>{p.problems}</span>} muted={muted} strong={strong} />
+      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 sm:grid-cols-4">
+        {facts.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className={`${MICRO_LABEL} truncate ${muted(isDark)}`}>{label}</dt>
+            <dd className="truncate text-sm font-semibold tabular-nums">{value ?? '-'}</dd>
+          </div>
+        ))}
       </dl>
     </section>
   );
 }
 
-function GuidingCard({ live, a, muted, strong, isDark, now }: CardProps) {
+function GuidingCard({ live, a, isDark, now }: CardProps) {
   const g = live.guider;
-  const unit = g.pixelScale !== null ? '″' : ' px';
-  const fmt = (v: number | null) => (v === null ? '–' : `${formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${unit}`);
   const steps = g.steps;
   const run = steps.length > 0 ? [{
     startAt: new Date(steps[0][0]).toISOString(), endAt: null, pierSide: null, frames: steps.length, dropped: 0,
@@ -165,41 +251,24 @@ function GuidingCard({ live, a, muted, strong, isDark, now }: CardProps) {
     samples: steps.map(([at, ra, dec, lost]) => [(at - steps[0][0]) / 1000, ra, dec, lost, 0] as [number, number | null, number | null, number, number]),
   }] : [];
   const lostRecently = g.lastStarLostAt !== null && now - g.lastStarLostAt < 5 * 60_000;
+  const tone = g.appState === 'Guiding' ? 'bg-emerald-500/15 text-emerald-500' : g.appState === 'LostLock' ? 'bg-red-500/15 text-red-500' : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500';
   return (
-    <section className={panelClasses(isDark)}>
-      <h2 className={`${MICRO_LABEL} flex items-center gap-1.5 ${muted}`}><Focus className="h-3.5 w-3.5" aria-hidden="true" />{a('guiding.title')}</h2>
-      <p className={`text-sm font-semibold ${g.appState === 'Guiding' ? 'text-emerald-500' : g.appState === 'LostLock' ? 'text-red-500' : strong}`}>
-        {g.appState ? a(`guiding.state.${g.appState}`, { defaultValue: g.appState }) : a('guiding.unknown')}
-        {g.settling && ` · ${a('guiding.settling')}`}
-      </p>
-      {lostRecently && <p className="flex items-center gap-1 text-sm text-red-500"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{a('guiding.starLost', { time: formatClock(new Date(g.lastStarLostAt as number)) })}</p>}
-      <dl className="grid grid-cols-3 gap-2">
-        <Fact label={a('guiding.total')} value={fmt(g.recent.rmsTotal)} muted={muted} strong={strong} />
-        <Fact label={a('guiding.ra')} value={fmt(g.recent.rmsRa)} muted={muted} strong={strong} />
-        <Fact label={a('guiding.dec')} value={fmt(g.recent.rmsDec)} muted={muted} strong={strong} />
-      </dl>
-      <p className={`text-xs ${muted}`}>{a('guiding.window', { steps: g.recent.steps, lost: g.recent.starLost })}</p>
-      {run.length > 0 && <GuidingChart runs={run} isDark={isDark} />}
-      {g.lastAlert && <p className={`text-xs ${muted}`}>{formatClock(new Date(g.lastAlert.at))} · {g.lastAlert.message}</p>}
-    </section>
-  );
-}
-
-function CameraCard({ live, a, muted, strong, isDark, now }: CardProps) {
-  const im = live.imager;
-  const n = (v: number | null, digits = 1) => (v === null ? null : formatNumber(v, { maximumFractionDigits: digits }));
-  return (
-    <section className={panelClasses(isDark)}>
-      <h2 className={`${MICRO_LABEL} flex items-center gap-1.5 ${muted}`}><Thermometer className="h-3.5 w-3.5" aria-hidden="true" />{a('camera.title')}</h2>
-      <dl className="grid grid-cols-2 gap-2">
-        <Fact label={a('camera.sensor')} value={im.temperatureC !== null ? `${n(im.temperatureC)} °C` : null} muted={muted} strong={strong} />
-        <Fact label={a('camera.cooler')} value={im.coolerPowerPct !== null ? `${n(im.coolerPowerPct, 0)} %` : null} muted={muted} strong={strong} />
-        <Fact label={a('camera.rotator')} value={im.rotatorDeg !== null ? `${n(im.rotatorDeg)}°` : null} muted={muted} strong={strong} />
-        <Fact label={a('camera.wifi')} value={im.signalDbm !== null ? `${im.signalDbm} dBm` : null} muted={muted} strong={strong} />
-        <Fact label={a('camera.asiair')} value={im.piTempC !== null ? `${n(im.piTempC)} °C` : null} muted={muted} strong={strong} />
-      </dl>
-      {im.piWarning && <p className="flex items-center gap-1 text-sm text-red-500"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{a(`camera.warning.${im.piWarning}`)}</p>}
-      {im.updatedAt !== null && <p className={`text-xs ${muted}`}>{a('camera.updated', { ago: ago(im.updatedAt, a, now) })}</p>}
+    <section aria-label={a('guiding.title')} className={card(isDark)}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <h2 className="font-display text-base font-semibold leading-tight">{a('guiding.title')}</h2>
+        <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide ${tone}`}>
+          {g.appState ? a(`guiding.state.${g.appState}`, { defaultValue: g.appState }) : a('guiding.unknown')}
+          {g.settling && ` · ${a('guiding.settling')}`}
+        </span>
+        {lostRecently && (
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-500">
+            <AlertTriangle className={ICON} aria-hidden="true" />{a('guiding.starLost', { time: formatClock(new Date(g.lastStarLostAt as number)) })}
+          </span>
+        )}
+      </div>
+      <p className="mt-0.5 text-xs opacity-70">{a('guiding.window', { steps: g.recent.steps, lost: g.recent.starLost })}</p>
+      {run.length > 0 && <div className="mt-2"><GuidingChart runs={run} isDark={isDark} /></div>}
+      {g.lastAlert && <p className={`mt-1 text-xs ${muted(isDark)}`}>{formatClock(new Date(g.lastAlert.at))} · {g.lastAlert.message}</p>}
     </section>
   );
 }

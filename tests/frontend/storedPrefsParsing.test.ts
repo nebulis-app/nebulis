@@ -21,6 +21,7 @@ const ORDER_KEY = 'nebulis-nav-order';
 const ALL_SEEDED = [
   'nebulis-nav-forecast-default-seeded-v1',
   'nebulis-nav-calibrations-default-seeded-v1',
+  'nebulis-nav-logbook-default-seeded-v1',
   'nebulis-nav-wishlist-merged-into-explore-v1',
 ];
 
@@ -101,12 +102,12 @@ describe('NavVisibilityProvider initial state from storage', () => {
 
   it('treats a non-array hidden payload as the default hidden set', () => {
     localStorage.setItem(HIDDEN_KEY, JSON.stringify({ gallery: true }));
-    expect([...readNavState().hidden].sort()).toEqual(['calibrations', 'forecast']);
+    expect([...readNavState().hidden].sort()).toEqual(['calibrations', 'forecast', 'logbook']);
   });
 
   it('treats invalid hidden JSON as the default hidden set', () => {
     localStorage.setItem(HIDDEN_KEY, '[gallery');
-    expect([...readNavState().hidden].sort()).toEqual(['calibrations', 'forecast']);
+    expect([...readNavState().hidden].sort()).toEqual(['calibrations', 'forecast', 'logbook']);
   });
 
   it('drops unknown order ids and reinserts missing ones after their canonical predecessor', () => {
@@ -116,7 +117,7 @@ describe('NavVisibilityProvider initial state from storage', () => {
 
     expect(order).toEqual([
       'library', 'gallery', 'observations', 'forecast',
-      'planner', 'control', 'explore', 'catalogs', 'calibrations',
+      'planner', 'control', 'explore', 'catalogs', 'calibrations', 'logbook',
     ]);
   });
 

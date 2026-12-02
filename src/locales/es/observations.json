@@ -1,5 +1,40 @@
 {
-  "monthYearMenu": {
+  "logbook": {
+    "kind": {
+      "observation": "Observación",
+      "problem": "Problema",
+      "note": "Nota"
+    },
+    "kindLabel": "Tipo de evento",
+    "time": "Hora",
+    "onlyObject": "Solo {{name}}",
+    "placeholder": {
+      "observation": "Lo que viste: cielo claro y estable, frío, rocío en el tubo…",
+      "problem": "Lo que falló: rotador atascado en el meridiano, alineación polar repetida dos veces…",
+      "note": "Una nota sobre la noche"
+    },
+    "text": "Lo que pasó",
+    "save": "Guardar",
+    "add": "Anotar",
+    "cancel": "Cancelar",
+    "saveFailed": "No se pudo guardar la entrada",
+    "writtenAt": "Sin hora: cuando se escribió",
+    "keptTo": "Solo {{name}}",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar esta entrada?",
+    "emptyAdmin": "Nada anotado esta noche todavía. Anota lo que ves y lo que falla, a medida que ocurre.",
+    "empty": "Nada anotado esta noche.",
+    "allNights": "La bitácora de todas las noches",
+    "pageTitle": "Bitácora",
+    "pageSubtitle": "Lo que viste y lo que falló, noche a noche",
+    "night": "Noche",
+    "allKinds": "Todo",
+    "search": "Buscar en la bitácora",
+    "noMatch": "Ninguna entrada coincide.",
+    "emptyAll": "Nada anotado todavía. Cada noche tiene una pestaña Bitácora, y desde aquí puedes anotar cualquier noche."
+  },
+"monthYearMenu": {
     "jumpToMonth": "Ir a un mes",
     "showYear": "Mostrar {{year}}"
   },
@@ -233,6 +268,7 @@
     },
     "tabs": {
       "telescopeLog": "Registro del telescopio",
+      "logbook": "Bitácora",
       "sessionFiles": "Archivos de la sesión",
       "images": "Imágenes",
       "subframes": "Subtomas",

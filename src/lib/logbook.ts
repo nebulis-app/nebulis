@@ -1,0 +1,57 @@
+/**
+ * The rules of a night's logbook, pure so the night page, the object's Nights tab and the Logbook page share them.
+ */
+import type { JournalEntry } from './api/journal';
+import { localDateKey } from './nightWindow';
+
+/** The query keys every logbook list sits under, so a change anywhere refreshes them all. */
+export const JOURNAL_QUERY_KEY = ['journal'] as const;
+
+/** A night runs from one noon to the next: a time before noon belongs to the morning after the night's date. */
+const NOON = 12;
+
+function nextDay(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return localDateKey(new Date(y, m - 1, d + 1, 12));
+}
+
+/**
+ * The instant a clock time on a night stands for, in the browser's own time zone: `23:40` on the night of
+ * 2026-12-01 is that evening, `02:10` the morning of the 2nd. Null for a time that is not HH:MM.
+ */
+export function eventTime(night: string, clock: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());
+  if (!m) return null;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  if (hour > 23 || minute > 59) return null;
+  const day = hour < NOON ? nextDay(night) : night;
+  const local = new Date(`${day}T${String(hour).padStart(2, '0')}:${m[2]}:00`);
+  return Number.isNaN(local.getTime()) ? null : local.toISOString();
+}
+
+/** The clock time an entry is shown at, HH:MM local: when it happened, else when it was written. */
+export function clockOf(entry: Pick<JournalEntry, 'at' | 'createdAt'>): string {
+  const d = new Date(entry.at ?? entry.createdAt);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** The night a moment belongs to, YYYY-MM-DD in the browser's time zone: before noon, the evening before. */
+export function nightOf(now: Date): string {
+  return localDateKey(new Date(now.getTime() - NOON * 3600_000));
+}
+
+/** The clock time to suggest for a new entry: now, when the night is the one under way, else nothing to guess from. */
+export function suggestedClock(night: string, now = new Date()): string {
+  return night === nightOf(now) ? clockOf({ at: now.toISOString(), createdAt: now.toISOString() }) : '';
+}
+
+/** A night's entries as one object's page shows them: the ones about the whole night, and the ones about this object. */
+export function entriesFor(entries: JournalEntry[], objectIds: readonly string[]): JournalEntry[] {
+  return entries.filter(e => e.objectId === null || objectIds.includes(e.objectId));
+}
+
+/** In the order things happened. */
+export function byTime(entries: JournalEntry[]): JournalEntry[] {
+  return [...entries].sort((a, b) => (a.at ?? a.createdAt).localeCompare(b.at ?? b.createdAt) || a.id.localeCompare(b.id));
+}

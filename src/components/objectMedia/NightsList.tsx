@@ -1,12 +1,15 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChevronDown, ImageOff } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ChevronDown, ImageOff, NotebookPen } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import type { MediaGroup, MediaItem } from '../../lib/api/library';
+import { listJournal, type JournalEntry } from '../../lib/api/journal';
+import { entriesFor } from '../../lib/logbook';
 import { NightQuality } from './SubframeNights';
 import type { NightsLayout } from './MediaToolbar';
 
@@ -109,6 +112,17 @@ export function NightsList({ objectId, observations, items, solar = false, layou
   // Left out at the source, so no row, card or total can show one.
   const nights = nightsOf(showIntegration ? observations : observations.map(g => ({ ...g, integrationSec: null })));
   const anySubs = nights.some(n => n.groups.some(g => g.subCount > 0));
+  // The logbook of every night listed, in one request: a mark on the nights where something was logged.
+  const dates = nights.map(n => n.date).sort();
+  const journal = useQuery({
+    queryKey: ['journal', 'range', dates[0] ?? '', dates[dates.length - 1] ?? ''],
+    queryFn: () => listJournal({ from: dates[0], to: dates[dates.length - 1] }),
+    enabled: dates.length > 0,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const logbookOf = (date: string, ids: string[]): JournalEntry[] =>
+    entriesFor((journal.data ?? []).filter(e => e.night === date), ids);
   const columns = showIntegration
     ? anySubs ? COLUMNS_WITH_QUALITY : COLUMNS
     : anySubs ? NO_INTEGRATION_COLUMNS_WITH_QUALITY : NO_INTEGRATION_COLUMNS;
@@ -222,6 +236,8 @@ export function NightsList({ objectId, observations, items, solar = false, layou
               integration ? t('objectMedia.group.integration', { time: integration }) : null,
             ].filter(Boolean).join(' · ');
             const nightHref = `/observations/${encodeURIComponent(home)}/${encodeURIComponent(n.date)}`;
+            const logged = logbookOf(n.date, [objectId, home]);
+            const problems = logged.filter(e => e.kind === 'problem').length;
             return (
               <li key={n.date}>
                 <div className={rowClass}>
@@ -243,6 +259,26 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                         {telescope?.name}
                         <span className="md:hidden">{telescope && summary ? ' · ' : ''}{summary}</span>
                       </span>
+                      {logged.length > 0 && (
+                        // Above the row's own link, to the night's Logbook tab.
+                        <Link
+                          to={`${nightHref}?tab=logbook`}
+                          title={problems > 0
+                            ? t('objectMedia.nights.logbookProblems', { count: logged.length, problems })
+                            : t('objectMedia.nights.logbook', { count: logged.length })}
+                          className={`relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-medium ${
+                            problems > 0
+                              ? isDark ? 'bg-red-500/10 text-red-300' : 'bg-red-50 text-red-700'
+                              : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {problems > 0 ? <AlertTriangle className="h-3 w-3" aria-hidden="true" /> : <NotebookPen className="h-3 w-3" aria-hidden="true" />}
+                          {logged.length}
+                          <span className="sr-only">{problems > 0
+                            ? t('objectMedia.nights.logbookProblems', { count: logged.length, problems })
+                            : t('objectMedia.nights.logbook', { count: logged.length })}</span>
+                        </Link>
+                      )}
                     </span>
                   </span>
                   {/* Stacks and finished pictures told apart, since "2 images" never said which. */}

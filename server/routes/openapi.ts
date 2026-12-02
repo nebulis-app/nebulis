@@ -7877,13 +7877,15 @@ export const spec = {
         description: [
           'What the user wrote about their nights: notes, checklists, comments on one picture, and attached files.',
           'Every entry has a `night`; `objectId` narrows it to one object imaged that night and `filePath` (library-relative) to one file of it.',
-          'Newest night first, and oldest entry first inside a night.',
+          'An entry can be a line of the night\'s logbook: `kind` (observation, problem, note) and `at`, when the event happened.',
+          'Newest night first; inside a night, in the order things happened (`at`, else when the entry was written).',
         ].join('\n'),
         parameters: [
           { name: 'night', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'objectId', in: 'query', schema: { type: 'string' } },
+          { name: 'kind', in: 'query', description: 'Only logbook entries of this kind', schema: { type: 'string', enum: ['observation', 'problem', 'note'] } },
         ],
         responses: { 200: jsonResponse('Array of entries, each with its attachments and checklist', 'JournalEntry', true) },
       },

@@ -10,7 +10,8 @@ export type NavItemId =
   | 'control'
   | 'explore'
   | 'catalogs'
-  | 'calibrations';
+  | 'calibrations'
+  | 'logbook';
 
 // No `label` here on purpose: this array is built at module load, before any
 // component (and its useTranslation() hook) exists, so it cannot carry
@@ -30,6 +31,7 @@ export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'catalogs',      labelKey: 'nav.catalogs' },
   { id: 'calibrations',  labelKey: 'nav.calibrations' },
+  { id: 'logbook',       labelKey: 'nav.logbook' },
 ];
 
 const NAV_ITEM_IDS = NAV_ITEMS.map(item => item.id);
@@ -57,6 +59,8 @@ const ORDER_STORAGE_KEY = 'nebulis-nav-order';
 const DEFAULT_HIDDEN_SEEDS: { id: NavItemId; seededKey: string }[] = [
   { id: 'forecast',     seededKey: 'nebulis-nav-forecast-default-seeded-v1' },
   { id: 'calibrations', seededKey: 'nebulis-nav-calibrations-default-seeded-v1' },
+  // Each night's logbook is on its night page; the page of every night is for those who log a lot.
+  { id: 'logbook',      seededKey: 'nebulis-nav-logbook-default-seeded-v1' },
 ];
 
 /** The mirror case: an item whose default flipped the other way, from hidden

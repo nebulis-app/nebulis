@@ -475,7 +475,11 @@
     "title": "{{filter}}: {{done}} von {{goal}}",
     "noFilter": "Ohne Filter",
     "complete": "Ziele erreicht",
-    "completeTitle": "Alle Integrationsziele für dieses Objekt sind erreicht"
+    "completeTitle": "Alle Integrationsziele für dieses Objekt sind erreicht",
+    "nights_one": "≈ {{count}} Nacht",
+    "nights_other": "≈ {{count}} Nächte",
+    "nightsTitle": "Ausgehend von {{duration}} Einzelbildern in einer typischen Nacht mit dem Teleskop des Planers",
+    "nightsTitleKept": "Ausgehend von {{duration}} behaltenen Einzelbildern in einer typischen Nacht mit dem Teleskop des Planers ({{pct}} % der geprüften Bilder behalten)"
   },
   "planOutcome": {
     "status": {
@@ -602,6 +606,33 @@
     "dewHeater": "Automatische Taupunkt-Heizung",
     "dewHeaterHelp": "Schaltet die Taupunkt-Heizung bis zum Ende des Plans anhand der Wettervorhersage selbst ein und aus. Eine Heizung, die schon an war, bleibt unberührt."
   },
+  "comets": {
+    "disabled": "Schalten Sie Kometen und Asteroiden unter Einstellungen → Bibliothek ein, um zu sehen, wo sie stehen.",
+    "searchOrAdd": "Suchen oder hinzufügen: 12P, C/2023 A3…",
+    "checking": "„{{name}}“ wird bei JPL geprüft…",
+    "addNamed": "„{{name}}“ hinzufügen",
+    "libraryNote": "Kometen aus Ihrer Bibliothek erscheinen hier.",
+    "addHint": "Um einen weiteren zu verfolgen, geben Sie oben seinen Namen oder seine Bezeichnung ein.",
+    "loading": "JPL Horizons wird gefragt…",
+    "kind": {
+      "comet": "Komet",
+      "asteroid": "Asteroid"
+    },
+    "inLibrary": "In Ihrer Bibliothek",
+    "jplTitle": "Bahn und Ephemeriden in der Kleinkörperdatenbank des JPL",
+    "remove": "{{name}} entfernen",
+    "notFound": "JPL Horizons kennt keinen Körper mit dieser Bezeichnung.",
+    "unavailable": "JPL Horizons ist nicht erreichbar. Versuchen Sie es später erneut.",
+    "tonight": "Heute Nacht: bis {{alt}}° um {{time}}",
+    "tonightMag": "Heute Nacht: bis {{alt}}° um {{time}}, Helligkeit {{mag}} mag",
+    "nextUp": "Heute Nacht nicht hoch genug. Nächstes Mal: {{date}}, bis {{alt}}°",
+    "notUp": "In den nächsten zwei Wochen nicht hoch genug in der dunklen Nacht.",
+    "bestNights": "Nächte, in denen er hoch genug steht",
+    "nightTitle": "Am besten um {{time}}, Mond zu {{moon}} % beleuchtet",
+    "objectTitle": "Wo er steht",
+    "openPlanner": "Einplanen",
+    "ephemeris": "Ephemeriden von {{designation}} (JPL)"
+  },
   "skyMap": {
     "title": "Himmelskarte",
     "subtitle": "Der Himmel heute Nacht über {{site}}: was du fotografiert hast, was auf deiner Wunschliste steht und der Rest des Katalogs.",
@@ -660,31 +691,5 @@
       "empty": "Keines deiner fotografierten Objekte oder Wunschziele steht zu dieser Zeit über dem Horizont.",
       "alt": "{{alt}}°"
     }
-  },
-  "comets": {
-    "disabled": "Schalten Sie Kometen und Asteroiden unter Einstellungen → Bibliothek ein, um zu sehen, wo sie stehen.",
-    "addLabel": "Komet oder Asteroid hinzufügen",
-    "addPlaceholder": "C/2023 A3, 12P, 4 Vesta…",
-    "add": "Hinzufügen",
-    "loading": "JPL Horizons wird gefragt…",
-    "empty": "Noch kein Komet oder Asteroid. Fügen Sie einen über Bezeichnung, Nummer oder Namen hinzu.",
-    "kind": {
-      "comet": "Komet",
-      "asteroid": "Asteroid"
-    },
-    "inLibrary": "In Ihrer Bibliothek",
-    "jplTitle": "Bahn und Ephemeriden in der Kleinkörperdatenbank des JPL",
-    "remove": "{{name}} entfernen",
-    "notFound": "JPL Horizons kennt keinen Körper mit dieser Bezeichnung.",
-    "unavailable": "JPL Horizons ist nicht erreichbar. Versuchen Sie es später erneut.",
-    "tonight": "Heute Nacht: bis {{alt}}° um {{time}}",
-    "tonightMag": "Heute Nacht: bis {{alt}}° um {{time}}, Helligkeit {{mag}} mag",
-    "nextUp": "Heute Nacht nicht hoch genug. Nächstes Mal: {{date}}, bis {{alt}}°",
-    "notUp": "In den nächsten zwei Wochen nicht hoch genug in der dunklen Nacht.",
-    "bestNights": "Nächte, in denen er hoch genug steht",
-    "nightTitle": "Am besten um {{time}}, Mond zu {{moon}} % beleuchtet",
-    "objectTitle": "Wo er steht",
-    "openPlanner": "Einplanen",
-    "ephemeris": "Ephemeriden von {{designation}} (JPL)"
   }
 }

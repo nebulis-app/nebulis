@@ -56,7 +56,7 @@
   },
   "appearance": {
     "title": "Uiterlijk",
-    "description": "Het uiterlijk van Nebulis. De nachtmodus helpt je ogen aan het donker gewend te houden bij de telescoop.",
+    "description": "Het uiterlijk van Nebulis. De nachtmodus helpt je ogen aan het donker gewend te houden bij de telescoop. Wordt in deze browser opgeslagen en geldt meteen.",
     "light": {
       "label": "Licht",
       "description": "Helder, voor overdag"
@@ -81,35 +81,36 @@
       "label": "Interfacegrootte",
       "description": "Maakt alles groter of kleiner op dit apparaat. 100% is de automatische grootte voor je scherm.",
       "reset": "Herstellen"
-    },
-    "compactBanners": {
-      "label": "Compacte paginabanners",
-      "description": "Klapt de banner op de pagina's Kalibraties en Back-upstatus in tot één smalle rij met de belangrijkste cijfers. Met de pijl op een banner open je hem nog steeds. Aan- of uitzetten stelt beide pagina's dienovereenkomstig opnieuw in."
     }
   },
   "navigation": {
     "title": "Navigatiebalk",
-    "description": "Welke onderdelen in het bovenste menu verschijnen en in welke volgorde. Versleep de handgreep van een rij om de volgorde te wijzigen.",
-    "alwaysOn": "Altijd zichtbaar",
+    "description": "Welke onderdelen in het bovenste menu verschijnen en in welke volgorde. Versleep de handgreep van een rij om de volgorde te wijzigen. Wordt in deze browser opgeslagen.",
     "reorder": "Verplaats {{item}}. Sleep of gebruik de pijltjestoetsen omhoog en omlaag."
   },
   "units": {
-    "title": "Eenheden",
-    "description": "Hoe waarden in de app worden weergegeven.",
+    "title": "Eenheden en tijdzone",
+    "description": "Geldt na het opslaan voor iedereen op deze server.",
     "temperature": {
       "label": "Temperatuur",
       "description": "Weer-, dauwpunt- en sensormetingen."
     },
     "windSpeed": {
       "label": "Windsnelheid",
-      "description": "Waarden op de pagina Weersverwachting."
-    }
+      "description": "Waarden op de pagina Weersverwachting. Afstanden volgen deze keuze: mijlen bij mph, kilometers bij km/h."
+    },
+    "adminOnly": "Geldt voor iedereen op deze server. Alleen een beheerder kan dit wijzigen."
+  },
+  "timeZonePicker": {
+    "search": "Zoek stad, regio of verschil",
+    "notChosen": "Niet gekozen",
+    "thisBrowser": "Deze browser",
+    "noResults": "Geen tijdzone gevonden",
+    "change": "Nu {{now}}, vanaf {{date}} {{next}}."
   },
   "scheduleTimeZone": {
-    "title": "Tijdzone",
     "description": "De tijdzone van alle planningen: het archief op schijf en het nachtelijk onderhoud. Waarneemlocaties houden hun eigen tijdzone voor schemering en weersverwachting.",
     "label": "Planningen volgen",
-    "placeholder": "bijv. Europe/Paris",
     "useBrowser": "Die van deze browser gebruiken ({{zone}})",
     "unknown": "Onbekende tijdzone: kies er een uit de lijst, zoals Europe/Paris.",
     "fromSite": "Niet gekozen: planningen volgen de tijdzone van de standaard waarneemlocatie ({{zone}}).",
@@ -353,6 +354,10 @@
         "label": "Frames analyseren na import",
         "description": "Beoordeelt elke nieuwe ruwe frame op de achtergrond zodra een import klaar is, zodat de lijst met subframes al gevuld is als je een nacht opent. Elk FITS-bestand wordt gelezen, daarom staat dit standaard uit. Een nacht openen analyseert hem nog steeds op aanvraag."
       },
+      "solarSystem": {
+        "label": "Planetoïden en kometen",
+        "description": "Annoteren kan de planetoïden en kometen tonen die bij de opname in beeld stonden. Daarvoor wordt de gratis dienst SkyBoT van het IMCCE (Parijs) gevraagd naar de hemelpositie en opnametijd van de foto, alleen als u de laag in de viewer aanzet, en het antwoord wordt bewaard. Vereist een astrometrisch opgeloste foto met bekende opnametijd."
+      },
       "comets": {
         "label": "Kometen en planetoïden in de planner",
         "description": "De planner kan kometen en heldere planetoïden voorstellen: de objecten die u toevoegt op het tabblad Kometen en de kometen die al in uw bibliotheek staan. Hij vraagt de gratis dienst Horizons van NASA's JPL waar elk object de komende twee weken vanaf uw locatie staat, één keer per dag per komeet, en bewaart het antwoord."
@@ -542,6 +547,7 @@
       "nominatim": "Zet de coördinaten van je waarneemlocatie om in een plaatsnaam.",
       "nebulisDownloads": "Catalogus-pakketten en app-updates. Nebulis controleert hier op nieuwe versies en downloadt ze hier.",
       "nebulisPush": "Bezorgt iPhone-meldingen, alleen als je ze inschakelt.",
+      "skybot": "Posities van planetoïden en kometen op een gegeven tijdstip, voor de laag Planetoïden en kometen van Annoteren",
       "horizons": "Posities en voorspelde helderheid van kometen en planetoïden vanaf uw locatie, voor het tabblad Kometen van de planner"
     }
   },
@@ -1086,7 +1092,6 @@
     "longitudeLabel": "Lengtegraad",
     "longitudePlaceholder": "bijv. -74.0060",
     "timezoneLabel": "Tijdzone",
-    "timezonePlaceholder": "bijv. Europe/Paris",
     "timezoneHint": "Voor schemering en de weersverwachting op deze locatie. Planningen gebruiken de tijdzone van de installatie (Instellingen → Algemeen).",
     "detecting": "Detecteren…",
     "useCurrentLocation": "Gebruik huidige locatie",
@@ -1700,7 +1705,7 @@
         "watchdog": {
           "short": "Nachtwaker",
           "label": "Nacht gaat mis",
-          "help": "Tijdens een opnamenacht, wanneer de meeste laatste opnames onscherp, bewolkt of uitgerekt zijn of dauwvlekken tonen, en opnieuw zodra ze weer goed zijn. Vereist de automatische import van de telescoop, liefst elke 10 tot 15 minuten."
+          "help": "Tijdens een opnamenacht, wanneer de meeste laatste opnames onscherp, bewolkt of uitgerekt zijn of dauwvlekken tonen, en opnieuw zodra ze weer goed zijn. Vereist automatische import van de telescoop met subframes, liefst elke 5 of 15 minuten."
         },
         "poor": {
           "short": "Slechte nacht",
@@ -1783,7 +1788,7 @@
         "close": {
           "short": "Doel binnen bereik",
           "label": "Doel vannacht binnen bereik",
-          "help": "Op de avondcontroletijd de doelen waarvan de resterende uren passen in de tijd dat het object zichtbaar is in het opnamevenster van vannacht, één keer per doel."
+          "help": "Op de avondcontroletijd: de doelen waarvan de resterende uren passen in de voorspelde heldere uren waarin het object vanavond zichtbaar is, eenmaal per doel. Helder betekent binnen de wolkengrens van de melding voor een heldere nacht. Er wordt geen rekening gehouden met de maan."
         }
       }
     },
@@ -1874,8 +1879,7 @@
       "issMinAlt": "{{deg}}° en hoger",
       "issRow": "ISS-overgang: {{time}} vooraf, vanaf {{deg}}°",
       "issTransitRadiusLabel": "Centrale lijn binnen",
-      "issTransitRadius": "{{km}} km",
-      "issTransitRow": "ISS-transit: centrale lijn binnen {{km}} km"
+      "issTransitRow": "ISS-transit: centrale lijn binnen {{distance}}"
     }
   },
   "search": {
@@ -3398,7 +3402,9 @@
         "hint": "Positie, tracking en parkeren, zodra hij reageert."
       }
     },
-    "disconnectHint": "Stopt met het lezen en tonen van de telescoop. Een lopende opname gaat door; de eigen voortgangscontrole blijft elke 30 seconden actief.",
+    "disconnectHint": "Stopt elk contact met de telescoop totdat je op Verbinden drukt. Op de telescoop wordt niets gestopt of geparkeerd.",
+    "disconnectTitle": "Verbinding met de telescoop verbreken?",
+    "disconnectConfirm": "De telescoop is bezig. Stacken gaat door op de telescoop, maar Nebulis houdt het niet meer in de gaten. Een lopende GoTo, centrering, scherpstelling of poolafstelling kan worden afgebroken.",
     "skyLauncher": {
       "title": "De hemel verkennen",
       "intro": "Opent Stellarium Web in een venster boven deze pagina, gecentreerd op waar je telescoop naartoe wijst. Sleep en zoom om een doel te vinden.",
@@ -3563,7 +3569,7 @@
   },
   "tleCatalog": {
     "title": "Satellietcatalogus",
-    "description": "Baangegevens van satellieten (TLE), gedownload van CelesTrak. Voor ISS-overgangen worden ook de baanelementen van het station opgehaald, hoogstens elke 4 uur.",
+    "description": "Baangegevens van satellieten (TLE), gedownload van CelesTrak. Zolang er een ISS-melding aanstaat, worden ook de baanelementen van het station opgehaald, hoogstens elke 4 uur.",
     "stale": "Verouderd",
     "current": "Actueel",
     "notLoaded": "Niet geladen",

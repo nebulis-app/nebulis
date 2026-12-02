@@ -29,7 +29,7 @@ test.describe('Navigation', () => {
     await mockAllRoutes(page);
     await page.goto('/settings');
 
-    await page.locator('nav.app-nav a').filter({ has: page.locator('img[alt="Nebulis"]') }).click();
+    await page.locator('nav.app-nav').getByRole('link', { name: 'Nebulis', exact: true }).click();
     await expect(page).toHaveURL('/');
   });
 

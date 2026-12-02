@@ -1,17 +1,22 @@
 /**
  * Integration goal alerts:
  *   - `goal.reached`: an object's integration for a filter has caught up with the goal set on it ("NGC 891: 10 h D1 reached");
- *   - `goal.close`: at the evening check, the goals whose time left fits in the hours the object is up tonight.
+ *   - `goal.close`: at the evening check, the goals whose time left fits in the clear hours forecast while the object
+ *     is up tonight.
  *
  * Progress is the library's own (`getIntegrationProgressForGoalObjects`, what the goal chips and the planner's `favorGoals` read), so an
- * alert never disagrees with the object page. Hours up tonight are the Explore page's (`rankNights`, inside the site's imaging window).
+ * alert never disagrees with the object page. Hours up tonight are worked out as the Explore page does (`visibilityWindow`, inside the
+ * site's imaging window); a clear hour is the clear-night alert's (`isClearHour`).
  *
  * Reaching a goal is noticed by comparing each check with the one before, not by watching imports: the integration also moves when a linked
  * folder is rescanned, a filter alias is edited or the sub-frame headers are read later, and comparing catches all of them the same way.
  * The comparison is stored, so a restart does not forget what was already announced.
  */
 import { dispatchAlert } from './delivery.js';
-import { darkWindow, isClearNightCheckDue } from './clearNight.js';
+import { darkWindow, isClearHour, isClearNightCheckDue } from './clearNight.js';
+import type { ForecastHour } from '../forecastCache.js';
+import { forecastHours } from '../forecastHours.js';
+import { visibilityWindow } from '../astroCalc.js';
 import { getAlertConfig, getAlertState, hasAlertListener, setAlertState } from './store.js';
 import type { GoalFilterProgress, GoalReachedAlertData, GoalWithinReach } from './types.js';
 import { getIntegrationProgressForGoalObjects, type ObjectIntegrationProgress } from '../library/integration.js';
@@ -20,7 +25,6 @@ import { getActiveSite, type ObservingSite } from '../observingSites.js';
 import { siteTimeZone } from '../siteTimeZone.js';
 import { windowPrefsOf } from '../imagingWindow.js';
 import { getById } from '../dsoCatalog.js';
-import { rankNights } from '../explore/nights.js';
 import { localDateKey } from '../timezone.js';
 import { log } from '../logger.js';
 
@@ -70,7 +74,8 @@ export function decideGoalsReached(previous: GoalSnapshot | null, progress: read
 const closeKey = (objectId: string, filter: string | null, goalSec: number) => `${goalKey(objectId, filter)}|${goalSec}`;
 
 /**
- * Goals with time left that fits in the hours the object is up tonight, leaving out the ones already announced: a goal is said to be
+ * Goals with time left that fits in tonight's clear hours with the object up (`hoursUp`),
+ * leaving out the ones already announced: a goal is said to be
  * within reach once, not every evening until it is done. Raising the goal makes it a new one.
  */
 export function goalsWithinReach(
@@ -87,40 +92,70 @@ export function goalsWithinReach(
     if (up === null || up <= 0) continue;
     for (const f of open) {
       if (f.remainingSec / 3600 > up) continue;
-      out.push({ objectId: object.objectId, objectName: nameOf(object.objectId), filter: f.filter, goalSec: f.goalSec, exposureSec: f.exposureSec, hoursUp: up });
+      out.push({ objectId: object.objectId, objectName: nameOf(object.objectId), filter: f.filter, goalSec: f.goalSec, exposureSec: f.exposureSec, clearHours: up });
     }
   }
   return out;
 }
 
-/** Hours the object is above the site's floor (and horizon) inside the night's imaging window; null when it is not in the catalog. */
-export function hoursUpTonight(objectId: string, site: ObservingSite, night: string): number | null {
+/** The forecast a night is judged by, with the clear-night alert's cloud limit. Hours before `from` are gone. */
+export interface TonightSky {
+  hours: ForecastHour[];
+  maxCloudCover: number;
+  from: Date;
+}
+
+const HOUR_MS = 3_600_000;
+const round1 = (ms: number) => Math.round((ms / HOUR_MS) * 10) / 10;
+
+/**
+ * Hours the object is above the site's floor (and horizon) inside the night's imaging window; with `sky`, only the
+ * hours of that still to come that the forecast calls clear (an hour it does not cover is not counted). The Moon is
+ * not considered. Null when the object is not in the catalog.
+ */
+export function hoursUpTonight(objectId: string, site: ObservingSite, night: string, sky?: TonightSky): number | null {
   if (site.latitude == null || site.longitude == null) return null;
   const entry = getById(objectId);
   if (!entry) return null;
   const { latitude: lat, longitude: lon } = site;
   const timezone = siteTimeZone(site);
-  const prefs = windowPrefsOf(site);
-  const [ranked] = rankNights(entry, { lat, lon, minAlt: site.minAlt, horizonProfile: site.horizonProfile, timezone }, [night],
-    date => darkWindow(date, lat, lon, timezone, prefs));
-  // Not ranked: it never clears the floor tonight.
-  return ranked ? ranked.visibleHours : 0;
+  const dark = darkWindow(night, lat, lon, timezone, windowPrefsOf(site));
+  if (!dark) return 0;
+  const up = visibilityWindow(entry.ra, entry.dec, lat, lon, dark.start, dark.end, site.minAlt, site.horizonProfile);
+  if (up.maxAlt < site.minAlt || !up.rises) return 0;
+  const start = Math.max(up.rises.getTime(), dark.start.getTime(), sky ? sky.from.getTime() : 0);
+  const end = (up.sets ?? dark.end).getTime();
+  if (end <= start) return 0;
+  if (!sky) return round1(end - start);
+  let clearMs = 0;
+  for (const h of sky.hours) {
+    const hourStart = new Date(h.time).getTime();
+    const overlap = Math.min(hourStart + HOUR_MS, end) - Math.max(hourStart, start);
+    if (overlap > 0 && isClearHour(h, sky.maxCloudCover)) clearMs += overlap;
+  }
+  return round1(clearMs);
 }
 
 /** Where the checks read from; tests swap them for fixed data. */
 export interface GoalAlertSources {
   progress: () => ObjectIntegrationProgress[];
   names: () => Map<string, string>;
-  hoursUp: (objectId: string, site: ObservingSite, night: string) => number | null;
+  hoursUp: (objectId: string, site: ObservingSite, night: string, sky: TonightSky) => number | null;
+  /** The hourly forecast for the site, or null when there is none to judge by. */
+  forecast: (lat: number, lon: number) => Promise<ForecastHour[] | null>;
 }
 
 const librarySources: GoalAlertSources = {
   progress: getIntegrationProgressForGoalObjects,
   names: () => new Map(getLibraryObjectNames().map(o => [o.objectId, o.objectName?.trim() || o.objectId])),
   hoursUp: hoursUpTonight,
+  forecast: forecastHours,
 };
 
 let lastReachedCheck = 0;
+/** With no forecast the evening check waits this long before asking again, as the clear-night check does. */
+const FORECAST_RETRY_MS = 15 * 60_000;
+let closeRetryAt = 0;
 
 /** Runs whichever goal checks are due. Returns how many alerts went out. */
 export async function runGoalAlerts(now: Date, sources: GoalAlertSources = librarySources): Promise<number> {
@@ -130,7 +165,7 @@ export async function runGoalAlerts(now: Date, sources: GoalAlertSources = libra
   const reachedDue = wantReached && now.getTime() - lastReachedCheck >= REACHED_EVERY_MS;
 
   const site = getActiveSite();
-  const closeDue = hasAlertListener('goal.close') && site.latitude != null && site.longitude != null
+  const closeDue = hasAlertListener('goal.close') && site.latitude != null && site.longitude != null && now.getTime() >= closeRetryAt
     && isClearNightCheckDue(now, getAlertConfig().clearNight.checkTime, siteTimeZone(site), getAlertState<string>(CLOSE_NIGHT_KEY));
   if (!reachedDue && !closeDue) return 0;
 
@@ -152,18 +187,27 @@ export async function runGoalAlerts(now: Date, sources: GoalAlertSources = libra
   }
 
   if (closeDue) {
-    const timeZone = siteTimeZone(site);
-    const night = localDateKey(now, timeZone);
-    setAlertState(CLOSE_NIGHT_KEY, night);
-    const announced = getAlertState<string[]>(CLOSE_ANNOUNCED_KEY) ?? [];
-    const goals = goalsWithinReach(progress, id => sources.hoursUp(id, site, night), new Set(announced), nameOf);
-    if (goals.length > 0) {
-      const keys = goals.map(g => closeKey(g.objectId, g.filter, g.goalSec));
-      setAlertState(CLOSE_ANNOUNCED_KEY, [...announced, ...keys].slice(-MAX_ANNOUNCED));
-      await dispatchAlert({ type: 'goal.close', occurredAt: at, data: { siteName: site.name, night, timeZone, goals } });
-      sent++;
+    const forecast = await sources.forecast(site.latitude!, site.longitude!);
+    if (!forecast) {
+      // Tonight is not counted as checked, so the goals are looked at again once there is a forecast.
+      closeRetryAt = now.getTime() + FORECAST_RETRY_MS;
+    } else {
+      const timeZone = siteTimeZone(site);
+      const night = localDateKey(now, timeZone);
+      setAlertState(CLOSE_NIGHT_KEY, night);
+      const sky: TonightSky = { hours: forecast, maxCloudCover: getAlertConfig().clearNight.maxCloudCover, from: now };
+      const announced = getAlertState<string[]>(CLOSE_ANNOUNCED_KEY) ?? [];
+      // Only a goal whose time left fits in clear hours is announced, so a cloudy night does not use up its one notice.
+      const goals = goalsWithinReach(progress, id => sources.hoursUp(id, site, night, sky), new Set(announced), nameOf);
+      if (goals.length > 0) {
+        const keys = goals.map(g => closeKey(g.objectId, g.filter, g.goalSec));
+        setAlertState(CLOSE_ANNOUNCED_KEY, [...announced, ...keys].slice(-MAX_ANNOUNCED));
+        await dispatchAlert({ type: 'goal.close', occurredAt: at, data: { siteName: site.name, night, timeZone, goals } });
+        sent++;
+      }
     }
   }
+
   return sent;
 }
 
@@ -197,4 +241,5 @@ export function stopGoalAlertScheduler(): void {
 /** Tests drive the check directly. */
 export function _resetGoalAlertsForTests(): void {
   lastReachedCheck = 0;
+  closeRetryAt = 0;
 }

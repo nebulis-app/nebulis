@@ -56,7 +56,7 @@
   },
   "appearance": {
     "title": "Appearance",
-    "description": "How Nebulis looks. Night mode keeps your eyes adapted at the telescope.",
+    "description": "How Nebulis looks. Night mode keeps your eyes adapted at the telescope. Saved in this browser and applied right away.",
     "light": {
       "label": "Light",
       "description": "Bright, for daytime"
@@ -81,35 +81,36 @@
       "label": "Interface size",
       "description": "Make everything larger or smaller on this device. 100% is the automatic size for your screen.",
       "reset": "Reset"
-    },
-    "compactBanners": {
-      "label": "Compact page banners",
-      "description": "Fold the banner on the Calibrations and Backup Status pages to one slim row with the page's key figures. The arrow on a banner still opens it. Turning this on or off resets both pages to match."
     }
   },
   "navigation": {
     "title": "Navigation bar",
-    "description": "Which items appear in the top menu, and in what order. Drag a row's handle to reorder it.",
-    "alwaysOn": "Always on",
+    "description": "Which items appear in the top menu, and in what order. Drag a row's handle to reorder it. Saved in this browser.",
     "reorder": "Reorder {{item}}. Drag, or use the up and down arrow keys."
   },
   "units": {
-    "title": "Units",
-    "description": "How values are displayed across the app.",
+    "title": "Units and time zone",
+    "description": "Applies to everyone on this server, after you save.",
     "temperature": {
       "label": "Temperature",
       "description": "Weather, dew point, and sensor readings."
     },
     "windSpeed": {
       "label": "Wind speed",
-      "description": "Forecast page readings."
-    }
+      "description": "Forecast page readings. Distances follow it: miles with mph, kilometers with km/h."
+    },
+    "adminOnly": "Applies to everyone on this server. Only an admin can change these."
+  },
+  "timeZonePicker": {
+    "search": "Search city, region or offset",
+    "notChosen": "Not chosen",
+    "thisBrowser": "This browser",
+    "noResults": "No time zone matches",
+    "change": "{{now}} now, {{next}} from {{date}}."
   },
   "scheduleTimeZone": {
-    "title": "Time zone",
     "description": "The time zone every schedule runs in: the disk archive and the nightly maintenance. Observing sites keep their own zone for twilight and the forecast.",
     "label": "Schedules run in",
-    "placeholder": "e.g. Europe/Paris",
     "useBrowser": "Use this browser’s ({{zone}})",
     "unknown": "Unknown time zone: pick one from the list, such as Europe/Paris.",
     "fromSite": "Not chosen: schedules use the default observing site’s zone ({{zone}}).",
@@ -353,6 +354,10 @@
         "label": "Analyze frames after import",
         "description": "Scores every new raw frame in the background once an import has finished, so the Sub-frames list is already filled in when you open a night. It reads each FITS file, so it is off by default. Opening a night still analyzes it on demand either way."
       },
+      "solarSystem": {
+        "label": "Asteroids and comets",
+        "description": "Annotate can show the asteroids and comets that were in a picture when it was taken. It asks the free IMCCE SkyBoT service in Paris about the picture's sky position and capture time, only when you turn the layer on in the viewer, and keeps the answer. Needs a plate-solved picture with a known capture time."
+      },
       "comets": {
         "label": "Comets and asteroids in the planner",
         "description": "The planner can suggest comets and bright asteroids: the ones you add on its Comets tab, and the comets already in your library. It asks NASA JPL's free Horizons service where each one will be from your site over the next two weeks, once a day per comet, and keeps the answer."
@@ -542,6 +547,7 @@
       "nominatim": "Turns the coordinates of your observing site into a place name.",
       "nebulisDownloads": "Catalog packs and app updates. Nebulis checks here for new versions and downloads them from here.",
       "nebulisPush": "Delivers iPhone alerts, only when you turn them on.",
+      "skybot": "Positions of asteroids and comets at a given time, for the Asteroids and comets layer of Annotate",
       "horizons": "Comet and asteroid positions and predicted brightness from your site, for the planner's Comets tab"
     }
   },
@@ -1086,7 +1092,6 @@
     "longitudeLabel": "Longitude",
     "longitudePlaceholder": "e.g. -74.0060",
     "timezoneLabel": "Time zone",
-    "timezonePlaceholder": "e.g. Europe/Paris",
     "timezoneHint": "For twilight and the forecast at this site. Schedules use the installation’s zone (Settings → General).",
     "detecting": "Detecting…",
     "useCurrentLocation": "Use current location",
@@ -1700,7 +1705,7 @@
         "watchdog": {
           "short": "Night watchdog",
           "label": "Night going wrong",
-          "help": "While a night is being imaged, when most of the latest frames are soft, clouded, trailed or show dew spots, and again once they are good. Needs the telescope’s automatic import, ideally every 10 to 15 minutes."
+          "help": "While a night is being imaged, when most of the latest frames are soft, clouded, trailed or show dew spots, and again once they are good. Needs the telescope’s automatic import with sub-frames, ideally every 5 or 15 minutes."
         },
         "poor": {
           "short": "Poor night",
@@ -1783,7 +1788,7 @@
         "close": {
           "short": "Goal within reach",
           "label": "Goal within reach tonight",
-          "help": "At the evening check time, the goals whose hours left fit in the time the object is up in tonight's imaging window, once per goal."
+          "help": "At the evening check time, the goals whose hours left fit in the clear hours forecast while the object is up tonight, once per goal. Clear means within the cloud limit of the clear-night alert. The Moon is not considered."
         }
       }
     },
@@ -1873,9 +1878,8 @@
       "issMinAltLabel": "Passes from",
       "issMinAlt": "{{deg}}° and higher",
       "issRow": "ISS pass: {{time}} before, {{deg}}° and higher",
-      "issTransitRadiusLabel": "Centre line within",
-      "issTransitRadius": "{{km}} km",
-      "issTransitRow": "ISS transit: centre line within {{km}} km"
+      "issTransitRadiusLabel": "Center line within",
+      "issTransitRow": "ISS transit: center line within {{distance}}"
     }
   },
   "search": {
@@ -3467,7 +3471,9 @@
         "hint": "Position, tracking and park, when it answers."
       }
     },
-    "disconnectHint": "Stops reading and showing the telescope. A run it is already doing keeps going; its own progress check continues every 30 seconds.",
+    "disconnectHint": "Stops all contact with the telescope until you press Connect. Nothing on the telescope is stopped or parked.",
+    "disconnectTitle": "Disconnect from the telescope?",
+    "disconnectConfirm": "The telescope is working. A stack keeps running on it, but Nebulis stops watching it. A go to, centering, focus or polar alignment in progress may be canceled.",
     "skyLauncher": {
       "title": "Browse the sky",
       "intro": "Opens Stellarium Web in a window over this page, centered on where your telescope points. Pan and zoom to find a target.",
@@ -3563,7 +3569,7 @@
   },
   "tleCatalog": {
     "title": "Satellite catalog",
-    "description": "Satellite orbit data (TLE), downloaded from CelesTrak. ISS passes also fetch the station's own elements, at most every 4 hours.",
+    "description": "Satellite orbit data (TLE), downloaded from CelesTrak. While an ISS alert is on, the station's own elements are also fetched, at most every 4 hours.",
     "stale": "Stale",
     "current": "Current",
     "notLoaded": "Not loaded",

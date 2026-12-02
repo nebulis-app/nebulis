@@ -347,6 +347,11 @@ test.describe('Planner Page', () => {
             status: 'ok', message: null, target: null, nights: [night(0, 3, false), night(3, 25, true)], tonight: [],
           },
           {
+            body: { designation: 'C/2031 L1', kind: 'comet', label: 'C/2031 L1', source: 'watchlist', libraryObjectId: null },
+            status: 'ok', message: null, target: null, nights: [night(0, 9, false)],
+            tonight: tonight.map((r, i) => ({ ...r, alt: i - 2 })),
+          },
+          {
             body: { designation: 'C/2099 Y9', kind: 'comet', label: 'C/2099 Y9', source: 'watchlist', libraryObjectId: null },
             status: 'not-found', message: 'Horizons knows no body by that designation', target: null, nights: [], tonight: [],
           },
@@ -387,12 +392,75 @@ test.describe('Planner Page', () => {
       await expect(page.locator('button[aria-label="Add Orion Nebula to the schedule"]')).toHaveCount(0);
     });
 
-    test('adds a comet by designation', async ({ page }) => {
+    test('the card itself is dragged and added, with no second row for the same comet', async ({ page }) => {
       const posted = await openComets(page);
-      await page.getByLabel('Add a comet or asteroid').fill('12P/Pons-Brooks');
-      await page.getByRole('button', { name: 'Add', exact: true }).click();
+      const card = page.locator('[data-comet="C/2023 A3"]');
+      await expect(card).toHaveAttribute('aria-roledescription', 'draggable');
+      await expect(page.locator('[aria-roledescription="draggable"]', { hasText: 'C/2023 A3' })).toHaveCount(1);
+      await card.getByRole('button', { name: /Add C\/2023 A3.* to the schedule/ }).click();
+      await expect.poll(() => posted.sessions.length).toBe(1);
+    });
+
+    test('a comet too low tonight can still be dragged onto the timeline; one without a position cannot', async ({ page }) => {
+      const posted = await openComets(page);
+      await expect(page.locator('[data-comet="C/2099 Y9"]')).not.toHaveAttribute('aria-roledescription', 'draggable');
+      const card = page.locator('[data-comet="C/2031 L1"]');
+      await expect(card).toHaveAttribute('aria-roledescription', 'draggable');
+      const from = (await card.getByText('C/2031 L1').first().boundingBox())!;
+      await page.mouse.move(from.x + 5, from.y + 5);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 700, 450, { steps: 12 });
+      await page.mouse.up();
+      await expect.poll(() => posted.sessions.length).toBe(1);
+      expect(posted.sessions[0]).toMatchObject({ objectId: 'C/2031 L1' });
+    });
+
+    test('the main search narrows the comet cards, and the count is the cards', async ({ page }) => {
+      await openComets(page);
+      await expect(page.getByText('4 matches', { exact: true })).toBeVisible();
+      await page.getByRole('textbox', { name: /Search or add: 12P/ }).fill('2031');
+      await expect(page.locator('[data-comet="C/2031 L1"]')).toBeVisible();
+      await expect(page.locator('[data-comet="C/2023 A3"]')).toHaveCount(0);
+      await expect(page.getByText('1 match', { exact: true })).toBeVisible();
+    });
+
+    test('adds a comet from the one search box, by button or Enter', async ({ page }) => {
+      const posted = await openComets(page);
+      // One text box in the target list, which says what typing here can do.
+      await expect(page.locator('[data-comets-panel] input')).toHaveCount(0);
+      const box = page.getByRole('textbox', { name: /Search or add: 12P/ });
+      await expect(page.locator('[data-comets-panel]')).toContainText('Comets in your library appear here.');
+      await box.fill('29P');
+      await page.getByRole('button', { name: 'Add “29P”' }).click();
       await expect.poll(() => posted.comets.length).toBe(1);
-      expect(posted.comets[0]).toEqual({ input: '12P/Pons-Brooks' });
+      expect(posted.comets[0]).toEqual({ input: '29P' });
+      await expect(box).toHaveValue('');
+      await box.fill('4 Vesta');
+      await box.press('Enter');
+      await expect.poll(() => posted.comets.length).toBe(2);
+      expect(posted.comets[1]).toEqual({ input: '4 Vesta' });
+    });
+
+    test('keeps the text and says so when JPL knows no such body', async ({ page }) => {
+      await openComets(page);
+      await page.route('**/api/planner/comets', route => (route.request().method() === 'POST'
+        ? route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false, data: null, error: { code: 'NOT_FOUND', message: 'Horizons knows no body by that designation' } }) })
+        : route.fallback()));
+      const box = page.getByRole('textbox', { name: /Search or add: 12P/ });
+      await box.fill('pdf');
+      await page.getByRole('button', { name: 'Add “pdf”' }).click();
+      await expect(page.getByRole('alert')).toHaveText('JPL Horizons knows no body by that designation.');
+      await expect(box).toHaveValue('pdf');
+    });
+
+    test('offers no add for a comet already listed, however it is typed', async ({ page }) => {
+      const posted = await openComets(page);
+      const box = page.getByRole('textbox', { name: /Search or add: 12P/ });
+      await box.fill('c/2031l1');
+      await expect(page.locator('[data-comet="C/2031 L1"]')).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Add “/ })).toHaveCount(0);
+      await box.press('Enter');
+      expect(posted.comets).toHaveLength(0);
     });
 
     test("a comet's block takes the comet's position at the block's middle", async ({ page }) => {
@@ -478,6 +546,8 @@ test.describe('Planner Page', () => {
     test('says how to turn it on when the setting is off', async ({ page }) => {
       await openComets(page, false);
       await expect(page.locator('[data-comets-panel]')).toContainText('Turn on Comets and asteroids in Settings → Library');
+      await page.getByRole('textbox', { name: /Search or add: 12P/ }).fill('29P');
+      await expect(page.getByRole('button', { name: /^Add “/ })).toHaveCount(0);
     });
   });
 

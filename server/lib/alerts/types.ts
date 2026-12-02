@@ -173,15 +173,6 @@ export interface CloudsArrivingAlertData {
   timeZone: string;
 }
 
-/** One filter's integration goal, as an alert names it. */
-export interface GoalFilterProgress {
-  /** Canonical filter name, or null for the "no filter" bucket. */
-  filter: string | null;
-  goalSec: number;
-  /** Integration the library holds for this filter. */
-  exposureSec: number;
-}
-
 /** The problems the night watchdog looks for in the latest frames. */
 export const WATCHDOG_PROBLEMS = ['soft', 'clouds', 'trails', 'spots'] as const;
 export type WatchdogProblem = (typeof WATCHDOG_PROBLEMS)[number];
@@ -212,6 +203,15 @@ export interface WatchdogAlertData {
   unit: 'arcsec' | 'px' | 'percent' | 'ratio' | 'count' | null;
 }
 
+/** One filter's integration goal, as an alert names it. */
+export interface GoalFilterProgress {
+  /** Canonical filter name, or null for the "no filter" bucket. */
+  filter: string | null;
+  goalSec: number;
+  /** Integration the library holds for this filter. */
+  exposureSec: number;
+}
+
 /** An object reached its integration goal for one or more filters. */
 export interface GoalReachedAlertData {
   objectId: string;
@@ -222,12 +222,12 @@ export interface GoalReachedAlertData {
   complete: boolean;
 }
 
-/** A goal whose time left fits in the hours the object is up tonight. */
+/** A goal whose time left fits in tonight's clear hours with the object up. */
 export interface GoalWithinReach extends GoalFilterProgress {
   objectId: string;
   objectName: string;
-  /** Hours the object is above the site's floor inside tonight's imaging window. */
-  hoursUp: number;
+  /** Hours forecast clear, from the check on, while the object is above the site's floor inside tonight's imaging window. */
+  clearHours: number;
 }
 
 /** Goals that one night of imaging could finish, sent once at the evening check. */
@@ -303,15 +303,15 @@ export interface IssPassAlertData {
   staleDays: number | null;
 }
 
-/** An ISS transit of the Moon or the Sun whose centre line passes near the active site. */
+/** An ISS transit of the Moon or the Sun whose center line passes near the active site. */
 export interface IssTransitAlertData {
   siteName: string;
   timeZone: string;
   body: 'moon' | 'sun';
-  /** At the centre line's closest point to the site, ISO UTC to the tenth of a second. */
+  /** At the center line's closest point to the site, ISO UTC to the tenth of a second. */
   time: string;
   durationSec: number;
-  /** From the site to the centre line, and which way (degrees from north). */
+  /** From the site to the center line, and which way (degrees from north). */
   distanceKm: number;
   bearingDeg: number;
   /** The site is inside the band already. */
@@ -341,7 +341,7 @@ export interface AlertDetails {
   issLeadMinutes: number;
   /** For ISS passes: only passes reaching at least this altitude, degrees. */
   issMinAltitude: number;
-  /** For ISS transits: only transits whose centre line passes within this distance of the site, km. */
+  /** For ISS transits: only transits whose center line passes within this distance of the site, km. */
   issTransitRadiusKm: number;
 }
 
@@ -367,8 +367,7 @@ export const POOR_NIGHT_DEFAULT_POINTS = 25;
 export const POOR_NIGHT_MIN_POINTS = 10;
 export const POOR_NIGHT_MAX_POINTS = 60;
 export const NO_ALERT_DETAILS: AlertDetails = {
-  dew: false, plan: false, dewLeadMinutes: DEW_LEAD_DEFAULT_MINUTES, poorNightPoints: POOR_NIGHT_DEFAULT_POINTS,
-  issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50,
+  dew: false, plan: false, dewLeadMinutes: DEW_LEAD_DEFAULT_MINUTES, poorNightPoints: POOR_NIGHT_DEFAULT_POINTS, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50,
 };
 
 export interface AlertConfig {

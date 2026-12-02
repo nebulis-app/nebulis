@@ -136,7 +136,7 @@ export const HERO_IMAGES: Record<HeroImageId, HeroImage> = {
  * banners that carries one gets its own.
  */
 export const PAGE_HERO: Record<
-  'library' | 'gallery' | 'observations' | 'planner' | 'forecast' | 'backup' | 'calibrations' | 'telescopeControl',
+  'library' | 'gallery' | 'observations' | 'planner' | 'forecast' | 'backup' | 'telescopeControl',
   HeroImage
 > = {
   library: HERO_IMAGES['cosmic-cliffs'],
@@ -145,12 +145,6 @@ export const PAGE_HERO: Record<
   planner: HERO_IMAGES['mystic-mountain'],
   forecast: HERO_IMAGES.horsehead,
   backup: HERO_IMAGES['southern-ring'],
-  // Calibrations gets its own frame rather than a third life for horsehead:
-  // it sits in the top nav like every other primary-picture page, so it earns
-  // real artwork instead of a hand-me-down. The Crab Nebula's teal/orange
-  // filaments read as distinct from every warm amber pillar-of-gas shot
-  // already in rotation.
-  calibrations: HERO_IMAGES['crab-nebula'],
   // The live telescope control page is reached from Settings, not the top nav. It has its own picture, the first one added after the
   // original set: the Lagoon Nebula's warm gas reads as "looking through a telescope" and is not any other page's frame.
   telescopeControl: HERO_IMAGES['lagoon-nebula'],

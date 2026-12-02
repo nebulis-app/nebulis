@@ -1,16 +1,16 @@
 /**
  * ISS transits of the Moon and the Sun near an observing site.
  *
- * Seen from somewhere on the ground, the station crosses the disc of the Moon or the Sun when the station and the
- * body's centre line up. Those places form a line on the ground, the centre line: where the line from the body's centre
- * through the station meets the Earth. It sweeps across the ground at several kilometres a second as the station moves,
+ * Seen from somewhere on the ground, the station crosses the disk of the Moon or the Sun when the station and the
+ * body's center line up. Those places form a line on the ground, the center line: where the line from the body's center
+ * through the station meets the Earth. It sweeps across the ground at several kilometers a second as the station moves,
  * and the transit can be seen within a band either side of it as wide as the body looks from the station's distance:
- * a few kilometres. So the useful answers are: when, where the centre line passes, how far and in which direction to
+ * a few kilometers. So the useful answers are: when, where the center line passes, how far and in which direction to
  * drive to stand on it, how long the transit lasts there (a second or two), and how old the orbital elements are,
- * because a day-old TLE can move the band by kilometres.
+ * because a day-old TLE can move the band by kilometers.
  *
  * The Moon's position comes from moon.ts (Meeus, a few arc seconds), the Sun's from passes.ts (0.01°), the station's
- * from SGP4. The tests hold the centre line, the time and the band to a Skyfield/DE421 computation.
+ * from SGP4. The tests hold the center line, the time and the band to a Skyfield/DE421 computation.
  */
 import * as satellite from 'satellite.js';
 import { isRecord } from '../typeGuards.js';
@@ -27,7 +27,7 @@ const SUN_RADIUS_KM = 696_000;
 const EARTH_MEAN_RADIUS_KM = 6371.0088;
 /** Coarse search step: a transit lasts a second or two, but the alignment as seen from the site changes slowly enough. */
 const COARSE_STEP_MS = 10_000;
-/** Centre-line points kept for the map, this far apart in time. */
+/** Center-line points kept for the map, this far apart in time. */
 const LINE_STEP_MS = 500;
 
 type Vec3 = { x: number; y: number; z: number };
@@ -36,22 +36,22 @@ export interface GroundPoint { lat: number; lon: number }
 
 export interface IssTransit {
   body: TransitBody;
-  /** The moment the centre line passes closest to the site, ISO UTC to the tenth of a second. */
+  /** The moment the center line passes closest to the site, ISO UTC to the tenth of a second. */
   time: string;
-  /** How long the station takes to cross the disc on the centre line, seconds. */
+  /** How long the station takes to cross the disk on the center line, seconds. */
   durationSec: number;
-  /** The centre line's closest point to the site, and how far and which way it is (degrees from north). */
+  /** The center line's closest point to the site, and how far and which way it is (degrees from north). */
   nearest: GroundPoint & { distanceKm: number; bearingDeg: number };
-  /** Half the width of the band where the station is seen against the disc, km. */
+  /** Half the width of the band where the station is seen against the disk, km. */
   bandHalfWidthKm: number;
   /** The site itself is inside the band. */
   siteInBand: boolean;
-  /** Where the body is in the sky from the centre-line point. */
+  /** Where the body is in the sky from the center-line point. */
   bodyAltitude: number;
   bodyAzimuth: number;
-  /** Station to the centre-line point, km. */
+  /** Station to the center-line point, km. */
   issRangeKm: number;
-  /** Centre-line points around the site, every half second, for the map. */
+  /** Center-line points around the site, every half second, for the map. */
   centerline: (GroundPoint & { t: string })[];
 }
 
@@ -123,7 +123,7 @@ export class TransitFinder {
     return isRecord(pv) && isVec3(pv.position) ? pv.position : null;
   }
 
-  /** The centre-line point at an instant, or null when the line from the body through the station misses the Earth. */
+  /** The center-line point at an instant, or null when the line from the body through the station misses the Earth. */
   groundPoint(body: TransitBody, t: number): (GroundPoint & { ecf: Vec3; issEcf: Vec3 }) | null {
     const iss = this.issEci(t);
     if (!iss) return null;
@@ -154,7 +154,7 @@ export class TransitFinder {
     return Math.acos(Math.max(-1, Math.min(1, c))) / RAD;
   }
 
-  /** Every transit whose centre line passes within `radiusKm` of the site between two instants. */
+  /** Every transit whose center line passes within `radiusKm` of the site between two instants. */
   find(body: TransitBody, from: Date, to: Date, radiusKm: number): IssTransit[] {
     const out: IssTransit[] = [];
     const end = to.getTime();
@@ -168,7 +168,7 @@ export class TransitFinder {
         t += COARSE_STEP_MS;
         continue;
       }
-      // Near an alignment: follow the centre line closely through this stretch.
+      // Near an alignment: follow the center line closely through this stretch.
       const windowEnd = Math.min(t + 3 * 60_000, end);
       const found = this.refine(body, t - COARSE_STEP_MS, windowEnd, radiusKm);
       if (found && !out.some(o => Math.abs(Date.parse(o.time) - Date.parse(found.time)) < 60_000)) out.push(found);
@@ -178,7 +178,7 @@ export class TransitFinder {
   }
 
   private refine(body: TransitBody, a: number, b: number, radiusKm: number): IssTransit | null {
-    // Closest approach of the centre line to the site, sampled at 0.2 s then narrowed (golden section) to 0.01 s.
+    // Closest approach of the center line to the site, sampled at 0.2 s then narrowed (golden section) to 0.01 s.
     let best: { t: number; d: number } | null = null;
     for (let t = a; t <= b; t += 200) {
       const g = this.groundPoint(body, t);
@@ -202,7 +202,7 @@ export class TransitFinder {
     const d = distanceKm(this.site, g);
     if (d > radiusKm) return null;
 
-    // The body as seen from the centre-line point: it has to be up.
+    // The body as seen from the center-line point: it has to be up.
     const date = new Date(tc);
     const gmst = satellite.gstime(date);
     const pointGd = { latitude: g.lat * RAD, longitude: g.lon * RAD, height: 0 };

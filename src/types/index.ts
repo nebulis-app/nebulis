@@ -101,6 +101,8 @@ export interface Settings {
   scheduleTimeZoneInUse?: { timeZone: string; source: 'installation' | 'site' | 'server' };
   /** Read-only: the server process's own zone (UTC in most containers). */
   serverTimeZone?: string;
+  /** Let Annotate ask IMCCE SkyBoT for the asteroids and comets in a picture. Default off. */
+  annotateSolarSystem: boolean;
   /** Let the planner ask JPL Horizons for comet and asteroid positions. Default off. */
   cometEphemerides: boolean;
   /** Admin opt-in: serve the PixInsight update repository at /plugins/pixinsight/. Default off. */

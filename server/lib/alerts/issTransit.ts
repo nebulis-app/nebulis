@@ -1,9 +1,9 @@
 /**
  * "ISS transit": the station crossing the Moon or the Sun near the active site. Each channel and phone chooses how far
- * from the site the centre line may pass (`issTransitRadiusKm`, how far they would drive).
+ * from the site the center line may pass (`issTransitRadiusKm`, how far they would drive).
  *
  * A transit is told twice: a first notice about a day ahead (`day`), and again about two hours ahead (`final`),
- * worked out again then with the freshest orbital elements, because a day-old TLE can move the band by kilometres.
+ * worked out again then with the freshest orbital elements, because a day-old TLE can move the band by kilometers.
  * Each notice goes once per transit and destination. A transit is known by its body and its time, within SAME_TRANSIT_MS,
  * so a recomputation that moves it by seconds is still the same transit.
  */

@@ -6,8 +6,6 @@
   },
   "settings": {
     "language": {
-      "title": "Sprache",
-      "description": "Die Sprache, in der Nebulis angezeigt wird. Wird standardmäßig anhand deines Browsers erkannt.",
       "label": "Anzeigesprache"
     }
   },
@@ -37,7 +35,6 @@
   "auth": {
     "title": "Bei Nebulis anmelden",
     "username": "Benutzername",
-    "subtitle": "Bei deiner Bibliothek anmelden",
     "usernamePlaceholder": "Dein Benutzername",
     "password": "Passwort",
     "passwordPlaceholder": "Dein Passwort",
@@ -70,6 +67,7 @@
     "saveSettingsFailed": "Deine Einstellungen konnten nicht gespeichert werden. Prüfe die Verbindung zum Server und versuche es erneut."
   },
   "layout": {
+    "backToTop": "Nach oben",
     "skipToMainContent": "Zum Hauptinhalt springen",
     "syncPlaceholderTitle": "Fügen Sie ein Teleskop in den Einstellungen hinzu, um von hier aus zu synchronisieren",
     "startingFallback": "wird gestartet",

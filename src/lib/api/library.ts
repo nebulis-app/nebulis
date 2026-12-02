@@ -85,6 +85,8 @@ export interface ImportStatus {
   skipped: ImportSkip[];
   lastRun: string | null;
   error: string | null;
+  /** Set with `error` when a USB drive was refused and no telescope owns it. */
+  driveMismatch?: { profileId: string; transportId: string; path: string } | null;
   /** True when `error` describes a user-requested cancellation rather than a
    *  genuine failure — a canceled run is expected, not something that needs
    *  a "something went wrong" treatment. */

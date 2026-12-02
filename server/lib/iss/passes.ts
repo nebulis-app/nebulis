@@ -85,12 +85,12 @@ export function sunPositionKm(date: Date): Vec3 {
   };
 }
 
-/** True when the line from the station to the Sun's centre clears the Earth (Skyfield's definition of sunlit). */
+/** True when the line from the station to the Sun's center clears the Earth (Skyfield's definition of sunlit). */
 export function isSunlit(sat: Vec3, sun: Vec3): boolean {
   const d = sub(sun, sat);
   const len = norm(d);
   const u = { x: d.x / len, y: d.y / len, z: d.z / len };
-  // Closest approach of the ray sat + s·u (s ≥ 0) to the Earth's centre.
+  // Closest approach of the ray sat + s·u (s ≥ 0) to the Earth's center.
   const s = -dot(sat, u);
   if (s <= 0) return true; // the Earth is behind the station as seen from the Sun's direction
   const closest = { x: sat.x + s * u.x, y: sat.y + s * u.y, z: sat.z + s * u.z };

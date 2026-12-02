@@ -159,10 +159,16 @@ const row = (page: Page, date: string) => page.getByRole('listitem').filter({ ha
  */
 const reviewButton = (page: Page) => page.getByRole('button', { name: /^Review \d+ frames?$/ }).first();
 
+/** The index's own status line. The app shell keeps an empty live region of its own, outside the page. */
+const indexStatus = (page: Page) => page.getByRole('main').getByRole('status');
+
+/** To a night's page without starting a review: the banner's Review button opens the viewer over it. */
+const openNight = (page: Page) => row(page, 'November 20').getByRole('button').first().click();
+
 test.describe('Object page: the nights are the queue', () => {
   test('says how much each night has left, and where to start', async ({ page }) => {
     await openIndex(page);
-    const header = page.getByRole('status');
+    const header = indexStatus(page);
     await expect(header).toContainText('22 frames over 2 nights');
     await expect(header).toContainText('10 still need a decision');
     // Each count belongs to its own night, not just to the page.
@@ -181,7 +187,7 @@ test.describe('Object page: the nights are the queue', () => {
     });
     await expect(row(page, 'November 20')).toContainText('Not measured');
     await expect(page.getByText('Every frame in 2 nights is decided')).toHaveCount(0);
-    await expect(page.getByRole('status')).toContainText('measured so far');
+    await expect(indexStatus(page)).toContainText('measured so far');
     await expect(reviewButton(page)).toHaveCount(0);
   });
 
@@ -190,7 +196,7 @@ test.describe('Object page: the nights are the queue', () => {
       newer: report({ decided: 20, total: 20 }),
       older: report({ decided: 2, total: 2 }),
     });
-    await expect(page.getByRole('status')).toContainText('Every frame in 2 nights is decided');
+    await expect(indexStatus(page)).toContainText('Every frame in 2 nights is decided');
     await expect(row(page, 'November 20')).toContainText('All decided');
     await expect(reviewButton(page)).toHaveCount(0);
   });
@@ -199,7 +205,7 @@ test.describe('Object page: the nights are the queue', () => {
     await openIndex(page, { failNewer: true });
     await expect(row(page, 'November 20')).toContainText('Could not check');
     // The header settles rather than saying "checking" forever.
-    await expect(page.getByRole('status')).not.toContainText('Checking');
+    await expect(indexStatus(page)).not.toContainText('Checking');
     // The night that answered is still usable, and can be opened.
     await expect(row(page, 'November 18')).toContainText('All decided');
     await row(page, 'November 18').getByRole('button').click();
@@ -210,11 +216,13 @@ test.describe('Object page: the nights are the queue', () => {
     await openIndex(page);
     await reviewButton(page).click();
     await expect(page).toHaveURL(new RegExp(`night=${NIGHTS[0]}`));
+    // Straight into the viewer on that night's queue, not only onto its page.
+    await expect(page.getByRole('dialog')).toBeVisible();
   });
 
   test('the night says where it sits in the object, and steps to the next one', async ({ page }) => {
     await openIndex(page);
-    await reviewButton(page).click();
+    await openNight(page);
     await expect(page.getByText('Night 1 of 2')).toBeVisible();
     await page.getByRole('button', { name: 'Next night' }).click();
     await expect(page.getByText('Night 2 of 2')).toBeVisible();
@@ -231,7 +239,7 @@ test.describe('Object page: the nights are the queue', () => {
       deleted.push(new URL(r.request().url()).pathname);
       return r.fulfill(json(ok({ deleted: 1 })));
     });
-    await reviewButton(page).click();
+    await openNight(page);
     await expect(page.getByRole('heading', { level: 3, name: /Nov 20, 2026/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Remove filter/ })).toHaveCount(0);
     // Sync is rare once a night is in, so it lives in the menu with the other fetch and download actions.
@@ -258,7 +266,7 @@ test.describe('Object page: the nights are the queue', () => {
 
   test('the night belongs to the Subframes tab and is left behind with it', async ({ page }) => {
     await openIndex(page);
-    await reviewButton(page).click();
+    await openNight(page);
     await expect(page).toHaveURL(new RegExp(`night=${NIGHTS[0]}`));
     await page.getByRole('tab', { name: /^All\b/ }).click();
     // Projects and the rest are not about one night, so no night filter follows the person out of the tab.
@@ -303,7 +311,7 @@ test.describe('Object page: the nights are the queue', () => {
     await page.setViewportSize({ width: 1470, height: 800 });
     // 40 frames to decide in a night of 120: the filter hides most of it, so a jump to the end has to widen it.
     await openIndex(page, { newer: report({ flagged: 40, total: 120 }) });
-    await reviewButton(page).click();
+    await openNight(page);
     // Rows first: a scroll before the list has loaded is clamped to a short page.
     await expect(page.getByRole('checkbox', { name: 'Select sub_000.fit' })).toBeVisible();
     // Well down the list: past where the strip and the column header sit in the page.
@@ -371,7 +379,7 @@ test.describe('Object page: the nights are the queue', () => {
       objectId: 'M42', nights: [NIGHTS[0]], includeNotKept: false, groups: [], unmeasuredByNight: {},
       totals: { lights: 0, excluded: 0, calibrationFrames: 0, bytes: 0, errors: 0, warnings: 0 },
     }))));
-    await reviewButton(page).click();
+    await openNight(page);
     await page.locator('section header').filter({ hasText: 'Fri, Nov 20, 2026' }).getByRole('button', { name: 'Review 1 frame' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('k');
@@ -385,7 +393,7 @@ test.describe('Object page: the nights are the queue', () => {
 
   test('an object with nothing left says so instead of offering a night', async ({ page }) => {
     await openIndex(page, { newer: report({ decided: 20, total: 20 }), older: report({ decided: 2, total: 2 }) });
-    await expect(page.getByRole('status')).toContainText('Every frame in 2 nights is decided');
+    await expect(indexStatus(page)).toContainText('Every frame in 2 nights is decided');
     await expect(reviewButton(page)).toHaveCount(0);
   });
 });

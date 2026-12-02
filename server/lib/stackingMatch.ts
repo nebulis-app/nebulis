@@ -37,6 +37,8 @@
  * Calibration Library groups bundles too).
  */
 
+import { zonedDateTimeToUtc } from './timezone.js';
+
 export type CalType = 'bias' | 'dark' | 'flat' | 'flatDark';
 
 /** The rig a frame was shot with, read from its FITS header. Null fields are
@@ -100,6 +102,9 @@ export interface LightGroupInput {
   offset?: number | null;
   /** Camera angle on a rotator, in degrees. */
   cameraAngleDeg?: number | null;
+  /** The observing site's zone, which says when the night's noon was. The server's own zone is never right for this:
+   *  a Docker host runs on UTC. */
+  timeZone?: string | null;
 }
 
 export interface CalPick {
@@ -209,18 +214,18 @@ export function angleGroups(angles: readonly (number | null)[]): (number | null)
 /** 1 when both the night and the bundle name a telescope folder and they differ. */
 const otherFolder = (group: LightGroupInput, c: CalCandidate) => (group.scope && c.scope && group.scope !== c.scope ? 1 : 0);
 
-/** Noon of the night's date to noon two days later, local time — covers dusk
+/** Noon of the night's date to noon two days later, in the site's zone — covers dusk
  *  flats, dawn flats and flats shot the next afternoon. */
-function nightWindow(night: string): [number, number] {
-  const start = new Date(`${night}T12:00:00`).getTime();
+function nightWindow(night: string, timeZone?: string | null): [number, number] {
+  const start = zonedDateTimeToUtc(night, { hour: 12 }, timeZone).getTime();
   return [start, start + 36 * 3600_000];
 }
 
-function daysFromNight(night: string, capturedAt: string | null): number | null {
+function daysFromNight(night: string, capturedAt: string | null, timeZone?: string | null): number | null {
   if (!capturedAt) return null;
   const t = new Date(capturedAt).getTime();
   if (Number.isNaN(t)) return null;
-  const [start, end] = nightWindow(night);
+  const [start, end] = nightWindow(night, timeZone);
   if (t >= start && t <= end) return 0;
   const gap = t < start ? start - t : t - end;
   return Math.max(1, Math.round(gap / 86_400_000));
@@ -319,13 +324,13 @@ export function pickFlat(
 
   const att = best(attached.filter(fits), c => [normFilter(c.filter) === filter ? 0 : 1, angleGap(c), otherFolder(group, c), timeScore(c)]);
   if (att) {
-    return { pick: { candidate: att, source: 'attached', deltaDays: daysFromNight(group.night, att.capturedAt) ?? undefined }, issues: [] };
+    return { pick: { candidate: att, source: 'attached', deltaDays: daysFromNight(group.night, att.capturedAt, group.timeZone) ?? undefined }, issues: [] };
   }
 
   // Unattached flats only match on an explicit filter label (or a lone
   // filter): guessing a filter for a mixed night would pair the wrong flats.
   const pool = all.filter(fits);
-  const withDays = pool.map(c => ({ c, days: daysFromNight(group.night, c.capturedAt) }));
+  const withDays = pool.map(c => ({ c, days: daysFromNight(group.night, c.capturedAt, group.timeZone) }));
   const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, angleGap(c), otherFolder(group, c), timeScore(c)]);
   if (!chosen) {
     const turned = best([...attached, ...all].filter(fitsBesidesAngle), c => [angleGap(c), timeScore(c)]);
@@ -334,7 +339,7 @@ export function pickFlat(
       pick: {
         candidate: turned,
         source: attached.includes(turned) ? 'attached' : 'matched',
-        deltaDays: daysFromNight(group.night, turned.capturedAt) ?? undefined,
+        deltaDays: daysFromNight(group.night, turned.capturedAt, group.timeZone) ?? undefined,
       },
       issues: [{ code: 'flat_other_angle', severity: 'warning', params: { bundle: turned.name, delta: angleGap(turned) } }],
     };
@@ -351,6 +356,7 @@ export function pickFlatDark(
   all: CalCandidate[],
   attached: CalCandidate[],
   lightRig: RigInfo | null = null,
+  timeZone: string | null = null,
 ): CalPick | null {
   const fits = (c: CalCandidate) => c.type === 'flatDark'
     && sameCamera(c.rig, flat.rig)
@@ -359,7 +365,7 @@ export function pickFlatDark(
     && sameSetting(c.gain, flat.gain)
     && sameOffset(c, flat)
     && sameSetting(c.binning, flat.binning);
-  const dist = (c: CalCandidate) => daysFromNight(night, c.capturedAt) ?? 1e6;
+  const dist = (c: CalCandidate) => daysFromNight(night, c.capturedAt, timeZone) ?? 1e6;
   const att = best(attached.filter(fits), c => [dist(c), timeScore(c)]);
   if (att) return { candidate: att, source: 'attached', deltaDays: dist(att) };
   const chosen = best(all.filter(fits), c => [dist(c), timeScore(c)]);
@@ -379,7 +385,7 @@ export function matchGroup(
   issues.push(...dark.issues);
   const flat = pickFlat(group, all, attached, nightFilterCount);
   issues.push(...flat.issues);
-  const flatDark = flat.pick ? pickFlatDark(flat.pick.candidate, group.night, all, attached, group.rig ?? null) : null;
+  const flatDark = flat.pick ? pickFlatDark(flat.pick.candidate, group.night, all, attached, group.rig ?? null, group.timeZone ?? null) : null;
   const bias = pickBias(group, all);
 
   if (flat.pick && !flatDark && !bias) issues.push({ code: 'no_flat_calibration', severity: 'error' });

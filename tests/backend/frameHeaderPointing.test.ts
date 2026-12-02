@@ -1,7 +1,8 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import db from '../../server/lib/db';
 import { createProfile, deleteProfile } from '../../server/lib/telescopes';
-import { addOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
+import { addOpticalConfig, updateOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
+import { setSessionOpticalConfig } from '../../server/lib/library/sessionOptics';
 import { getLibraryFileRow, sessionDateForRow } from '../../server/lib/library/libraryFiles';
 import { opticsForFile } from '../../server/lib/frameAnalysis/service';
 import { headerPointing } from '../../server/lib/fitsWcs';
@@ -131,6 +132,67 @@ describe('opticsForFile', () => {
     db.prepare('INSERT INTO librarySessions (objectId, date, telescopeId, opticalConfigId, focalResolved) VALUES (?, ?, ?, ?, 1)')
       .run(OBJ, date, profile.id, reduced.id);
     expect(opticsForFile(REL)).toEqual({ focalMm: 4300, pixelUm: 9 });
+  });
+
+  /** A remote observatory telescope with its configuration, and one of its frames in the library. */
+  function setup(name: string, focal: number, pixel: number) {
+    const profile = createProfile({ name, model: 'Other', kind: 'other' });
+    const config = addOpticalConfig(profile.id, { name: `${name} native`, focalLengthMm: focal, sensorWidthMm: 36, sensorHeightMm: 36, pixelSizeUm: pixel });
+    return { profile, config };
+  }
+  function addFile(rel: string, telescopeId: string, time: string) {
+    db.prepare(`INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, captureDate, captureTime, telescopeId, importedAt)
+      VALUES (?, ?, ?, ?, 'sub', '2021-07-08', ?, ?, 'x')`).run(OBJ, rel, rel.split('/').pop(), rel.split('/').pop(), time, telescopeId);
+  }
+  const storeMetrics = (rel: string, focal: number | null) => db.prepare(
+    'INSERT OR REPLACE INTO frameMetrics (relPath, size, mtimeMs, version, metricsJson, measuredAt) VALUES (?, 1, 1, 10, ?, ?)',
+  ).run(rel, JSON.stringify({ rig: { camera: 'FLI', focal, scale: 1 } }), 'x');
+  const stored = () => (db.prepare('SELECT relPath FROM frameMetrics WHERE relPath LIKE ? ORDER BY relPath').all(`${OBJ}/%`) as { relPath: string }[])
+    .map(r => r.relPath);
+
+  it("gives each frame its own telescope's optics on a night two telescopes shared", () => {
+    const main = setup('SPA-2', 5600, 9);
+    const other = setup('CHI-1', 700, 3.76);
+    db.prepare('INSERT INTO libraryObjects (objectId, folderName, fileCount, lastImport) VALUES (?, ?, 3, ?)').run(OBJ, OBJ, 'x');
+    addFile(`${OBJ}/a.fits`, main.profile.id, '010000');
+    addFile(`${OBJ}/b.fits`, main.profile.id, '020000');
+    addFile(`${OBJ}/c.fits`, other.profile.id, '030000');
+    try {
+      expect(opticsForFile(`${OBJ}/a.fits`)).toEqual({ focalMm: 5600, pixelUm: 9 });
+      expect(opticsForFile(`${OBJ}/c.fits`)).toEqual({ focalMm: 700, pixelUm: 3.76 });
+    } finally {
+      db.prepare('DELETE FROM libraryFiles WHERE objectId = ?').run(OBJ);
+      deleteProfile(main.profile.id);
+      deleteProfile(other.profile.id);
+    }
+  });
+
+  it('drops measurements that took their scale from a configuration when that configuration changes', () => {
+    const { profile, config } = setup('SPA-3', 5600, 9);
+    profileId = profile.id;
+    const other = addOpticalConfig(profile.id, { name: 'reduced', focalLengthMm: 4300, sensorWidthMm: 36, sensorHeightMm: 36, pixelSizeUm: 9 });
+    db.prepare('INSERT INTO libraryObjects (objectId, folderName, fileCount, lastImport) VALUES (?, ?, 2, ?)').run(OBJ, OBJ, 'x');
+    addFile(`${OBJ}/no-focal.fits`, profile.id, '010000');
+    addFile(`${OBJ}/own-focal.fits`, profile.id, '020000');
+    const date = sessionDateForRow(getLibraryFileRow(`${OBJ}/no-focal.fits`)!)!;
+    db.prepare('INSERT INTO librarySessions (objectId, date, telescopeId, focalResolved) VALUES (?, ?, ?, 1)').run(OBJ, date, profile.id);
+    const measured = () => { storeMetrics(`${OBJ}/no-focal.fits`, null); storeMetrics(`${OBJ}/own-focal.fits`, 5600); };
+    try {
+      // The user picks another configuration for the night: only the frame whose header gave no focal length is stale.
+      measured();
+      expect(setSessionOpticalConfig(OBJ, date, other.id)).toBe(true);
+      expect(stored()).toEqual([`${OBJ}/own-focal.fits`]);
+      // The configuration's own figures are corrected.
+      measured();
+      updateOpticalConfig(config.id, { focalLengthMm: 5500 });
+      expect(stored()).toEqual([`${OBJ}/own-focal.fits`]);
+      // A rename changes no scale.
+      measured();
+      updateOpticalConfig(config.id, { name: 'renamed' });
+      expect(stored()).toHaveLength(2);
+    } finally {
+      db.prepare('DELETE FROM frameMetrics WHERE relPath LIKE ?').run(`${OBJ}/%`);
+    }
   });
 
   it('gives nothing for a file Nebulis does not know', () => {

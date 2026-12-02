@@ -1,4 +1,8 @@
 {
+  "driveMismatch": {
+    "useDrive": "Usar esta unidad",
+    "hint": "Si es la unidad correcta, vincúlala con este telescopio y vuelve a sincronizar."
+  },
   "calibrations": {
     "linkedNote": "Se lee directamente de tu carpeta vinculada. Nebulis nunca modifica ni elimina estos archivos.",
     "pageTitle": "Calibraciones",
@@ -94,6 +98,12 @@
       "attach": "Asociar",
       "error": "No se pudo asociar este paquete. Inténtalo de nuevo."
     }
+  },
+  "processedPrompt": {
+    "message": "Imagen procesada añadida a {{name}}. ¿Está terminado el objeto?",
+    "confirm": "Marcar como procesado",
+    "dismiss": "Descartar",
+    "failed": "No se cambió el estado. Inténtalo de nuevo."
   },
   "processingStatus": {
     "unprocessed": "Aún sin procesar",
@@ -1797,6 +1807,75 @@
       "original": "Archivo original",
       "originalHint": "Tal como se capturó, sin los nombres.",
       "failed": "No se pudo crear la imagen anotada. Prueba con el original."
+    },
+    "layers": {
+      "notable": "Objetos destacados",
+      "solarSystem": "Asteroides y cometas"
+    },
+    "solarSystem": {
+      "loading": "Consultando SkyBoT (IMCCE)…",
+      "inexact": "Requiere una imagen con resolución astrométrica: un campo estimado es demasiado impreciso para puntos.",
+      "disabled": "Active primero Asteroides y cometas en Ajustes → Biblioteca.",
+      "noTime": "No se conoce una única hora de captura para esta imagen (una integración de varias noches, o una exportación sin archivo FITS al lado).",
+      "unavailable": "No se pudo contactar con SkyBoT. Inténtelo más tarde.",
+      "none": "Ningún asteroide ni cometa más brillante que la magnitud 20.",
+      "found_one": "{{count}} asteroide o cometa.",
+      "found_other": "{{count}} asteroides y cometas.",
+      "fainter_one": "{{count}} más débil no mostrado.",
+      "fainter_other": "{{count}} más débiles no mostrados.",
+      "motion": "Se mueve {{value}}″ por hora",
+      "distance": "A {{value}} UA",
+      "jpl": "Base de datos de cuerpos menores del JPL",
+      "credit": "Posición a la hora de captura, según SkyBoT (IMCCE).",
+      "family": {
+        "mainBelt": "Asteroide del cinturón principal",
+        "nearEarth": "Asteroide cercano a la Tierra",
+        "comet": "Cometa",
+        "trojan": "Troyano de Júpiter",
+        "transNeptunian": "Objeto transneptuniano",
+        "centaur": "Centauro",
+        "marsCrosser": "Asteroide que cruza la órbita de Marte",
+        "hungaria": "Asteroide Hungaria",
+        "planet": "Planeta",
+        "other": "Cuerpo del sistema solar"
+      }
+    },
+    "notable": {
+      "kind": {
+        "quasar": "Cuásar",
+        "blackHole": "Agujero negro",
+        "lens": "Lente gravitacional",
+        "blazar": "Blázar",
+        "microquasar": "Microcuásar",
+        "massiveStar": "Estrella masiva",
+        "supernova": "Supernova",
+        "pulsar": "Púlsar",
+        "planetHost": "Estrella con planeta"
+      },
+      "about": {
+        "3c273": "El primer cuásar identificado (1963) y el más brillante del cielo. Esa débil estrella es el núcleo de una galaxia a unos 2.400 millones de años luz, alimentado por un agujero negro que brilla más que toda su galaxia.",
+        "cygx1": "El primer agujero negro confirmado. La estrella visible, HDE 226868, es una supergigante azul que cede gas a una compañera invisible de unas 21 masas solares, a 7.000 años luz.",
+        "m87star": "El agujero negro en el corazón de M87, el primero fotografiado (Event Horizon Telescope, 2019). Pesa 6.500 millones de soles e impulsa un chorro de 5.000 años luz que las imágenes profundas pueden mostrar.",
+        "sgrastar": "El agujero negro del centro de nuestra galaxia, de unos 4 millones de masas solares, a 26.000 años luz. El polvo lo oculta en luz visible; se marca aquí por su ubicación.",
+        "twinquasar": "La primera lente gravitacional descubierta (1979): un solo cuásar visto dos veces, a 6″ de distancia, porque una galaxia en primer plano curva su luz. Las dos imágenes llegan con unos 417 días de diferencia.",
+        "einsteincross": "Un cuásar a 8.000 millones de años luz visto cuatro veces alrededor del núcleo de una galaxia más cercana que curva su luz. Las cuatro imágenes están a menos de 2″ entre sí.",
+        "mrk421": "Uno de los blázares más cercanos, a unos 400 millones de años luz: una galaxia cuyo chorro apunta casi directamente hacia nosotros, y una de las primeras fuentes observadas en rayos gamma de TeV.",
+        "mrk501": "Un blázar cercano, a unos 450 millones de años luz, cuyo chorro apunta hacia nosotros. Su brillo cambia de una noche a otra.",
+        "bllac": "El prototipo de toda una clase de blázares. Catalogado durante mucho tiempo como estrella variable, resultó ser el núcleo de una galaxia a 900 millones de años luz.",
+        "oj287": "Un blázar a 3.500 millones de años luz que alberga, según se cree, dos agujeros negros en órbita. Tiene estallidos cada 12 años aproximadamente y se fotografía desde la década de 1890.",
+        "ss433": "Un microcuásar de nuestra propia galaxia, a 18.000 años luz: una estrella que alimenta a una compañera compacta que lanza chorros a un cuarto de la velocidad de la luz.",
+        "ton618": "Un cuásar alimentado por uno de los agujeros negros más masivos que se conocen, estimado en decenas de miles de millones de soles. La luz de este tenue punto partió hace casi 11.000 millones de años, mucho antes de que existiera el Sol.",
+        "pks2155": "Un blazar brillante del cielo austral cuyo chorro apunta casi directamente hacia nosotros. Su luz ha viajado unos 1.500 millones de años. En 2006 sus rayos gamma se dispararon y cambiaban en cuestión de minutos.",
+        "3c279": "Un blazar cuya luz ha viajado unos 5.000 millones de años. Los nudos de su chorro parecen moverse más rápido que la luz, una ilusión causada por materia que viene casi de frente a una velocidad cercana a la de la luz.",
+        "lmcx1": "Un agujero negro de unas 11 masas solares en la Gran Nube de Magallanes, una galaxia vecina a unos 160.000 años luz. Arranca gas a una estrella gigante compañera, y esa estrella es lo que tu imagen puede captar.",
+        "gx339": "Un agujero negro que se alimenta de una estrella compañera, a unos 26.000 años luz. Descubierto a principios de los años 70, entra en erupción cada pocos años y entre medias suele ser muy débil.",
+        "sn1987a": "Donde en 1987 se vio estallar una estrella, a unos 168.000 años luz: la supernova más cercana vista desde 1604, visible entonces a simple vista. Lo que queda es tenue y muy difícil de distinguir.",
+        "etacar": "Una estrella enorme e inestable a unos 7.500 años luz. En una erupción de la década de 1840 llegó a ser la segunda estrella más brillante del cielo nocturno y expulsó al menos diez soles de gas, que aún la rodea.",
+        "crabpulsar": "El núcleo giratorio de la estrella que se vio estallar en 1054, a unos 6.500 años luz. Esta estrella de neutrones de la nebulosa del Cangrejo gira unas 30 veces por segundo, pero parece una estrella débil cualquiera.",
+        "v404cyg": "Un agujero negro de unas 9 masas solares, a 7.800 años luz, en torno al cual gira una estrella compañera cada 6,5 días. En junio de 2015 sus destellos lo convirtieron por momentos en el objeto más brillante del cielo en rayos X.",
+        "apm08279": "Un cuásar muy lejano cuya luz partió hace unos 12.000 millones de años. Una galaxia situada delante actúa como lente gravitacional y lo hace parecer mucho más brillante de lo que se vería sin ella.",
+        "51peg": "Una estrella similar al Sol a unos 50 años luz. En 1995 fue la primera estrella de este tipo en la que se conoció un planeta: un gigante gaseoso que la rodea cada 4,2 días. El hallazgo mereció parte del Premio Nobel de Física de 2019. El planeta en sí no puede verse aquí."
+      }
     }
   }
 }

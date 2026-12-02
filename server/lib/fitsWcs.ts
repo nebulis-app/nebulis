@@ -74,15 +74,6 @@ export function parseDecToDegs(dec: string): number {
 }
 
 /**
- * Read a FITS header value that should be numeric.
- *
- * `parseFitsHeader` returns a `string` for any QUOTED card, and firmware does
- * quote numbers: `EXPTIME= '10.0'` is legal-ish and appears in the wild. A
- * bare `typeof v === 'number'` check therefore reported EXPTIME as a missing
- * header (skipping identification entirely) and silently replaced a quoted
- * FOCALLEN/XPIXSZ with the per-kind default, changing the computed FOV.
- */
-/**
  * Where a frame was pointed, in degrees, from its header: RA/DEC, else OBJCTRA/OBJCTDEC. Null when neither reads.
  *
  * RA and DEC are degrees when they are numbers, but not every writer makes them numbers: Telescope.live's ACP writes
@@ -107,6 +98,15 @@ export function headerPointing(v: Record<string, unknown>): { ra: number; dec: n
   return read(v['RA'], v['DEC'], false) ?? read(v['OBJCTRA'], v['OBJCTDEC'], true);
 }
 
+/**
+ * Read a FITS header value that should be numeric.
+ *
+ * `parseFitsHeader` returns a `string` for any QUOTED card, and firmware does
+ * quote numbers: `EXPTIME= '10.0'` is legal-ish and appears in the wild. A
+ * bare `typeof v === 'number'` check therefore reported EXPTIME as a missing
+ * header (skipping identification entirely) and silently replaced a quoted
+ * FOCALLEN/XPIXSZ with the per-kind default, changing the computed FOV.
+ */
 export function headerNumber(v: Record<string, unknown>, ...keys: string[]): number | undefined {
   for (const key of keys) {
     const raw = v[key];

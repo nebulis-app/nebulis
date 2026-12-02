@@ -2,16 +2,20 @@
  * The Comets tab of the planner's target list: the comets and asteroids the planner follows, how each does tonight
  * and over the next two weeks, and the box to add one.
  *
- * Tonight's observable ones are also in the list below as ordinary targets (drag, quick add, Plan My Night); this
- * panel is for the rest: what is not up tonight and when it will be, what Horizons does not know, and managing the
- * list. Library comets are listed without being added: having imaged one is reason enough to follow it.
+ * Each card is the comet's one entry on this tab: drag it onto the timeline, add it, or open its details whenever
+ * there is a position for tonight. Plan My Night and the other filters only get the ones that clear the floor.
+ * Library comets are listed without being added: having imaged one is reason enough to follow it.
  */
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDraggable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Loader2, Plus, X } from 'lucide-react';
+import { Check, ExternalLink, Info, Loader2, Plus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { addPlannerComet, removePlannerComet, type BodyNight, type CometEntry, type CometsResponse } from '../../lib/api/planner';
+import { addPlannerComet, removePlannerComet, type BodyNight, type CometEntry, type CometsResponse, type PlannerTarget } from '../../lib/api/planner';
+import { ApiRequestError } from '../../lib/api/client';
+import { cometIs, cometMatches, cometTarget } from '../../lib/cometPosition';
+import type { LibraryDragData } from './dragData';
 import { formatHm } from '../../lib/timeFormat';
 import { useAuth } from '../../contexts/AuthContext';
 import { cometStatusLine, dayLabel, jplLink } from '../../lib/cometStatus';
@@ -19,23 +23,36 @@ import { cometStatusLine, dayLabel, jplLink } from '../../lib/cometStatus';
 /** Nights shown per body, best first. */
 const NIGHTS_SHOWN = 5;
 
-export function CometsPanel({ data, loading, isDark, observerTimezone }: {
+export function CometsPanel({ data, loading, isDark, observerTimezone, query, formId, onAdded, scheduledIds, onQuickAdd, onShowDetails }: {
   data: CometsResponse | undefined;
   loading: boolean;
   isDark: boolean;
   observerTimezone?: string;
+  /** The planner's search box, which is also where a comet to add is typed. */
+  query: string;
+  /** The id the search box names in its `form` attribute, so Enter there adds. */
+  formId: string;
+  /** Called once a comet is added, to empty the box. */
+  onAdded: () => void;
+  scheduledIds: ReadonlySet<string>;
+  onQuickAdd?: (target: PlannerTarget) => void;
+  onShowDetails: (target: PlannerTarget) => void;
 }) {
   const { t } = useTranslation('planner');
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
-  const [input, setInput] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  // Kept with the text it was about, so it goes away as soon as something else is typed.
+  const [error, setError] = useState<{ input: string; message: string } | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['planner-comets'] });
   const add = useMutation({
     mutationFn: (value: string) => addPlannerComet(value),
-    onSuccess: () => { setInput(''); setError(null); void refresh(); },
-    onError: (err: Error) => setError(err.message),
+    onSuccess: () => { setError(null); onAdded(); void refresh(); },
+    onError: (err: Error, input) => {
+      const code = err instanceof ApiRequestError ? err.code : null;
+      const message = code === 'NOT_FOUND' ? t('comets.notFound') : code === 'JPL_UNAVAILABLE' ? t('comets.unavailable') : err.message;
+      setError({ input, message });
+    },
   });
   const remove = useMutation({
     mutationFn: (entry: CometEntry) => removePlannerComet(entry.body.kind, entry.body.designation),
@@ -43,38 +60,28 @@ export function CometsPanel({ data, loading, isDark, observerTimezone }: {
   });
 
   const subtle = isDark ? 'text-slate-400' : 'text-slate-500';
-  const card = isDark ? 'border-slate-800 bg-slate-800/40' : 'border-slate-200 bg-slate-50';
+  const shown = data?.bodies.filter(entry => cometMatches(entry, query)) ?? [];
+  const canAdd = isAdmin && query !== '' && !!data?.enabled && !data.bodies.some(entry => cometIs(entry, query));
 
   return (
     <div className="space-y-2 p-3" data-comets-panel>
       {data && !data.enabled && <p className={`text-xs ${subtle}`}>{t('comets.disabled')}</p>}
 
-      {isAdmin && (
-        <form
-          className="flex gap-1.5"
-          onSubmit={e => { e.preventDefault(); if (input.trim()) add.mutate(input.trim()); }}
-        >
-          <input
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            placeholder={t('comets.addPlaceholder')}
-            aria-label={t('comets.addLabel')}
-            maxLength={80}
-            className={`min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-accent-500/30 ${
-              isDark ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-800'
-            }`}
-          />
+      {canAdd && (
+        <form id={formId} onSubmit={e => { e.preventDefault(); if (!add.isPending) add.mutate(query); }}>
           <button
             type="submit"
-            disabled={!input.trim() || add.isPending}
-            className="inline-flex items-center gap-1 rounded-lg bg-accent-500 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-600 disabled:opacity-50"
+            disabled={add.isPending}
+            className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-lg bg-accent-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-600 disabled:opacity-50"
           >
-            <Plus className="h-3 w-3" aria-hidden="true" />
-            {t('comets.add')}
+            {add.isPending
+              ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
+              : <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />}
+            <span className="truncate">{t(add.isPending ? 'comets.checking' : 'comets.addNamed', { name: query })}</span>
           </button>
         </form>
       )}
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && error.input === query && <p className="text-xs text-red-500" role="alert">{error.message}</p>}
 
       {loading && !data && (
         <p className={`flex items-center gap-1.5 text-xs ${subtle}`}>
@@ -82,49 +89,134 @@ export function CometsPanel({ data, loading, isDark, observerTimezone }: {
           {t('comets.loading')}
         </p>
       )}
-      {data && data.bodies.length === 0 && <p className={`text-xs ${subtle}`}>{t('comets.empty')}</p>}
 
-      {data?.bodies.map(entry => (
-        <div key={`${entry.body.kind}|${entry.body.designation}`} className={`rounded-xl border p-2.5 text-xs ${card}`} data-comet={entry.body.designation}>
-          <div className="flex items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{entry.body.label}</div>
-              <div className={`flex flex-wrap items-center gap-x-2 ${subtle}`}>
-                {entry.body.label !== entry.body.designation && <span>{entry.body.designation}</span>}
-                <span>{t(`comets.kind.${entry.body.kind}`)}</span>
-                {entry.body.libraryObjectId && (
-                  <Link to={`/object/${encodeURIComponent(entry.body.libraryObjectId)}`} className="text-accent-500 hover:underline">
-                    {t('comets.inLibrary')}
-                  </Link>
-                )}
-              </div>
-            </div>
-            <a
-              href={jplLink(entry.body.designation)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-flex shrink-0 items-center gap-1 ${subtle} hover:underline`}
-              title={t('comets.jplTitle')}
-            >
-              JPL
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-            {isAdmin && entry.body.source === 'watchlist' && (
-              <button
-                type="button"
-                onClick={() => remove.mutate(entry)}
-                aria-label={t('comets.remove', { name: entry.body.label })}
-                title={t('comets.remove', { name: entry.body.label })}
-                className={`shrink-0 rounded-full p-0.5 ${subtle} transition hover:bg-black/10`}
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+      {data && data.bodies.length > 0 && shown.length === 0 && !canAdd && <p className={`text-xs ${subtle}`}>{t('libraryPanel.noTargetsMatch')}</p>}
+
+      {shown.map(entry => (
+        <CometCard
+          key={`${entry.body.kind}|${entry.body.designation}`}
+          entry={entry}
+          isDark={isDark}
+          observerTimezone={observerTimezone}
+          isScheduled={scheduledIds.has(entry.body.designation)}
+          onQuickAdd={onQuickAdd}
+          onShowDetails={onShowDetails}
+          onRemove={isAdmin && entry.body.source === 'watchlist' ? () => remove.mutate(entry) : undefined}
+        />
+      ))}
+
+      {data && query === '' && (
+        <p className={`px-0.5 pt-1 text-xs ${subtle}`}>
+          {t('comets.libraryNote')}{isAdmin && data.enabled && ` ${t('comets.addHint')}`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CometCard({ entry, isDark, observerTimezone, isScheduled, onQuickAdd, onShowDetails, onRemove }: {
+  entry: CometEntry;
+  isDark: boolean;
+  observerTimezone?: string;
+  isScheduled: boolean;
+  onQuickAdd?: (target: PlannerTarget) => void;
+  onShowDetails: (target: PlannerTarget) => void;
+  onRemove?: () => void;
+}) {
+  const { t } = useTranslation('planner');
+  const target = cometTarget(entry);
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `comet:${entry.body.designation}`,
+    disabled: !target,
+    data: target
+      ? { kind: 'library', objectId: target.id, objectName: target.name, ra: target.ra, dec: target.dec } satisfies LibraryDragData
+      : undefined,
+  });
+
+  const subtle = isDark ? 'text-slate-400' : 'text-slate-500';
+  const card = isDark ? 'border-slate-800 bg-slate-800/40' : 'border-slate-200 bg-slate-50';
+  const round = `-my-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${subtle} transition hover:bg-black/10`;
+  // A press on a link or button inside the card is not the start of a drag.
+  const noDrag = (e: { stopPropagation: () => void }) => e.stopPropagation();
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...(target ? { ...listeners, ...attributes } : {})}
+      className={`rounded-xl border p-2.5 text-xs ${card} ${target ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragging ? 'opacity-40' : ''}`}
+      data-comet={entry.body.designation}
+    >
+      <div className="flex items-start gap-1">
+        <div className="min-w-0 flex-1">
+          <div className="break-words text-sm font-medium">{entry.body.label}</div>
+          <div className={`flex flex-wrap items-center gap-x-2 ${subtle}`}>
+            {entry.body.label !== entry.body.designation && <span>{entry.body.designation}</span>}
+            <span>{t(`comets.kind.${entry.body.kind}`)}</span>
+            {entry.body.libraryObjectId && (
+              <Link to={`/object/${encodeURIComponent(entry.body.libraryObjectId)}`} onPointerDown={noDrag} className="text-accent-500 hover:underline">
+                {t('comets.inLibrary')}
+              </Link>
             )}
           </div>
-          <p className="mt-1.5">{cometStatusLine(entry, t, observerTimezone)}</p>
-          <NightChips nights={entry.nights} isDark={isDark} observerTimezone={observerTimezone} />
         </div>
-      ))}
+        <a
+          href={jplLink(entry.body.designation)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onPointerDown={noDrag}
+          className={`-my-2 inline-flex h-9 shrink-0 items-center gap-1 px-1 ${subtle} hover:underline`}
+          title={t('comets.jplTitle')}
+        >
+          JPL
+          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+        </a>
+        {onRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            onPointerDown={noDrag}
+            aria-label={t('comets.remove', { name: entry.body.label })}
+            title={t('comets.remove', { name: entry.body.label })}
+            className={round}
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+        {target && (
+          <button
+            type="button"
+            onClick={() => onShowDetails(target)}
+            onPointerDown={noDrag}
+            aria-label={t('libraryPanel.showDetailsFor', { name: target.name })}
+            title={t('libraryPanel.showDetails')}
+            className={round}
+          >
+            <Info className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+        {target && onQuickAdd && (
+          <button
+            type="button"
+            onClick={() => onQuickAdd(target)}
+            onPointerDown={noDrag}
+            aria-label={t('libraryPanel.addToSchedule', { name: target.name })}
+            title={isScheduled ? t('libraryPanel.alreadyScheduled') : t('libraryPanel.scheduleAtHighest')}
+            className={`-my-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset transition ${
+              isScheduled
+                ? isDark
+                  ? 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/25 hover:bg-emerald-500/25'
+                  : 'bg-emerald-600/10 text-emerald-700 ring-emerald-600/25 hover:bg-emerald-600/20'
+                : isDark
+                  ? 'text-slate-300 ring-slate-600 hover:bg-accent-500 hover:text-slate-950 hover:ring-accent-500'
+                  : 'text-slate-600 ring-slate-300 hover:bg-accent-500 hover:text-white hover:ring-accent-500'
+            }`}
+          >
+            {isScheduled ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+          </button>
+        )}
+      </div>
+      <p className="mt-1.5">{cometStatusLine(entry, t, observerTimezone)}</p>
+      <NightChips nights={entry.nights} isDark={isDark} observerTimezone={observerTimezone} />
     </div>
   );
 }

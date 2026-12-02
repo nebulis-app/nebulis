@@ -21,7 +21,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Aperture, ChevronDown, ChevronRight, Download, File, Link2, Loader2, Telescope, Trash2, X } from 'lucide-react';
+import { AlertCircle, Aperture, ChevronRight, Download, File, Link2, Loader2, Telescope, Trash2, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import {
   getCalibrationLibrary,
@@ -44,7 +44,8 @@ import {
 import { formatBytes } from '../lib/utils';
 import { formatDate } from '../lib/formatLocale';
 import { Sec } from '../components/settings/SettingsUI';
-import { CalibrationHero } from '../components/library/CalibrationHero';
+import { CalibrationHeader } from '../components/library/CalibrationHeader';
+import { Select } from '../components/ui/Select';
 import { AttachCalibrationModal } from '../components/AttachCalibrationModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 
@@ -378,12 +379,7 @@ function SettingsGroupTable({
 
 export function CalibrationLibrary() {
   const { t } = useTranslation('library');
-  const { isDark, isNight, isSpace } = useTheme();
-  // The hero sits on dark sky imagery in every theme, so it takes the bright
-  // accent hex directly rather than the light-mode-darkened token, matching
-  // the Library, Backup and Catalogs banners.
-  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
+  const { isDark } = useTheme();
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ['calibration-library'],
@@ -536,44 +532,35 @@ export function CalibrationLibrary() {
   const totalFiles = visibleGroups.reduce((sum, g) => sum + g.fileCount, 0);
   const totalBytes = visibleGroups.reduce((sum, g) => sum + g.bytes, 0);
 
-  // The scope picker rides in the hero banner. A native select rather than a row
-  // of pills, so a household with several telescopes stays one control wide; the
-  // markup mirrors the Observations toolbar's telescope filter. Hidden entirely
-  // when there is only one scope, where it could not change anything.
+  // The scope picker rides in the page header. A dropdown rather than a row of
+  // pills, so a household with several telescopes stays one control wide. With
+  // one scope there is nothing to pick, but the page must still say which
+  // telescope these frames belong to: frames are stored per telescope.
   const scopeFilter = multiScope ? (
-    <div className="relative inline-flex items-center">
-      <Telescope className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-white/50" />
-      <select
-        value={activeScope}
-        onChange={e => selectScope(e.target.value)}
-        aria-label={t('calibrations.scope.filterLabel')}
-        className="cursor-pointer appearance-none rounded-lg bg-white/10 py-2 pl-9 pr-8 text-xs text-white ring-1 ring-inset ring-white/15 transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40 [&>option]:bg-slate-900 [&>option]:text-white"
-      >
-        {scopeOptions.map(option => (
-          <option key={option.value} value={option.value}>
-            {option.label} ({option.fileCount})
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-white/50" />
-    </div>
-  ) : groups.length > 0 ? (
-    // One scope only: no filter to offer, but the page must still say which
-    // telescope these frames belong to. Frames are stored per telescope, and a
-    // household with several scopes would otherwise not know whose they are.
-    <div
-      className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3.5 py-2 text-xs text-white ring-1 ring-inset ring-white/15"
-      title={scopeName(groups[0].scope)}
+    <Select
+      value={activeScope}
+      onChange={e => selectScope(e.target.value)}
+      aria-label={t('calibrations.scope.filterLabel')}
+      className="w-auto"
     >
-      <Telescope className="h-3.5 w-3.5 text-white/50" aria-hidden="true" />
-      <span>{scopeName(groups[0].scope)}</span>
-    </div>
+      {scopeOptions.map(option => (
+        <option key={option.value} value={option.value}>
+          {option.label} ({option.fileCount})
+        </option>
+      ))}
+    </Select>
+  ) : groups.length > 0 ? (
+    // Plain text, not a box: a label that looks like a control invites a click.
+    <p className={`inline-flex min-w-0 items-center gap-1.5 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+      <Telescope className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="max-w-40 truncate sm:max-w-none" title={scopeName(groups[0].scope)}>{scopeName(groups[0].scope)}</span>
+    </p>
   ) : undefined;
 
   return (
     <div className="space-y-8">
-      <CalibrationHero
-        accent={accent}
+      <CalibrationHeader
+        isDark={isDark}
         // No stats to show: nothing archived, still loading, or failed. Zeros read as "0 frames" while loading.
         empty={isLoading || !!error || groups.length === 0}
         totalFiles={totalFiles}

@@ -31,15 +31,16 @@ import {
   type LightGroupInput,
   type MatchIssue,
   type RigInfo,
+  sameCamera,
 } from '../stackingMatch.js';
 import { listCalibrationLibrary, calibrationBundleName, resolveFrameType, type CalibrationFile } from './calibrationScan.js';
 import { resolveAttachmentsForSession } from './calibrationAttachments.js';
 import { buildSessionReport } from '../frameAnalysis/service.js';
 import { resolveLibraryFile } from './fileResolver.js';
 import { dominantTelescopeForSession, getLibraryFilesForObject } from './libraryFiles.js';
-import { stmts as objectStmts } from './objects.js';
-import { fitsFocalForSession, opticalConfigsByProfile, resolveSessionOptics } from './sessionOptics.js';
+import { opticalConfigsByProfile, resolveFrameOptics } from './sessionOptics.js';
 import { getAllProfiles } from '../telescopes.js';
+import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { getFilterAliasMap, normalizeFilterName } from './integration.js';
 import { indexedFileStats } from './libraryIndex.js';
 import { headerValuesOf, type HeaderValues } from './fitsHeaderCache.js';
@@ -368,8 +369,10 @@ export interface LightTrain {
   camera: string | null;
   /** The sensor, from the header: full size in unbinned pixels and pixel size. Tells a shortened INSTRUME
    *  ("FLI") from another camera: see assignRigSets. */
-  sensor?: { px: [number, number]; pixelUm: number | null } | null;
+  sensor?: Sensor | null;
 }
+
+type Sensor = { px: [number, number]; pixelUm: number | null };
 
 /** Two focal lengths within this share are one train: FOCALLEN is often the
  *  nominal value and an ASIAIR writes 609, 610 or 611 mm for one telescope,
@@ -379,77 +382,58 @@ const RIG_FOCAL_TOLERANCE = 0.05;
 const normRigName = (s: string | null) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const rigWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
-type Sensor = NonNullable<LightTrain['sensor']>;
-const sameSensor = (a: Sensor, b: Sensor) =>
-  a.px[0] === b.px[0] && a.px[1] === b.px[1]
-  && (a.pixelUm === null || b.pixelUm === null || Math.abs(a.pixelUm - b.pixelUm) <= 0.05 * Math.max(a.pixelUm, b.pixelUm));
+/** The same sensor as the calibration matcher sees it (`sameCamera`), the names left out. */
+const sameSensor = (a: Sensor, b: Sensor) => sameCamera(
+  { camera: null, telescope: null, sensorPx: a.px, pixelUm: a.pixelUm },
+  { camera: null, telescope: null, sensorPx: b.px, pixelUm: b.pixelUm },
+);
+
+type CameraNames = Map<string, { raw: string; sensors: Sensor[] }>;
 
 /**
  * Capture software does not always write the camera's full name: Telescope.live's FLI PL16803 is `FLI PL16803` in
  * some years and `FLI` in others. Within one train, a name that is the start of another, word for word, is that
  * camera when every sensor it was seen with is one the longer name was seen with too. Two cameras that only share a
- * brand keep their own sets, and so does a name whose sensor is unknown. Returns each normalized name's canonical one.
+ * brand keep their own sets, and so does a name whose sensor is unknown. Maps each shortened name to the full one.
  */
-function cameraAliases(names: Map<string, { raw: string; sensors: Sensor[] }>): Map<string, string> {
+function cameraAliases(names: CameraNames): Map<string, string> {
   const out = new Map<string, string>();
-  for (const [norm, a] of names) {
-    if (a.sensors.length === 0) continue;
-    const words = rigWords(a.raw);
-    const fits = [...names].filter(([other, b]) => {
+  for (const [norm, short] of names) {
+    if (short.sensors.length === 0) continue;
+    const words = rigWords(short.raw);
+    const fits = [...names].filter(([other, full]) => {
       if (other === norm) return false;
-      const longer = rigWords(b.raw);
+      const longer = rigWords(full.raw);
       return longer.length > words.length && words.every((w, i) => longer[i] === w)
-        && a.sensors.every(sa => b.sensors.some(sb => sameSensor(sa, sb)));
+        && short.sensors.every(a => full.sensors.some(b => sameSensor(a, b)));
     });
-    // Two longer names it could be ("FLI PL16803", "FLI PL9000" with one sensor): leave it alone.
+    // Two longer names it could be: leave it alone.
     if (fits.length === 1) out.set(norm, fits[0][0]);
   }
   return out;
 }
 
 /**
- * The train of each light: the telescope its file was imported for, else the
- * night's (the one with most files, else the session row's), with the night's
- * optical configuration: the user's choice for the night, else the FITS focal
- * length matched to the telescope's configurations, else its only one. A
- * light from another telescope than the night's (a night shot with two rigs)
- * is matched by its own FOCALLEN. Without any telescope recorded, the header:
- * TELESCOP (or the ASIAIR's mount) and FOCALLEN.
+ * The train of each light, resolved as Frame Analysis resolves it (`resolveFrameOptics`): the telescope its file was
+ * imported for, else the night's, with that telescope's optical configuration. Without any telescope recorded, the
+ * header: TELESCOP (or the ASIAIR's mount) and FOCALLEN.
  */
 function trainResolver(objectId: string): (light: LightInfo) => LightTrain {
   const names = new Map(getAllProfiles().map(p => [p.id, p.name]));
   const configs = opticalConfigsByProfile();
-  const nights = new Map<string, { telescopeId: string | null; opticalConfigId: string | null; focal: number | null }>();
-  const nightOf = (night: string) => {
-    let n = nights.get(night);
-    if (!n) {
-      const row = objectStmts.getSession.get(objectId, night);
-      n = {
-        telescopeId: dominantTelescopeForSession(objectId, night) ?? row?.telescopeId ?? null,
-        opticalConfigId: row?.opticalConfigId ?? null,
-        focal: row ? fitsFocalForSession(objectId, night, row) : null,
-      };
-      nights.set(night, n);
-    }
-    return n;
-  };
   return light => {
-    const night = nightOf(light.night);
-    const telescopeId = light.telescopeId ?? night.telescopeId;
     const camera = light.rig?.camera ?? null;
     const sensor = light.rig?.sensorPx ? { px: light.rig.sensorPx, pixelUm: light.rig.pixelUm ?? null } : null;
-    if (!telescopeId) {
+    const resolved = resolveFrameOptics(
+      objectId, light.night, { telescopeId: light.telescopeId, focalMm: light.rig?.focalLengthMm ?? null }, configs,
+    );
+    if (!resolved) {
       return {
         source: 'header', telescopeId: null, name: light.rig?.telescope ?? light.rig?.mount ?? null,
         configId: null, configName: null, focalLengthMm: light.rig?.focalLengthMm ?? null, camera, sensor,
       };
     }
-    const own = telescopeId === night.telescopeId;
-    const optics = resolveSessionOptics(
-      telescopeId,
-      { opticalConfigId: night.opticalConfigId, fileFocalMm: own ? night.focal ?? light.rig?.focalLengthMm ?? null : light.rig?.focalLengthMm ?? night.focal },
-      configs,
-    );
+    const { telescopeId, optics } = resolved;
     return {
       source: 'session', telescopeId, name: names.get(telescopeId) ?? null,
       configId: optics.configId, configName: optics.configName, focalLengthMm: optics.focalLengthMm, camera, sensor,
@@ -466,9 +450,12 @@ export interface RigSet {
 /**
  * Sort lights into rig sets from their trains. A detail one light lacks never
  * makes a set of its own when there is only one it can belong to: a light
- * with no INSTRUME joins its train's only camera, a focal length within
+ * with no INSTRUME joins its train's only camera, a shortened INSTRUME is its
+ * full name when the sensor agrees (cameraAliases), a focal length within
  * RIG_FOCAL_TOLERANCE (or a missing one, with a single candidate) joins the
  * same train, and a light nothing is known about joins the only other set.
+ * Lights with no telescope recorded join the one recorded set that has their
+ * camera and focal length, so one telescope is not split by an unrecorded night.
  * Returns each light's set id, in the input's order, and the sets.
  */
 export function assignRigSets(trains: readonly LightTrain[]): { ids: string[]; sets: Map<string, RigSet> } {
@@ -476,19 +463,18 @@ export function assignRigSets(trains: readonly LightTrain[]): { ids: string[]; s
   const bases = trains.map(baseOf);
 
   // Each train's camera names with the sensors seen under them, to fold a shortened name into the full one.
-  const namesByBase = new Map<string, Map<string, { raw: string; sensors: Sensor[] }>>();
+  const namesByBase = new Map<string, CameraNames>();
   trains.forEach((t, i) => {
     const cam = normRigName(t.camera);
     if (!cam) return;
-    const names = namesByBase.get(bases[i]) ?? new Map<string, { raw: string; sensors: Sensor[] }>();
+    const names: CameraNames = namesByBase.get(bases[i]) ?? new Map();
     const entry = names.get(cam) ?? { raw: t.camera!, sensors: [] };
-    if (t.sensor && !entry.sensors.some(x => sameSensor(x, t.sensor!))) entry.sensors.push(t.sensor);
+    if (t.sensor && !entry.sensors.some(known => sameSensor(known, t.sensor!))) entry.sensors.push(t.sensor);
     names.set(cam, entry);
     namesByBase.set(bases[i], names);
   });
   const aliasesByBase = new Map([...namesByBase].map(([base, names]) => [base, cameraAliases(names)]));
   const canonicalCam = (base: string, cam: string) => aliasesByBase.get(base)?.get(cam) ?? cam;
-  const rawName = (base: string, cam: string) => namesByBase.get(base)?.get(cam)?.raw ?? null;
 
   const camerasByBase = new Map<string, Set<string>>();
   trains.forEach((t, i) => {
@@ -537,12 +523,25 @@ export function assignRigSets(trains: readonly LightTrain[]): { ids: string[]; s
     const existing = sets.get(ids[i]);
     if (!existing) {
       // A set's camera is the full name, even when its first light carried the shortened one.
-      const camera = cams[i] ? rawName(bases[i], cams[i]) ?? t.camera : t.camera;
+      const camera = cams[i] ? namesByBase.get(bases[i])?.get(cams[i])?.raw ?? t.camera : t.camera;
       sets.set(ids[i], { id: ids[i], train: { ...t, camera, focalLengthMm: focalOf(t, i) } });
     } else if (!existing.train.camera && t.camera) {
       existing.train = { ...existing.train, camera: t.camera };
     }
   });
+
+  // A night with no telescope recorded, shot with the same camera at the same focal length as one recorded set, is
+  // that telescope. With two such sets there is no telling which, so it stays apart.
+  const recorded = [...sets.values()].filter(s => s.train.source === 'session');
+  for (const set of [...sets.values()]) {
+    const { source, camera, focalLengthMm } = set.train;
+    if (source !== 'header' || !camera || focalLengthMm === null) continue;
+    const matches = recorded.filter(r => r.train.focalLengthMm !== null && normRigName(r.train.camera) === normRigName(camera)
+      && Math.abs(r.train.focalLengthMm - focalLengthMm) <= RIG_FOCAL_TOLERANCE * r.train.focalLengthMm);
+    if (matches.length !== 1) continue;
+    ids = ids.map(id => (id === set.id ? matches[0].id : id));
+    sets.delete(set.id);
+  }
 
   // Nothing known about these lights at all (no telescope, unreadable header): the only other set is theirs.
   const unknown = (s: RigSet) => s.train.source === 'header' && !s.train.name && !s.train.camera && s.train.focalLengthMm === null;
@@ -558,7 +557,7 @@ export function assignRigSets(trains: readonly LightTrain[]): { ids: string[]; s
 /** What a set is called: the telescope and its configuration (or focal
  *  length), and the camera when two sets would read the same without it.
  *  Null when nothing is known. */
-function rigLabels(sets: RigSet[]): Map<string, string | null> {
+export function rigLabels(sets: RigSet[]): Map<string, string | null> {
   const optics = (t: LightTrain) => t.configName ?? (t.focalLengthMm !== null ? `${Math.round(t.focalLengthMm)} mm` : null);
   const base = new Map(sets.map(s => {
     const o = optics(s.train);
@@ -578,7 +577,7 @@ function rigLabels(sets: RigSet[]): Map<string, string | null> {
 /** A set's folder: `RIG_<label>` with only letters, digits and dashes, so it
  *  reads as a WBPP grouping keyword (RIG) from the path like NIGHT_ and
  *  FILTER_ do, and is a safe name on every file system. */
-function rigFolder(label: string | null): string {
+export function rigFolder(label: string | null): string {
   const slug = (label ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return `RIG_${slug || 'unknown'}`;
 }
@@ -769,6 +768,12 @@ export async function buildStackingPlan(
   // One rig: no set at all, so the groups, the manifest and the ZIP stay as they were.
   const multiRig = sets.size > 1;
   if (multiRig) lights.forEach((f, i) => { f.rigSet = setIds[i]; });
+  // Lights are grouped by camera name, so each takes its set's: two spellings of one camera on one night would
+  // otherwise be two groups sharing a Siril folder, with their calibration frames in it twice.
+  lights.forEach((f, i) => {
+    const camera = sets.get(setIds[i])?.train.camera;
+    if (f.rig?.camera && camera) f.rig = { ...f.rig, camera };
+  });
 
   const groups: PlanGroup[] = [];
   for (const night of sortedNights) {
@@ -804,6 +809,7 @@ export async function buildStackingPlan(
         rig: first.rig,
         offset: first.offset,
         cameraAngleDeg: first.cameraAngleDeg,
+        timeZone: activeSiteTimeZone(),
       };
       const precalibrated = allPrecalibrated || frames.every(f => f.precalibrated);
       const match = precalibrated
@@ -811,6 +817,7 @@ export async function buildStackingPlan(
         : matchGroup(input, candidateList, attached, filtersBySet.get(first.rigSet ?? '')?.size ?? 0);
       const included = frames.filter(f => includeNotKept || f.kept);
       const { rig, ...settings } = input;
+      delete settings.timeZone; // an input to the match, not part of the group the client gets
       groups.push({
         id: `${night}|${k}`,
         ...settings,

@@ -23,6 +23,7 @@
       ],
       "constellation" : "Orion",
       "dec" : -5.39,
+      "frameFit" : "mosaic",
       "goals" : [
         {
           "filter" : null,
@@ -51,6 +52,7 @@
       "typeCode" : "HII"
     }
   ],
+  "telescopeId" : "scope-1",
   "unimagedOnly" : true,
   "useForecast" : true,
   "visibleSkyMap" : [

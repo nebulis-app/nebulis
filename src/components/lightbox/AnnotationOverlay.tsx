@@ -19,6 +19,8 @@ const RING_CLASS: Record<RingKind, string> = {
   galaxy: 'stroke-sky-300',
   cluster: 'stroke-emerald-300',
   nebula: 'stroke-rose-300',
+  notable: 'stroke-violet-300',
+  solarSystem: 'stroke-orange-300',
 };
 
 /**
@@ -68,6 +70,7 @@ export function AnnotationOverlay({ data, zp, selectedId, onSelect }: {
         <g key={a.id}>
           <circle cx={a.x} cy={a.y} r={a.r} fill="none" stroke="black" strokeOpacity={faded ? 0.2 : 0.45} strokeWidth={STROKE_PX + 2} style={stroke} />
           <circle
+            data-annotation-ring={a.id}
             cx={a.x} cy={a.y} r={a.r} fill="none" strokeWidth={a.id === selectedId ? STROKE_PX + 1.4 : STROKE_PX}
             // Dotted and fainter when the object is bigger than the frame: the
             // ring then marks a region, not an outline. Dashed when positions

@@ -56,7 +56,7 @@
   },
   "appearance": {
     "title": "Apariencia",
-    "description": "El aspecto de Nebulis. El modo noche mantiene tus ojos adaptados a la oscuridad junto al telescopio.",
+    "description": "El aspecto de Nebulis. El modo noche mantiene tus ojos adaptados a la oscuridad junto al telescopio. Se guarda en este navegador y se aplica al instante.",
     "light": {
       "label": "Claro",
       "description": "Brillante, para uso diurno"
@@ -81,35 +81,36 @@
       "label": "Tamaño de la interfaz",
       "description": "Hace todo más grande o más pequeño en este dispositivo. 100 % es el tamaño automático para tu pantalla.",
       "reset": "Restablecer"
-    },
-    "compactBanners": {
-      "label": "Banners de página compactos",
-      "description": "Pliega el banner de las páginas Calibraciones y Estado de la copia de seguridad en una fila delgada con las cifras clave. La flecha del banner sigue abriéndolo. Al activar o desactivar esto, ambas páginas se restablecen en consecuencia."
     }
   },
   "navigation": {
     "title": "Barra de navegación",
-    "description": "Qué elementos aparecen en el menú superior y en qué orden. Arrastra el asa de una fila para reordenarla.",
-    "alwaysOn": "Siempre activo",
+    "description": "Qué elementos aparecen en el menú superior y en qué orden. Arrastra el asa de una fila para reordenarla. Se guarda en este navegador.",
     "reorder": "Reordenar {{item}}. Arrastra o usa las flechas arriba y abajo."
   },
   "units": {
-    "title": "Unidades",
-    "description": "Cómo se muestran los valores en toda la aplicación.",
+    "title": "Unidades y zona horaria",
+    "description": "Se aplica a todos en este servidor después de guardar.",
     "temperature": {
       "label": "Temperatura",
       "description": "Clima, punto de rocío y lecturas del sensor."
     },
     "windSpeed": {
       "label": "Velocidad del viento",
-      "description": "Lecturas de la página de pronóstico."
-    }
+      "description": "Lecturas de la página de pronóstico. Las distancias la siguen: millas con mph, kilómetros con km/h."
+    },
+    "adminOnly": "Se aplica a todos en este servidor. Solo un administrador puede cambiarlo."
+  },
+  "timeZonePicker": {
+    "search": "Buscar ciudad, región o diferencia",
+    "notChosen": "Sin elegir",
+    "thisBrowser": "Este navegador",
+    "noResults": "Ninguna zona horaria coincide",
+    "change": "Ahora {{now}}, desde el {{date}} {{next}}."
   },
   "scheduleTimeZone": {
-    "title": "Zona horaria",
     "description": "La zona horaria de todas las programaciones: el archivo en disco y el mantenimiento nocturno. Los sitios de observación conservan su propia zona para el crepúsculo y el pronóstico.",
     "label": "Las programaciones siguen",
-    "placeholder": "p. ej. Europe/Paris",
     "useBrowser": "Usar la de este navegador ({{zone}})",
     "unknown": "Zona horaria desconocida: elija una de la lista, como Europe/Paris.",
     "fromSite": "Sin elegir: las programaciones siguen la zona del sitio de observación predeterminado ({{zone}}).",
@@ -353,6 +354,10 @@
         "label": "Analizar fotogramas tras importar",
         "description": "Puntúa en segundo plano cada fotograma en bruto nuevo cuando termina una importación, para que la lista de subfotogramas ya esté completa al abrir una noche. Lee cada archivo FITS, por eso viene desactivado. Abrir una noche sigue analizándola bajo demanda."
       },
+      "solarSystem": {
+        "label": "Asteroides y cometas",
+        "description": "Anotar puede mostrar los asteroides y cometas que había en una imagen cuando se tomó. Consulta al servicio gratuito SkyBoT del IMCCE (París) la posición en el cielo y la hora de captura de la imagen, solo cuando activa la capa en el visor, y guarda la respuesta. Requiere una imagen con resolución astrométrica y hora de captura conocida."
+      },
       "comets": {
         "label": "Cometas y asteroides en el planificador",
         "description": "El planificador puede sugerir cometas y asteroides brillantes: los que añada en su pestaña Cometas y los cometas que ya están en su biblioteca. Pregunta al servicio gratuito Horizons del JPL de la NASA dónde estará cada uno desde su sitio durante las próximas dos semanas, una vez al día por cometa, y guarda la respuesta."
@@ -542,6 +547,7 @@
       "nominatim": "Convierte las coordenadas de tu lugar de observación en un nombre de lugar.",
       "nebulisDownloads": "Paquetes de catálogo y actualizaciones de la app. Nebulis comprueba aquí si hay versiones nuevas y las descarga desde aquí.",
       "nebulisPush": "Entrega las alertas al iPhone, solo si las activas.",
+      "skybot": "Posiciones de asteroides y cometas en un momento dado, para la capa Asteroides y cometas de Anotar",
       "horizons": "Posiciones y brillo previsto de cometas y asteroides desde su sitio, para la pestaña Cometas del planificador"
     }
   },
@@ -1086,7 +1092,6 @@
     "longitudeLabel": "Longitud",
     "longitudePlaceholder": "p. ej. -74.0060",
     "timezoneLabel": "Zona horaria",
-    "timezonePlaceholder": "p. ej. Europe/Paris",
     "timezoneHint": "Para el crepúsculo y el pronóstico de este sitio. Las programaciones usan la zona de la instalación (Configuración → General).",
     "detecting": "Detectando…",
     "useCurrentLocation": "Usar ubicación actual",
@@ -1700,7 +1705,7 @@
         "watchdog": {
           "short": "Vigilante nocturno",
           "label": "La noche va mal",
-          "help": "Durante una noche de captura, cuando la mayoría de las últimas tomas están desenfocadas, nubladas, alargadas o con manchas de rocío, y de nuevo cuando vuelven a ser buenas. Requiere la importación automática del telescopio, idealmente cada 10 a 15 minutos."
+          "help": "Durante una noche de captura, cuando la mayoría de las últimas tomas salen desenfocadas, nubladas, con estrellas alargadas o con manchas de rocío, y de nuevo cuando vuelven a ser buenas. Necesita la importación automática del telescopio con subframes, idealmente cada 5 o 15 minutos."
         },
         "poor": {
           "short": "Mala noche",
@@ -1783,7 +1788,7 @@
         "close": {
           "short": "Objetivo al alcance",
           "label": "Objetivo al alcance esta noche",
-          "help": "A la hora de la comprobación de la tarde, los objetivos cuyas horas restantes caben en el tiempo que el objeto está visible dentro de la ventana de captura de esta noche, una vez por objetivo."
+          "help": "A la hora de la comprobación vespertina, los objetivos cuyas horas pendientes caben en las horas despejadas previstas mientras el objeto está visible esta noche, una vez por objetivo. Despejado significa dentro del límite de nubes del aviso de noche despejada. No se tiene en cuenta la Luna."
         }
       }
     },
@@ -1874,8 +1879,7 @@
       "issMinAlt": "{{deg}}° o más",
       "issRow": "Paso de la ISS: {{time}} antes, desde {{deg}}°",
       "issTransitRadiusLabel": "Línea central a menos de",
-      "issTransitRadius": "{{km}} km",
-      "issTransitRow": "Tránsito de la ISS: línea central a menos de {{km}} km"
+      "issTransitRow": "Tránsito de la ISS: línea central a menos de {{distance}}"
     }
   },
   "search": {
@@ -3398,7 +3402,9 @@
         "hint": "Posición, seguimiento y estacionamiento, cuando responda."
       }
     },
-    "disconnectHint": "Deja de leer y mostrar el telescopio. Una toma en curso continúa; su propia comprobación de progreso sigue cada 30 segundos.",
+    "disconnectHint": "Corta todo contacto con el telescopio hasta que pulses Conectar. No se detiene ni se aparca nada en el telescopio.",
+    "disconnectTitle": "¿Desconectar del telescopio?",
+    "disconnectConfirm": "El telescopio está trabajando. Un apilado sigue en el telescopio, pero Nebulis deja de vigilarlo. Un GoTo, centrado, enfoque o alineación polar en curso puede cancelarse.",
     "skyLauncher": {
       "title": "Explorar el cielo",
       "intro": "Abre Stellarium Web en una ventana sobre esta página, centrada en el punto al que apunta tu telescopio. Desplázate y haz zoom para encontrar un objetivo.",
@@ -3563,7 +3569,7 @@
   },
   "tleCatalog": {
     "title": "Catálogo de satélites",
-    "description": "Datos orbitales de satélites (TLE), descargados de CelesTrak. Los pasos de la ISS descargan además los elementos de la estación, como mucho cada 4 horas.",
+    "description": "Datos orbitales de satélites (TLE), descargados de CelesTrak. Mientras haya una alerta de la ISS activada, se descargan además los elementos de la estación, como mucho cada 4 horas.",
     "stale": "Desactualizado",
     "current": "Actualizado",
     "notLoaded": "No cargado",

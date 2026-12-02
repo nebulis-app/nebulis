@@ -26,9 +26,10 @@ import { parseFitsHeader } from '../fitsParser.js';
 import { headerNumber, parseDecToDegs, parseRaToDegs, readCdMatrix } from '../fitsWcs.js';
 import { KIND_FOV_DEG } from '../companionGeometry.js';
 import { getAnnotationEntry as getDsoById } from './ringCentres.js';
-import { getAllProfiles, getProfileById } from '../telescopes.js';
+import { getAllProfiles, getProfileById, getSettingsData } from '../telescopes.js';
 import { getOpticalConfigsForProfile, type TelescopeOpticalConfig } from '../telescopeOpticalConfigs.js';
-import { resolveSessionOptics } from '../library/sessionOptics.js';
+import { resolveFrameOptics } from '../library/sessionOptics.js';
+import { getLibraryFileRow, getLibraryFilesForObject, sessionDateForRow } from '../library/libraryFiles.js';
 import { isUnsolvableObject } from './unsolvable.js';
 import { isGeometryEdited } from './geometryEdits.js';
 import { isTelescopeKind, type TelescopeKind } from '../types/telescopeKind.js';
@@ -36,6 +37,10 @@ import { log } from '../logger.js';
 import { annotateFrame, type FrameAnnotation } from './catalogQuery.js';
 import { getSolverStatus, solve as runSolve, SolveFailedError, type SolveHint, type SolverStatus } from './astap.js';
 import { approximateWcs, parseWcs, scaleWcs, transformWcs, wcsFromFitsSolution, type GeometryEdit, type Wcs } from './wcs.js';
+import { notableInFrame } from './notableObjects.js';
+import { bodiesForPicture, fieldCone, solarSystemMarks, SkybotError, type SkybotFetch } from './skybot.js';
+import { activeSiteTimeZone } from '../siteTimeZone.js';
+import { zonedDateTimeToUtc } from '../timezone.js';
 
 export type AnnotateQuality = 'solved' | 'header' | 'approximate' | 'unavailable';
 
@@ -79,14 +84,14 @@ const stmts = {
     'SELECT telescopeId FROM libraryFiles WHERE objectId = ? AND telescopeId IS NOT NULL LIMIT 1',
   ),
   // A processed image lives in sessionProcessedImages, not libraryFiles: its object comes from its folder.
-  objectByFolder: db.prepare<[string], { objectId: string; primaryTelescopeId: string | null }>(
-    'SELECT objectId, primaryTelescopeId FROM libraryObjects WHERE folderName = ? AND deleted = 0',
+  objectByFolder: db.prepare<[string], { objectId: string }>(
+    'SELECT objectId FROM libraryObjects WHERE folderName = ? AND deleted = 0',
   ),
   primaryTelescope: db.prepare<[string], { primaryTelescopeId: string | null }>(
     'SELECT primaryTelescopeId FROM libraryObjects WHERE objectId = ?',
   ),
-  objectSessions: db.prepare<[string], { date: string; telescopeId: string | null; opticalConfigId: string | null; fileFocalMm: number | null }>(
-    'SELECT date, telescopeId, opticalConfigId, fileFocalMm FROM librarySessions WHERE objectId = ?',
+  objectSessions: db.prepare<[string], { date: string; telescopeId: string | null }>(
+    'SELECT date, telescopeId FROM librarySessions WHERE objectId = ?',
   ),
   getWcs: db.prepare<[string], { mtimeMs: number; source: string; wcsJson: string }>(
     'SELECT mtimeMs, source, wcsJson FROM fileWcs WHERE relPath = ?',
@@ -275,10 +280,43 @@ interface FrameContext {
 }
 
 /** The object of a processed image (`<folder>/processed/<file>`), from the library's folder names. */
-function processedImageObject(relPath: string): { objectId: string; primaryTelescopeId: string | null } | null {
+function processedImageObject(relPath: string): { objectId: string } | null {
   const parts = relPath.split('/');
   if (parts.length < 3 || parts[1].toLowerCase() !== 'processed') return null;
   return stmts.objectByFolder.get(parts[0]) ?? null;
+}
+
+/** The date a processed image was filed under, when it has one. */
+function processedImageDate(objectId: string, filename: string): string | null {
+  // Prepared here: library/objects.ts creates the table, and this module must not depend on its load order.
+  return db.prepare<[string, string], { date: string | null }>('SELECT date FROM sessionProcessedImages WHERE objectId = ? AND filename = ?')
+    .get(objectId, filename)?.date || null;
+}
+
+/** Every night of an object, with each telescope that has a file or the night itself in it. */
+function objectNights(objectId: string): Map<string, Set<string>> {
+  const nights = new Map<string, Set<string>>();
+  const add = (date: string | null, telescopeId: string | null | undefined) => {
+    if (!date || !telescopeId) return;
+    const set = nights.get(date) ?? new Set<string>();
+    set.add(telescopeId);
+    nights.set(date, set);
+  };
+  for (const night of stmts.objectSessions.all(objectId)) add(night.date, night.telescopeId);
+  for (const file of getLibraryFilesForObject(objectId)) add(sessionDateForRow(file), file.telescopeId);
+  return nights;
+}
+
+/**
+ * The telescope of a picture that does not record one: the only one that shot the object, or the only one of the night
+ * a processed image is dated to. Null when two could have, so neither lends its optics.
+ */
+function unrecordedTelescope(objectId: string, date: string | null): string | null {
+  const nights = objectNights(objectId);
+  const ofNight = date ? nights.get(date) : undefined;
+  const candidates = ofNight ?? new Set([...nights.values()].flatMap(set => [...set]));
+  if (candidates.size === 0) return stmts.primaryTelescope.get(objectId)?.primaryTelescopeId ?? null;
+  return candidates.size === 1 ? [...candidates][0]! : null;
 }
 
 function longSideDeg(config: TelescopeOpticalConfig | undefined): number | undefined {
@@ -289,44 +327,26 @@ function longSideDeg(config: TelescopeOpticalConfig | undefined): number | undef
 }
 
 /**
- * The long side of the field, in degrees, from the optical configuration that shot this object: the one its nights
- * resolve to (the user's choice, else the focal length their FITS recorded; see sessionOptics.ts), preferring the
- * night a processed image is dated to. A rig is often used both natively and through a reducer, and the active
- * configuration says how it is set up today, not how it was the night the object was shot.
+ * The long side of the field, in degrees, from the optical configuration this telescope shot the object through: the one
+ * its own nights resolve to (`resolveFrameOptics`: the user's choice, else the FITS focal length, read now if it was
+ * not yet), or the night a processed image is dated to. A rig is often used both natively and through a reducer, and
+ * the active configuration says how it is set up today, not how it was the night the object was shot.
  *
- * Nights through different configurations leave the scale unknown rather than guessed. Only when no night resolves
- * to any does the telescope's active configuration, else its only one, stand in.
+ * Nights through different configurations, or one that cannot say, leave the scale unknown rather than guessed. Only a
+ * telescope with no night of this object lends its active configuration, else its only one.
  */
-export function configLongSideDeg(telescopeId: string | null, objectId?: string | null, processedFile?: string | null): number | undefined {
-  if (objectId) {
-    const configsByProfile = new Map<string, TelescopeOpticalConfig[]>();
-    const configsOf = (id: string) => {
-      if (!configsByProfile.has(id)) configsByProfile.set(id, getOpticalConfigsForProfile(id));
-      return configsByProfile;
-    };
-    const resolved = new Map<string, TelescopeOpticalConfig>();
-    const byDate = new Map<string, string>();
-    for (const night of stmts.objectSessions.all(objectId)) {
-      const id = night.telescopeId ?? telescopeId;
-      if (!id) continue;
-      const configId = resolveSessionOptics(id, night, configsOf(id)).configId;
-      const config = configId ? configsByProfile.get(id)?.find(c => c.id === configId) : undefined;
-      if (!config) continue;
-      resolved.set(config.id, config);
-      byDate.set(night.date, config.id);
-    }
-    // Prepared here: library/objects.ts creates the table, and this module must not depend on its load order.
-    const date = processedFile
-      ? db.prepare<[string, string], { date: string | null }>('SELECT date FROM sessionProcessedImages WHERE objectId = ? AND filename = ?')
-        .get(objectId, processedFile)?.date
-      : null;
-    const dated = date ? byDate.get(date) : undefined;
-    if (dated) return longSideDeg(resolved.get(dated));
-    if (resolved.size === 1) return longSideDeg([...resolved.values()][0]);
-    if (resolved.size > 1) return undefined;
-  }
+export function configLongSideDeg(telescopeId: string | null, objectId?: string | null, date?: string | null): number | undefined {
   if (!telescopeId) return undefined;
   const configs = getOpticalConfigsForProfile(telescopeId);
+  if (configs.length === 0) return undefined;
+  const nights = objectId ? [...objectNights(objectId)].filter(([, scopes]) => scopes.has(telescopeId)).map(([night]) => night) : [];
+  if (objectId && nights.length > 0) {
+    const byProfile = new Map([[telescopeId, configs]]);
+    const used = new Set((date && nights.includes(date) ? [date] : nights)
+      .map(night => resolveFrameOptics(objectId, night, { telescopeId }, byProfile)?.optics.configId ?? null));
+    const [only] = used;
+    return used.size === 1 && only ? longSideDeg(configs.find(c => c.id === only)) : undefined;
+  }
   const active = getProfileById(telescopeId)?.activeOpticalConfigId;
   return longSideDeg(configs.find(c => c.id === active) ?? (configs.length === 1 ? configs[0] : undefined));
 }
@@ -370,12 +390,16 @@ async function buildContext(relPath: string): Promise<FrameContext> {
   const fov = kind && !isMosaic ? KIND_FOV_DEG[kind] : undefined;
   // Next to the file's own optics, the telescope's optical configuration: a processed JPEG carries no optics, and
   // without a scale ASTAP searches every size and often finds nothing (a 0.53° CDK24 field, searched at 0.83°).
-  const telescopeId = row?.telescopeId
-    ?? (objectId ? stmts.objectScope.get(objectId)?.telescopeId ?? stmts.primaryTelescope.get(objectId)?.primaryTelescopeId : null)
-    ?? folderObject?.primaryTelescopeId
-    ?? null;
+  const fromConfig = (): number | undefined => {
+    if (isMosaic) return undefined;
+    const fileRow = row ? getLibraryFileRow(relPath) : null;
+    const date = folderObject ? processedImageDate(folderObject.objectId, path.basename(relPath))
+      : fileRow ? sessionDateForRow(fileRow) : null;
+    const telescopeId = row?.telescopeId ?? (objectId ? unrecordedTelescope(objectId, date) : null);
+    return configLongSideDeg(telescopeId, objectId, date);
+  };
   const longSideDeg = (twinValues ? fovFromFitsOptics(twinValues)?.longSideDeg : undefined)
-    ?? (!isMosaic ? configLongSideDeg(telescopeId, objectId, folderObject ? path.basename(relPath) : null) : undefined)
+    ?? fromConfig()
     ?? (fov ? Math.max(fov.widthDeg, fov.heightDeg) : undefined);
 
   return {
@@ -416,6 +440,23 @@ export async function getAnnotations(relPath: string): Promise<AnnotationResult>
   }
   const base = { imageWidth: ctx.previewW, imageHeight: ctx.previewH, solver, solve };
 
+  const { wcs, quality, reason } = resolveWcs(relPath, ctx);
+  if (!wcs) return { ...base, quality: 'unavailable', reason, pixelScaleArcsec: null, annotations: [] };
+
+  // A mosaic's object id ("IC1805_mosaic") is not a catalog id; its target is the part before the suffix.
+  const annotations = annotateFrame(wcs, { targetId: ctx.objectId?.replace(/_mosaic$/i, '') ?? null });
+  // Notable objects are points: only an exact solution places them on the right star.
+  if (quality === 'solved' || quality === 'header') {
+    // A picture of one that is in the catalog too (TON 618) already has its target ring: no second one on the same dot.
+    const ringed = new Set(annotations.map(a => a.id.toLowerCase()));
+    annotations.push(...notableInFrame(wcs).filter(a => !ringed.has(a.id.slice('notable:'.length))));
+  }
+  const det = Math.abs(wcs.cd.cd11 * wcs.cd.cd22 - wcs.cd.cd12 * wcs.cd.cd21);
+  return { ...base, quality, reason: null, pixelScaleArcsec: Math.sqrt(det) * 3600, annotations };
+}
+
+/** The best sky solution there is for the picture, in its preview grid, and how good it is. */
+function resolveWcs(relPath: string, ctx: FrameContext): { wcs: Wcs | null; quality: AnnotateQuality; reason: UnavailableReason | null } {
   let wcs: Wcs | null = null;
   let quality: AnnotateQuality = 'unavailable';
   let reason: UnavailableReason | null = null;
@@ -451,14 +492,89 @@ export async function getAnnotations(relPath: string): Promise<AnnotationResult>
     }
   }
 
-  if (!wcs) return { ...base, quality: 'unavailable', reason, pixelScaleArcsec: null, annotations: [] };
-
-  // A mosaic's object id ("IC1805_mosaic") is not a catalog id; its target is the part before the suffix.
-  const annotations = annotateFrame(wcs, { targetId: ctx.objectId?.replace(/_mosaic$/i, '') ?? null });
-  const det = Math.abs(wcs.cd.cd11 * wcs.cd.cd22 - wcs.cd.cd12 * wcs.cd.cd21);
-  return { ...base, quality, reason: null, pixelScaleArcsec: Math.sqrt(det) * 3600, annotations };
+  return { wcs, quality: wcs ? quality : 'unavailable', reason: wcs ? null : reason };
 }
 
+// ─── Asteroids and comets ───────────────────────────────────────────────────
+
+/**
+ * - `ok`: SkyBoT was asked (or its kept answer read); `annotations` may be empty.
+ * - `disabled`: the setting is off.
+ * - `inexact`: the picture has no plate solve or header WCS; an estimated field is too loose for points.
+ * - `no-time`: nothing says when the picture was taken (a multi-night integration, a processed export).
+ * - `unavailable`: the service failed or could not be reached; `message` says how.
+ */
+export type SolarSystemStatus = 'ok' | 'disabled' | 'inexact' | 'no-time' | 'unavailable';
+
+export interface SolarSystemResult {
+  status: SolarSystemStatus;
+  /** The instant SkyBoT was asked about (ISO, UTC), and where it came from. */
+  epoch: string | null;
+  epochSource: 'fits' | 'file' | null;
+  annotations: FrameAnnotation[];
+  /** Bodies in the field fainter than the marks' limit, not drawn. */
+  fainter: number;
+  message: string | null;
+}
+
+const fileTimeStmt = db.prepare<[string], { captureDate: string | null; captureTime: string | null }>(
+  'SELECT captureDate, captureTime FROM libraryFiles WHERE relPath = ?',
+);
+
+/** DATE-OBS is UTC by the FITS standard; some writers add an offset, others leave the zone out. */
+export function fitsInstant(raw: unknown): Date | null {
+  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(raw.trim())) return null;
+  const isoish = raw.trim().replace(' ', 'T');
+  const date = new Date(/[zZ]$|[+-]\d{2}:?\d{2}$/.test(isoish) ? isoish : `${isoish}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * When the picture was taken: the FITS twin's DATE-OBS (exact, UTC), else the capture date and time the importer read
+ * from the file name (the site's wall clock, so converted through the site's zone). A picture with neither, such as
+ * an integration of several nights exported from a processing app, has no single moment to ask about.
+ */
+export function captureInstant(
+  twinValues: Record<string, unknown> | null,
+  file: { captureDate: string | null; captureTime: string | null } | undefined,
+  siteZone: string,
+): { epoch: Date; source: 'fits' | 'file' } | null {
+  const fromFits = fitsInstant(twinValues?.['DATE-OBS'] ?? twinValues?.DATE_OBS);
+  if (fromFits) return { epoch: fromFits, source: 'fits' };
+  const date = file?.captureDate;
+  const time = file?.captureTime;
+  if (!date || !time || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{6}$/.test(time)) return null;
+  try {
+    const epoch = zonedDateTimeToUtc(date, { hour: Number(time.slice(0, 2)), minute: Number(time.slice(2, 4)), second: Number(time.slice(4, 6)) }, siteZone);
+    return Number.isNaN(epoch.getTime()) ? null : { epoch, source: 'file' };
+  } catch {
+    return null;
+  }
+}
+
+/** The asteroids and comets in a picture at its capture time, from IMCCE SkyBoT. Asks the service at most once per picture. */
+export async function getSolarSystem(relPath: string, fetcher?: SkybotFetch): Promise<SolarSystemResult> {
+  const empty = { epoch: null, epochSource: null, annotations: [], fainter: 0, message: null };
+  const ctx = await buildContext(relPath);
+  if (getSettingsData().annotateSolarSystem !== true) return { ...empty, status: 'disabled' };
+  if (isUnsolvableObject(ctx.objectId)) return { ...empty, status: 'inexact' };
+  const { wcs, quality } = resolveWcs(relPath, ctx);
+  if (!wcs || (quality !== 'solved' && quality !== 'header')) return { ...empty, status: 'inexact' };
+  const when = captureInstant(ctx.twinValues, fileTimeStmt.get(relPath), activeSiteTimeZone());
+  if (!when) return { ...empty, status: 'no-time' };
+  const cone = fieldCone(wcs);
+  if (!cone) return { ...empty, status: 'inexact' };
+  const stamp = { epoch: when.epoch.toISOString(), epochSource: when.source };
+  try {
+    const bodies = await bodiesForPicture(relPath, ctx.mtimeMs, when.epoch, cone, fetcher);
+    const { annotations, fainter } = solarSystemMarks(wcs, bodies);
+    return { ...empty, ...stamp, status: 'ok', annotations, fainter };
+  } catch (err) {
+    if (!(err instanceof SkybotError)) throw err;
+    log.warn({ relPath: path.basename(relPath), err: err.message }, '[annotate] asteroid and comet lookup failed');
+    return { ...empty, ...stamp, status: 'unavailable', message: err.message };
+  }
+}
 /**
  * Start a background plate solve for this file. Returns immediately with the
  * job's state; poll `getAnnotations` for the outcome. Already-running solves are

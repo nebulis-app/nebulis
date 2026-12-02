@@ -127,6 +127,13 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/annotate/solar-system",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/annotate/solve",
     "guards": [
@@ -3511,6 +3518,13 @@
   },
   {
     "method": "GET",
+    "path": "/telescopes/:id/night-rate",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/telescopes/:id/optical-configs",
     "guards": [
       "requireAdmin",
@@ -3815,6 +3829,14 @@
   {
     "method": "PUT",
     "path": "/telescopes/:id/transports/:tid",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/transports/:tid/use-drive",
     "guards": [
       "requireAdmin",
       "<anonymous>"

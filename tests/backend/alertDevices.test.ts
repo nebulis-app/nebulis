@@ -53,7 +53,7 @@ beforeAll(async () => {
       res.end(JSON.stringify({ ok: res.statusCode === 200 }));
     });
   });
-  await new Promise<void>(resolve => relay.listen(0, resolve));
+  await new Promise<void>(resolve => relay.listen(0, '127.0.0.1', resolve));
   relayBase = `http://127.0.0.1:${(relay.address() as AddressInfo).port}`;
   process.env.NEBULIS_PUSH_RELAY_URL = relayBase;
 
@@ -63,7 +63,7 @@ beforeAll(async () => {
   server.use((req, _res, next) => { (req as unknown as { userRole: string }).userRole = role; next(); });
   server.use('/alerts', alertsRouter);
   app = http.createServer(server);
-  await new Promise<void>(resolve => app.listen(0, resolve));
+  await new Promise<void>(resolve => app.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
 });
 

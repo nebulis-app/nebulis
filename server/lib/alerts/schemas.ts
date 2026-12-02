@@ -58,7 +58,7 @@ export const AlertDetailsPatchSchema = z.object({
   issMinAltitude: z.number().int().min(ISS_MIN_ALTITUDE_MIN).max(ISS_MIN_ALTITUDE_MAX).optional()
     .describe('Only ISS passes reaching at least this altitude, degrees'),
   issTransitRadiusKm: z.number().int().min(ISS_TRANSIT_RADIUS_MIN_KM).max(ISS_TRANSIT_RADIUS_MAX_KM).optional()
-    .describe('Only ISS transits whose centre line passes within this distance of the site, km'),
+    .describe('Only ISS transits whose center line passes within this distance of the site, km'),
 });
 
 export const AlertChannelBodySchema = z.object({

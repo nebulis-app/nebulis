@@ -24,13 +24,16 @@ describe('comparisonKey', () => {
     expect(comparisonKey('Ha', '300.0s', m, focalOf, null)).toBe(comparisonKey('Ha', '300.0s', m, focalOf));
   });
 
-  it('keys on the train when there is one: two trains with the same headers differ, one train with different headers agrees', () => {
+  it('keys on the train when there is one: two trains with the same headers differ, one train with a different FOCALLEN agrees', () => {
     const native = comparisonKey('Ha', '300.0s', m, focalOf, 'rig-1|native');
     const reducer = comparisonKey('Ha', '300.0s', m, focalOf, 'rig-1|reducer');
     expect(native).not.toBe(reducer);
     // A FOCALLEN typed differently on another night of the same train is still the same train.
-    const otherHeader = night(1, { signal: 5000, focal: 640, camera: 'ASI2600MM' })[0];
+    const otherHeader = night(1, { signal: 5000, focal: 640 })[0];
     expect(comparisonKey('Ha', '300.0s', otherHeader, focalOf, 'rig-1|native')).toBe(native);
+    // Another camera never joins, whatever train it was given.
+    const otherCamera = night(1, { signal: 5000, camera: 'ZWO ASI585MC' })[0];
+    expect(comparisonKey('Ha', '300.0s', otherCamera, focalOf, 'rig-1|native')).not.toBe(native);
     // Filter, exposure and frame size still separate.
     expect(comparisonKey('OIII', '300.0s', m, focalOf, 'rig-1|native')).not.toBe(native);
   });

@@ -123,6 +123,7 @@ const SettingsUpdateBodySchema = z.object({
   scheduleTimeZone: z.string().max(64)
     .refine(v => v === '' || isValidTimeZone(v), 'Unknown time zone: use an IANA name such as Europe/Paris')
     .optional(),
+  annotateSolarSystem: z.boolean().optional(),
   cometEphemerides: z.boolean().optional(),
 });
 
@@ -212,6 +213,7 @@ const SettingsSchema = z.object({
   nightlyFrameAnalysis: z.boolean(),
   autofocusAfterGoto: z.boolean(),
   scheduleTimeZone: z.string(),
+  annotateSolarSystem: z.boolean(),
   cometEphemerides: z.boolean(),
 });
 
@@ -272,6 +274,7 @@ const defaultSettings: Settings = {
   nightlyFrameAnalysis: false,
   autofocusAfterGoto: true,
   scheduleTimeZone: '',
+  annotateSolarSystem: false,
   cometEphemerides: false,
 };
 

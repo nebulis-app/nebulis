@@ -37,6 +37,15 @@ the same library in `src/assets/explore/` (960x600 WebP, attention-cropped):
 
 Both are kept in machine-readable form in `src/lib/exploreArt.ts`.
 
+## Comet picture
+
+The picture shown for a comet that has none of its own in the library
+(`server/data/cometImage.ts`) is Comet NEOWISE photographed from the
+International Space Station on 5 July 2020. Credit: NASA. Public domain, from
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ISS-63_Comet_Neowise_(1)_(cr1).jpg)
+(original: [NASA Johnson on Flickr](https://www.flickr.com/photos/nasa2explore/50087542858/)).
+Cropped to 540x360.
+
 ## Sky survey imagery
 
 Catalog object images are cut from the Digitized Sky Survey (DSS2), fetched on

@@ -3,8 +3,9 @@
  *
  * The catalog (satelliteCatalog.ts) is refreshed once a day in one bulk request, which suits trail identification.
  * The station is different: it reboosts and dodges debris every few weeks, and a TLE a few days old can put a pass a
- * minute off. So its own elements are asked from CelesTrak on their own (one small request, CATNR=25544), at most
- * every REFRESH_MS, kept on disk, and the best of that and the catalog's copy is used, whichever has the newer epoch.
+ * minute off. So while an ISS alert is on, its own elements are asked from CelesTrak (one small request,
+ * CATNR=25544), at most every REFRESH_MS, and kept on disk. Opening a page never asks: it uses whichever of that copy
+ * and the catalog's has the newer epoch.
  *
  * A TLE older than STALE_MS is still used (a pass a few minutes off beats no pass) but flagged, so the page and the
  * alert can say so instead of trusting it.

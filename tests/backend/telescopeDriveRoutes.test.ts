@@ -30,6 +30,9 @@ import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { telescopesRouter } from '../../server/routes/telescopes';
 import { createProfile, getAllProfiles, setProfileDeviceId } from '../../server/lib/telescopes';
 import { resetDriveBindingScan } from '../../server/lib/driveBindings';
+import { getTransportsForProfile, addTransport, invalidateActiveTransportCache } from '../../server/lib/telescopeTransports';
+import { getProfileById } from '../../server/lib/telescopes';
+import { claimImportLock, runImport, getImportStatus } from '../../server/lib/library/import';
 
 let server: http.Server;
 let base = '';
@@ -159,5 +162,69 @@ describe('GET /telescopes/drives', () => {
     expect(viewer.status).toBe(403);
     const admin = await fetch(`${base}/drives`);
     expect(admin.status).toBe(200);
+  });
+});
+
+/** A telescope paired to one ID, whose USB drive carries another that nobody owns. */
+function mismatched(driveId = 'id-stranger') {
+  const drive = makeDrive(driveId);
+  const profile = createProfile({ name: 'S50 Pro', kind: 'seestar-s50', hostname: '' });
+  db.prepare('DELETE FROM telescopeTransports WHERE profileId = ?').run(profile.id);
+  addTransport(profile.id, { kind: 'local', localPath: drive });
+  setProfileDeviceId(profile.id, 'id-s50');
+  invalidateActiveTransportCache(profile.id);
+  return { drive, profile, transportId: getTransportsForProfile(profile.id)[0].id };
+}
+
+async function failImport(telescopeId: string) {
+  expect(claimImportLock()).toBe(true);
+  await runImport(undefined, undefined, { telescopeId, manual: true });
+}
+
+describe('POST /telescopes/:id/transports/:tid/use-drive', () => {
+  it('pairs the telescope with the drive in front of it and clears the import error', async () => {
+    const { profile, transportId } = mismatched();
+    await failImport(profile.id);
+    expect(getImportStatus().driveMismatch).toMatchObject({ profileId: profile.id, transportId });
+
+    const { status } = await post(`/${profile.id}/transports/${transportId}/use-drive`, {});
+
+    expect(status).toBe(200);
+    expect(getProfileById(profile.id)?.deviceId).toBe('id-stranger');
+    expect(getImportStatus().error).toBeNull();
+    expect(getImportStatus().driveMismatch ?? null).toBeNull();
+  });
+
+  it('will not take a drive another telescope owns', async () => {
+    const { profile, transportId } = mismatched('id-s30');
+    const owner = createProfile({ name: 'S30 Pro', kind: 'seestar-s30', hostname: '' });
+    setProfileDeviceId(owner.id, 'id-s30');
+
+    const { status, body } = await post(`/${profile.id}/transports/${transportId}/use-drive`, {});
+
+    expect(status).toBe(409);
+    expect(body.error?.code).toBe('DRIVE_BELONGS_TO_OTHER');
+    expect(getProfileById(profile.id)?.deviceId).toBe('id-s50');
+  });
+
+  it('is for administrators only', async () => {
+    const { profile, transportId } = mismatched();
+    const { status } = await post(`/${profile.id}/transports/${transportId}/use-drive`, {}, { 'x-test-role': 'viewer' });
+    expect(status).toBe(403);
+  });
+});
+
+describe('saving a telescope after a failed import', () => {
+  it('clears that telescope\'s stored import error', async () => {
+    const { profile } = mismatched();
+    await failImport(profile.id);
+    expect(getImportStatus().error).not.toBeNull();
+
+    const res = await fetch(`${base}/${profile.id}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trackDeviceIdentity: false }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(getImportStatus().error).toBeNull();
   });
 });

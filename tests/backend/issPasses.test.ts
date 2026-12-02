@@ -176,12 +176,38 @@ describe('GET /sky-events/iss-passes', () => {
     const { skyEventsRouter } = await import('../../server/routes/skyEvents');
     const app = express();
     app.use(apiEnvelope);
+    // The role the auth middleware would set; a request can ask to be a viewer.
+    app.use((req, _res, next) => { req.userRole = req.get('x-test-role') === 'viewer' ? 'viewer' : 'admin'; next(); });
     app.use('/sky-events', skyEventsRouter);
     server = http.createServer(app);
-    await new Promise<void>(r => server.listen(0, r));
+    await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(async () => { await new Promise<void>(r => server.close(() => r())); });
+
+  it('never asks CelesTrak, even with nothing kept: opening Forecast sends no request of its own', async () => {
+    _resetIssTleForTests();
+    const realFetch = globalThis.fetch;
+    const asked: string[] = [];
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      asked.push(String(input));
+      return realFetch(input, init);
+    });
+    try {
+      expect((await realFetch(`${base}/sky-events/iss-passes?lat=48.85&lon=2.35&days=1`)).status).toBe(200);
+      expect(asked).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps free coordinates for admins: a viewer asks by saved site', async () => {
+    const headers = { 'x-test-role': 'viewer' };
+    for (const route of ['iss-passes', 'iss-transits']) {
+      expect((await fetch(`${base}/sky-events/${route}?lat=10&lon=10`, { headers })).status).toBe(403);
+    }
+    expect((await fetch(`${base}/sky-events/iss-transits?lat=10&lon=10&radiusKm=50.5`)).status).toBe(400);
+  });
 
   it('lists the visible passes with the age of the elements, and refuses half a coordinate', async () => {
     _resetIssTleForTests();
@@ -222,7 +248,7 @@ describe('the ISS pass alert', () => {
         res.end(JSON.stringify({ ok: true }));
       });
     });
-    await new Promise<void>(r => relay.listen(0, r));
+    await new Promise<void>(r => relay.listen(0, '127.0.0.1', r));
     process.env.NEBULIS_PUSH_RELAY_URL = `http://127.0.0.1:${(relay.address() as AddressInfo).port}`;
   });
   afterAll(async () => {

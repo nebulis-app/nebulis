@@ -12,6 +12,7 @@ import { getIssPasses, type IssPass } from '../../lib/api/iss';
 import { formatDate } from '../../lib/formatLocale';
 import { formatHm } from '../../lib/timeFormat';
 import { compassKey } from '../../lib/compass';
+import { Tip } from '../ui/Tip';
 
 function dayLabel(iso: string, timeZone?: string): string {
   try {
@@ -45,7 +46,7 @@ export function IssPasses({ siteId, isDark, timeZone }: { siteId: string | null;
       {isLoading && <p className={`text-sm ${subtle}`}>{t('issPasses.loading')}</p>}
       {(isError || (data && !data.tle)) && <p className={`text-sm ${subtle}`}>{t('issPasses.unavailable')}</p>}
       {data?.tle?.stale && (
-        <p className={`mb-3 flex items-center gap-1.5 text-xs ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
+        <p className={`mb-3 flex items-center gap-1.5 text-xs ${isDark ? 'text-accent-300' : 'text-accent-700'}`}>
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           {t('issPasses.stale', { days: Math.round(data.tle.ageHours / 24) })}
         </p>
@@ -55,7 +56,7 @@ export function IssPasses({ siteId, isDark, timeZone }: { siteId: string | null;
       {data && data.passes.length > 0 && (
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {data.passes.map((p: IssPass) => p.visible && (
-            <li key={p.visible.start.t} className={`rounded-xl border p-3 text-sm ${card}`} data-iss-pass={p.visible.start.t}>
+            <li key={p.visible.start.t} className={`rounded-2xl border p-4 text-sm ${card}`} data-iss-pass={p.visible.start.t}>
               <div className={`flex items-baseline justify-between gap-2 ${strong}`}>
                 <span className="font-medium">{dayLabel(p.visible.start.t, timeZone)}</span>
                 <span className="tabular-nums">
@@ -77,9 +78,11 @@ export function IssPasses({ siteId, isDark, timeZone }: { siteId: string | null;
                   </span>
                 )}
                 {p.endsInShadow && (
-                  <span className={`rounded-full px-1.5 py-0.5 ${isDark ? 'bg-indigo-500/15 text-indigo-300' : 'bg-indigo-50 text-indigo-700'}`} title={t('issPasses.shadowTitle')}>
-                    {t('issPasses.shadow')}
-                  </span>
+                  <Tip text={t('issPasses.shadowTitle')} focusable className="inline-flex">
+                    <span className={`rounded-full px-1.5 py-0.5 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
+                      {t('issPasses.shadow')}
+                    </span>
+                  </Tip>
                 )}
               </div>
             </li>
@@ -88,7 +91,7 @@ export function IssPasses({ siteId, isDark, timeZone }: { siteId: string | null;
       )}
 
       {data?.tle && (
-        <p className={`mt-2 text-[0.6875rem] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+        <p className="mt-2 text-[0.6875rem] text-slate-500">
           {t('issPasses.source', { hours: Math.round(data.tle.ageHours) })}
         </p>
       )}

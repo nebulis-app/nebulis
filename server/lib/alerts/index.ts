@@ -11,7 +11,6 @@
  *   - a low battery, a large share of frames dropped, or clouds on the forecast, while it images (runAlerts.ts);
  *   - an integration goal reached, or within reach of tonight's imaging (goalAlerts.ts);
  *   - a night whose measured frames came out well below the object's other nights (poorNight.ts);
- *   - a night being imaged that goes wrong (nightWatchdog.ts);
  *   - ISS passes, each destination at its own lead time and minimum altitude (issPass.ts);
  *   - ISS transits of the Moon and the Sun, a day and two hours ahead, within each destination's radius (issTransit.ts);
  *   - the update checker, through onUpdateAvailable (appUpdate/state.ts),
@@ -23,9 +22,9 @@ import { startDewWarningScheduler } from './dewWarning.js';
 import { startImagingStalledScheduler } from './imagingStalled.js';
 import { startStorageLowScheduler } from './storageLow.js';
 import { startRunAlertScheduler } from './runAlerts.js';
+import { startNightWatchdogScheduler } from './nightWatchdog.js';
 import { startGoalAlertScheduler } from './goalAlerts.js';
 import { startPoorNightScheduler } from './poorNight.js';
-import { startNightWatchdogScheduler } from './nightWatchdog.js';
 import { startIssPassScheduler } from './issPass.js';
 import { startIssTransitScheduler } from './issTransit.js';
 import { emitAlert } from './delivery.js';
@@ -50,9 +49,9 @@ export function startAlerts(): void {
   startImagingStalledScheduler();
   startStorageLowScheduler();
   startRunAlertScheduler();
+  startNightWatchdogScheduler();
   startGoalAlertScheduler();
   startPoorNightScheduler();
-  startNightWatchdogScheduler();
   startIssPassScheduler();
   startIssTransitScheduler();
 }

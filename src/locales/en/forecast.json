@@ -185,11 +185,10 @@
   },
   "issTransits": {
     "title": "ISS transits of the Moon and the Sun",
-    "subtitle": "Where the station crosses the disc in the next week. The band is only a few kilometres wide: check again shortly before.",
+    "subtitle": "Where the station crosses the disk of the Moon or the Sun in the next week. The band you have to be in is narrow: check again shortly before.",
     "loading": "Searching for transits…",
     "radiusLabel": "Within",
-    "radius": "{{km}} km",
-    "none": "No transit with its centre line within {{km}} km this week.",
+    "none": "No transit with its center line within {{distance}} this week.",
     "body": {
       "moon": "Moon",
       "sun": "Sun"
@@ -201,11 +200,22 @@
     "inHours_other": "in {{count}} h {{minutes}} min",
     "inDays_one": "in {{count}} day",
     "inDays_other": "in {{count}} days",
-    "inBand": "You are inside the band ({{width}} km wide).",
-    "drive": "Centre line {{distance}} km to the {{dir}}; the band is {{width}} km wide.",
-    "openMap": "Centre line on a map",
+    "inBand": "You are inside the band, which is {{width}} wide. The center line is {{distance}} to the {{dir}}.",
+    "openMap": "Show the center line on a map",
     "solarSafety": "Never look at the Sun without a certified solar filter on the telescope and the finder.",
-    "recompute": "From orbit data {{hours}} h old. The band moves with newer data: check again 24 h and 2 h before.",
-    "mapLabel": "Map of the centre line and its band around your site"
+    "recompute": "From orbit data {{hours}} h old. The center line moves when the data is updated: check again closer to the time.",
+    "mapLabel": "Map of the center line and its band around your site",
+    "visible": "Visible from your site",
+    "notVisible": "Not visible from your site",
+    "travel": "Travel at least {{travel}} {{dir}} in a straight line to reach the band. The center line is {{distance}} away; the band is {{width}} wide.",
+    "preliminary": "Preliminary",
+    "preliminaryTip": "The time and the center line will move as newer orbit data arrives. Check again closer to the time.",
+    "sketchLabel": "Sketch of the band around your site",
+    "legendSite": "Your site",
+    "legendNearest": "Nearest point on the center line",
+    "legendLine": "Center line",
+    "legendBand": "Band where you can see it",
+    "openPoint": "Open the nearest point in OpenStreetMap",
+    "close": "Close"
   }
 }

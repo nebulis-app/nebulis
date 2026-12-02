@@ -239,19 +239,24 @@ test.describe('Forecast Page: ISS transits', () => {
     const section = page.locator('[data-iss-transits]');
     await expect(section.getByRole('heading', { name: 'ISS transits of the Moon and the Sun' })).toBeVisible();
     const moon = section.locator('[data-iss-transit="moon"]');
-    await expect(moon).toContainText(/\d{1,2}:\d{2}:\d{2}\.3 [AP]M/);
+    await expect(moon).toContainText(/\d{1,2}:\d{2}:\d{2}\.3(?!\d)(?!.*[AP]M:)/);
     await expect(moon).toContainText('1.8 s, 27° high');
-    await expect(moon).toContainText('You are inside the band (7.6 km wide).');
+    // The mock reads wind in mph, so distances are in miles.
+    await expect(moon).toContainText('You are inside the band, which is 4.7 mi wide.');
     await expect(moon.locator('[data-transit-map]')).toBeVisible();
     await expect(moon).not.toContainText('solar filter');
     const sun = section.locator('[data-iss-transit="sun"]');
-    await expect(sun).toContainText('Centre line 12.3 km to the northwest; the band is 9.9 km wide.');
+    await expect(sun).toContainText('Travel at least 4.6 mi northwest');
+    await expect(sun).toContainText('The center line is 7.6 mi away; the band is 6.2 mi wide.');
     await expect(sun).toContainText('certified solar filter');
-    await expect(sun.getByRole('link', { name: 'Centre line on a map' })).toHaveAttribute('href', /mlat=37\.85&mlon=-122\.52/);
+    await sun.getByRole('button', { name: 'Show the center line on a map' }).click();
+    const map = page.getByRole('dialog');
+    await expect(map.getByRole('link', { name: 'Open the nearest point in OpenStreetMap' })).toHaveAttribute('href', /mlat=37\.85&mlon=-122\.52/);
+    await map.getByRole('button', { name: 'Close' }).click();
     await expect(section).toContainText('From orbit data 7 h old.');
     expect(radiusAsked).toBe('50');
-    await section.getByRole('combobox').selectOption('100');
-    await expect.poll(() => radiusAsked).toBe('100');
+    await section.getByRole('combobox').selectOption({ label: '60 mi' });
+    await expect.poll(() => radiusAsked).toBe('97');
   });
 });
 

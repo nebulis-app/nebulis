@@ -21,11 +21,10 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'general', labelKey: 'appearance.title', keywords: 'theme dark light night red space mode' },
   { group: 'general', labelKey: 'appearance.nebulaBackdrop.label', keywords: 'background animation' },
   { group: 'general', labelKey: 'appearance.uiScale.label', keywords: 'zoom scale size text bigger smaller larger font display' },
-  { group: 'general', labelKey: 'appearance.compactBanners.label', keywords: 'hero header banner collapse fold shrink small' },
   { group: 'general', labelKey: 'navigation.title', keywords: 'tabs menu order reorder hide' },
   { group: 'general', labelKey: 'units.temperature.label', keywords: 'units celsius fahrenheit temperature metric imperial' },
-  { group: 'general', labelKey: 'units.windSpeed.label', keywords: 'units mph kmh knots wind speed metric imperial' },
-  { group: 'general', labelKey: 'scheduleTimeZone.title', keywords: 'timezone time zone utc schedule cron archive backup nightly clock hour' },
+  { group: 'general', labelKey: 'units.windSpeed.label', keywords: 'units mph kmh knots wind speed metric imperial distance miles kilometers' },
+  { group: 'general', labelKey: 'scheduleTimeZone.label', keywords: 'timezone time zone utc schedule cron archive backup nightly clock hour' },
 
   // Library
   { group: 'library', section: 'display', labelKey: 'librarySection.display.cardPictures.label', keywords: 'reference image my telescope images catalog thumbnail hubble dss2 nasa captures object card' },
@@ -42,6 +41,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'library', section: 'organization', labelKey: 'librarySection.filterAliases.title', keywords: 'filter names narrowband' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoSolve.label', keywords: 'plate solve astrometry' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoMeasure.label', keywords: 'fwhm hfr quality analyze' },
+  { group: 'library', section: 'processing', labelKey: 'librarySection.organization.solarSystem.label', keywords: 'asteroid comet skybot imcce minor planet annotate' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.comets.label', keywords: 'comet asteroid jpl horizons ephemeris planner' },
 
   // Equipment

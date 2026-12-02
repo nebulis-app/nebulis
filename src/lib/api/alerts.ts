@@ -29,11 +29,10 @@ export interface AlertDetails {
   issLeadMinutes: number;
   /** For ISS passes: only passes reaching at least this altitude, degrees. */
   issMinAltitude: number;
-  /** For ISS transits: only transits whose centre line passes within this distance of the site, km. */
+  /** For ISS transits: only transits whose center line passes within this distance of the site, km. */
   issTransitRadiusKm: number;
 }
 
-export const ISS_TRANSIT_RADIUS_CHOICES = [10, 25, 50, 100, 200] as const;
 
 /** How far ahead of an ISS pass, in minutes, and how high it must get, in degrees. */
 export const ISS_LEAD_CHOICES = [5, 10, 15, 30] as const;

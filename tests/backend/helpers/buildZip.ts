@@ -8,7 +8,7 @@ export interface ZipFixtureEntry {
 }
 
 /**
- * Build a small zip in memory. Archiver normalises entry names, which is
+ * Build a small zip in memory. Archiver normalizes entry names, which is
  * exactly what a hostile archive does not do, so the tests that need a
  * traversal name build the bytes themselves.
  */

@@ -117,11 +117,13 @@ async function attempt(req: AlertRequest): Promise<DeliveryResult> {
   }
 }
 
-/** One destination's choices about the clear-night lines, and the unit the person reads temperatures in. */
+/** One destination's choices about the clear-night lines, and the units the person reads temperatures and distances in. */
 function formatOptions(details: AlertDetails): AlertFormatOptions {
   return {
     details,
     temperatureUnit: getSettingsData().temperatureUnit === 'celsius' ? 'celsius' : 'fahrenheit',
+    // Distances follow the wind speed unit, as on the web (src/lib/distance.ts).
+    distanceUnit: getSettingsData().windSpeedUnit === 'kmh' ? 'km' : 'mi',
   };
 }
 
@@ -174,7 +176,6 @@ export function pushRelayUrl(): string {
 const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
   'night.clear': 4 * 3600,
   'night.dew': 3 * 3600,
-  'night.watchdog': 2 * 3600,
   // A stall is news for the next hour or so; by morning it is old.
   'imaging.stalled': 2 * 3600,
   // Space left is news while the run goes on.
@@ -182,6 +183,7 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
   'battery.low': 2 * 3600,
   'frames.dropping': 2 * 3600,
   'clouds.arriving': 2 * 3600,
+  'night.watchdog': 2 * 3600,
   // Library news: still worth reading the next morning.
   'goal.reached': 12 * 3600,
   'night.poor': 12 * 3600,

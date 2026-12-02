@@ -6,8 +6,6 @@
   },
   "settings": {
     "language": {
-      "title": "Language",
-      "description": "The language Nebulis displays in. Detected from your browser by default.",
       "label": "Display language"
     }
   },
@@ -37,7 +35,6 @@
   "auth": {
     "title": "Sign in to Nebulis",
     "username": "Username",
-    "subtitle": "Sign in to your library",
     "usernamePlaceholder": "Your username",
     "password": "Password",
     "passwordPlaceholder": "Your password",
@@ -70,6 +67,7 @@
     "saveSettingsFailed": "Could not save your settings. Check the connection to the server, then try again."
   },
   "layout": {
+    "backToTop": "Back to top",
     "skipToMainContent": "Skip to main content",
     "syncPlaceholderTitle": "Add a telescope in Settings, then sync from here",
     "startingFallback": "starting",

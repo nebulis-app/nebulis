@@ -38,7 +38,7 @@ import { getObjectLayout } from './libraryLayout.js';
 import { listIndexedEntries, objectFolderPresent } from './libraryIndex.js';
 import { resolverFor, getLibraryFilesForObject, sessionDateForRow, dominantTelescopeForSession } from './libraryFiles.js';
 import { resolveLibraryFile } from './fileResolver.js';
-import { bumpFrameAnalysisCache } from '../frameAnalysis/cache.js';
+import { forgetBorrowedScaleMetrics } from '../frameAnalysis/cache.js';
 
 export type OpticsSource = 'manual' | 'fits' | 'only';
 
@@ -58,11 +58,12 @@ export interface SessionOpticsRow {
   opticalConfigId: string | null;
   fileFocalMm: number | null;
   focalResolved: number;
+  telescopeId: string | null;
 }
 
 const stmts = {
   read: db.prepare<[string, string], SessionOpticsRow>(
-    'SELECT opticalConfigId, fileFocalMm, focalResolved FROM librarySessions WHERE objectId = ? AND date = ?',
+    'SELECT opticalConfigId, fileFocalMm, focalResolved, telescopeId FROM librarySessions WHERE objectId = ? AND date = ?',
   ),
   writeFocal: db.prepare<[number | null, string, string]>(
     'UPDATE librarySessions SET fileFocalMm = ?, focalResolved = 1 WHERE objectId = ? AND date = ?',
@@ -321,37 +322,54 @@ export function rigKey(telescopeId: string | null, optics: SessionOptics): strin
   return `${telescopeId ?? '-'}|${train}`;
 }
 
+/** What is known about one file of a night: the telescope it was imported for and its own FOCALLEN. */
+export interface FrameOpticsHint {
+  telescopeId?: string | null;
+  focalMm?: number | null;
+}
+
 /**
- * The optical train a session was shot through, as a key, when one is known: the telescope plus the configuration the
- * session resolves to (chosen, matched by FITS focal length, or the telescope's only one). Null when no configuration
- * applies, so the caller keeps its own way of telling trains apart. Reads at most one FITS header per session, ever
- * (the focal length is cached on the session).
+ * The telescope and optics of one file of a night. The telescope is the file's own, else the night's (the one with
+ * most of its files, else the session row's). The night's chosen configuration and cached FITS focal length describe
+ * the night's telescope only: a file from another telescope (a night shot with two rigs) is matched by its own focal
+ * length. Null when no telescope is known. Reads at most one FITS header per session, ever.
+ */
+export function resolveFrameOptics(
+  objectId: string,
+  date: string,
+  frame: FrameOpticsHint = {},
+  configsByProfile: Map<string, TelescopeOpticalConfig[]> = opticalConfigsByProfile(),
+): { telescopeId: string; optics: SessionOptics } | null {
+  const row = stmts.read.get(objectId, date);
+  const nightTelescope = dominantTelescopeForSession(objectId, date) ?? row?.telescopeId ?? null;
+  const telescopeId = frame.telescopeId ?? nightTelescope;
+  if (!telescopeId) return null;
+  const own = telescopeId === nightTelescope;
+  const nightFocal = own && row && (configsByProfile.get(telescopeId)?.length ?? 0) > 0 ? fitsFocalForSession(objectId, date, row) : null;
+  const optics = resolveSessionOptics(
+    telescopeId,
+    {
+      opticalConfigId: own ? row?.opticalConfigId ?? null : null,
+      fileFocalMm: own ? nightFocal ?? frame.focalMm ?? null : frame.focalMm ?? null,
+    },
+    configsByProfile,
+  );
+  return { telescopeId, optics };
+}
+
+/**
+ * The optical train a file was shot through, as a key, when one is known: its telescope plus the configuration it
+ * resolves to (chosen for the night, matched by focal length, or the telescope's only one). Null when no
+ * configuration applies, so the caller keeps its own way of telling trains apart.
  */
 export function sessionTrainKey(
   objectId: string,
   date: string,
   configsByProfile: Map<string, TelescopeOpticalConfig[]> = opticalConfigsByProfile(),
+  frame: FrameOpticsHint = {},
 ): string | null {
-  const resolved = sessionOpticalConfig(objectId, date, configsByProfile);
-  return resolved ? `${resolved.telescopeId}|${resolved.config.id}` : null;
-}
-
-/** The optical configuration a session was shot through (see the module doc), with its telescope; null when none applies. */
-export function sessionOpticalConfig(
-  objectId: string,
-  date: string,
-  configsByProfile: Map<string, TelescopeOpticalConfig[]> = opticalConfigsByProfile(),
-): { telescopeId: string; config: TelescopeOpticalConfig } | null {
-  const telescopeId = dominantTelescopeForSession(objectId, date);
-  if (!telescopeId || (configsByProfile.get(telescopeId)?.length ?? 0) === 0) return null;
-  const row = stmts.read.get(objectId, date);
-  const optics = resolveSessionOptics(
-    telescopeId,
-    row ? { opticalConfigId: row.opticalConfigId, fileFocalMm: fitsFocalForSession(objectId, date, row) } : null,
-    configsByProfile,
-  );
-  const config = optics.configId ? configsByProfile.get(telescopeId)?.find(c => c.id === optics.configId) : undefined;
-  return config ? { telescopeId, config } : null;
+  const resolved = resolveFrameOptics(objectId, date, frame, configsByProfile);
+  return resolved?.optics.configId ? `${resolved.telescopeId}|${resolved.optics.configId}` : null;
 }
 
 /**
@@ -361,8 +379,9 @@ export function sessionOpticalConfig(
  */
 export function setSessionOpticalConfig(objectId: string, date: string, configId: string | null): boolean {
   const changed = stmts.setConfig.run(configId, objectId, date).changes > 0;
-  // Frame Analysis compares a night's frames per train, so a cached report would group them the old way.
-  if (changed) bumpFrameAnalysisCache();
+  // Frame Analysis compares a night's frames per train, so a cached report would group them the old way, and a
+  // frame that took its scale from the old configuration has to be measured again.
+  if (changed) forgetBorrowedScaleMetrics(objectId);
   return changed;
 }
 

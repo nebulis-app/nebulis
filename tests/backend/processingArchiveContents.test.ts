@@ -103,7 +103,7 @@ describe('parseProcessingReport', () => {
 });
 
 describe('safeEntryPath', () => {
-  it('keeps ordinary relative names and normalises backslashes', () => {
+  it('keeps ordinary relative names and normalizes backslashes', () => {
     expect(safeEntryPath('run/finals/M31.tif')).toBe('run/finals/M31.tif');
     expect(safeEntryPath('run\\log.txt')).toBe('run/log.txt');
     expect(safeEntryPath('run/')).toBe('run');
@@ -282,6 +282,15 @@ describe('zipReader on a large archive', () => {
     const stream = await openZipEntryStream(zipPath, entries[0]);
     const drain = new Promise((resolve, reject) => { stream.on('error', reject); stream.on('end', resolve); stream.resume(); });
     await expect(drain).rejects.toThrow(/larger than the archive declares/);
+  });
+
+  it('refuses an entry whose compressed size runs past the end of the file', async () => {
+    const zip = buildZip([{ name: 'short.txt', data: 'abc' }]);
+    const cdAt = zip.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    zip.writeUInt32LE(1_000_000, cdAt + 20);
+    const zipPath = tempFile('short.zip', zip);
+    const { entries } = await readZipDirectory(zipPath);
+    await expect(openZipEntryStream(zipPath, entries[0])).rejects.toThrow(/past the end/);
   });
 });
 

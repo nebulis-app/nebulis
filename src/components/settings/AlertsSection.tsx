@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { leadLabel } from './alertLead';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDistance } from '../../lib/distance';
+import { useDistanceUnit } from '../../hooks/useDistanceUnit';
 import { Bell, BellOff, Plus, Pencil, Trash2, Send, CheckCircle2, AlertTriangle, Eye, Smartphone, Droplets } from 'lucide-react';
 import {
   ALERT_CHANNEL_KINDS,
@@ -61,6 +63,7 @@ const ALERTS_KEY = ['alerts'];
  */
 export function AlertsSection({ isDark }: { isDark: boolean }) {
   const { t, i18n } = useTranslation('settings');
+  const distanceUnit = useDistanceUnit();
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ALERTS_KEY, queryFn: getAlerts, staleTime: 15_000 });
   const channels = data?.channels ?? [];
@@ -247,7 +250,7 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
                           <p className={`mt-1.5 text-[0.75rem] ${subtle}`}>{t('alerts.detail.dewRow', { time: leadLabel(c.details?.dewLeadMinutes ?? 60, t) })}</p>
                         )}
                         {c.events.includes('iss.transit') && (
-                          <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.detail.issTransitRow', { km: c.details?.issTransitRadiusKm ?? 50 })}</p>
+                          <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.detail.issTransitRow', { distance: formatDistance(c.details?.issTransitRadiusKm ?? 50, distanceUnit, 0) })}</p>
                         )}
                         {c.events.includes('iss.pass') && (
                           <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.detail.issRow', { time: leadLabel(c.details?.issLeadMinutes ?? 10, t), deg: c.details?.issMinAltitude ?? 30 })}</p>

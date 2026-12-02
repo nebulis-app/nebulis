@@ -270,8 +270,8 @@ export async function discoverAsiairObjects(profile: TelescopeProfile): Promise<
  * How long a file has to sit unchanged before it is imported.
  *
  * An ASIAIR writes a frame, then rewrites it some 10 to 15 seconds later with the plate solution added to the header
- * (one more 2,880 byte block). An import in between copied the first version, and kept it: the copy matches the size
- * recorded for it, which is how the importer knows a file edited here from a half-copied one.
+ * (one more 2,880 byte block). An import in between copies the first version, and keeps it: the copy matches the size
+ * recorded for it, which is how the importer tells a file edited here from a half-copied one.
  */
 export const ASIAIR_SETTLE_MS = 60_000;
 

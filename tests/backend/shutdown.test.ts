@@ -63,7 +63,9 @@ describe('createShutdown', () => {
     const { shutdown, events } = harness({ servers: [server], isBusy: () => tracker.active() > 0, onStart: tracker.markClosing });
 
     const pending = fetch(`${url}/slow`).then(r => r.text());
-    await new Promise(r => setTimeout(r, 30)); // request is now in flight
+    // Wait for the server to have the request: a fixed sleep lost this race on a
+    // loaded machine, and closing before then resets the connection.
+    await waitUntil(() => tracker.active() === 1);
     await shutdown('SIGTERM');
 
     expect(await pending).toBe('finished');

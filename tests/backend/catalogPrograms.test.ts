@@ -17,7 +17,7 @@ async function progressFor(catalog: string) {
   app.use((req, _res, next) => { req.id = 't'; req.userId = 'u'; req.userRole = 'admin'; next(); });
   app.use('/catalogs', catalogsRouter);
   const server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/catalogs/${catalog}/progress`;
     return await (await fetch(url)).json() as {

@@ -170,7 +170,7 @@ describe('/gear', () => {
     app.use((req, _res, next) => { req.id = 'test'; req.userId = 'u'; req.userRole = role as 'admin'; next(); });
     app.use('/gear', gearRouter);
     server = http.createServer(app);
-    await new Promise<void>((resolve) => server.listen(0, resolve));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(async () => { await new Promise<void>((resolve) => server.close(() => resolve())); });

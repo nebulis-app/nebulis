@@ -338,7 +338,7 @@
     "title": "Einstellungen",
     "lead": "Konfigurieren Sie Ihre App, verwalten Sie Speicher, verbinden Sie Geräte und steuern Sie Ihr Nebulis-Erlebnis.",
     "step1Title": "Sich zurechtfinden",
-    "step1Body": "Das Suchfeld oben findet jede Einstellung anhand ihres Namens und springt dorthin. Drücken Sie /, um es zu fokussieren. Die Seitenleiste ist in Ausrüstung, System und Erweitert gegliedert, und nur die Seite, auf der Sie sind, bleibt geöffnet. Einstellungen → Allgemein umfasst das Aussehen der App: das Design Hell, Dunkel, Weltraum oder Nacht, welche Menüeinträge in der oberen Leiste erscheinen (Entdecken, Kalibrierungen und andere lassen sich ausblenden), Maßeinheiten und „Kompakte Seitenbanner“, wodurch die Seiten Kalibrierung und Sicherungsstatus mit eingeklapptem Banner starten.",
+    "step1Body": "Das Suchfeld oben findet jede Einstellung anhand ihres Namens und springt dorthin. Drücken Sie /, um es zu fokussieren. Die Seitenleiste ist in Ausrüstung, System und Erweitert gegliedert, und nur die Seite, auf der Sie sind, bleibt geöffnet. Einstellungen → Allgemein umfasst das Aussehen der App: das Design Hell, Dunkel, Weltraum oder Nacht, welche Menüeinträge in der oberen Leiste erscheinen (Entdecken, Kalibrierungen und andere lassen sich ausblenden), die Größe der Oberfläche und die Sprache, alles in diesem Browser gespeichert. Maßeinheiten und die Zeitzone für Zeitpläne gelten für alle auf dem Server.",
     "step1Alt": "Einstellungen mit dem Suchfeld oben, der gegliederten Seitenleiste und dem Bereich „Allgemein“ mit Designs und Schaltern für die Navigationsleiste",
     "step1Caption": "Einstellungen → Allgemein",
     "step2Title": "Ihr Konto und verbundene Geräte verwalten",

@@ -648,6 +648,7 @@
       "notMeasured": "Non mesurée",
       "column": {
         "time": "Heure",
+        "angle": "Angle",
         "score": "Score",
         "flags": "Signes",
         "stars": "Étoiles",
@@ -683,6 +684,7 @@
       "timelineLabel": "Une marque par image au fil de la nuit, colorée selon la note",
       "sortHint": {
         "time": "Trier par heure de prise de vue",
+        "angle": "Trier par angle de la caméra sur le rotateur. Des flats ne corrigent que les images prises au même angle.",
         "score": "Trier par score, la pire d'abord",
         "flags": "Trier selon ce qui ne va pas dans l'image",
         "stars": "Trier par étoiles trouvées",

@@ -648,6 +648,7 @@
       "notMeasured": "Niet gemeten",
       "column": {
         "time": "Tijd",
+        "angle": "Hoek",
         "score": "Score",
         "flags": "Markeringen",
         "stars": "Sterren",
@@ -683,6 +684,7 @@
       "timelineLabel": "Eén streepje per opname door de nacht, gekleurd naar cijfer",
       "sortHint": {
         "time": "Sorteren op opnametijd",
+        "angle": "Sorteren op camerahoek op de rotator. Flats corrigeren alleen opnamen met dezelfde hoek.",
         "score": "Sorteren op score, slechtste eerst",
         "flags": "Sorteren op hoeveel er mis is met de opname",
         "stars": "Sorteren op gevonden sterren",

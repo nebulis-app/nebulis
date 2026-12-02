@@ -648,6 +648,7 @@
       "notMeasured": "Nicht gemessen",
       "column": {
         "time": "Zeit",
+        "angle": "Winkel",
         "score": "Wertung",
         "flags": "Markierungen",
         "stars": "Sterne",
@@ -683,6 +684,7 @@
       "timelineLabel": "Eine Markierung je Bild über die Nacht, nach Note gefärbt",
       "sortHint": {
         "time": "Nach Aufnahmezeit sortieren",
+        "angle": "Nach Kamerawinkel am Rotator sortieren. Flats korrigieren nur Aufnahmen mit demselben Winkel.",
         "score": "Nach Wertung sortieren, schlechteste zuerst",
         "flags": "Danach sortieren, wie viel am Bild nicht stimmt",
         "stars": "Nach gefundenen Sternen sortieren",

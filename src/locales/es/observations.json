@@ -648,6 +648,7 @@
       "notMeasured": "Sin medir",
       "column": {
         "time": "Hora",
+        "angle": "Ángulo",
         "score": "Puntuación",
         "flags": "Marcas",
         "stars": "Estrellas",
@@ -683,6 +684,7 @@
       "timelineLabel": "Una marca por fotograma a lo largo de la noche, coloreada por nota",
       "sortHint": {
         "time": "Ordenar por hora de captura",
+        "angle": "Ordenar por ángulo de la cámara en el rotador. Los flats solo corrigen tomas hechas con el mismo ángulo.",
         "score": "Ordenar por puntuación, peor primero",
         "flags": "Ordenar por cuánto falla el fotograma",
         "stars": "Ordenar por estrellas encontradas",

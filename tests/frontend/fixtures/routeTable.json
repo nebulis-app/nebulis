@@ -110,6 +110,21 @@
     "export": "PlannerPage"
   },
   {
+    "path": "/print/logbook",
+    "module": "./pages/print/LogbookReport",
+    "export": "LogbookReport"
+  },
+  {
+    "path": "/print/night/:objectId/:date",
+    "module": "./pages/print/NightReport",
+    "export": "NightReport"
+  },
+  {
+    "path": "/print/object/:objectId",
+    "module": "./pages/print/ObjectReport",
+    "export": "ObjectReport"
+  },
+  {
     "path": "/settings",
     "module": "./pages/Settings",
     "export": "SettingsPage"

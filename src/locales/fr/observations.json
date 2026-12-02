@@ -1,5 +1,47 @@
 {
-  "logbook": {
+  "printReport": {
+    "night": {
+      "kind": "Nuit",
+      "summary": "Résumé"
+    },
+    "object": {
+      "kind": "Objet",
+      "summary": "Intégration",
+      "nights": "Nuits",
+      "printTitle": "Un rapport imprimable de cet objet, à imprimer ou enregistrer en PDF"
+    },
+    "integration": "Intégration",
+    "frames": "Images brutes",
+    "time": "Horaires",
+    "site": "Site",
+    "filter": "Filtre",
+    "quality": "Qualité des images",
+    "kept": "Gardées",
+    "rejected": "Écartées",
+    "gradedBad": "Jugées mauvaises",
+    "measured": "Mesurées",
+    "lights": "Lights",
+    "calibration": "Calibration",
+    "conditions": "Conditions",
+    "temperature": "Température",
+    "dewPoint": "Point de rosée",
+    "humidity": "Humidité",
+    "cloudCover": "Couverture nuageuse",
+    "wind": "Vent",
+    "notes": "Notes",
+    "logbook": "Journal de bord",
+    "nights": "Nuits",
+    "goal": "Objectif",
+    "problems_one": "{{count}} problème",
+    "problems_other": "{{count}} problèmes",
+    "state": {
+      "ok": "trouvés",
+      "warn": "à vérifier",
+      "missing": "manquants",
+      "none": "inutiles"
+    }
+  },
+"logbook": {
     "kind": {
       "observation": "Observation",
       "problem": "Problème",
@@ -449,6 +491,7 @@
       "addNotes": "Ajouter des notes",
       "editSessionNotesTitle": "Modifier les notes de la session",
       "exportNight": "Exporter cette nuit",
+      "print": "Imprimer / PDF",
       "addSessionNotesTitle": "Ajouter des notes de session",
       "viewSessionNotesTitle": "Voir les notes de la session",
       "move": "Déplacer vers un autre objet",

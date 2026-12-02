@@ -1,5 +1,11 @@
 {
-  "notFoundPage": {
+  "print": {
+    "back": "Terug",
+    "hint": "Kies \"Opslaan als PDF\" in het afdrukvenster voor een PDF.",
+    "print": "Afdrukken / PDF",
+    "footer": "Nebulis · afgedrukt op {{date}}"
+  },
+"notFoundPage": {
     "title": "Pagina niet gevonden",
     "body": "Op dit adres staat niets.",
     "back": "Naar de bibliotheek"

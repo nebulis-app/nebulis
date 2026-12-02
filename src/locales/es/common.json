@@ -1,5 +1,11 @@
 {
-  "notFoundPage": {
+  "print": {
+    "back": "Volver",
+    "hint": "Para un PDF, elige «Guardar como PDF» en el cuadro de impresión.",
+    "print": "Imprimir / PDF",
+    "footer": "Nebulis · impreso el {{date}}"
+  },
+"notFoundPage": {
     "title": "Página no encontrada",
     "body": "No hay nada en esta dirección.",
     "back": "Ir a la biblioteca"

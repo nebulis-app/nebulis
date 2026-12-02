@@ -1,5 +1,47 @@
 {
-  "logbook": {
+  "printReport": {
+    "night": {
+      "kind": "Nacht",
+      "summary": "Samenvatting"
+    },
+    "object": {
+      "kind": "Object",
+      "summary": "Integratie",
+      "nights": "Nachten",
+      "printTitle": "Een afdrukbaar verslag van dit object, om af te drukken of als PDF op te slaan"
+    },
+    "integration": "Integratie",
+    "frames": "Opnamen",
+    "time": "Tijd",
+    "site": "Locatie",
+    "filter": "Filter",
+    "quality": "Kwaliteit van de opnamen",
+    "kept": "Behouden",
+    "rejected": "Afgewezen",
+    "gradedBad": "Als slecht beoordeeld",
+    "measured": "Gemeten",
+    "lights": "Lights",
+    "calibration": "Kalibratie",
+    "conditions": "Omstandigheden",
+    "temperature": "Temperatuur",
+    "dewPoint": "Dauwpunt",
+    "humidity": "Luchtvochtigheid",
+    "cloudCover": "Bewolking",
+    "wind": "Wind",
+    "notes": "Notities",
+    "logbook": "Logboek",
+    "nights": "Nachten",
+    "goal": "Doel",
+    "problems_one": "{{count}} probleem",
+    "problems_other": "{{count}} problemen",
+    "state": {
+      "ok": "gevonden",
+      "warn": "nakijken",
+      "missing": "ontbreken",
+      "none": "niet nodig"
+    }
+  },
+"logbook": {
     "kind": {
       "observation": "Waarneming",
       "problem": "Probleem",
@@ -449,6 +491,7 @@
       "addNotes": "Notities toevoegen",
       "editSessionNotesTitle": "Sessienotities bewerken",
       "exportNight": "Deze nacht exporteren",
+      "print": "Afdrukken / PDF",
       "addSessionNotesTitle": "Sessienotities toevoegen",
       "viewSessionNotesTitle": "Bekijk sessienotities",
       "move": "Verplaatsen naar een ander object",

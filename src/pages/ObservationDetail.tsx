@@ -1,4 +1,4 @@
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { isDiscTarget, isSunObject } from '../lib/solarObject';
 import { SolarObjectContext, useSunWording } from '../components/objectMedia/solarObjectContext';
 import { useQuery, useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
@@ -183,6 +183,7 @@ function ObservationDetailPage() {
   // `activeTab` below, after the file tallies it depends on).
   // `?tab=logbook` opens the night on its logbook (the object's Nights tab links there).
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [pinnedTab, setPinnedTab] = useState<ObservationTab | null>(searchParams.get('tab') === 'logbook' ? 'logbook' : null);
   const nightJournal = useNightJournal(date);
   const logbookCount = entriesFor(nightJournal.data ?? [], [objectId]).length;
@@ -803,6 +804,7 @@ if (isLoading) {
   return (
     <div className="space-y-6">
       <SessionHero
+        onPrint={() => navigate(`/print/night/${encodeURIComponent(objectId)}/${encodeURIComponent(date)}`)}
         objectId={objectId}
         date={date}
         displayName={displayName}

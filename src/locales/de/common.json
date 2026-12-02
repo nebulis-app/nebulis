@@ -1,5 +1,11 @@
 {
-  "notFoundPage": {
+  "print": {
+    "back": "Zurück",
+    "hint": "Für ein PDF im Druckdialog „Als PDF speichern“ wählen.",
+    "print": "Drucken / PDF",
+    "footer": "Nebulis · gedruckt am {{date}}"
+  },
+"notFoundPage": {
     "title": "Seite nicht gefunden",
     "body": "Unter dieser Adresse gibt es nichts.",
     "back": "Zur Bibliothek"

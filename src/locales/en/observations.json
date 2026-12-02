@@ -1,5 +1,47 @@
 {
-  "logbook": {
+  "printReport": {
+    "night": {
+      "kind": "Night",
+      "summary": "Summary"
+    },
+    "object": {
+      "kind": "Object",
+      "summary": "Integration",
+      "nights": "Nights",
+      "printTitle": "A printable report of this object, to print or save as PDF"
+    },
+    "integration": "Integration",
+    "frames": "Frames",
+    "time": "Time",
+    "site": "Site",
+    "filter": "Filter",
+    "quality": "Frame quality",
+    "kept": "Kept",
+    "rejected": "Rejected",
+    "gradedBad": "Graded bad",
+    "measured": "Measured",
+    "lights": "Lights",
+    "calibration": "Calibration",
+    "conditions": "Conditions",
+    "temperature": "Temperature",
+    "dewPoint": "Dew point",
+    "humidity": "Humidity",
+    "cloudCover": "Cloud cover",
+    "wind": "Wind",
+    "notes": "Notes",
+    "logbook": "Logbook",
+    "nights": "Nights",
+    "goal": "Goal",
+    "problems_one": "{{count}} problem",
+    "problems_other": "{{count}} problems",
+    "state": {
+      "ok": "found",
+      "warn": "check",
+      "missing": "missing",
+      "none": "not needed"
+    }
+  },
+"logbook": {
     "kind": {
       "observation": "Observation",
       "problem": "Problem",
@@ -449,6 +491,7 @@
       "addNotes": "Add notes",
       "editSessionNotesTitle": "Edit session notes",
       "exportNight": "Export this night",
+      "print": "Print / PDF",
       "addSessionNotesTitle": "Add session notes",
       "viewSessionNotesTitle": "View session notes",
       "move": "Move to another object",

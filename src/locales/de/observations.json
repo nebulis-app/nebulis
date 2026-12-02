@@ -1,5 +1,47 @@
 {
-  "logbook": {
+  "printReport": {
+    "night": {
+      "kind": "Nacht",
+      "summary": "Zusammenfassung"
+    },
+    "object": {
+      "kind": "Objekt",
+      "summary": "Integration",
+      "nights": "Nächte",
+      "printTitle": "Ein druckbarer Bericht zu diesem Objekt, zum Drucken oder als PDF"
+    },
+    "integration": "Integration",
+    "frames": "Einzelbilder",
+    "time": "Zeit",
+    "site": "Standort",
+    "filter": "Filter",
+    "quality": "Bildqualität",
+    "kept": "Behalten",
+    "rejected": "Verworfen",
+    "gradedBad": "Als schlecht bewertet",
+    "measured": "Gemessen",
+    "lights": "Lights",
+    "calibration": "Kalibrierung",
+    "conditions": "Bedingungen",
+    "temperature": "Temperatur",
+    "dewPoint": "Taupunkt",
+    "humidity": "Luftfeuchtigkeit",
+    "cloudCover": "Bewölkung",
+    "wind": "Wind",
+    "notes": "Notizen",
+    "logbook": "Logbuch",
+    "nights": "Nächte",
+    "goal": "Ziel",
+    "problems_one": "{{count}} Problem",
+    "problems_other": "{{count}} Probleme",
+    "state": {
+      "ok": "gefunden",
+      "warn": "prüfen",
+      "missing": "fehlen",
+      "none": "nicht nötig"
+    }
+  },
+"logbook": {
     "kind": {
       "observation": "Beobachtung",
       "problem": "Problem",
@@ -449,6 +491,7 @@
       "addNotes": "Notizen hinzufügen",
       "editSessionNotesTitle": "Sitzungsnotizen bearbeiten",
       "exportNight": "Diese Nacht exportieren",
+      "print": "Drucken / PDF",
       "addSessionNotesTitle": "Sitzungsnotizen hinzufügen",
       "viewSessionNotesTitle": "Sitzungsnotizen ansehen",
       "move": "Zu anderem Objekt verschieben",

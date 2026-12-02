@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import type { StackingCalibration, StackingIssue, StackingPlanGroup } from '../../src/lib/api/library';
-import { groupStatus, nightStatus } from '../../src/lib/nightCalibration';
+import { calibrationHref, groupStatus, nightStatus } from '../../src/lib/nightCalibration';
 
-const cal = (name: string): StackingCalibration => ({ name, fileCount: 20, source: 'matched' } as StackingCalibration);
+const cal = (name: string, type: StackingCalibration['type'] = 'dark'): StackingCalibration =>
+  ({ name, type, scope: 'scope-1', folderName: 'Plan/Dark', key: `x|x|${name}`, fileCount: 20, source: 'matched' } as StackingCalibration);
 
 function group(o: Partial<Pick<StackingPlanGroup, 'dark' | 'flat' | 'flatDark' | 'bias' | 'precalibrated'>> & { issues?: StackingIssue[] } = {}): StackingPlanGroup {
   return {
@@ -48,5 +49,23 @@ describe('a night', () => {
     expect(nightStatus([flip, turned], 'flat')).toBe('missing');
     expect(nightStatus([flip, turned], 'dark')).toBe('ok');
     expect(nightStatus([flip, turned], 'bias')).toBe('ok');
+  });
+});
+
+describe('where a chip leads', () => {
+  it('opens the set the night uses on the Calibrations page', () => {
+    const href = calibrationHref([group({ dark: cal('60s') })], 'dark');
+    const url = new URL(href, 'http://x');
+    expect(url.pathname).toBe('/calibrations');
+    expect(url.searchParams.get('bundle')).toBe('scope-1:Plan/Dark:x|x|60s');
+    expect(url.searchParams.get('type')).toBe('dark');
+  });
+
+  it('opens the flat darks when they calibrate the flats, and the section of the type when there is no set', () => {
+    const withFlatDark = group({ flat: cal('F', 'flat'), flatDark: cal('FD', 'flatDark') });
+    expect(new URL(calibrationHref([withFlatDark], 'bias'), 'http://x').searchParams.get('type')).toBe('flatDark');
+    const none = new URL(calibrationHref([group({ issues: [{ code: 'no_flat', severity: 'error' }] })], 'flat'), 'http://x');
+    expect(none.searchParams.get('type')).toBe('flat');
+    expect(none.searchParams.has('bundle')).toBe(false);
   });
 });

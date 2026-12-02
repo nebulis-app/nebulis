@@ -49,3 +49,22 @@ export function nightStatus(groups: StackingPlanGroup[], kind: CalibrationKind):
     return RANK[s] > RANK[worst] ? s : worst;
   }, 'none');
 }
+
+/** A bundle's row on the Calibrations page, which its `?bundle=` parameter names to open it on. */
+export function calibrationRowKey(scope: string | null, folderName: string, key: string): string {
+  return `${scope ?? 'unscoped'}:${folderName}:${key}`;
+}
+
+/** Where a night's chip leads on the Calibrations page: the set its lights get, or, with none, the section of that
+ *  type. Bias stands for bias and flat darks: the flat darks' section when those are what is used. */
+export function calibrationHref(groups: StackingPlanGroup[], kind: CalibrationKind): string {
+  const picks = groups.flatMap(g => {
+    const pick = kind === 'dark' ? g.dark : kind === 'flat' ? g.flat : (g.flatDark ?? g.bias);
+    return pick ? [pick] : [];
+  });
+  const pick = picks[0];
+  const params = new URLSearchParams();
+  params.set('type', pick?.type ?? kind);
+  if (pick) params.set('bundle', calibrationRowKey(pick.scope, pick.folderName, pick.key));
+  return `/calibrations?${params.toString()}`;
+}

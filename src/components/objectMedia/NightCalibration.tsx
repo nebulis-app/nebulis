@@ -1,9 +1,10 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { Tip } from '../ui/Tip';
 import type { StackingPlanGroup } from '../../lib/api/library';
-import { CALIBRATION_KINDS, ISSUE_KIND, groupStatus, nightStatus, type CalibrationKind, type CalibrationStatus } from '../../lib/nightCalibration';
+import { CALIBRATION_KINDS, ISSUE_KIND, calibrationHref, groupStatus, nightStatus, type CalibrationKind, type CalibrationStatus } from '../../lib/nightCalibration';
 
 /**
  * A night's calibration at a glance: darks, flats and bias (or flat darks), each marked found, found with
@@ -31,8 +32,11 @@ export function NightCalibration({ groups, loading }: { groups: StackingPlanGrou
       {CALIBRATION_KINDS.map(kind => {
         const status = nightStatus(groups, kind);
         return (
-          <Tip key={kind} text={detail(kind, groups, multi)} focusable>
-            <Chip label={t(`stackingExport.row.${kind}`)} statusText={t(`stackingExport.nightCalibration.status.${status}`)} status={status} isDark={isDark} />
+          <Tip key={kind} text={detail(kind, groups, multi)}>
+            {/* To the set on the Calibrations page, or to where that type's sets are when the night has none. */}
+            <Link to={calibrationHref(groups, kind)} className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+              <Chip label={t(`stackingExport.row.${kind}`)} statusText={t(`stackingExport.nightCalibration.status.${status}`)} status={status} isDark={isDark} />
+            </Link>
           </Tip>
         );
       })}
@@ -76,7 +80,7 @@ function Chip({ label, statusText, status, isDark }: { label: string; statusText
   };
   const Icon = status === 'ok' ? CheckCircle2 : status === 'warn' ? AlertTriangle : status === 'missing' ? XCircle : null;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-medium ${tone[status]}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-medium transition hover:brightness-125 ${tone[status]}`}>
       {Icon && <Icon className="h-3 w-3" aria-hidden="true" />}
       {label}
       {/* The color and the icon say it on screen; this says it to a screen reader. */}

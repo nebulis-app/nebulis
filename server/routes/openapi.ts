@@ -5707,6 +5707,15 @@ export const spec = {
         responses: { 200: { description: 'The sessions, empty when the night was not logged' } },
       },
     },
+    '/telescopes/{id}/asiair/conditions': {
+      get: {
+        summary: 'The sky now at the observing site, for an ASIAIR',
+        tags: ['Telescopes'],
+        description: "Cloud, dew, wind, seeing and the Moon now at the active observing site, as a Seestar's Control page reads them. Null when the site has no coordinates.",
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'The conditions, or null' }, 404: { description: 'NOT_FOUND' } },
+      },
+    },
     '/telescopes/{id}/asiair/live': {
       get: {
         summary: "An ASIAIR's night as it happens",

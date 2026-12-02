@@ -19,6 +19,7 @@ import {
 import { reassignAllSessionsTelescope } from '../lib/library/observations.js';
 import { forgetScopeLink } from '../lib/seestar/scopeLink.js';
 import { asiairLive } from '../lib/asiair/live.js';
+import { getSkyConditions } from '../lib/seestar/skyConditions.js';
 import { dropLiveStack } from '../lib/liveStack/session.js';
 import { dropHealthTracker } from '../lib/seestar/sessionHealth.js';
 import { smbListDir } from '../lib/smb.js';
@@ -448,6 +449,16 @@ router.get('/:id/asiair/live', (req: Request, res: Response) => {
     return;
   }
   res.apiSuccess(live);
+});
+
+// GET /api/v1/telescopes/:id/asiair/conditions   The sky now at the observing site, as a Seestar's Control page shows it.
+router.get('/:id/asiair/conditions', async (req: Request, res: Response) => {
+  const profile = getProfileById(String(req.params.id));
+  if (!profile || profile.kind !== 'asiair') {
+    res.apiError(404, 'NOT_FOUND', 'ASIAIR not found');
+    return;
+  }
+  res.apiSuccess(await getSkyConditions({ pointing: null }));
 });
 
 router.get('/:id/photo', (req: Request, res: Response) => {

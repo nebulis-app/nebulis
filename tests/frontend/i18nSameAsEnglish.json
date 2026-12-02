@@ -18,6 +18,7 @@
   "library:calibrations.frameType.flatDark": "Imaging term kept in English by astrophotographers",
   "observations:observationDetail.combineSubframesModal.filterLabels.duoBand": "Filter product term",
   "observations:observationDetail.combineSubframesModal.filterLabels.dualBand": "Filter product term",
+  "observations:asiairControl.camera.wifi": "Wi-Fi is the same word in every language here",
   "onboarding:step2.wifiFtp": "Connection type names",
   "onboarding:step2.wifiSmb": "Connection type names",
   "settings:addTelescopeModal.fileTypes.videos.label": "File extensions with the same word in German",

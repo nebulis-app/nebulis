@@ -955,6 +955,67 @@
     "indexing": "Indexing library: {{done}} of {{total}} folders",
     "unreachable": "Library folder not reachable. Showing the last known contents."
   },
+  "asiairControl": {
+    "imager": "Imager",
+    "guider": "Guider",
+    "readOnly": "Read-only: the ASIAIR app keeps the controls",
+    "noHost": "This ASIAIR has no network address in Settings, Hardware, so its night cannot be followed live.",
+    "offline": "{{name}} does not answer. It may be off, or on another network.",
+    "events": "Latest events",
+    "diagnostics": "Details",
+    "logRead": "Log read at {{time}}",
+    "logNotRead": "Log not read yet",
+    "lastLine": "last line {{time}}",
+    "pixelScale": "guide camera {{value}}″/px",
+    "ago_one": "{{count}} min ago",
+    "ago_other": "{{count}} min ago",
+    "plan": {
+      "title": "Plan",
+      "none": "No plan logged yet",
+      "running": "Running",
+      "stopped": "Not running",
+      "frames": "Frame {{done}} of {{count}}",
+      "flats": "Flat {{done}} of {{count}}",
+      "tonight": "Tonight",
+      "lastFrame": "Last frame",
+      "autofocus": "Last autofocus",
+      "flips": "Meridian flips",
+      "problems": "Problems"
+    },
+    "guiding": {
+      "title": "Guiding",
+      "unknown": "Not heard yet",
+      "settling": "settling",
+      "starLost": "Star lost at {{time}}",
+      "total": "RMS",
+      "ra": "RA",
+      "dec": "Dec",
+      "window": "Last 10 minutes: {{steps}} steps, {{lost}} without a star",
+      "state": {
+        "Guiding": "Guiding",
+        "Stopped": "Stopped",
+        "Looping": "Looping",
+        "Calibrating": "Calibrating",
+        "LostLock": "Lock lost",
+        "Paused": "Paused",
+        "Selected": "Star selected"
+      }
+    },
+    "camera": {
+      "title": "Camera and ASIAIR",
+      "sensor": "Sensor",
+      "cooler": "Cooler",
+      "rotator": "Rotator",
+      "wifi": "Wi-Fi",
+      "asiair": "ASIAIR CPU",
+      "updated": "Updated {{ago}}",
+      "warning": {
+        "undervolt": "The ASIAIR is short of power (under-voltage)",
+        "overtemp": "The ASIAIR is overheating",
+        "overcurrent": "The ASIAIR's power outputs draw too much current"
+      }
+    }
+  },
   "printReport": {
     "night": {
       "kind": "Night",

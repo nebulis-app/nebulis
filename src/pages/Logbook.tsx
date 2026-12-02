@@ -9,7 +9,8 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { getInputClass } from '../components/ui/formClasses';
 import { formatDate } from '../lib/formatLocale';
 import { JOURNAL_KINDS, listJournal, type JournalKind } from '../lib/api/journal';
-import { JOURNAL_QUERY_KEY, byTime, nightOf } from '../lib/logbook';
+import { getObservations } from '../lib/api/observations';
+import { JOURNAL_QUERY_KEY, byTime, nightOf, objectsByNight } from '../lib/logbook';
 import { LogbookComposer, LogbookEntryRow } from '../components/logbook/LogbookParts';
 
 const nightTitle = (night: string) => formatDate(new Date(`${night}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -30,8 +31,14 @@ export function Logbook() {
     queryFn: () => listJournal(kind === 'all' ? {} : { kind }),
     staleTime: 30_000,
   });
+  // What was imaged each night, from the same list (and cache) as the Observations page: an entry about the whole
+  // night then leads to every object of it.
+  const observations = useQuery({ queryKey: ['observations'], queryFn: getObservations, staleTime: 5 * 60 * 1000 });
+  const imaged = useMemo(() => objectsByNight(observations.data ?? []), [observations.data]);
+  const nameOf = (night: string, id: string) => imaged.get(night)?.find(o => o.objectId === id)?.objectName ?? id;
   const muted = isDark ? 'text-slate-500' : 'text-slate-400';
   const input = getInputClass(isDark);
+  const link = isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-600 hover:text-accent-700';
 
   const nights = useMemo(() => {
     const words = search.trim().toLowerCase();
@@ -95,6 +102,16 @@ export function Logbook() {
           {nights.map(({ night: n, entries }) => (
             <section key={n} className={`rounded-xl border px-4 py-3 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-white'}`}>
               <h2 className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{nightTitle(n)}</h2>
+              {(imaged.get(n) ?? []).length > 0 && (
+                <p className={`mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs ${muted}`}>
+                  <span>{t('logbook.imaged')}</span>
+                  {(imaged.get(n) ?? []).map(o => (
+                    <Link key={o.objectId} to={`/observations/${encodeURIComponent(o.objectId)}/${encodeURIComponent(n)}?tab=logbook`} className={`font-medium ${link}`}>
+                      {o.objectName}
+                    </Link>
+                  ))}
+                </p>
+              )}
               <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
                 {entries.map(e => (
                   <LogbookEntryRow
@@ -104,7 +121,7 @@ export function Logbook() {
                     canEdit={isAdmin}
                     showObject={id => (
                       <Link to={`/observations/${encodeURIComponent(id)}/${encodeURIComponent(n)}?tab=logbook`} className="hover:underline">
-                        {id}
+                        {nameOf(n, id)}
                       </Link>
                     )}
                   />

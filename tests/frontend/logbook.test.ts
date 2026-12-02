@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { JournalEntry } from '../../src/lib/api/journal';
-import { byTime, clockOf, entriesFor, eventTime, nightOf, suggestedClock } from '../../src/lib/logbook';
+import { byTime, clockOf, entriesFor, eventTime, nightOf, objectsByNight, suggestedClock } from '../../src/lib/logbook';
 
 const entry = (o: Partial<JournalEntry>): JournalEntry => ({
   id: 'e', night: '2026-12-01', objectId: null, filePath: null, title: '', body: '', checklist: [], attachments: [],
@@ -47,5 +47,18 @@ describe('a night\'s entries on an object\'s page', () => {
     const other = entry({ id: 'c', objectId: 'M31' });
     const written = entry({ id: 'd', createdAt: '2026-12-01T20:00:00.000Z' });
     expect(byTime(entriesFor([whole, mine, other, written], ['NGC869'])).map(e => e.id)).toEqual(['b', 'd', 'a']);
+  });
+});
+
+describe('the objects of each night', () => {
+  it('lists each object once, by name, per night', () => {
+    const map = objectsByNight([
+      { objectId: 'NGC869', objectName: 'Double Cluster (h Per)', date: '2026-12-01' },
+      { objectId: 'NGC869', objectName: 'Double Cluster (h Per)', date: '2026-12-01' },
+      { objectId: 'M31', objectName: 'Andromeda Galaxy', date: '2026-12-01' },
+      { objectId: 'M31', objectName: '', date: '2026-11-30' },
+    ]);
+    expect(map.get('2026-12-01')!.map(o => o.objectName)).toEqual(['Andromeda Galaxy', 'Double Cluster (h Per)']);
+    expect(map.get('2026-11-30')).toEqual([{ objectId: 'M31', objectName: 'M31' }]);
   });
 });

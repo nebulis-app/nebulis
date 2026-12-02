@@ -2,6 +2,7 @@
  * The rules of a night's logbook, pure so the night page, the object's Nights tab and the Logbook page share them.
  */
 import type { JournalEntry } from './api/journal';
+import type { ObservationSummary } from './api/observations';
 import { localDateKey } from './nightWindow';
 
 /** The query keys every logbook list sits under, so a change anywhere refreshes them all. */
@@ -54,4 +55,16 @@ export function entriesFor(entries: JournalEntry[], objectIds: readonly string[]
 /** In the order things happened. */
 export function byTime(entries: JournalEntry[]): JournalEntry[] {
   return [...entries].sort((a, b) => (a.at ?? a.createdAt).localeCompare(b.at ?? b.createdAt) || a.id.localeCompare(b.id));
+}
+
+/** The objects imaged each night, by name, once each: what a night's whole-night entries are about. */
+export function objectsByNight(observations: Pick<ObservationSummary, 'objectId' | 'objectName' | 'date'>[]): Map<string, { objectId: string; objectName: string }[]> {
+  const out = new Map<string, { objectId: string; objectName: string }[]>();
+  for (const o of observations) {
+    const list = out.get(o.date) ?? [];
+    if (!list.some(x => x.objectId === o.objectId)) list.push({ objectId: o.objectId, objectName: o.objectName || o.objectId });
+    out.set(o.date, list);
+  }
+  for (const list of out.values()) list.sort((a, b) => a.objectName.localeCompare(b.objectName, undefined, { numeric: true }));
+  return out;
 }

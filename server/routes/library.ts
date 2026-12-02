@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { sessionsForObjectNight } from '../lib/seestar/sessionFigures.js';
+import { captureNights } from '../lib/asiair/captureLog.js';
 import { strictRateLimiter, burstyRateLimiter } from '../middleware/rateLimit.js';
 import fs from 'fs';
 import path from 'path';
@@ -2276,6 +2277,17 @@ router.post('/objects/:objectId/stacking-export', strictRateLimiter, async (req:
 // the History tab's own routes are.
 router.get('/objects/:objectId/sessions/:date/scope-log', requireAdmin, (req: Request, res: Response) => {
   res.apiSuccess({ sessions: sessionsForObjectNight(String(req.params.objectId), String(req.params.date)) });
+});
+
+// What an ASIAIR's own logs say about this night (lib/asiair/captureLog.ts), for the night page's Telescope log tab.
+// The whole night of each ASIAIR that logged it: the page marks this object's part.
+router.get('/objects/:objectId/sessions/:date/capture-log', (req: Request, res: Response) => {
+  const date = String(req.params.date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'Nights look like 2026-10-08');
+    return;
+  }
+  res.apiSuccess({ nights: captureNights(date) });
 });
 
 router.get('/objects/:objectId/sessions/:date/files', async (req: Request, res: Response) => {

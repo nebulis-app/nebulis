@@ -5959,6 +5959,21 @@ export const spec = {
         responses: { 200: { description: 'The sessions, empty when the night was not logged' } },
       },
     },
+    '/library/objects/{objectId}/sessions/{date}/capture-log': {
+      get: {
+        summary: "An ASIAIR's own record of a night",
+        tags: ['Library (Local)'],
+        description: "What the ASIAIR logs of this observing night say, one entry per ASIAIR that logged it: the plan's targets with their light frames, events oldest first (targets, centering, autofocus with position, temperature and curve, meridian flips, rotator, guiding starts, stops and losses, filter changes, problems), and every guiding run with its RA, Dec and total RMS in arc-seconds and up to 400 samples. Read from the `log` folder of the ASIAIR's storage on each sync. The whole night, not only this object's part.",
+        parameters: [
+          { $ref: '#/components/parameters/objectId' },
+          { name: 'date', in: 'path', required: true, schema: { type: 'string' }, description: 'Observing night YYYY-MM-DD' },
+        ],
+        responses: {
+          200: { description: '`{ nights: [...] }`, empty when no ASIAIR logged that night' },
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
+    },
     '/library/objects/{objectId}/sessions/{date}/files': {
       get: {
         summary: 'List files in a local session',

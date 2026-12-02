@@ -776,6 +776,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} planned. Open in the Planner."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Matching calibration frames",
+      "precalibrated": "Already calibrated",
+      "notNeeded": "Not needed: no flats to calibrate",
+      "status": {
+        "ok": "found",
+        "warn": "found, worth a look",
+        "missing": "missing",
+        "none": "not needed"
+      }
+    },
     "title": "Export for stacking",
     "close": "Close",
     "intro": "The lights you keep, with the darks, flats, flat darks and bias from the calibration library that match them, in one ZIP ready for your stacking software.",

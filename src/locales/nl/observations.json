@@ -776,6 +776,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} gepland. Openen in de planner."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Kalibratiebeelden zoeken",
+      "precalibrated": "Al gekalibreerd",
+      "notNeeded": "Niet nodig: geen flats om te kalibreren",
+      "status": {
+        "ok": "gevonden",
+        "warn": "gevonden, even nakijken",
+        "missing": "ontbreken",
+        "none": "niet nodig"
+      }
+    },
     "title": "Exporteren om te stacken",
     "close": "Sluiten",
     "intro": "De lights die je bewaart, met de darks, flats, flat darks en bias uit de kalibratiebibliotheek die erbij passen, in één ZIP klaar voor je stacksoftware.",

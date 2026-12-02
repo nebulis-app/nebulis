@@ -136,6 +136,7 @@ import {
 } from './importListing.js';
 import { planObjectImport, deletedFileKey, type RecordedFile } from './importPlan.js';
 import { shouldSweepDevice, markDeviceSwept } from './deviceSweep.js';
+import { syncAsiairLogs } from '../asiair/captureLog.js';
 import { debugLog } from '../debugLogger.js';
 import { log } from '../logger.js';
 import { acquireLibraryLock } from '../libraryBusy.js';
@@ -1577,6 +1578,16 @@ export async function runImport(
 
     // A run that hit an error does not count as a walk, so the next tick tries again.
     if (sweepDevice && !run.cancelRequested && !run.status.error) markDeviceSwept(profile.id);
+
+    // An ASIAIR's own logs of its nights (lib/asiair/captureLog.ts): one listing, then only new or grown files. Every
+    // sync, not only on a sweep, so the night under way is followed hour by hour.
+    if (isAsiairKind(profile.kind) && !run.cancelRequested) {
+      try {
+        await syncAsiairLogs(profile, { shouldCancel: () => run.cancelRequested });
+      } catch (err) {
+        log.warn({ err: err instanceof Error ? err.message : String(err) }, '[import] ASIAIR log pass failed; continuing');
+      }
+    }
 
     // Each object was already saved to DB inside the per-object transaction
     // above. Only the meta timestamp remains. Calling saveIndex(index, ...) here

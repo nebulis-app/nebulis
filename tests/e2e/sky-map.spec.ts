@@ -143,7 +143,7 @@ test('selecting a target opens its panel, from the list and on the map', async (
   await expect(panel.getByText('Wishlist', { exact: true })).toBeVisible();
 });
 
-test('a drag pans the map without selecting, and night mode turns the app red', async ({ page }) => {
+test('a drag pans the map without selecting', async ({ page }) => {
   await openSkyMap(page);
   const map = page.locator('[data-sky-map]');
   const box = (await page.locator('[data-sky-canvas]').boundingBox())!;
@@ -152,12 +152,6 @@ test('a drag pans the map without selecting, and night mode turns the app red', 
   await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 40, { steps: 8 });
   await page.mouse.up();
   await expect(map).toHaveAttribute('data-selected', '');
-
-  await page.getByRole('button', { name: 'Night mode' }).click();
-  await expect(page.locator('html')).toHaveClass(/night/);
-  await expect(page.getByRole('button', { name: 'Night mode' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Night mode' }).click();
-  await expect(page.locator('html')).not.toHaveClass(/night/);
 });
 
 test('a screenshot of the map renders without errors', async ({ page }) => {

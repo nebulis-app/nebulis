@@ -647,7 +647,6 @@
       "catalog": "Katalog"
     },
     "resetView": "Ansicht zurücksetzen",
-    "nightMode": "Nachtmodus",
     "canvasLabel": "Himmelskarte von {{site}} um {{time}}. Mit der Liste deiner Objekte neben der Karte wählst du sie per Tastatur aus.",
     "hint": "Ziehen zum Verschieben, mit zwei Fingern oder dem Mausrad zoomen, ein Objekt antippen für Details.",
     "time": {

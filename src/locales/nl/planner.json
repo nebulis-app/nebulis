@@ -647,7 +647,6 @@
       "catalog": "Catalogus"
     },
     "resetView": "Weergave herstellen",
-    "nightMode": "Nachtmodus",
     "canvasLabel": "Hemelkaart van {{site}} om {{time}}. Met de lijst van je objecten naast de kaart kies je ze met het toetsenbord.",
     "hint": "Sleep om te verschuiven, knijp of scroll om te zoomen, tik op een object voor details.",
     "time": {

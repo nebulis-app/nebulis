@@ -647,7 +647,6 @@
       "catalog": "Catalogue"
     },
     "resetView": "Réinitialiser la vue",
-    "nightMode": "Mode nuit",
     "canvasLabel": "Carte du ciel de {{site}} à {{time}}. La liste de vos objets à côté de la carte permet de les choisir au clavier.",
     "hint": "Faites glisser pour vous déplacer, pincez ou faites défiler pour zoomer, touchez un objet pour ses détails.",
     "time": {

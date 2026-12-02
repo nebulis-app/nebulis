@@ -16,7 +16,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import SunCalc from 'suncalc';
-import { Download, ExternalLink, Layers, Map as MapIcon, Maximize, Moon, Pause, Play, RotateCcw, Search, X } from 'lucide-react';
+import { Download, ExternalLink, Layers, Map as MapIcon, Maximize, Pause, Play, RotateCcw, Search, X } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Select } from '../components/ui/Select';
 import { buttonClass } from '../components/ui/buttonClass';
@@ -26,7 +26,7 @@ import { SkyDomeCanvas, type SkyCenterRequest, type SkyMoon } from '../component
 import type { UniverseObject } from '../components/skyMap/UniverseCanvas';
 import { DistanceStrip, UniverseMinimap, UniverseView } from '../components/skyMap/UniverseView';
 import { formatDistance, homeView, mapPointOf, type FlyRequest, type ViewBox } from '../lib/galaxy';
-import { useTheme, type Theme } from '../hooks/useTheme';
+import { useTheme } from '../hooks/useTheme';
 import { useActiveSite } from '../hooks/useActiveSite';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { getSkyDome, type SkyDomeObject, type SkyDomeStatus } from '../lib/api/catalog';
@@ -62,7 +62,7 @@ function sunCalcAltAz(pos: { altitude: number; azimuth: number }) {
 export function SkyMapPage() {
   const { t } = useTranslation('planner');
   const { t: tc } = useTranslation('common');
-  const { theme, setTheme, isDark, isNight, isSpace } = useTheme();
+  const { isDark, isNight, isSpace } = useTheme();
   const { site, loading: siteLoading } = useActiveSite();
   const fov = useResolvedFov();
 
@@ -116,8 +116,6 @@ export function SkyMapPage() {
   const [showFov, setShowFov] = useState(true);
   const [rotation, setRotation] = useState(0);
   const [mosaic, setMosaic] = useState({ cols: 1, rows: 1 });
-  // Night mode is the app's red-light theme. Turning it off goes back to the theme the user had.
-  const [themeBeforeNight, setThemeBeforeNight] = useState<Theme>(theme === 'night' ? 'dark' : theme);
 
   const scene = useMemo(() => buildScene(dome?.objects ?? []), [dome]);
 
@@ -223,15 +221,7 @@ export function SkyMapPage() {
     }
   }
 
-  function toggleNight() {
-    if (isNight) setTheme(themeBeforeNight);
-    else {
-      setThemeBeforeNight(theme);
-      setTheme('night');
-    }
-  }
-
-  // The stage is a night sky whatever the app theme, like the canvases on it; night mode keeps it red.
+  // The stage is a night sky whatever the app theme, like the canvases on it; the app's night theme keeps it red.
   const muted = isNight ? 'text-red-800' : 'text-slate-400';
   const strong = isNight ? 'text-red-500' : 'text-slate-100';
   const glass = `rounded-2xl border backdrop-blur-md ${isNight ? 'border-red-950 bg-black/80' : 'border-white/10 bg-slate-950/75'}`;
@@ -438,9 +428,6 @@ export function SkyMapPage() {
                     </div>
                   )}
                 </div>
-                <button type="button" className={iconButton(isNight)} onClick={toggleNight} aria-pressed={isNight} aria-label={t('skyMap.nightMode')} title={t('skyMap.nightMode')}>
-                  <Moon className="h-4 w-4" aria-hidden="true" />
-                </button>
                 <button type="button" className={iconButton()} onClick={toggleFullscreen} aria-label={t('skyMap.tools.fullscreen')} title={t('skyMap.tools.fullscreen')}>
                   <Maximize className="h-4 w-4" aria-hidden="true" />
                 </button>

@@ -647,7 +647,6 @@
       "catalog": "Catalog"
     },
     "resetView": "Reset view",
-    "nightMode": "Night mode",
     "canvasLabel": "Sky map of {{site}} at {{time}}. The list of your objects beside the map selects them by keyboard.",
     "hint": "Drag to move, pinch or scroll to zoom, tap an object for its details.",
     "time": {

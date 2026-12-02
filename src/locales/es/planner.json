@@ -647,7 +647,6 @@
       "catalog": "Catálogo"
     },
     "resetView": "Restablecer la vista",
-    "nightMode": "Modo noche",
     "canvasLabel": "Mapa del cielo de {{site}} a las {{time}}. La lista de tus objetos junto al mapa permite elegirlos con el teclado.",
     "hint": "Arrastra para moverte, pellizca o usa la rueda para ampliar, toca un objeto para ver sus detalles.",
     "time": {

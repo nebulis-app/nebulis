@@ -203,7 +203,7 @@ export function DistanceStrip({ objects, view, isNight, onPick, distance }: {
         />
       ))}
       {STRIP_TICKS.filter((_, i) => width >= 520 || i % 2 === 0).map(ly => (
-        <span key={ly} className={`absolute -translate-x-1/2 font-mono text-[0.625rem] ${muted}`} style={{ left: stripPosition(ly) * width, top: 16 + ROWS * 7 }}>
+        <span key={ly} className={`absolute -translate-x-1/2 whitespace-nowrap font-mono text-[0.625rem] ${muted}`} style={{ left: stripPosition(ly) * width, top: 16 + ROWS * 7 }}>
           {distance(ly)}
         </span>
       ))}

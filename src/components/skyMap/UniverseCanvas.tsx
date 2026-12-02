@@ -143,7 +143,8 @@ export function UniverseCanvas(props: Props) {
       ctx.fillRect(0, 0, size.w, size.h);
 
       // The Milky Way, faded when the view is so close the picture's grain would show, or so far it is a dot.
-      const galaxyAlpha = widthLy < 1_500 ? 0.15 : widthLy < 8_000 ? 0.5 : 1;
+      // The picture holds about 60 ly a pixel: closer than ~40 kly across its grain shows, so it fades as the view narrows.
+      const galaxyAlpha = widthLy < 1_500 ? 0.12 : widthLy < 8_000 ? 0.3 : widthLy < 40_000 ? 0.55 : 1;
       const tl = toScreen(v, { x: -GALAXY_HALF_LY, y: GALAXY_HALF_LY });
       const span = 2 * GALAXY_HALF_LY * view.scale;
       ctx.globalAlpha = galaxyAlpha;
@@ -345,6 +346,8 @@ export function UniverseCanvas(props: Props) {
       ctx.beginPath();
       ctx.arc(sun.x, sun.y, 4.5, 0, Math.PI * 2);
       ctx.fill();
+      // From millions of light-years away the Galaxy's own name says where we are.
+      if (widthLy > 1.5e6) { p.onView(v); return; }
       ctx.textAlign = 'left';
       halo(true);
       ctx.font = font(12, 700);

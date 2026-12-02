@@ -219,7 +219,8 @@
         "run_end_finished": "Lauf beendet",
         "run_end_paused": "Lauf pausiert",
         "run_end_stopped": "Lauf gestoppt",
-        "shutdown": "ASIAIR ausgeschaltet"
+        "shutdown": "ASIAIR ausgeschaltet",
+        "home": "Montierung in Parkposition"
       }
     },
     "frameReview": {
@@ -1024,6 +1025,27 @@
       "running": "Plan läuft",
       "guiding": "Guiding",
       "idle": "Bereit"
+    },
+    "equipment": {
+      "title": "Ausrüstung",
+      "mount": "Montierung",
+      "focuser": "Fokussierer (EAF)",
+      "wheel": "Filterrad (EFW)",
+      "rotator": "Kamerarotator (CAA)",
+      "home": "In Parkposition",
+      "tracking": "führt nach",
+      "notTracking": "führt nicht nach",
+      "pierSide": "Seite {{side}}",
+      "side": {
+        "East": "Ost",
+        "West": "West"
+      },
+      "solvedAt": "gelöst um {{time}}",
+      "sentAt": "angefahren um {{time}}",
+      "position": "Position {{position}}",
+      "atAutofocus": "beim Autofokus um {{time}}",
+      "noFilterChange": "Heute Nacht kein Wechsel protokolliert",
+      "caaLive": "CAA bei {{angle}}° (mechanisch, live)"
     }
   },
   "printReport": {

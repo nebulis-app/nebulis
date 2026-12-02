@@ -219,7 +219,8 @@
         "run_end_finished": "Reeks voltooid",
         "run_end_paused": "Reeks gepauzeerd",
         "run_end_stopped": "Reeks gestopt",
-        "shutdown": "ASIAIR uitgeschakeld"
+        "shutdown": "ASIAIR uitgeschakeld",
+        "home": "Montering naar parkeerpositie"
       }
     },
     "frameReview": {
@@ -1024,6 +1025,27 @@
       "running": "Plan bezig",
       "guiding": "Guiden",
       "idle": "Rust"
+    },
+    "equipment": {
+      "title": "Uitrusting",
+      "mount": "Montering",
+      "focuser": "Focusmotor (EAF)",
+      "wheel": "Filterwiel (EFW)",
+      "rotator": "Camerarotator (CAA)",
+      "home": "In parkeerpositie",
+      "tracking": "volgt",
+      "notTracking": "volgt niet",
+      "pierSide": "zijde {{side}}",
+      "side": {
+        "East": "oost",
+        "West": "west"
+      },
+      "solvedAt": "opgelost om {{time}}",
+      "sentAt": "gericht om {{time}}",
+      "position": "Positie {{position}}",
+      "atAutofocus": "bij de autofocus van {{time}}",
+      "noFilterChange": "Vannacht geen wissel gelogd",
+      "caaLive": "CAA op {{angle}}° (mechanisch, live)"
     }
   },
   "printReport": {

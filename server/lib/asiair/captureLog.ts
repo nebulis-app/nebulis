@@ -38,7 +38,7 @@ import {
 } from './logParse.js';
 
 /** Bump when logParse.ts reads more or reads differently: every kept copy is read again on the next sync. */
-export const PARSER_VERSION = 1;
+export const PARSER_VERSION = 2;
 
 export const ASIAIR_LOG_DIR = path.join(DATA_DIR, 'asiair-logs');
 

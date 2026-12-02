@@ -9,7 +9,7 @@ import type { CaptureEvent, CaptureEventType } from './api/captureLog';
  *  say little on their own; the counts above and the guiding curve carry them. */
 export const TIMELINE: ReadonlySet<CaptureEventType> = new Set<CaptureEventType>([
   'target', 'shooting', 'center_failed', 'autofocus', 'autofocus_failed', 'autofocus_cancelled', 'flip', 'flip_failed',
-  'rotate', 'rotate_failed', 'guide_lost', 'guide_no_star', 'guide_calibrated', 'filter', 'run_end', 'shutdown',
+  'rotate', 'rotate_failed', 'guide_lost', 'guide_no_star', 'guide_calibrated', 'filter', 'home', 'run_end', 'shutdown',
 ]);
 
 /** `c` reads keys under observationDetail.captureLog. */

@@ -36,6 +36,10 @@ export type AutorunEventType =
   | 'guide_settle_failed'
   | 'guide_calibrated'
   | 'filter'
+  | 'slew' // the mount goes to a position: raHours, decDeg
+  | 'solve' // a plate solve succeeded: raHours, decDeg, angleDeg, stars
+  | 'tracking' // tracking started or stopped: on
+  | 'home' // the mount goes back to its home position
   | 'run_end' // the target's run ends: finished, paused or stopped
   | 'shutdown';
 
@@ -57,6 +61,15 @@ export const PROBLEM_TYPES: ReadonlySet<AutorunEventType> = new Set<AutorunEvent
 ]);
 
 const LINE = /^(\d{4})\/(\d\d)\/(\d\d) (\d\d:\d\d:\d\d) (.*)$/;
+/** `RA:2h21m45s DEC:+57°12'1"` as hours and degrees. */
+const COORDS = /RA:(\d+)h(\d+)m([\d.]+)s DEC:([+-]?)(\d+)°(\d+)'([\d.]+)"/;
+
+export function coordsOf(text: string): { raHours: number; decDeg: number } | null {
+  const m = COORDS.exec(text);
+  if (!m) return null;
+  const dec = Number(m[5]) + Number(m[6]) / 60 + Number(m[7]) / 3600;
+  return { raHours: Number(m[1]) + Number(m[2]) / 60 + Number(m[3]) / 3600, decDeg: m[4] === '-' ? -dec : dec };
+}
 const num = (s: string | undefined): number | null => (s === undefined ? null : Number.isFinite(Number(s)) ? Number(s) : null);
 
 export function parseAutorunLog(text: string): AutorunEvent[] {
@@ -126,6 +139,16 @@ export function parseAutorunLog(text: string): AutorunEvent[] {
       push('guide_calibrated');
     } else if ((x = /^Filter change, (\S+) change to (\S+)/.exec(msg))) {
       push('filter', { from: x[1], to: x[2] });
+    } else if (msg.startsWith('Mount slews to target position')) {
+      const at = coordsOf(msg);
+      if (at) push('slew', at);
+    } else if ((x = /^Solve succeeded: .*Angle = (-?[\d.]+), Star number = (\d+)/.exec(msg))) {
+      const at = coordsOf(msg);
+      if (at) push('solve', { ...at, angleDeg: Number(x[1]), stars: Number(x[2]) });
+    } else if (msg === 'Start Tracking' || msg === 'Stop Tracking') {
+      push('tracking', { on: msg === 'Start Tracking' });
+    } else if (msg === 'Mount GoTo Home POS') {
+      push('home');
     } else if (msg === 'Shutdown ASIAIR') {
       push('shutdown');
     }

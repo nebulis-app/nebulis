@@ -36,6 +36,22 @@ const AUTORUN = `Log enabled at 2026/12/01 18:45:17
 Log disabled at 2026/12/02 06:01:00
 `;
 
+describe('mount lines', () => {
+  it('reads where the mount went and solved, tracking and home, south of the equator too', () => {
+    const ev = parseAutorunLog(`2026/12/01 18:45:18 Mount slews to target position: RA:2h21m45s DEC:+57°12'1"
+2026/12/01 18:45:36 Solve succeeded: RA:2h26m32s DEC:-5°30'0" Angle = 175.609, Star number = 1556
+2026/12/01 18:46:31 Start Tracking
+2026/12/02 05:20:00 Stop Tracking
+2026/12/02 05:20:01 Mount GoTo Home POS`);
+    expect(ev.map(e => e.type)).toEqual(['slew', 'solve', 'tracking', 'tracking', 'home']);
+    expect(ev[0].data.raHours).toBeCloseTo(2 + 21 / 60 + 45 / 3600, 6);
+    expect(ev[0].data.decDeg).toBeCloseTo(57 + 12 / 60 + 1 / 3600, 6);
+    expect(ev[1].data).toMatchObject({ decDeg: -5.5, angleDeg: 175.609, stars: 1556 });
+    expect(ev[2].data).toEqual({ on: true });
+    expect(ev[3].data).toEqual({ on: false });
+  });
+});
+
 describe('parseAutorunLog', () => {
   const events = parseAutorunLog(AUTORUN);
   const of = (type: string) => events.filter(e => e.type === type);

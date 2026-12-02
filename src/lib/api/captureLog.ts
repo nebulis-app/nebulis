@@ -5,7 +5,7 @@ export type CaptureEventType =
   | 'target' | 'shooting' | 'light' | 'flat' | 'center' | 'center_failed'
   | 'autofocus' | 'autofocus_failed' | 'autofocus_cancelled' | 'flip' | 'flip_failed'
   | 'rotate' | 'rotate_failed' | 'guide_start' | 'guide_stop' | 'guide_lost' | 'guide_no_star'
-  | 'guide_settle_failed' | 'guide_calibrated' | 'filter' | 'run_end' | 'shutdown';
+  | 'guide_settle_failed' | 'guide_calibrated' | 'filter' | 'slew' | 'solve' | 'tracking' | 'home' | 'run_end' | 'shutdown';
 
 export interface CaptureEvent {
   at: string;

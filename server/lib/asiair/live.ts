@@ -9,8 +9,8 @@
  * - **The guider**, port 4400: the ASIAIR's guider speaks PHD2's event-server protocol (one JSON object per line). Its
  *   GuideStep, StarLost, Settle*, AppState and GuidingStopped events give guiding as it happens.
  * - **The imager**, port 4700: it pushes events unasked. Seen on a real one (firmware 45.21): Temperature and CoolerPower
- *   (`value`), Station (Wi-Fi `sig_lev`), PiStatus (`temp`, `is_undervolt`, `is_overtemp`), and the rotator's angle in
- *   CAAMove and SolveAngleUpdate (`current_angle`).
+ *   (`value`), Station (Wi-Fi `sig_lev`), PiStatus (`temp`, `is_undervolt`, `is_overtemp`), and the rotator's own angle
+ *   in CAAMove (`current_angle`). SolveAngleUpdate also has a `current_angle`, but it is a solved sky angle.
  *
  * Nothing is ever written to either socket. A telescope's two connections open when its live state is first asked for
  * and close IDLE_MS after it was last asked for, so they only exist while a Control page is open on it.
@@ -153,7 +153,7 @@ export interface ImagerState {
   /** The ASIAIR's own computer: CPU temperature and power warnings. */
   piTempC: number | null;
   piWarning: 'undervolt' | 'overtemp' | 'overcurrent' | null;
-  /** The rotator's angle, from its moves and plate solves. */
+  /** The rotator's mechanical angle while it moves (CAAMove). Not the camera angle the plan asks for. */
   rotatorDeg: number | null;
   updatedAt: number | null;
 }
@@ -187,8 +187,8 @@ export function applyImagerEvent(state: ImagerState, ev: Record<string, unknown>
       state.piTempC = value('temp') ?? state.piTempC;
       state.piWarning = ev.is_undervolt === true ? 'undervolt' : ev.is_overtemp === true ? 'overtemp' : ev.is_over_current === true ? 'overcurrent' : null;
       break;
+    // SolveAngleUpdate's current_angle is a solved sky angle, not the rotator's: left out.
     case 'CAAMove':
-    case 'SolveAngleUpdate':
       state.rotatorDeg = value('current_angle') ?? state.rotatorDeg;
       break;
   }
@@ -213,17 +213,24 @@ export interface PlanState {
   flips: number;
   lastFlipAt: string | null;
   problems: number;
+  /** Where the mount was last sent or solved, and whether it tracks. From the log, so as of its last line about it. */
+  mount: { raHours: number | null; decDeg: number | null; solved: boolean; at: string | null; tracking: boolean | null; home: boolean };
+  /** The filter wheel's filter after its last change, or null when the night's log never changed it. */
+  filter: string | null;
+  /** The camera angle the rotator was last sent to (`CAA starts rotating … target angle`). */
+  rotatorDeg: number | null;
   /** The latest events worth reading, newest first. */
   recent: PlanRow[];
 }
 
-const QUIET: ReadonlySet<AutorunEventType> = new Set<AutorunEventType>(['light', 'flat', 'center', 'guide_settle_failed', 'guide_start', 'guide_stop']);
+const QUIET: ReadonlySet<AutorunEventType> = new Set<AutorunEventType>(['light', 'flat', 'center', 'guide_settle_failed', 'guide_start', 'guide_stop', 'slew', 'solve', 'tracking']);
 
 /** What a night's Autorun events (oldest first) say about where the plan is. */
 export function planState(night: string | null, rows: PlanRow[]): PlanState {
   const state: PlanState = {
     night, target: null, running: false, batch: null, lastFrameAt: null, lastLineAt: rows.at(-1)?.at ?? null,
-    lights: 0, integrationSec: 0, lastAutofocus: null, flips: 0, lastFlipAt: null, problems: 0, recent: [],
+    lights: 0, integrationSec: 0, lastAutofocus: null, flips: 0, lastFlipAt: null, problems: 0,
+    mount: { raHours: null, decDeg: null, solved: false, at: null, tracking: null, home: false }, filter: null, rotatorDeg: null, recent: [],
   };
   for (const r of rows) {
     switch (r.type) {
@@ -262,6 +269,23 @@ export function planState(night: string | null, rows: PlanRow[]): PlanState {
         state.flips++;
         state.lastFlipAt = r.at;
         break;
+      case 'slew':
+      case 'solve':
+        state.mount = { ...state.mount, raHours: numberOf(r.data.raHours), decDeg: numberOf(r.data.decDeg), solved: r.type === 'solve', at: r.at, home: false };
+        // A solve's Angle is the sky's position angle, not the rotator's (180° and more apart on a real night): left out.
+        break;
+      case 'tracking':
+        state.mount.tracking = r.data.on === true;
+        break;
+      case 'home':
+        state.mount = { ...state.mount, home: true, tracking: false, at: r.at };
+        break;
+      case 'filter':
+        state.filter = typeof r.data.to === 'string' ? r.data.to : state.filter;
+        break;
+      case 'rotate':
+        state.rotatorDeg = numberOf(r.data.toDeg) ?? state.rotatorDeg;
+        break;
     }
     if (PROBLEM_TYPES.has(r.type)) state.problems++;
   }
@@ -281,6 +305,14 @@ function readPlan(telescopeId: string): PlanState {
     try { data = JSON.parse(r.dataJson) as Record<string, unknown>; } catch { /* keep empty */ }
     return { at: r.at, type: r.type, target: r.target, message: r.message, data };
   }));
+}
+
+/** The pier side at the start of the latest guiding run, from its guide log header. */
+function lastPierSide(telescopeId: string): { side: string; at: string } | null {
+  const r = db.prepare<[string], { pierSide: string | null; startAt: string }>(
+    'SELECT pierSide, startAt FROM asiairGuideRuns WHERE telescopeId = ? AND pierSide IS NOT NULL ORDER BY startAt DESC LIMIT 1',
+  ).get(telescopeId);
+  return r?.pierSide ? { side: r.pierSide, at: r.startAt } : null;
 }
 
 /** The guide camera's pixel scale, from the latest guide log read: PHD2's events give offsets in pixels. */
@@ -428,6 +460,8 @@ export interface AsiairLive {
     lastAlert: GuiderState['lastAlert'];
   };
   plan: PlanState;
+  /** East or West at the latest guiding start (PHD2 log header). */
+  pierSide: { side: string; at: string } | null;
   logReadAt: number | null;
   /** Event names heard on each port, with counts. */
   heard: Record<string, number>;
@@ -443,7 +477,7 @@ export function asiairLive(telescopeId: string): AsiairLive | null {
     return {
       host: null, imager: { ...emptyImager(), connected: false, error: null },
       guider: { connected: false, error: null, appState: null, settling: false, pixelScale: scale, recent: recentGuiding([], Date.now(), scale), steps: [], lastStarLostAt: null, lastSettle: null, lastDitherAt: null, lastAlert: null },
-      plan, logReadAt: null, heard: {},
+      plan, pierSide: lastPierSide(telescopeId), logReadAt: null, heard: {},
     };
   }
   const w = watch(profile);
@@ -467,6 +501,7 @@ export function asiairLive(telescopeId: string): AsiairLive | null {
       lastAlert: w.guider.lastAlert,
     },
     plan,
+    pierSide: lastPierSide(telescopeId),
     logReadAt: w.logReadAt || null,
     heard: Object.fromEntries(w.seen),
   };

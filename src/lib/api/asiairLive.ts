@@ -44,8 +44,12 @@ export interface AsiairLive {
     flips: number;
     lastFlipAt: string | null;
     problems: number;
+    mount: { raHours: number | null; decDeg: number | null; solved: boolean; at: string | null; tracking: boolean | null; home: boolean };
+    filter: string | null;
+    rotatorDeg: number | null;
     recent: { at: string; type: CaptureEventType; target: string | null; message: string; data: Record<string, unknown> }[];
   };
+  pierSide: { side: string; at: string } | null;
   logReadAt: number | null;
   heard: Record<string, number>;
 }

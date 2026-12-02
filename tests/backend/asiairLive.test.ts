@@ -12,7 +12,8 @@ describe('imager events', () => {
       '{"Event":"CoolerPower","Timestamp":"25198.09","value":43}',
       '{"Event":"Station","Timestamp":"24676.39","sig_lev":-46}',
       '{"Event":"PiStatus","Timestamp":"24686.61","is_overtemp":false,"temp":43.500000,"is_undervolt":true,"is_over_current":false}',
-      '{"Event":"SolveAngleUpdate","Timestamp":"25322.47","update_timestamp":1796188459,"current_angle":359.600006}',
+      '{"Event":"CAAMove","Timestamp":"25322.23","state":"working","lapse_ms":0,"current_angle":359.600006,"route":[]}',
+      '{"Event":"SolveAngleUpdate","Timestamp":"25322.47","update_timestamp":1796188459,"current_angle":270.0}',
       '{"Event":"SomethingNew","value":1}',
     ];
     for (const l of lines) applyImagerEvent(s, JSON.parse(l), 1000);
@@ -79,6 +80,21 @@ describe('planState', () => {
     });
     // Newest first, without single frames or centering steps.
     expect(p.recent.map(r => r.type)).toEqual(['flip', 'rotate_failed', 'autofocus', 'shooting', 'target']);
+  });
+
+  it('says where the mount, the filter wheel and the rotator are', () => {
+    const p = planState('2026-12-01', [
+      row('t1', 'slew', { raHours: 2.36, decDeg: 57.2 }),
+      row('t2', 'solve', { raHours: 2.3625, decDeg: 57.21, angleDeg: 175.5, stars: 1700 }),
+      row('t3', 'rotate', { fromDeg: 175.5, toDeg: 16 }),
+      row('t4', 'tracking', { on: true }),
+      row('t5', 'filter', { from: 'H', to: 'None' }),
+    ]);
+    expect(p.mount).toEqual({ raHours: 2.3625, decDeg: 57.21, solved: true, at: 't2', tracking: true, home: false });
+    expect(p.filter).toBe('None');
+    expect(p.rotatorDeg).toBe(16);
+    expect(p.recent.map(r => r.type)).toEqual(['filter', 'rotate']);
+    expect(planState('n', [row('t1', 'tracking', { on: true }), row('t2', 'home')]).mount).toMatchObject({ home: true, tracking: false });
   });
 
   it('is not running once the run has ended, and empty with no night', () => {

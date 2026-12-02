@@ -6,13 +6,14 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Camera, Cpu, Eye, Focus, ListChecks, RotateCw, Snowflake, Thermometer, Wifi } from 'lucide-react';
+import { AlertTriangle, Camera, Compass, Cpu, Disc3, Eye, Focus, ListChecks, Locate, RotateCw, Snowflake, Thermometer, Wifi } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { getAsiairConditions, getAsiairLive, type AsiairLive } from '../../lib/api/asiairLive';
 import { CAPTURE_PROBLEMS } from '../../lib/api/captureLog';
 import { eventLabel } from '../../lib/captureEvents';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatClock, formatNumber } from '../../lib/formatLocale';
+import { formatDecDms, formatRaHms } from '../../lib/seestarCoords';
 import { GuidingChart } from '../observationDetail/CaptureLogPanel';
 import { ConditionsStrip } from './ConditionsStrip';
 import { OfflineCard } from './OfflineCard';
@@ -100,6 +101,7 @@ export function AsiairControl({ id, name, leading }: { id: string; name: string;
           {live && (reachable || live.plan.night) ? (
             <>
               <PlanCard live={live} a={a} isDark={isDark} now={now} />
+              <EquipmentCard live={live} a={a} isDark={isDark} now={now} />
               <GuidingCard live={live} a={a} isDark={isDark} now={now} />
             </>
           ) : (
@@ -179,7 +181,7 @@ function Gauges({ live, a, isDark, now }: CardProps) {
       <VitalTile isDark={isDark} label={a('camera.cooler')} icon={<Snowflake className={ICON} aria-hidden="true" />} value={im.coolerPowerPct === null ? '-' : `${num(im.coolerPowerPct, 0)} %`} tip={updated} />
       <VitalTile isDark={isDark} label={a('guiding.total')} icon={<Focus className={ICON} aria-hidden="true" />} value={rms} tone={rmsTone}
         tip={`${a('guiding.ra')} ${g.recent.rmsRa === null ? '-' : formatNumber(g.recent.rmsRa, { maximumFractionDigits: 2 })}${unit} · ${a('guiding.dec')} ${g.recent.rmsDec === null ? '-' : formatNumber(g.recent.rmsDec, { maximumFractionDigits: 2 })}${unit}. ${a('guiding.window', { steps: g.recent.steps, lost: g.recent.starLost })}`} />
-      <VitalTile isDark={isDark} label={a('camera.rotator')} icon={<RotateCw className={ICON} aria-hidden="true" />} value={im.rotatorDeg === null ? '-' : `${num(im.rotatorDeg)}°`} />
+      <VitalTile isDark={isDark} label={a('camera.rotator')} icon={<RotateCw className={ICON} aria-hidden="true" />} value={live.plan.rotatorDeg === null ? '-' : `${num(live.plan.rotatorDeg)}°`} tip={im.rotatorDeg !== null ? a('equipment.caaLive', { angle: num(im.rotatorDeg) }) : null} />
       <VitalTile isDark={isDark} label={a('camera.wifi')} icon={<Wifi className={ICON} aria-hidden="true" />} value={im.signalDbm === null ? '-' : `${im.signalDbm} dBm`} />
       <VitalTile isDark={isDark} label={a('camera.asiair')} icon={<Cpu className={ICON} aria-hidden="true" />}
         value={im.piTempC === null ? '-' : `${num(im.piTempC)} °C`}
@@ -269,6 +271,62 @@ function GuidingCard({ live, a, isDark, now }: CardProps) {
       <p className="mt-0.5 text-xs opacity-70">{a('guiding.window', { steps: g.recent.steps, lost: g.recent.starLost })}</p>
       {run.length > 0 && <div className="mt-2"><GuidingChart runs={run} isDark={isDark} /></div>}
       {g.lastAlert && <p className={`mt-1 text-xs ${muted(isDark)}`}>{formatClock(new Date(g.lastAlert.at))} · {g.lastAlert.message}</p>}
+    </section>
+  );
+}
+
+/** The rig, one row per device, like a Seestar's Mount card: what the night's log, the guide log and the imager's events say
+ *  about each. Each figure is as of the line that said it, which the row's time gives. */
+function EquipmentCard({ live, a, isDark, now }: CardProps) {
+  const p = live.plan;
+  const m = p.mount;
+  const clockAgo = (iso: string | null) => (iso ? `${formatClock(new Date(iso))} (${ago(iso, a, now)})` : null);
+  const rows: { icon: ReactNode; label: string; value: string; note: string | null }[] = [
+    {
+      icon: <Compass className={ICON} aria-hidden="true" />,
+      label: a('equipment.mount'),
+      value: m.home ? a('equipment.home') : m.raHours !== null && m.decDeg !== null ? `${formatRaHms(m.raHours)} · ${formatDecDms(m.decDeg)}` : '-',
+      note: [
+        m.tracking === null ? null : a(m.tracking ? 'equipment.tracking' : 'equipment.notTracking'),
+        live.pierSide ? a('equipment.pierSide', { side: a(`equipment.side.${live.pierSide.side}`, { defaultValue: live.pierSide.side }) }) : null,
+        m.raHours !== null && !m.home ? a(m.solved ? 'equipment.solvedAt' : 'equipment.sentAt', { time: clockAgo(m.at) }) : null,
+      ].filter(Boolean).join(' · ') || null,
+    },
+    {
+      icon: <Locate className={ICON} aria-hidden="true" />,
+      label: a('equipment.focuser'),
+      value: p.lastAutofocus?.position != null ? a('equipment.position', { position: p.lastAutofocus.position }) : '-',
+      note: p.lastAutofocus
+        ? [p.lastAutofocus.temperatureC !== null ? `${num(p.lastAutofocus.temperatureC)} °C` : null, a('equipment.atAutofocus', { time: clockAgo(p.lastAutofocus.at) })].filter(Boolean).join(' · ')
+        : null,
+    },
+    {
+      icon: <Disc3 className={ICON} aria-hidden="true" />,
+      label: a('equipment.wheel'),
+      value: p.filter ?? '-',
+      note: p.filter ? null : a('equipment.noFilterChange'),
+    },
+    {
+      icon: <RotateCw className={ICON} aria-hidden="true" />,
+      label: a('equipment.rotator'),
+      value: p.rotatorDeg === null ? '-' : `${num(p.rotatorDeg)}°`,
+      note: live.imager.rotatorDeg !== null ? a('equipment.caaLive', { angle: num(live.imager.rotatorDeg) }) : null,
+    },
+  ];
+  return (
+    <section aria-label={a('equipment.title')} className={card(isDark)}>
+      <h2 className="font-display text-base font-semibold leading-tight">{a('equipment.title')}</h2>
+      <ul className={`mt-1.5 divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
+        {rows.map(r => (
+          <li key={r.label} className="flex items-baseline gap-2 py-1.5">
+            <span className={`flex w-28 shrink-0 items-center gap-1.5 ${MICRO_LABEL} ${muted(isDark)}`}>{r.icon}<span className="truncate">{r.label}</span></span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold tabular-nums">{r.value}</span>
+              {r.note && <span className={`block truncate text-xs ${muted(isDark)}`}>{r.note}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

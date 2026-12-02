@@ -11,18 +11,17 @@ test.describe('Language setting', () => {
     const select = page.getByRole('combobox', { name: /display language/i });
     await expect(select).toBeVisible();
     await expect(select).toHaveValue('en');
-    await expect(page.getByText('Language', { exact: true })).toBeVisible();
   });
 
   test('switching to German updates the UI immediately, no reload', async ({ page }) => {
     const select = page.getByRole('combobox', { name: /display language/i });
     await select.selectOption('de');
 
-    await expect(page.getByText('Sprache', { exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Anzeigesprache' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
 
     // Persists across a reload (localStorage), and no server round trip was needed.
     await page.reload();
-    await expect(page.getByText('Sprache', { exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Anzeigesprache' })).toBeVisible();
   });
 });

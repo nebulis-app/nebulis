@@ -57,7 +57,7 @@ beforeAll(async () => {
   app.use('/library', libraryRouter);
   app.use('/telescope', telescopeRouter);
   server = http.createServer(app);
-  await new Promise<void>(r => server.listen(0, r));
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 

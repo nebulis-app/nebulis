@@ -53,6 +53,7 @@ import {
   type TransportKind,
 } from '../lib/telescopeTransports.js';
 import { readIdentity, writeIdentityIfMissing } from '../lib/deviceIdentity.js';
+import { clearImportError } from '../lib/library/import.js';
 import { bindProfileToDrive, checkDriveForNewProfile, refreshDriveBindings, type BindResult } from '../lib/driveBindings.js';
 import { driveBlocksForProfile } from '../lib/driveBindingState.js';
 import {
@@ -73,6 +74,7 @@ import {
   deleteOpticalConfig,
 } from '../lib/telescopeOpticalConfigs.js';
 import { getRig, setRig, getUsedFilterNames } from '../lib/telescopeRig.js';
+import { getTelescopeNightRate } from '../lib/trainRate.js';
 
 const router = Router();
 
@@ -302,6 +304,7 @@ router.post('/:id/transports', requireAdmin, async (req: Request, res: Response)
   }
   const transport = addTransport(id, addData);
   invalidateTransportCaches(transport);
+  clearImportError(id);
   res.apiSuccess({ ...presentTransport(transport), pairing });
 });
 
@@ -355,6 +358,7 @@ router.put('/:id/transports/:tid', requireAdmin, async (req: Request, res: Respo
   // and the new one, so neither keeps serving stale cached entries.
   invalidateTransportCaches(existing);
   invalidateTransportCaches(updated);
+  clearImportError(id);
   res.apiSuccess({ ...presentTransport(updated), pairing });
 });
 
@@ -380,7 +384,32 @@ router.delete('/:id/transports/:tid', requireAdmin, (req: Request, res: Response
   if (profile?.pinnedTransportId === tid) {
     updateProfile(id, { pinnedTransportId: null });
   }
+  clearImportError(id);
   res.apiSuccess({ deleted: true });
+});
+
+// "Use this drive": the drive at a USB connection carries an ID no telescope owns, and the person says it is this one's.
+// Saving the same path again never re-pairs, so this is the way out of that refusal.
+router.post('/:id/transports/:tid/use-drive', requireAdmin, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const profile = getProfileById(id);
+  const transport = getTransportById(String(req.params.tid));
+  if (!profile || !transport || transport.profileId !== id || transport.kind !== 'local') {
+    res.apiError(404, 'NOT_FOUND', 'USB connection not found');
+    return;
+  }
+  const pairing = await bindProfileToDrive(profile, transport.localPath, { replace: true });
+  if (pairing.status === 'conflict') {
+    res.apiError(409, conflictCode(pairing), conflictMessage(profile.name, pairing));
+    return;
+  }
+  if (pairing.status === 'unmarked' && pairing.reason === 'missing') {
+    res.apiError(409, 'DRIVE_NOT_CONNECTED', `No drive is connected at ${transport.localPath}. Plug it in and try again.`);
+    return;
+  }
+  await refreshDriveBindings({ force: true });
+  clearImportError(id);
+  res.apiSuccess({ pairing });
 });
 
 // ─── The owner's picture of a telescope ─────────────────────────────────────
@@ -394,6 +423,16 @@ const photoUpload = multer({
 });
 
 // GET /api/v1/telescopes/:id/photo   The picture (WebP). 404 when the telescope has none.
+// What this telescope gathers in a night and keeps, for the planner's "nights left" estimate.
+router.get('/:id/night-rate', (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  if (!getProfileById(id)) {
+    res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
+    return;
+  }
+  res.apiSuccess(getTelescopeNightRate(id));
+});
+
 router.get('/:id/photo', (req: Request, res: Response) => {
   const file = getTelescopePhotoPath(String(req.params.id));
   if (!file) {
@@ -620,6 +659,7 @@ router.put('/:id', requireAdmin, async (req: Request, res: Response) => {
   const updated = updateProfile(id, updates);
   if (updated) {
     forgetTelescopeRuntime(id, [before?.hostname, updated.hostname]);
+    clearImportError(id);
     res.apiSuccess({ ...updated, password: updated.password ? MASKED_PASSWORD : '', pairing });
   } else {
     res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');

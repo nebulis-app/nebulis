@@ -5,13 +5,13 @@ import { MEDIA_TABS } from '../../src/components/objectMedia/useObjectMedia';
 const base = { filtered: false, hasNights: true, hasIntegration: true };
 
 describe('mediaAside', () => {
-  it('keeps the column on every tab but Projects', () => {
+  it('keeps the column on every tab but Sub-frames and Projects', () => {
     const shown = MEDIA_TABS.filter(tab => mediaAside({ ...base, tab }).show);
-    expect(shown).toEqual(['all', 'nights', 'sub', 'processed', 'video']);
+    expect(shown).toEqual(['all', 'nights', 'processed', 'video']);
   });
 
-  it('leaves the night list off the Nights tab, which is that list already', () => {
-    expect(mediaAside({ ...base, tab: 'nights' })).toEqual({ show: true, nightList: 'never' });
+  it('leaves the night list off the Nights tab, which is the night list already', () => {
+    expect(mediaAside({ ...base, tab: 'nights' })).toEqual({ show: true, card: true, nightList: 'never' });
   });
 
   it('keeps the night list on narrow screens only under the unfiltered All tab', () => {
@@ -24,7 +24,13 @@ describe('mediaAside', () => {
     expect(mediaAside({ ...base, tab: 'processed', hasNights: false }).show).toBe(false);
   });
 
-  it('has no Nights column when there is no integration card to put in it', () => {
+  it('has no column on that tab when there is no integration card to put in it', () => {
     expect(mediaAside({ ...base, tab: 'nights', hasIntegration: false }).show).toBe(false);
+  });
+
+  it('keeps the integration card off Sub-frames and Projects, in the column or under the content', () => {
+    const without = MEDIA_TABS.filter(tab => !mediaAside({ ...base, tab }).card);
+    expect(without).toEqual(['sub', 'project']);
+    expect(mediaAside({ ...base, tab: 'sub', hasNights: false }).card).toBe(false);
   });
 });

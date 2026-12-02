@@ -339,7 +339,7 @@
     "title": "Instellingen",
     "lead": "Pas de app aan, beheer opslag en verbind apparaten zodat Nebulis bij je werkwijze past.",
     "step1Title": "Je weg vinden",
-    "step1Body": "Het zoekvak bovenaan vindt elke instelling op naam en springt ernaartoe. Druk op / om erin te gaan staan. De zijbalk is gegroepeerd onder Apparatuur, Systeem en Geavanceerd, en alleen de pagina waarop je bent blijft open. Instellingen → Algemeen gaat over het uiterlijk van de app: het thema Licht, Donker, Ruimte of Nacht, welke menu-items in de bovenbalk staan (Verkennen, Kalibraties en andere kunnen worden verborgen), maateenheden en Compacte paginabanners, waarmee de pagina's Kalibraties en Back-upstatus met een ingeklapte banner beginnen.",
+    "step1Body": "Het zoekvak bovenaan vindt elke instelling op naam en springt ernaartoe. Druk op / om erin te gaan staan. De zijbalk is gegroepeerd onder Apparatuur, Systeem en Geavanceerd, en alleen de pagina waarop je bent blijft open. Instellingen → Algemeen gaat over het uiterlijk van de app: het thema Licht, Donker, Ruimte of Nacht, welke menu-items in de bovenbalk staan (Verkennen, Kalibraties en andere kunnen worden verborgen), de grootte van de interface en de taal, allemaal opgeslagen in deze browser. Maateenheden en de tijdzone voor schema's gelden voor iedereen op de server.",
     "step1Alt": "Instellingen met het zoekvak bovenaan, de gegroepeerde zijbalk en het paneel Algemeen met thema's en schakelaars voor de navigatiebalk",
     "step1Caption": "Instellingen → Algemeen",
     "step2Title": "Beheer je account en verbonden apparaten",

@@ -334,7 +334,7 @@ export interface NightFrame {
  *
  * The train is the one recorded for the session (Settings → Telescopes → optical configurations, chosen per night or
  * matched by focal length; see sessionOptics.ts) when there is one: two nights with and without the reducer then
- * never mix, even when their headers look alike. Without one it is read from the headers, as before: the same camera
+ * never mix, even when their headers look alike. Two cameras never mix. Without a train it is read from the headers, as before: the same camera
  * at the same focal length, where FOCALLEN, often rounded or entered by hand, counts as the same within 5 % of the
  * shortest one in its group (see `focalGroups`).
  */
@@ -345,9 +345,12 @@ export function comparisonKey(
   focalOf: (focal: number) => number,
   train: string | null = null,
 ): string {
+  // The camera stays in the key either way: a file with no telescope recorded takes the night's train, and another
+  // camera's frames must not come along with it.
+  const camera = (m.rig.camera ?? '').toLowerCase();
   const how = train !== null
-    ? [`train:${train}`]
-    : [(m.rig.camera ?? '').toLowerCase(), m.rig.focal !== null ? focalOf(m.rig.focal) : ''];
+    ? [`train:${train}`, camera]
+    : [camera, m.rig.focal !== null ? focalOf(m.rig.focal) : ''];
   return [(filter ?? '').trim().toLowerCase(), (exposure ?? '').trim(), ...how, `${m.width}x${m.height}`].join('|');
 }
 
@@ -367,6 +370,8 @@ export function rankNight(frames: NightFrame[], other: NightFrame[]): {
   /** The night's largest set: its frames and the other nights' frames it was compared with, as indices into the
    *  arrays given. Null when no frame was given. */
   mainSet: { frames: number[]; other: number[] } | null;
+  /** The set each frame was judged in, in the order given: the comparison key (see `comparisonKey`). */
+  keys: string[];
 } {
   const focalOf = focalGroups([...frames.map(f => f.metrics.rig.focal), ...other.map(o => o.metrics.rig.focal)].filter((f): f is number => f !== null));
   const history = new Map<string, FrameMetrics[]>();
@@ -379,8 +384,9 @@ export function rankNight(frames: NightFrame[], other: NightFrame[]): {
     if (indices) indices.push(i); else historyIndices.set(key, [i]);
   });
   const groups = new Map<string, number[]>();
-  frames.forEach((f, i) => {
-    const key = setKey(f, focalOf);
+  const keys = frames.map(f => setKey(f, focalOf));
+  frames.forEach((_, i) => {
+    const key = keys[i];
     const list = groups.get(key);
     if (list) list.push(i); else groups.set(key, [i]);
   });
@@ -398,5 +404,5 @@ export function rankNight(frames: NightFrame[], other: NightFrame[]): {
       mainSet = { frames: indices, other: historyIndices.get(key) ?? [] };
     }
   }
-  return { verdicts, reference, mainSet };
+  return { verdicts, reference, mainSet, keys };
 }

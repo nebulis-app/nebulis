@@ -88,6 +88,7 @@ import { sessionLocation, resolvedFromFiles, type SessionLocation } from './sess
 
 import type { SessionWeather } from '../types/session.js';
 import { isLibraryBusy } from '../libraryBusy.js';
+import { forgetBorrowedScaleMetrics } from '../frameAnalysis/cache.js';
 export type { SessionWeather };
 
 /**
@@ -2484,6 +2485,8 @@ export function reassignSessionTelescope(objectId: string, date: string, telesco
     // Editing a row in place does not change the object's row count, and the per-date map is
     // memoized on that count, so it has to be dropped or every read keeps the old telescope.
     invalidateDominantTelescopeCache(objectId);
+    // A frame that took its scale from the old telescope's optics has to be measured again.
+    forgetBorrowedScaleMetrics(objectId);
 
     // Recompute primaryTelescopeId based on the new session distribution.
     const top = db
@@ -2521,6 +2524,7 @@ export function reassignAllSessionsTelescope(fromId: string, toId: string): { se
   })();
   // Files were edited in place, so the row-count keyed per-object maps would keep the old telescope.
   clearDominantTelescopeCache();
+  if (result.sessionsUpdated > 0) forgetBorrowedScaleMetrics();
   return result;
 }
 

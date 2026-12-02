@@ -169,6 +169,11 @@ db.exec(`
     PRIMARY KEY (sessionId, at, event, state)
   );
 
+  -- Telescopes the person pressed Disconnect on. Nebulis sends them nothing until Connect, across restarts.
+  CREATE TABLE IF NOT EXISTS scopeDisconnected (
+    telescopeId TEXT PRIMARY KEY
+  );
+
   -- The focus guard's settings for each telescope (refocus when the stars soften): one JSON object, checked on read. A row exists once
   -- someone saved a change; until then the defaults apply.
   CREATE TABLE IF NOT EXISTS focusGuardSettings (
@@ -1718,6 +1723,11 @@ db.exec(`
   if (!solveCols.some(c => c.name === 'annotateAutoSolve')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN annotateAutoSolve INTEGER NOT NULL DEFAULT 1').run();
   }
+  // Settings → Library → "Asteroids and comets". Off by default: it asks a third-party service (IMCCE SkyBoT) about
+  // the sky in a picture, which nothing else in Annotate does.
+  if (!solveCols.some(c => c.name === 'annotateSolarSystem')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN annotateSolarSystem INTEGER NOT NULL DEFAULT 0').run();
+  }
 }
 
 // Settings → Telescopes → "Autofocus after going to a target". On by default: a slew leaves the focus a little off, and the
@@ -1738,6 +1748,15 @@ db.exec(`
   }
   if (!rigCols.some(c => c.name === 'flipPauseMinutes')) {
     db.prepare('ALTER TABLE telescopeRigSettings ADD COLUMN flipPauseMinutes INTEGER').run();
+  }
+}
+
+// Settings → Library → "Comets and asteroids in the planner". Off by default: it asks a third-party service
+// (JPL Horizons) for their positions from the site.
+{
+  const cometCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  if (!cometCols.some(c => c.name === 'cometEphemerides')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN cometEphemerides INTEGER NOT NULL DEFAULT 0').run();
   }
 }
 

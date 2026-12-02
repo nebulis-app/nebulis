@@ -339,7 +339,7 @@
     "title": "Configuración",
     "lead": "Configura tu aplicación, gestiona el almacenamiento, conecta dispositivos y controla tu experiencia con Nebulis.",
     "step1Title": "Orientarte",
-    "step1Body": "El cuadro de búsqueda de arriba encuentra cualquier ajuste por su nombre y salta hasta él. Pulsa / para ponerte en él. La barra lateral está agrupada en Equipo, Sistema y Avanzado, y solo permanece abierta la página en la que estás. Configuración → General abarca el aspecto de la aplicación: tema Claro, Oscuro, Espacio o Noche, qué elementos del menú aparecen en la barra superior (Explorar, Calibraciones y otros se pueden ocultar), unidades de medida y Banners de página compactos, que hace que las páginas Calibraciones y Estado de la copia de seguridad empiecen con su banner plegado.",
+    "step1Body": "El cuadro de búsqueda de arriba encuentra cualquier ajuste por su nombre y salta hasta él. Pulsa / para ponerte en él. La barra lateral está agrupada en Equipo, Sistema y Avanzado, y solo permanece abierta la página en la que estás. Configuración → General abarca el aspecto de la aplicación: tema Claro, Oscuro, Espacio o Noche, qué elementos del menú aparecen en la barra superior (Explorar, Calibraciones y otros se pueden ocultar), el tamaño de la interfaz y el idioma, todo guardado en este navegador. Las unidades de medida y la zona horaria de las programaciones se aplican a todos en el servidor.",
     "step1Alt": "Configuración con el cuadro de búsqueda arriba, la barra lateral agrupada y el panel General con los temas y los interruptores de la barra de navegación",
     "step1Caption": "Configuración → General",
     "step2Title": "Gestiona tu cuenta y dispositivos conectados",

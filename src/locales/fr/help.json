@@ -339,7 +339,7 @@
     "title": "Paramètres",
     "lead": "Configurez votre application, gérez le stockage, connectez des appareils et contrôlez votre expérience Nebulis.",
     "step1Title": "S'y retrouver",
-    "step1Body": "La zone de recherche en haut trouve n'importe quel réglage par son nom et s'y rend. Appuyez sur / pour y placer le curseur. La barre latérale est organisée en Équipement, Système et Avancé, et seule la page où vous êtes reste ouverte. Paramètres → Général couvre l'apparence de l'application : thème Clair, Sombre, Espace ou Nuit, éléments du menu du haut (Explorer, Calibrations et d'autres peuvent être masqués), unités de mesure et Bannières de page compactes, qui fait démarrer les pages Calibrations et État de la sauvegarde avec leur bannière repliée.",
+    "step1Body": "La zone de recherche en haut trouve n'importe quel réglage par son nom et s'y rend. Appuyez sur / pour y placer le curseur. La barre latérale est organisée en Équipement, Système et Avancé, et seule la page où vous êtes reste ouverte. Paramètres → Général couvre l'apparence de l'application : thème Clair, Sombre, Espace ou Nuit, éléments du menu du haut (Explorer, Calibrations et d'autres peuvent être masqués), taille de l’interface et langue, le tout enregistré dans ce navigateur. Les unités de mesure et le fuseau horaire des programmations s’appliquent à tous les utilisateurs du serveur.",
     "step1Alt": "Paramètres avec la zone de recherche en haut, la barre latérale organisée et le volet Général montrant les thèmes et les interrupteurs de la barre de navigation",
     "step1Caption": "Paramètres → Général",
     "step2Title": "Gérer votre compte et les appareils connectés",

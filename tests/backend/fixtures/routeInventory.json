@@ -127,6 +127,13 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/annotate/solar-system",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/annotate/solve",
     "guards": [
@@ -574,6 +581,29 @@
     "method": "GET",
     "path": "/dso/:id",
     "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/dso/comets",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/dso/comets",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/dso/comets/:kind/:designation",
+    "guards": [
+      "requireAdmin",
       "<anonymous>"
     ]
   },
@@ -1815,6 +1845,20 @@
   },
   {
     "method": "GET",
+    "path": "/library/project-archives/:id/contents",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/project-archives/:id/entry",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/redirects",
     "guards": [
       "<anonymous>"
@@ -2190,6 +2234,29 @@
   },
   {
     "method": "GET",
+    "path": "/planner/comets",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/planner/comets",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/planner/comets/:kind/:designation",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/planner/curve/:objectId",
     "guards": [
       "<anonymous>"
@@ -2539,6 +2606,20 @@
   {
     "method": "GET",
     "path": "/sky-events",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/sky-events/iss-passes",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/sky-events/iss-transits",
     "guards": [
       "<anonymous>"
     ]
@@ -3525,6 +3606,13 @@
   },
   {
     "method": "GET",
+    "path": "/telescopes/:id/night-rate",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/telescopes/:id/optical-configs",
     "guards": [
       "requireAdmin",
@@ -3829,6 +3917,14 @@
   {
     "method": "PUT",
     "path": "/telescopes/:id/transports/:tid",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/transports/:tid/use-drive",
     "guards": [
       "requireAdmin",
       "<anonymous>"

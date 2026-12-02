@@ -367,9 +367,10 @@ function compactNameIndex(): Map<string, CatalogEntry> {
 
   for (const e of catalog) put(e.name, e);
   for (const ngc of openNgcData) {
-    const messierStr = ngc.messier != null ? String(ngc.messier) : null;
+    // "M45", never the bare number: an id of "45" resolves to nothing.
+    const messierId = ngc.messier != null ? `M${ngc.messier}` : null;
     const fromNgc = (displayName: string): CatalogEntry => ({
-      id: messierStr ?? ngc.id,
+      id: messierId ?? ngc.id,
       name: displayName,
       type: ngc.type,
       constellation: ngc.constellation ?? '',

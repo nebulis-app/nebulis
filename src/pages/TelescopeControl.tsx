@@ -265,7 +265,9 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
     }, { replace: true });
   };
   const opsEnabled = supported && isAdmin;
-  const { telemetry, error: telemetryError, history } = useScopeTelemetry(id, opsEnabled);
+  // Disconnected on purpose: the telescope is not read, and the readings from before must not stay on screen looking current.
+  const released = status?.reachable === true && !status.mount.connected;
+  const { telemetry, error: telemetryError, history } = useScopeTelemetry(id, opsEnabled && !released);
   const scopeStage = scopeStageOf(telemetry);
   // The arm opening at the start of a run is not one of the scope's own steps; the run state says it. Only the picture shows it.
   const keyQuery = useConnectionKey(opsEnabled);
@@ -660,6 +662,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
         stopping={stop.isPending}
         onConnect={() => run(() => connectSeestar(id))}
         onDisconnect={() => run(() => disconnectSeestar(id))}
+        confirmDisconnect={scopeBusy || scopeStage !== null}
         onStop={() => stop.mutate()}
         leading={leading}
         tabs={opsEnabled ? <OpsTabs active={tab} onChange={goTab} onDark suffix={paneKey} /> : undefined}

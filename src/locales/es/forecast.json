@@ -159,5 +159,63 @@
     "colClouds": "Nubosidad mediana",
     "colMoon": "Luna",
     "none": "n. d."
+  },
+  "issPasses": {
+    "title": "Pasos de la ISS",
+    "subtitle": "Cuándo cruza su cielo la Estación Espacial Internacional después del anochecer esta semana, por encima de {{deg}}°.",
+    "loading": "Calculando los pasos…",
+    "unavailable": "La órbita de la estación no está disponible ahora mismo.",
+    "none": "Ningún paso visible por encima del umbral esta semana.",
+    "stale": "Los datos de órbita tienen {{days}} días: las horas pueden variar unos minutos.",
+    "path": "Desde el {{from}}, hasta {{alt}}° al {{peak}}, hacia el {{to}}",
+    "magnitude": "Magnitud {{mag}}",
+    "shadow": "Se desvanece en la sombra",
+    "shadowTitle": "Desaparece en la sombra de la Tierra antes de ponerse.",
+    "source": "Datos de órbita de CelesTrak, de hace {{hours}} h.",
+    "compass": {
+      "N": "norte",
+      "NE": "noreste",
+      "E": "este",
+      "SE": "sureste",
+      "S": "sur",
+      "SW": "suroeste",
+      "W": "oeste",
+      "NW": "noroeste"
+    }
+  },
+  "issTransits": {
+    "title": "Tránsitos de la ISS por la Luna y el Sol",
+    "subtitle": "Dónde cruza la estación el disco de la Luna o del Sol la próxima semana. La franja en la que debe estar es estrecha: compruébelo otra vez poco antes.",
+    "loading": "Buscando tránsitos…",
+    "radiusLabel": "A menos de",
+    "none": "Ningún tránsito esta semana con la línea central a menos de {{distance}}.",
+    "body": {
+      "moon": "Luna",
+      "sun": "Sol"
+    },
+    "durationAlt": "{{duration}} s, a {{alt}}° de altura",
+    "inMinutes_one": "en {{count}} minuto",
+    "inMinutes_other": "en {{count}} minutos",
+    "inHours_one": "en {{count}} h {{minutes}} min",
+    "inHours_other": "en {{count}} h {{minutes}} min",
+    "inDays_one": "en {{count}} día",
+    "inDays_other": "en {{count}} días",
+    "inBand": "Está dentro de la franja, que mide {{width}} de ancho. La línea central está a {{distance}} al {{dir}}.",
+    "openMap": "Ver la línea central en un mapa",
+    "solarSafety": "No mire nunca al Sol sin un filtro solar certificado en el telescopio y el buscador.",
+    "recompute": "Con datos de órbita de hace {{hours}} h. La línea central se mueve al actualizarse los datos: compruébelo otra vez cerca del momento.",
+    "mapLabel": "Mapa de la línea central y su franja alrededor de su sitio",
+    "visible": "Visible desde su sitio",
+    "notVisible": "No visible desde su sitio",
+    "travel": "Desplácese al menos {{travel}} en línea recta hacia el {{dir}} para llegar a la franja. La línea central está a {{distance}}; la franja mide {{width}} de ancho.",
+    "preliminary": "Preliminar",
+    "preliminaryTip": "La hora y la línea central cambiarán cuando lleguen datos de órbita más recientes. Compruébelo otra vez cerca del momento.",
+    "sketchLabel": "Esquema de la franja alrededor de su sitio",
+    "legendSite": "Su sitio",
+    "legendNearest": "Punto más cercano de la línea central",
+    "legendLine": "Línea central",
+    "legendBand": "Franja desde la que se ve",
+    "openPoint": "Abrir el punto más cercano en OpenStreetMap",
+    "close": "Cerrar"
   }
 }

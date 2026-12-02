@@ -47,10 +47,9 @@ describe('dropdowns use the shared Select', () => {
     expect([...new Set(found)].sort()).toEqual([
       // The primitive itself.
       'components/ui/Select.tsx',
-      // Draw their own look with a leading icon (appearance-none plus their own chevron): the Observations
-      // toolbar's telescope filter and the glass scope picker on the Calibrations banner.
+      // Draws its own look with a leading icon (appearance-none plus its own chevron): the Observations
+      // toolbar's telescope filter.
       'components/observations/ObservationsToolbar.tsx',
-      'pages/CalibrationLibrary.tsx',
     ].sort());
   });
 });

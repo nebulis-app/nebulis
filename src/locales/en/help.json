@@ -339,7 +339,7 @@
     "title": "Settings",
     "lead": "Configure your app, manage storage, connect devices, and control your Nebulis experience.",
     "step1Title": "Find your way around",
-    "step1Body": "The search box at the top finds any setting by name and jumps to it. Press / to focus it. The sidebar is grouped under Equipment, System and Advanced, and only the page you are on stays open. Settings → General covers the look and feel of the app: Light, Dark, Space, or Night theme, which menu items show in the top bar (Explore, Calibrations and others can be hidden), measurement units, and Compact page banners, which starts the Calibrations and Backup Status pages with their banners folded.",
+    "step1Body": "The search box at the top finds any setting by name and jumps to it. Press / to focus it. The sidebar is grouped under Equipment, System and Advanced, and only the page you are on stays open. Settings → General covers the look and feel of the app: Light, Dark, Space, or Night theme, which menu items show in the top bar (Explore, Calibrations and others can be hidden), interface size and language, all saved in this browser. Measurement units and the time zone for schedules apply to everyone on the server.",
     "step1Alt": "Settings with the search box at the top, the grouped sidebar, and the General pane showing themes and navigation bar toggles",
     "step1Caption": "Settings → General",
     "step2Title": "Manage your account and connected devices",

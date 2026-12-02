@@ -7,6 +7,7 @@
  * the two are meant to agree on the numbers, so change them together.
  */
 import { fitsDataOffset, parseFitsHeader } from '../fitsParser.js';
+import { headerPointing } from '../fitsWcs.js';
 import { blockMedians, findSpots, measureTarget, type FrameSpot, type FrameTarget, type GridWcs, type TargetSpec } from './field.js';
 export type { GridWcs } from './field.js';
 
@@ -114,8 +115,19 @@ export interface FrameMetrics {
 /** A plate solution in the file's own pixels (FITS, 1-based), as a header would carry it: one to lend a frame without one. */
 export type FileWcs = Omit<GridWcs, 'bin'>;
 
+/**
+ * The optics the frame was shot through, from the telescope's optical configuration, for a header that does not
+ * say: some writers leave FOCALLEN out (Telescope.live's SPA-2 in 2021), and without it there is no scale, so an
+ * object that is only found from the pointing is not found at all. The header's own values always win.
+ */
+export interface FrameOptics {
+  focalMm: number;
+  /** Unbinned pixel size, in micrometres; null when the configuration does not say. */
+  pixelUm: number | null;
+}
+
 /** Bump when a change here makes the same file measure differently, so stored results are dropped on upgrade. */
-export const FRAME_METRICS_VERSION = 9;
+export const FRAME_METRICS_VERSION = 10;
 
 const BAYER_PATTERNS = new Set(['RGGB', 'BGGR', 'GRBG', 'GBRG']);
 const SUPPORTED_BITPIX = new Set([8, 16, 32, -32, -64]);
@@ -167,7 +179,7 @@ function headerNumber(values: Record<string, string | number | boolean>, key: st
  * 2 by 2 so each value holds one of every color; very large pictures are binned too. Nothing at full size is
  * held: each output pixel is accumulated from the file, so an 8 MP frame costs about 2 MP of floats.
  */
-export function decodeGrid(buf: Buffer, borrowed: FileWcs | null = null): Grid {
+export function decodeGrid(buf: Buffer, borrowed: FileWcs | null = null, optics: FrameOptics | null = null): Grid {
   const header = parseFitsHeader(buf);
   const v = header.values;
   const bitpix = headerNumber(v, 'BITPIX') ?? 16;
@@ -257,21 +269,19 @@ export function decodeGrid(buf: Buffer, borrowed: FileWcs | null = null): Grid {
     }
   }
 
-  const ra = headerNumber(v, 'RA');
-  const dec = headerNumber(v, 'DEC');
-  const located = ra !== null && dec !== null && ra >= 0 && ra <= 360 && dec >= -90 && dec <= 90;
+  const pointing = headerPointing(v);
   const exposure = headerNumber(v, 'EXPTIME') ?? headerNumber(v, 'EXPOSURE');
   const egain = headerNumber(v, 'EGAIN');
   const own = readWcs(v, bin ? 2 : 1);
   return {
     data: out, width: ow, height: oh,
     ceiling: bitpix === 8 ? 255 : bitpix === 16 ? 65535 : null,
-    ra: located ? ra : null, dec: located ? dec : null,
+    ra: pointing?.ra ?? null, dec: pointing?.dec ?? null,
     date: readCaptureTime(v),
     // The header's own solution always wins: a borrowed one is only for a frame that has none.
     wcs: own ?? (borrowed ? { ...borrowed, bin: bin ? 2 : 1 } : null),
     wcsSource: own ? 'header' : borrowed ? 'borrowed' : null,
-    rig: readRig(v, bin ? 2 : 1),
+    rig: readRig(v, bin ? 2 : 1, optics),
     sensor: {
       exposureSec: exposure !== null && exposure > 0 ? exposure : null,
       electronsPerAdu: egain !== null && egain > 0 ? egain : null,
@@ -319,7 +329,7 @@ function headerText(values: Record<string, string | number | boolean>, ...keys: 
 }
 
 /** Camera, focal length and scale. Smart telescopes write their name in INSTRUME or TELESCOP. */
-function readRig(v: Record<string, string | number | boolean>, bin: number): FrameRig {
+function readRig(v: Record<string, string | number | boolean>, bin: number, optics: FrameOptics | null = null): FrameRig {
   const camera = headerText(v, 'INSTRUME', 'TELESCOP');
   const focalRaw = headerNumber(v, 'FOCALLEN') ?? headerNumber(v, 'FOCAL');
   const focal = focalRaw !== null && focalRaw > 0 ? focalRaw : null;
@@ -329,8 +339,11 @@ function readRig(v: Record<string, string | number | boolean>, bin: number): Fra
     const [a, b, c, d] = wcs.cd;
     scale = Math.sqrt(Math.abs(a * d - b * c)) * 3600 * bin;
   } else {
-    const pixel = headerNumber(v, 'XPIXSZ') ?? headerNumber(v, 'PIXSIZE1');
-    if (focal !== null && pixel !== null && pixel > 0) scale = (206.265 * pixel / focal) * bin;
+    // XPIXSZ is the pixel size with the camera's binning; a configuration's is unbinned.
+    const cameraBin = headerNumber(v, 'XBINNING') ?? 1;
+    const pixel = headerNumber(v, 'XPIXSZ') ?? headerNumber(v, 'PIXSIZE1') ?? (optics?.pixelUm ? optics.pixelUm * cameraBin : null);
+    const scaleFocal = focal ?? (optics && optics.focalMm > 0 ? optics.focalMm : null);
+    if (scaleFocal !== null && pixel !== null && pixel > 0) scale = (206.265 * pixel / scaleFocal) * bin;
   }
   return { camera, focal, scale: scale !== null && Number.isFinite(scale) ? Math.round(scale * 1000) / 1000 : null };
 }
@@ -901,8 +914,8 @@ function measureGrid(g: Grid, target?: TargetSpec | null): FrameMetrics {
 }
 
 /** Measure one raw sub-frame from the bytes of its FITS file. Throws FrameDecodeError for a file that is not a readable image. */
-export function measureFrame(buf: Buffer, target?: TargetSpec | null, borrowedWcs: FileWcs | null = null): FrameMetrics {
-  return measureGrid(decodeGrid(buf, borrowedWcs), target);
+export function measureFrame(buf: Buffer, target?: TargetSpec | null, borrowedWcs: FileWcs | null = null, optics: FrameOptics | null = null): FrameMetrics {
+  return measureGrid(decodeGrid(buf, borrowedWcs, optics), target);
 }
 
 /** Exposed for tests: measure a grid built in memory. */

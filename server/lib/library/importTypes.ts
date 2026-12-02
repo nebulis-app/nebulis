@@ -12,6 +12,7 @@
  * isolation from import.ts.
  */
 import type { TransportKind } from '../telescopeTransports.js';
+import type { DriveMismatch } from '../driveBindingState.js';
 import type { ImportSkipSummary } from './importFilter.js';
 
 export interface ImportStatus {
@@ -61,6 +62,8 @@ export interface ImportStatus {
   skipped: ImportSkipSummary[];
   lastRun: string | null;
   error: string | null;
+  /** Set with `error` when a USB drive was refused and no telescope owns it, so it can be re-paired from the error. */
+  driveMismatch?: DriveMismatch | null;
   /** True when `error` describes a user-requested cancellation rather than a
    *  genuine failure. Lets callers show a canceled run differently (or not
    *  at all) from an error that needs the user's attention — the Library

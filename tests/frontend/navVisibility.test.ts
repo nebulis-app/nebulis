@@ -34,9 +34,6 @@ describe('top nav visibility defaults', () => {
     const { hidden } = applyDefaultSeeds(new Set(), store);
 
     expect(ids(hidden)).toEqual(['calibrations', 'forecast']);
-    // Settings is the one item that can never be hidden (it is the way back to
-    // this very setting), so no seed may ever add it.
-    expect(hidden.has('settings')).toBe(false);
   });
 
   it('seeds each flag once, so a second pass changes nothing', () => {

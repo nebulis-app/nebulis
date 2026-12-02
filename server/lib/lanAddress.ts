@@ -4,7 +4,50 @@
  * Prefers 192.168/10.x addresses; Docker bridge addresses (172.16-31.x) are a
  * last resort because they're rarely reachable from other devices on the LAN.
  */
+import fs from 'fs';
 import os from 'os';
+
+/** True inside a Docker or Podman container (both drop a marker file at the root). */
+export function isRunningInContainer(): boolean {
+  return fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv');
+}
+
+/**
+ * The port clients should connect to. In Docker the container's PORT is not
+ * the port on the host when the compose file maps a different host side
+ * (`9090:8080`). PUBLISHED_PORT names it by hand; otherwise `learned` is the
+ * port the web app was last opened on (server/lib/publishedPort.ts). Anything
+ * that is not a valid port falls back to the port the server listens on.
+ */
+export function getAdvertisedPort(
+  listenPort: number,
+  env: NodeJS.ProcessEnv = process.env,
+  learned: number | null = null,
+): number {
+  const raw = env.PUBLISHED_PORT?.trim();
+  if (raw && /^\d+$/.test(raw)) {
+    const published = Number(raw);
+    if (published >= 1 && published <= 65535) return published;
+  }
+  return learned ?? listenPort;
+}
+
+/**
+ * The host the discovery reply names. ADVERTISED_HOST always wins. Inside a
+ * container without it, the only addresses visible are the bridge network's,
+ * which no other device can reach, so the reply names none: the apps read the
+ * server's address from the reply's source IP, which Docker rewrites to the
+ * host's LAN address.
+ */
+export function getAdvertisedHost(
+  env: NodeJS.ProcessEnv = process.env,
+  inContainer: boolean = isRunningInContainer(),
+): string | null {
+  const explicit = env.ADVERTISED_HOST?.trim();
+  if (explicit) return explicit;
+  if (inContainer) return null;
+  return getLanIP();
+}
 
 export function getLanIP(): string | null {
   const allPrivate: Array<{ ip: string; priority: number }> = [];

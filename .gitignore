@@ -53,10 +53,6 @@ verify-report.json
 verify-report.html
 .help-shots/
 
-# Stellarium Web files generated locally
-public/stellarium/cdn/
-public/stellarium/index.html
-public/stellarium/nebulis-*.js
 
 # Python bytecode
 __pycache__/

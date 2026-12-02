@@ -23,6 +23,14 @@ export interface DriveBlock {
 let remapped = new Map<string, string>();
 let blocked = new Map<string, DriveBlock>();
 
+/** A refused drive that no telescope owns, so the person can say it is this one's. */
+export interface DriveMismatch {
+  profileId: string;
+  transportId: string;
+  /** The saved USB path the drive is sitting at. */
+  path: string;
+}
+
 export function setDriveBindings(next: { remapped: Map<string, string>; blocked: Map<string, DriveBlock> }): void {
   remapped = next.remapped;
   blocked = next.blocked;

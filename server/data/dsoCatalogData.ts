@@ -69,7 +69,7 @@ export interface DsoRecord {
 // ─── Designation spelling ───────────────────────────────────────────────────
 
 const DESIGNATION_RE =
-  /^(?:SH2-\d+|ABELL\d+|BERK\d+|(?:NGC|IC|CED|VDB|LBN|LDN|UGC|PGC|ARP|MEL|CR|STOCK|HCG|M|C|B)\d+[A-Z]?)$/;
+  /^(?:SH2-\d+|ABELL\d+|BERK\d+|(?:NGC|IC|CED|VDB|LBN|LDN|UGC|PGC|ARP|MEL|CR|STOCK|HCG|TON|M|C|B)\d+[A-Z]?)$/;
 
 /**
  * One spelling per catalog number: uppercase, no spaces, the Sharpless form
@@ -95,7 +95,7 @@ export function normalizeCatalogNumber(raw: string): string | null {
 
 const DISPLAY_PREFIX: ReadonlyArray<readonly [RegExp, string]> = [
   [/^SH2-/, 'Sh2-'], [/^MEL(?=\d)/, 'Mel'], [/^CR(?=\d)/, 'Cr'], [/^STOCK(?=\d)/, 'Stock'],
-  [/^VDB(?=\d)/, 'vdB'], [/^CED(?=\d)/, 'Ced'], [/^ARP(?=\d)/, 'Arp'],
+  [/^VDB(?=\d)/, 'vdB'], [/^CED(?=\d)/, 'Ced'], [/^ARP(?=\d)/, 'Arp'], [/^TON(?=\d)/, 'TON '],
   [/^ABELL(?=\d)/, 'Abell '], [/^BERK(?=\d)/, 'Berkeley '],
 ];
 
@@ -108,7 +108,7 @@ export function displayDesignation(designation: string): string {
 /** Sort rank of a designation in an "also known as" list: the catalogs people
  *  name objects by first, survey numbers last. */
 export function designationRank(designation: string): number {
-  const order = ['M', 'NGC', 'IC', 'C', 'SH2-', 'ABELL', 'BERK', 'MEL', 'CR', 'B', 'STOCK', 'CED', 'VDB', 'ARP', 'HCG', 'LDN', 'LBN', 'UGC', 'PGC'];
+  const order = ['M', 'NGC', 'IC', 'C', 'SH2-', 'ABELL', 'BERK', 'MEL', 'CR', 'B', 'STOCK', 'CED', 'VDB', 'ARP', 'HCG', 'TON', 'LDN', 'LBN', 'UGC', 'PGC'];
   const i = order.findIndex(p => new RegExp(`^${p.replace('-', '\\-')}\\d`).test(designation));
   return i < 0 ? order.length : i;
 }

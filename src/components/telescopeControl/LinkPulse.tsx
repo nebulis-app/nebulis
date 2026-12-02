@@ -60,6 +60,8 @@ export function LinkPulse({ status, lastHeardMs, hideWhenLive = false }: Props) 
   const state = linkStateOf(status, lastHeardMs, now);
   const age = lastHeardMs === null ? null : ageText(now - lastHeardMs);
   if (state === 'live' && hideWhenLive) return null;
+  // After Disconnect the server answers "reachable" without having asked the telescope, so there is no link to report on.
+  if (status?.reachable && !status.mount.connected) return null;
 
   const label = state === 'checking'
     ? t('telescopeControl.link.checking')

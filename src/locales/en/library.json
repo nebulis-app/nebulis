@@ -1,4 +1,8 @@
 {
+  "driveMismatch": {
+    "useDrive": "Use this drive",
+    "hint": "If this is the right drive, pair it with this telescope, then sync again."
+  },
   "calibrations": {
     "linkedNote": "Read from your linked folder where it is. Nebulis never changes or deletes these files.",
     "pageTitle": "Calibrations",
@@ -94,6 +98,12 @@
       "attach": "Attach",
       "error": "Could not attach this bundle. Try again."
     }
+  },
+  "processedPrompt": {
+    "message": "Processed image added to {{name}}. Is the object finished?",
+    "confirm": "Mark as processed",
+    "dismiss": "Dismiss",
+    "failed": "The status was not changed. Try again."
   },
   "processingStatus": {
     "unprocessed": "Not yet processed",
@@ -1797,6 +1807,75 @@
       "original": "Original file",
       "originalHint": "Exactly as it was captured, without the names.",
       "failed": "The annotated picture couldn't be made. Try the original instead."
+    },
+    "layers": {
+      "notable": "Notable objects",
+      "solarSystem": "Asteroids and comets"
+    },
+    "solarSystem": {
+      "loading": "Asking IMCCE SkyBoT…",
+      "inexact": "Needs a plate-solved picture: an estimated field is too loose for points.",
+      "disabled": "Turn on Asteroids and comets in Settings → Library first.",
+      "noTime": "No single capture time is known for this picture (an integration of several nights, or an export without a FITS file beside it).",
+      "unavailable": "SkyBoT could not be reached. Try again later.",
+      "none": "No asteroid or comet brighter than magnitude 20.",
+      "found_one": "{{count}} asteroid or comet.",
+      "found_other": "{{count}} asteroids and comets.",
+      "fainter_one": "{{count}} fainter one not shown.",
+      "fainter_other": "{{count}} fainter ones not shown.",
+      "motion": "Moving {{value}}″ per hour",
+      "distance": "{{value}} AU away",
+      "jpl": "JPL Small-Body Database",
+      "credit": "Position at the capture time, from IMCCE SkyBoT.",
+      "family": {
+        "mainBelt": "Main-belt asteroid",
+        "nearEarth": "Near-Earth asteroid",
+        "comet": "Comet",
+        "trojan": "Jupiter trojan",
+        "transNeptunian": "Trans-Neptunian object",
+        "centaur": "Centaur",
+        "marsCrosser": "Mars-crosser asteroid",
+        "hungaria": "Hungaria asteroid",
+        "planet": "Planet",
+        "other": "Solar-system body"
+      }
+    },
+    "notable": {
+      "kind": {
+        "quasar": "Quasar",
+        "blackHole": "Black hole",
+        "lens": "Gravitational lens",
+        "blazar": "Blazar",
+        "microquasar": "Microquasar",
+        "massiveStar": "Massive star",
+        "supernova": "Supernova",
+        "pulsar": "Pulsar",
+        "planetHost": "Planet host star"
+      },
+      "about": {
+        "3c273": "The first quasar ever identified (1963), and the brightest in the sky. That faint star is the core of a galaxy about 2.4 billion light-years away, powered by a black hole that outshines its whole galaxy.",
+        "cygx1": "The first black hole ever confirmed. The star you see, HDE 226868, is a blue supergiant losing gas to an unseen companion of about 21 solar masses, 7,000 light-years away.",
+        "m87star": "The black hole at the heart of M87, the first ever imaged (Event Horizon Telescope, 2019). It weighs 6.5 billion suns and drives a jet 5,000 light-years long that deep pictures can show.",
+        "sgrastar": "The black hole at the center of our galaxy, of about 4 million solar masses, 26,000 light-years away. Dust hides it from visible light; it is marked here for where it is.",
+        "twinquasar": "The first gravitational lens discovered (1979): one quasar seen twice, 6″ apart, because a galaxy in front bends its light. The two images arrive about 417 days apart.",
+        "einsteincross": "A quasar 8 billion light-years away seen four times around the core of a nearer galaxy that bends its light. The four images are under 2″ apart.",
+        "mrk421": "One of the closest blazars, about 400 million light-years away: a galaxy whose jet points almost straight at us, and one of the first sources seen at TeV gamma rays.",
+        "mrk501": "A nearby blazar, about 450 million light-years away, whose jet points at us. Its brightness changes from night to night.",
+        "bllac": "The prototype of a whole class of blazars. Long cataloged as a variable star, it turned out to be the core of a galaxy 900 million light-years away.",
+        "oj287": "A blazar 3.5 billion light-years away, thought to hold two black holes in orbit. It flares about every 12 years, and has been photographed since the 1890s.",
+        "ss433": "A microquasar in our own galaxy, 18,000 light-years away: a star feeding a compact companion that fires jets at a quarter of the speed of light.",
+        "ton618": "A quasar powered by one of the most massive black holes known, estimated at tens of billions of suns. The light in this faint dot set out almost 11 billion years ago, long before the Sun existed.",
+        "pks2155": "A bright southern blazar whose jet points almost straight at us. Its light has traveled about 1.5 billion years. In 2006 its gamma rays flared, changing within minutes.",
+        "3c279": "A blazar whose light has traveled about 5 billion years. Knots in its jet seem to move faster than light, an illusion made by matter coming almost straight at us at nearly the speed of light.",
+        "lmcx1": "A black hole of about 11 solar masses in the Large Magellanic Cloud, a neighbor galaxy about 160,000 light-years away. It pulls gas from a giant companion star, and that star is what your picture can record.",
+        "gx339": "A black hole feeding on a companion star, about 26,000 light-years away. Found in the early 1970s, it flares up every few years and is usually very faint in between.",
+        "sn1987a": "Where a star was seen to explode in 1987, about 168,000 light-years away: the closest supernova seen since 1604, bright enough then for the naked eye. What is left is faint and very hard to pick out.",
+        "etacar": "A huge, unstable star about 7,500 light-years away. In an eruption in the 1840s it became the second brightest star in the night sky and threw off at least ten suns’ worth of gas, which still surrounds it.",
+        "crabpulsar": "The spinning core of the star seen exploding in 1054, about 6,500 light-years away. This neutron star in the Crab Nebula turns about 30 times a second, yet looks like an ordinary faint star.",
+        "v404cyg": "A black hole of about 9 solar masses, 7,800 light-years away, circled by a companion star every 6.5 days. In June 2015 its flares made it at times the brightest object in the X-ray sky.",
+        "apm08279": "A very distant quasar whose light set out about 12 billion years ago. A galaxy in front acts as a gravitational lens, making it look far brighter than it otherwise would.",
+        "51peg": "A Sun-like star about 50 light-years away. In 1995 it became the first such star known to have a planet: a gas giant that circles it every 4.2 days. The discovery earned a share of the 2019 Nobel Prize in Physics. The planet itself cannot be seen here."
+      }
     }
   }
 }

@@ -295,8 +295,14 @@ function clearRunningFlag(): void {
  * End a run that could not start: say why, name the telescope it was for, and clear the running flag.
  * The lock itself is released by the run function's outer `finally`.
  */
-function abortRun(run: ImportRun, error: string, telescope: { id: string; name: string } | null): void {
+function abortRun(
+  run: ImportRun,
+  error: string,
+  telescope: { id: string; name: string } | null,
+  mismatch?: ImportStatus['driveMismatch'],
+): void {
   run.status.error = error;
+  run.status.driveMismatch = mismatch ?? null;
   run.status.running = false;
   run.status.telescopeId = telescope?.id ?? null;
   run.status.telescopeName = telescope?.name ?? null;
@@ -553,7 +559,7 @@ export async function runImport(
   // to a different telescope rather than importing its files under this one.
   const prepared = await prepareActiveTransport(baseProfile);
   if (prepared.error) {
-    abortRun(run, prepared.error, baseProfile);
+    abortRun(run, prepared.error, baseProfile, prepared.mismatch);
     return;
   }
   const activeTransport = prepared.transport;
@@ -1679,7 +1685,9 @@ export async function syncSessionSubFrames(
 
   // Mirror runImport: select the active transport (USB wins over SMB when present)
   // so sub-frame sync uses the same connection as a regular import would.
-  const prepared = baseProfile ? await prepareActiveTransport(baseProfile) : { transport: null, error: null };
+  const prepared: Awaited<ReturnType<typeof prepareActiveTransport>> = baseProfile
+    ? await prepareActiveTransport(baseProfile)
+    : { transport: null, error: null };
   const activeTransport = prepared.transport;
   const profile: TelescopeProfile | null = baseProfile && activeTransport
     ? {
@@ -1726,7 +1734,7 @@ export async function syncSessionSubFrames(
 
   // A USB drive that belongs to a different telescope: say so rather than sync from it.
   if (prepared.error) {
-    abortRun(run, prepared.error, baseProfile);
+    abortRun(run, prepared.error, baseProfile, prepared.mismatch);
     return;
   }
 
@@ -2293,6 +2301,13 @@ export async function runAllTelescopesImport(): Promise<void> {
 
 export function getImportStatus(): ImportStatus {
   return { ...current.status };
+}
+
+/** Forget the last run's error for this telescope: its settings changed, so the message may no longer be true. */
+export function clearImportError(telescopeId: string): void {
+  if (current.status.running || current.status.telescopeId !== telescopeId) return;
+  current.status.error = null;
+  current.status.driveMismatch = null;
 }
 
 /** Releases the shared library lock taken by the current import claim. */

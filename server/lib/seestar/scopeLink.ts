@@ -9,6 +9,8 @@
  *     an `Event` field and no matching `id`.
  *   - Firmware 7.18 and later opens with a challenge: `get_verify_str` returns a string, the client signs it (RSA, SHA-1, PKCS#1 v1.5)
  *     with the connection key and answers `verify_client`. Older firmware answers code 103 (no such method) and needs nothing.
+ *   - Firmware 10 answers `verify_client` with a key for an encrypted session, and hangs up on any later command sent in the clear
+ *     (`sessionCrypto.ts`).
  *   - An idle socket is dropped after about 15.5 s. Some jobs, polar alignment above all, are tied to the connection that started
  *     them and are canceled when it drops, so a job holds the link and a ping goes out every few seconds meanwhile.
  */
@@ -17,6 +19,7 @@ import { EventEmitter } from 'node:events';
 import { StringDecoder } from 'node:string_decoder';
 import { log } from '../logger.js';
 import { loadConnectionKey, onConnectionKeyChange, signChallenge } from './connectionKey.js';
+import { isKnownEnvelope, openSession, SEALED_PREFIX, type ScopeSession, type SessionEnvelope } from './sessionCrypto.js';
 
 export const CONTROL_PORT = 4700;
 const CONNECT_TIMEOUT_MS = 10_000;
@@ -26,7 +29,7 @@ const KEEPALIVE_MS = 5_000;
 /** The scope's answer for a method it does not have, which is how old firmware says it wants no sign-in. */
 const NO_SUCH_METHOD = 103;
 
-export type ScopeLinkErrorKind = 'unreachable' | 'timeout' | 'no-key' | 'rejected-key' | 'closed' | 'protocol' | 'command';
+export type ScopeLinkErrorKind = 'unreachable' | 'timeout' | 'no-key' | 'rejected-key' | 'closed' | 'protocol' | 'command' | 'released';
 
 export class ScopeLinkError extends Error {
   constructor(
@@ -91,15 +94,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Says whether Nebulis has let go of the telescope at an address (Disconnect on the Control page). Asked before every command, so no
+ * page, job or background check can reach a released telescope, whichever of them is asking.
+ */
+let isReleasedHost: (host: string) => boolean = () => false;
+export function setScopeLinkGate(gate: (host: string) => boolean): void {
+  isReleasedHost = gate;
+}
+
 export class ScopeLink extends EventEmitter {
   private socket: net.Socket | null = null;
   private authenticated = false;
+  /** Set once a firmware 10 sign-in hands out a session. Belongs to one socket. */
+  private session: ScopeSession | null = null;
+  /** Requests sent in the clear during a session (the keep-alive): the only ones a clear reply may answer. */
+  private readonly clearIds = new Set<number>();
   private connecting: Promise<void> | null = null;
   private nextId = 100;
   private readonly pending = new Map<number, Pending>();
   private readonly decoder = new StringDecoder('utf8');
   private buffer = '';
   private holders = 0;
+  /** Counts the closes, so a hold taken before one cannot release a hold taken after it. */
+  private closes = 0;
   private keepaliveTimer: NodeJS.Timeout | null = null;
   /** The newest event of each kind, so a status page can read the last PiStatus without waiting for the next one. */
   private readonly latest = new Map<string, ScopeEvent>();
@@ -164,8 +182,9 @@ export class ScopeLink extends EventEmitter {
       this.keepaliveTimer.unref();
     }
     let released = false;
+    const takenAt = this.closes;
     return () => {
-      if (released) return;
+      if (released || takenAt !== this.closes) return;
       released = true;
       this.holders--;
       if (this.holders === 0 && this.keepaliveTimer) {
@@ -181,6 +200,7 @@ export class ScopeLink extends EventEmitter {
       this.keepaliveTimer = null;
     }
     this.holders = 0;
+    this.closes++;
     this.socket?.destroy();
   }
 
@@ -194,6 +214,7 @@ export class ScopeLink extends EventEmitter {
   }
 
   private ensureReady(): Promise<void> {
+    if (isReleasedHost(this.host)) return Promise.reject(new ScopeLinkError('released', 'Nebulis is disconnected from this telescope. Connect to control it.'));
     if (this.connected) return Promise.resolve();
     this.connecting ??= this.open().finally(() => {
       this.connecting = null;
@@ -206,6 +227,8 @@ export class ScopeLink extends EventEmitter {
     const socket = this.openSocket(this.port, this.host);
     this.socket = socket;
     this.buffer = '';
+    this.session = null;
+    this.clearIds.clear();
 
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -233,6 +256,10 @@ export class ScopeLink extends EventEmitter {
       socket.destroy();
       throw err;
     }
+    if (isReleasedHost(this.host)) {
+      socket.destroy();
+      throw new ScopeLinkError('released', 'Nebulis is disconnected from this telescope. Connect to control it.');
+    }
     this.authenticated = true;
   }
 
@@ -257,10 +284,28 @@ export class ScopeLink extends EventEmitter {
         verified.code,
       );
     }
+    const envelope = isRecord(verified.result) ? verified.result.key_envelope : undefined;
+    // 9.75 sends an envelope with no msg_fmt: it covers only the Wi-Fi password fields, and the messages stay in the clear as before.
+    if (isRecord(envelope) && envelope.msg_fmt !== undefined) {
+      // Firmware 10: everything from here on is encrypted. The app no longer sends the confirmation below, and the scope hangs up on it.
+      this.session = this.startSession(pem, challenge, envelope as unknown as SessionEnvelope);
+      return;
+    }
     try {
       await this.sendFrame({ method: 'pi_is_verified', params: 'verify' }, this.requestTimeoutMs);
     } catch {
       // The official app carries on when this confirmation fails.
+    }
+  }
+
+  private startSession(pem: string, challenge: string, envelope: SessionEnvelope): ScopeSession {
+    if (!isKnownEnvelope(envelope)) {
+      throw new ScopeLinkError('protocol', 'This telescope firmware uses an encryption this version of Nebulis does not know. Update Nebulis.');
+    }
+    try {
+      return openSession(pem, challenge, envelope.data);
+    } catch {
+      throw new ScopeLinkError('rejected-key', 'The connection key cannot open the telescope\'s session. Import the Seestar app file again, from the newest version of the app.');
     }
   }
 
@@ -275,7 +320,12 @@ export class ScopeLink extends EventEmitter {
         reject(new ScopeLinkError('timeout', 'The telescope did not answer in time.'));
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
-      socket.write(`${JSON.stringify({ id, ...message })}\r\n`, err => {
+      const text = JSON.stringify({ id, ...message });
+      // The keep-alive stays in the clear, as the app sends it.
+      const clear = message.method === 'test_connection';
+      if (this.session && clear) this.clearIds.add(id);
+      const line = this.session && !clear ? this.session.seal(text) : text;
+      socket.write(`${line}\r\n`, err => {
         if (!err) return;
         clearTimeout(timer);
         this.pending.delete(id);
@@ -297,15 +347,26 @@ export class ScopeLink extends EventEmitter {
   }
 
   private onFrame(line: string): void {
+    let text: string = line;
+    if (line.startsWith(SEALED_PREFIX)) {
+      const opened = this.session?.open(line) ?? null;
+      if (opened === null) {
+        log.warn({ host: this.host }, '[scope-link] dropped a message that is not part of this session');
+        return;
+      }
+      text = opened;
+    }
     let frame: unknown;
     try {
-      frame = JSON.parse(line);
+      frame = JSON.parse(text);
     } catch {
       return;
     }
     if (!isRecord(frame)) return;
+    // Once there is a session, a clear line proves nothing about who sent it: only the keep-alive's reply is taken.
+    if (this.session && !line.startsWith(SEALED_PREFIX) && !(typeof frame.id === 'number' && this.clearIds.delete(frame.id))) return;
 
-    if (typeof frame.Event === 'string') {
+    if (typeof frame.Event === 'string' && !(this.session && !line.startsWith(SEALED_PREFIX))) {
       const event = frame as ScopeEvent;
       this.latest.set(event.Event, event);
       if (!QUIET_EVENTS.has(event.Event)) {

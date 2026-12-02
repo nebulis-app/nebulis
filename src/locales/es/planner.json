@@ -475,7 +475,11 @@
     "title": "{{filter}}: {{done}} de {{goal}}",
     "noFilter": "Sin filtro",
     "complete": "Objetivos alcanzados",
-    "completeTitle": "Todos los objetivos de integración de este objeto se han alcanzado"
+    "completeTitle": "Todos los objetivos de integración de este objeto se han alcanzado",
+    "nights_one": "≈ {{count}} noche",
+    "nights_other": "≈ {{count}} noches",
+    "nightsTitle": "Basado en {{duration}} de tomas en una noche típica con el telescopio del planificador",
+    "nightsTitleKept": "Basado en {{duration}} de tomas conservadas en una noche típica con el telescopio del planificador ({{pct}} % de las tomas revisadas conservadas)"
   },
   "planOutcome": {
     "status": {
@@ -604,11 +608,12 @@
   },
   "comets": {
     "disabled": "Active Cometas y asteroides en Ajustes → Biblioteca para ver dónde están.",
-    "addLabel": "Añadir un cometa o asteroide",
-    "addPlaceholder": "C/2023 A3, 12P, 4 Vesta…",
-    "add": "Añadir",
+    "searchOrAdd": "Buscar o añadir: 12P, C/2023 A3…",
+    "checking": "Comprobando «{{name}}» en JPL…",
+    "addNamed": "Añadir «{{name}}»",
+    "libraryNote": "Los cometas de su biblioteca aparecen aquí.",
+    "addHint": "Para seguir otro, escriba arriba su nombre o designación.",
     "loading": "Consultando JPL Horizons…",
-    "empty": "Todavía no hay cometas ni asteroides. Añada uno por su designación, número o nombre.",
     "kind": {
       "comet": "Cometa",
       "asteroid": "Asteroide"

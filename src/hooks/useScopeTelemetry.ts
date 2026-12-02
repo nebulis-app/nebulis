@@ -56,5 +56,6 @@ export function useScopeTelemetry(id: string, enabled: boolean) {
     retry: false,
   });
 
-  return { telemetry: query.data ?? null, error: query.error, isPending: query.isPending && enabled, history: store.id === id ? store.samples : [] };
+  // Switched off, the cache still holds the last reading; it is no longer what the telescope says.
+  return { telemetry: enabled ? query.data ?? null : null, error: enabled ? query.error : null, isPending: query.isPending && enabled, history: store.id === id ? store.samples : [] };
 }

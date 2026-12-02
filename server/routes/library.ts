@@ -66,6 +66,8 @@ import { healAllSessions } from '../lib/library/observations.js';
 import { acquireLibraryLock, libraryBusyRefusal, isLibraryBusy } from '../lib/libraryBusy.js';
 import { getSite } from '../lib/observingSites.js';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
+import { StackingExportSchema } from '../lib/stackingExportSchema.js';
+import { ProcessingStatusBodySchema } from '../lib/processingStatusSchema.js';
 import { localParts } from '../lib/timezone.js';
 import { plantSampleObject, purgeSampleObject } from '../lib/library/sampleLibrary.js';
 import sharp from '../lib/sharp-optional.js';
@@ -170,7 +172,6 @@ import {
   resolveObjectImagePath,
   objectThumbnailDiskCacheKey,
   fileThumbnailDiskCacheKey,
-  PROCESSING_STATUSES,
 } from '../lib/localLibrary.js';
 import { parseGalleryCrop, cropRegion } from '../lib/library/galleryCrop.js';
 import { readArchiveContents, findArchiveEntry, previewMimeType, MAX_PREVIEW_BYTES } from '../lib/library/processingArchiveContents.js';
@@ -423,10 +424,6 @@ const GalleryImageBodySchema = z.object({
   // "Automatic": clear the user's choice so the object follows the gallery
   // source setting again. Additive; web keeps sending plain imagePath bodies.
   auto: z.boolean().optional(),
-});
-
-const ProcessingStatusBodySchema = z.object({
-  status: z.enum(PROCESSING_STATUSES),
 });
 
 const SessionImageBodySchema = z.object({
@@ -2178,14 +2175,6 @@ router.post('/objects/:objectId/sessions/:date/move', requireAdmin, (req: Reques
 // kept comes from Frame Analysis: the user's keep / reject first, then the grade.
 
 const NIGHT_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-const StackingExportSchema = z.object({
-  dates: z.array(z.string().regex(NIGHT_DATE_RE, 'dates must be YYYY-MM-DD')).min(1).max(366),
-  includeNotKept: z.boolean().optional(),
-  /** Treat every light as already calibrated: no calibration frames are matched or exported. */
-  precalibrated: z.boolean().optional(),
-  layout: z.enum(['wbpp', 'siril']).optional(),
-});
 
 function stackingRequest(req: Request, res: Response) {
   const parsed = StackingExportSchema.safeParse(req.body ?? {});

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { leadLabel } from './alertLead';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDistance } from '../../lib/distance';
+import { useDistanceUnit } from '../../hooks/useDistanceUnit';
 import { Smartphone, Send, Trash2, Pencil, CheckCircle2, AlertTriangle } from 'lucide-react';
 import {
   ALERT_EVENTS,
@@ -34,6 +36,7 @@ interface PhoneDraft {
  */
 export function AlertPhoneRows({ isDark, devices, onChanged }: { isDark: boolean; devices: AlertDevice[]; onChanged: () => void }) {
   const { t } = useTranslation('settings');
+  const distanceUnit = useDistanceUnit();
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [tests, setTests] = useState<Record<string, { ok: boolean; error: string | null; removed: boolean }>>({});
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +118,7 @@ export function AlertPhoneRows({ isDark, devices, onChanged }: { isDark: boolean
                   <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.detail.issRow', { time: leadLabel(d.details?.issLeadMinutes ?? 10, t), deg: d.details?.issMinAltitude ?? 30 })}</p>
                 )}
                 {d.events.includes('iss.transit') && (
-                  <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.detail.issTransitRow', { km: d.details?.issTransitRadiusKm ?? 50 })}</p>
+                  <p className={`mt-1.5 text-[0.7188rem] ${subtle}`}>{t('alerts.detail.issTransitRow', { distance: formatDistance(d.details?.issTransitRadiusKm ?? 50, distanceUnit, 0) })}</p>
                 )}
                 {d.events.includes('night.clear') && extras.length > 0 && (
                   <p className={`mt-1.5 text-[0.75rem] ${subtle}`}>{t('alerts.phones.extras', { list: extras.join(', ') })}</p>

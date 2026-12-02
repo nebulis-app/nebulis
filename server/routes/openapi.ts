@@ -1305,6 +1305,7 @@ export const spec = {
           commonNames:     { type: 'array', items: { type: 'string' } },
           isAlreadyImaged: { type: 'boolean' },
           goals:           { type: 'array', maxItems: 50, items: { $ref: '#/components/schemas/PlannerGoalInput' } },
+          frameFit:        nullable({ type: 'string', enum: ['fits', 'tight', 'tiny', 'mosaic'], description: 'How the object fills the shooting telescope\'s field. A comfortable fit gains a little in the plan, a tiny object or one needing a mosaic loses some. Omitted: no effect.' }),
         },
       },
       PlannerPlanInput: {
@@ -1333,6 +1334,7 @@ export const spec = {
           maxCloudCover:    { type: 'number', minimum: 0, maximum: 100 },
           favorGoals:       { type: 'boolean' },
           narrowbandCapable: { type: 'boolean' },
+          telescopeId:      nullable({ type: 'string', maxLength: 200, description: 'The telescope that will shoot. Its own filters (Gear assigned to it, its rig, what it has shot through) decide narrowband capability, and narrowband targets gain as the Moon brightens when it has them. Omitted or null: planned as before.' }),
         },
       },
       PlannerSky: {
@@ -1463,6 +1465,32 @@ export const spec = {
           rTrue:       { type: 'number', description: 'True angular radius in pixels' },
           oversized:   { type: 'boolean' },
           isTarget:    { type: 'boolean' },
+          layer:       { type: 'string', enum: ['notable', 'solarSystem'], description: 'Absent for catalog deep-sky objects. notable: a quasar, black hole, lens or blazar from the built-in list; solarSystem: an asteroid or comet' },
+          sso: {
+            type: 'object',
+            description: 'Set on solarSystem marks: what IMCCE SkyBoT reported for the body',
+            required: ['number', 'bodyClass', 'vmag', 'motionArcsecPerHour', 'distanceAu', 'link'],
+            properties: {
+              number:              nullable({ type: 'integer' }),
+              bodyClass:           { type: 'string', description: 'SkyBoT class, e.g. MB>Inner, NEA>Apollo, Comet>JFC' },
+              vmag:                nullable({ type: 'number' }),
+              motionArcsecPerHour: nullable({ type: 'number' }),
+              distanceAu:          nullable({ type: 'number', description: 'Distance from the observer' }),
+              link:                nullable({ type: 'string', format: 'uri' }),
+            },
+          },
+        },
+      },
+      AnnotateSolarSystemResult: {
+        type: 'object',
+        required: ['status', 'epoch', 'epochSource', 'annotations', 'fainter', 'message'],
+        properties: {
+          status:      { type: 'string', enum: ['ok', 'disabled', 'inexact', 'no-time', 'unavailable'], description: 'disabled: the setting is off; inexact: no plate solve or header WCS; no-time: no single capture time; unavailable: SkyBoT failed (see message)' },
+          epoch:       nullable({ type: 'string', format: 'date-time', description: 'The capture instant asked about, UTC' }),
+          epochSource: nullable({ type: 'string', enum: ['fits', 'file'], description: 'fits: DATE-OBS of the FITS twin; file: capture date and time from the file name, in the site zone' }),
+          annotations: { type: 'array', items: { $ref: '#/components/schemas/AnnotateFrameAnnotation' } },
+          fainter:     { type: 'integer', description: 'Bodies in the field fainter than magnitude 20, not drawn' },
+          message:     nullable({ type: 'string' }),
         },
       },
       AnnotateResult: {
@@ -1564,6 +1592,7 @@ export const spec = {
           skipped:          { type: 'array', items: { $ref: '#/components/schemas/LibraryImportSkip' } },
           lastRun:          nullable({ type: 'string' }),
           error:            nullable({ type: 'string' }),
+          driveMismatch:    nullable({ type: 'object', required: ['profileId', 'transportId', 'path'], description: 'Set with error when a USB drive was refused and no telescope owns it', properties: { profileId: { type: 'string' }, transportId: { type: 'string' }, path: { type: 'string' } } }),
           cancelled:        { type: 'boolean' },
           canceled:         { type: 'boolean', description: 'Same value as canceled, under its American spelling' },
           startedAt:        nullable({ type: 'string' }),
@@ -4022,6 +4051,7 @@ export const spec = {
           autofocusAfterGoto: { type: 'boolean', default: true, description: 'Focus the telescope after it goes to a target, for every start and every plan sent from any app. When on, a request that asks for no autofocus still gets one. Moon, Sun and planet views are not affected.' },
           annotateAutoSolve: { type: 'boolean', default: true, description: 'Plate-solve new stacked images in the background while the library is idle, so Annotate has results ready' },
           autoMeasureFrames: { type: 'boolean', default: false, description: 'Analyze new raw sub-frames in the background after an import, once the library is idle, so the Subframes list is already scored when opened' },
+          annotateSolarSystem: { type: 'boolean', default: false, description: 'Let Annotate ask IMCCE SkyBoT which asteroids and comets were in a picture at its capture time (a third-party service, asked only when the layer is turned on)' },
           cometEphemerides: { type: 'boolean', default: false, description: 'Let the planner ask JPL Horizons for the positions of comets and asteroids (the ones added to the planner, and the comets in the library) from the site' },
           onboardingCompleted: { type: 'boolean' },
           prefetchCatalogAssets: { type: 'boolean', description: 'Toggles the bulk background prefetch job that warms catalog imagery/descriptions in the cache' },
@@ -5378,6 +5408,9 @@ export const spec = {
       },
       delete: { summary: 'Remove a transport', tags: ['Telescope'], description: 'Admin only.', parameters: [idParam, subIdParam('tid')], responses: { 200: deleted, 404: { description: 'Profile or transport not found' } } },
     },
+    '/telescopes/{id}/transports/{tid}/use-drive': {
+      post: { summary: 'Pair a telescope with the drive at its USB connection', tags: ['Telescope'], description: 'Admin only. For a drive that was refused because its ID is not the one saved on the telescope.', parameters: [idParam, subIdParam('tid')], responses: { 200: { description: 'Paired' }, 404: { description: 'USB connection not found' }, 409: { description: 'Drive belongs to another telescope, or is not connected' } } },
+    },
     '/telescopes/{id}/optical-configs': {
       get: { summary: 'List optical configs', tags: ['Telescope'], description: 'Admin only.', parameters: [idParam], responses: { 200: jsonResponse('Optical configs', 'TelescopeOpticalConfig', true), 404: notFound } },
       post: {
@@ -5408,6 +5441,34 @@ export const spec = {
         parameters: [idParam],
         requestBody: jsonBody('TelescopeRigInput'),
         responses: { 200: jsonResponse('Saved rig', 'TelescopeRig'), 404: notFound, 422: { description: 'Validation error' } },
+      },
+    },
+    '/telescopes/{id}/night-rate': {
+      get: {
+        summary: 'What the telescope gathers in a night',
+        tags: ['Telescope'],
+        description: 'Median seconds of light subs per observing night from this telescope (null below 2 nights) and the share of subs kept in Frame Analysis (null below 20 reviewed). Used to estimate how many nights an integration goal still needs.',
+        parameters: [idParam],
+        responses: {
+          200: {
+            description: 'The night rate',
+            content: { 'application/json': { schema: { type: 'object', properties: {
+              ok: { type: 'boolean' },
+              data: {
+                type: 'object',
+                required: ['telescopeId', 'nights', 'medianNightSec', 'reviewedFrames', 'keptRatio'],
+                properties: {
+                  telescopeId:    { type: 'string' },
+                  nights:         { type: 'integer' },
+                  medianNightSec: nullable({ type: 'integer' }),
+                  reviewedFrames: { type: 'integer' },
+                  keptRatio:      nullable({ type: 'number', minimum: 0, maximum: 1 }),
+                },
+              },
+            } } } },
+          },
+          404: notFound,
+        },
       },
     },
     '/telescopes/{id}/photo': {
@@ -7666,7 +7727,7 @@ export const spec = {
         tags: ['DSO Catalog'],
         description: 'The same handler as POST /planner/comets. Admin only.',
         requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['input'], properties: { input: { type: 'string', maxLength: 80 } } } } } },
-        responses: { 200: { description: 'The body as stored' }, 403: { description: 'FORBIDDEN. Admin only.' }, 422: { description: 'VALIDATION_ERROR' } },
+        responses: { 200: { description: 'The body as stored' }, 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND. JPL Horizons knows no such body; nothing is saved.' }, 409: { description: 'COMETS_OFF. `cometEphemerides` is off.' }, 422: { description: 'VALIDATION_ERROR' }, 503: { description: 'JPL_UNAVAILABLE. JPL could not be asked; nothing is saved.' } },
       },
     },
     '/dso/comets/{kind}/{designation}': {
@@ -8310,11 +8371,11 @@ export const spec = {
         summary: 'ISS transits of the Moon and the Sun near the site',
         tags: ['Sky'],
         description: [
-          'ISS transits of the Moon and the Sun whose centre line passes within radiusKm (default 50) of the site over the next',
-          'days (default 7, up to 10): the time at the centre line\'s closest point (0.1 s), the duration there, the point and',
+          'ISS transits of the Moon and the Sun whose center line passes within radiusKm (default 50) of the site over the next',
+          'days (default 7, up to 10): the time at the center line\'s closest point (0.1 s), the duration there, the point and',
           'the distance and bearing from the site, the band half-width, whether the site is inside the band, the body\'s altitude',
-          'and azimuth, and the centre line around the site (every 0.5 s) for a map. May ask CelesTrak for the station\'s',
-          'elements like /iss-passes; recompute shortly before, since the band moves by kilometres with older elements.',
+          'and azimuth, and the center line around the site (every 0.5 s) for a map. May ask CelesTrak for the station\'s',
+          'elements like /iss-passes; recompute shortly before, since the band moves by kilometers with older elements.',
         ].join('\n'),
         parameters: [
           { name: 'siteId', in: 'query', schema: { type: 'string' } },
@@ -8388,6 +8449,21 @@ export const spec = {
         parameters: [{ name: 'path', in: 'query', required: true, schema: { type: 'string' }, description: 'Library-relative path' }],
         responses: {
           200: jsonResponse('Annotations, quality and solver state', 'AnnotateResult'),
+          400: { description: 'MISSING_PATH or INVALID_INPUT' },
+          404: { description: 'NOT_FOUND' },
+          415: { description: 'INVALID_INPUT. Unsupported file type.' },
+          500: { description: 'ANNOTATE_FAILED' },
+        },
+      },
+    },
+    '/annotate/solar-system': {
+      get: {
+        summary: 'Asteroids and comets in one picture',
+        tags: ['Annotate'],
+        description: 'Asks IMCCE SkyBoT which asteroids and comets were in the picture at its capture time, once per picture (the answer is kept). Needs the annotateSolarSystem setting, a plate solve or header WCS, and a capture time. A SkyBoT failure is a 200 with status unavailable.',
+        parameters: [{ name: 'path', in: 'query', required: true, schema: { type: 'string' }, description: 'Library-relative path' }],
+        responses: {
+          200: jsonResponse('Solar-system marks and how they were found', 'AnnotateSolarSystemResult'),
           400: { description: 'MISSING_PATH or INVALID_INPUT' },
           404: { description: 'NOT_FOUND' },
           415: { description: 'INVALID_INPUT. Unsupported file type.' },
@@ -8589,7 +8665,7 @@ export const spec = {
         tags: ['Planner'],
         description: 'Admin only. `input` is a comet designation (C/2023 A3, 12P), an asteroid number (4) or name (Vesta). At most 30.',
         requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['input'], properties: { input: { type: 'string', maxLength: 80 } } } } } },
-        responses: { 200: { description: 'The body as stored' }, 403: { description: 'FORBIDDEN. Admin only.' }, 422: { description: 'VALIDATION_ERROR' } },
+        responses: { 200: { description: 'The body as stored' }, 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND. JPL Horizons knows no such body; nothing is saved.' }, 409: { description: 'COMETS_OFF. `cometEphemerides` is off.' }, 422: { description: 'VALIDATION_ERROR' }, 503: { description: 'JPL_UNAVAILABLE. JPL could not be asked; nothing is saved.' } },
       },
     },
     '/planner/comets/{kind}/{designation}': {

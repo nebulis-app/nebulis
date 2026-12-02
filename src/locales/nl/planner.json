@@ -475,7 +475,11 @@
     "title": "{{filter}}: {{done}} van {{goal}}",
     "noFilter": "Geen filter",
     "complete": "Doelen bereikt",
-    "completeTitle": "Alle integratiedoelen voor dit object zijn bereikt"
+    "completeTitle": "Alle integratiedoelen voor dit object zijn bereikt",
+    "nights_one": "≈ {{count}} nacht",
+    "nights_other": "≈ {{count}} nachten",
+    "nightsTitle": "Uitgaande van {{duration}} aan opnamen in een gewone nacht met de telescoop van de planner",
+    "nightsTitleKept": "Uitgaande van {{duration}} aan behouden opnamen in een gewone nacht met de telescoop van de planner ({{pct}} % van de beoordeelde opnamen behouden)"
   },
   "planOutcome": {
     "status": {
@@ -604,11 +608,12 @@
   },
   "comets": {
     "disabled": "Zet Kometen en planetoïden aan bij Instellingen → Bibliotheek om te zien waar ze staan.",
-    "addLabel": "Komeet of planetoïde toevoegen",
-    "addPlaceholder": "C/2023 A3, 12P, 4 Vesta…",
-    "add": "Toevoegen",
+    "searchOrAdd": "Zoeken of toevoegen: 12P, C/2023 A3…",
+    "checking": "“{{name}}” controleren bij JPL…",
+    "addNamed": "“{{name}}” toevoegen",
+    "libraryNote": "Kometen uit uw bibliotheek verschijnen hier.",
+    "addHint": "Wilt u er nog een volgen, typ dan hierboven de naam of aanduiding.",
     "loading": "JPL Horizons wordt gevraagd…",
-    "empty": "Nog geen komeet of planetoïde. Voeg er een toe met zijn aanduiding, nummer of naam.",
     "kind": {
       "comet": "Komeet",
       "asteroid": "Planetoïde"

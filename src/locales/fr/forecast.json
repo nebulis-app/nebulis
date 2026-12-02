@@ -185,11 +185,10 @@
   },
   "issTransits": {
     "title": "Transits de l'ISS devant la Lune et le Soleil",
-    "subtitle": "Où la station passe devant le disque cette semaine. La bande ne fait que quelques kilomètres : vérifiez encore peu avant.",
+    "subtitle": "Où la station passe devant le disque de la Lune ou du Soleil dans la semaine à venir. La bande où il faut se trouver est étroite : vérifiez de nouveau peu avant.",
     "loading": "Recherche des transits…",
     "radiusLabel": "À moins de",
-    "radius": "{{km}} km",
-    "none": "Aucun transit dont la ligne centrale passe à moins de {{km}} km cette semaine.",
+    "none": "Aucun transit cette semaine avec la ligne centrale à moins de {{distance}}.",
     "body": {
       "moon": "Lune",
       "sun": "Soleil"
@@ -201,11 +200,22 @@
     "inHours_other": "dans {{count}} h {{minutes}} min",
     "inDays_one": "dans {{count}} jour",
     "inDays_other": "dans {{count}} jours",
-    "inBand": "Vous êtes dans la bande ({{width}} km de large).",
-    "drive": "Ligne centrale à {{distance}} km au {{dir}} ; la bande fait {{width}} km de large.",
-    "openMap": "Ligne centrale sur une carte",
+    "inBand": "Vous êtes dans la bande, large de {{width}}. La ligne centrale est à {{distance}} au {{dir}}.",
+    "openMap": "Voir la ligne centrale sur une carte",
     "solarSafety": "Ne regardez jamais le Soleil sans filtre solaire certifié sur le télescope et le chercheur.",
-    "recompute": "D'après des données d'orbite vieilles de {{hours}} h. La bande se déplace avec des données plus récentes : vérifiez encore 24 h et 2 h avant.",
-    "mapLabel": "Carte de la ligne centrale et de sa bande autour de votre site"
+    "recompute": "D'après des données d'orbite vieilles de {{hours}} h. La ligne centrale se déplace quand les données sont mises à jour : vérifiez de nouveau à l'approche du moment.",
+    "mapLabel": "Carte de la ligne centrale et de sa bande autour de votre site",
+    "visible": "Visible depuis votre site",
+    "notVisible": "Non visible depuis votre site",
+    "travel": "Déplacez-vous d'au moins {{travel}} à vol d'oiseau vers le {{dir}} pour atteindre la bande. La ligne centrale est à {{distance}} ; la bande fait {{width}} de large.",
+    "preliminary": "Provisoire",
+    "preliminaryTip": "L'heure et la ligne centrale changeront avec des données d'orbite plus récentes. Vérifiez de nouveau à l'approche du moment.",
+    "sketchLabel": "Croquis de la bande autour de votre site",
+    "legendSite": "Votre site",
+    "legendNearest": "Point le plus proche de la ligne centrale",
+    "legendLine": "Ligne centrale",
+    "legendBand": "Bande où le transit est visible",
+    "openPoint": "Ouvrir le point le plus proche dans OpenStreetMap",
+    "close": "Fermer"
   }
 }

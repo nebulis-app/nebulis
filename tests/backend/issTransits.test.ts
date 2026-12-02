@@ -32,11 +32,11 @@ const FIX = path.join(__dirname, '..', 'fixtures', 'iss');
 /** Skyfield 1.55 with DE421: the Moon's geocentric position in SGP4's TEME frame at five instants, 2024 to 2030. */
 const MOON = JSON.parse(fs.readFileSync(path.join(FIX, 'skyfield-moon.json'), 'utf8')) as { t: string; distanceKm: number; xyzTeme: number[] }[];
 /**
- * Skyfield 1.55, DE421 and SGP4 on a real ISS TLE: two real transits, the Moon on 2 December 2026 (centre line over
- * south-east Spain) and the Sun on 26 November 2026 (over Austria). For each: a site a few kilometres off the centre
- * line, the centre line every second for two minutes, its closest point to the site and when, the band half-width,
- * the duration on the centre line, and the body's altitude there. Computed independently: the centre line is where the
- * line from the body's centre through the station meets the WGS84 ellipsoid.
+ * Skyfield 1.55, DE421 and SGP4 on a real ISS TLE: two real transits, the Moon on 2 December 2026 (center line over
+ * south-east Spain) and the Sun on 26 November 2026 (over Austria). For each: a site a few kilometers off the center
+ * line, the center line every second for two minutes, its closest point to the site and when, the band half-width,
+ * the duration on the center line, and the body's altitude there. Computed independently: the center line is where the
+ * line from the body's center through the station meets the WGS84 ellipsoid.
  */
 const REF = JSON.parse(fs.readFileSync(path.join(FIX, 'skyfield-iss-transits.json'), 'utf8')) as {
   tle: string[];
@@ -52,7 +52,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(FIX, 'skyfield-iss-transits.jso
 };
 const LINE1 = REF.tle[1];
 const LINE2 = REF.tle[2];
-/** How close the centre line has to be, km: the Moon's position is good to a few arc seconds, the Sun's to 0.01°. */
+/** How close the center line has to be, km: the Moon's position is good to a few arc seconds, the Sun's to 0.01°. */
 const LINE_TOLERANCE_KM = { moon: 0.1, sun: 0.4 } as const;
 
 function findAround(e: (typeof REF.events)[number], radiusKm = 50, site = { lat: e.site.latitude, lon: e.site.longitude }) {
@@ -86,7 +86,7 @@ describe('transits against Skyfield', () => {
     expect(tr.siteInBand).toBe(e.nearest.distanceKm <= e.bandHalfWidthKm);
   });
 
-  it.each(REF.events.map(e => [e.body, e] as const))('draws the %s centre line where Skyfield does, second by second', (body, e) => {
+  it.each(REF.events.map(e => [e.body, e] as const))('draws the %s center line where Skyfield does, second by second', (body, e) => {
     const finder = new TransitFinder(LINE1, LINE2, { lat: e.site.latitude, lon: e.site.longitude });
     for (const p of e.centerline) {
       const g = finder.groundPoint(body, Date.parse(p.t));
@@ -95,9 +95,9 @@ describe('transits against Skyfield', () => {
     }
   });
 
-  it('says how far and which way the centre line is from a site outside the band, and leaves out what is past the radius', () => {
+  it('says how far and which way the center line is from a site outside the band, and leaves out what is past the radius', () => {
     const e = REF.events.find(x => x.body === 'moon')!;
-    // 30 km north-west of the reference site: outside a band a few kilometres wide.
+    // 30 km north-west of the reference site: outside a band a few kilometers wide.
     const site = { lat: e.site.latitude + 0.19, lon: e.site.longitude - 0.24 };
     const [tr] = findAround(e, 50, site);
     expect(tr.siteInBand).toBe(false);
@@ -128,9 +128,11 @@ describe('GET /sky-events/iss-transits', () => {
     const { skyEventsRouter } = await import('../../server/routes/skyEvents');
     const app = express();
     app.use(apiEnvelope);
+    // The role the auth middleware would set; a request can ask to be a viewer.
+    app.use((req, _res, next) => { req.userRole = req.get('x-test-role') === 'viewer' ? 'viewer' : 'admin'; next(); });
     app.use('/sky-events', skyEventsRouter);
     server = http.createServer(app);
-    await new Promise<void>(r => server.listen(0, r));
+    await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(async () => { await new Promise<void>(r => server.close(() => r())); });
@@ -171,7 +173,7 @@ describe('the ISS transit alert', () => {
         res.end(JSON.stringify({ ok: true }));
       });
     });
-    await new Promise<void>(r => relay.listen(0, r));
+    await new Promise<void>(r => relay.listen(0, '127.0.0.1', r));
     process.env.NEBULIS_PUSH_RELAY_URL = `http://127.0.0.1:${(relay.address() as AddressInfo).port}`;
   });
   afterAll(async () => {
@@ -209,7 +211,7 @@ describe('the ISS transit alert', () => {
   });
 
   it('sends the day notice once, then the final notice once, and nothing to a destination whose radius it misses', async () => {
-    // A site about twenty kilometres from the Moon's centre line: in a 50 km radius, outside the 5 km minimum.
+    // A site about twenty kilometers from the Moon's center line: in a 50 km radius, outside the 5 km minimum.
     const site = { lat: moon.site.latitude + 0.19, lon: moon.site.longitude - 0.24 };
     setActiveSite(createSite({ name: 'Inland', latitude: site.lat, longitude: site.lon, timezone: 'Europe/Madrid' }).id);
     phone('aa', 50);
@@ -244,7 +246,7 @@ describe('the ISS transit alert', () => {
     const en = formatAlert({ type: 'iss.transit', occurredAt: '2026-11-26T10:33:20.000Z', data }, 'en');
     expect(en.title).toBe('ISS crosses the Sun in 90 min');
     expect(en.body).toContain('At 13:03:20.7, for 1.9 s.');
-    expect(en.body).toContain('The centre line is 12.3 km to the NW: the band is 9.9 km wide.');
+    expect(en.body).toContain('The center line is 12.3 km to the NW: the band is 9.9 km wide.');
     expect(en.body).toContain('Worked out again with orbit data 8 h old.');
     expect(en.body).toContain('Solar filter');
     const fr = formatAlert({ type: 'iss.transit', occurredAt: '2026-11-25T13:03:20.000Z', data: { ...data, body: 'moon', siteInBand: true, distanceKm: 2.3, stage: 'day' } }, 'fr');

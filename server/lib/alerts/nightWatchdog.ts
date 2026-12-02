@@ -6,8 +6,10 @@
  *
  * Every few minutes, when some channel or phone subscribes to `night.watchdog`:
  *  1. tonight's sessions come from the import history (the sessions each import touched, dated tonight);
- *  2. their frames not measured yet are measured, a few dozen per pass, and never while an import holds the library;
- *  3. per comparison set (filter, exposure, camera, frame size), the latest frames are judged on the flags frame
+ *  2. their frames not measured yet are measured, a few dozen per pass, and never while an import holds the library
+ *     (a frame that cannot be read is remembered and retried only after its backoff);
+ *  3. per comparison set (frame analysis's own: filter, exposure, optical train or focal length, camera, frame size),
+ *     the latest frames are judged on the flags frame
  *     analysis already gives (ranking.ts);
  *  4. each destination gets a problem once per object, set, problem and night, and one "back to normal" after it.
  *
@@ -19,7 +21,8 @@ import { log } from '../logger.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { observingNightDateKey } from '../telescopeFiles.js';
 import { currentLibraryWork } from '../libraryBusy.js';
-import { buildSessionReport, measureLibraryFile, type FrameAnalysisRow } from '../frameAnalysis/service.js';
+import { buildSessionReport, measureLibraryFile, FrameFileError, type FrameAnalysisRow } from '../frameAnalysis/service.js';
+import { blockedFramePaths, clearFrameFailure, recordFrameFailure } from '../frameAnalysis/failures.js';
 import type { FrameFlag, FrameReason } from '../frameAnalysis/ranking.js';
 import { sendToChannel, sendToDevice, type DeliveryResult } from './delivery.js';
 import { getAlertState, hasAlertListener, listAlertChannels, listAlertDevices, setAlertState } from './store.js';
@@ -160,12 +163,13 @@ export function tonightSessions(now: Date, night: string): Array<{ objectId: str
   return [...seen.values()];
 }
 
-function watchFrame(row: FrameAnalysisRow): WatchFrame | null {
-  if (!row.metrics || !row.verdict) return null;
+export function watchFrame(row: FrameAnalysisRow): WatchFrame | null {
+  if (!row.metrics || !row.verdict || !row.comparisonSet) return null;
   const m = row.metrics;
   return {
     name: row.name,
-    set: [(row.file.filter ?? '').toLowerCase(), row.file.exposure ?? '', (m.rig.camera ?? '').toLowerCase(), `${m.width}x${m.height}`].join('|'),
+    // Frame analysis's own set (optical train or focal length included), so two rigs never share a window.
+    set: row.comparisonSet,
     filter: row.file.filter ?? null,
     flags: row.verdict.flags,
     reasons: row.verdict.reasons,
@@ -174,17 +178,24 @@ function watchFrame(row: FrameAnalysisRow): WatchFrame | null {
 }
 
 /** Measures what tonight's sessions still lack, a few dozen frames per pass, newest first. */
-async function measureMissing(objectIds: string[], night: string): Promise<void> {
+export async function measureMissing(objectIds: string[], night: string): Promise<void> {
   // An import or a library move holds the library: measuring then would slow it down. The next pass catches up.
   if (currentLibraryWork() !== null) return;
   let budget = WATCHDOG_MEASURE_PER_PASS;
+  // A frame that could not be read waits out its backoff, as in the other background passes, so broken files cannot
+  // use up every pass and keep newer frames from being measured.
+  const blocked = new Set(blockedFramePaths());
   for (const objectId of objectIds) {
-    const missing = buildSessionReport([objectId], night).frames.filter(r => r.metrics === null).reverse();
+    const missing = buildSessionReport([objectId], night).frames.filter(r => r.metrics === null && !blocked.has(r.path)).reverse();
     for (const row of missing) {
       if (budget-- <= 0) return;
       try {
         await measureLibraryFile(row.path);
+        clearFrameFailure(row.path);
       } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        // A path that is not a library file, or went missing, is not the decoder's failure and burns no attempt.
+        if (!(err instanceof FrameFileError) || err.code === 'UNREADABLE') recordFrameFailure(row.path, message);
         log.debug({ err: err instanceof Error ? err.message : String(err), file: row.path }, '[watchdog] frame not measured');
       }
     }
@@ -298,6 +309,7 @@ async function tick(): Promise<void> {
 export function startNightWatchdogScheduler(): void {
   stopNightWatchdogScheduler();
   interval = setInterval(() => { void tick(); }, TICK_MS);
+  interval.unref();
 }
 
 export function stopNightWatchdogScheduler(): void {

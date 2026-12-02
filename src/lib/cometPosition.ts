@@ -3,7 +3,7 @@
  * (GET /planner/comets, `tonight`). Mirrors positionAt in server/lib/horizons.ts: linear between the two rows around
  * the instant, the short way round RA 0h.
  */
-import type { EphemerisRow } from './api/planner';
+import type { CometEntry, EphemerisRow, PlannerTarget } from './api/planner';
 
 export function positionAt(rows: readonly EphemerisRow[], at: Date): { ra: number; dec: number } | null {
   const t = at.getTime();
@@ -42,4 +42,37 @@ export function placeMovingBody<T extends { objectId: string; ra: number; dec: n
 ): T {
   const pos = bodyPositionFor(block.objectId, block.startTime, block.endTime, rowsById);
   return pos ? { ...block, ra: pos.ra, dec: pos.dec } : block;
+}
+
+/**
+ * What a comet's card puts on the plan: tonight's target when it clears the floor, else one built from tonight's
+ * highest position, so a low comet can still be scheduled by hand. Null with no position for tonight (the setting
+ * is off, or Horizons did not answer). A built target is for the card only: it is not offered to Plan My Night.
+ */
+export function cometTarget(entry: CometEntry): PlannerTarget | null {
+  if (entry.target) return entry.target;
+  if (entry.tonight.length === 0) return null;
+  const best = entry.tonight.reduce((a, b) => (b.alt > a.alt ? b : a));
+  const { designation, label, kind, libraryObjectId } = entry.body;
+  const type = kind === 'comet' ? 'Comet' : 'Asteroid';
+  return {
+    id: designation, ngcName: designation, name: label, type, typeCode: type, constellation: null,
+    magnitude: best.mag, majorAxisArcmin: null, ra: best.ra, dec: best.dec,
+    commonNames: label !== designation ? [label] : [], aliases: [],
+    altNow: 0, azNow: 0, maxAlt: best.alt, maxAltTime: best.t, risesAt: null, setsAt: null,
+    isInWishlist: false, isAlreadyImaged: libraryObjectId !== null, libraryObjectId,
+  };
+}
+
+const squash = (s: string) => s.toLowerCase().replace(/\s+/g, '');
+
+/** Whether the text names this comet exactly, so there is nothing to add. */
+export function cometIs(entry: CometEntry, query: string): boolean {
+  return [entry.body.designation, entry.body.label].some(name => squash(name) === squash(query));
+}
+
+/** Whether the planner's search box matches a comet's name or designation, ignoring case and spaces. */
+export function cometMatches(entry: CometEntry, query: string): boolean {
+  const wanted = squash(query);
+  return squash(entry.body.designation).includes(wanted) || squash(entry.body.label).includes(wanted);
 }

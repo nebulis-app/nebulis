@@ -25,7 +25,7 @@ beforeAll(async () => {
   const app = express();
   app.use('/plugins/pixinsight', pixinsightRepoRouter);
   server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/plugins/pixinsight`;
 });
 

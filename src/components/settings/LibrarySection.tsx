@@ -131,6 +131,17 @@ export function LibrarySection({
           />
         </Row>
         <Row
+          label={t('librarySection.organization.solarSystem.label')}
+          description={t('librarySection.organization.solarSystem.description')}
+          isDark={isDark}
+        >
+          <Toggle
+            checked={form.annotateSolarSystem ?? false}
+            onChange={v => setForm(f => ({ ...f, annotateSolarSystem: v }))}
+            label={t('librarySection.organization.solarSystem.label')}
+          />
+        </Row>
+        <Row
           label={t('librarySection.organization.comets.label')}
           description={t('librarySection.organization.comets.description')}
           isDark={isDark}

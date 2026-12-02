@@ -195,6 +195,11 @@ export async function openZipEntryStream(filePath: string, entry: ZipEntry): Pro
     // The local header's own name and extra lengths can differ from the
     // central directory's, so the data offset must come from here.
     dataStart = entry.localHeaderOffset + 30 + header.readUInt16LE(26) + header.readUInt16LE(28);
+    // A compressed size that runs past the end of the file would send a short
+    // body under the full Content-Length: refuse it before anything is sent.
+    if (dataStart + entry.compressedSize > (await fh.stat()).size) {
+      throw new ZipFormatError('Entry runs past the end of the archive');
+    }
   } finally {
     await fh.close();
   }

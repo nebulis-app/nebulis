@@ -45,6 +45,11 @@ beforeEach(() => {
 });
 
 describe('rig settings', () => {
+  it('keeps the sensor type when a save leaves it out, as a Swift client does for nil', () => {
+    setRig(SCOPE, { sensorType: 'mono', filters: ['Ha'] });
+    expect(setRig(SCOPE, { filters: ['Ha'], mount: 'equatorial' })).toMatchObject({ sensorType: 'mono', mount: 'equatorial' });
+  });
+
   it('reads as unknown until the owner says', () => {
     expect(getRig(SCOPE)).toEqual({ sensorType: null, filters: [], mount: null, flipPauseMinutes: null });
   });

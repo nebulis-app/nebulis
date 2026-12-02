@@ -3,10 +3,11 @@
  * to the whole page (connect or disconnect, and Stop). It is one slim row that stays in view while the page scrolls, so Stop is never out
  * of reach. The figures for the run are in the session card and the mount's position in its panel, so neither is repeated here.
  */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OctagonX, Plug, Unplug } from 'lucide-react';
 import { Tip } from '../ui/Tip';
+import { ConfirmModal } from '../ConfirmModal';
 import { LinkPulse } from './LinkPulse';
 import { useTheme } from '../../hooks/useTheme';
 import type { NowImaging, SeestarStatus } from '../../lib/api/seestarControl';
@@ -25,6 +26,8 @@ interface Props {
   stopping: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
+  /** The telescope is working, so Disconnect asks first. */
+  confirmDisconnect?: boolean;
   onStop: () => void;
   /** The row of telescopes. */
   leading?: ReactNode;
@@ -87,9 +90,11 @@ const GROUP = 'inline-flex items-stretch overflow-hidden rounded-xl border borde
 const SEGMENT = 'inline-flex h-full shrink-0 items-center whitespace-nowrap justify-center gap-2 px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40';
 const CONNECT = `${SEGMENT} bg-accent-500/20 text-accent-200 hover:bg-accent-500/30`;
 const STOP = `${SEGMENT} text-red-300 hover:bg-red-500/20 hover:text-red-200`;
+const DISCONNECT = `${SEGMENT} rounded-xl border border-white/15 bg-black/30 text-white/75 backdrop-blur-sm hover:bg-white/10 hover:text-white`;
 
-export function ControlBar({ name, status, target, canControl, busy, stopping, onConnect, onDisconnect, onStop, leading, tabs, stacking = null, notice = null, noticeControls = null, help = null, lastHeardMs = null, stage = null, compact = false }: Props) {
+export function ControlBar({ name, status, target, canControl, busy, stopping, onConnect, onDisconnect, onStop, leading, tabs, stacking = null, notice = null, noticeControls = null, help = null, lastHeardMs = null, stage = null, compact = false, confirmDisconnect = false }: Props) {
   const { t } = useTranslation('settings');
+  const [asking, setAsking] = useState(false);
   const { isDark } = useTheme();
   const connected = status?.mount.connected === true;
   const activity = activityOf(status, target, stacking !== null, stage);
@@ -129,19 +134,29 @@ export function ControlBar({ name, status, target, canControl, busy, stopping, o
               <span className="truncate">{activityText}</span>
             </span>
           )}
-          {/* Disconnect is rare and sits away from the emergency button, as a quiet icon, so the two are never confused. */}
+          {/* Disconnect is neutral and in its own frame, away from the emergency button, so the two are never confused. */}
           {connected && (
             <Tip text={t('telescopeControl.disconnectHint')}>
               <button
                 type="button"
                 disabled={!canControl || busy}
-                onClick={onDisconnect}
-                aria-label={t('telescopeControl.disconnect')}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-white/55 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => (confirmDisconnect ? setAsking(true) : onDisconnect())}
+                className={DISCONNECT}
               >
                 <Unplug className="h-4 w-4" aria-hidden="true" />
+                {/* A narrow desktop window keeps the bar on one line, so the word gives way there before Stop is pushed off the edge. */}
+                <span className="lg:max-xl:sr-only">{t('telescopeControl.disconnect')}</span>
               </button>
             </Tip>
+          )}
+          {asking && (
+            <ConfirmModal
+              title={t('telescopeControl.disconnectTitle')}
+              message={t('telescopeControl.disconnectConfirm')}
+              confirmLabel={t('telescopeControl.disconnect')}
+              onConfirm={() => { setAsking(false); onDisconnect(); }}
+              onCancel={() => setAsking(false)}
+            />
           )}
           <div className={GROUP} role="group" aria-label={name}>
             {!connected && (

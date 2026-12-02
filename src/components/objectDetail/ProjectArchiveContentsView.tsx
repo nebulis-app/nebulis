@@ -56,8 +56,9 @@ export function ProjectArchiveContentsView({ archive, isDark }: { archive: Proje
             <span className={`text-xs truncate ${muted}`}>{data.log.path}</span>
             <a
               href={projectArchiveEntryUrl(archive.id, data.log.path, true)}
-              className={`ml-auto shrink-0 p-1 rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+              className={`ml-auto shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
               title={t('objectDetail.archiveContents.downloadFile')}
+              aria-label={t('objectDetail.archiveContents.downloadFile')}
             >
               <Download className="w-3.5 h-3.5" />
             </a>
@@ -119,7 +120,7 @@ function FinalsBlock({ archive, data, isDark, heading, muted }: BlockProps) {
                   </div>
                   <a
                     href={projectArchiveEntryUrl(archive.id, f.path, true)}
-                    className={`shrink-0 p-1 rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+                    className={`shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
                     title={t('objectDetail.archiveContents.downloadFile')}
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -257,7 +258,7 @@ function FilesBlock({ archive, data, isDark, heading, muted }: BlockProps) {
         <a
           href={archive.url}
           download={archive.originalName}
-          className={`ml-auto inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-lg ${
+          className={`ml-auto inline-flex h-9 items-center gap-1 text-xs font-medium px-3 rounded-lg ${
             isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           }`}
         >
@@ -278,7 +279,7 @@ function FilesBlock({ archive, data, isDark, heading, muted }: BlockProps) {
               {e.readable ? (
                 <a
                   href={projectArchiveEntryUrl(archive.id, e.path, true)}
-                  className={`shrink-0 p-1 rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+                  className={`shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
                   title={t('objectDetail.archiveContents.downloadFile')}
                   aria-label={t('objectDetail.archiveContents.downloadNamed', { name: e.path })}
                 >

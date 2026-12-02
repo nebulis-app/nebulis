@@ -83,8 +83,12 @@ describe('measuring a library frame', () => {
     await fillMissingSky([relPath]);
     expect(storedSky(relPath)).toBeNull();
 
+    // Adding the sky is not a new measurement: the poor-night alert goes by this time.
+    const measuredAt = () => (db.prepare('SELECT measuredAt FROM frameMetrics WHERE relPath = ?').get(relPath) as { measuredAt: string }).measuredAt;
+    db.prepare("UPDATE frameMetrics SET measuredAt = '2026-11-01T00:00:00.000Z' WHERE relPath = ?").run(relPath);
     clock.mockReturnValue(start + 11 * 60_000);
     await fillMissingSky([relPath]);
+    expect(measuredAt()).toBe('2026-11-01T00:00:00.000Z');
     expect(storedSky(relPath)?.darkBundle).toBe('Darks_100s');
     clock.mockRestore();
   });

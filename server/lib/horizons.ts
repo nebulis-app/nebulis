@@ -5,7 +5,8 @@
  * it is, hour by hour, from the observing site, and how bright it is predicted to be. Horizons gives all of it in one
  * request per object (RA/Dec, azimuth/elevation from the site, magnitude).
  *
- * A third-party service, so: off until switched on (Settings), asked once per object, day and site and kept, a short
+ * A third-party service, so: off until switched on (Settings), asked once per object, day and site and kept, told the
+ * site only to 0.1°, a short
  * timeout, and a pause after a failure. Positions are astrometric J2000 (ICRF), the frame of the planner's catalog.
  *
  * What the service does that the parser has to know (seen on 2026-11-26):
@@ -76,8 +77,9 @@ export function horizonsQueryUrl(
     EPHEM_TYPE: "'OBSERVER'",
     CENTER: "'coord@399'",
     COORD_TYPE: "'GEODETIC'",
-    // East longitude, latitude, altitude in km.
-    SITE_COORD: `'${site.longitude.toFixed(4)},${site.latitude.toFixed(4)},${((site.elevationM ?? 0) / 1000).toFixed(3)}'`,
+    // East longitude, latitude, altitude in km. Rounded to 0.1° (a few km), as the kept answers are: JPL does not
+    // need to know where the telescope stands, and the difference to a comet's position is far below a degree.
+    SITE_COORD: `'${site.longitude.toFixed(1)},${site.latitude.toFixed(1)},${((site.elevationM ?? 0) / 1000).toFixed(3)}'`,
     START_TIME: `'${horizonsTime(start)}'`,
     STOP_TIME: `'${horizonsTime(stop)}'`,
     STEP_SIZE: "'1 h'",
@@ -179,6 +181,10 @@ const pruneOld = db.prepare<[string]>('DELETE FROM ephemerisCache WHERE fetchedA
 
 const inFlight = new Map<string, Promise<EphemerisRow[]>>();
 
+/** A body Horizons does not know is not asked about again for this long, so a mistyped name is one request a day. */
+const NOT_FOUND_MS = 24 * 3_600_000;
+const unknownBodies = new Map<string, { until: number; message: string }>();
+
 /**
  * The ephemeris of a body from the site, hourly, from `from` (the site's noon before the first night, floored to the
  * hour) for EPHEMERIS_DAYS days. Asked once per body, day and site (rounded to 0.1°, a few km), kept, and shared
@@ -200,6 +206,9 @@ export async function ephemerisFor(
       if (Array.isArray(rows)) return rows as EphemerisRow[];
     } catch { /* asked again below */ }
   }
+  const bodyKey = `${kind}|${designation}`;
+  const unknown = unknownBodies.get(bodyKey);
+  if (unknown && Date.now() < unknown.until) throw new HorizonsError(unknown.message, 'not-found');
   const pending = inFlight.get(key);
   if (pending) return pending;
   const request = (async () => {
@@ -209,7 +218,12 @@ export async function ephemerisFor(
     putCached.run(key, CACHE_VERSION, JSON.stringify(rows), now.toISOString());
     pruneOld.run(new Date(now.getTime() - 30 * 86_400_000).toISOString());
     return rows;
-  })().finally(() => inFlight.delete(key));
+  })().catch((err: unknown) => {
+    if (err instanceof HorizonsError && err.code === 'not-found') {
+      unknownBodies.set(bodyKey, { until: Date.now() + NOT_FOUND_MS, message: err.message });
+    }
+    throw err;
+  }).finally(() => inFlight.delete(key));
   inFlight.set(key, request);
   return request;
 }
@@ -233,4 +247,5 @@ export function positionAt(rows: EphemerisRow[], at: Date): { ra: number; dec: n
 export function _resetHorizonsForTests(): void {
   backoffUntil = 0;
   inFlight.clear();
+  unknownBodies.clear();
 }

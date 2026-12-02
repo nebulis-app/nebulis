@@ -46,7 +46,7 @@ beforeAll(async () => {
       res.end(JSON.stringify({ ok: res.statusCode === 200 }));
     });
   });
-  await new Promise<void>(r => relay.listen(0, r));
+  await new Promise<void>(r => relay.listen(0, '127.0.0.1', r));
   relayBase = `http://127.0.0.1:${(relay.address() as AddressInfo).port}`;
   process.env.NEBULIS_PUSH_RELAY_URL = relayBase;
 });

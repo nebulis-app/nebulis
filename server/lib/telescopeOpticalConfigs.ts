@@ -15,6 +15,7 @@
  */
 import { randomUUID } from 'crypto';
 import db from './db.js';
+import { forgetBorrowedScaleMetrics } from './frameAnalysis/cache.js';
 
 export interface TelescopeOpticalConfig {
   id: string;
@@ -104,6 +105,8 @@ export function addOpticalConfig(
     config.focalLengthMm, config.sensorWidthMm, config.sensorHeightMm, config.pixelSizeUm,
     config.createdAt,
   );
+  // A second configuration can change which one a night resolves to.
+  forgetBorrowedScaleMetrics();
   return config;
 }
 
@@ -119,6 +122,7 @@ export function updateOpticalConfig(
     merged.name, merged.focalLengthMm, merged.sensorWidthMm, merged.sensorHeightMm, merged.pixelSizeUm,
     id,
   );
+  if (merged.focalLengthMm !== current.focalLengthMm || merged.pixelSizeUm !== current.pixelSizeUm) forgetBorrowedScaleMetrics();
   const refreshed = stmts.getById.get(id);
   return refreshed ? rowToConfig(refreshed) : null;
 }
@@ -131,5 +135,6 @@ export function deleteOpticalConfig(id: string): boolean {
   if (!existing) return false;
   stmts.delete.run(id);
   stmts.clearActiveIfMatches.run(id);
+  forgetBorrowedScaleMetrics();
   return true;
 }

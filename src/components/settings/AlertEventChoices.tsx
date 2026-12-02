@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { ALERT_EVENTS, DEW_LEAD_CHOICES, ISS_LEAD_CHOICES, ISS_MIN_ALTITUDE_CHOICES, ISS_TRANSIT_RADIUS_CHOICES, POOR_NIGHT_POINT_CHOICES, type AlertDetails, type AlertEventType } from '../../lib/api/alerts';
+import { ALERT_EVENTS, DEW_LEAD_CHOICES, ISS_LEAD_CHOICES, ISS_MIN_ALTITUDE_CHOICES, POOR_NIGHT_POINT_CHOICES, type AlertDetails, type AlertEventType } from '../../lib/api/alerts';
+import { radiusChoices } from '../../lib/distance';
+import { useDistanceUnit } from '../../hooks/useDistanceUnit';
 import { leadLabel } from './alertLead';
 import { Select } from '../ui/Select';
 
@@ -21,6 +23,7 @@ export function AlertEventChoices({
   onChange: (next: { events: AlertEventType[]; details: AlertDetails }) => void;
 }) {
   const { t } = useTranslation('settings');
+  const distanceUnit = useDistanceUnit();
   const strong = isDark ? 'text-slate-200' : 'text-slate-800';
   const faint = isDark ? 'text-slate-500' : 'text-slate-400';
 
@@ -117,8 +120,8 @@ export function AlertEventChoices({
                   isDark={isDark} size="sm" className="w-auto"
                   aria-label={t('alerts.detail.issTransitRadiusLabel')}
                 >
-                  {[...new Set<number>([...ISS_TRANSIT_RADIUS_CHOICES, details.issTransitRadiusKm ?? 50])].sort((x, y) => x - y).map(km => (
-                    <option key={km} value={km}>{t('alerts.detail.issTransitRadius', { km })}</option>
+                  {radiusChoices(details.issTransitRadiusKm ?? 50, distanceUnit).map(r => (
+                    <option key={r.km} value={r.km}>{r.label}</option>
                   ))}
                 </Select>
               </label>

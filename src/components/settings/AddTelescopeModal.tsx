@@ -1313,7 +1313,8 @@ function RigSettingsEditor({
   profile, pendingSaveRef, isDark, inputClass, labelClass, helperClass,
 }: {
   profile: TelescopeProfile;
-  /** Set while this block holds valid unsaved edits, so the window's Save Changes can save them too. */
+  /** Set while this block holds unsaved edits, so the window's Save Changes can save them too. With an invalid pause
+   *  it rejects with the reason, so the window stays open instead of closing and dropping every edit. */
   pendingSaveRef?: MutableRefObject<(() => Promise<unknown>) | null>;
   isDark: boolean;
   inputClass: string;
@@ -1354,9 +1355,11 @@ function RigSettingsEditor({
   const { mutateAsync } = mutation;
   useEffect(() => {
     if (!pendingSaveRef) return;
-    pendingSaveRef.current = dirty && pauseValid ? () => mutateAsync() : null;
+    pendingSaveRef.current = !dirty ? null
+      : pauseValid ? () => mutateAsync()
+        : () => Promise.reject(new Error(t('addTelescopeModal.rigFlipPauseInvalid')));
     return () => { pendingSaveRef.current = null; };
-  }, [pendingSaveRef, dirty, pauseValid, mutateAsync]);
+  }, [pendingSaveRef, dirty, pauseValid, mutateAsync, t]);
 
   const addQuick = (name: string) => {
     if (filters.some(f => f.toLowerCase() === name.toLowerCase())) return;

@@ -63,7 +63,7 @@ import { FRAMING_MOSAIC_ENABLED } from '../lib/framingMosaic';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { flipInBlock, flipSettingsFor, type BlockFlip } from '../lib/meridianFlip';
 import { listTelescopes } from '../lib/api/telescopes';
-import { bodyPositionFor, placeMovingBody } from '../lib/cometPosition';
+import { bodyPositionFor, placeMovingBody, cometMatches } from '../lib/cometPosition';
 import { CometsPanel } from '../components/planner/CometsPanel';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin, TELESCOPE_PROFILE_PREFIX } from '../lib/telescopeFov';
 import { FitBadge } from '../components/FitBadge';
@@ -1526,7 +1526,21 @@ export function PlannerPage() {
       onQuickAdd={hasWindow ? handleQuickAdd : undefined}
       onShowDetails={handleShowTargetDetails}
       onOpenExplore={() => navigate(`/explore/all?visibility=tonight&sort=tonight&night=${selectedDateKey}`)}
-      cometsPanel={<CometsPanel data={comets} loading={cometsQuery.isLoading} isDark={isDark} observerTimezone={observerTimezone} />}
+      cometsPanel={({ query, formId, clear }) => (
+        <CometsPanel
+          data={comets}
+          loading={cometsQuery.isLoading}
+          isDark={isDark}
+          observerTimezone={observerTimezone}
+          query={query}
+          formId={formId}
+          onAdded={clear}
+          scheduledIds={scheduledIds}
+          onQuickAdd={hasWindow ? handleQuickAdd : undefined}
+          onShowDetails={handleShowTargetDetails}
+        />
+      )}
+      cometCount={query => comets?.bodies.filter(b => cometMatches(b, query)).length ?? 0}
     />
   );
 

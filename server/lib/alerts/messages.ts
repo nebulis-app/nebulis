@@ -6,7 +6,9 @@
  * live here, one table per language. Every table has the same keys; the
  * parity test in tests/backend/alertMessages.test.ts keeps it that way.
  */
-import type { AlertDetails, AlertEvent, AlertLanguage, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData, WatchdogAlertData } from './types.js';
+import type {
+  AlertDetails, AlertEvent, AlertLanguage, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData, WatchdogAlertData,
+} from './types.js';
 
 export interface AlertMessage {
   title: string;
@@ -31,8 +33,8 @@ const STRINGS = {
     transitTitleMoon: 'ISS crosses the Moon in {when}',
     transitTitleSun: 'ISS crosses the Sun in {when}',
     transitTime: 'At {time}, for {duration} s.',
-    transitInBand: 'You are inside the band, {distance} km from the centre line.',
-    transitDrive: 'The centre line is {distance} km to the {dir}: the band is {width} km wide.',
+    transitInBand: 'You are inside the band, {distance} from the center line.',
+    transitDrive: 'The center line is {distance} to the {dir}: the band is {width} wide.',
     transitDay: 'Times from orbit data {hours} h old: they will be worked out again 2 hours before.',
     transitFinal: 'Worked out again with orbit data {hours} h old. Check once more right before.',
     transitSolar: 'Solar filter on the telescope and the finder, always.',
@@ -88,8 +90,8 @@ const STRINGS = {
     goalReachedComplete: 'Every goal on it is reached.',
     goalCloseTitleOne: 'Goal within reach tonight: {object}',
     goalCloseTitleMany: '{count} goals within reach tonight',
-    goalCloseLine: '{object}: {left} {filter} left, up {up} tonight',
-    goalCloseLineNoFilter: '{object}: {left} left, up {up} tonight',
+    goalCloseLine: '{object}: {left} {filter} left, {up} clear tonight',
+    goalCloseLineNoFilter: '{object}: {left} left, {up} clear tonight',
     poorTitle: 'Poor night: {object}',
     poorKept: '{date}: {kept}% of {frames} frames kept, against {usual}% on its other nights',
     poorScore: 'Frame score {score}, usually {usual}.',
@@ -122,8 +124,8 @@ const STRINGS = {
     transitTitleMoon: 'L\'ISS passe devant la Lune dans {when}',
     transitTitleSun: 'L\'ISS passe devant le Soleil dans {when}',
     transitTime: 'À {time}, pendant {duration} s.',
-    transitInBand: 'Vous êtes dans la bande, à {distance} km de la ligne centrale.',
-    transitDrive: 'La ligne centrale est à {distance} km au {dir} : la bande fait {width} km de large.',
+    transitInBand: 'Vous êtes dans la bande, à {distance} de la ligne centrale.',
+    transitDrive: 'La ligne centrale est à {distance} au {dir} : la bande fait {width} de large.',
     transitDay: 'Heures tirées de données d\'orbite vieilles de {hours} h : elles seront recalculées 2 heures avant.',
     transitFinal: 'Recalculé avec des données d\'orbite vieilles de {hours} h. Vérifiez encore juste avant.',
     transitSolar: 'Filtre solaire sur le télescope et le chercheur, toujours.',
@@ -179,8 +181,8 @@ const STRINGS = {
     goalReachedComplete: 'Tous ses objectifs sont atteints.',
     goalCloseTitleOne: 'Objectif à portée ce soir : {object}',
     goalCloseTitleMany: '{count} objectifs à portée ce soir',
-    goalCloseLine: '{object} : encore {left} en {filter}, visible {up} ce soir',
-    goalCloseLineNoFilter: '{object} : encore {left}, visible {up} ce soir',
+    goalCloseLine: '{object} : encore {left} en {filter}, {up} de ciel dégagé ce soir',
+    goalCloseLineNoFilter: '{object} : encore {left}, {up} de ciel dégagé ce soir',
     poorTitle: 'Nuit médiocre : {object}',
     poorKept: '{date} : {kept} % des {frames} images gardées, contre {usual} % les autres nuits',
     poorScore: 'Score des images {score}, habituellement {usual}.',
@@ -213,8 +215,8 @@ const STRINGS = {
     transitTitleMoon: 'ISS vor dem Mond in {when}',
     transitTitleSun: 'ISS vor der Sonne in {when}',
     transitTime: 'Um {time}, für {duration} s.',
-    transitInBand: 'Sie stehen im Streifen, {distance} km von der Zentrallinie.',
-    transitDrive: 'Die Zentrallinie liegt {distance} km im {dir}: Der Streifen ist {width} km breit.',
+    transitInBand: 'Sie stehen im Streifen, {distance} von der Zentrallinie.',
+    transitDrive: 'Die Zentrallinie liegt {distance} im {dir}: Der Streifen ist {width} breit.',
     transitDay: 'Zeiten aus {hours} h alten Bahndaten: Sie werden 2 Stunden vorher neu berechnet.',
     transitFinal: 'Mit {hours} h alten Bahndaten neu berechnet. Prüfen Sie es kurz vorher noch einmal.',
     transitSolar: 'Sonnenfilter auf Teleskop und Sucher, immer.',
@@ -270,8 +272,8 @@ const STRINGS = {
     goalReachedComplete: 'Alle Ziele für dieses Objekt sind erreicht.',
     goalCloseTitleOne: 'Ziel heute Nacht erreichbar: {object}',
     goalCloseTitleMany: '{count} Ziele heute Nacht erreichbar',
-    goalCloseLine: '{object}: noch {left} {filter}, heute Nacht {up} sichtbar',
-    goalCloseLineNoFilter: '{object}: noch {left}, heute Nacht {up} sichtbar',
+    goalCloseLine: '{object}: noch {left} {filter}, heute Nacht {up} klar',
+    goalCloseLineNoFilter: '{object}: noch {left}, heute Nacht {up} klar',
     poorTitle: 'Schwache Nacht: {object}',
     poorKept: '{date}: {kept} % von {frames} Bildern behalten, in den anderen Nächten {usual} %',
     poorScore: 'Bildbewertung {score}, sonst {usual}.',
@@ -304,8 +306,8 @@ const STRINGS = {
     transitTitleMoon: 'La ISS cruza la Luna en {when}',
     transitTitleSun: 'La ISS cruza el Sol en {when}',
     transitTime: 'A las {time}, durante {duration} s.',
-    transitInBand: 'Está dentro de la franja, a {distance} km de la línea central.',
-    transitDrive: 'La línea central está a {distance} km al {dir}: la franja mide {width} km de ancho.',
+    transitInBand: 'Está dentro de la franja, a {distance} de la línea central.',
+    transitDrive: 'La línea central está a {distance} al {dir}: la franja mide {width} de ancho.',
     transitDay: 'Horas calculadas con datos de órbita de hace {hours} h: se recalcularán 2 horas antes.',
     transitFinal: 'Recalculado con datos de órbita de hace {hours} h. Compruébelo otra vez justo antes.',
     transitSolar: 'Filtro solar en el telescopio y el buscador, siempre.',
@@ -361,8 +363,8 @@ const STRINGS = {
     goalReachedComplete: 'Todos sus objetivos están alcanzados.',
     goalCloseTitleOne: 'Objetivo al alcance esta noche: {object}',
     goalCloseTitleMany: '{count} objetivos al alcance esta noche',
-    goalCloseLine: '{object}: faltan {left} en {filter}, visible {up} esta noche',
-    goalCloseLineNoFilter: '{object}: faltan {left}, visible {up} esta noche',
+    goalCloseLine: '{object}: faltan {left} en {filter}, {up} despejadas esta noche',
+    goalCloseLineNoFilter: '{object}: faltan {left}, {up} despejadas esta noche',
     poorTitle: 'Mala noche: {object}',
     poorKept: '{date}: se conserva el {kept} % de {frames} fotogramas, frente al {usual} % de sus otras noches',
     poorScore: 'Puntuación de los fotogramas {score}, normalmente {usual}.',
@@ -395,8 +397,8 @@ const STRINGS = {
     transitTitleMoon: 'ISS vóór de maan over {when}',
     transitTitleSun: 'ISS vóór de zon over {when}',
     transitTime: 'Om {time}, gedurende {duration} s.',
-    transitInBand: 'U staat binnen de strook, {distance} km van de centrale lijn.',
-    transitDrive: 'De centrale lijn ligt {distance} km naar het {dir}: de strook is {width} km breed.',
+    transitInBand: 'U staat binnen de strook, {distance} van de centrale lijn.',
+    transitDrive: 'De centrale lijn ligt {distance} naar het {dir}: de strook is {width} breed.',
     transitDay: 'Tijden uit baangegevens van {hours} uur oud: ze worden 2 uur vooraf opnieuw berekend.',
     transitFinal: 'Opnieuw berekend met baangegevens van {hours} uur oud. Controleer het vlak vooraf nog eens.',
     transitSolar: 'Zonnefilter op de telescoop en de zoeker, altijd.',
@@ -452,8 +454,8 @@ const STRINGS = {
     goalReachedComplete: 'Alle doelen voor dit object zijn bereikt.',
     goalCloseTitleOne: 'Doel vannacht binnen bereik: {object}',
     goalCloseTitleMany: '{count} doelen vannacht binnen bereik',
-    goalCloseLine: '{object}: nog {left} {filter}, vannacht {up} zichtbaar',
-    goalCloseLineNoFilter: '{object}: nog {left}, vannacht {up} zichtbaar',
+    goalCloseLine: '{object}: nog {left} {filter}, vannacht {up} helder',
+    goalCloseLineNoFilter: '{object}: nog {left}, vannacht {up} helder',
     poorTitle: 'Slechte nacht: {object}',
     poorKept: '{date}: {kept}% van {frames} beelden behouden, tegen {usual}% op de andere nachten',
     poorScore: 'Beeldscore {score}, normaal {usual}.',
@@ -548,7 +550,7 @@ function hoursLeft(sec: number, lang: AlertLanguage): string {
 function goalCloseBody(d: GoalCloseAlertData, lang: AlertLanguage): string {
   const s = STRINGS[lang];
   const lines = d.goals.slice(0, MAX_LISTED_OBJECTS).map(g => {
-    const vars = { object: g.objectName, left: hoursLeft(g.goalSec - g.exposureSec, lang), up: formatHours(g.hoursUp, lang), filter: g.filter ?? '' };
+    const vars = { object: g.objectName, left: hoursLeft(g.goalSec - g.exposureSec, lang), up: formatHours(g.clearHours, lang), filter: g.filter ?? '' };
     return fill(g.filter === null ? s.goalCloseLineNoFilter : s.goalCloseLine, vars);
   });
   const rest = d.goals.length - MAX_LISTED_OBJECTS;
@@ -574,6 +576,12 @@ const MAX_PLANNED_OBJECTS = 3;
 export interface AlertFormatOptions {
   details?: Partial<AlertDetails>;
   temperatureUnit?: 'celsius' | 'fahrenheit';
+  distanceUnit?: 'mi' | 'km';
+}
+
+/** "17.5 mi" or "28.2 km": the same text in every language. */
+export function formatDistance(km: number, unit: 'mi' | 'km'): string {
+  return `${(unit === 'mi' ? km / 1.609344 : km).toFixed(1)} ${unit}`;
 }
 
 export function formatTemperature(celsius: number, unit: 'celsius' | 'fahrenheit'): string {
@@ -803,8 +811,11 @@ export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: Ale
       const lines = [
         fill(s.transitTime, { time: `${formatClock(d.time, d.timeZone)}:${formatSeconds(d.time)}`, duration: d.durationSec.toFixed(1) }),
         d.siteInBand
-          ? fill(s.transitInBand, { distance: d.distanceKm.toFixed(1) })
-          : fill(s.transitDrive, { distance: d.distanceKm.toFixed(1), dir: compassPoint(d.bearingDeg, s.issCompass), width: (2 * d.bandHalfWidthKm).toFixed(1) }),
+          ? fill(s.transitInBand, { distance: formatDistance(d.distanceKm, options.distanceUnit ?? 'km') })
+          : fill(s.transitDrive, {
+            distance: formatDistance(d.distanceKm, options.distanceUnit ?? 'km'), dir: compassPoint(d.bearingDeg, s.issCompass),
+            width: formatDistance(2 * d.bandHalfWidthKm, options.distanceUnit ?? 'km'),
+          }),
         fill(d.stage === 'day' ? s.transitDay : s.transitFinal, { hours: Math.round(d.tleAgeHours) }),
       ];
       if (d.body === 'sun') lines.push(s.transitSolar);

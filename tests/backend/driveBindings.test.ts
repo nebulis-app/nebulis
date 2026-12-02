@@ -389,3 +389,37 @@ describe('pairing a drive with a telescope', () => {
     expect(fs.existsSync(path.join(drive, '.nebulis.dat'))).toBe(false);
   });
 });
+
+describe('getting out of a refused drive', () => {
+  it('stops refusing as soon as identity tracking is turned off', async () => {
+    const s50 = telescope('S50 Pro', makeDrive('id-stranger'), 'id-s50');
+    expect((await prepareActiveTransport(s50)).error).not.toBeNull();
+
+    db.prepare('UPDATE telescopeProfiles SET trackDeviceIdentity = 0 WHERE id = ?').run(s50.id);
+    const after = await prepareActiveTransport(getProfileById(s50.id)!);
+
+    expect(after.error).toBeNull();
+    expect(after.transport?.kind).toBe('local');
+  });
+
+  it('says which connection can be re-paired when no telescope owns the drive', async () => {
+    const drive = makeDrive('id-stranger');
+    const s50 = telescope('S50 Pro', drive, 'id-s50');
+
+    const result = await prepareActiveTransport(s50);
+
+    expect(result.mismatch).toMatchObject({ profileId: s50.id, path: drive });
+    expect(result.mismatch?.transportId).toBeTruthy();
+  });
+
+  it('offers no re-pair for a drive another telescope owns', async () => {
+    const s30Drive = makeDrive('id-s30');
+    const s50 = telescope('S50 Pro', s30Drive, 'id-s50');
+    telescope('S30 Pro', makeDrive(), 'id-s30', 'seestar-s30');
+
+    const result = await prepareActiveTransport(s50);
+
+    expect(result.error).toContain('S30 Pro');
+    expect(result.mismatch ?? null).toBeNull();
+  });
+});

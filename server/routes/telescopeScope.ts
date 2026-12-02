@@ -71,6 +71,7 @@ function sendError(res: Response, err: unknown): void {
   }
   if (err instanceof ScopeLinkError) {
     switch (err.kind) {
+      case 'released': res.apiError(409, 'DISCONNECTED', err.message); return;
       case 'no-key': res.apiError(409, 'NO_CONNECTION_KEY', err.message); return;
       case 'rejected-key': res.apiError(409, 'CONNECTION_KEY_REJECTED', err.message); return;
       case 'command': res.apiError(409, 'DEVICE_ERROR', err.message); return;

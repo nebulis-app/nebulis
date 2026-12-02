@@ -56,7 +56,7 @@ describe('Horizons answers', () => {
     expect(horizonsCommand('C/2023 A3', 'comet')).toBe("'DES=C/2023 A3;CAP;NOFRAG'");
     expect(horizonsCommand('4', 'asteroid')).toBe("'4;'");
     const url = new URL(horizonsQueryUrl('12P', 'comet', { ...PARIS, elevationM: 50 }, new Date('2026-11-26T12:00:00Z'), new Date('2026-11-27T12:00:00Z')));
-    expect(url.searchParams.get('SITE_COORD')).toBe("'2.3500,48.8500,0.050'");
+    expect(url.searchParams.get('SITE_COORD')).toBe("'2.4,48.9,0.050'");
     expect(url.searchParams.get('START_TIME')).toBe("'2026-11-26 12:00'");
     expect(url.searchParams.get('QUANTITIES')).toBe("'1,4,9'");
   });
@@ -94,6 +94,14 @@ describe('ephemerisFor', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     await ephemerisFor('C/2023 A3', 'comet', { latitude: 43.6, longitude: 1.44 }, from, fetcher); // another site
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('remembers a body Horizons does not know, so a mistyped name is not asked again on every load', async () => {
+    const fetcher = vi.fn(async () => NOPE);
+    for (const site of [PARIS, PARIS, { latitude: 43.6, longitude: 1.44 }]) {
+      await expect(ephemerisFor('C/2099 Z9', 'comet', site, new Date(), fetcher)).rejects.toThrow(/knows no body/);
+    }
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it('does not keep a failure', async () => {
@@ -175,9 +183,11 @@ describe('GET /planner/comets', () => {
     const app = express();
     app.use(express.json());
     app.use(apiEnvelope);
+    // The role the auth middleware would set; a request can ask to be a viewer.
+    app.use((req, _res, next) => { req.userRole = req.get('x-test-role') === 'viewer' ? 'viewer' : 'admin'; next(); });
     app.use('/planner', plannerRouter);
     server = http.createServer(app);
-    await new Promise<void>(resolve => server.listen(0, resolve));
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(async () => {
@@ -216,6 +226,71 @@ describe('GET /planner/comets', () => {
     expect(body.data.enabled).toBe(false);
     expect(body.data.bodies.map((b: { status: string }) => b.status)).toEqual(['idle', 'idle']);
     expect(calls).toHaveLength(0);
+  });
+
+  it('lets a viewer ask only for nights near today, since each new date asks JPL again', async () => {
+    updateSettingsData({ cometEphemerides: true });
+    const calls = mockHorizons();
+    const headers = { 'x-test-role': 'viewer' };
+    const { createSite, deleteSite } = await import('../../server/lib/observingSites');
+    const site = createSite({ name: 'Paris', ...PARIS, timezone: 'Europe/Paris' });
+    try {
+      for (const date of ['2020-01-01', '2099-01-01']) {
+        expect((await realFetch(`${base}/planner/comets?siteId=${site.id}&date=${date}`, { headers })).status).toBe(403);
+      }
+      expect(calls).toHaveLength(0);
+      const tonight = new Date().toISOString().slice(0, 10); // any day within the window will do
+      expect((await realFetch(`${base}/planner/comets?siteId=${site.id}&date=${tonight}`, { headers })).status).toBe(200);
+    } finally {
+      deleteSite(site.id);
+    }
+  });
+
+  it('keeps free coordinates for admins', async () => {
+    const res = await realFetch(`${base}/planner/comets?lat=10&lon=10`, { headers: { 'x-test-role': 'viewer' } });
+    expect(res.status).toBe(403);
+  });
+
+  it('removes a comet whose designation has a slash and a space, through its encoded address', async () => {
+    const res = await realFetch(`${base}/planner/comets/comet/${encodeURIComponent('C/2023 A3')}`, { method: 'DELETE' });
+    expect(res.status).toBe(200);
+    expect(listSmallBodies().map(b => b.designation)).not.toContain('C/2023 A3');
+  });
+
+  const add = (input: string) => realFetch(`${base}/planner/comets`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input }),
+  });
+  const listed = () => listSmallBodies().filter(b => b.source === 'watchlist').map(b => b.designation);
+
+  it('adds a body only once JPL knows it', async () => {
+    updateSettingsData({ cometEphemerides: true });
+    mockHorizons();
+    expect((await add('12P')).status).toBe(200);
+    expect(listed()).toContain('12P');
+    const unknown = await add('C/2099 Y8');
+    expect(unknown.status).toBe(404);
+    expect((await unknown.json()).error.code).toBe('NOT_FOUND');
+    expect(listed()).not.toContain('C/2099 Y8');
+  });
+
+  it('adds nothing while JPL cannot be reached', async () => {
+    updateSettingsData({ cometEphemerides: true });
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => (
+      String(input).startsWith('https://ssd.jpl.nasa.gov/') ? new Response('busy', { status: 503 }) : realFetch(input, init)
+    )) as typeof fetch;
+    const res = await add('12P');
+    expect(res.status).toBe(503);
+    expect((await res.json()).error.code).toBe('JPL_UNAVAILABLE');
+    expect(listed()).not.toContain('12P');
+  });
+
+  it('adds nothing, and asks nothing, while the setting is off', async () => {
+    updateSettingsData({ cometEphemerides: false });
+    const calls = mockHorizons();
+    const res = await add('12P');
+    expect(res.status).toBe(409);
+    expect(calls).toHaveLength(0);
+    expect(listed()).not.toContain('12P');
   });
 
   it("gives tonight's target, the next nights, and says which body Horizons does not know", async () => {

@@ -36,6 +36,7 @@ const NATIVE_NIGHT = '2026-09-12';
 const REDUCER_NIGHT = '2026-09-14';
 const M31_NIGHT = '2026-10-02';
 const SINGLE_NIGHT = '2026-09-24';
+const M16_NIGHT = '2026-10-03';
 const CAL = () => path.join(LIBRARY_DIR, '_archive', '_unscoped');
 
 let elendil: string;
@@ -62,9 +63,9 @@ const card = (k: string, v: string) => `${k.padEnd(8)}= ${v.padStart(20)}`.padEn
 const str = (k: string, v: string) => `${k.padEnd(8)}= '${v}'`.padEnd(80);
 
 /** A header-only FITS frame from a capture app that writes the telescope in TELESCOP (not an ASIAIR). */
-function fitsFile(cards: string[]): Buffer {
+function fitsFile(cards: string[], camera = 'ZWO ASI585MC'): Buffer {
   let header = [card('SIMPLE', 'T'), card('BITPIX', '16'), card('NAXIS', '2'), card('NAXIS1', '3840'), card('NAXIS2', '2160'),
-    card('XPIXSZ', '2.9'), str('INSTRUME', 'ZWO ASI585MC'), ...cards, 'END'.padEnd(80)].join('');
+    card('XPIXSZ', '2.9'), str('INSTRUME', camera), ...cards, 'END'.padEnd(80)].join('');
   header = header.padEnd(Math.ceil(header.length / 2880) * 2880);
   return Buffer.concat([Buffer.from(header, 'ascii'), Buffer.alloc(2880)]);
 }
@@ -77,6 +78,17 @@ function addM31Light(telescope: string, seq: number) {
     str('FILTER', 'L'), str('IMAGETYP', 'Light'),
   ]));
   recordLibraryFile({ objectId: 'M31', folderName: 'M31', fileName: name, role: 'sub', captureDate: M31_NIGHT, captureTime: `22${seq}000` });
+}
+
+/** An M16 light whose capture software wrote the camera as `camera`. */
+function addM16Light(camera: string, seq: number) {
+  const name = `Light_M16_300.0s_Bin1_L_gain100_20261003-22${seq}000_-10.0C_000${seq}.fit`;
+  fs.mkdirSync(path.join(LIBRARY_DIR, 'M16'), { recursive: true });
+  fs.writeFileSync(path.join(LIBRARY_DIR, 'M16', name), fitsFile([
+    str('TELESCOP', 'SPA-2'), card('EXPTIME', '300'), card('GAIN', '100'), card('XBINNING', '1'), card('CCD-TEMP', '-10'),
+    str('FILTER', 'L'), str('IMAGETYP', 'Light'),
+  ], camera));
+  recordLibraryFile({ objectId: 'M16', folderName: 'M16', fileName: name, role: 'sub', captureDate: M16_NIGHT, captureTime: `22${seq}000` });
 }
 
 beforeAll(() => {
@@ -114,6 +126,13 @@ beforeAll(() => {
   fs.writeFileSync(path.join(CAL(), 'Flats', 'Flat_1.0s_Bin1_L_gain100_20261003-060000_-10.0C_0001.fit'), fitsFile([
     str('TELESCOP', 'Askar 91F'), card('EXPTIME', '1'), card('GAIN', '100'), card('XBINNING', '1'), str('FILTER', 'L'), str('IMAGETYP', 'Flat'),
   ]));
+
+  object('M16');
+  addM16Light('FLI', 1);
+  addM16Light('FLI PL16803', 2);
+  writeAsiairFits(path.join(CAL(), 'Bias'), 'bias', {
+    name: ASIAIR_FRAMES.bias, set: { INSTRUME: "'FLI PL16803'", NAXIS1: '3840', NAXIS2: '2160', XPIXSZ: '2.9', XBINNING: '1' },
+  });
 
   object('NGC891');
   for (const seq of [1, 2]) {
@@ -282,6 +301,16 @@ describe('a single rig', () => {
   });
 });
 
+describe('one camera written under two names on one night', () => {
+  it('is one group under the full name, so Siril gets each calibration frame once', async () => {
+    const data = await buildStackingPlan('M16', [M16_NIGHT]);
+    expect(data.plan.rigs).toBeUndefined();
+    expect(data.plan.groups.map(g => [g.camera, g.frames])).toEqual([['FLI PL16803', 2]]);
+    const biases = buildExportEntries(data, 'siril', 'out').map(e => e.name).filter(n => n.includes('/biases/'));
+    expect(biases).toHaveLength(1);
+  });
+});
+
 describe('assignRigSets', () => {
   const train = (over: Partial<LightTrain>): LightTrain => ({
     source: 'session', telescopeId: 't1', name: 'Elendil', configId: null, configName: null, focalLengthMm: 609, camera: 'ZWO ASI585MC', ...over,
@@ -305,6 +334,36 @@ describe('assignRigSets', () => {
     expect(assignRigSets([train({}), unknown]).sets.size).toBe(1);
   });
 
+  describe('lights with no telescope recorded', () => {
+    const header = (over: Partial<LightTrain> = {}): LightTrain =>
+      train({ source: 'header', telescopeId: null, name: 'ZWO AM3N', focalLengthMm: 610, ...over });
+
+    it('join the one recorded set with their camera and focal length, so one telescope stays one set', () => {
+      for (const lights of [[train({}), header()], [header({ name: null }), train({})]]) {
+        const { ids, sets } = assignRigSets(lights);
+        expect(sets.size).toBe(1);
+        expect(new Set(ids).size).toBe(1);
+        // The set keeps the recorded telescope's name, not the mount an ASIAIR writes in TELESCOP.
+        expect([...sets.values()][0].train).toMatchObject({ source: 'session', name: 'Elendil' });
+      }
+    });
+
+    it('stay apart at another focal length or with another camera', () => {
+      expect(assignRigSets([train({}), header({ focalLengthMm: 360 })]).sets.size).toBe(2);
+      expect(assignRigSets([train({}), header({ camera: 'ZWO ASI2600MM Pro' })]).sets.size).toBe(2);
+    });
+
+    it('stay apart when the header does not say both camera and focal length', () => {
+      expect(assignRigSets([train({}), header({ camera: null })]).sets.size).toBe(2);
+      expect(assignRigSets([train({}), header({ focalLengthMm: null })]).sets.size).toBe(2);
+    });
+
+    it('stay apart when two recorded sets fit them equally', () => {
+      const twin = train({ telescopeId: 't2', name: 'Narya' });
+      expect(assignRigSets([train({}), twin, header()]).sets.size).toBe(3);
+    });
+  });
+
   it('keeps two cameras on one telescope apart', () => {
     expect(assignRigSets([train({}), train({ camera: 'ZWO ASI2600MM Pro' })]).sets.size).toBe(2);
   });
@@ -325,6 +384,12 @@ describe('assignRigSets', () => {
     // The set is named after the full name, whichever light came first.
     const first = assignRigSets([spa2({ camera: 'FLI', sensor: PL16803 }), spa2({ camera: 'FLI PL16803', sensor: PL16803 })]);
     expect([...first.sets.values()][0].train.camera).toBe('FLI PL16803');
+  });
+
+  it('allows the sensor size the calibration matcher allows, so binning that rounds does not split a camera', () => {
+    const full = spa2({ camera: 'FLI PL16803', sensor: PL16803 });
+    expect(assignRigSets([full, spa2({ camera: 'FLI', sensor: { px: [4094, 4096], pixelUm: 9 } })]).sets.size).toBe(1);
+    expect(assignRigSets([full, spa2({ camera: 'FLI', sensor: { px: [4093, 4096], pixelUm: 9 } })]).sets.size).toBe(2);
   });
 
   it('keeps a shortened name apart when its sensor differs, is unknown, or fits two cameras', () => {

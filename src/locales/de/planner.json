@@ -475,7 +475,11 @@
     "title": "{{filter}}: {{done}} von {{goal}}",
     "noFilter": "Ohne Filter",
     "complete": "Ziele erreicht",
-    "completeTitle": "Alle Integrationsziele für dieses Objekt sind erreicht"
+    "completeTitle": "Alle Integrationsziele für dieses Objekt sind erreicht",
+    "nights_one": "≈ {{count}} Nacht",
+    "nights_other": "≈ {{count}} Nächte",
+    "nightsTitle": "Ausgehend von {{duration}} Einzelbildern in einer typischen Nacht mit dem Teleskop des Planers",
+    "nightsTitleKept": "Ausgehend von {{duration}} behaltenen Einzelbildern in einer typischen Nacht mit dem Teleskop des Planers ({{pct}} % der geprüften Bilder behalten)"
   },
   "planOutcome": {
     "status": {
@@ -604,11 +608,12 @@
   },
   "comets": {
     "disabled": "Schalten Sie Kometen und Asteroiden unter Einstellungen → Bibliothek ein, um zu sehen, wo sie stehen.",
-    "addLabel": "Komet oder Asteroid hinzufügen",
-    "addPlaceholder": "C/2023 A3, 12P, 4 Vesta…",
-    "add": "Hinzufügen",
+    "searchOrAdd": "Suchen oder hinzufügen: 12P, C/2023 A3…",
+    "checking": "„{{name}}“ wird bei JPL geprüft…",
+    "addNamed": "„{{name}}“ hinzufügen",
+    "libraryNote": "Kometen aus Ihrer Bibliothek erscheinen hier.",
+    "addHint": "Um einen weiteren zu verfolgen, geben Sie oben seinen Namen oder seine Bezeichnung ein.",
     "loading": "JPL Horizons wird gefragt…",
-    "empty": "Noch kein Komet oder Asteroid. Fügen Sie einen über Bezeichnung, Nummer oder Namen hinzu.",
     "kind": {
       "comet": "Komet",
       "asteroid": "Asteroid"

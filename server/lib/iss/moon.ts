@@ -3,7 +3,7 @@
  * 47: the ELP-2000/82 series truncated to its main terms, about 10" in longitude and 4" in latitude).
  *
  * SunCalc's Moon, used everywhere else in Nebulis, is good to a fraction of a degree, which is plenty for "is the Moon
- * up". A transit band is a few kilometres wide: at the ISS's distance a tenth of a degree moves it by a kilometre or
+ * up". A transit band is a few kilometers wide: at the ISS's distance a tenth of a degree moves it by a kilometer or
  * more, so it needs this. The tests hold it to Skyfield's DE421 Moon.
  *
  * The series runs on Terrestrial Time; UTC is converted with the current leap seconds (37 since 2017) plus the fixed
@@ -61,7 +61,7 @@ export interface MoonPosition {
   /** Ecliptic longitude (true, with nutation) and latitude of date, degrees. */
   longitude: number;
   latitude: number;
-  /** Centre of the Earth to centre of the Moon, km. */
+  /** Center of the Earth to center of the Moon, km. */
   distanceKm: number;
   /** The same as a vector in SGP4's TEME frame (true equator, mean equinox of date), the ISS's frame, km. */
   x: number;

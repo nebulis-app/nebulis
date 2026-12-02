@@ -33,6 +33,24 @@ const WINDOW_START = new Date('2026-01-01T02:00:00Z');
 const WINDOW_END = new Date('2026-01-01T04:00:00Z');
 const HIGH_DEC = 65; // near-circumpolar at lat 40
 
+describe('generateNightPlan — quasars', () => {
+  const params = {
+    observerLat: OBSERVER_LAT, observerLon: OBSERVER_LON, windowStart: WINDOW_START, windowEnd: WINDOW_END,
+    slotMinutes: 60, maxObjects: 1, minAlt: 30, moonIllumination: 0, visibleSkyMap: null, unimagedOnly: false,
+  };
+  // A quasar is a faint dot: someone has to ask for it, however high it stands.
+  const quasar = candidate({ id: 'quasar', type: 'Quasar', ra: 12, dec: HIGH_DEC, commonNames: ['TON 618'] });
+
+  it('never picks one on its own', () => {
+    expect(generateNightPlan({ ...params, targets: [quasar] })).toEqual([]);
+  });
+
+  it('plans one the user has set an integration goal for', () => {
+    const wanted = { ...quasar, goals: [{ filter: null, goalSec: 3600, remainingSec: 3600 }] };
+    expect(generateNightPlan({ ...params, targets: [wanted], favorGoals: true }).map(b => b.target.id)).toEqual(['quasar']);
+  });
+});
+
 describe('generateNightPlan — already-imaged objects', () => {
   it('does not penalize already-imaged objects when unimagedOnly is false', () => {
     // Two otherwise-identical candidates at the same coordinates: one already

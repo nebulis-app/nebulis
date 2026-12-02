@@ -13,7 +13,7 @@ import { nightWindowFor, plannerToday } from '../../lib/nightWindow';
 import { formatTime } from '../../lib/forecastScore';
 import { formatNumber } from '../../lib/formatLocale';
 import { Select } from '../ui/Select';
-import { knownTimeZones } from '../../lib/timeZones';
+import { TimeZonePicker, TimeZoneNote } from '../ui/TimeZonePicker';
 
 /**
  * A whole-number minutes field that lets you finish typing. The number is only settled (held to the allowed range,
@@ -268,19 +268,13 @@ export function SiteEditorModal({
               coordinates used to have no zone at all, with nowhere to set one. */}
           <div>
             <label className={labelClass} htmlFor="site-time-zone">{t('siteEditorModal.timezoneLabel')}</label>
-            <input
+            <TimeZonePicker
               id="site-time-zone"
-              type="text"
-              list="site-time-zones"
-              spellCheck={false}
-              placeholder={t('siteEditorModal.timezonePlaceholder')}
-              className={inputClass}
+              label={t('siteEditorModal.timezoneLabel')}
               value={timezone}
-              onChange={e => setTimezone(e.target.value.trim())}
+              onChange={setTimezone}
             />
-            <datalist id="site-time-zones">
-              {knownTimeZones().map(zone => <option key={zone} value={zone} />)}
-            </datalist>
+            <TimeZoneNote zone={timezone} className={`mt-1 text-[0.75rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
             <p className={`mt-1 text-[0.75rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{t('siteEditorModal.timezoneHint')}</p>
           </div>
 

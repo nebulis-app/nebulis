@@ -39,6 +39,7 @@ describe('alerts for a site with no saved time zone', () => {
     }] as ReturnType<GoalAlertSources['progress']>,
     names: () => new Map([['NGC891', 'NGC 891']]),
     hoursUp: () => 5,
+    forecast: () => Promise.resolve([]),
   };
 
   beforeAll(async () => {
@@ -47,7 +48,7 @@ describe('alerts for a site with no saved time zone', () => {
       req.on('data', c => { body += c; });
       req.on('end', () => { received.push(JSON.parse(body)); res.end(); });
     });
-    await new Promise<void>(r => server.listen(0, r));
+    await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(async () => { await new Promise<void>(r => server.close(() => r())); });

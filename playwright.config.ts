@@ -6,7 +6,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
+  // `list` prints each test with its time as it finishes; `html` keeps the report with traces and screenshots.
+  reporter: [['list'], ['html']],
   // The control page renders a lot of live cards; under a fully parallel local run a 5 s poll can lose the race with a busy CPU.
   expect: { timeout: 10_000 },
 

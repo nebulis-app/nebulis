@@ -28,7 +28,7 @@ beforeAll(async () => {
   app.get('/whoami', (req, res) => { res.apiSuccess({ userId: req.userId, role: req.userRole, viaApiKey: req.viaApiKey === true }); });
   app.get('/admin-only', requireAdmin, (_req, res) => { res.apiSuccess({ ok: true }); });
   server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 

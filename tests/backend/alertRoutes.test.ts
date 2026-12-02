@@ -41,7 +41,7 @@ beforeAll(async () => {
   });
   app.use('/alerts', alertsRouter);
   server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   receiver = http.createServer((req, res) => {
@@ -53,7 +53,7 @@ beforeAll(async () => {
       res.end(replyStatus === 200 ? 'ok' : 'nope');
     });
   });
-  await new Promise<void>(resolve => receiver.listen(0, resolve));
+  await new Promise<void>(resolve => receiver.listen(0, '127.0.0.1', resolve));
   receiverUrl = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}`;
 });
 

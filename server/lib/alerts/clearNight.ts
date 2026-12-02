@@ -26,6 +26,11 @@ const HOUR_MS = 3_600_000;
  *  cloud cover says. */
 const MAX_PRECIP_PROB = 40;
 
+/** One forecast hour counts as clear: under the cloud limit, and unlikely to rain. */
+export function isClearHour(h: Pick<ForecastHour, 'cloudCover' | 'precipProb'>, maxCloudCover: number): boolean {
+  return h.cloudCover <= maxCloudCover && h.precipProb < MAX_PRECIP_PROB;
+}
+
 export interface ClearNightInput {
   hours: ForecastHour[];
   lat: number;
@@ -130,7 +135,7 @@ export function evaluateClearNight(input: ClearNightInput): ClearNightAlertData 
     const s = Math.max(hStart, start);
     const e = Math.min(hStart + HOUR_MS, end);
     if (e <= s) continue;
-    const clear = h.cloudCover <= input.maxCloudCover && h.precipProb < MAX_PRECIP_PROB;
+    const clear = isClearHour(h, input.maxCloudCover);
     if (!clear) {
       closeRun();
       continue;

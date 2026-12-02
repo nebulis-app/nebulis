@@ -90,14 +90,13 @@ function markAllSeeded(): void {
 }
 
 describe('NavVisibilityProvider initial state from storage', () => {
-  it('drops unknown ids, non-strings, and the locked settings id from the hidden list', () => {
+  it('drops unknown ids, non-strings, and the removed settings and help ids from the hidden list', () => {
     markAllSeeded();
-    localStorage.setItem(HIDDEN_KEY, JSON.stringify(['gallery', 'removed-item', 3, null, 'settings']));
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(['gallery', 'removed-item', 3, null, 'settings', 'help']));
 
     const nav = readNavState();
 
     expect([...nav.hidden]).toEqual(['gallery']);
-    expect(nav.isVisible('settings')).toBe(true);
   });
 
   it('treats a non-array hidden payload as the default hidden set', () => {
@@ -116,8 +115,8 @@ describe('NavVisibilityProvider initial state from storage', () => {
     const order = readNavState().order;
 
     expect(order).toEqual([
-      'help', 'library', 'gallery', 'observations', 'forecast',
-      'planner', 'control', 'explore', 'catalogs', 'calibrations', 'settings',
+      'library', 'gallery', 'observations', 'forecast',
+      'planner', 'control', 'explore', 'catalogs', 'calibrations',
     ]);
   });
 

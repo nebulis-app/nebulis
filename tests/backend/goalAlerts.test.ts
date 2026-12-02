@@ -18,6 +18,7 @@ import { _setRetryDelayForTests } from '../../server/lib/alerts/delivery';
 import {
   decideGoalsReached, goalsWithinReach, hoursUpTonight, runGoalAlerts, _resetGoalAlertsForTests, type GoalAlertSources, type GoalSnapshot,
 } from '../../server/lib/alerts/goalAlerts';
+import type { ForecastHour } from '../../server/lib/forecastCache';
 import { formatAlert } from '../../server/lib/alerts/messages';
 import { createAlertChannel, deleteAlertChannel, listAlertChannels, setAlertConfig, setAlertState } from '../../server/lib/alerts/store';
 import { createSite, getActiveSite, setActiveSite } from '../../server/lib/observingSites';
@@ -41,7 +42,7 @@ beforeAll(async () => {
       res.end();
     });
   });
-  await new Promise<void>(r => receiver.listen(0, r));
+  await new Promise<void>(r => receiver.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}`;
 });
 
@@ -91,7 +92,7 @@ describe('deciding which goals fit tonight', () => {
   const name = (id: string) => `name of ${id}`;
   it('lists the goals whose time left fits in the hours the object is up', () => {
     const goals = goalsWithinReach([progress(7), progress(2, 10, 'M31')], id => (id === 'NGC891' ? 4 : 5), new Set(), name);
-    expect(goals).toEqual([{ objectId: 'NGC891', objectName: 'name of NGC891', filter: 'D1', goalSec: 10 * H, exposureSec: 7 * H, hoursUp: 4 }]);
+    expect(goals).toEqual([{ objectId: 'NGC891', objectName: 'name of NGC891', filter: 'D1', goalSec: 10 * H, exposureSec: 7 * H, clearHours: 4 }]);
   });
   it('leaves out goals already reached, already announced, or on objects not up or not in the catalog', () => {
     expect(goalsWithinReach([progress(10)], () => 8, new Set(), name)).toEqual([]);
@@ -112,6 +113,33 @@ describe('hours up tonight', () => {
   });
 });
 
+describe('clear hours while the object is up', () => {
+  const HOUR = 3600_000;
+  /** A forecast for every hour from noon to noon in Chicago, cloudy except where `clear` says. */
+  const forecast = (clear: (hourUtc: Date) => boolean, precip = 0) => Array.from({ length: 24 }, (_, i) => {
+    const at = new Date(Date.parse('2026-11-27T18:00:00Z') + i * HOUR);
+    return { time: at.toISOString(), cloudCover: clear(at) ? 5 : 95, precipProb: precip } as ForecastHour;
+  });
+  const hoursWith = (hours: ForecastHour[], from = new Date('2026-11-27T23:00:00Z')) => {
+    setActiveSite(createSite({ name: 'Chicago clear', latitude: 41.9, longitude: -87.6, timezone: 'America/Chicago' }).id);
+    return hoursUpTonight('M31', getActiveSite(), '2026-11-27', { hours, maxCloudCover: 30, from });
+  };
+
+  it('counts only forecast clear hours, under the cloud limit and dry', () => {
+    const up = hoursUpTonight('M31', getActiveSite(), '2026-11-27')!;
+    expect(hoursWith(forecast(() => false))).toBe(0);
+    expect(hoursWith(forecast(() => true))).toBeCloseTo(up, 0);
+    // Two clear hours in the middle of the night (02:00 to 04:00 UTC is 20:00 to 22:00 in Chicago).
+    expect(hoursWith(forecast(at => at.getUTCHours() === 2 || at.getUTCHours() === 3))).toBe(2);
+    expect(hoursWith(forecast(() => true, 80))).toBe(0);
+  });
+
+  it('counts nothing already gone by the time of the check, and nothing the forecast does not cover', () => {
+    expect(hoursWith(forecast(() => true), new Date('2026-11-28T13:00:00Z'))).toBe(0);
+    expect(hoursWith([])).toBe(0);
+  });
+});
+
 describe('the goal checks', () => {
   let current: ObjectIntegrationProgress[] = [];
   let reads = 0;
@@ -119,6 +147,7 @@ describe('the goal checks', () => {
     progress: () => { reads++; return current; },
     names: () => new Map([['NGC891', 'NGC 891']]),
     hoursUp: () => 5,
+    forecast: () => Promise.resolve([]),
   };
   const channel = (events: AlertEventType[], name = 'ntfy') =>
     createAlertChannel({ name, kind: 'webhook', url: `${base}/${name}`, events });
@@ -183,8 +212,8 @@ describe('the goal checks', () => {
     expect(received[0]!.body).toMatchObject({
       event: 'goal.close',
       title: 'Goal within reach tonight: NGC 891',
-      message: 'NGC 891: 3 h D1 left, up 5 h tonight',
-      data: { siteName: 'Backyard', night: '2026-11-27', goals: [{ objectId: 'NGC891', filter: 'D1', hoursUp: 5 }] },
+      message: 'NGC 891: 3 h D1 left, 5 h clear tonight',
+      data: { siteName: 'Backyard', night: '2026-11-27', goals: [{ objectId: 'NGC891', filter: 'D1', clearHours: 5 }] },
     });
     // Later the same evening, and the next evening with the goal still open: not again.
     expect(await runGoalAlerts(new Date(EVENING.getTime() + 3600_000), sources)).toBe(0);
@@ -193,6 +222,31 @@ describe('the goal checks', () => {
     // A raised goal is a new one.
     current = [progress(7, 11)];
     expect(await runGoalAlerts(new Date(EVENING.getTime() + 48 * 3600_000), sources)).toBe(1);
+  });
+
+  it('does not use up the goal on a night with no clear time, and sends it on the next clear one', async () => {
+    channel(['goal.close']);
+    current = [progress(7)];
+    let clear = 0;
+    const cloudy: GoalAlertSources = { ...sources, hoursUp: () => clear };
+    expect(await runGoalAlerts(EVENING, cloudy)).toBe(0);
+    clear = 4;
+    expect(await runGoalAlerts(new Date(EVENING.getTime() + 24 * 3600_000), cloudy)).toBe(1);
+  });
+
+  it('waits for a forecast: with none, the evening is not counted as checked, and it asks again later', async () => {
+    channel(['goal.close']);
+    current = [progress(7)];
+    let asks = 0;
+    let available = false;
+    const flaky: GoalAlertSources = { ...sources, forecast: () => { asks++; return Promise.resolve(available ? [] : null); } };
+    expect(await runGoalAlerts(EVENING, flaky)).toBe(0);
+    // Not asked again every minute.
+    expect(await runGoalAlerts(new Date(EVENING.getTime() + 60_000), flaky)).toBe(0);
+    expect(asks).toBe(1);
+    available = true;
+    expect(await runGoalAlerts(new Date(EVENING.getTime() + 16 * 60_000), flaky)).toBe(1);
+    expect(asks).toBe(2);
   });
 
   it('says nothing when no goal fits', async () => {
@@ -217,7 +271,7 @@ describe('the goal alert text', () => {
         type: 'goal.close', occurredAt: '',
         data: {
           siteName: 'Backyard', night: '2026-11-27', timeZone: 'America/Chicago',
-          goals: [{ objectId: 'NGC891', objectName: 'NGC 891', filter: 'D1', goalSec: 10 * H, exposureSec: 7.6 * H, hoursUp: 5.5 }],
+          goals: [{ objectId: 'NGC891', objectName: 'NGC 891', filter: 'D1', goalSec: 10 * H, exposureSec: 7.6 * H, clearHours: 5.5 }],
         },
       }, lang);
       expect(close.title, lang).toContain('NGC 891');
@@ -232,10 +286,10 @@ describe('the goal alert text', () => {
       data: { objectId: 'M31', objectName: 'M31', filters: [{ filter: null, goalSec: 4 * H, exposureSec: 4 * H }], complete: true },
     }, 'en');
     expect(reached.body).toBe('4 h reached\nEvery goal on it is reached.');
-    const goals = Array.from({ length: 7 }, (_, i) => ({ objectId: `M${i}`, objectName: `M${i}`, filter: null, goalSec: 2 * H, exposureSec: 0.2 * H, hoursUp: 6 }));
+    const goals = Array.from({ length: 7 }, (_, i) => ({ objectId: `M${i}`, objectName: `M${i}`, filter: null, goalSec: 2 * H, exposureSec: 0.2 * H, clearHours: 6 }));
     const close = formatAlert({ type: 'goal.close', occurredAt: '', data: { siteName: 'B', night: '2026-11-27', timeZone: 'UTC', goals } }, 'en');
     expect(close.title).toBe('7 goals within reach tonight');
-    expect(close.body.split('\n')).toEqual(['M0: 2 h left, up 6 h tonight', 'M1: 2 h left, up 6 h tonight', 'M2: 2 h left, up 6 h tonight',
-      'M3: 2 h left, up 6 h tonight', 'M4: 2 h left, up 6 h tonight', '+2 more']);
+    expect(close.body.split('\n')).toEqual(['M0: 2 h left, 6 h clear tonight', 'M1: 2 h left, 6 h clear tonight', 'M2: 2 h left, 6 h clear tonight',
+      'M3: 2 h left, 6 h clear tonight', 'M4: 2 h left, 6 h clear tonight', '+2 more']);
   });
 });

@@ -29,7 +29,7 @@ beforeAll(async () => {
   app.use((req, _res, next) => { req.id = 'test'; req.userId = 'u'; req.userRole = 'admin'; next(); });
   app.use('/storage', storageRouter);
   server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   for (const [objectId, sizes] of [['M31', [1000, 500]], ['M42', [4000]]] as const) {

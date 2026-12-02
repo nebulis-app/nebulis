@@ -1,0 +1,9 @@
+{
+  "filters" : [
+    "Ha",
+    "OIII"
+  ],
+  "flipPauseMinutes" : 15,
+  "mount" : "equatorial",
+  "sensorType" : "mono"
+}

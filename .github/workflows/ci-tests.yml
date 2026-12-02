@@ -2,7 +2,9 @@ name: Tests
 
 on:
   push:
-    branches: ['**']
+    # Not `beta`: every push to it comes with a v<version>-beta tag on the same commit
+    # (scripts/sync-public.mjs), and the tag run covers it, docker-boot included.
+    branches: ['**', '!beta']
     # A release tag must run this gate. `branches` does not match a tag ref, so before
     # this line a tag published an image that no unit, lint or e2e gate had seen
     # (review 2026-11-14, finding B1).
@@ -178,10 +180,11 @@ jobs:
           test "$code" = "200"
           # The version the container reports must be the version in the tag.
           # A beta tag is v<version>-beta while the app version has no suffix, so
-          # both sides are compared without one.
+          # both sides are compared without one. The server also appends its build
+          # number ("2.3.1 (327)"), which a tag never carries.
           want="${GITHUB_REF_NAME#v}"; want="${want%%-*}"
           got=$(node -e "process.stdout.write(String(require('./health.json').data.version || ''))")
-          got="${got%%-*}"
+          got="${got%% *}"; got="${got%%-*}"
           echo "tag: $want  health.version: $got"
           test "$got" = "$want"
 

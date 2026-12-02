@@ -219,7 +219,8 @@
         "run_end_finished": "Séquence terminée",
         "run_end_paused": "Séquence en pause",
         "run_end_stopped": "Séquence arrêtée",
-        "shutdown": "ASIAIR éteint"
+        "shutdown": "ASIAIR éteint",
+        "home": "Monture en position de parking"
       }
     },
     "frameReview": {
@@ -1024,6 +1025,27 @@
       "running": "Plan en cours",
       "guiding": "Guidage",
       "idle": "Au repos"
+    },
+    "equipment": {
+      "title": "Équipement",
+      "mount": "Monture",
+      "focuser": "Mise au point (EAF)",
+      "wheel": "Roue à filtres (EFW)",
+      "rotator": "Rotateur (CAA)",
+      "home": "En position de parking",
+      "tracking": "suivi actif",
+      "notTracking": "suivi arrêté",
+      "pierSide": "côté {{side}}",
+      "side": {
+        "East": "est",
+        "West": "ouest"
+      },
+      "solvedAt": "résolu à {{time}}",
+      "sentAt": "pointé à {{time}}",
+      "position": "Position {{position}}",
+      "atAutofocus": "à l'autofocus de {{time}}",
+      "noFilterChange": "Aucun changement noté cette nuit",
+      "caaLive": "CAA à {{angle}}° (mécanique, en direct)"
     }
   },
   "printReport": {

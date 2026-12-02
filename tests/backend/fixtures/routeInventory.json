@@ -3080,6 +3080,13 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/telescopes/:id/asiair/live",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/telescopes/:id/control/abort",
     "guards": [

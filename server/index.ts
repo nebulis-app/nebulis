@@ -53,6 +53,7 @@ import { plannerRouter } from './routes/planner.js';
 import { skyEventsRouter } from './routes/skyEvents.js';
 import { gearRouter } from './routes/gear.js';
 import { journalRouter } from './routes/journal.js';
+import { stopAllAsiairLive } from './lib/asiair/live.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
 import { reportsRouter } from './routes/reports.js';
@@ -992,6 +993,7 @@ const shutdown = createShutdown({
   requestStop: () => {
     cancelImport();
     if (isArchiveRunning()) cancelArchiveRun();
+    stopAllAsiairLive();
   },
   onStart: requestTracker.markClosing,
   closeDatabase: () => {

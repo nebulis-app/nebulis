@@ -2,8 +2,8 @@
  * The control center page. Routes: /control (the telescope used last) and /control/:id.
  *
  * It owns which telescope is showing: the switcher across the top changes the address, and the whole control center below is
- * rebuilt for that telescope, so nothing from one carries over to another. Only Seestars have a control center, so only they are
- * listed. With no Seestar set up, the page says how to add one.
+ * rebuilt for that telescope, so nothing from one carries over to another. Seestars have a control center; an ASIAIR has a
+ * read-only view of its night (AsiairControl), its own app keeping the controls. With neither set up, the page says how to add one.
  */
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -12,9 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { Telescope } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { getAllTelescopeStatus, listTelescopes } from '../lib/api/telescopes';
-import { isSeestarKind } from '../lib/telescopePresets';
+import { isAsiairKind, isSeestarKind } from '../lib/telescopePresets';
 import { choosePaneTelescope, defaultCompanion, pairHref, pickCompanion, pickTelescope, readRemembered, remember } from '../lib/controlTelescope';
 import { TelescopeControl } from './TelescopeControl';
+import { AsiairControl } from '../components/telescopeControl/AsiairControl';
 import { TelescopeSwitcher } from '../components/telescopeControl/TelescopeSwitcher';
 import { buttonClasses } from '../components/telescopeControl/styles';
 
@@ -34,10 +35,12 @@ export function ControlCenter() {
   });
 
   const scopes = (telescopes ?? [])
-    .filter(p => isSeestarKind(p.kind) && !p.archivedAt)
+    .filter(p => (isSeestarKind(p.kind) || isAsiairKind(p.kind)) && !p.archivedAt)
     .map(p => ({ id: p.id, name: p.name, color: p.color, model: p.model, online: statuses.find(s => s.id === p.id)?.online ?? null }));
   // The same telescope in both panes is for trying the layout with one telescope. It is allowed only in development and tests.
   const allowSame = import.meta.env.DEV;
+  const asiairs = new Set((telescopes ?? []).filter(p => isAsiairKind(p.kind)).map(p => p.id));
+  const nameOf = (scopeId: string) => scopes.find(x => x.id === scopeId)?.name ?? '';
   const activeId = pickTelescope(scopes, requested ?? null, readRemembered());
 
   useEffect(() => {
@@ -65,7 +68,23 @@ export function ControlCenter() {
 
   if (companionId !== null) {
     const pair = { first: activeId, second: companionId };
-    const pane = (which: 'first' | 'second') => (
+    const pane = (which: 'first' | 'second') => asiairs.has(pair[which]) ? (
+      <AsiairControl
+        key={`${which}:${pair[which]}`}
+        id={pair[which]}
+        name={nameOf(pair[which])}
+        leading={
+          <TelescopeSwitcher
+            onDark
+            isDark={isDark}
+            scopes={scopes}
+            activeId={pair[which]}
+            search={search}
+            hrefFor={chosen => pairHref(choosePaneTelescope(pair, which, chosen, allowSame), search)}
+          />
+        }
+      />
+    ) : (
       <TelescopeControl
         key={`${which}:${pair[which]}`}
         id={pair[which]}
@@ -90,6 +109,16 @@ export function ControlCenter() {
   }
 
   const companionToOffer = defaultCompanion(scopes, activeId, allowSame);
+  if (asiairs.has(activeId)) {
+    return (
+      <AsiairControl
+        key={activeId}
+        id={activeId}
+        name={nameOf(activeId)}
+        leading={<TelescopeSwitcher onDark isDark={isDark} scopes={scopes} activeId={activeId} search={search} />}
+      />
+    );
+  }
   return (
     <TelescopeControl
       key={activeId}

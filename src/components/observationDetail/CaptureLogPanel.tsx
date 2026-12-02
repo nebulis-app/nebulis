@@ -9,14 +9,8 @@ import { AlertTriangle } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { formatClock, formatNumber } from '../../lib/formatLocale';
 import { formatDuration } from '../../lib/captureMetrics';
-import { CAPTURE_PROBLEMS, type CaptureEvent, type CaptureEventType, type CaptureGuideRun, type CaptureNight } from '../../lib/api/captureLog';
-
-/** The events worth a line on the timeline. Centering steps, guiding starts and stops and settling come by the dozen and
- *  say little on their own; the counts above and the guiding curve carry them. */
-const TIMELINE: ReadonlySet<CaptureEventType> = new Set<CaptureEventType>([
-  'target', 'shooting', 'center_failed', 'autofocus', 'autofocus_failed', 'autofocus_cancelled', 'flip', 'flip_failed',
-  'rotate', 'rotate_failed', 'guide_lost', 'guide_no_star', 'guide_calibrated', 'filter', 'run_end', 'shutdown',
-]);
+import { CAPTURE_PROBLEMS, type CaptureGuideRun, type CaptureNight } from '../../lib/api/captureLog';
+import { TIMELINE, eventLabel } from '../../lib/captureEvents';
 
 const arcsec = (v: number | null) => (v === null ? '–' : `${formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}″`);
 
@@ -115,30 +109,12 @@ function CaptureNightCard({ night, objectId }: { night: CaptureNight; objectId: 
   );
 }
 
-function eventLabel(e: CaptureEvent, c: (key: string, options?: Record<string, unknown>) => string): string {
-  const d = e.data;
-  const deg = (v: unknown) => (typeof v === 'number' ? formatNumber(v, { maximumFractionDigits: 1 }) : '?');
-  switch (e.type) {
-    case 'target': return c('event.target', { name: e.target ?? '' });
-    case 'shooting': return c(d.frameType === 'flat' ? 'event.shootingFlats' : 'event.shooting', {
-      count: d.count, exposure: typeof d.exposureSec === 'number' ? formatDuration(d.exposureSec) : '',
-    });
-    case 'autofocus': return c('event.autofocus', { position: d.position });
-    case 'rotate': return c('event.rotate', { from: deg(d.fromDeg), to: deg(d.toDeg) });
-    case 'rotate_failed': return c('event.rotate_failed', { reason: d.reason ?? '' });
-    case 'center_failed': return c('event.center_failed', { reason: d.reason ?? '' });
-    case 'filter': return c('event.filter', { from: d.from, to: d.to });
-    case 'run_end': return c(`event.run_end_${typeof d.how === 'string' ? d.how : 'stopped'}`);
-    default: return c(`event.${e.type}`);
-  }
-}
-
 const W = 800;
 const H = 160;
 
 /** RA and Dec error through the night, run after run, with a gap where guiding stopped and a red tick where the star was
  *  lost. Settling frames are left out: they are the guider finding its way back, not how well it tracked. */
-function GuidingChart({ runs, isDark }: { runs: CaptureGuideRun[]; isDark: boolean }) {
+export function GuidingChart({ runs, isDark }: { runs: CaptureGuideRun[]; isDark: boolean }) {
   const { t } = useTranslation('observations');
   const c = (key: string, options?: Record<string, unknown>) => t(`observationDetail.captureLog.${key}`, options);
   const chart = useMemo(() => {

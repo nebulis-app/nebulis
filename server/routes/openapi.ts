@@ -5707,6 +5707,19 @@ export const spec = {
         responses: { 200: { description: 'The sessions, empty when the night was not logged' } },
       },
     },
+    '/telescopes/{id}/asiair/live': {
+      get: {
+        summary: "An ASIAIR's night as it happens",
+        tags: ['Telescopes'],
+        description: "Listening only, nothing is sent to the device. The first ask opens connections to the ASIAIR's imager (port 4700: sensor temperature, cooler power, Wi-Fi) and guider (port 4400, PHD2 event protocol: guide steps, star lost, settling, app state); they close 90 seconds after the last ask. The plan (target, batch progress, last autofocus, flips, problems, recent events) comes from the night's Autorun log, read again at most once a minute while asked. Guide offsets are in arc-seconds when the guide camera's pixel scale is known from a guide log, else in pixels.",
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'The live state' },
+          404: { description: 'NOT_FOUND' },
+          409: { description: 'NOT_ASIAIR' },
+        },
+      },
+    },
     '/library/objects/{objectId}/sessions/{date}/capture-log': {
       get: {
         summary: "An ASIAIR's own record of a night",

@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon } from 'lucide-react';
-import { isSeestarKind } from '../lib/telescopePresets';
+import { isSeestarKind, isAsiairKind } from '../lib/telescopePresets';
 import { useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -140,9 +140,9 @@ export function Layout({ children }: LayoutProps) {
     refetchInterval: 30_000,
     staleTime: 25_000,
   });
-  const hasSeestar = allStatus.some(s => isSeestarKind(s.kind));
-  // Control is the Seestar's own page, so it only appears once a Seestar is set up.
-  const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasSeestar));
+  const hasControl = allStatus.some(s => isSeestarKind(s.kind) || isAsiairKind(s.kind));
+  // Control is for a Seestar (its controls) or an ASIAIR (its night, read-only), so it only appears once one is set up.
+  const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasControl));
   const drawerNavItems = [...visibleNavItems, ...UTILITY_NAV_ITEMS];
   // Nav strip sizing is a measured decision, not an item count. The strip
   // follows the logo and the right-hand cluster sits at the far edge, so how

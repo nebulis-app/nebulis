@@ -955,6 +955,67 @@
     "indexing": "Indexation de la bibliothèque : {{done}} dossiers sur {{total}}",
     "unreachable": "Dossier de la bibliothèque inaccessible. Affichage du dernier contenu connu."
   },
+  "asiairControl": {
+    "imager": "Imageur",
+    "guider": "Guideur",
+    "readOnly": "Lecture seule : l'app ASIAIR garde les commandes",
+    "noHost": "Cet ASIAIR n'a pas d'adresse réseau dans Réglages, Matériel : sa nuit ne peut pas être suivie en direct.",
+    "offline": "{{name}} ne répond pas. Il est peut-être éteint, ou sur un autre réseau.",
+    "events": "Derniers événements",
+    "diagnostics": "Détails",
+    "logRead": "Journal lu à {{time}}",
+    "logNotRead": "Journal pas encore lu",
+    "lastLine": "dernière ligne {{time}}",
+    "pixelScale": "caméra de guidage {{value}}″/px",
+    "ago_one": "il y a {{count}} min",
+    "ago_other": "il y a {{count}} min",
+    "plan": {
+      "title": "Plan",
+      "none": "Aucun plan enregistré pour l'instant",
+      "running": "En cours",
+      "stopped": "À l'arrêt",
+      "frames": "Pose {{done}} sur {{count}}",
+      "flats": "Flat {{done}} sur {{count}}",
+      "tonight": "Cette nuit",
+      "lastFrame": "Dernière pose",
+      "autofocus": "Dernier autofocus",
+      "flips": "Retournements",
+      "problems": "Problèmes"
+    },
+    "guiding": {
+      "title": "Guidage",
+      "unknown": "Pas encore entendu",
+      "settling": "stabilisation",
+      "starLost": "Étoile perdue à {{time}}",
+      "total": "RMS",
+      "ra": "AD",
+      "dec": "Déc",
+      "window": "10 dernières minutes : {{steps}} poses, {{lost}} sans étoile",
+      "state": {
+        "Guiding": "Guidage en cours",
+        "Stopped": "Arrêté",
+        "Looping": "En boucle",
+        "Calibrating": "Calibration",
+        "LostLock": "Verrouillage perdu",
+        "Paused": "En pause",
+        "Selected": "Étoile choisie"
+      }
+    },
+    "camera": {
+      "title": "Caméra et ASIAIR",
+      "sensor": "Capteur",
+      "cooler": "Refroidissement",
+      "rotator": "Rotateur",
+      "wifi": "Wi-Fi",
+      "asiair": "Processeur ASIAIR",
+      "updated": "Mis à jour {{ago}}",
+      "warning": {
+        "undervolt": "L'ASIAIR manque d'alimentation (sous-tension)",
+        "overtemp": "L'ASIAIR surchauffe",
+        "overcurrent": "Les sorties d'alimentation de l'ASIAIR tirent trop de courant"
+      }
+    }
+  },
   "printReport": {
     "night": {
       "kind": "Nuit",

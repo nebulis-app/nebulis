@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "files": {
     "clean.fits": {
       "sha256": "07b93c699e6aa996405af20272b2484c3f63111daad2e7c5c12dc0ecf8c27a42",
@@ -365,6 +365,102 @@
         },
         "ra": 84.15036,
         "dec": -5.374321,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
+        "wcsSource": null
+      }
+    },
+    "target-pointed-text.fits": {
+      "sha256": "be46aa39c74bf53b4b5da6ebf25ca0bfa4972659c4c1703bf92f327bc269ecca",
+      "target": {
+        "ra": 83.82,
+        "dec": -5.39,
+        "radiusArcmin": 3
+      },
+      "metrics": {
+        "width": 400,
+        "height": 300,
+        "starCount": 63,
+        "fwhm": 3.705294775292876,
+        "elongation": 1.0030447726283103,
+        "orientation": null,
+        "background": 1000,
+        "noise": 7.089607365989685,
+        "gradient": 0.014,
+        "peakSNR": 283.49429612163436,
+        "signal": 29374.522041555017,
+        "streak": null,
+        "saturatedFraction": 0,
+        "target": {
+          "x": 200,
+          "y": 150,
+          "radius": 75,
+          "signal": 99.5,
+          "snr": 63.16
+        },
+        "spots": [],
+        "rig": {
+          "camera": null,
+          "focal": 250,
+          "scale": 2.393
+        },
+        "ra": 83.82,
+        "dec": -5.390000000000001,
+        "sensor": {
+          "exposureSec": null,
+          "electronsPerAdu": null,
+          "gain": null,
+          "offset": null,
+          "temperatureC": null,
+          "aduStep": 1,
+          "binning": 1
+        },
+        "wcsSource": null
+      }
+    },
+    "target-pointed-objctra.fits": {
+      "sha256": "96c29dc4c7b93705457451a40650dd4b39572e4dc7dfc87819e9a0a1318b6cf0",
+      "target": {
+        "ra": 83.82,
+        "dec": -5.39,
+        "radiusArcmin": 3
+      },
+      "metrics": {
+        "width": 400,
+        "height": 300,
+        "starCount": 66,
+        "fwhm": 3.703973770874679,
+        "elongation": 1.0028725344047595,
+        "orientation": null,
+        "background": 1000,
+        "noise": 7.087235519313812,
+        "gradient": 0.013,
+        "peakSNR": 318.1616151819826,
+        "signal": 27840.83273335165,
+        "streak": null,
+        "saturatedFraction": 0,
+        "target": {
+          "x": 200,
+          "y": 150,
+          "radius": 75,
+          "signal": 99.75,
+          "snr": 55.92
+        },
+        "spots": [],
+        "rig": {
+          "camera": null,
+          "focal": 250,
+          "scale": 2.393
+        },
+        "ra": 83.82,
+        "dec": -5.390000000000001,
         "sensor": {
           "exposureSec": null,
           "electronsPerAdu": null,

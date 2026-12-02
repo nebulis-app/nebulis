@@ -146,22 +146,3 @@ export function CollapsibleHero({
     </section>
   );
 }
-
-/** The collapsed bar's headline facts: the same figures the expanded stat row
- *  shows, run together on one line as "108 Sessions | 53 Objects". A thin rule
- *  divides them, because a dot vanished between figures like "3 GB Library Size". */
-export function HeroSummary({ stats }: { stats: { value: string; label: string }[] }) {
-  return (
-    <>
-      {stats.map(({ value, label }, i) => (
-        <span key={label}>
-          {i > 0 && (
-            <span aria-hidden="true" className="mx-2.5 inline-block h-3.5 w-px translate-y-[2px] bg-white/20" />
-          )}
-          <span className="font-semibold text-white">{value}</span>{' '}
-          <span className="text-white/50">{label}</span>
-        </span>
-      ))}
-    </>
-  );
-}

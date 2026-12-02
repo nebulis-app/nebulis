@@ -12,7 +12,8 @@ import type { ZoomControls } from './zoomControls';
  * thumbnail row, on the same line as the strip, or floats it at the foot of the picture when there is
  * no strip.
  *
- * `extra` floats just above the readout as another glass pill: the FITS viewer's stretch slider uses it.
+ * `extra` floats just above the readout as another glass pill: the FITS viewer's stretch slider uses it. It takes its
+ * surface from where the caller puts the readout, so beside the picture it matches the Fit button.
  * It is absolutely placed so it never makes the thumbnail row taller.
  */
 export function LightboxZoomPill({ zoom, extra, onFullscreen }: {
@@ -24,7 +25,7 @@ export function LightboxZoomPill({ zoom, extra, onFullscreen }: {
   const { t } = useTranslation('library');
   return (
     <div className="relative flex items-center gap-2">
-      {extra && <div className="on-photo absolute bottom-full left-0 mb-2">{extra}</div>}
+      {extra && <div className="absolute bottom-full left-0 mb-2">{extra}</div>}
       <LightboxMenu
         up
         label={t('lightboxFrame.zoomOptions')}

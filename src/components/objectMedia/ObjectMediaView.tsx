@@ -38,6 +38,7 @@ import { MediaFilterChips, MediaTabs, MediaToolbar, type NightsLayout } from './
 import { canMarkAsProcessed, canUnmarkAsProcessed, TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
 import { useObjectMedia } from './useObjectMedia';
 import type { ProcessedImage } from '../../types';
+import { useOfferMarkProcessed } from '../../hooks/useOfferMarkProcessed';
 import { setUiSetting } from '../../lib/uiSettings';
 
 const SIZE_KEY = 'nebulis_media_tile_size';
@@ -83,11 +84,15 @@ interface Props {
   integration?: ReactNode;
   /** Opens stacking export, set to these nights. Offered on a night whose frames are all decided. */
   onStackingExport?: ((dates: string[]) => void) | null;
+  /** The night whose review the banner asked for; its frame list opens the viewer, then clears it. */
+  reviewNight?: string | null;
+  onReviewStarted?: () => void;
 }
 
 export function ObjectMediaView({
   objectId, objectName, isAdmin, onAddObservation, trashCount, onOpenTrash, onSyncSubframes, syncTelescopeName, fallbackIntegrationSec, onSetGoal,
   integration = null, onStackingExport = null,
+  reviewNight = null, onReviewStarted,
 }: Props) {
   const { t } = useTranslation('library');
   const { isDark } = useTheme();
@@ -326,6 +331,7 @@ export function ObjectMediaView({
   };
 
   // ── Upload (admin) ────────────────────────────────────────────────────────
+  const offerMarkProcessed = useOfferMarkProcessed();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -343,6 +349,7 @@ export function ObjectMediaView({
     setUploading(true);
     try {
       await uploadObjectProcessedImage(objectId, file);
+      offerMarkProcessed(objectId);
       refresh();
       void queryClient.invalidateQueries({ queryKey: ['processed-images-all', objectId] });
       void queryClient.invalidateQueries({ queryKey: ['all-library-images'] });
@@ -351,7 +358,7 @@ export function ObjectMediaView({
     } finally {
       setUploading(false);
     }
-  }, [accepted, objectId, queryClient, refresh, t, uploading]);
+  }, [accepted, objectId, offerMarkProcessed, queryClient, refresh, t, uploading]);
 
   // ── Infinite scroll ───────────────────────────────────────────────────────
   const sentinel = useRef<HTMLDivElement>(null);
@@ -482,6 +489,7 @@ export function ObjectMediaView({
       list={{
         objectId, objectName, isAdmin, onFramesDeleted: refresh,
         onExportNight: onStackingExport ? date => onStackingExport([date]) : undefined,
+        reviewNight, onReviewStarted,
       }}
       isAdmin={isAdmin}
       // One night of sub-frames: the way back and the arrows to the next night sit in its heading.
@@ -750,7 +758,7 @@ export function ObjectMediaView({
       </div>
 
       {/* No column (an object with no dated night): the card goes under the content. */}
-      {!aside.show && state.tab !== 'project' && integration}
+      {!aside.show && aside.card && integration}
 
       {markError && (
         <p role="alert" className="text-sm text-red-400">{markError}</p>

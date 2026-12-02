@@ -11,16 +11,16 @@ export type NavItemId =
   | 'control'
   | 'explore'
   | 'catalogs'
-  | 'calibrations'
-  | 'settings'
-  | 'help';
+  | 'calibrations';
 
 // No `label` here on purpose: this array is built at module load, before any
 // component (and its useTranslation() hook) exists, so it cannot carry
 // translated text. `labelKey` is resolved by the consumer via t(labelKey) —
 // see GeneralSection.tsx / Layout.tsx. Order here is only the *default*
 // order for a browser that has never saved one — see `order` below for the
-// user-editable order.
+// user-editable order. Settings and Help are not here: each has a fixed place
+// (the gear in the top bar, the profile menu), so a stored 'settings' or 'help'
+// is dropped like any other removed id.
 export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'library',       labelKey: 'nav.library' },
   { id: 'gallery',       labelKey: 'nav.gallery' },
@@ -31,8 +31,6 @@ export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'catalogs',      labelKey: 'nav.catalogs' },
   { id: 'calibrations',  labelKey: 'nav.calibrations' },
-  { id: 'settings',      labelKey: 'nav.settings' },
-  { id: 'help',          labelKey: 'nav.help' },
 ];
 
 const NAV_ITEM_IDS = NAV_ITEMS.map(item => item.id);
@@ -42,11 +40,6 @@ const NAV_ITEM_IDS = NAV_ITEMS.map(item => item.id);
 function isNavItemId(value: unknown): value is NavItemId {
   return typeof value === 'string' && isOneOf(NAV_ITEM_IDS, value);
 }
-
-/** Settings can never be hidden: it's the only way back to this very screen,
- *  and to sign-out/account management. Its position in the bar is still
- *  freely reorderable, only visibility is locked. */
-const LOCKED_VISIBLE_ID: NavItemId = 'settings';
 
 const VISIBILITY_STORAGE_KEY = 'nebulis-nav-hidden';
 const ORDER_STORAGE_KEY = 'nebulis-nav-order';
@@ -149,7 +142,7 @@ function getInitialHidden(): Set<NavItemId> {
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     // A non-array payload used to throw on `.filter` and land in the catch.
     if (!Array.isArray(parsed)) return defaultHidden();
-    const valid = parsed.filter((id: unknown): id is NavItemId => isNavItemId(id) && id !== LOCKED_VISIBLE_ID);
+    const valid = parsed.filter((id: unknown): id is NavItemId => isNavItemId(id));
     const seeded = applyDefaultSeeds(new Set(valid), uiSettingsStore);
     const merged = applyWishlistMerge(parsed, seeded.hidden, uiSettingsStore);
     const hidden = merged.hidden;
@@ -168,7 +161,7 @@ function getInitialHidden(): Set<NavItemId> {
  *  dropped; anything missing is inserted right after its `NAV_ITEMS`
  *  predecessor via `insertMissing` rather than always at the very end — a
  *  user who once reordered their nav should still see a new item show up next
- *  to where it canonically belongs instead of tacked on after Help. */
+ *  to where it canonically belongs instead of tacked on at the end. */
 function getInitialOrder(): NavItemId[] {
   if (typeof window === 'undefined') return NAV_ITEM_IDS;
   try {
@@ -208,8 +201,6 @@ interface NavVisibilityContextValue {
   hidden: Set<NavItemId>;
   isVisible: (id: NavItemId) => boolean;
   toggle: (id: NavItemId) => void;
-  /** True only for `settings` today — see `LOCKED_VISIBLE_ID`. */
-  isLocked: (id: NavItemId) => boolean;
   order: NavItemId[];
   /** `NAV_ITEMS` re-sorted into the user's saved order. */
   orderedItems: { id: NavItemId; labelKey: string }[];
@@ -237,7 +228,6 @@ export function NavVisibilityProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggle = useCallback((id: NavItemId) => {
-    if (id === LOCKED_VISIBLE_ID) return;
     setHidden(prev => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -250,9 +240,7 @@ export function NavVisibilityProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const isVisible = useCallback((id: NavItemId) => id === LOCKED_VISIBLE_ID || !hidden.has(id), [hidden]);
-
-  const isLocked = useCallback((id: NavItemId) => id === LOCKED_VISIBLE_ID, []);
+  const isVisible = useCallback((id: NavItemId) => !hidden.has(id), [hidden]);
 
   const moveItem = useCallback((id: NavItemId, direction: -1 | 1) => {
     setOrder(prev => {
@@ -284,8 +272,8 @@ export function NavVisibilityProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<NavVisibilityContextValue>(
-    () => ({ hidden, isVisible, toggle, isLocked, order, orderedItems, moveItem, reorderItems }),
-    [hidden, isVisible, toggle, isLocked, order, orderedItems, moveItem, reorderItems]
+    () => ({ hidden, isVisible, toggle, order, orderedItems, moveItem, reorderItems }),
+    [hidden, isVisible, toggle, order, orderedItems, moveItem, reorderItems]
   );
 
   return createElement(NavVisibilityContext.Provider, { value }, children);

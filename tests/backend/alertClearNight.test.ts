@@ -188,7 +188,7 @@ describe('the evening check', () => {
       req.on('data', c => { body += c; });
       req.on('end', () => { received.push(body); res.end(); });
     });
-    await new Promise<void>(resolve => receiver.listen(0, resolve));
+    await new Promise<void>(resolve => receiver.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}`;
     const site = createSite({ name: 'Verrens-Arvey', latitude: LAT, longitude: LON, timezone: TZ });
     setActiveSite(site.id);

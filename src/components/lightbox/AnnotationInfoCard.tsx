@@ -8,6 +8,7 @@ import { getCatalogObjectInfo } from '../../lib/api/catalog';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { formatAliases, formatDesignation } from '../../lib/formatDesignation';
 import type { ZoomPan } from './useZoomPan';
+import { ssoFamily } from '../../lib/ssoFamily';
 
 const LINK =
   'inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[0.75rem] font-medium text-white/90 '
@@ -26,13 +27,14 @@ function externalLinks(a: FrameAnnotation, wikiUrl: string | null) {
 }
 
 const EDGE = 8;
-const GAP = 18;
+const GAP = 8;
 /** Narrower panes keep the bottom sheet: there is no room to sit beside a ring. */
 const MIN_ANCHORED_PANE = 480;
 
 /**
- * Where to put the card so it sits beside the ring's (i) button and stays
- * inside the pane. Null when there is no button on screen to sit beside (it
+ * Where to put the card so it sits beside the ring, not over it, and stays
+ * inside the pane: below, above, right or left of it, whichever fits first.
+ * When none does (a ring that fills the view), the one covering least of it. Null when there is no button on screen to sit beside (it
  * is panned or zoomed out of view), so the caller falls back to the corner.
  */
 function anchoredPosition(card: HTMLElement, id: string): { left: number; top: number } | null {
@@ -47,12 +49,35 @@ function anchoredPosition(card: HTMLElement, id: string): { left: number; top: n
   const x = b.left + b.width / 2 - paneBox.left;
   const y = b.top + b.height / 2 - paneBox.top;
   if (x < 0 || y < 0 || x > paneBox.width || y > paneBox.height) return null;
+  // The ring and its button together: the button straddles the line, and is all there is if the ring is not drawn.
+  const ring = Array.from(pane.querySelectorAll('[data-annotation-ring]'))
+    .find(c => c.getAttribute('data-annotation-ring') === id)?.getBoundingClientRect() ?? b;
+  const clear = {
+    left: Math.min(ring.left, b.left) - paneBox.left,
+    top: Math.min(ring.top, b.top) - paneBox.top,
+    right: Math.max(ring.right, b.right) - paneBox.left,
+    bottom: Math.max(ring.bottom, b.bottom) - paneBox.top,
+  };
   const w = card.offsetWidth;
   const h = card.offsetHeight;
-  const left = Math.min(Math.max(x - w / 2, EDGE), Math.max(EDGE, paneBox.width - w - EDGE));
-  const below = y + GAP;
-  const top = below + h <= paneBox.height - EDGE ? below : y - GAP - h;
-  return { left, top: Math.min(Math.max(top, EDGE), Math.max(EDGE, paneBox.height - h - EDGE)) };
+  const midX = (clear.left + clear.right - w) / 2;
+  const midY = (clear.top + clear.bottom - h) / 2;
+  const within = (value: number, size: number, room: number) => Math.min(Math.max(value, EDGE), Math.max(EDGE, room - size - EDGE));
+  const spots = [
+    { left: midX, top: clear.bottom + GAP },
+    { left: midX, top: clear.top - GAP - h },
+    { left: clear.right + GAP, top: midY },
+    { left: clear.left - GAP - w, top: midY },
+  ].map(spot => {
+    // Held inside the pane, which for a side without room pushes the card back over the ring.
+    const left = within(spot.left, w, paneBox.width);
+    const top = within(spot.top, h, paneBox.height);
+    const covered = Math.max(0, Math.min(left + w, clear.right) - Math.max(left, clear.left))
+      * Math.max(0, Math.min(top + h, clear.bottom) - Math.max(top, clear.top));
+    return { left, top, covered };
+  });
+  const { left, top } = spots.reduce((best, spot) => (spot.covered < best.covered ? spot : best));
+  return { left, top };
 }
 
 /**
@@ -89,7 +114,16 @@ export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation:
     queryFn: () => getCatalogObjectInfo(a.id),
     staleTime: 10 * 60_000,
     retry: false,
+    // Notable objects and solar-system bodies are not catalog entries: their card is built from what came with the mark.
+    enabled: !a.layer,
   });
+  if (a.layer) {
+    return (
+      <CardShell cardRef={cardRef} pos={pos} label={a.label}>
+        <LayerCardBody annotation={a} onClose={onClose} />
+      </CardShell>
+    );
+  }
   const links = externalLinks(a, info?.wikiUrl ?? null);
 
   const facts = [
@@ -105,19 +139,7 @@ export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation:
     .slice(0, 6);
 
   return (
-    <div
-      ref={cardRef}
-      role="dialog"
-      aria-label={a.label}
-      onPointerDown={e => e.stopPropagation()}
-      onDoubleClick={e => e.stopPropagation()}
-      onWheel={e => e.stopPropagation()}
-      style={pos ? { left: pos.left, top: pos.top } : undefined}
-      className={`on-photo absolute z-30 max-h-[70%] cursor-default select-text overflow-y-auto rounded-xl bg-black/75 p-3
-        text-xs text-white/80 ring-1 ring-inset ring-white/10 backdrop-blur-md ${
-        pos ? 'w-80 max-w-[calc(100%-1rem)]' : 'inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-auto sm:right-2 sm:top-2 sm:w-80'
-      }`}
-    >
+    <CardShell cardRef={cardRef} pos={pos} label={a.label}>
       <div className="flex items-start gap-3">
         <img
           src={getCatalogThumbnailUrl(a.id, null, 160, 160)}
@@ -137,7 +159,7 @@ export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation:
           onClick={onClose}
           title={t('annotate.info.close')}
           aria-label={t('annotate.info.close')}
-          className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-white/60 outline-none transition
+          className="-mr-1.5 -mt-1.5 inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white/60 outline-none transition
             hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -182,6 +204,97 @@ export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation:
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
       </div>
+    </CardShell>
+  );
+}
+
+function CardShell({ cardRef, pos, label, children }: {
+  cardRef: React.RefObject<HTMLDivElement | null>;
+  pos: { left: number; top: number } | null;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      ref={cardRef}
+      role="dialog"
+      aria-label={label}
+      onPointerDown={e => e.stopPropagation()}
+      onDoubleClick={e => e.stopPropagation()}
+      onWheel={e => e.stopPropagation()}
+      style={pos ? { left: pos.left, top: pos.top } : undefined}
+      className={`on-photo absolute z-30 max-h-[70%] cursor-default select-text overflow-y-auto rounded-xl bg-black/75 p-3
+        text-xs text-white/80 ring-1 ring-inset ring-white/10 backdrop-blur-md ${
+        pos ? 'w-80 max-w-[calc(100%-1rem)]' : 'inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-auto sm:right-2 sm:top-2 sm:w-80'
+      }`}
+    >
+      {children}
     </div>
+  );
+}
+
+/** The card of a notable object (text from the locale files) or of an asteroid or comet (what SkyBoT reported). */
+function LayerCardBody({ annotation: a, onClose }: { annotation: FrameAnnotation; onClose: () => void }) {
+  const { t } = useTranslation('library');
+  const notable = a.layer === 'notable';
+  const notableId = notable ? a.id.replace(/^notable:/, '') : null;
+  const sso = a.sso;
+
+  const subtitle = notable
+    ? (t(`annotate.notable.kind.${a.typeCode}`, { defaultValue: '' }) || null)
+    : t(`annotate.solarSystem.family.${ssoFamily(sso?.bodyClass ?? '')}`);
+  const facts = notable ? [] : [
+    sso?.bodyClass || null,
+    sso?.vmag != null ? t('annotate.info.magnitude', { value: sso.vmag }) : null,
+    sso?.motionArcsecPerHour != null ? t('annotate.solarSystem.motion', { value: Math.round(sso.motionArcsecPerHour) }) : null,
+    sso?.distanceAu != null ? t('annotate.solarSystem.distance', { value: sso.distanceAu.toFixed(2) }) : null,
+  ].filter((f): f is string => !!f);
+  const about = notableId ? t(`annotate.notable.about.${notableId}`, { defaultValue: '' }) : '';
+
+  return (
+    <>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-white">{a.label}</p>
+          {a.designation && <p className="text-white/60">{a.designation}</p>}
+          {subtitle && <p className={notable ? 'text-violet-300' : 'text-orange-300'}>{subtitle}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          title={t('annotate.info.close')}
+          aria-label={t('annotate.info.close')}
+          className="-mr-1.5 -mt-1.5 inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white/60 outline-none transition
+            hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+
+      {facts.length > 0 && <p className="mt-2 leading-snug text-white/60">{facts.join(' · ')}</p>}
+      {about && <p className="mt-2 leading-relaxed text-white/80">{about}</p>}
+      {!notable && <p className="mt-2 leading-snug text-white/50">{t('annotate.solarSystem.credit')}</p>}
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {notable && (
+          <a href={`https://simbad.cds.unistra.fr/simbad/sim-id?Ident=${encodeURIComponent(a.designation ?? a.label)}`} target="_blank" rel="noopener noreferrer" className={LINK}>
+            {t('annotate.info.simbad')}
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        )}
+        {notable && (
+          <a href={`https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(a.label)}`} target="_blank" rel="noopener noreferrer" className={LINK}>
+            {t('annotate.info.wikipedia')}
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        )}
+        {sso?.link && (
+          <a href={sso.link} target="_blank" rel="noopener noreferrer" className={LINK}>
+            {t('annotate.solarSystem.jpl')}
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        )}
+      </div>
+    </>
   );
 }

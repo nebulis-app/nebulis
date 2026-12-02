@@ -138,6 +138,7 @@ export function SettingsHeader({ isDark, subtitle, isAdmin }: Props) {
         // worth on a phone: the title, version and Release notes are what's
         // left there. Same call the old banner made.
         statsClassName="max-sm:hidden"
+        statsBelow
         actions={actions}
       />
       <ChangelogModal isOpen={showChangelog} onClose={() => setShowChangelog(false)} />

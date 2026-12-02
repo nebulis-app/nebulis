@@ -68,6 +68,9 @@ const stmts = {
   // Separate from `update`: its COALESCEs cannot set a column back to NULL.
   setFilterBand: db.prepare(`UPDATE plannedSessions SET filterBand = ?, updatedAt = datetime('now') WHERE id = ?`),
   setFilter: db.prepare(`UPDATE plannedSessions SET filter = ?, updatedAt = datetime('now') WHERE id = ?`),
+  setPosition: db.prepare(
+    `UPDATE plannedSessions SET ra = COALESCE(?, ra), dec = COALESCE(?, dec), updatedAt = datetime('now') WHERE id = ?`,
+  ),
   delete: db.prepare('DELETE FROM plannedSessions WHERE id = ?'),
 };
 
@@ -118,7 +121,9 @@ export function create(input: PlannedSessionInput): PlannedSession {
 
 export function update(
   id: number,
-  patch: Partial<Pick<PlannedSession, 'startTime' | 'endTime' | 'notes' | 'framingSetup' | 'filterBand' | 'filter'>> & { skipped?: boolean },
+  patch: Partial<Pick<PlannedSession, 'startTime' | 'endTime' | 'notes' | 'framingSetup' | 'filterBand' | 'filter' | 'ra' | 'dec'>> & {
+    skipped?: boolean;
+  },
 ): PlannedSession | null {
   const existing = stmts.getById.get(id);
   if (!existing) return null;
@@ -132,6 +137,7 @@ export function update(
   );
   if (patch.filterBand !== undefined) stmts.setFilterBand.run(patch.filterBand, id);
   if (patch.filter !== undefined) stmts.setFilter.run(patch.filter?.trim() || null, id);
+  if (patch.ra !== undefined || patch.dec !== undefined) stmts.setPosition.run(patch.ra ?? null, patch.dec ?? null, id);
   return stmts.getById.get(id) ?? null;
 }
 

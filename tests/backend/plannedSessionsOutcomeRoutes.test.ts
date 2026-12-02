@@ -34,7 +34,7 @@ beforeAll(async () => {
   });
   app.use('/planned-sessions', plannedSessionsRouter);
   server = http.createServer(app);
-  await new Promise<void>(resolve => server.listen(0, resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 
@@ -122,5 +122,28 @@ describe('GET /planned-sessions: LP filter', () => {
       const rows = await listed(qs);
       expect(rows.map(r => r.lightPollutionFilter)).toEqual([true, false]);
     }
+  });
+});
+
+describe('PATCH /planned-sessions/:id — position', () => {
+  const patch = (id: number, body: Record<string, unknown>) => fetch(`${baseUrl}/planned-sessions/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  it('moves a block to new times with a new position', async () => {
+    const block = await createBlock('2026-10-14T18:00:00.000Z', '2026-10-14T19:00:00.000Z');
+    const res = await patch(block.id, { startTime: '2026-10-14T20:00:00.000Z', endTime: '2026-10-14T21:00:00.000Z', ra: 5.6, dec: -5.4 });
+    expect(res.status).toBe(200);
+    expect((await res.json()).data).toMatchObject({ ra: 5.6, dec: -5.4, startTime: '2026-10-14T20:00:00.000Z' });
+  });
+
+  it('refuses a position off the sky', async () => {
+    const block = await createBlock('2026-10-14T18:00:00.000Z', '2026-10-14T19:00:00.000Z');
+    expect((await patch(block.id, { ra: 24 })).status).toBe(422);
+    expect((await patch(block.id, { dec: 91 })).status).toBe(422);
+    const list = (await (await fetch(`${baseUrl}/planned-sessions`)).json()).data;
+    expect(list[0]).toMatchObject({ ra: 5.588, dec: -5.391 });
   });
 });

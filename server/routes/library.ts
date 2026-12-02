@@ -26,6 +26,8 @@ import path from 'path';
 import os from 'os';
 import { randomUUID } from 'crypto';
 import archiver from 'archiver';
+import type { Readable } from 'stream';
+import { pipeline } from 'stream/promises';
 import multer from 'multer';
 import { log } from '../lib/logger.js';
 import { debugLog, isDebugLoggingEnabled } from '../lib/debugLogger.js';
@@ -64,6 +66,8 @@ import { healAllSessions } from '../lib/library/observations.js';
 import { acquireLibraryLock, libraryBusyRefusal, isLibraryBusy } from '../lib/libraryBusy.js';
 import { getSite } from '../lib/observingSites.js';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
+import { StackingExportSchema } from '../lib/stackingExportSchema.js';
+import { ProcessingStatusBodySchema } from '../lib/processingStatusSchema.js';
 import { localParts } from '../lib/timezone.js';
 import { plantSampleObject, purgeSampleObject } from '../lib/library/sampleLibrary.js';
 import sharp from '../lib/sharp-optional.js';
@@ -159,6 +163,7 @@ import {
   addProjectArchive,
   deleteProjectArchive,
   getProjectArchivePath,
+  getProjectArchiveRecord,
   isProjectArchiveName,
   projectArchiveMimeType,
   getObjectFolderName,
@@ -167,9 +172,10 @@ import {
   resolveObjectImagePath,
   objectThumbnailDiskCacheKey,
   fileThumbnailDiskCacheKey,
-  PROCESSING_STATUSES,
 } from '../lib/localLibrary.js';
 import { parseGalleryCrop, cropRegion } from '../lib/library/galleryCrop.js';
+import { readArchiveContents, findArchiveEntry, previewMimeType, MAX_PREVIEW_BYTES } from '../lib/library/processingArchiveContents.js';
+import { openZipEntryStream, isReadableEntry, ZipFormatError, type ZipEntry } from '../lib/library/zipReader.js';
 import { getArchiveDir, listArchivedFolders, listArchiveScopes } from '../lib/library/archiveFolders.js';
 import { listCalibrationLibrary, findCalibrationBundle, calibrationBundleName, deleteCalibrationBundle, resolveFrameType } from '../lib/library/calibrationScan.js';
 import {
@@ -418,10 +424,6 @@ const GalleryImageBodySchema = z.object({
   // "Automatic": clear the user's choice so the object follows the gallery
   // source setting again. Additive; web keeps sending plain imagePath bodies.
   auto: z.boolean().optional(),
-});
-
-const ProcessingStatusBodySchema = z.object({
-  status: z.enum(PROCESSING_STATUSES),
 });
 
 const SessionImageBodySchema = z.object({
@@ -2173,14 +2175,6 @@ router.post('/objects/:objectId/sessions/:date/move', requireAdmin, (req: Reques
 // kept comes from Frame Analysis: the user's keep / reject first, then the grade.
 
 const NIGHT_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-const StackingExportSchema = z.object({
-  dates: z.array(z.string().regex(NIGHT_DATE_RE, 'dates must be YYYY-MM-DD')).min(1).max(366),
-  includeNotKept: z.boolean().optional(),
-  /** Treat every light as already calibrated: no calibration frames are matched or exported. */
-  precalibrated: z.boolean().optional(),
-  layout: z.enum(['wbpp', 'siril']).optional(),
-});
 
 function stackingRequest(req: Request, res: Response) {
   const parsed = StackingExportSchema.safeParse(req.body ?? {});
@@ -4300,6 +4294,94 @@ router.get('/project-archives/:id', async (req: Request, res: Response) => {
   }
   res.download(file.filePath, file.name, err => {
     if (err && !res.headersSent) res.status(500).send('Failed to send file');
+  });
+});
+
+/** What a processing archive holds: its file list, report, finals and log.
+ *  Read from the zip's central directory, so a multi-GB archive is listed
+ *  without being unpacked (see processingArchiveContents.ts). */
+router.get('/project-archives/:id/contents', async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  if (!(await requireLibraryReachable(res))) return;
+  const record = getProjectArchiveRecord(id);
+  const file = getProjectArchivePath(id);
+  if (!record || !file) {
+    res.apiError(404, 'NOT_FOUND', 'Project archive not found');
+    return;
+  }
+  if (!/\.zip$/i.test(record.filename)) {
+    res.apiError(422, 'NOT_A_ZIP', 'Only a zip archive can be opened; download this file instead.');
+    return;
+  }
+  try {
+    res.apiSuccess(await readArchiveContents(id, record.objectId, file.filePath));
+  } catch (err) {
+    if (err instanceof ZipFormatError) {
+      res.apiError(422, 'INVALID_ARCHIVE', `This archive cannot be read: ${err.message}`);
+      return;
+    }
+    throw err;
+  }
+});
+
+/** One file from inside a processing archive, streamed straight out of the
+ *  zip. Only a raster image is ever served inline (for a preview); every
+ *  other file, the archive's own HTML documentation included, is an
+ *  attachment, so nothing from an archive runs in the page's origin. */
+router.get('/project-archives/:id/entry', async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const entryPath = typeof req.query.path === 'string' ? req.query.path : '';
+  if (!entryPath) {
+    res.apiError(400, 'INVALID_REQUEST', 'path is required');
+    return;
+  }
+  if (!(await requireLibraryReachable(res))) return;
+  const file = getProjectArchivePath(id);
+  if (!file || !/\.zip$/i.test(file.filePath)) {
+    res.apiError(404, 'NOT_FOUND', 'Project archive not found');
+    return;
+  }
+  let entry: ZipEntry | null;
+  try {
+    entry = await findArchiveEntry(file.filePath, entryPath);
+  } catch (err) {
+    if (err instanceof ZipFormatError) {
+      res.apiError(422, 'INVALID_ARCHIVE', `This archive cannot be read: ${err.message}`);
+      return;
+    }
+    throw err;
+  }
+  if (!entry) {
+    res.apiError(404, 'NOT_FOUND', 'No such file in this archive');
+    return;
+  }
+  if (!isReadableEntry(entry)) {
+    res.apiError(422, 'UNREADABLE_ENTRY', 'This file is encrypted or compressed in a way Nebulis cannot read; download the whole archive instead.');
+    return;
+  }
+
+  let stream: Readable;
+  try {
+    stream = await openZipEntryStream(file.filePath, entry);
+  } catch (err) {
+    if (err instanceof ZipFormatError) {
+      res.apiError(422, 'INVALID_ARCHIVE', `This archive cannot be read: ${err.message}`);
+      return;
+    }
+    throw err;
+  }
+  const mime = previewMimeType(entryPath);
+  const inline = mime !== null && req.query.download !== '1' && entry.size <= MAX_PREVIEW_BYTES;
+  res.setHeader('Content-Type', inline ? mime : 'application/octet-stream');
+  res.setHeader('Content-Length', String(entry.size));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  const name = entryPath.slice(entryPath.lastIndexOf('/') + 1);
+  res.setHeader('Content-Disposition', contentDispositionHeader(inline ? 'inline' : 'attachment', name));
+  pipeline(stream, res).catch(() => {
+    // The client went away or the entry was damaged part-way; headers are
+    // already sent, so all that is left is to drop the connection.
+    if (!res.writableEnded) res.destroy();
   });
 });
 

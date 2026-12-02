@@ -12,7 +12,7 @@
  * catalog and render them as dimmed, non-draggable rows. The user can open
  * their details but cannot schedule them.
  */
-import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useState, type ReactNode, useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDraggable } from '@dnd-kit/core';
 import { Search, Info, MoonStar, ArrowUp, Check, Plus, Star, ChevronRight, Compass, Telescope, X } from 'lucide-react';
@@ -59,7 +59,7 @@ interface UnobservableEntry {
   reason: string;
 }
 
-type LibraryFilter = 'all' | 'galaxies' | 'nebulae' | 'clusters';
+type LibraryFilter = 'all' | 'galaxies' | 'nebulae' | 'clusters' | 'comets';
 
 /** Default-view size. With no search/filter, only this many popular targets
  *  render. Picked so the DOM stays light on first paint; anything beyond is
@@ -75,11 +75,15 @@ const FILTER_LABEL_KEY: Record<LibraryFilter, string> = {
   galaxies: 'libraryPanel.filterGalaxies',
   nebulae: 'libraryPanel.filterNebulae',
   clusters: 'libraryPanel.filterClusters',
+  comets: 'libraryPanel.filterComets',
 };
 
 /** Chip render order. Object.keys() returns string[], so listing the filters
  *  explicitly keeps the array typed without asserting over Object.keys. */
-const FILTER_ORDER: readonly LibraryFilter[] = ['all', 'galaxies', 'nebulae', 'clusters'];
+const FILTER_ORDER: readonly LibraryFilter[] = ['all', 'galaxies', 'nebulae', 'clusters', 'comets'];
+
+/** Comets and asteroids: their own tab, never under the deep-sky ones. */
+const isMovingTarget = (t: Pick<PlannerTarget, 'type'>) => t.type === 'Comet' || t.type === 'Asteroid';
 
 interface LibraryPanelProps {
   targets: PlannerTarget[];
@@ -102,6 +106,10 @@ interface LibraryPanelProps {
   observerTimezone?: string;
   /** Opens Explore on this night, listing what is up, best first. Omitted hides the button. */
   onOpenExplore?: () => void;
+  /** The Comets tab's panel (comets and asteroids, JPL Horizons). Omitted hides the tab. */
+  cometsPanel?: (search: { query: string; formId: string; clear: () => void }) => ReactNode;
+  /** How many comets the search box leaves on the Comets tab, for the count at the top. */
+  cometCount?: (query: string) => number;
 }
 
 /** How the list is ordered. "Best tonight" is the order Explore uses too (conditions blended with how rewarding the
@@ -133,6 +141,8 @@ export function LibraryPanel({
   scheduledIds,
   observerTimezone,
   onOpenExplore,
+  cometsPanel,
+  cometCount,
 }: LibraryPanelProps) {
   const { t } = useTranslation('planner');
   const { isDark } = useTheme();
@@ -191,6 +201,7 @@ export function LibraryPanel({
   // catches up, and the DSO backfill request fires once typing settles instead
   // of once per keystroke.
   const deferredQuery = useDeferredValue(query);
+  const cometFormId = useId();
 
   /** True when the user is narrowing the catalog (search or non-default filter).
    *  In that mode we scan all 2000+ targets so they can find anything. With no
@@ -217,6 +228,8 @@ export function LibraryPanel({
   const filtered = useMemo(() => {
     if (isNarrowing) {
       const matched = sortedTargets.filter(t => {
+        if (filter === 'comets' && !isMovingTarget(t)) return false;
+        if (filter !== 'comets' && filter !== 'all' && isMovingTarget(t)) return false;
         if (filter === 'galaxies' && !typeInClass(t.type, 'galaxy')) return false;
         if (filter === 'nebulae' && !typeInClass(t.type, 'nebula')) return false;
         if (filter === 'clusters' && !typeInClass(t.type, 'cluster')) return false;
@@ -325,7 +338,9 @@ export function LibraryPanel({
               </button>
             )}
             <span className={`truncate text-[0.6875rem] tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-              {isNarrowing
+              {filter === 'comets'
+                ? t('libraryPanel.matches', { count: cometCount?.(deferredQuery.trim()) ?? 0 })
+                : isNarrowing
                 ? (hiddenCount > 0
                     ? t('libraryPanel.matchesOf', { count: afterHide.length, shown: visibleRows.length })
                     : t('libraryPanel.matches', { count: afterHide.length }))
@@ -338,7 +353,10 @@ export function LibraryPanel({
           <Search className={`absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
           <input
             type="text"
-            placeholder={t('libraryPanel.searchPlaceholderAll', { total: targets.length })}
+            placeholder={filter === 'comets' ? t('comets.searchOrAdd') : t('libraryPanel.searchPlaceholderAll', { total: targets.length })}
+            aria-label={filter === 'comets' ? t('comets.searchOrAdd') : undefined}
+            // On the Comets tab, Enter adds what was typed (the form is the panel's add button).
+            form={filter === 'comets' ? cometFormId : undefined}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); }}
@@ -377,7 +395,7 @@ export function LibraryPanel({
         />
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {FILTER_ORDER.map(f => (
+          {FILTER_ORDER.filter(f => f !== 'comets' || cometsPanel).map(f => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -397,7 +415,8 @@ export function LibraryPanel({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {visibleRows.length === 0 && unobservable.length === 0 && (
+        {filter === 'comets' && cometsPanel?.({ query: query.trim(), formId: cometFormId, clear: () => setQuery('') })}
+        {visibleRows.length === 0 && unobservable.length === 0 && filter !== 'comets' && (
           <div className={`p-6 text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {t('libraryPanel.noTargetsMatch')}
             {onOpenExplore && (
@@ -407,7 +426,8 @@ export function LibraryPanel({
             )}
           </div>
         )}
-        {visibleRows.map(target => (
+        {/* On the Comets tab the cards are the list: a row as well would show each comet twice. */}
+        {filter !== 'comets' && visibleRows.map(target => (
           <LibraryRow
             key={target.id}
             target={target}
@@ -428,7 +448,7 @@ export function LibraryPanel({
             onToggleExpand={handleToggleExpand}
           />
         ))}
-        {hiddenCount > 0 && (
+        {filter !== 'comets' && hiddenCount > 0 && (
           <div className={`px-3 py-3 text-center text-xs ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
             {t('libraryPanel.moreMatches', { count: hiddenCount })}
           </div>

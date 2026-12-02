@@ -203,7 +203,8 @@
     "orderBestTitle": "Trié par Meilleurs cette nuit : la position de la cible et l'intérêt de la photographier",
     "orderConditionsTitle": "Trié par Meilleures conditions : la position de la cible cette nuit",
     "openExploreTitle": "Trouver d'autres cibles pour cette nuit dans Explorer",
-    "findMoreInExplore": "En trouver d'autres dans Explorer"
+    "findMoreInExplore": "En trouver d'autres dans Explorer",
+    "filterComets": "Comètes"
   },
   "nightStrip": {
     "legendLabel": "Légende",
@@ -474,7 +475,11 @@
     "title": "{{filter}} : {{done}} sur {{goal}}",
     "noFilter": "Sans filtre",
     "complete": "Objectifs atteints",
-    "completeTitle": "Tous les objectifs d’intégration de cet objet sont atteints"
+    "completeTitle": "Tous les objectifs d’intégration de cet objet sont atteints",
+    "nights_one": "≈ {{count}} nuit",
+    "nights_other": "≈ {{count}} nuits",
+    "nightsTitle": "Sur la base de {{duration}} de poses lors d'une nuit typique avec le télescope du planificateur",
+    "nightsTitleKept": "Sur la base de {{duration}} de poses conservées lors d'une nuit typique avec le télescope du planificateur ({{pct}} % des poses examinées conservées)"
   },
   "planOutcome": {
     "status": {
@@ -600,5 +605,32 @@
     "monitorFocusWarning": "Si les étoiles s'adoucissent, Nebulis arrête le plan, refait la mise au point et renvoie le reste. Le télescope relance un plan depuis le début, donc une cible peut donner plus d'une image. L'historique regroupe tout ce qui vient d'une cible en une seule session.",
     "dewHeater": "Chauffage anti-buée automatique",
     "dewHeaterHelp": "Allume et éteint tout seul le chauffage anti-buée selon les prévisions du site jusqu’à la fin du plan. Un chauffage déjà allumé n’est pas touché."
+  },
+  "comets": {
+    "disabled": "Activez Comètes et astéroïdes dans Réglages → Bibliothèque pour voir où ils se trouvent.",
+    "searchOrAdd": "Chercher ou ajouter : 12P, C/2023 A3…",
+    "checking": "Vérification de « {{name}} » auprès du JPL…",
+    "addNamed": "Ajouter « {{name}} »",
+    "libraryNote": "Les comètes de votre bibliothèque apparaissent ici.",
+    "addHint": "Pour en suivre une autre, saisissez son nom ou sa désignation ci-dessus.",
+    "loading": "Interrogation de JPL Horizons…",
+    "kind": {
+      "comet": "Comète",
+      "asteroid": "Astéroïde"
+    },
+    "inLibrary": "Dans votre bibliothèque",
+    "jplTitle": "Orbite et éphémérides dans la base des petits corps du JPL",
+    "remove": "Retirer {{name}}",
+    "notFound": "JPL Horizons ne connaît aucun corps sous cette désignation.",
+    "unavailable": "JPL Horizons est injoignable. Réessayez plus tard.",
+    "tonight": "Ce soir : jusqu'à {{alt}}° à {{time}}",
+    "tonightMag": "Ce soir : jusqu'à {{alt}}° à {{time}}, magnitude {{mag}}",
+    "nextUp": "Pas assez haut ce soir. Prochaine fois : {{date}}, jusqu'à {{alt}}°",
+    "notUp": "Pas assez haut dans la nuit noire au cours des deux prochaines semaines.",
+    "bestNights": "Nuits où il est assez haut",
+    "nightTitle": "Au mieux à {{time}}, Lune éclairée à {{moon}} %",
+    "objectTitle": "Où il se trouve",
+    "openPlanner": "Le planifier",
+    "ephemeris": "Éphémérides de {{designation}} (JPL)"
   }
 }

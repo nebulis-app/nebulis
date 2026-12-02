@@ -43,7 +43,17 @@ if (jsdomWindow) {
 // fallback keeps a run whose globalSetup predates `provide` working as before.
 // Reassigning here (rather than only when unset) also stops a file that set its
 // own DATA_DIR without restoring it from leaking that into a reused worker.
-const SHARED_DATA_DIR = inject('sharedDataDir') ?? path.join(process.cwd(), '.test-data');
+// Files run in parallel, so each worker gets its own copy of the run's fresh-boot DB. "Shared" below
+// means shared by the files that run one after another in the same worker.
+const RUN_DATA_DIR = inject('sharedDataDir') ?? path.join(process.cwd(), '.test-data');
+const SHARED_DATA_DIR = path.join(RUN_DATA_DIR, `worker-${process.env.VITEST_POOL_ID ?? '0'}`);
+if (!fs.existsSync(SHARED_DATA_DIR)) {
+  fs.mkdirSync(SHARED_DATA_DIR, { recursive: true });
+  for (const entry of fs.readdirSync(RUN_DATA_DIR, { withFileTypes: true })) {
+    // Everything the fresh boot made (database, secrets), but not the other workers' folders.
+    if (entry.isFile()) fs.copyFileSync(path.join(RUN_DATA_DIR, entry.name), path.join(SHARED_DATA_DIR, entry.name));
+  }
+}
 process.env.DATA_DIR = SHARED_DATA_DIR;
 const SHARED_DB_PATH = path.join(SHARED_DATA_DIR, 'nebulis.db');
 

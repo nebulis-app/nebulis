@@ -57,6 +57,7 @@ import { ObjectAboutSection } from '../components/objectDetail/ObjectAboutSectio
 import { ObjectProjectPanel } from '../components/objectDetail/ObjectProjectPanel';
 import { ObjectHero } from '../components/objectDetail/ObjectHero';
 import { TonightPanel } from '../components/objectDetail/TonightPanel';
+import { CometPanel } from '../components/objectDetail/CometPanel';
 import { ObservationsSection } from '../components/objectDetail/ObservationsSection';
 import { ObjectTrashModal } from '../components/objectDetail/ObjectTrashModal';
 import { DangerConfirm } from '../components/objectDetail/DangerConfirm';
@@ -535,6 +536,11 @@ export function ObjectDetail() {
     [allSessions],
   );
   const reviewNights = useFrameNights(activeObjectId, reviewDates, isAdmin && reviewDates.length > 0);
+  // The night the banner's "Review N frames" asked for. Navigating alone does nothing when that night is already open,
+  // so the night's list is told to open its viewer.
+  const [reviewRequest, setReviewRequest] = useState<{ objectId: string; night: string } | null>(null);
+  const reviewNight = reviewRequest?.objectId === activeObjectId ? reviewRequest.night : null;
+  const clearReviewNight = useCallback(() => setReviewRequest(null), []);
   const reviewState = useMemo(() => reviewStateOf(reviewNights.data?.nights, reviewDates.length), [reviewNights.data, reviewDates.length]);
   const nextStep = useMemo(() => {
     if (!isAdmin || reviewDates.length === 0) return null;
@@ -543,19 +549,24 @@ export function ObjectDetail() {
       return {
         kind: 'review' as const,
         label: t('objectDetail.hero.reviewFrames', { count: reviewState.toDecide }),
-        onClick: () => setSearchParams(prev => {
-          const next = new URLSearchParams(prev);
-          next.set('tab', 'sub');
-          next.set('night', night);
-          return next;
-        }, { replace: true }),
+        onClick: () => {
+          setReviewRequest({ objectId: activeObjectId, night });
+          setSearchParams(prev => {
+            const next = new URLSearchParams(prev);
+            // The frame list lives on the Combined page; the Classic one has no Sub-frames tab to open it in.
+            next.set('view', 'media');
+            next.set('tab', 'sub');
+            next.set('night', night);
+            return next;
+          }, { replace: true });
+        },
       };
     }
     if (reviewState.allDecided) {
       return { kind: 'export' as const, label: t('objectDetail.hero.exportForStacking'), onClick: () => openStackingExport() };
     }
     return null;
-  }, [isAdmin, reviewDates.length, reviewState, t, setSearchParams, openStackingExport]);
+  }, [isAdmin, reviewDates.length, reviewState, activeObjectId, t, setSearchParams, openStackingExport]);
   // The banner's integration is the Integration card's number: two sources (the sessions' sum and the per-filter
   // totals) rounded two ways read 7h 46m above 7h 45m. The card's measured total wins; the sessions' sum is the fallback.
   // The Sun, Moon and planets get no deep sky figures: integration time and goals, filter advice, or Tonight.
@@ -780,9 +791,12 @@ export function ObjectDetail() {
   );
 
   // Visibility-tonight math doesn't apply to a non-celestial synthetic target.
+  // A comet has no catalog position: its panel comes from its ephemeris instead.
   const heroTonight = isSyntheticDwarfObject || disc
     ? null
-    : (
+    : baseObject?.type === 'Comet' && baseObjectId
+      ? <CometPanel libraryObjectId={baseObjectId} timeZone={site?.timezone || undefined} />
+      : (
       <TonightPanel variant="hero" raHours={raHours} decDegrees={decDegrees} objectType={catalogEntry?.type || baseObject?.type} site={site} pending={(!!baseObjectId && catalogPending) || sitePending}>
         {/* What to shoot it through sits with whether you can shoot it at
             all: both are planning answers, and the hero is dark in every
@@ -886,6 +900,8 @@ export function ObjectDetail() {
               </div>
             )}
             onStackingExport={openStackingExport}
+            reviewNight={reviewNight}
+            onReviewStarted={clearReviewNight}
           />
           {aboutPanels}
         </>

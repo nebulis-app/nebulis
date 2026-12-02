@@ -3,7 +3,10 @@
  * Verification ladder — the single definition of "done" for a change.
  *
  *   npm run verify              typecheck + lint + unit tests (the default gate)
- *   npm run verify -- --e2e     also run the Playwright suite (mocked, tests/e2e)
+ *   npm run verify -- --e2e     also run the Playwright suite (mocked, tests/e2e),
+ *                               printing each test as it finishes
+ *   npm run verify -- --e2e --workers=2
+ *                               Playwright workers for that stage (default: half the cores)
  *   npm run verify -- --build   also run the production build
  *   npm run verify -- --all     everything above, plus the Mac app's USB/drive-identity XCTests on a Mac (npm run test:mac)
  *   npm run verify -- --mac     only that Mac stage, in addition to the default gate
@@ -55,7 +58,7 @@
  * values, only stage names, exit codes, timings, and output tails.
  */
 
-import { spawnSync, execFile } from 'node:child_process';
+import { spawn, spawnSync, execFile } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -118,9 +121,8 @@ function summarize(name, output) {
     return (/test:mac (?:passed|skipped|FAILED)[^\n]*/.exec(output) ?? [''])[0];
   }
   if (name === 'e2e' || name === 'lab:e2e-real' || name === 'lab:e2e-docker') {
-    const passed = /(\d+) passed/.exec(output);
-    const failed = /(\d+) failed/.exec(output);
-    return [passed && `${passed[1]} passed`, failed && `${failed[1]} failed`].filter(Boolean).join(', ');
+    const total = word => new RegExp(`^\\s*(\\d+) ${word}\\b`, 'm').exec(output);
+    return ['passed', 'failed', 'flaky'].map(word => total(word) && `${total(word)[1]} ${word}`).filter(Boolean).join(', ');
   }
   if (name === 'lab:tier3') {
     const files = /Test Files\s+(.+)/.exec(output);
@@ -165,7 +167,10 @@ const STAGES = [
         {
           name: 'e2e',
           description: 'Playwright end-to-end (mocked, tests/e2e)',
-          command: () => [bin('playwright'), ['test']],
+          // CI=1 below makes playwright.config.ts drop to one worker, which is meant for GitHub's
+          // three-way sharded runners. Here one machine runs the whole suite, so say how many.
+          command: () => [bin('playwright'), ['test', `--workers=${typeof flags.workers === 'string' ? flags.workers : '50%'}`]],
+          stream: true,
           timeoutMs: 30 * 60 * 1000,
         },
       ]
@@ -230,32 +235,44 @@ const STAGES = [
     : []),
 ];
 
-function runStage(stage) {
+/**
+ * Run one command and collect its output. With `echo`, also print it as it arrives, so a long
+ * stage shows what it is doing instead of staying blank until it ends.
+ */
+function run(cmd, cmdArgs, timeout, echo) {
+  return new Promise(resolve => {
+    const child = spawn(cmd, cmdArgs, {
+      cwd: ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout,
+      env: { ...process.env, CI: '1', FORCE_COLOR: '0' },
+    });
+    let output = '';
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.setEncoding('utf8');
+      stream.on('data', chunk => {
+        output += chunk;
+        if (echo) process.stdout.write(chunk);
+      });
+    }
+    child.on('error', err => resolve({ status: 1, output: `${output}${err.message}\n` }));
+    child.on('close', code => resolve({ status: code ?? 1, output }));
+  });
+}
+
+async function runStage(stage) {
   const startedAt = Date.now();
   const [cmd, cmdArgs] = stage.command();
-  const result = spawnSync(cmd, cmdArgs, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    timeout: stage.timeoutMs ?? 10 * 60 * 1000,
-    env: { ...process.env, CI: '1', FORCE_COLOR: '0' },
-  });
-
-  let status = result.status ?? 1;
-  let output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  const timeout = stage.timeoutMs ?? 10 * 60 * 1000;
+  const echo = Boolean(stage.stream) && !jsonOnly;
+  let { status, output } = await run(cmd, cmdArgs, timeout, echo);
 
   // A stage may declare a second command (e.g. build: tsc -b then vite build).
   if (status === 0 && stage.then) {
     const [cmd2, args2] = stage.then();
-    const second = spawnSync(cmd2, args2, {
-      cwd: ROOT,
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-      timeout: stage.timeoutMs ?? 10 * 60 * 1000,
-      env: { ...process.env, CI: '1', FORCE_COLOR: '0' },
-    });
-    status = second.status ?? 1;
-    output += `${second.stdout ?? ''}${second.stderr ?? ''}`;
+    const second = await run(cmd2, args2, timeout, echo);
+    status = second.status;
+    output += second.output;
   }
 
   const durationMs = Date.now() - startedAt;
@@ -377,7 +394,7 @@ const startedAt = new Date().toISOString();
 const results = [];
 for (const stage of selected) {
   if (!jsonOnly) console.log(`\n▶ ${stage.name} — ${stage.description}`);
-  const result = runStage(stage);
+  const result = await runStage(stage);
   results.push(result);
   if (!jsonOnly) {
     const mark = result.status === 'pass' ? 'PASS' : 'FAIL';

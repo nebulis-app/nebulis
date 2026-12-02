@@ -12,7 +12,11 @@ import { timeZoneOrLocal } from './timezone.js';
  * tomorrow every evening in the Americas.
  */
 export function activeSiteTimeZone(): string {
-  const site = getActiveSite();
+  return siteTimeZone(getActiveSite());
+}
+
+/** The same for any site. A site's saved zone is empty until someone chooses one, so it must not be used on its own. */
+export function siteTimeZone(site: { latitude: number | null; longitude: number | null; timezone: string }): string {
   const looked = site.latitude != null && site.longitude != null
     ? lookupTimeZoneForCoordinates(site.latitude, site.longitude)
     : null;

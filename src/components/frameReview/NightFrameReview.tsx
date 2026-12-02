@@ -41,10 +41,14 @@ interface Props {
   onExportForStacking?: () => void;
   /** The page's own heading for this night, when it has one: the review draws its status and actions into it. */
   headerSlot?: HTMLElement | null;
+  /** Passed to FrameReview: open the viewer on this night's queue. */
+  autoReview?: boolean;
+  onAutoReviewStarted?: () => void;
 }
 
 export function NightFrameReview({
   objectId, objectName, date, includeVariants = false, isAdmin, onFramesDeleted, variant = 'embedded', onExportForStacking, headerSlot,
+  autoReview, onAutoReviewStarted,
 }: Props) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
@@ -230,6 +234,8 @@ export function NightFrameReview({
         extraActions={archiveStatus}
         onExportForStacking={onExportForStacking}
         headerSlot={headerSlot}
+        autoReview={autoReview}
+        onAutoReviewStarted={onAutoReviewStarted}
         moreItems={moreItems}
       />
 

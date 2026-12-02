@@ -91,6 +91,20 @@ const SPECS: Spec[] = [
     blob: { x: 200, y: 150, sigma: 28, amp: 160 },
     target: { ra: 83.82, dec: -5.39, radiusArcmin: 3 },
   },
+  // The pointing written as text (Telescope.live's ACP): sexagesimal RA and DEC strings, hours and degrees.
+  {
+    name: 'target-pointed-text.fits', w: 400, h: 300, seed: 20, stars: 70,
+    header: { FOCALLEN: 250, XPIXSZ: 2.9, RA: '05 35 16.80', DEC: '-05 23 24.0' },
+    blob: { x: 200, y: 150, sigma: 28, amp: 160 },
+    target: { ra: 83.82, dec: -5.39, radiusArcmin: 3 },
+  },
+  // No RA or DEC at all, only OBJCTRA (hours) and OBJCTDEC.
+  {
+    name: 'target-pointed-objctra.fits', w: 400, h: 300, seed: 21, stars: 70,
+    header: { FOCALLEN: 250, XPIXSZ: 2.9, OBJCTRA: '5 35 16.80', OBJCTDEC: '-5 23 24.0' },
+    blob: { x: 200, y: 150, sigma: 28, amp: 160 },
+    target: { ra: 83.82, dec: -5.39, radiusArcmin: 3 },
+  },
 ];
 
 /** The header pointing (degrees) of a telescope that writes coordinates of the date, for an object at J2000. */

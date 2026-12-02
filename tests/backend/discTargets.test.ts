@@ -147,7 +147,7 @@ describe('asking to measure a night of the Moon', () => {
     app.use((req, _res, next) => { req.id = 't'; req.userRole = 'admin'; next(); });
     app.use('/', libraryRouter);
     const server = http.createServer(app);
-    await new Promise<void>(resolve => server.listen(0, resolve));
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/objects/Moon/sessions/${NIGHT}/frame-analysis/measure`,
         { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ force: true }) });

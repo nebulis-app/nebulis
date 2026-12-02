@@ -40,11 +40,14 @@ interface Props {
   /** Extra classes on the figures line — e.g. a page with many figures hides them on a phone, where
    *  they cost more scroll than they are worth. */
   statsClassName?: string;
+  /** Always puts the figures under the title. For a header whose line changes length in place (Settings'
+   *  tabs), which would otherwise jump up beside the title whenever it happened to fit. */
+  statsBelow?: boolean;
   /** A full-width block under the row (Observations' year chart). */
   children?: ReactNode;
 }
 
-export function PageTitleRow({ title, isDark, back, showStats, stats, note, emptyHint, actions, statsClassName, children }: Props) {
+export function PageTitleRow({ title, isDark, back, showStats, stats, note, emptyHint, actions, statsClassName, statsBelow, children }: Props) {
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';
   // The layout already pads the page by 2rem. The header is pulled up, and its own bottom margin (4 = 1rem, which wins over the parent's space-y) keeps it close to what it heads, so it reads as part of the page, not as a gap under the nav.
   return (
@@ -61,7 +64,7 @@ export function PageTitleRow({ title, isDark, back, showStats, stats, note, empt
         </Link>
       )}
       <div className="flex min-h-10 items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+        <div className={`flex min-w-0 gap-x-4 gap-y-1 ${statsBelow ? 'flex-col items-start' : 'flex-wrap items-baseline'}`}>
           <h1 className={`font-display text-2xl font-bold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
             {title}
           </h1>

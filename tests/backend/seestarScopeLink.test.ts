@@ -349,3 +349,83 @@ describe('polar alignment', () => {
     expect(cameraOwner('p1')).toBeNull();
   });
 });
+
+// ─── Firmware 10: the encrypted session ─────────────────────────────────────
+
+describe('a telescope on firmware 10', () => {
+  let scope: FakeScope;
+  let link: ScopeLink;
+  const connect = async () => {
+    scope = await fakeScope(frame => ({ result: frame.method === 'get_device_state' ? { device: { firmware_ver_string: '10.03' } } : 0 }), { verifyWith: KEY_A, firmware: '10' });
+    link = new ScopeLink('127.0.0.1', { port: scope.port, key: () => KEY_A, requestTimeoutMs: 2000 });
+  };
+  afterEach(async () => {
+    link.close();
+    await scope.close();
+  });
+
+  it('sends commands and reads replies through the session the sign-in set up', async () => {
+    await connect();
+    await expect(link.request('get_device_state')).resolves.toMatchObject({ result: { device: { firmware_ver_string: '10.03' } } });
+    await expect(link.request('pi_output_set2', { heater: { state: true, value: 90 } })).resolves.toMatchObject({ code: 0 });
+    expect(scope.received.find(f => f.method === 'pi_output_set2')?.params).toEqual({ heater: { state: true, value: 90 } });
+  });
+
+  it('does not send pi_is_verified, which 10.03 answers by hanging up', async () => {
+    await connect();
+    await link.request('get_device_state');
+    expect(scope.received.map(f => f.method)).toEqual(['get_verify_str', 'verify_client', 'get_device_state']);
+  });
+
+  it('keeps the keep-alive in the clear', async () => {
+    await connect();
+    await expect(link.request('test_connection')).resolves.toMatchObject({ code: 0 });
+  });
+
+  it('reads the events the telescope sends encrypted', async () => {
+    await connect();
+    await link.request('get_device_state');
+    const heard = new Promise<ScopeEvent>(resolve => link.once('event', resolve));
+    scope.push({ Event: 'Stack', state: 'frame_complete' });
+    await expect(heard).resolves.toMatchObject({ Event: 'Stack', state: 'frame_complete' });
+  });
+
+  it('ignores plain messages once the session is up, except the keep-alive reply', async () => {
+    await connect();
+    await link.request('get_device_state');
+    const heard: string[] = [];
+    link.on('event', (event: ScopeEvent) => heard.push(event.Event));
+    // What someone who can write into the connection, without the session key, could send.
+    scope.connections.forEach(c => c.write(`${JSON.stringify({ Event: 'Forged' })}\r\n`));
+    const asked = link.request('pi_get_time');
+    // The next request's id is one more than the last one the scope saw.
+    const nextId = scope.received.at(-1)!.id + 1;
+    scope.connections.forEach(c => c.write(`${JSON.stringify({ id: nextId, code: 0, result: 'forged' })}\r\n`));
+    await expect(asked).resolves.not.toMatchObject({ result: 'forged' });
+    await expect(link.request('test_connection')).resolves.toMatchObject({ code: 0 });
+    expect(heard).not.toContain('Forged');
+  });
+
+  it('starts a new session when it has to connect again', async () => {
+    await connect();
+    await link.request('get_device_state');
+    const closed = new Promise(resolve => link.once('closed', resolve));
+    scope.dropAll();
+    await closed;
+    await expect(link.request('get_device_state')).resolves.toMatchObject({ code: 0 });
+  });
+
+  // 9.75 sends an envelope too, without msg_fmt: it protects only the Wi-Fi password fields, and the messages stay in the clear.
+  it('keeps talking in the clear to 9.75, whose envelope names no message format', async () => {
+    scope = await fakeScope(() => ({ result: 0 }), { verifyWith: KEY_A, firmware: '9.75' });
+    link = new ScopeLink('127.0.0.1', { port: scope.port, key: () => KEY_A, requestTimeoutMs: 2000 });
+    await expect(link.request('get_device_state')).resolves.toMatchObject({ code: 0 });
+    expect(scope.received.map(f => f.method)).toEqual(['get_verify_str', 'verify_client', 'pi_is_verified', 'get_device_state']);
+  });
+
+  it('says so when the telescope asks for an encryption it does not know', async () => {
+    scope = await fakeScope(frame => ({ result: frame.method }), { verifyWith: KEY_A, firmware: '10', envelope: { msg_fmt: 'rpc2' } });
+    link = new ScopeLink('127.0.0.1', { port: scope.port, key: () => KEY_A, requestTimeoutMs: 2000 });
+    await expect(link.request('get_device_state')).rejects.toMatchObject({ kind: 'protocol', message: expect.stringContaining('Update Nebulis') });
+  });
+});

@@ -49,7 +49,8 @@
       "attachedTo": "Gekoppeld aan",
       "status": "Status",
       "actionsLabel": "Acties",
-      "cameraTitle": "Opgenomen via het optische pad cam_0/cam_1 van deze Dwarf"
+      "cameraTitle": "Opgenomen via het optische pad cam_0/cam_1 van deze Dwarf",
+      "angleTitle": "Camerahoek op de rotator. Flats met een andere hoek vormen een aparte bundel."
     },
     "status": {
       "expired": "Verlopen",

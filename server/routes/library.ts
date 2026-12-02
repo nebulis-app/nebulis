@@ -1491,6 +1491,8 @@ router.get('/calibrations', (_req: Request, res: Response) => {
       for (const set of group.settingsGroups) {
         if (!isAttachableCalibrationType(resolveFrameType(group.type, set.frameType))) continue;
         set.attachments = findAttachmentsForBundle(group.scope, group.folderName, set.key);
+        // Attached before flats were split by angle: the attachment covers every angle its old bundle held.
+        if (set.legacyKey) set.attachments.push(...findAttachmentsForBundle(group.scope, group.folderName, set.legacyKey));
       }
     }
     res.apiSuccess({ groups });

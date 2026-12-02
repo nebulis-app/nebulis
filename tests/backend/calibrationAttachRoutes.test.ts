@@ -339,3 +339,21 @@ describe('GET /calibrations enrichment', () => {
     expect(darksSet.attachments).toBeUndefined();
   });
 });
+
+describe('a flat attached before flats were split by camera angle', () => {
+  it('is still listed on the bundle of each angle its old bundle held', async () => {
+    const dir = path.join(getArchiveDir(null), 'Plan', 'Flat');
+    writeFrame(dir, 'Flat_0.17s_Bin1_gain100_20261202-062201_3deg_-8.0C_0001.fit');
+    writeFrame(dir, 'Flat_0.17s_Bin1_gain100_20261202-062301_90deg_-8.0C_0002.fit');
+    makeObject('LegacyAngleObj', 'Legacy Angle Object');
+    // The row an older release wrote: the key of the whole bundle, with no angle in it.
+    const { attachCalibrationBundle } = await import('../../server/lib/library/calibrationAttachments');
+    attachCalibrationBundle({ objectId: 'LegacyAngleObj', date: '2026-12-01', calibrationType: 'flat', scope: null, folderName: 'Plan/Flat', settingsKey: 'x|x|0.17|1|100|-8' });
+
+    const body = await (await fetch(`${baseUrl}/calibrations`)).json();
+    const group = body.data.groups.find((g: { folderName: string }) => g.folderName === 'Plan/Flat');
+    const sets = group.settingsGroups as { cameraAngleDeg: number; attachments: { objectId: string }[] }[];
+    expect(sets.map(s => s.cameraAngleDeg)).toEqual([3, 90]);
+    for (const s of sets) expect(s.attachments.map(a => a.objectId)).toEqual(['LegacyAngleObj']);
+  });
+});

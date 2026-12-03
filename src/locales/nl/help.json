@@ -46,7 +46,8 @@
     "control": "Bedieningscentrum",
     "controlSetup": "Bediening instellen",
     "logbook": "Logboek",
-    "asiairNight": "Een ASIAIR-nacht"
+    "asiairNight": "Een ASIAIR-nacht",
+    "rigTrends": "Verloop van de opstelling"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -480,6 +481,22 @@
     "step1Body": "Elke synchronisatie kopieert de nieuwe logboeken van de ASIAIR. Op de pagina van de nacht toont het tabblad Telescooplogboek de lights per doel, de autofocusrondes met focuserpositie en temperatuur, de meridiaanflips, en de guidingfout als curve met verloren sterren gemarkeerd. Problemen, zoals een mislukte plate solve of een verloren gidsster, komen ook één keer in het logboek van de nacht.",
     "step1Alt": "Het tabblad Telescooplogboek van een nacht met opnamen, autofocus, guiding-RMS en de foutcurve",
     "step1Caption": "Nachtpagina → Telescooplogboek"
+  },
+  "rigTrends": {
+    "title": "Verloop van de opstelling en onderhoud",
+    "lead": "Volg je opstelling over de nachten om te zien wat langzaam achteruitgaat: vuile optiek, collimatie, dauw, balans of focus. Alles komt uit wat Nebulis al heeft gemeten.",
+    "step1Title": "Het verloop van een telescoop openen",
+    "step1Body": "In Instellingen → Telescopen opent de grafiekknop van een telescoop zijn verloop, net als de link Verloop in het ASIAIR-log van een nacht. Nacht na nacht en per optische configuratie: stergrootte en elongatie, opnamen die slecht zijn beoordeeld of als onscherp, vlekkerig of bewolkt gemarkeerd, de guiding-RMS, onscherpe en vlekkerige opnamen naar luchtvochtigheid en, bij een ASIAIR, elke autofocuspositie naar temperatuur met de stappen per °C.",
+    "step1Alt": "De verlooppagina met grafieken van stergrootte, elongatie, gemarkeerde opnamen, guiding, luchtvochtigheid en focus",
+    "step1Caption": "Instellingen → Telescopen → Verloop",
+    "step2Title": "Een onderhoudslogboek bijhouden",
+    "step2Body": "Noteer onder de grafieken een reiniging, een collimatie, een filter- of camerawissel, opnieuw balanceren of werk aan de focuser. Elke regel is een stippellijn in elke grafiek, zodat je ziet of de sterren daarna kleiner werden of de guiding beter.",
+    "step2Alt": "Het onderhoudslogboek met twee regels onder de grafieken",
+    "step2Caption": "Verloop → Onderhoud",
+    "step3Title": "Vanuit een nacht noteren",
+    "step3Body": "Op de pagina van een nacht biedt het menu … Onderhoud noteren… aan: de telescoop en datum van de nacht zijn al ingevuld.",
+    "step3Alt": "Het venster Onderhoud noteren, geopend vanuit een nacht",
+    "step3Caption": "Pagina van de nacht → … → Onderhoud noteren"
   },
   "control": {
     "title": "Bedieningscentrum",

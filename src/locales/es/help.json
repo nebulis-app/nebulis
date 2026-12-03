@@ -46,7 +46,8 @@
     "control": "Centro de control",
     "controlSetup": "Configuración de Control",
     "logbook": "Bitácora",
-    "asiairNight": "Una noche ASIAIR"
+    "asiairNight": "Una noche ASIAIR",
+    "rigTrends": "Tendencias del equipo"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -480,6 +481,22 @@
     "step1Body": "Cada sincronización copia los registros nuevos del ASIAIR. En la página de la noche, la pestaña Registro del telescopio muestra las tomas por objetivo, los autoenfoques con la posición del enfocador y la temperatura, los cambios de meridiano y el error de guiado en una curva con las estrellas perdidas marcadas. Los problemas, como una resolución de placa fallida o una estrella guía perdida, también van una vez a la bitácora de la noche.",
     "step1Alt": "La pestaña Registro del telescopio de una noche con tomas, autoenfoque, RMS de guiado y la curva de error",
     "step1Caption": "Página de la noche → Registro del telescopio"
+  },
+  "rigTrends": {
+    "title": "Tendencias del equipo y mantenimiento",
+    "lead": "Sigue tu equipo a lo largo de las noches para detectar lo que empeora poco a poco: óptica sucia, colimación, rocío, equilibrado o enfoque. Todo sale de lo que Nebulis ya ha medido.",
+    "step1Title": "Abrir las tendencias de un telescopio",
+    "step1Body": "En Ajustes → Telescopios, el botón de gráfico de un telescopio abre sus tendencias, igual que el enlace Tendencias del registro ASIAIR de una noche. Noche tras noche y por configuración óptica: tamaño y elongación de las estrellas, tomas malas o señaladas como blandas, con manchas o nubes, RMS del guiado, tomas blandas o con manchas según la humedad y, en un ASIAIR, cada posición de autoenfoque según la temperatura con los pasos por °C.",
+    "step1Alt": "La página de tendencias con gráficos de tamaño de estrella, elongación, tomas señaladas, guiado, humedad y enfoque",
+    "step1Caption": "Ajustes → Telescopios → Tendencias",
+    "step2Title": "Llevar un registro de mantenimiento",
+    "step2Body": "Anota bajo los gráficos una limpieza, una colimación, un cambio de filtro o de cámara, un reequilibrado o un ajuste del enfocador. Cada entrada es una línea discontinua en todos los gráficos, para ver si después las estrellas se hicieron más pequeñas o el guiado mejoró.",
+    "step2Alt": "El registro de mantenimiento con dos entradas bajo los gráficos",
+    "step2Caption": "Tendencias → Mantenimiento",
+    "step3Title": "Anotarlo desde una noche",
+    "step3Body": "En la página de una noche, el menú … ofrece Anotar mantenimiento…: el telescopio y la fecha de la noche ya están puestos.",
+    "step3Alt": "El cuadro Anotar mantenimiento abierto desde una noche",
+    "step3Caption": "Página de la noche → … → Anotar mantenimiento"
   },
   "control": {
     "title": "Centro de control",

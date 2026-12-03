@@ -134,6 +134,8 @@ describe('the rig during a plan (imager and mount events)', () => {
 
     applyRigEvent(r, { Event: 'AutoGoto', page: 'plan', tag: 'Exposure-MeridianFlip', func: 'merid_flip', state: 'start', target_angle: 236.567352 }, 7);
     expect(r.goto).toMatchObject({ kind: 'flip', state: 'running' });
+    // The flip's slew ended the light under way, though its `complete` never came.
+    expect(r.exposure?.state).toBe('failed');
     applyRigEvent(r, { Event: 'MeridianFlip', state: 'complete' }, 8);
     expect(r).toMatchObject({ lastFlipAt: 8, goto: { kind: 'flip', state: 'complete' } });
   });

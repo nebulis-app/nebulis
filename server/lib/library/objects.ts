@@ -55,13 +55,11 @@ import { looksLikeComet, isMovingObject } from './movingObject.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-/** Where a target sits in the user's own processing pipeline (Siril/PixInsight/
- *  etc.), independent of what's actually stored — an object can carry
- *  processed images and still be "processing" (a WIP re-edit) or even
- *  "unprocessed" (a placeholder swap, or the flag just hasn't been touched
- *  yet). Purely a user-set label, never derived from `processedImages`/
- *  `projectArchives` counts, so marking something "processed" doesn't require
- *  actually uploading a deliverable first. */
+/** Where a target sits in the user's own processing pipeline (Siril/PixInsight/etc.).
+ *
+ *  It follows what the object holds (`syncProcessingStatus`): a processed image or a processing project makes it
+ *  "processed", and removing the last one sets it back to "unprocessed". The user can still set any status by hand
+ *  (a re-edit under way is "processing"); it holds until the object's processed images or projects next change. */
 export type ProcessingStatus = 'unprocessed' | 'processing' | 'processed';
 export const PROCESSING_STATUSES: readonly ProcessingStatus[] = ['unprocessed', 'processing', 'processed'];
 export function isProcessingStatus(value: unknown): value is ProcessingStatus {
@@ -912,10 +910,11 @@ export const stmts = {
   setProcessingStatus: db.prepare(
     'UPDATE libraryObjects SET processingStatus = ? WHERE objectId = ? AND deleted = 0'
   ),
-  // A processing project shows work has started: an object still at the default moves to 'processing'. A status the
-  // user chose is left alone (see addProjectArchive and the one-off backfill below).
-  markProcessingIfUnprocessed: db.prepare(
-    "UPDATE libraryObjects SET processingStatus = 'processing' WHERE objectId = ? AND processingStatus = 'unprocessed' AND deleted = 0"
+  // What `syncProcessingStatus` reads: the processed images and processing projects an object holds. A Dwarf's own
+  // re-stack is filed as a processed image by the import, but nobody processed anything: it does not count.
+  countProcessingContent: db.prepare<[string, string], { n: number }>(
+    `SELECT (SELECT COUNT(*) FROM sessionProcessedImages WHERE objectId = ? AND source != 'dwarf-restack')
+          + (SELECT COUNT(*) FROM projectArchives WHERE objectId = ?) AS n`,
   ),
 
   // Sessions
@@ -1164,6 +1163,16 @@ export function getObjectInfo(objectId: string) {
  */
 export function setProcessingStatus(objectId: string, status: ProcessingStatus): boolean {
   return stmts.setProcessingStatus.run(status, objectId).changes > 0;
+}
+
+/**
+ * Set an object's status from what it holds, after its processed images or processing projects changed: one or
+ * more makes it "processed", none makes it "unprocessed". Called by every path that adds, removes or moves one.
+ * A Dwarf's own re-stack (`source` `dwarf-restack`) is not counted.
+ */
+export function syncProcessingStatus(objectId: string): void {
+  const n = stmts.countProcessingContent.get(objectId, objectId)?.n ?? 0;
+  stmts.setProcessingStatus.run(n > 0 ? 'processed' : 'unprocessed', objectId);
 }
 
 /** Fallback object info for GET /catalog/:id when there is no static catalog
@@ -1744,6 +1753,26 @@ const CURATED_DESCRIPTION_BACKFILL_VERSION = 1;
       return n;
     })();
     if (changed > 0) console.log(`[library] Marked ${changed} object(s) with a processing project as Processing`);
+  }
+}
+
+// One-off: every object's status set from what it holds, so existing libraries match `syncProcessingStatus`. An object
+// with a processed image or project becomes "processed"; one marked "processed" with neither becomes "unprocessed".
+// One marked "processing" with neither is left alone: work may be under way outside Nebulis. Run once only, so a
+// status set by hand later is not changed again on the next start.
+{
+  const marker = db
+    .prepare<[], { processingStatusContentSyncDone: number }>('SELECT processingStatusContentSyncDone FROM appSettings WHERE id = 1')
+    .get();
+  if (marker && marker.processingStatusContentSyncDone === 0) {
+    const changed = db.transaction(() => {
+      const holds = `objectId IN (SELECT objectId FROM sessionProcessedImages WHERE source != 'dwarf-restack' UNION SELECT objectId FROM projectArchives)`;
+      const n = db.prepare(`UPDATE libraryObjects SET processingStatus = 'processed' WHERE deleted = 0 AND processingStatus != 'processed' AND ${holds}`).run().changes
+        + db.prepare(`UPDATE libraryObjects SET processingStatus = 'unprocessed' WHERE deleted = 0 AND processingStatus = 'processed' AND NOT ${holds}`).run().changes;
+      db.prepare('UPDATE appSettings SET processingStatusContentSyncDone = 1 WHERE id = 1').run();
+      return n;
+    })();
+    if (changed > 0) console.log(`[library] Set the processing status of ${changed} object(s) from their processed images and projects`);
   }
 }
 
@@ -2502,6 +2531,7 @@ export function deleteLocalFile(relativePath: string): void {
     : null;
   if (isProcessedPath) {
     stmts.deleteProcessedImageRowByPath.run(objectId, relSegments[2]);
+    syncProcessingStatus(objectId);
   }
   const objDir = path.join(LIBRARY_DIR, firstSegment);
   // Drop the row before rebuilding sessions below, so the resolver doesn't

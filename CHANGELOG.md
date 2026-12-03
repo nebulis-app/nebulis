@@ -1,7 +1,7 @@
 # Changelog
 ## Unreleased
 ### New
-- **Flats split by camera angle:** with a rotator, the Calibration Library keeps one flat bundle per camera angle (within 2 degrees), each with its own attachment, and a night's frame list gains an **Angle** column. Flats you attached before keep working. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.1 (331) - November 30th, 2026
 ### New

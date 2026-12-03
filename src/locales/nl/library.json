@@ -1511,10 +1511,15 @@
         "pictures": "Afbeeldingen",
         "frames": "Frames",
         "integration": "Integratie",
-        "quality": "Kwaliteit"
+        "quality": "Kwaliteit",
+        "calibration": "Kalibratie"
       },
       "pictures_one": "{{count}} afbeelding",
       "pictures_other": "{{count}} afbeeldingen",
+      "logbook_one": "{{count}} notitie in het logboek",
+      "logbook_other": "{{count}} notities in het logboek",
+      "logbookProblems_one": "{{count}} notitie in het logboek, {{problems}} probleem",
+      "logbookProblems_other": "{{count}} notities in het logboek, {{problems}} problemen",
       "open": "Nacht openen",
       "openDay": "Dag openen",
       "showSettings": "{{count}} belichtingsinstellingen tonen",

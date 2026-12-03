@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { isDiscTarget, isSunObject } from '../lib/solarObject';
 import { SolarObjectContext, useSunWording } from '../components/objectMedia/solarObjectContext';
 import { useQuery, useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
@@ -45,6 +45,9 @@ import { ObjectPanel } from '../components/observationDetail/ObjectPanel';
 import { ConditionsPanel } from '../components/observationDetail/ConditionsPanel';
 import { cloudVerdict } from '../lib/cloudVerdict';
 import { SessionNightPanel } from '../components/observationDetail/SessionNightPanel';
+import { NightLogbook } from '../components/logbook/NightLogbook';
+import { useNightJournal } from '../hooks/useNightJournal';
+import { entriesFor } from '../lib/logbook';
 import { SitePanel } from '../components/observationDetail/SitePanel';
 import { ObservationTabs, type ObservationTab } from '../components/observationDetail/ObservationTabs';
 import { VideoPanel } from '../components/observationDetail/VideoPanel';
@@ -178,7 +181,11 @@ function ObservationDetailPage() {
   };
   // `null` until the user picks a tab; the shown tab is then derived (see
   // `activeTab` below, after the file tallies it depends on).
-  const [pinnedTab, setPinnedTab] = useState<ObservationTab | null>(null);
+  // `?tab=logbook` opens the night on its logbook (the object's Nights tab links there).
+  const [searchParams] = useSearchParams();
+  const [pinnedTab, setPinnedTab] = useState<ObservationTab | null>(searchParams.get('tab') === 'logbook' ? 'logbook' : null);
+  const nightJournal = useNightJournal(date);
+  const logbookCount = entriesFor(nightJournal.data ?? [], [objectId]).length;
 
   // Note existence, which switches the hero's Notes action to "edit".
   const { data: existingNote } = useQuery({
@@ -890,6 +897,7 @@ if (isLoading) {
             processed: processedImages.length,
             videos: videoFiles.length,
             log: logSessions.length,
+            logbook: logbookCount,
           }}
         />
 
@@ -935,6 +943,8 @@ if (isLoading) {
         )}
 
         {activeTab === 'log' && <ScopeLogPanel sessions={logSessions} />}
+
+        {activeTab === 'logbook' && <NightLogbook night={date} objectId={objectId} objectName={displayName} isAdmin={isAdmin} />}
 
         {activeTab === 'subframes' && (
         <SubframesPanel

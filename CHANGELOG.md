@@ -1,7 +1,7 @@
 # Changelog
 ## Unreleased
-### Updated
-- **Processing status follows your images:** an object with a processed image or a processing project is now **Processed**, and one with neither is **Not yet processed**, updated as you upload, delete or move them. Existing libraries are set once on upgrade, and an object you marked **Processing** with nothing in it yet is left alone. You can still set a status by hand. (thanks [@jjmartres](https://github.com/jjmartres))
+### New
+- **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.1 (331) - November 30th, 2026
 ### New

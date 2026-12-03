@@ -1510,10 +1510,15 @@
         "pictures": "Images",
         "frames": "Frames",
         "integration": "Integration",
-        "quality": "Quality"
+        "quality": "Quality",
+        "calibration": "Calibration"
       },
       "pictures_one": "{{count}} image",
       "pictures_other": "{{count}} images",
+      "logbook_one": "{{count}} logbook entry",
+      "logbook_other": "{{count}} logbook entries",
+      "logbookProblems_one": "{{count}} logbook entry, {{problems}} problem",
+      "logbookProblems_other": "{{count}} logbook entries, {{problems}} problems",
       "open": "Open night",
       "openDay": "Open day",
       "showSettings": "Show {{count}} exposure settings",

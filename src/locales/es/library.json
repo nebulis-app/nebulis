@@ -1510,10 +1510,15 @@
         "pictures": "Imágenes",
         "frames": "Fotogramas",
         "integration": "Integración",
-        "quality": "Calidad"
+        "quality": "Calidad",
+        "calibration": "Calibración"
       },
       "pictures_one": "{{count}} imagen",
       "pictures_other": "{{count}} imágenes",
+      "logbook_one": "{{count}} entrada en la bitácora",
+      "logbook_other": "{{count}} entradas en la bitácora",
+      "logbookProblems_one": "{{count}} entrada en la bitácora, {{problems}} problema",
+      "logbookProblems_other": "{{count}} entradas en la bitácora, {{problems}} problemas",
       "open": "Abrir la noche",
       "openDay": "Abrir el día",
       "showSettings": "Mostrar los {{count}} ajustes de exposición",

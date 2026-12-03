@@ -986,7 +986,7 @@
       "cameraMatch": "Camera name in the frames",
       "cameraAny": "Any camera",
       "filters": "Filters",
-      "filtersHelp": "Link each filter name your frames carry to the filter it is.",
+      "filtersHelp": "Link each filter name your frames carry to the filter in your wheel.",
       "noFilters": "No filter name in this telescope's frames yet.",
       "frames_one": "{{count}} frame",
       "frames_other": "{{count}} frames",
@@ -996,8 +996,12 @@
       "add": "Add",
       "addFilter": "Add",
       "addFilterPlaceholder": "Filter name in the frames",
-      "filterCount_one": "{{count}} filter",
-      "filterCount_other": "{{count}} filters"
+      "help": "What this telescope is built from, the same whichever optical configuration is mounted. Each configuration below only adds its reducer.",
+      "filterWheel": "Filter wheel",
+      "focuser": "Focuser",
+      "rotator": "Rotator",
+      "unlinked": "Not in frames",
+      "detach": "Take off this telescope"
     },
     "configNameLabel": "Name",
     "configNamePlaceholder": "e.g. Native, 0.8x Reducer",

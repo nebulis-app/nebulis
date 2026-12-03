@@ -986,7 +986,7 @@
       "cameraMatch": "Nombre de la cámara en las tomas",
       "cameraAny": "Cualquier cámara",
       "filters": "Filtros",
-      "filtersHelp": "Asocia cada nombre de filtro de tus tomas con su filtro.",
+      "filtersHelp": "Asocia cada nombre de filtro de tus tomas con el filtro de tu rueda.",
       "noFilters": "Aún no hay nombres de filtro en las tomas de este telescopio.",
       "frames_one": "{{count}} toma",
       "frames_other": "{{count}} tomas",
@@ -996,8 +996,12 @@
       "add": "Añadir",
       "addFilter": "Añadir",
       "addFilterPlaceholder": "Nombre del filtro en las tomas",
-      "filterCount_one": "{{count}} filtro",
-      "filterCount_other": "{{count}} filtros"
+      "help": "De qué está hecho este telescopio, igual sea cual sea la configuración óptica montada. Cada configuración de abajo solo añade su reductor.",
+      "filterWheel": "Rueda de filtros",
+      "focuser": "Enfocador",
+      "rotator": "Rotador",
+      "unlinked": "No está en las tomas",
+      "detach": "Quitar de este telescopio"
     },
     "configNameLabel": "Nombre",
     "configNamePlaceholder": "p. ej. Native, 0.8x Reducer",

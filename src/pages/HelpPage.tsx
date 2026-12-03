@@ -1146,6 +1146,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               <>{t('importing.bullet3')}</>,
               <>{t('importing.bullet4')}</>,
               <>{t('importing.bullet5')}</>,
+              <>{t('importing.bullet6')}</>,
             ]}
           />
           <ScreenshotPair>

@@ -608,6 +608,7 @@
     "bullet3": "First import: the first run copies everything, so give it a few minutes. Later runs only move new files.",
     "bullet4": "Folder imports: a folder import shows Finishing once every file is copied, while thumbnails are built. It has an Optical train choice that ties the night to one of the telescope's configurations, such as Native or Reducer 0.75x.",
     "bullet5": "Dark library: a SeeStar's darklibrary folder is copied on every sync. If the telescope rebuilds it, the new files replace the copies and the old ones go to a hidden folder.",
+    "bullet6": "Mosaics: the panels of a SeeStar, Dwarf or ASIAIR mosaic go to one object named after the target with _mosaic, such as M31_mosaic. Its nights show Mosaic with the number of panels, and each panel's frames are graded against that panel only.",
     "altSyncDropdown": "The telescope pill in the top bar, open to show each telescope with a Sync button and a Sync all option",
     "altBackupStatus": "The Backup Status page, showing per-telescope sync state and a history of past syncs",
     "captionTopBarTelescopes": "Top bar → Telescopes",

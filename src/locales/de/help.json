@@ -608,6 +608,7 @@
     "bullet3": "Erster Import: Der erste Durchlauf kopiert alles, geben Sie ihm also ein paar Minuten. Spätere Durchläufe verschieben nur neue Dateien.",
     "bullet4": "Ordnerimporte: Ein Ordnerimport zeigt „Wird abgeschlossen“, sobald alle Dateien kopiert sind und die Vorschaubilder erstellt werden. Er bietet die Auswahl „Optischer Aufbau“, die die Nacht einer der Konfigurationen des Teleskops zuordnet, etwa Nativ oder Reducer 0,75x.",
     "bullet5": "Dark-Bibliothek: Der Ordner darklibrary eines SeeStar wird bei jeder Synchronisierung kopiert. Baut das Teleskop ihn neu auf, ersetzen die neuen Dateien die Kopien, und die alten wandern in einen versteckten Ordner.",
+    "bullet6": "Mosaike: Die Felder eines SeeStar-, Dwarf- oder ASIAIR-Mosaiks landen in einem Objekt, das nach dem Ziel mit _mosaic benannt ist, etwa M31_mosaic. Seine Nächte zeigen Mosaik mit der Zahl der Felder, und die Frames jedes Felds werden nur untereinander bewertet.",
     "altSyncDropdown": "Die Teleskop-Pille in der oberen Leiste, geöffnet, um jedes Teleskop mit einer Schaltfläche „Synchronisieren“ und der Option „Alle synchronisieren“ zu zeigen",
     "altBackupStatus": "Die Seite Sicherungsstatus mit dem Synchronisierungsstatus pro Teleskop und einem Verlauf vergangener Synchronisierungen",
     "captionTopBarTelescopes": "Obere Leiste → Teleskope",

@@ -121,7 +121,7 @@ export function RigTrends() {
           fit,
           points: focusPoints.filter(p => p.configId === c).map(p => ({
             x: p.temperatureC!, y: p.position,
-            tip: t('rigTrends.tip.focus', { when: dayLabel(p.night), position: p.position, temperature: formatNumber(p.temperatureC!, { maximumFractionDigits: 1 }) }),
+            tip: t(p.source === 'seestar' ? 'rigTrends.tip.focusForecast' : 'rigTrends.tip.focus', { when: dayLabel(p.night), position: p.position, temperature: formatNumber(p.temperatureC!, { maximumFractionDigits: 1 }) }),
           })),
         };
       }),

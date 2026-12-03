@@ -948,7 +948,8 @@
       "frames": "{{count}} de {{total}} tomas ({{percent}} %)",
       "guiding": "{{value}}″ RMS · {{losses}} pérdidas de estrella · {{dropped}} tomas sin estrella",
       "dew": "{{night}} · {{humidity}} % de humedad · {{gap}} °C sobre el punto de rocío · {{percent}} % blandas o con manchas",
-      "focus": "{{when}} · posición {{position}} a {{temperature}} °C"
+      "focus": "{{when}} · posición {{position}} a {{temperature}} °C",
+      "focusForecast": "{{when}} · posición {{position}} a {{temperature}} °C (temperatura del aire prevista)"
     },
     "focusFit": "{{slope}} pasos por °C (R² {{r2}}, {{count}} autoenfoques)",
     "source": "Leído de las mediciones del análisis de tomas, el tiempo de las noches y, en un ASIAIR, sus propios registros. Aquí una noche se juzga respecto a sí misma, así que una nota puede diferir algo de la de la página de la noche.",
@@ -1000,8 +1001,8 @@
         "check": "Si los puntos suben a la derecha (noches húmedas), se forma rocío en la óptica: enciende o sube la calefacción antirrocío y añade un parasol."
       },
       "focus": {
-        "about": "Cada punto es un autoenfoque del ASIAIR: la posición del enfocador hallada frente a la temperatura. La línea discontinua es el ajuste: su pendiente indica cuántos pasos se mueve el foco por grado.",
-        "check": "Con una pendiente clara, lanza el autoenfoque cada 1 a 2 °C de cambio, o ajusta la compensación de temperatura del EAF a ese valor. Puntos dispersos a la misma temperatura suelen ser desfases entre filtros."
+        "about": "Cada punto es un autoenfoque: la posición del enfocador hallada frente a la temperatura. En un ASIAIR, la temperatura del enfocador; en un Seestar, las noches registradas desde su página Control, con la temperatura del aire prevista. La línea discontinua es el ajuste: su pendiente indica cuántos pasos se mueve el foco por grado.",
+        "check": "Con una pendiente clara, lanza el autoenfoque cada 1 a 2 °C de cambio o, con un EAF de ZWO, ajusta su compensación de temperatura a ese valor. Puntos dispersos a la misma temperatura suelen ser desfases entre filtros."
       }
     },
     "insights": {
@@ -1047,7 +1048,7 @@
       "focusTemp": {
         "title": "El foco sigue la temperatura",
         "body": "{{slope}} pasos por °C (R² {{r2}}, {{points}} autoenfoques).",
-        "advice": "Lanza el autoenfoque cada 1 a 2 °C de cambio, o ajusta la compensación de temperatura del EAF a unos {{slope}} pasos por °C."
+        "advice": "Lanza el autoenfoque cada 1 a 2 °C de cambio o, con un EAF de ZWO, ajusta su compensación de temperatura a unos {{slope}} pasos por °C."
       },
       "focusNoTrend": {
         "title": "El foco apenas sigue la temperatura",

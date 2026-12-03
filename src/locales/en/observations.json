@@ -948,7 +948,8 @@
       "frames": "{{count}} of {{total}} frames ({{percent}} %)",
       "guiding": "{{value}}″ RMS · {{losses}} star losses · {{dropped}} frames without a star",
       "dew": "{{night}} · {{humidity}} % humidity · {{gap}} °C above the dew point · {{percent}} % soft or spotted",
-      "focus": "{{when}} · position {{position}} at {{temperature}} °C"
+      "focus": "{{when}} · position {{position}} at {{temperature}} °C",
+      "focusForecast": "{{when}} · position {{position}} at {{temperature}} °C (forecast air temperature)"
     },
     "focusFit": "{{slope}} steps per °C (R² {{r2}}, {{count}} autofocus runs)",
     "source": "Read from the Frame Analysis measurements, the nights' weather and, for an ASIAIR, its own logs. A night is graded against itself here, so a grade can differ slightly from the night's page.",
@@ -1000,8 +1001,8 @@
         "check": "If the dots climb on the right (humid nights), dew forms on the optics: turn the dew heater on or up, and add a dew shield."
       },
       "focus": {
-        "about": "Each dot is an ASIAIR autofocus: the focuser position it found against the temperature. The dashed line is the fit: its slope is how many steps focus moves per degree.",
-        "check": "With a clear slope, autofocus when the temperature changes by 1 to 2 °C, or set the EAF's temperature compensation to that value. Dots spread at one temperature are often filter offsets."
+        "about": "Each dot is an autofocus: the focuser position it found against the temperature. For an ASIAIR, the focuser's own temperature; for a Seestar, nights logged from its Control page, with the forecast air temperature. The dashed line is the fit: its slope is how many steps focus moves per degree.",
+        "check": "With a clear slope, autofocus when the temperature changes by 1 to 2 °C, or, with a ZWO EAF, set its temperature compensation to that value. Dots spread at one temperature are often filter offsets."
       }
     },
     "insights": {
@@ -1047,7 +1048,7 @@
       "focusTemp": {
         "title": "Focus follows the temperature",
         "body": "{{slope}} steps per °C (R² {{r2}}, {{points}} autofocus runs).",
-        "advice": "Run autofocus when the temperature changes by 1 to 2 °C, or set the EAF's temperature compensation to about {{slope}} steps per °C."
+        "advice": "Run autofocus when the temperature changes by 1 to 2 °C, or, with a ZWO EAF, set its temperature compensation to about {{slope}} steps per °C."
       },
       "focusNoTrend": {
         "title": "Focus barely follows the temperature",

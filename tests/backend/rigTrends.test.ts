@@ -19,9 +19,10 @@ import { createProfile, deleteProfile } from '../../server/lib/telescopes';
 import { addOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
 import { FRAME_METRICS_VERSION } from '../../server/lib/frameAnalysis/measure';
 import { bumpFrameAnalysisCache } from '../../server/lib/frameAnalysis/service';
-import { fitFocus, nightGuiding, rigTrends } from '../../server/lib/rigTrends';
+import { fitFocus, nightGuiding, rigTrends, temperatureFromDewPoint } from '../../server/lib/rigTrends';
 import { addMaintenance, deleteMaintenance, listMaintenance, updateMaintenance } from '../../server/lib/telescopeMaintenance';
 import { MaintenanceBodySchema } from '../../server/lib/telescopeMaintenanceSchemas';
+import { addEvents, addSample, startSession, type LogSample } from '../../server/lib/seestar/scopeLogStore';
 
 function metrics(focal: number, fwhm: number, elongation = 1.1) {
   return {
@@ -89,7 +90,7 @@ describe('rig trends', () => {
     expect(late.guiding).toEqual({ rmsArcsec: 1.11, frames: 400, dropped: 3, losses: 2 });
     expect(trends.nights.find(t => t.night === '2026-11-01')!.guiding).toBeNull();
     // The night's session names no train and has no focal length; with two configurations, none applies.
-    expect(trends.focus.points).toEqual([{ night: '2026-11-20', configId: null, at: '2026-11-20T22:00:00Z', position: 5280, temperatureC: 1.1, bestSize: 2.6 }]);
+    expect(trends.focus.points).toEqual([{ source: 'asiair', night: '2026-11-20', configId: null, at: '2026-11-20T22:00:00Z', position: 5280, temperatureC: 1.1, bestSize: 2.6 }]);
     expect(trends.focus.fits).toEqual([]);
   });
 
@@ -112,6 +113,43 @@ describe('rig trends', () => {
     expect(nights.get('a')).toEqual({ rmsArcsec: 1.18, frames: 1748, dropped: 6, losses: 0 });
     expect(nights.get('b')!.rmsArcsec).toBe(2.52);
     expect(nights.has('c')).toBe(false);
+  });
+
+  it('gives back the forecast air temperature from its dew point and humidity', () => {
+    // 5 °C at 80 %: the dew point Open-Meteo gives is 1.7 °C.
+    const b = 17.625, c = 243.04;
+    const g = Math.log(0.8) + (b * 5) / (c + 5);
+    expect(temperatureFromDewPoint((c * g) / (b - g), 80)).toBe(5);
+    expect(temperatureFromDewPoint(null, 80)).toBeNull();
+    expect(temperatureFromDewPoint(2, 0)).toBeNull();
+  });
+
+  it("reads a Seestar's autofocus runs from the nights logged on its Control page", () => {
+    const seestar = createProfile({ name: 'S50', kind: 'seestar-s50', model: 'Seestar S50' }).id;
+    const empty: LogSample = {
+      at: '', batteryPercent: null, charging: null, cpuTempC: null, batteryTempC: null, signalDbm: null, freeMb: null, armClosed: null,
+      tracking: null, raHours: null, decDeg: null, altDeg: null, azDeg: null, tiltDeg: null, focuserPos: null, filterPos: null, working: null,
+      framesTaken: null, framesStacked: null, heaterOn: null, cloudPercent: null, humidityPercent: null, dewPointC: null, windKmh: null,
+    };
+    const b = 17.625, c = 243.04;
+    const dewPoint = (t: number, rh: number) => { const g = Math.log(rh / 100) + (b * t) / (c + t); return (c * g) / (b - g); };
+    [0, 2, 4, 6, 8].forEach((temp, i) => {
+      const night = `2026-10-1${i}`;
+      const session = startSession({ telescopeId: seestar, night, reason: 'manual', target: 'M 42', at: new Date(`${night}T20:00:00Z`) });
+      addEvents(session, [{ at: `${night}T21:00:00.000Z`, event: 'AutoFocus', state: 'complete', detail: null }]);
+      addSample(session, { ...empty, at: `${night}T20:59:30.000Z`, focuserPos: 1000 });
+      addSample(session, { ...empty, at: `${night}T21:00:30.000Z`, focuserPos: 1700 - 5 * temp, humidityPercent: 80, dewPointC: dewPoint(temp, 80) });
+    });
+    // A failed autofocus gives no point.
+    const other = startSession({ telescopeId: seestar, night: '2026-10-20', reason: 'manual', target: null, at: new Date('2026-10-20T20:00:00Z') });
+    addEvents(other, [{ at: '2026-10-20T21:00:00.000Z', event: 'AutoFocus', state: 'fail', detail: 'no star is detected' }]);
+    addSample(other, { ...empty, at: '2026-10-20T21:00:30.000Z', focuserPos: 1500, humidityPercent: 80, dewPointC: 1 });
+
+    const trends = rigTrends(seestar)!;
+    expect(trends.focus.points.map(p => [p.source, p.position, p.temperatureC])).toEqual([
+      ['seestar', 1700, 0], ['seestar', 1690, 2], ['seestar', 1680, 4], ['seestar', 1670, 6], ['seestar', 1660, 8],
+    ]);
+    expect(trends.focus.fits).toEqual([{ configId: null, slope: -5, intercept: 1700, r2: 1, points: 5 }]);
   });
 
   it('is null for a telescope that does not exist', () => {

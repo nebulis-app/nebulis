@@ -304,6 +304,9 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 export function applyRigEvent(rig: RigState, ev: Record<string, unknown>, at: number): RigState {
   const state = typeof ev.state === 'string' ? ev.state : null;
   const error = typeof ev.error === 'string' && ev.error ? ev.error : null;
+  // An exposure the rig moved on from (a slew for centering or the flip, a failed plan) is over even when its
+  // `complete` never came: on a real night the flip interrupted a light and no event ever closed it.
+  const interrupt = () => { if (rig.exposure?.state === 'running') rig.exposure = { ...rig.exposure, state: 'failed' }; };
   const mount = (patch: Partial<NonNullable<RigState['mount']>>) => {
     rig.mount = { raHours: null, decDeg: null, tracking: null, slewing: false, home: false, ...rig.mount, ...patch, at };
   };
@@ -331,7 +334,7 @@ export function applyRigEvent(rig: RigState, ev: Record<string, unknown>, at: nu
         };
         if (progress.plan_end === true) rig.sequence = { state: 'ended', error: null, at };
       }
-      if (ev.Event === 'Sequence' && state === 'fail') rig.sequence = { state: 'failed', error, at };
+      if (ev.Event === 'Sequence' && state === 'fail') { rig.sequence = { state: 'failed', error, at }; interrupt(); }
       else if (state === 'start' || state === 'frame_start' || state === 'frame_complete') {
         if (rig.sequence?.state !== 'ended' || state === 'start') rig.sequence = { state: 'running', error: null, at };
       }
@@ -367,6 +370,7 @@ export function applyRigEvent(rig: RigState, ev: Record<string, unknown>, at: nu
     case 'AutoGoto': {
       const flip = ev.func === 'merid_flip';
       if (state === 'start') {
+        interrupt();
         rig.goto = { kind: flip ? 'flip' : 'center', state: 'running', attempts: null, error: null, at };
         const angle = numberOf(ev.target_angle);
         if (angle !== null) rig.rotatorTargetDeg = angle;

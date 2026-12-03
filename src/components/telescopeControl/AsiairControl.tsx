@@ -232,8 +232,11 @@ function PlanCard({ live, a, isDark, now }: CardProps) {
   const target = r.progress?.target ?? p.target;
   const running = r.sequence ? r.sequence.state === 'running' : p.running;
   const status = liveStatus(live, a);
-  const exp = r.exposure?.state === 'running' ? r.exposure : null;
-  const elapsed = exp ? Math.max(0, (live.now - exp.startedAt) / 1000) : 0;
+  // Running, and not long past its length: an exposure whose end was never heard is not shown forever.
+  const open = r.exposure?.state === 'running' ? r.exposure : null;
+  const elapsedOf = (e: NonNullable<typeof open>) => Math.max(0, (live.now - e.startedAt) / 1000);
+  const exp = open && (open.seconds === null || elapsedOf(open) <= open.seconds + 120) ? open : null;
+  const elapsed = exp ? elapsedOf(exp) : 0;
   const expPct = exp?.seconds ? Math.min(100, (elapsed / exp.seconds) * 100) : null;
   const alert = live.imager.lastAlert && live.now - live.imager.lastAlert.at < 30 * 60_000 ? live.imager.lastAlert : null;
   const facts: [string, string | null][] = [
@@ -406,7 +409,7 @@ function EquipmentCard({ live, a, isDark, now }: CardProps) {
       <ul className={`mt-1.5 divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
         {rows.map(r => (
           <li key={r.label} className="flex items-baseline gap-2 py-1.5">
-            <span className={`flex w-28 shrink-0 items-center gap-1.5 ${MICRO_LABEL} ${muted(isDark)}`}>{r.icon}<span className="truncate">{r.label}</span></span>
+            <span className={`flex w-40 shrink-0 items-center gap-1.5 ${MICRO_LABEL} ${muted(isDark)}`}>{r.icon}<span className="truncate" title={r.label}>{r.label}</span></span>
             <span className="min-w-0">
               <span className="block text-sm font-semibold tabular-nums">{r.value}</span>
               {r.note && <span className={`block truncate text-xs ${muted(isDark)}`}>{r.note}</span>}

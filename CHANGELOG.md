@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### Fixed
+- **Large uploads from the apps:** the server now accepts project archives and processed images in parts, so a 3 to 4 GB PixInsight project no longer fails from a Mac, and an interrupted upload resumes where it stopped. Nebulis checks the free space before the first part. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

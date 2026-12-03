@@ -970,7 +970,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'asiair-night':
       return (
         <GuideCard icon={ScrollText} title={t('asiairNight.title')} lead={t('asiairNight.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('asiairNight', 4, t, [asiairNightLogShot, asiairNightCapturingShot, asiairNightCenteringShot, asiairNightFlipShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('asiairNight', 5, t, [asiairNightLogShot, asiairNightCapturingShot, asiairNightCenteringShot, asiairNightFlipShot])} />
         </GuideCard>
       );
 

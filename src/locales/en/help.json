@@ -505,7 +505,11 @@
     "step4Title": "Watch the guiding",
     "step4Body": "The Guiding card shows the guider's state, the RMS over the last ten minutes and the lost stars, read from the guider's own events. The camera's temperature and cooler, the rotator, the Wi-Fi signal and the ASIAIR's temperature are across the top.",
     "step4Alt": "The Control page during a meridian flip, with guiding and the rig's state",
-    "step4Caption": "Control → ASIAIR"
+    "step4Caption": "Control → ASIAIR",
+    "step5Title": "Be told when the night goes wrong",
+    "step5Body": "In Settings → Alerts, tick ASIAIR night going wrong on a channel or an iPhone. While the Sun is down, Nebulis then listens to the ASIAIR as the Control page does, and sends a message when guiding is lost or stops during light frames, when an autofocus fails, or when focus drifts (autofocus stars well above the night's first with the same filter), and once more when it is over. It never sends anything to the ASIAIR, and it listens only while this alert is ticked.",
+    "step5Alt": "Be told when the night goes wrong",
+    "step5Caption": "Settings → Alerts"
   },
   "control": {
     "title": "Control center",

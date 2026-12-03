@@ -47,6 +47,7 @@
     "controlSetup": "Control setup",
     "logbook": "Logbook",
     "asiairNight": "An ASIAIR night",
+    "rigTrends": "Rig trends",
     "rigSetup": "Your rig's hardware",
     "reports": "Printable reports"
   },
@@ -494,6 +495,22 @@
     "step1Body": "Each sync copies the ASIAIR's new logs. On the night's page, the Telescope log tab shows the light frames per target, the autofocus runs with the focuser position and temperature, the meridian flips, and the guiding error as a curve with lost stars marked. Problems, such as a failed plate solve or a lost guide star, also go to the night's logbook, once each.",
     "step1Alt": "A night's Telescope log tab with frames, autofocus, guiding RMS and the guiding error curve",
     "step1Caption": "Night page → Telescope log"
+  },
+  "rigTrends": {
+    "title": "Rig trends and maintenance",
+    "lead": "Follow your rig across nights to catch what goes wrong slowly: dirty optics, collimation, dew, balance or focus. Everything comes from what Nebulis already measured.",
+    "step1Title": "Open a telescope's trends",
+    "step1Body": "In Settings → Telescopes, the chart button on a telescope opens its trends, as does the Trends link of a night's Telescope log. Night after night, per optical configuration: star size and elongation, the frames graded bad or flagged soft, spotted or clouded, the guiding RMS, the soft and spotted frames against the humidity, and, for an ASIAIR, each autofocus position against temperature with the steps per °C.",
+    "step1Alt": "The trends page with star size, elongation, flagged frames, guiding, humidity and focus charts",
+    "step1Caption": "Settings → Telescopes → Trends",
+    "step2Title": "Keep a maintenance log",
+    "step2Body": "Note a cleaning, a collimation, a filter or camera change, a rebalancing or focuser work under the charts. Each entry is a dashed line on every chart, so you can see whether stars got smaller or guiding better afterwards.",
+    "step2Alt": "The maintenance log with two entries under the charts",
+    "step2Caption": "Trends → Maintenance",
+    "step3Title": "Note it from a night",
+    "step3Body": "On a night's page, the … menu has Log maintenance…: the night's telescope and date are filled in.",
+    "step3Alt": "The Log maintenance dialog opened from a night",
+    "step3Caption": "Night page → … → Log maintenance"
   },
   "control": {
     "title": "Control center",

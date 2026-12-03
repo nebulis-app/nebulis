@@ -47,6 +47,7 @@
     "controlSetup": "Configuration du pilotage",
     "logbook": "Journal de bord",
     "asiairNight": "Une nuit ASIAIR",
+    "rigTrends": "Tendances du setup",
     "rigSetup": "Le matériel de ton rig",
     "reports": "Rapports imprimables"
   },
@@ -494,6 +495,22 @@
     "step1Body": "Chaque synchronisation copie les nouveaux journaux de l'ASIAIR. Sur la page de la nuit, l'onglet Journal du télescope montre les poses par cible, les autofocus avec la position du focuser et la température, les retournements au méridien, et l'erreur d'autoguidage en courbe avec les étoiles perdues. Les problèmes, comme une résolution astrométrique ratée ou une étoile guide perdue, vont aussi dans le journal de bord de la nuit, une fois chacun.",
     "step1Alt": "L'onglet Journal du télescope d'une nuit avec les poses, l'autofocus, le RMS et la courbe d'autoguidage",
     "step1Caption": "Page de la nuit → Journal du télescope"
+  },
+  "rigTrends": {
+    "title": "Tendances du setup et maintenance",
+    "lead": "Suivez votre setup au fil des nuits pour repérer ce qui se dégrade lentement : optique sale, collimation, rosée, équilibrage ou mise au point. Tout vient de ce que Nebulis a déjà mesuré.",
+    "step1Title": "Ouvrir les tendances d'un télescope",
+    "step1Body": "Dans Réglages → Télescopes, le bouton graphique d'un télescope ouvre ses tendances, tout comme le lien Tendances du journal ASIAIR d'une nuit. Nuit après nuit, par configuration optique : taille et élongation des étoiles, images jugées mauvaises ou signalées floues, tachées ou nuageuses, RMS du guidage, images floues ou tachées selon l'humidité et, pour un ASIAIR, chaque position d'autofocus selon la température avec les pas par °C.",
+    "step1Alt": "La page des tendances avec les graphiques de taille d'étoile, élongation, images signalées, guidage, humidité et mise au point",
+    "step1Caption": "Réglages → Télescopes → Tendances",
+    "step2Title": "Tenir un journal de maintenance",
+    "step2Body": "Notez sous les graphiques un nettoyage, une collimation, un changement de filtre ou de caméra, un équilibrage ou une intervention sur le focuser. Chaque entrée est une ligne pointillée sur tous les graphiques : on voit si les étoiles ont rapetissé ou si le guidage s'est amélioré ensuite.",
+    "step2Alt": "Le journal de maintenance avec deux entrées sous les graphiques",
+    "step2Caption": "Tendances → Maintenance",
+    "step3Title": "La noter depuis une nuit",
+    "step3Body": "Sur la page d'une nuit, le menu … propose Noter une maintenance… : le télescope et la date de la nuit sont déjà remplis.",
+    "step3Alt": "La fenêtre Noter une maintenance ouverte depuis une nuit",
+    "step3Caption": "Page de la nuit → … → Noter une maintenance"
   },
   "control": {
     "title": "Centre de pilotage",

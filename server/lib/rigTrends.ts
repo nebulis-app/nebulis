@@ -70,6 +70,9 @@ export interface TrendNight {
 }
 
 export interface FocusPoint {
+  /** Where it comes from: the ASIAIR's Autorun log (the focuser's own temperature), or a Seestar session logged from Control
+   *  (the forecast's air temperature for the site in that hour). */
+  source: 'asiair' | 'seestar';
   night: string;
   /** The night's optical configuration: a reducer moves focus by thousands of steps, so each train has its own fit. */
   configId: string | null;
@@ -136,6 +139,14 @@ const stmts = {
   ),
   focus: db.prepare<[string], { night: string; at: string; dataJson: string }>(
     "SELECT night, at, dataJson FROM asiairEvents WHERE telescopeId = ? AND type = 'autofocus' ORDER BY at",
+  ),
+  seestarFocus: db.prepare<[string], { sessionId: string; night: string; at: string }>(
+    `SELECT e.sessionId, s.night, e.at FROM scopeLogEvents e JOIN scopeLogSessions s ON s.id = e.sessionId
+      WHERE s.telescopeId = ? AND e.event = 'AutoFocus' AND e.state = 'complete' ORDER BY e.at`,
+  ),
+  sampleAfter: db.prepare<[string, string, string], { focuserPos: number; humidityPercent: number | null; dewPointC: number | null }>(
+    `SELECT focuserPos, humidityPercent, dewPointC FROM scopeLogSamples
+      WHERE sessionId = ? AND at >= ? AND at <= ? AND focuserPos IS NOT NULL ORDER BY at LIMIT 1`,
   ),
 };
 
@@ -229,6 +240,7 @@ function focusPoints(telescopeId: string): FocusPoint[] {
     const curve = Array.isArray(data.curve) ? data.curve as Array<{ size?: unknown }> : [];
     const sizes = curve.flatMap(c => typeof c.size === 'number' && c.size > 0 ? [c.size] : []);
     out.push({
+      source: 'asiair',
       night: row.night,
       configId: trains.get(row.night) ?? null,
       at: row.at,
@@ -237,7 +249,7 @@ function focusPoints(telescopeId: string): FocusPoint[] {
       bestSize: sizes.length ? Math.min(...sizes) : null,
     });
   }
-  return out;
+  return [...out, ...seestarFocusPoints(telescopeId, trains)].sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /** Guide runs shorter than this are calibration, a restart or settling: kept out of the night's RMS when it has longer ones. */
@@ -266,6 +278,44 @@ export function nightGuiding(
       frames: list.reduce((sum, r) => sum + r.frames, 0),
       dropped: list.reduce((sum, r) => sum + r.dropped, 0),
       losses: losses.get(night) ?? 0,
+    });
+  }
+  return out;
+}
+
+/**
+ * The air temperature from the dew point and the relative humidity, by the Magnus formula the forecast's dew point is computed
+ * with (Open-Meteo), so the two forecast figures a Seestar log keeps give back the forecast temperature. Null when either is missing.
+ */
+export function temperatureFromDewPoint(dewPointC: number | null, humidityPercent: number | null): number | null {
+  if (dewPointC === null || humidityPercent === null || humidityPercent <= 0 || humidityPercent > 100) return null;
+  const b = 17.625;
+  const c = 243.04;
+  const k = (b * dewPointC) / (c + dewPointC) - Math.log(humidityPercent / 100);
+  return Number(((c * k) / (b - k)).toFixed(1));
+}
+
+/** How long after an autofocus completes the scope's next reading still tells where it left the focuser. */
+const SEESTAR_SAMPLE_WINDOW_MS = 10 * 60_000;
+
+/**
+ * A Seestar's autofocus runs, from the sessions logged on its Control page: each completed autofocus, with the focuser position the next
+ * reading gave, against the forecast air temperature of that hour. Nothing for a night not logged from Control.
+ */
+function seestarFocusPoints(telescopeId: string, trains: Map<string, string | null>): FocusPoint[] {
+  const out: FocusPoint[] = [];
+  for (const e of stmts.seestarFocus.all(telescopeId)) {
+    const until = new Date(Date.parse(e.at) + SEESTAR_SAMPLE_WINDOW_MS).toISOString();
+    const sample = stmts.sampleAfter.get(e.sessionId, e.at, until);
+    if (!sample) continue;
+    out.push({
+      source: 'seestar',
+      night: e.night,
+      configId: trains.get(e.night) ?? null,
+      at: e.at,
+      position: sample.focuserPos,
+      temperatureC: temperatureFromDewPoint(sample.dewPointC, sample.humidityPercent),
+      bestSize: null,
     });
   }
   return out;

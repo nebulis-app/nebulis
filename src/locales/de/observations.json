@@ -1005,7 +1005,8 @@
       "frames": "{{count}} von {{total}} Aufnahmen ({{percent}} %)",
       "guiding": "{{value}}″ RMS · {{losses}} Sternverluste · {{dropped}} Aufnahmen ohne Stern",
       "dew": "{{night}} · {{humidity}} % Luftfeuchte · {{gap}} °C über dem Taupunkt · {{percent}} % unscharf oder fleckig",
-      "focus": "{{when}} · Position {{position}} bei {{temperature}} °C"
+      "focus": "{{when}} · Position {{position}} bei {{temperature}} °C",
+      "focusForecast": "{{when}} · Position {{position}} bei {{temperature}} °C (vorhergesagte Lufttemperatur)"
     },
     "focusFit": "{{slope}} Schritte pro °C (R² {{r2}}, {{count}} Autofokus-Läufe)",
     "source": "Gelesen aus den Messungen der Aufnahmeanalyse, dem Wetter der Nächte und bei einem ASIAIR aus dessen eigenen Logs. Eine Nacht wird hier nur an sich selbst gemessen, eine Bewertung kann daher leicht von der Seite der Nacht abweichen.",
@@ -1057,8 +1058,8 @@
         "check": "Steigen die Punkte rechts (feuchte Nächte) an, bildet sich Tau auf der Optik: Taukappenheizung einschalten oder höher stellen und eine Taukappe ergänzen."
       },
       "focus": {
-        "about": "Jeder Punkt ist ein ASIAIR-Autofokus: die gefundene Fokuserposition gegen die Temperatur. Die gestrichelte Linie ist die Ausgleichsgerade: Ihre Steigung sagt, um wie viele Schritte sich der Fokus pro Grad verschiebt.",
-        "check": "Bei einer klaren Steigung den Autofokus bei 1 bis 2 °C Temperaturänderung laufen lassen oder die Temperaturkompensation des EAF auf diesen Wert setzen. Streuende Punkte bei gleicher Temperatur sind oft Filter-Offsets."
+        "about": "Jeder Punkt ist ein Autofokus: die gefundene Fokuserposition gegen die Temperatur. Beim ASIAIR die Temperatur des Fokussierers, beim Seestar die über seine Control-Seite aufgezeichneten Nächte mit der vorhergesagten Lufttemperatur. Die gestrichelte Linie ist die Ausgleichsgerade: Ihre Steigung sagt, um wie viele Schritte sich der Fokus pro Grad verschiebt.",
+        "check": "Bei einer klaren Steigung den Autofokus bei 1 bis 2 °C Temperaturänderung laufen lassen oder bei einem ZWO EAF dessen Temperaturkompensation auf diesen Wert setzen. Streuende Punkte bei gleicher Temperatur sind oft Filter-Offsets."
       }
     },
     "insights": {
@@ -1104,7 +1105,7 @@
       "focusTemp": {
         "title": "Der Fokus folgt der Temperatur",
         "body": "{{slope}} Schritte pro °C (R² {{r2}}, {{points}} Autofokus-Läufe).",
-        "advice": "Den Autofokus bei 1 bis 2 °C Temperaturänderung laufen lassen oder die Temperaturkompensation des EAF auf etwa {{slope}} Schritte pro °C setzen."
+        "advice": "Den Autofokus bei 1 bis 2 °C Temperaturänderung laufen lassen oder bei einem ZWO EAF dessen Temperaturkompensation auf etwa {{slope}} Schritte pro °C setzen."
       },
       "focusNoTrend": {
         "title": "Der Fokus folgt der Temperatur kaum",

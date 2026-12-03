@@ -42,6 +42,8 @@ export interface TrendNight {
 }
 
 export interface FocusPoint {
+  /** ASIAIR: the focuser's temperature. Seestar (a session logged from Control): the forecast air temperature. */
+  source: 'asiair' | 'seestar';
   night: string;
   configId: string | null;
   at: string;

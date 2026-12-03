@@ -1005,7 +1005,8 @@
       "frames": "{{count}} van {{total}} opnamen ({{percent}} %)",
       "guiding": "{{value}}″ RMS · {{losses}} keer ster kwijt · {{dropped}} opnamen zonder ster",
       "dew": "{{night}} · {{humidity}} % luchtvochtigheid · {{gap}} °C boven het dauwpunt · {{percent}} % onscherp of vlekkerig",
-      "focus": "{{when}} · positie {{position}} bij {{temperature}} °C"
+      "focus": "{{when}} · positie {{position}} bij {{temperature}} °C",
+      "focusForecast": "{{when}} · positie {{position}} bij {{temperature}} °C (verwachte luchttemperatuur)"
     },
     "focusFit": "{{slope}} stappen per °C (R² {{r2}}, {{count}} autofocusrondes)",
     "source": "Gelezen uit de metingen van de opnameanalyse, het weer van de nachten en, bij een ASIAIR, zijn eigen logs. Een nacht wordt hier alleen met zichzelf vergeleken, dus een beoordeling kan iets afwijken van die op de pagina van de nacht.",
@@ -1057,8 +1058,8 @@
         "check": "Lopen de stippen rechts op (vochtige nachten), dan vormt zich dauw op de optiek: zet de dauwverwarming aan of hoger en voeg een dauwkap toe."
       },
       "focus": {
-        "about": "Elke stip is een ASIAIR-autofocus: de gevonden focuserpositie tegen de temperatuur. De stippellijn is de fit: de helling zegt hoeveel stappen de focus per graad verschuift.",
-        "check": "Bij een duidelijke helling: autofocus bij elke 1 tot 2 °C verandering, of zet de temperatuurcompensatie van de EAF op die waarde. Stippen verspreid bij één temperatuur zijn vaak filteroffsets."
+        "about": "Elke stip is een autofocus: de gevonden focuserpositie tegen de temperatuur. Bij een ASIAIR de temperatuur van de focuser; bij een Seestar de nachten gelogd vanaf de Control-pagina, met de verwachte luchttemperatuur. De stippellijn is de fit: de helling zegt hoeveel stappen de focus per graad verschuift.",
+        "check": "Bij een duidelijke helling: autofocus bij elke 1 tot 2 °C verandering, of zet bij een ZWO EAF de temperatuurcompensatie op die waarde. Stippen verspreid bij één temperatuur zijn vaak filteroffsets."
       }
     },
     "insights": {
@@ -1104,7 +1105,7 @@
       "focusTemp": {
         "title": "De focus volgt de temperatuur",
         "body": "{{slope}} stappen per °C (R² {{r2}}, {{points}} autofocusrondes).",
-        "advice": "Laat de autofocus lopen bij elke 1 tot 2 °C verandering, of zet de temperatuurcompensatie van de EAF op ongeveer {{slope}} stappen per °C."
+        "advice": "Laat de autofocus lopen bij elke 1 tot 2 °C verandering, of zet bij een ZWO EAF de temperatuurcompensatie op ongeveer {{slope}} stappen per °C."
       },
       "focusNoTrend": {
         "title": "De focus volgt de temperatuur nauwelijks",

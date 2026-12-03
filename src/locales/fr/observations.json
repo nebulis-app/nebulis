@@ -1005,7 +1005,8 @@
       "frames": "{{count}} images sur {{total}} ({{percent}} %)",
       "guiding": "{{value}}″ RMS · {{losses}} pertes d'étoile · {{dropped}} poses sans étoile",
       "dew": "{{night}} · {{humidity}} % d'humidité · {{gap}} °C au-dessus du point de rosée · {{percent}} % floues ou tachées",
-      "focus": "{{when}} · position {{position}} à {{temperature}} °C"
+      "focus": "{{when}} · position {{position}} à {{temperature}} °C",
+      "focusForecast": "{{when}} · position {{position}} à {{temperature}} °C (température de l'air prévue)"
     },
     "focusFit": "{{slope}} pas par °C (R² {{r2}}, {{count}} autofocus)",
     "source": "Lu dans les mesures de l'analyse des images, la météo des nuits et, pour un ASIAIR, ses propres journaux. Ici une nuit est jugée par rapport à elle-même : une note peut différer un peu de celle de la page de la nuit.",
@@ -1057,8 +1058,8 @@
         "check": "Si les points montent à droite (nuits humides), de la buée se forme sur l'optique : allumez ou augmentez le chauffage anti-buée, ajoutez un pare-buée."
       },
       "focus": {
-        "about": "Chaque point est un autofocus de l'ASIAIR : la position du focuser trouvée selon la température. La ligne pointillée est l'ajustement : sa pente dit de combien de pas la mise au point bouge par degré.",
-        "check": "Avec une pente nette, lancez l'autofocus à chaque variation de 1 à 2 °C, ou réglez la compensation en température de l'EAF sur cette valeur. Des points étalés à une même température viennent souvent des décalages entre filtres."
+        "about": "Chaque point est un autofocus : la position du focuser trouvée selon la température. Pour un ASIAIR, la température du focuser ; pour un Seestar, les nuits suivies depuis sa page Control, avec la température de l'air prévue. La ligne pointillée est l'ajustement : sa pente dit de combien de pas la mise au point bouge par degré.",
+        "check": "Avec une pente nette, lancez l'autofocus à chaque variation de 1 à 2 °C, ou, avec un EAF ZWO, réglez sa compensation en température sur cette valeur. Des points étalés à une même température viennent souvent des décalages entre filtres."
       }
     },
     "insights": {
@@ -1104,7 +1105,7 @@
       "focusTemp": {
         "title": "La mise au point suit la température",
         "body": "{{slope}} pas par °C (R² {{r2}}, {{points}} autofocus).",
-        "advice": "Lancez l'autofocus à chaque variation de 1 à 2 °C, ou réglez la compensation en température de l'EAF sur environ {{slope}} pas par °C."
+        "advice": "Lancez l'autofocus à chaque variation de 1 à 2 °C, ou, avec un EAF ZWO, réglez sa compensation en température sur environ {{slope}} pas par °C."
       },
       "focusNoTrend": {
         "title": "La mise au point suit peu la température",

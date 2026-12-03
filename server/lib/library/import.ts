@@ -40,6 +40,7 @@ import {
   isDwarfMosaicPanelFolder,
   discoverGenericObjects,
   discoverAsiairObjects,
+  asiairMosaicTarget,
   resolveAsiairRoot,
   ASIAIR_CALIBRATION_PATHS,
   ASIAIR_CALIBRATION_WALK,
@@ -92,6 +93,7 @@ import {
   type LibraryLayout,
 } from './libraryLayout.js';
 import { getSessionTelescopeId, deletedFileKeys } from './observations.js';
+import { adoptAsiairMosaicPanels } from './asiairMosaicAdopt.js';
 import {
   countSkip,
   summarizeSkips,
@@ -727,6 +729,20 @@ export async function runImport(
           genericSessionFolders: [],
           asiairObject: o,
         }));
+      // Panel frames an earlier import filed under the plain target move to the mosaic first, so this run finds them in place.
+      for (const o of toImport) {
+        const mosaic = o.asiairObject;
+        if (!mosaic) continue;
+        const panels = new Set((mosaic._asiairSources ?? []).map(s => path.posix.basename(s.dir)).filter(n => asiairMosaicTarget(n)));
+        if (panels.size === 0) continue;
+        const base = [...panels][0].replace(/_[^_]+$/, '');
+        try {
+          const moved = adoptAsiairMosaicPanels(objectIdOf(base), objectIdOf(o.objectName), panels);
+          if (moved > 0) log.info({ from: objectIdOf(base), to: objectIdOf(o.objectName), moved }, '[import] ASIAIR mosaic panels moved out of the plain target');
+        } catch (err) {
+          log.warn({ err: err instanceof Error ? err.message : String(err), objectName: o.objectName }, '[import] could not move ASIAIR mosaic panels out of the plain target');
+        }
+      }
     } else {
       // Generic ('other') sources may follow the documented Generic SMB
       // Layout (nested session folders). Try that first — anything it finds

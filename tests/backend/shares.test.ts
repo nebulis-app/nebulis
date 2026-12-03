@@ -39,7 +39,14 @@ const SECRET_LON = 1.4412895;
 const SECRET_NAME = 'Jeanne-backyard-IMG_20261202-private.jpg';
 const SECRET_HOST = '192.0.2.77';
 
-async function seed(): Promise<{ imageId: string }> {
+let seeded: Promise<{ imageId: string }> | null = null;
+/** The library every test shares, made once. */
+function seed(): Promise<{ imageId: string }> {
+  seeded ??= seedOnce();
+  return seeded;
+}
+
+async function seedOnce(): Promise<{ imageId: string }> {
   stmts.upsertObject.run('M31', 'M31', 0, new Date().toISOString(), 0, null,
     'M31', 'Andromeda Galaxy', 'Spiral Galaxy', 'Andromeda', 'The Andromeda Galaxy is the nearest major galaxy to the Milky Way.', 3.4,
     '00h 42m 44.3s', '+41° 16′ 09″', 2_537_000);
@@ -120,6 +127,12 @@ describe('share links', () => {
     expect(fr.text).toContain('Hors de la Voie lactée, dans le Groupe local de galaxies.');
     expect(fr.text).toContain('2,54 millions d&#39;années-lumière');
     expect(fr.text).toContain('Description en anglais.');
+    // A visitor can pick another language than the browser's; the menu offers all five.
+    const es = await request(publicApp()).get(`${share.path}?lang=es`).set('Accept-Language', 'fr-FR');
+    expect(es.text).toContain('<html lang="es">');
+    expect(es.text).toContain('href="?lang=fr"');
+    expect(es.text).toContain('<a href="?lang=es" lang="es" aria-current="true">Español</a>');
+    expect((await request(publicApp()).get(`${share.path}?lang=xx`).set('Accept-Language', 'de')).text).toContain('<html lang="de">');
     expect(html).not.toContain('<script');
     for (const secret of [SECRET_NAME, 'IMG_20261202', SECRET_HOST, String(SECRET_LAT), String(SECRET_LON), '43.61', 'processed/']) {
       expect(html, secret).not.toContain(secret);
@@ -164,6 +177,23 @@ describe('share links', () => {
     expect(revoked.body.data.status).toBe('revoked');
     expect((await request(publicApp()).get(share.path)).status).toBe(404);
     expect((await request(publicApp()).get(`${share.path}/image.jpg`)).status).toBe(404);
+  });
+
+  it('shows the title chosen for the page, else the image title', async () => {
+    const { imageId } = await seed();
+    const admin = routeApp(sharesRouter, '/shares');
+    const named = await request(admin).post('/shares').send({ processedImageId: imageId, blocks: [], imageSize: 'screen', title: '  Andromeda  ' });
+    expect(named.status).toBe(201);
+    expect(named.body.data.title).toBe('Andromeda');
+    expect(named.body.data.imageTitle).toBe('Andromeda');
+    const page = (await request(publicApp()).get(named.body.data.path)).text;
+    expect(page).toContain('<h1>Andromeda</h1>');
+    expect(page).not.toContain('Andromeda in LRGB');
+
+    const plain = await request(admin).post('/shares').send({ processedImageId: imageId, blocks: [], imageSize: 'screen' });
+    expect(plain.body.data.title).toBe('');
+    expect((await request(publicApp()).get(plain.body.data.path)).text).toContain('<h1>Andromeda in LRGB</h1>');
+
   });
 
   it('opens only a live, well-formed token', async () => {

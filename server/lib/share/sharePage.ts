@@ -7,8 +7,8 @@
 import { escapeHtml } from '../escapeHtml.js';
 import type { SharePageData } from './shareData.js';
 import { shareFontFaces } from './shareFonts.js';
-import { shareWords, type ShareWords } from './shareI18n.js';
-import type { ShareLang } from './shareConstants.js';
+import { SHARE_LANG_NAMES, shareWords, type ShareWords } from './shareI18n.js';
+import { SHARE_LANGS, type ShareLang } from './shareConstants.js';
 
 export interface SharePageLinks {
   /** The picture shown, and the one offered for download ("full" share) or null. */
@@ -19,6 +19,8 @@ export interface SharePageLinks {
   pageUrl: string | null;
   /** Where the font files are, relative to the page (`_fonts/` served, `fonts/` in a static export), or null for none. */
   fontBase: string | null;
+  /** Whether the page offers its other languages (`?lang=`): served pages do, a static export has only one. */
+  languages: boolean;
 }
 
 const e = escapeHtml;
@@ -82,20 +84,31 @@ html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 body{margin:0;background:var(--s950);color:var(--s100);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--accent)}
 .bar{position:sticky;top:0;z-index:2;border-bottom:1px solid var(--s800);background:rgba(10,14,23,.85);backdrop-filter:blur(12px)}
-.bar .in{max-width:1200px;margin:0 auto;padding:0 16px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.bar .in{max-width:1440px;margin:0 auto;padding:0 16px;height:60px;display:flex;align-items:center;justify-content:space-between}
 .brand{font:700 24px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;color:var(--s100)}
 .brand span{color:var(--accent)}
+.tools{display:flex;align-items:center;gap:8px}
 .tag{font-size:12px;font-weight:600;color:var(--s400);border:1px solid var(--s700);border-radius:999px;padding:4px 10px}
-main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
-.hero{border:1px solid var(--s800);border-radius:24px;padding:16px;background:radial-gradient(120% 120% at 100% 0%,rgba(245,158,11,.08),transparent 55%),linear-gradient(180deg,var(--s900),var(--s950));display:grid;gap:20px}
-@media(min-width:1024px){.hero{grid-template-columns:minmax(0,3fr) minmax(320px,2fr);align-items:start;padding:20px}}
-figure{margin:0;border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--s800)}
-figure img{display:block;width:100%;height:auto}
+.lang{position:relative}
+.lang summary{list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--s300);border:1px solid var(--s700);border-radius:999px;padding:4px 10px}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary::after{content:" ▾";color:var(--s500)}
+.lang[open] summary,.lang summary:hover{border-color:var(--s500);color:#fff}
+.lang ul{position:absolute;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;min-width:150px;background:var(--s900);border:1px solid var(--s700);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.lang a{display:block;padding:6px 10px;border-radius:8px;color:var(--s300);text-decoration:none;font-size:14px}
+.lang a:hover{background:var(--s800);color:#fff}
+.lang a[aria-current]{color:var(--accent);font-weight:600}
+main{max-width:1440px;margin:0 auto;padding:20px 16px 48px}
+.shot{margin:0;display:flex;justify-content:center;border-radius:20px;overflow:hidden;background:#000;border:1px solid var(--s800);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.shot a{display:block;line-height:0;cursor:zoom-in}
+.shot img{display:block;max-width:100%;max-height:calc(100vh - 110px);width:auto;height:auto}
+.hero{margin-top:16px;border:1px solid var(--s800);border-radius:24px;padding:20px;background:radial-gradient(120% 120% at 0% 0%,rgba(245,158,11,.08),transparent 55%),linear-gradient(180deg,var(--s900),var(--s950));display:grid;gap:8px 32px}
+@media(min-width:1024px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:28px}.hero .rig .panel:first-child{margin-top:0;padding-top:0;border-top:0}}
 .eyebrow{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--s400)}
-h1{margin:0;font:700 34px/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;color:#fff}
+h1{margin:0;font:700 clamp(28px,4vw,42px)/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;color:#fff}
 .sub{margin:6px 0 0;color:var(--s300)}
 .note{margin:14px 0 0;color:var(--s300);white-space:pre-line}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin:20px 0 0;padding-top:16px;border-top:1px solid var(--s800)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px 12px;margin:20px 0 0;padding-top:16px;border-top:1px solid var(--s800)}
 .stat .v{display:block;font:700 22px/1.1 "Space Grotesk",Inter,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
 .stat .l{display:block;margin-top:4px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--s400)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0}
@@ -123,7 +136,7 @@ tfoot td{border-top:1px solid var(--s700);border-bottom:0;font-weight:600;color:
 .lead{margin:0 0 10px;color:#fff;font-weight:500}
 .small{margin:10px 0 0;font-size:12px;color:var(--s500)}
 .pnote{margin:12px 0 0;color:var(--s300);white-space:pre-line}
-footer{max-width:1200px;margin:0 auto;padding:0 16px 32px;color:var(--s500);font-size:13px}
+footer{max-width:1440px;margin:0 auto;padding:0 16px 32px;color:var(--s500);font-size:13px}
 footer .brand{font-size:14px}
 `;
 
@@ -199,6 +212,12 @@ export function renderSharePage(d: SharePageData, links: SharePageLinks, lang: S
     sections.push(card(w.processing, `${facts([[w.software, d.processing.software]])}${d.processing.notes ? `<p class="pnote">${e(d.processing.notes)}</p>` : ''}`));
   }
 
+  // No script on a share page: the menu is a <details>, and each language is the same page with `?lang=`.
+  const langMenu = links.languages
+    ? `<details class="lang"><summary aria-label="${e(w.language)}">${e(SHARE_LANG_NAMES[lang])}</summary><ul>${SHARE_LANGS.map(l =>
+      `<li><a href="?lang=${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${e(SHARE_LANG_NAMES[l])}</a></li>`).join('')}</ul></details>`
+    : '';
+
   const og = [
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Nebulis">`,
@@ -223,10 +242,10 @@ ${og}
 <style>${links.fontBase ? shareFontFaces(links.fontBase) : ''}${STYLE}</style>
 </head>
 <body>
-<header class="bar"><div class="in"><span class="brand">Neb<span>ulis</span></span><span class="tag">${e(w.sharedImage)}</span></div></header>
+<header class="bar"><div class="in"><span class="brand">Neb<span>ulis</span></span><div class="tools"><span class="tag">${e(w.sharedImage)}</span>${langMenu}</div></div></header>
 <main>
+<figure class="shot"><a href="${e(links.imageUrl)}" target="_blank" rel="noopener"><img src="${e(links.imageUrl)}" alt="${e(d.title)}"${d.imageWidth && d.imageHeight ? ` width="${d.imageWidth}" height="${d.imageHeight}"` : ''}></a></figure>
 <section class="hero">
-<figure><img src="${e(links.imageUrl)}" alt="${e(d.title)}"${d.imageWidth && d.imageHeight ? ` width="${d.imageWidth}" height="${d.imageHeight}"` : ''}></figure>
 <div>
 ${objectLine ? `<p class="eyebrow">${e(objectLine)}</p>` : ''}
 <h1>${e(d.title)}</h1>
@@ -234,9 +253,9 @@ ${objectLine ? `<p class="eyebrow">${e(objectLine)}</p>` : ''}
 ${d.note ? `<p class="note">${e(d.note)}</p>` : ''}
 ${stats.length > 0 ? `<div class="stats">${stats.join('')}</div>` : ''}
 ${filters.length > 0 ? `<div class="chips">${filters.map(f => `<span class="chip">${e(f)}</span>`).join('')}</div>` : ''}
-${panels.join('\n')}
 ${links.downloadUrl ? `<a class="btn" href="${e(links.downloadUrl)}" download>${e(w.download)}</a>` : ''}
 </div>
+${panels.length > 0 ? `<div class="rig">${panels.join('\n')}</div>` : ''}
 </section>
 ${sections.length > 0 ? `<div class="grid">${sections.join('\n')}</div>` : ''}
 </main>

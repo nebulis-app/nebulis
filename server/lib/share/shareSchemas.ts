@@ -8,6 +8,8 @@ export const CreateShareBodySchema = z.object({
   blocks: z.array(z.enum(SHARE_BLOCKS)).max(SHARE_BLOCKS.length),
   /** `screen`: at most 2048 px on the long edge. `full`: the image's own size (capped at 8192 px), with a download link. */
   imageSize: z.enum(SHARE_IMAGE_SIZES),
+  /** The page's title (the object's name is suggested); empty or absent for the image's own title. */
+  title: z.string().max(200).optional(),
   note: z.string().max(2000).optional(),
   /** Null or absent for a link that never expires. */
   expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),

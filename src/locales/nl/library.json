@@ -21,6 +21,7 @@
       "days_one": "{{count}} dag",
       "days_other": "{{count}} dagen"
     },
+    "titleLabel": "Titel van de pagina",
     "noteLabel": "Notitie op de pagina",
     "notePlaceholder": "Optioneel: een regel over deze afbeelding",
     "privacy": "De pagina toont nooit de positie van je locatie, bestandsnamen of telescoopadressen, en de afbeelding bevat geen metadata. Iedereen met de link kan haar openen; zoekmachines wordt gevraagd haar niet te indexeren.",

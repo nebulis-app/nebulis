@@ -21,6 +21,7 @@
       "days_one": "{{count}} day",
       "days_other": "{{count}} days"
     },
+    "titleLabel": "Title of the page",
     "noteLabel": "Note on the page",
     "notePlaceholder": "Optional: a line about this image",
     "privacy": "The page never shows your site's position, file names or telescope addresses, and the picture carries no metadata. Anyone with the link can open it; search engines are asked not to index it.",

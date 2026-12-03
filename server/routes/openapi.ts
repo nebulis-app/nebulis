@@ -3267,6 +3267,7 @@ export const spec = {
           processedImageId: { type: 'string' },
           blocks: { type: 'array', items: { type: 'string', enum: ['acquisition', 'gear', 'about', 'sky', 'processing'] } },
           imageSize: { type: 'string', enum: ['screen', 'full'] },
+          title: { type: 'string', description: "The page's title as chosen when the link was made; empty for the image's own title." },
           note: { type: 'string' },
           createdAt: { type: 'string', format: 'date-time' },
           expiresAt: { type: ['string', 'null'], format: 'date-time' },

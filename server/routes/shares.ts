@@ -32,7 +32,7 @@ function view(share: Share) {
     path: token ? `/s/${token}` : null,
     status,
     objectName: object?.objectName || object?.catalogId || share.objectId,
-    imageTitle: record?.title || record?.originalName || null,
+    imageTitle: share.title || record?.title || record?.originalName || null,
     thumbUrl: record?.previewUrl ?? record?.thumbUrl ?? null,
   };
 }
@@ -87,6 +87,7 @@ router.get('/:id/export', requireAdmin, async (req: Request, res: Response) => {
     cardUrl: null,
     pageUrl: null,
     fontBase: 'fonts/',
+    languages: false,
   }, isShareLang(req.query.lang) ? req.query.lang : 'en');
   const slug = data.object.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'share';
   res.attachment(`${slug}-share.zip`);

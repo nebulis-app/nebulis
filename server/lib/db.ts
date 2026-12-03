@@ -747,6 +747,7 @@ db.exec(`
     blocksJson       TEXT NOT NULL,
     imageSize        TEXT NOT NULL,
     note             TEXT NOT NULL DEFAULT '',
+    title            TEXT NOT NULL DEFAULT '',
     createdAt        TEXT NOT NULL,
     expiresAt        TEXT,
     revokedAt        TEXT,
@@ -1111,6 +1112,10 @@ db.exec(`
   for (const name of ['cloudPercent', 'humidityPercent', 'dewPointC', 'windKmh']) {
     if (!sampleCols.some(c => c.name === name)) db.prepare(`ALTER TABLE scopeLogSamples ADD COLUMN ${name} REAL`).run();
   }
+
+  // The title a share page shows, chosen when the link is made; added after the table first shipped (empty: the image's own title).
+  const shareCols = db.prepare<[], { name: string }>('PRAGMA table_info(shares)').all();
+  if (!shareCols.some(c => c.name === 'title')) db.prepare("ALTER TABLE shares ADD COLUMN title TEXT NOT NULL DEFAULT ''").run();
 
   // Add role column to users — existing users default to 'admin' so they retain
   // full access after the migration.

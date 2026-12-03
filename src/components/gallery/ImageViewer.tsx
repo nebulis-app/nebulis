@@ -406,7 +406,7 @@ export function ImageViewer({
           isOpen={shareOpen}
           onClose={() => setShareOpen(false)}
           processedImageId={image.recordId}
-          title={image.objectName || image.name}
+          suggestedTitle={image.objectName || image.name}
         />
       )}
 

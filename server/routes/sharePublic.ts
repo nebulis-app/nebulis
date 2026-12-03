@@ -13,7 +13,7 @@ import { renderSharePage } from '../lib/share/sharePage.js';
 import { renderShareImage, type ShareRender } from '../lib/share/shareImage.js';
 import { log } from '../lib/logger.js';
 import { isShareFont, shareFontPath } from '../lib/share/shareFonts.js';
-import { pickShareLang } from '../lib/share/shareI18n.js';
+import { isShareLang, pickShareLang } from '../lib/share/shareI18n.js';
 
 export const sharePublicRouter = Router();
 const router = sharePublicRouter;
@@ -63,6 +63,7 @@ router.get('/:token', async (req: Request, res: Response) => {
     countShareView(share.id);
     shareHeaders(res);
     res.setHeader('Vary', 'Accept-Language');
+    // Relative to `/s/`, so the links hold with or without `?lang=` on the page.
     const base = `${encodeURIComponent(String(req.params.token))}`;
     res.type('html').send(renderSharePage(data, {
       imageUrl: `${base}/image.jpg`,
@@ -70,7 +71,8 @@ router.get('/:token', async (req: Request, res: Response) => {
       cardUrl: absolute(req, '/card.jpg'),
       pageUrl: absolute(req, ''),
       fontBase: '_fonts/',
-    }, pickShareLang(req.get('accept-language'))));
+      languages: true,
+    }, isShareLang(req.query.lang) ? req.query.lang : pickShareLang(req.get('accept-language'))));
   } catch (err) {
     log.warn({ err: err instanceof Error ? err.message : String(err) }, '[share] page failed');
     notFound(res);

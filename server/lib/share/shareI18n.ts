@@ -6,8 +6,14 @@
  */
 import { SHARE_LANGS, type ShareLang } from './shareConstants.js';
 
+/** Each language by its own name, for the page's language menu. */
+export const SHARE_LANG_NAMES: Record<ShareLang, string> = {
+  en: 'English', fr: 'Français', de: 'Deutsch', nl: 'Nederlands', es: 'Español',
+};
+
 export interface ShareWords {
   locale: string;
+  language: string;
   sharedImage: string;
   download: string;
   sharedFrom: string;
@@ -59,7 +65,7 @@ const lyWords = (unit: { ly: string; mly: string; bly: string }) =>
 
 const WORDS: Record<ShareLang, ShareWords> = {
   en: {
-    locale: 'en-GB', sharedImage: 'Shared image', download: 'Download the full image', sharedFrom: 'Shared from',
+    locale: 'en-GB', language: 'Language', sharedImage: 'Shared image', download: 'Download the full image', sharedFrom: 'Shared from',
     stat: { integration: 'Integration', frames: 'Frames', night: 'Night', nights: 'Nights', filter: 'Filter', filters: 'Filters' },
     acquisition: 'Acquisition', filter: 'Filter', frames: 'Frames', integration: 'Integration', total: 'Total', noFilter: 'No filter',
     telescope: 'Telescope', model: 'Model', optics: 'Optics', focalLength: 'Focal length',
@@ -75,7 +81,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     descriptionNote: null, readMore: 'Read more on Wikipedia',
   },
   fr: {
-    locale: 'fr-FR', sharedImage: 'Image partagée', download: "Télécharger l'image en pleine taille", sharedFrom: 'Partagé depuis',
+    locale: 'fr-FR', language: 'Langue', sharedImage: 'Image partagée', download: "Télécharger l'image en pleine taille", sharedFrom: 'Partagé depuis',
     stat: { integration: 'Intégration', frames: 'Poses', night: 'Nuit', nights: 'Nuits', filter: 'Filtre', filters: 'Filtres' },
     acquisition: 'Acquisition', filter: 'Filtre', frames: 'Poses', integration: 'Intégration', total: 'Total', noFilter: 'Sans filtre',
     telescope: 'Télescope', model: 'Modèle', optics: 'Optique', focalLength: 'Focale',
@@ -91,7 +97,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     descriptionNote: 'Description en anglais.', readMore: 'En savoir plus sur Wikipédia',
   },
   de: {
-    locale: 'de-DE', sharedImage: 'Geteiltes Bild', download: 'Bild in voller Größe herunterladen', sharedFrom: 'Geteilt aus',
+    locale: 'de-DE', language: 'Sprache', sharedImage: 'Geteiltes Bild', download: 'Bild in voller Größe herunterladen', sharedFrom: 'Geteilt aus',
     stat: { integration: 'Belichtung', frames: 'Aufnahmen', night: 'Nacht', nights: 'Nächte', filter: 'Filter', filters: 'Filter' },
     acquisition: 'Aufnahme', filter: 'Filter', frames: 'Aufnahmen', integration: 'Belichtung', total: 'Gesamt', noFilter: 'Ohne Filter',
     telescope: 'Teleskop', model: 'Modell', optics: 'Optik', focalLength: 'Brennweite',
@@ -107,7 +113,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     descriptionNote: 'Beschreibung auf Englisch.', readMore: 'Mehr auf Wikipedia',
   },
   nl: {
-    locale: 'nl-NL', sharedImage: 'Gedeelde afbeelding', download: 'Download de volledige afbeelding', sharedFrom: 'Gedeeld vanuit',
+    locale: 'nl-NL', language: 'Taal', sharedImage: 'Gedeelde afbeelding', download: 'Download de volledige afbeelding', sharedFrom: 'Gedeeld vanuit',
     stat: { integration: 'Belichting', frames: 'Opnamen', night: 'Nacht', nights: 'Nachten', filter: 'Filter', filters: 'Filters' },
     acquisition: 'Opname', filter: 'Filter', frames: 'Opnamen', integration: 'Belichting', total: 'Totaal', noFilter: 'Geen filter',
     telescope: 'Telescoop', model: 'Model', optics: 'Optiek', focalLength: 'Brandpuntsafstand',
@@ -123,7 +129,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     descriptionNote: 'Beschrijving in het Engels.', readMore: 'Meer op Wikipedia',
   },
   es: {
-    locale: 'es-ES', sharedImage: 'Imagen compartida', download: 'Descargar la imagen a tamaño completo', sharedFrom: 'Compartido desde',
+    locale: 'es-ES', language: 'Idioma', sharedImage: 'Imagen compartida', download: 'Descargar la imagen a tamaño completo', sharedFrom: 'Compartido desde',
     stat: { integration: 'Integración', frames: 'Tomas', night: 'Noche', nights: 'Noches', filter: 'Filtro', filters: 'Filtros' },
     acquisition: 'Adquisición', filter: 'Filtro', frames: 'Tomas', integration: 'Integración', total: 'Total', noFilter: 'Sin filtro',
     telescope: 'Telescopio', model: 'Modelo', optics: 'Óptica', focalLength: 'Distancia focal',

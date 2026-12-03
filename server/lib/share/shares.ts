@@ -20,6 +20,8 @@ export interface Share {
   processedImageId: string;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
+  /** The page's title as the owner chose it; empty for the image's own title. */
+  title: string;
   note: string;
   createdAt: string;
   expiresAt: string | null;
@@ -37,6 +39,7 @@ interface ShareRow {
   processedImageId: string;
   blocksJson: string;
   imageSize: string;
+  title: string;
   note: string;
   createdAt: string;
   expiresAt: string | null;
@@ -47,8 +50,8 @@ interface ShareRow {
 
 const stmts = {
   insert: db.prepare(
-    `INSERT INTO shares (id, tokenHash, tokenSealed, kind, objectId, processedImageId, blocksJson, imageSize, note, createdAt, expiresAt)
-     VALUES (?, ?, ?, 'image', ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO shares (id, tokenHash, tokenSealed, kind, objectId, processedImageId, blocksJson, imageSize, title, note, createdAt, expiresAt)
+     VALUES (?, ?, ?, 'image', ?, ?, ?, ?, ?, ?, ?, ?)`,
   ),
   byHash: db.prepare<[string], ShareRow>('SELECT * FROM shares WHERE tokenHash = ?'),
   byId: db.prepare<[string], ShareRow>('SELECT * FROM shares WHERE id = ?'),
@@ -82,6 +85,7 @@ function fromRow(row: ShareRow): Share {
     processedImageId: row.processedImageId,
     blocks,
     imageSize: row.imageSize === 'full' ? 'full' : 'screen',
+    title: row.title ?? '',
     note: row.note,
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
@@ -96,6 +100,8 @@ export interface CreateShareInput {
   processedImageId: string;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
+  /** The page's title; empty or absent for the image's own title. */
+  title?: string;
   note?: string;
   /** Null for a link that never expires. */
   expiresInDays?: number | null;
@@ -109,7 +115,7 @@ export function createShare(input: CreateShareInput, now = new Date()): { share:
   const blocks = SHARE_BLOCKS.filter(b => input.blocks.includes(b));
   stmts.insert.run(
     id, hashShareToken(token), encrypt(token), input.objectId, input.processedImageId,
-    JSON.stringify(blocks), input.imageSize, (input.note ?? '').slice(0, 2000), now.toISOString(), expiresAt,
+    JSON.stringify(blocks), input.imageSize, (input.title ?? '').trim().slice(0, 200), (input.note ?? '').slice(0, 2000), now.toISOString(), expiresAt,
   );
   const row = stmts.byId.get(id);
   if (!row) throw new Error('share was not stored');

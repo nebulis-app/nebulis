@@ -12,6 +12,8 @@ export interface ShareLink {
   processedImageId: string;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
+  /** The page's title as chosen; empty for the image's own title. */
+  title: string;
   note: string;
   createdAt: string;
   expiresAt: string | null;
@@ -30,6 +32,7 @@ export interface CreateShareInput {
   processedImageId: string;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
+  title?: string;
   note?: string;
   expiresInDays?: number | null;
 }

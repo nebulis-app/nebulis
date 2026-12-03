@@ -21,6 +21,7 @@
       "days_one": "{{count}} jour",
       "days_other": "{{count}} jours"
     },
+    "titleLabel": "Titre de la page",
     "noteLabel": "Note sur la page",
     "notePlaceholder": "Facultatif : une ligne sur cette image",
     "privacy": "La page ne montre jamais la position de votre site, les noms de fichiers ni l'adresse des télescopes, et l'image ne porte aucune métadonnée. Toute personne ayant le lien peut l'ouvrir ; les moteurs de recherche sont priés de ne pas l'indexer.",

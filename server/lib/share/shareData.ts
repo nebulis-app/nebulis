@@ -213,7 +213,7 @@ export function buildShareData(share: Share, image?: { width: number | null; hei
   const wcs = show('sky') || show('about') ? storedWcs(record.path) : null;
   const name = object?.objectName || object?.catalogId || record.objectId;
   return {
-    title: record.title || name,
+    title: share.title.trim() || record.title || name,
     object: {
       name,
       catalogId: object?.catalogId ?? null,

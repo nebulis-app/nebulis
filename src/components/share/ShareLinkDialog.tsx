@@ -21,22 +21,26 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   processedImageId: string;
-  title: string;
+  /** The page's suggested title: the object's name. The owner can change it. */
+  suggestedTitle: string;
 }
 
-export function ShareLinkDialog({ isOpen, onClose, processedImageId, title }: Props) {
+export function ShareLinkDialog({ isOpen, onClose, processedImageId, suggestedTitle }: Props) {
   const { t, i18n } = useTranslation('library');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
   const [blocks, setBlocks] = useState<ShareBlock[]>([...SHARE_BLOCKS]);
   const [imageSize, setImageSize] = useState<ShareImageSize>('screen');
   const [expiresInDays, setExpiresInDays] = useState<number | null>(null);
+  // Null until the owner types: each opening starts from the suggestion of the image it is opened on.
+  const [typedTitle, setTypedTitle] = useState<string | null>(null);
+  const title = typedTitle ?? suggestedTitle;
   const [note, setNote] = useState('');
   const [created, setCreated] = useState<ShareLink | null>(null);
   const [copied, setCopied] = useState(false);
 
   const create = useMutation({
-    mutationFn: () => createShare({ processedImageId, blocks, imageSize, note: note.trim() || undefined, expiresInDays }),
+    mutationFn: () => createShare({ processedImageId, blocks, imageSize, title: title.trim() || undefined, note: note.trim() || undefined, expiresInDays }),
     onSuccess: share => {
       setCreated(share);
       void queryClient.invalidateQueries({ queryKey: ['shares'] });
@@ -47,6 +51,7 @@ export function ShareLinkDialog({ isOpen, onClose, processedImageId, title }: Pr
     if (create.isPending) return;
     setCreated(null);
     setCopied(false);
+    setTypedTitle(null);
     create.reset();
     onClose();
   };
@@ -74,10 +79,16 @@ export function ShareLinkDialog({ isOpen, onClose, processedImageId, title }: Pr
           <Link2 className="h-5 w-5 text-accent-500" aria-hidden="true" />
           <h3 className={`font-display text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('share.title')}</h3>
         </div>
-        <p className={`text-sm ${muted}`}>{t('share.intro', { title })}</p>
+        <p className={`text-sm ${muted}`}>{t('share.intro', { title: title.trim() || suggestedTitle })}</p>
 
         {!created ? (
           <>
+            <label className="block space-y-1">
+              <span className={`text-xs font-semibold uppercase tracking-wide ${muted}`}>{t('share.titleLabel')}</span>
+              <input value={title} onChange={e => setTypedTitle(e.target.value)} maxLength={200} placeholder={suggestedTitle}
+                className={`w-full rounded-lg border px-3 py-2 text-sm ${field}`} data-testid="share-title" />
+            </label>
+
             <fieldset className="space-y-2">
               <legend className={`mb-1 text-xs font-semibold uppercase tracking-wide ${muted}`}>{t('share.blocksLabel')}</legend>
               <div className="flex flex-wrap gap-2">

@@ -947,7 +947,7 @@ export function GalleryModal({
           isOpen={shareOpen}
           onClose={() => setShareOpen(false)}
           processedImageId={item.img.id}
-          title={item.img.title || item.img.originalName}
+          suggestedTitle={objectName || item.img.title || item.img.originalName}
         />
       )}
 

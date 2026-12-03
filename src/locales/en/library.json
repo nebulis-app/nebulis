@@ -1,4 +1,58 @@
 {
+  "share": {
+    "title": "Share a link",
+    "intro": "A read-only page for “{{title}}” that anyone with the link can open.",
+    "blocksLabel": "Show",
+    "block": {
+      "acquisition": "Acquisition",
+      "gear": "Gear",
+      "sky": "Sky (plate solution)",
+      "conditions": "Conditions",
+      "processing": "Processing"
+    },
+    "sizeLabel": "Picture",
+    "size": {
+      "screen": "Screen size (2048 px)",
+      "full": "Full size, with a download"
+    },
+    "expiryLabel": "Link lasts",
+    "expiry": {
+      "never": "Never expires",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
+    "noteLabel": "Note on the page",
+    "notePlaceholder": "Optional: a line about this image",
+    "privacy": "The page never shows your site's position, file names or telescope addresses, and the picture carries no metadata. Anyone with the link can open it; search engines are asked not to index it.",
+    "failed": "Sharing failed",
+    "cancel": "Cancel",
+    "create": "Create the link",
+    "linkLabel": "Share link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open",
+    "export": "Static page (.zip)",
+    "exportHint": "The static page opens without Nebulis: put it on GitHub Pages, Netlify or any web host.",
+    "manage": "My shares",
+    "done": "Done",
+    "revoke": "Revoke",
+    "delete": "Delete",
+    "status": {
+      "active": "Active",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "missing": "Image gone"
+    },
+    "page": {
+      "title": "My shares",
+      "intro": "Public links to your images. A revoked or deleted link stops working at once.",
+      "empty": "Nothing shared yet. Open a processed image and choose Share a link in its menu.",
+      "created": "created {{date}}",
+      "expires": "expires {{date}}",
+      "views_one": "{{formatted}} view",
+      "views_other": "{{formatted}} views"
+    }
+  },
   "driveMismatch": {
     "useDrive": "Use this drive",
     "hint": "If this is the right drive, pair it with this telescope, then sync again."
@@ -1167,6 +1221,7 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
+    "shareLink": "Share a link…",
     "fitsHeader": "FITS Header",
     "editImage": "Edit image",
     "noPreviewTitle": "No preview for this format",

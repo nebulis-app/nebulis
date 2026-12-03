@@ -1,4 +1,58 @@
 {
+  "share": {
+    "title": "Partager un lien",
+    "intro": "Une page en lecture seule pour « {{title}} », que toute personne ayant le lien peut ouvrir.",
+    "blocksLabel": "Afficher",
+    "block": {
+      "acquisition": "Acquisition",
+      "gear": "Matériel",
+      "sky": "Ciel (résolution astrométrique)",
+      "conditions": "Conditions",
+      "processing": "Traitement"
+    },
+    "sizeLabel": "Image",
+    "size": {
+      "screen": "Taille écran (2048 px)",
+      "full": "Pleine taille, avec téléchargement"
+    },
+    "expiryLabel": "Durée du lien",
+    "expiry": {
+      "never": "N'expire jamais",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours"
+    },
+    "noteLabel": "Note sur la page",
+    "notePlaceholder": "Facultatif : une ligne sur cette image",
+    "privacy": "La page ne montre jamais la position de votre site, les noms de fichiers ni l'adresse des télescopes, et l'image ne porte aucune métadonnée. Toute personne ayant le lien peut l'ouvrir ; les moteurs de recherche sont priés de ne pas l'indexer.",
+    "failed": "Le partage a échoué",
+    "cancel": "Annuler",
+    "create": "Créer le lien",
+    "linkLabel": "Lien de partage",
+    "copy": "Copier",
+    "copied": "Copié",
+    "open": "Ouvrir",
+    "export": "Page statique (.zip)",
+    "exportHint": "La page statique s'ouvre sans Nebulis : publiez-la sur GitHub Pages, Netlify ou n'importe quel hébergeur.",
+    "manage": "Mes partages",
+    "done": "Terminé",
+    "revoke": "Révoquer",
+    "delete": "Supprimer",
+    "status": {
+      "active": "Actif",
+      "revoked": "Révoqué",
+      "expired": "Expiré",
+      "missing": "Image disparue"
+    },
+    "page": {
+      "title": "Mes partages",
+      "intro": "Les liens publics vers vos images. Un lien révoqué ou supprimé cesse aussitôt de fonctionner.",
+      "empty": "Rien n'est partagé pour l'instant. Ouvrez une image traitée et choisissez Partager un lien dans son menu.",
+      "created": "créé le {{date}}",
+      "expires": "expire le {{date}}",
+      "views_one": "{{formatted}} vue",
+      "views_other": "{{formatted}} vues"
+    }
+  },
   "driveMismatch": {
     "useDrive": "Utiliser ce lecteur",
     "hint": "S’il s’agit du bon lecteur, associez-le à ce télescope, puis relancez la synchronisation."
@@ -1167,6 +1221,7 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
+    "shareLink": "Partager un lien…",
     "fitsHeader": "En-tête FITS",
     "editImage": "Modifier l'image",
     "noPreviewTitle": "Aucun aperçu pour ce format",

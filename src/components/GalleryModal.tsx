@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
-  Clock, Download, FileCode, FileImage, MoreHorizontal, Pencil, RotateCcw, Star, Trash2,
+  Clock, Download, FileCode, FileImage, Link2, MoreHorizontal, Pencil, RotateCcw, Star, Trash2,
 } from 'lucide-react';
 import { deleteLibraryFile } from '../lib/api/library';
 import { isLinkedPath } from '../lib/linkedPaths';
@@ -12,6 +12,7 @@ import { FitsThumbnail } from './FitsThumbnail';
 import { ConfirmModal } from './ConfirmModal';
 import { Tip } from './ui/Tip';
 import { ImageHistoryPanel } from './gallery/ImageHistoryPanel';
+import { ShareLinkDialog } from './share/ShareLinkDialog';
 import type { SessionFile, ProcessedImage } from '../types';
 import { previewSrcFor, thumbSrcFor, canPreviewImage } from '../lib/sessionImageSrc';
 import { isRenderableProcessed, isFitsProcessed } from '../lib/processedFormats';
@@ -208,6 +209,7 @@ export function GalleryModal({
   // The picture's prior states, from the more menu. Shown only when the item carries
   // history, so the menu never carries an empty promise.
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   if (!isOpen && historyOpen) setHistoryOpen(false);
   // The queue finishing while the viewer is open: the last decision lands, and the viewer says it is done. Opening on a
   // night that is already decided shows nothing, and undoing a decision takes the card away.
@@ -636,6 +638,15 @@ export function GalleryModal({
         onSelect: () => void frameReview.decide(reviewPath, null),
       }]
       : []),
+    // A public, read-only page for a finished picture: only a format the server can render.
+    ...(isAdmin && item.kind === 'processed' && isRenderableProcessed(item.img.originalName)
+      ? [{
+        key: 'share-link',
+        label: t('galleryModal.shareLink'),
+        icon: <Link2 className="h-4 w-4" />,
+        onSelect: () => setShareOpen(true),
+      }]
+      : []),
     ...(isAdmin && item.kind === 'processed'
       ? [{
         key: 'gallery',
@@ -930,6 +941,15 @@ export function GalleryModal({
 
       {exporter.dialog}
       {mark.dialog}
+
+      {item.kind === 'processed' && (
+        <ShareLinkDialog
+          isOpen={shareOpen}
+          onClose={() => setShareOpen(false)}
+          processedImageId={item.img.id}
+          title={item.img.title || item.img.originalName}
+        />
+      )}
 
       {historyOpen && (
         <ImageHistoryPanel

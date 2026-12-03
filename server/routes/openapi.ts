@@ -119,6 +119,7 @@ import {
   ObjectNoteSchema,
   ObservationNoteSchema,
 } from '../lib/noteSchemas.js';
+import { CreateShareBodySchema } from '../lib/share/shareSchemas.js';
 import {
   LastSeenVersionBodySchema,
   WatermarkPresetsBodySchema,
@@ -3254,6 +3255,36 @@ export const spec = {
       NoteUpdateInput: jsonSchemaOf(NoteUpdateBodySchema, 'input'),
       ObjectNote: jsonSchemaOf(ObjectNoteSchema),
       ObjectNoteInput: jsonSchemaOf(ObjectNoteBodySchema, 'input'),
+      // Share links (sharing, fork epic #3).
+      ShareInput: jsonSchemaOf(CreateShareBodySchema, 'input'),
+      Share: {
+        type: 'object',
+        required: ['id', 'kind', 'objectId', 'processedImageId', 'blocks', 'imageSize', 'note', 'createdAt', 'views', 'status'],
+        properties: {
+          id: { type: 'string' },
+          kind: { type: 'string', const: 'image' },
+          objectId: { type: 'string' },
+          processedImageId: { type: 'string' },
+          blocks: { type: 'array', items: { type: 'string', enum: ['acquisition', 'gear', 'sky', 'conditions', 'processing'] } },
+          imageSize: { type: 'string', enum: ['screen', 'full'] },
+          note: { type: 'string' },
+          createdAt: { type: 'string', format: 'date-time' },
+          expiresAt: { type: ['string', 'null'], format: 'date-time' },
+          revokedAt: { type: ['string', 'null'], format: 'date-time' },
+          views: { type: 'integer' },
+          lastViewedAt: { type: ['string', 'null'], format: 'date-time' },
+          path: { type: ['string', 'null'], description: 'The public link, /s/<token>. Null when the token cannot be unsealed (another data key).' },
+          status: { type: 'string', enum: ['active', 'revoked', 'expired', 'missing'] },
+          objectName: { type: 'string' },
+          imageTitle: { type: ['string', 'null'] },
+          thumbUrl: { type: ['string', 'null'] },
+        },
+      },
+      ShareDeleted: {
+        type: 'object',
+        required: ['deleted'],
+        properties: { deleted: { type: 'boolean', const: true } },
+      },
       NoteDeleted: {
         type: 'object',
         required: ['deleted'],
@@ -5116,6 +5147,58 @@ export const spec = {
         parameters: [idParam],
         responses: {
           200: jsonResponse('Deletion confirmed', 'NoteDeleted'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND' },
+        },
+      },
+    },
+    '/shares': {
+      get: {
+        summary: 'Every share link',
+        tags: ['Shares'],
+        description: 'Admin only. Newest first, with each link rebuilt from its sealed token, its views and its status.',
+        responses: { 200: jsonResponse('The shares', 'Share', true), 403: { description: 'FORBIDDEN. Admin only.' } },
+      },
+      post: {
+        summary: 'Share a processed image',
+        tags: ['Shares'],
+        description: 'Admin only. Creates a public read-only page at /s/<token> for one processed image (JPEG, PNG, TIFF, WebP or AVIF). The page never shows a site position, a file name or a telescope address, and its picture is a re-encode with no metadata.',
+        requestBody: jsonBody('ShareInput'),
+        responses: {
+          201: jsonResponse('The share, with its link', 'Share'),
+          400: { description: 'BAD_REQUEST' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND. No such processed image.' },
+          415: { description: 'UNSUPPORTED_FORMAT. FITS and XISF cannot be shared yet.' },
+        },
+      },
+    },
+    '/shares/{id}/revoke': {
+      post: {
+        summary: 'Revoke a share link',
+        tags: ['Shares'],
+        description: 'Admin only. The link answers 404 from now on; the row stays in the list.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The revoked share', 'Share'), 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND' } },
+      },
+    },
+    '/shares/{id}': {
+      delete: {
+        summary: 'Delete a share link',
+        tags: ['Shares'],
+        description: 'Admin only. Removes the row; the link answers 404.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('Deletion confirmed', 'ShareDeleted'), 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND' } },
+      },
+    },
+    '/shares/{id}/export': {
+      get: {
+        summary: 'A share as a static page',
+        tags: ['Shares'],
+        description: 'Admin only. A zip with index.html and image.jpg that opens from disk with no server, for GitHub Pages, Netlify or a forum host.',
+        parameters: [idParam],
+        responses: {
+          200: { description: 'The zip', content: { 'application/zip': { schema: { type: 'string', format: 'binary' } } } },
           403: { description: 'FORBIDDEN. Admin only.' },
           404: { description: 'NOT_FOUND' },
         },

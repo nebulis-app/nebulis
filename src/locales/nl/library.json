@@ -1,4 +1,58 @@
 {
+  "share": {
+    "title": "Link delen",
+    "intro": "Een alleen-lezen pagina voor \"{{title}}\" die iedereen met de link kan openen.",
+    "blocksLabel": "Tonen",
+    "block": {
+      "acquisition": "Opname",
+      "gear": "Uitrusting",
+      "sky": "Hemel (plate solving)",
+      "conditions": "Omstandigheden",
+      "processing": "Bewerking"
+    },
+    "sizeLabel": "Afbeelding",
+    "size": {
+      "screen": "Schermformaat (2048 px)",
+      "full": "Volledig formaat, met download"
+    },
+    "expiryLabel": "Geldigheid",
+    "expiry": {
+      "never": "Verloopt nooit",
+      "days_one": "{{count}} dag",
+      "days_other": "{{count}} dagen"
+    },
+    "noteLabel": "Notitie op de pagina",
+    "notePlaceholder": "Optioneel: een regel over deze afbeelding",
+    "privacy": "De pagina toont nooit de positie van je locatie, bestandsnamen of telescoopadressen, en de afbeelding bevat geen metadata. Iedereen met de link kan haar openen; zoekmachines wordt gevraagd haar niet te indexeren.",
+    "failed": "Delen mislukt",
+    "cancel": "Annuleren",
+    "create": "Link maken",
+    "linkLabel": "Deellink",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "open": "Openen",
+    "export": "Statische pagina (.zip)",
+    "exportHint": "De statische pagina opent zonder Nebulis: zet haar op GitHub Pages, Netlify of een andere webhost.",
+    "manage": "Mijn gedeelde links",
+    "done": "Klaar",
+    "revoke": "Intrekken",
+    "delete": "Verwijderen",
+    "status": {
+      "active": "Actief",
+      "revoked": "Ingetrokken",
+      "expired": "Verlopen",
+      "missing": "Afbeelding weg"
+    },
+    "page": {
+      "title": "Mijn gedeelde links",
+      "intro": "Openbare links naar je afbeeldingen. Een ingetrokken of verwijderde link werkt meteen niet meer.",
+      "empty": "Nog niets gedeeld. Open een bewerkte afbeelding en kies Link delen in het menu.",
+      "created": "gemaakt op {{date}}",
+      "expires": "verloopt op {{date}}",
+      "views_one": "{{formatted}} weergave",
+      "views_other": "{{formatted}} weergaven"
+    }
+  },
   "driveMismatch": {
     "useDrive": "Deze schijf gebruiken",
     "hint": "Als dit de juiste schijf is, koppel hem dan aan deze telescoop en synchroniseer opnieuw."
@@ -1167,6 +1221,7 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
+    "shareLink": "Link delen…",
     "fitsHeader": "FITS-header",
     "editImage": "Afbeelding bewerken",
     "noPreviewTitle": "Geen voorbeeld voor dit formaat",

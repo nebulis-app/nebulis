@@ -734,6 +734,27 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_userApiKeys_user ON userApiKeys(userId);
 
+  -- One row per public share link (sharing, fork epic #3): a read-only page for one processed image at
+  -- /s/<token>. The token is looked up by its SHA-256; it is also kept sealed with the data key so the owner can
+  -- copy the link again. A revoked or expired share answers 404.
+  CREATE TABLE IF NOT EXISTS shares (
+    id               TEXT PRIMARY KEY,
+    tokenHash        TEXT NOT NULL UNIQUE,
+    tokenSealed      TEXT NOT NULL,
+    kind             TEXT NOT NULL,
+    objectId         TEXT NOT NULL,
+    processedImageId TEXT NOT NULL,
+    blocksJson       TEXT NOT NULL,
+    imageSize        TEXT NOT NULL,
+    note             TEXT NOT NULL DEFAULT '',
+    createdAt        TEXT NOT NULL,
+    expiresAt        TEXT,
+    revokedAt        TEXT,
+    views            INTEGER NOT NULL DEFAULT 0,
+    lastViewedAt     TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_shares_object ON shares(objectId);
+
   -- ─── System log (admin audit trail) ───────────────────────────
   -- Security and administrative events: logins (success/failure), user and
   -- telescope management, device pairing, sync summaries, storage and
@@ -2465,6 +2486,7 @@ if (seedDefaultObservingSite()) {
  * table with an `objectId` column is in neither this list nor the kept set.
  */
 export const RESET_LIBRARY_TABLES = [
+  'shares',
   'processingRunSessions',
   'processingRuns',
   'projectArchives',

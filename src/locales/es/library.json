@@ -1,4 +1,58 @@
 {
+  "share": {
+    "title": "Compartir un enlace",
+    "intro": "Una página de solo lectura para «{{title}}» que cualquiera con el enlace puede abrir.",
+    "blocksLabel": "Mostrar",
+    "block": {
+      "acquisition": "Adquisición",
+      "gear": "Equipo",
+      "sky": "Cielo (resolución astrométrica)",
+      "conditions": "Condiciones",
+      "processing": "Procesado"
+    },
+    "sizeLabel": "Imagen",
+    "size": {
+      "screen": "Tamaño de pantalla (2048 px)",
+      "full": "Tamaño completo, con descarga"
+    },
+    "expiryLabel": "Duración del enlace",
+    "expiry": {
+      "never": "No caduca nunca",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días"
+    },
+    "noteLabel": "Nota en la página",
+    "notePlaceholder": "Opcional: una línea sobre esta imagen",
+    "privacy": "La página nunca muestra la posición de tu sitio, nombres de archivo ni direcciones de telescopios, y la imagen no lleva metadatos. Cualquiera con el enlace puede abrirla; se pide a los buscadores que no la indexen.",
+    "failed": "No se pudo compartir",
+    "cancel": "Cancelar",
+    "create": "Crear el enlace",
+    "linkLabel": "Enlace para compartir",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "open": "Abrir",
+    "export": "Página estática (.zip)",
+    "exportHint": "La página estática se abre sin Nebulis: súbela a GitHub Pages, Netlify o cualquier alojamiento web.",
+    "manage": "Mis enlaces",
+    "done": "Hecho",
+    "revoke": "Revocar",
+    "delete": "Eliminar",
+    "status": {
+      "active": "Activo",
+      "revoked": "Revocado",
+      "expired": "Caducado",
+      "missing": "Imagen eliminada"
+    },
+    "page": {
+      "title": "Mis enlaces",
+      "intro": "Enlaces públicos a tus imágenes. Un enlace revocado o eliminado deja de funcionar al instante.",
+      "empty": "Aún no has compartido nada. Abre una imagen procesada y elige Compartir un enlace en su menú.",
+      "created": "creado el {{date}}",
+      "expires": "caduca el {{date}}",
+      "views_one": "{{formatted}} visita",
+      "views_other": "{{formatted}} visitas"
+    }
+  },
   "driveMismatch": {
     "useDrive": "Usar esta unidad",
     "hint": "Si es la unidad correcta, vincúlala con este telescopio y vuelve a sincronizar."
@@ -1167,6 +1221,7 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
+    "shareLink": "Compartir un enlace…",
     "fitsHeader": "Encabezado FITS",
     "editImage": "Editar imagen",
     "noPreviewTitle": "Sin vista previa para este formato",

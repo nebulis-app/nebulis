@@ -1,0 +1,172 @@
+import { describe, it, expect, afterAll, vi } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import express from 'express';
+import request from 'supertest';
+import sharp from 'sharp';
+
+// Redirect DATA_DIR / LIBRARY_DIR to a temp dir before any server module loads (paths.ts captures them at import time).
+const TEST_DATA_DIR = vi.hoisted(() => {
+  const _fs = require('fs') as typeof import('fs');
+  const _path = require('path') as typeof import('path');
+  const _process = require('process') as typeof import('process');
+  const _root = _path.join(_process.cwd(), '.test-tmp');
+  _fs.mkdirSync(_root, { recursive: true });
+  const dir = _fs.mkdtempSync(_path.join(_root, 'nebulis-shares-test-'));
+  process.env.DATA_DIR = dir;
+  return dir;
+});
+
+import db from '../../server/lib/db';
+import { LIBRARY_DIR } from '../../server/lib/paths';
+import { addProcessedImage } from '../../server/lib/library/processed';
+import { stmts } from '../../server/lib/library/objects';
+import { createProfile } from '../../server/lib/telescopes';
+import { createShare, hashShareToken, resolveShareToken, revokeShare } from '../../server/lib/share/shares';
+import { formatDec, formatRa } from '../../server/lib/share/sharePage';
+import { sharesRouter } from '../../server/routes/shares';
+import { sharePublicRouter } from '../../server/routes/sharePublic';
+import { routeApp } from './helpers/routeApp';
+
+afterAll(() => {
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+});
+
+// Private details a share must never show: a site position, a file name and path, a telescope's address.
+const SECRET_LAT = 43.6177213;
+const SECRET_LON = 1.4412895;
+const SECRET_NAME = 'Jeanne-backyard-IMG_20261202-private.jpg';
+const SECRET_HOST = '192.0.2.77';
+
+async function seed(): Promise<{ imageId: string }> {
+  stmts.upsertObject.run('M31', 'M31', 0, new Date().toISOString(), 0, null,
+    'M31', 'Andromeda Galaxy', 'Spiral Galaxy', 'Andromeda', null, 3.4, null, null, null);
+  fs.mkdirSync(path.join(LIBRARY_DIR, 'M31'), { recursive: true });
+  const profile = createProfile({ name: 'Elendil', kind: 'asiair', hostname: SECRET_HOST, connectionType: 'smb' });
+  db.prepare(`INSERT INTO librarySessions (objectId, date, telescopeId, temperature, cloudCover, humidity, weatherLat, weatherLon)
+              VALUES ('M31', '2026-12-02', ?, 3.5, 12, 70, ?, ?)`).run(profile.id, SECRET_LAT, SECRET_LON);
+
+  // A processed JPEG carrying the kind of metadata a phone or an editor leaves: a description naming the file.
+  const src = path.join(os.tmpdir(), `share-src-${Date.now()}.jpg`);
+  await sharp({ create: { width: 3000, height: 2000, channels: 3, background: { r: 20, g: 30, b: 60 } } })
+    .jpeg()
+    .withMetadata({ exif: { IFD0: { ImageDescription: `${SECRET_NAME} ${SECRET_LAT} ${SECRET_LON}` } } })
+    .toFile(src);
+  const record = addProcessedImage('M31', '2026-12-02', src, SECRET_NAME, 'image/jpeg', 'Andromeda in LRGB', 'Stacked in Siril.');
+
+  // A plate solution of the processed image: centred on M31, 1.5″/px, north up.
+  const scale = 1.5 / 3600;
+  db.prepare('INSERT INTO fileWcs (relPath, mtimeMs, source, wcsJson, solvedAt) VALUES (?, 0, ?, ?, ?)').run(
+    record.path, 'astap',
+    JSON.stringify({ crval1: 10.684708, crval2: 41.26875, crpix1: 1500.5, crpix2: 1000.5, cd: { cd11: -scale, cd12: 0, cd21: 0, cd22: scale }, width: 3000, height: 2000 }),
+    new Date().toISOString(),
+  );
+  return { imageId: record.id };
+}
+
+function publicApp() {
+  const app = express();
+  app.use('/s', sharePublicRouter);
+  return app;
+}
+
+describe('share links', () => {
+  it('creates, shows, exports and revokes a share without leaking anything private', async () => {
+    const { imageId } = await seed();
+    const admin = routeApp(sharesRouter, '/shares');
+
+    const created = await request(admin).post('/shares').send({
+      processedImageId: imageId, blocks: ['acquisition', 'gear', 'sky', 'conditions', 'processing'], imageSize: 'screen', note: 'First light with the new rig.',
+    });
+    expect(created.status).toBe(201);
+    const share = created.body.data as { id: string; path: string; status: string };
+    expect(share.status).toBe('active');
+    expect(share.path).toMatch(/^\/s\/[A-Za-z0-9_-]{43}$/);
+    const token = share.path.slice(3);
+
+    // The raw token is never stored, only its hash and a sealed copy.
+    const row = db.prepare<[string], { tokenHash: string; tokenSealed: string }>('SELECT tokenHash, tokenSealed FROM shares WHERE id = ?').get(share.id);
+    expect(row?.tokenHash).toBe(hashShareToken(token));
+    expect(row?.tokenSealed).not.toContain(token);
+
+    const page = await request(publicApp()).get(share.path);
+    expect(page.status).toBe(200);
+    expect(page.headers['x-robots-tag']).toContain('noindex');
+    expect(page.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(page.headers['cache-control']).toBe('no-store');
+    const html = page.text;
+    expect(html).toContain('Andromeda in LRGB');
+    expect(html).toContain('Spiral Galaxy · Andromeda');
+    expect(html).toContain('First light with the new rig.');
+    expect(html).toContain('Elendil');
+    expect(html).toContain(formatRa(10.684708));
+    expect(html).toContain(formatDec(41.26875));
+    expect(html).toContain('1.50″/px');
+    expect(html).toContain('Stacked in Siril.');
+    expect(html).not.toContain('<script');
+    for (const secret of [SECRET_NAME, 'IMG_20261202', SECRET_HOST, String(SECRET_LAT), String(SECRET_LON), '43.61', 'processed/']) {
+      expect(html, secret).not.toContain(secret);
+    }
+
+    // The picture is a re-encode: no metadata block survives, and the screen size is capped.
+    const image = await request(publicApp()).get(`${share.path}/image.jpg`).buffer(true).parse((res, cb) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c: Buffer) => chunks.push(c));
+      res.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+    expect(image.status).toBe(200);
+    const meta = await sharp(image.body as Buffer).metadata();
+    expect(meta.exif).toBeUndefined();
+    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBe(2048);
+    expect((image.body as Buffer).includes(Buffer.from('backyard'))).toBe(false);
+
+    // The static export carries the same page and its picture, with relative links.
+    const zip = await request(admin).get(`/shares/${share.id}/export`).buffer(true).parse((res, cb) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c: Buffer) => chunks.push(c));
+      res.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+    expect(zip.status).toBe(200);
+    const bytes = zip.body as Buffer;
+    expect(bytes.subarray(0, 2).toString()).toBe('PK');
+    expect(bytes.includes(Buffer.from('index.html'))).toBe(true);
+    expect(bytes.includes(Buffer.from('image.jpg'))).toBe(true);
+
+    // Revoked: every route answers 404, the same as an unknown link.
+    const revoked = await request(admin).post(`/shares/${share.id}/revoke`);
+    expect(revoked.body.data.status).toBe('revoked');
+    expect((await request(publicApp()).get(share.path)).status).toBe(404);
+    expect((await request(publicApp()).get(`${share.path}/image.jpg`)).status).toBe(404);
+  });
+
+  it('opens only a live, well-formed token', async () => {
+    const now = new Date('2026-12-03T12:00:00Z');
+    const { share, token } = createShare({ objectId: 'M31', processedImageId: 'proc_x', blocks: [], imageSize: 'screen', expiresInDays: 1 }, now);
+    expect(resolveShareToken(token, now)?.id).toBe(share.id);
+    expect(resolveShareToken(token, new Date('2026-12-04T12:00:01Z'))).toBeNull();
+    expect(resolveShareToken(`${token.slice(0, -1)}${token.endsWith('A') ? 'B' : 'A'}`, now)).toBeNull();
+    expect(resolveShareToken('../../etc/passwd', now)).toBeNull();
+    revokeShare(share.id, now);
+    expect(resolveShareToken(token, now)).toBeNull();
+    for (const p of ['/s/', '/s/..%2F..%2Fnebulis.db', '/s/short', `/s/${token}/../../api/library/objects`]) {
+      const res = await request(publicApp()).get(p);
+      expect([404, 400], p).toContain(res.status);
+      expect(res.text).not.toContain('"objectId"');
+    }
+  });
+
+  it('keeps hidden blocks off the page, and refuses viewers and formats it cannot render', async () => {
+    const imageId = (db.prepare<[], { id: string }>("SELECT id FROM sessionProcessedImages WHERE objectId = 'M31'").get())!.id;
+    const admin = routeApp(sharesRouter, '/shares');
+    const created = await request(admin).post('/shares').send({ processedImageId: imageId, blocks: [], imageSize: 'full' });
+    const page = await request(publicApp()).get(created.body.data.path);
+    expect(page.text).not.toContain('Elendil');
+    expect(page.text).not.toContain('″/px');
+    expect(page.text).toContain('Download the full image');
+
+    expect((await request(admin).post('/shares').set('x-test-role', 'viewer').send({ processedImageId: imageId, blocks: [], imageSize: 'screen' })).status).toBe(403);
+    expect((await request(admin).post('/shares').send({ processedImageId: 'nope', blocks: [], imageSize: 'screen' })).status).toBe(404);
+    expect((await request(admin).post('/shares').send({ processedImageId: imageId, blocks: ['secrets'], imageSize: 'screen' })).status).toBe(400);
+  });
+});

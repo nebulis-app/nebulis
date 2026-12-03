@@ -958,7 +958,6 @@
     "mergeAddTo": "Toevoegen aan {{name}}",
     "opticalConfigsTitle": "Optische configuraties",
     "opticalConfigsHelp": "Voor deze telescoop is geen vast gezichtsveld bekend. Voeg een configuratie toe voor elke optische opstelling die je gebruikt, bijvoorbeeld zonder reducer en met een 0,8x-reducer. Kies welke nu is gemonteerd. Kadrering en mozaïek gebruikt de actieve configuratie.",
-    "rigSensor": "Camera",
     "rigSensorColor": "Kleur",
     "rigSensorMono": "Mono",
     "rigSave": "Opslaan",
@@ -995,7 +994,9 @@
       "unlinked": "Niet in opnamen",
       "detach": "Van deze telescoop halen",
       "reducerPlaceholder": "Geen voor de native lichtweg, bijv. Askar 0.8x",
-      "filterPlaceholder": "Filternaam, bijv. Askar D1"
+      "filterPlaceholder": "Filternaam, bijv. Askar D1",
+      "sensorType": "Type beeldsensor",
+      "notSet": "Niet ingesteld"
     },
     "configNameLabel": "Naam",
     "configNamePlaceholder": "bijv. Zonder reducer, 0,8x-reducer",

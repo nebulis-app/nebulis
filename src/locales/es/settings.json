@@ -958,7 +958,6 @@
     "mergeAddTo": "Añadir a {{name}}",
     "opticalConfigsTitle": "Configuraciones ópticas",
     "opticalConfigsHelp": "No se conoce un campo de visión fijo para este telescopio. Añade una entrada por cada configuración óptica que uses realmente (por ejemplo, \"Native\" y \"0.8x Reducer\") y elige cuál está montada ahora. La vista previa de Encuadre y Mosaico usa la que esté activa.",
-    "rigSensor": "Cámara",
     "rigSensorColor": "Color",
     "rigSensorMono": "Mono",
     "rigSave": "Guardar",
@@ -995,7 +994,9 @@
       "unlinked": "No está en las tomas",
       "detach": "Quitar de este telescopio",
       "reducerPlaceholder": "Ninguno para el tren nativo, p. ej. Askar 0.8x",
-      "filterPlaceholder": "Nombre del filtro, p. ej. Askar D1"
+      "filterPlaceholder": "Nombre del filtro, p. ej. Askar D1",
+      "sensorType": "Tipo de sensor",
+      "notSet": "Sin indicar"
     },
     "configNameLabel": "Nombre",
     "configNamePlaceholder": "p. ej. Native, 0.8x Reducer",

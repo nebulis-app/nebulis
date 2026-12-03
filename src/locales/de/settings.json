@@ -958,7 +958,6 @@
     "mergeAddTo": "Zu {{name}} hinzufügen",
     "opticalConfigsTitle": "Optikkonfigurationen",
     "opticalConfigsHelp": "Für dieses Teleskop ist kein festes Bildfeld bekannt. Fügen Sie einen Eintrag pro tatsächlich genutztem optischen Aufbau hinzu (zum Beispiel \"Native\" und \"0.8x Reducer\") und wählen Sie aus, welcher gerade montiert ist. Die Framing & Mosaik-Vorschau verwendet die jeweils aktive Konfiguration.",
-    "rigSensor": "Kamera",
     "rigSensorColor": "Farbe",
     "rigSensorMono": "Mono",
     "rigSave": "Speichern",
@@ -995,7 +994,9 @@
       "unlinked": "Nicht in Aufnahmen",
       "detach": "Von diesem Teleskop entfernen",
       "reducerPlaceholder": "Keiner für den nativen Strahlengang, z. B. Askar 0.8x",
-      "filterPlaceholder": "Filtername, z. B. Askar D1"
+      "filterPlaceholder": "Filtername, z. B. Askar D1",
+      "sensorType": "Sensortyp",
+      "notSet": "Nicht angegeben"
     },
     "configNameLabel": "Name",
     "configNamePlaceholder": "z. B. Native, 0.8x Reducer",

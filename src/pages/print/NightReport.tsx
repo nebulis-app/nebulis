@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getObservationDetail } from '../../lib/api/observations';
 import { listTelescopes } from '../../lib/api/telescopes';
 import { gearLabel, listGear } from '../../lib/api/gear';
-import { nightGearParts } from '../../lib/opticalGear';
+import { filterForFrameName, nightGearParts, rigGear } from '../../lib/opticalGear';
 import { getIntegrationByFilter, getStackingPlan, type StackingPlanGroup } from '../../lib/api/library';
 import { getFrameNights, type NightQueueReport } from '../../lib/api/frameAnalysis';
 import { listJournal } from '../../lib/api/journal';
@@ -44,10 +44,10 @@ export function NightReport() {
   const totalFrames = perFilter.reduce((s, f) => s + f.frames, 0) || o?.subFrameCount || 0;
   // The night's hardware, as the night page shows it: tube, reducer, camera and the filters, by their gear.
   const config = telescopes.data?.find(s => s.id === o?.telescopeId)?.opticalConfigs.find(c => c.id === o?.optics?.configId) ?? null;
-  const hardware = nightGearParts(config, gearList.data ?? [], o?.optics?.fileCamera ?? null, []).join(' · ');
+  const hardware = nightGearParts(o?.telescopeId, config, gearList.data ?? [], o?.optics?.fileCamera ?? null, []).join(' · ');
+  const rigFilters = rigGear(o?.telescopeId, gearList.data ?? []).filters;
   const filterGear = (name: string | null) => {
-    const link = name && config ? config.filters.find(f => f.match.toLowerCase() === name.toLowerCase()) : null;
-    const item = link ? gearList.data?.find(g => g.id === link.gearId) : null;
+    const item = name ? filterForFrameName(rigFilters, name) : null;
     return item ? `${gearLabel(item)} (${name})` : null;
   };
 

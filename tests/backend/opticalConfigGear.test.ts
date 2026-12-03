@@ -24,6 +24,7 @@ import { addOpticalConfig, getOpticalConfigById, OpticalGearError, updateOptical
 import { fileCameraForSession, fitsFocalForSession } from '../../server/lib/library/sessionOptics';
 import { seenGearForTelescope } from '../../server/lib/library/seenGear';
 import { telescopesRouter } from '../../server/routes/telescopes';
+import { getRig, sensorTypeOfCamera, setRig } from '../../server/lib/telescopeRig';
 import { routeApp } from './helpers/routeApp';
 
 /** A minimal FITS header (no data) with FOCALLEN and INSTRUME. */
@@ -119,5 +120,26 @@ describe('optical configuration gear', () => {
     expect(seen.status).toBe(200);
     expect(seen.body.data.cameras.length).toBeGreaterThan(0);
     expect((await request(app).get('/nope/seen-gear')).status).toBe(404);
+  });
+  it('reads the rig for the planner from the telescope hardware, and what was saved for the rest', () => {
+    const other = createProfile({ name: 'Other rig', kind: 'asiair' } as never).id;
+    setRig(other, { sensorType: 'mono', filters: ['L', 'R'], mount: 'equatorial', flipPauseMinutes: 7 });
+    expect(getRig(other)).toEqual({ sensorType: 'mono', filters: ['L', 'R'], mount: 'equatorial', flipPauseMinutes: 7 });
+
+    createGear({ kind: 'camera', name: 'ASI585MC Air Duo', brand: 'ZWO', telescopeId: other });
+    createGear({ kind: 'filter', name: 'D1', brand: 'Askar', telescopeId: other, specs: { frameName: 'H' } });
+    createGear({ kind: 'filter', name: 'D2', brand: 'Askar', telescopeId: other, specs: { frameName: 'SII' } });
+    expect(getRig(other)).toEqual({ sensorType: 'color', filters: ['H', 'SII'], mount: 'equatorial', flipPauseMinutes: 7 });
+
+    // The Setup tab saves the mount alone and keeps the rest.
+    expect(setRig(other, { mount: 'altaz' })).toMatchObject({ sensorType: 'color', filters: ['H', 'SII'], mount: 'altaz', flipPauseMinutes: 7 });
+  });
+
+  it('tells colour from mono by what the owner said, else by the model', () => {
+    const cam = (name: string, specs: Record<string, string> = {}) => ({ name, model: '', specs });
+    expect(sensorTypeOfCamera(cam('ASI2600MM Pro'))).toBe('mono');
+    expect(sensorTypeOfCamera(cam('Camera', { frameName: 'ZWO ASI585MC Air' }))).toBe('color');
+    expect(sensorTypeOfCamera(cam('ASI2600MM Pro', { sensorType: 'color' }))).toBe('color');
+    expect(sensorTypeOfCamera(cam('QHY 268'))).toBeNull();
   });
 });

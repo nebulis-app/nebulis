@@ -411,7 +411,8 @@ export interface TelescopeNightRate {
 export const getTelescopeNightRate = (profileId: string) =>
   fetchJSON<TelescopeNightRate>(`/telescopes/${encodeURIComponent(profileId)}/night-rate`);
 
-export const saveTelescopeRig = (profileId: string, rig: TelescopeRig) =>
+/** Saves what is given and keeps the rest. The telescope's hardware (gear) answers first for the sensor and filters. */
+export const saveTelescopeRig = (profileId: string, rig: Partial<TelescopeRig>) =>
   fetchJSON<TelescopeRig>(`/telescopes/${encodeURIComponent(profileId)}/rig`, {
     method: 'PUT',
     body: JSON.stringify(rig),

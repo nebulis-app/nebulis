@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect, type MutableRefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { X, RotateCw, HelpCircle, Telescope as TelescopeIcon, Check, Wifi, WifiOff, Usb, Network, Settings2, ChevronDown, Frame, Radar, Pin, Pencil, Trash2, Plus, ArrowLeft, ArrowRight, Camera } from 'lucide-react';
+import { X, RotateCw, HelpCircle, Telescope as TelescopeIcon, Check, Wifi, WifiOff, Usb, Network, Settings2, ChevronDown, Frame, Radar, Pin, Pencil, Trash2, Plus, ArrowLeft, ArrowRight, Compass } from 'lucide-react';
 import { HelpBlockText } from '../ui/HelpBlockText';
 import {
   createTelescope,
@@ -93,7 +93,7 @@ export function AddTelescopeModal({
   // Adding walks through three short steps with Back / Next. Editing shows the
   // same three parts as tabs, so any one setting is a single click away.
   const wizard = !isEdit;
-  // Adding walks steps 1 to 3. Editing a saved custom rig also has Hardware (4) and Imaging (5) tabs.
+  // Adding walks steps 1 to 3. Editing a saved custom rig also has a Setup tab (4).
   const [step, setStep] = useState<EditStep>(1);
   const show = (n: EditStep) => step === n;
 
@@ -1077,11 +1077,19 @@ export function AddTelescopeModal({
           </div>
           )}
 
-          {/* ── Hardware (edit only): what the telescope is built from, and its optical trains ── */}
+          {/* ── Setup (edit only): what the telescope is built from, its mount, and its optical trains ── */}
           {show(4) && existing && (
           <div className="space-y-5">
             <RigHardwareEditor
               profileId={existing.id}
+              isDark={isDark}
+              inputClass={inputClass}
+              labelClass={labelClass}
+              helperClass={helperClass}
+            />
+            <RigSettingsEditor
+              profile={existing}
+              pendingSaveRef={pendingRigSaveRef}
               isDark={isDark}
               inputClass={inputClass}
               labelClass={labelClass}
@@ -1099,19 +1107,6 @@ export function AddTelescopeModal({
           </div>
           )}
 
-          {/* ── Imaging (edit only): the sensor, the filters owned and the mount, for the planner ── */}
-          {show(5) && existing && (
-          <div className="space-y-5">
-            <RigSettingsEditor
-              profile={existing}
-              pendingSaveRef={pendingRigSaveRef}
-              isDark={isDark}
-              inputClass={inputClass}
-              labelClass={labelClass}
-              helperClass={helperClass}
-            />
-          </div>
-          )}
 
           {mutation.isError && (
             <div className={`px-3 py-2 rounded-lg text-xs ${
@@ -1235,9 +1230,9 @@ type ImportPreset = 'images' | 'subframes' | 'everything';
 const IMPORT_PRESETS: ImportPreset[] = ['images', 'subframes', 'everything'];
 
 const STEP_KEYS = ['step1Name', 'step2Name', 'step3Name'] as const;
-type EditStep = 1 | 2 | 3 | 4 | 5;
-/** Edit mode's tabs: the three steps, then Hardware and Imaging for a saved custom rig. */
-const RIG_TAB_KEYS = ['step4Name', 'step5Name'] as const;
+type EditStep = 1 | 2 | 3 | 4;
+/** Edit mode's tabs: the three steps, then Setup for a saved custom rig. */
+const RIG_TAB_KEYS = ['step4Name'] as const;
 
 /** Edit mode's version of StepIndicator: the same three parts as free tabs. A
  *  dot marks a tab that holds a validation error, since Save is disabled and
@@ -1311,20 +1306,9 @@ function StepIndicator({ step, isDark }: { step: 1 | 2 | 3; isDark: boolean }) {
   );
 }
 
-/** Filter names offered as one-tap additions: the lines and colors the library already knows by name. */
-const QUICK_FILTERS = ['Ha', 'OIII', 'SII', 'L', 'R', 'G', 'B'] as const;
-
-function splitFilterNames(text: string): string[] {
-  return text.split(/[,\n]/).map(name => name.trim()).filter(Boolean);
-}
-
 /**
- * What a custom rig shoots with: the camera's sensor and the filters owned. It
- * only feeds the suggested integration goals, so the plan names filters that
- * exist. SeeStar and Dwarf never get this section, because they are color
- * cameras whose filter names are learned from their own frames. Own Save,
- * like the optical configurations beside it, because both attach to a saved
- * profile.
+ * The rig's mount, for the planner's meridian flip: equatorial or alt-az, and the minutes lost at the flip. What the
+ * rig shoots with (colour or mono, the filters) is read from its hardware (RigHardwareEditor) instead of typed here.
  */
 function RigSettingsEditor({
   profile, pendingSaveRef, isDark, inputClass, labelClass, helperClass,
@@ -1342,27 +1326,22 @@ function RigSettingsEditor({
   const queryClient = useQueryClient();
   const { data: telescopes } = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
   const saved = (telescopes?.find(tel => tel.id === profile.id) ?? profile).rig ?? { sensorType: null, filters: [] };
-  const [sensorType, setSensorType] = useState(saved.sensorType);
-  const [filtersText, setFiltersText] = useState(saved.filters.join(', '));
   const [mount, setMount] = useState(saved.mount ?? null);
   const [pauseText, setPauseText] = useState(saved.flipPauseMinutes != null ? String(saved.flipPauseMinutes) : '');
   const [error, setError] = useState('');
 
-  const filters = splitFilterNames(filtersText);
   // Blank means the default pause; anything else must be a whole number of minutes (the server checks the range).
   const pause = pauseText.trim() === '' ? null : Number(pauseText);
   const pauseValid = pause === null || (Number.isInteger(pause) && pause >= 0 && pause <= 60);
-  const dirty = sensorType !== saved.sensorType || filters.join('\u0000') !== saved.filters.join('\u0000')
-    || mount !== (saved.mount ?? null) || pause !== (saved.flipPauseMinutes ?? null);
+  const dirty = mount !== (saved.mount ?? null) || pause !== (saved.flipPauseMinutes ?? null);
   // What the planner assumes until the owner picks: an ASIAIR drives an equatorial mount, another rig does not.
   const assumedMount = profile.kind === 'asiair' ? 'equatorial' : 'altaz';
   const flips = (mount ?? assumedMount) === 'equatorial';
 
   const mutation = useMutation({
-    mutationFn: () => saveTelescopeRig(profile.id, { sensorType, filters, mount, flipPauseMinutes: pause }),
+    mutationFn: () => saveTelescopeRig(profile.id, { mount, flipPauseMinutes: pause }),
     onSuccess: rig => {
       setError('');
-      setFiltersText(rig.filters.join(', '));
       setPauseText(rig.flipPauseMinutes != null ? String(rig.flipPauseMinutes) : '');
       void queryClient.invalidateQueries({ queryKey: ['telescopes'] });
     },
@@ -1378,79 +1357,17 @@ function RigSettingsEditor({
     return () => { pendingSaveRef.current = null; };
   }, [pendingSaveRef, dirty, pauseValid, mutateAsync, t]);
 
-  const addQuick = (name: string) => {
-    if (filters.some(f => f.toLowerCase() === name.toLowerCase())) return;
-    setFiltersText([...filters, name].join(', '));
-  };
-
-  const sensorOptions = [
-    { value: null, label: t('addTelescopeModal.rigSensorUnset') },
-    { value: 'color' as const, label: t('addTelescopeModal.rigSensorColor') },
-    { value: 'mono' as const, label: t('addTelescopeModal.rigSensorMono') },
-  ];
-
   return (
     <div className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-slate-50'}`}>
       <div className="flex items-center gap-2">
-        <Camera className="w-4 h-4 text-slate-500" />
+        <Compass className="w-4 h-4 text-slate-500" />
         <span className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-          {t('addTelescopeModal.rigTitle')} <span className="opacity-60 font-normal">{t('addTelescopeModal.optional')}</span>
+          {t('addTelescopeModal.rigMount')} <span className="opacity-60 font-normal">{t('addTelescopeModal.optional')}</span>
         </span>
       </div>
-      <p className={helperClass}>{t('addTelescopeModal.rigHelp')}</p>
 
       <div>
-        <span className={labelClass}>{t('addTelescopeModal.rigSensor')}</span>
-        <div className="flex flex-wrap gap-1.5 mt-1" role="group" aria-label={t('addTelescopeModal.rigSensor')}>
-          {sensorOptions.map(o => (
-            <button
-              key={String(o.value)}
-              type="button"
-              aria-pressed={sensorType === o.value}
-              onClick={() => setSensorType(o.value)}
-              className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/30 ${
-                sensorType === o.value
-                  ? 'bg-accent-500/15 border-accent-500/40 text-accent-600'
-                  : isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-white'
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <label className={labelClass} htmlFor={`rig-filters-${profile.id}`}>{t('addTelescopeModal.rigFilters')}</label>
-        <input
-          id={`rig-filters-${profile.id}`}
-          type="text"
-          value={filtersText}
-          onChange={e => setFiltersText(e.target.value)}
-          placeholder={t('addTelescopeModal.rigFiltersPlaceholder')}
-          className={inputClass}
-        />
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {QUICK_FILTERS.filter(name => !filters.some(f => f.toLowerCase() === name.toLowerCase())).map(name => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => addQuick(name)}
-              className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border transition ${
-                isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-white'
-              }`}
-              aria-label={t('addTelescopeModal.rigAdd', { name })}
-            >
-              <Plus className="w-3 h-3" />
-              {name}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <span className={labelClass}>{t('addTelescopeModal.rigMount')}</span>
-        <div className="flex flex-wrap gap-1.5 mt-1" role="group" aria-label={t('addTelescopeModal.rigMount')}>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('addTelescopeModal.rigMount')}>
           {([
             { value: null, label: t(`addTelescopeModal.rigMountUnset.${assumedMount}`) },
             { value: 'equatorial' as const, label: t('addTelescopeModal.rigMountEquatorial') },
@@ -1495,7 +1412,7 @@ function RigSettingsEditor({
 
       {error && <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{error}</p>}
       <div className="flex items-center justify-end gap-2">
-        {!dirty && !mutation.isPending && saved.sensorType !== null && (
+        {!dirty && !mutation.isPending && (saved.mount != null || saved.flipPauseMinutes != null) && (
           <span className={`inline-flex items-center gap-1 text-xs ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
             <Check className="w-3.5 h-3.5" />
             {t('addTelescopeModal.rigSaved')}

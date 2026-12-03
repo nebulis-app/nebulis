@@ -93,7 +93,18 @@ export function filterNamesToLink(seen: SeenGear['filters'], rigFilters: readonl
 }
 
 /** The single-item parts of a rig, in the order they are listed. */
-export const RIG_SLOTS: readonly GearKind[] = ['ota', 'camera', 'filterWheel', 'focuser', 'rotator'];
+export const RIG_SLOTS: readonly GearKind[] = ['ota', 'camera', 'filterWheel', 'focuser', 'rotator', 'mount'];
+
+/** Colour or mono: what the owner said for the camera, else what its model says ("ASI585MC" colour, "ASI2600MM" mono).
+ *  Mirrors server/lib/telescopeRig.ts sensorTypeOfCamera. */
+export function cameraSensorType(camera: Pick<GearItem, 'name' | 'model' | 'specs'>): 'color' | 'mono' | null {
+  const said = camera.specs.sensorType;
+  if (said === 'color' || said === 'mono') return said;
+  const text = `${camera.name} ${camera.model} ${typeof camera.specs.frameName === 'string' ? camera.specs.frameName : ''}`;
+  if (/\d+\s?MM\b/i.test(text)) return 'mono';
+  if (/\d+\s?MC\b/i.test(text)) return 'color';
+  return null;
+}
 
 /** A telescope's hardware: the gear attached to it and not archived, by kind. */
 export function rigGear(telescopeId: string | null | undefined, gear: readonly GearItem[]) {
@@ -105,6 +116,7 @@ export function rigGear(telescopeId: string | null | undefined, gear: readonly G
     wheel: first('filterWheel'),
     focuser: first('focuser'),
     rotator: first('rotator'),
+    mount: first('mount'),
     filters: mine.filter(g => g.kind === 'filter'),
   };
 }

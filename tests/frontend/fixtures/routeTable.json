@@ -75,6 +75,11 @@
     "export": null
   },
   {
+    "path": "/logbook",
+    "module": "./pages/Logbook",
+    "export": "Logbook"
+  },
+  {
     "path": "/object/:objectId",
     "module": "./pages/ObjectDetail",
     "export": "ObjectDetail"
@@ -108,6 +113,11 @@
     "path": "/settings",
     "module": "./pages/Settings",
     "export": "SettingsPage"
+  },
+  {
+    "path": "/sky",
+    "module": "./pages/SkyMapPage",
+    "export": "SkyMapPage"
   },
   {
     "path": "/storage",

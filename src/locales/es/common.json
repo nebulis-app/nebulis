@@ -15,10 +15,12 @@
     "observations": "Observaciones",
     "forecast": "Pronóstico",
     "planner": "Planificador",
+    "sky": "Mapa del cielo",
     "control": "Control",
     "explore": "Explorar",
     "catalogs": "Catálogos",
     "calibrations": "Calibraciones",
+    "logbook": "Bitácora",
     "settings": "Configuración",
     "help": "Ayuda"
   },

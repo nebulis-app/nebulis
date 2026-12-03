@@ -70,6 +70,28 @@ describe('journal entries', () => {
   });
 });
 
+describe('journal entries as a logbook', () => {
+  it('keeps the kind and the time of the event, and orders a night by when things happened', () => {
+    const late = createEntry({ night: '2026-12-01', kind: 'problem', body: 'Rotator stuck at the meridian', at: '2026-12-01T23:40:00+01:00' }, new Date('2026-12-02T08:00:00Z'));
+    const early = createEntry({ night: '2026-12-01', kind: 'observation', body: 'Clear and cold', at: '2026-12-01T18:30:00Z' }, new Date('2026-12-02T08:05:00Z'));
+    const note = createEntry({ night: '2026-12-01', body: 'Written in the morning' }, new Date('2026-12-02T08:10:00Z'));
+    expect(late.at).toBe('2026-12-01T22:40:00.000Z');
+    expect(late.kind).toBe('problem');
+    expect(note.kind).toBeNull();
+    expect(note.at).toBeNull();
+    expect(listEntries({ night: '2026-12-01' }).map(e => e.id)).toEqual([early.id, late.id, note.id]);
+    expect(listEntries({ kind: 'problem' }).map(e => e.id)).toEqual([late.id]);
+  });
+
+  it('clears or keeps the kind and the time on an update, and refuses what they cannot be', () => {
+    const e = createEntry({ night: '2026-12-01', kind: 'problem', at: '2026-12-01T22:00:00Z', body: 'PA done twice' });
+    expect(updateEntry(e.id, { body: 'Polar alignment done twice' })).toMatchObject({ kind: 'problem', at: '2026-12-01T22:00:00.000Z' });
+    expect(updateEntry(e.id, { kind: null, at: null })).toMatchObject({ kind: null, at: null });
+    expect(() => createEntry({ night: '2026-12-01', kind: 'weather' as never })).toThrow(JournalError);
+    expect(() => createEntry({ night: '2026-12-01', at: 'tonight' })).toThrow(JournalError);
+  });
+});
+
 describe('journal attachments', () => {
   it('stores the file under its own id, keeps the name for display, and consumes the temp file', () => {
     const e = createEntry({ night: '2026-10-06' });

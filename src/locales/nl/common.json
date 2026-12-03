@@ -15,10 +15,12 @@
     "observations": "Waarnemingen",
     "forecast": "Weersverwachting",
     "planner": "Planner",
+    "sky": "Hemelkaart",
     "control": "Bediening",
     "explore": "Verkennen",
     "catalogs": "Catalogi",
     "calibrations": "Kalibraties",
+    "logbook": "Logboek",
     "settings": "Instellingen",
     "help": "Help"
   },

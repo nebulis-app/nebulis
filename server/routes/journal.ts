@@ -5,8 +5,10 @@ import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { requireAdmin } from '../middleware/auth.js';
 import {
+  JOURNAL_KINDS,
   JOURNAL_LIMITS,
   JournalError,
+  type JournalKind,
   addAttachment,
   createEntry,
   deleteAttachment,
@@ -44,13 +46,14 @@ function invalid(res: Response, error: z.ZodError): void {
 
 const queryNight = (v: unknown): string | undefined => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
 
-// GET /api/v1/journal?night=&from=&to=&objectId=
+// GET /api/v1/journal?night=&from=&to=&objectId=&kind=
 router.get('/', (req: Request, res: Response) => {
   res.apiSuccess(listEntries({
     night: queryNight(req.query.night),
     from: queryNight(req.query.from),
     to: queryNight(req.query.to),
     objectId: typeof req.query.objectId === 'string' && req.query.objectId ? req.query.objectId : undefined,
+    kind: (JOURNAL_KINDS as readonly string[]).includes(String(req.query.kind)) ? req.query.kind as JournalKind : undefined,
     limit: req.query.limit ? Number(req.query.limit) || undefined : undefined,
   }));
 });

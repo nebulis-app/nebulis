@@ -111,7 +111,7 @@ main{max-width:1440px;margin:0 auto;padding:20px 16px 48px}
 .gnav a{color:var(--s300);text-decoration:none;border:1px solid var(--s700);border-radius:999px;padding:5px 12px}
 .gnav a:hover{color:#fff;border-color:var(--s500)}
 .gnav .pos{color:var(--s400)}
-.gnav .pn{display:flex;gap:8px}
+.gnav .pn{display:flex;align-items:center;gap:8px}
 .gnav .off{opacity:.35;pointer-events:none}
 .shot{margin:0;display:flex;justify-content:center;border-radius:20px;overflow:hidden;background:#000;border:1px solid var(--s800);box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .shot a{display:block;line-height:0;cursor:zoom-in}

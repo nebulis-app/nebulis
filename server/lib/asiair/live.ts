@@ -748,6 +748,18 @@ export function asiairLive(telescopeId: string): AsiairLive | null {
   };
 }
 
+/**
+ * Keep listening to an ASIAIR, as an open Control page does, without reading its logs (the alerts do this all night, and
+ * an ASIAIR that is off must not cost a log read a minute). Returns the guider and rig as heard, and whether the imager
+ * port is connected. Null for another kind of telescope or one with no address.
+ */
+export function holdAsiairWatch(telescopeId: string): { guider: GuiderState; rig: RigState; connected: boolean } | null {
+  const profile = getProfileById(telescopeId);
+  if (!profile || profile.kind !== 'asiair' || !profile.hostname) return null;
+  const w = watch(profile);
+  return { guider: w.guider, rig: w.rig, connected: w.ports[IMAGER_PORT].connected };
+}
+
 /** Close every connection (server shutdown, tests). */
 export function stopAllAsiairLive(): void {
   for (const id of [...watches.keys()]) stop(id);

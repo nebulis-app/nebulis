@@ -1691,6 +1691,13 @@
     "secretClear": "Quitar el secreto",
     "eventsLabel": "Eventos",
     "event": {
+      "asiair": {
+        "trouble": {
+          "short": "Problema ASIAIR",
+          "label": "Noche ASIAIR que va mal",
+          "help": "Mientras un ASIAIR toma imágenes: guiado perdido o detenido durante los lights, autoenfoque fallido o enfoque a la deriva (estrellas del autoenfoque bastante mayores que en el primero de la noche), y de nuevo cuando pasa. Nebulis solo escucha al ASIAIR por la noche si esto está activado; no se le envía nada."
+        }
+      },
       "night": {
         "clear": {
           "short": "Noche despejada",

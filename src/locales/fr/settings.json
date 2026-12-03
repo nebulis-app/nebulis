@@ -1691,6 +1691,13 @@
     "secretClear": "Supprimer le secret",
     "eventsLabel": "Événements",
     "event": {
+      "asiair": {
+        "trouble": {
+          "short": "Problème ASIAIR",
+          "label": "Nuit ASIAIR qui tourne mal",
+          "help": "Pendant qu'un ASIAIR image : guidage perdu ou arrêté pendant les lights, autofocus en échec, ou mise au point qui dérive (étoiles de l'autofocus nettement plus grosses qu'au premier de la nuit), puis une fois le problème passé. Nebulis n'écoute l'ASIAIR la nuit que si cette alerte est cochée ; rien ne lui est envoyé."
+        }
+      },
       "night": {
         "clear": {
           "short": "Nuit dégagée",

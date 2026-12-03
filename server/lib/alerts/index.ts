@@ -23,6 +23,7 @@ import { startImagingStalledScheduler } from './imagingStalled.js';
 import { startStorageLowScheduler } from './storageLow.js';
 import { startRunAlertScheduler } from './runAlerts.js';
 import { startNightWatchdogScheduler } from './nightWatchdog.js';
+import { startAsiairTroubleScheduler } from './asiairTrouble.js';
 import { startGoalAlertScheduler } from './goalAlerts.js';
 import { startPoorNightScheduler } from './poorNight.js';
 import { startIssPassScheduler } from './issPass.js';
@@ -50,6 +51,7 @@ export function startAlerts(): void {
   startStorageLowScheduler();
   startRunAlertScheduler();
   startNightWatchdogScheduler();
+  startAsiairTroubleScheduler();
   startGoalAlertScheduler();
   startPoorNightScheduler();
   startIssPassScheduler();

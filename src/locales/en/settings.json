@@ -1691,6 +1691,13 @@
     "secretClear": "Remove the secret",
     "eventsLabel": "Events",
     "event": {
+      "asiair": {
+        "trouble": {
+          "short": "ASIAIR trouble",
+          "label": "ASIAIR night going wrong",
+          "help": "While an ASIAIR images, when guiding is lost or stops during light frames, an autofocus fails, or focus drifts (autofocus stars well above the night's first), and again once it is over. Nebulis listens to the ASIAIR at night only while this is on; nothing is sent to it."
+        }
+      },
       "night": {
         "clear": {
           "short": "Clear night",

@@ -44,7 +44,8 @@
     "troubleshooting": "Troubleshooting",
     "control": "Control center",
     "controlSetup": "Control setup",
-    "logbook": "Logbook"
+    "logbook": "Logbook",
+    "reports": "Printable reports"
   },
   "whatIsNebulis": {
     "title": "What is Nebulis",
@@ -453,6 +454,22 @@
     "step3Body": "The Logbook page lists every night's entries with the objects imaged that night. Filter by kind, search the text, or log something for any night. Its menu item is hidden at first: turn it on under Settings → General → Navigation bar.",
     "step3Alt": "The Logbook page with a night's entries grouped under its date",
     "step3Caption": "Logbook"
+  },
+  "reports": {
+    "title": "Printable reports",
+    "lead": "Print a night, an object or the logbook as a clean A4 sheet, or save it as a PDF with your browser's print dialog.",
+    "step1Title": "Report a night",
+    "step1Body": "On a night's page, open the … menu and choose Print / PDF. The sheet has the integration per filter, the frames kept and rejected, the calibration each group of lights gets, the conditions, your notes and the night's logbook.",
+    "step1Alt": "A printable night report with summary, frame quality, calibration, conditions and logbook",
+    "step1Caption": "Night page → … → Print / PDF",
+    "step2Title": "Report an object",
+    "step2Body": "On an object's page, the … menu has Print / PDF too: the integration per filter against your goals, and every night with its integration, frames kept, calibration and logbook entries.",
+    "step2Alt": "A printable object report listing its nights",
+    "step2Caption": "Object page → … → Print / PDF",
+    "step3Title": "Print the logbook",
+    "step3Body": "On the Logbook page, Print / PDF prints the entries as they are filtered there. In the print dialog, choose Save as PDF for a file.",
+    "step3Alt": "The logbook as a printable sheet, night by night",
+    "step3Caption": "Logbook → Print / PDF"
   },
   "control": {
     "title": "Control center",

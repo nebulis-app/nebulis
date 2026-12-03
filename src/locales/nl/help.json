@@ -44,7 +44,8 @@
     "troubleshooting": "Problemen oplossen",
     "control": "Bedieningscentrum",
     "controlSetup": "Bediening instellen",
-    "logbook": "Logboek"
+    "logbook": "Logboek",
+    "reports": "Afdrukbare rapporten"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -453,6 +454,22 @@
     "step3Body": "De pagina Logboek toont de notities van elke nacht met de objecten die die nacht zijn gefotografeerd. Filter op soort, zoek in de tekst, of voeg een notitie toe voor een willekeurige nacht. Het menu-item is eerst verborgen: zet het aan via Instellingen → Algemeen → Navigatiebalk.",
     "step3Alt": "De pagina Logboek met de notities van een nacht onder de datum",
     "step3Caption": "Logboek"
+  },
+  "reports": {
+    "title": "Afdrukbare rapporten",
+    "lead": "Druk een nacht, een object of het logboek af als een net A4-vel, of bewaar het als pdf met het afdrukvenster van je browser.",
+    "step1Title": "Rapport van een nacht",
+    "step1Body": "Open op de pagina van een nacht het menu … en kies Afdrukken / PDF. Het vel toont de integratie per filter, de bewaarde en afgekeurde opnamen, de kalibratie van elke groep lights, de omstandigheden, je notities en het logboek van de nacht.",
+    "step1Alt": "Een afdrukbaar nachtrapport met samenvatting, kwaliteit, kalibratie, omstandigheden en logboek",
+    "step1Caption": "Nachtpagina → … → Afdrukken / PDF",
+    "step2Title": "Rapport van een object",
+    "step2Body": "Ook op de pagina van een object heeft het menu … Afdrukken / PDF: de integratie per filter tegenover je doelen, en elke nacht met integratie, bewaarde opnamen, kalibratie en logboeknotities.",
+    "step2Alt": "Een afdrukbaar objectrapport met zijn nachten",
+    "step2Caption": "Objectpagina → … → Afdrukken / PDF",
+    "step3Title": "Het logboek afdrukken",
+    "step3Body": "Op de pagina Logboek drukt Afdrukken / PDF de notities af zoals ze daar gefilterd zijn. Kies in het afdrukvenster Opslaan als pdf voor een bestand.",
+    "step3Alt": "Het logboek als afdrukbaar vel, nacht na nacht",
+    "step3Caption": "Logboek → Afdrukken / PDF"
   },
   "control": {
     "title": "Bedieningscentrum",

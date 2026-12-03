@@ -44,7 +44,8 @@
     "troubleshooting": "Dépannage",
     "control": "Centre de pilotage",
     "controlSetup": "Configuration du pilotage",
-    "logbook": "Journal de bord"
+    "logbook": "Journal de bord",
+    "reports": "Rapports imprimables"
   },
   "whatIsNebulis": {
     "title": "Qu'est-ce que Nebulis",
@@ -453,6 +454,22 @@
     "step3Body": "La page Journal de bord liste les entrées de chaque nuit avec les objets photographiés. Filtrez par type, cherchez dans le texte, ou ajoutez une entrée pour n'importe quelle nuit. Son entrée de menu est masquée au départ : activez-la dans Paramètres → Général → Barre de navigation.",
     "step3Alt": "La page Journal de bord avec les entrées d'une nuit regroupées sous sa date",
     "step3Caption": "Journal de bord"
+  },
+  "reports": {
+    "title": "Rapports imprimables",
+    "lead": "Imprimez une nuit, un objet ou le journal de bord sur une feuille A4 propre, ou enregistrez-les en PDF avec la boîte d'impression du navigateur.",
+    "step1Title": "Le rapport d'une nuit",
+    "step1Body": "Sur la page d'une nuit, ouvrez le menu … et choisissez Imprimer / PDF. La feuille donne l'intégration par filtre, les poses gardées et rejetées, la calibration de chaque groupe de lights, les conditions, vos notes et le journal de bord de la nuit.",
+    "step1Alt": "Un rapport de nuit imprimable avec résumé, qualité des poses, calibration, conditions et journal",
+    "step1Caption": "Page de la nuit → … → Imprimer / PDF",
+    "step2Title": "Le rapport d'un objet",
+    "step2Body": "Sur la page d'un objet, le menu … propose aussi Imprimer / PDF : l'intégration par filtre face à vos objectifs, et chaque nuit avec son intégration, ses poses gardées, sa calibration et ses entrées de journal.",
+    "step2Alt": "Un rapport d'objet imprimable listant ses nuits",
+    "step2Caption": "Page de l'objet → … → Imprimer / PDF",
+    "step3Title": "Imprimer le journal de bord",
+    "step3Body": "Sur la page Journal de bord, Imprimer / PDF imprime les entrées telles qu'elles y sont filtrées. Dans la boîte d'impression, choisissez Enregistrer au format PDF pour un fichier.",
+    "step3Alt": "Le journal de bord en feuille imprimable, nuit par nuit",
+    "step3Caption": "Journal de bord → Imprimer / PDF"
   },
   "control": {
     "title": "Centre de pilotage",

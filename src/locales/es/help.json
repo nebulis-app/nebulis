@@ -44,7 +44,8 @@
     "troubleshooting": "Solución de problemas",
     "control": "Centro de control",
     "controlSetup": "Configuración de Control",
-    "logbook": "Bitácora"
+    "logbook": "Bitácora",
+    "reports": "Informes imprimibles"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -453,6 +454,22 @@
     "step3Body": "La página Bitácora muestra las entradas de cada noche con los objetos fotografiados esa noche. Filtra por tipo, busca en el texto o añade una entrada para cualquier noche. Su elemento de menú está oculto al principio: actívalo en Configuración → General → Barra de navegación.",
     "step3Alt": "La página Bitácora con las entradas de una noche bajo su fecha",
     "step3Caption": "Bitácora"
+  },
+  "reports": {
+    "title": "Informes imprimibles",
+    "lead": "Imprime una noche, un objeto o la bitácora en una hoja A4 limpia, o guárdalos como PDF con el diálogo de impresión del navegador.",
+    "step1Title": "Informe de una noche",
+    "step1Body": "En la página de una noche, abre el menú … y elige Imprimir / PDF. La hoja muestra la integración por filtro, las tomas conservadas y rechazadas, la calibración de cada grupo de lights, las condiciones, tus notas y la bitácora de la noche.",
+    "step1Alt": "Un informe de noche imprimible con resumen, calidad, calibración, condiciones y bitácora",
+    "step1Caption": "Página de la noche → … → Imprimir / PDF",
+    "step2Title": "Informe de un objeto",
+    "step2Body": "En la página de un objeto, el menú … también tiene Imprimir / PDF: la integración por filtro frente a tus objetivos, y cada noche con su integración, tomas conservadas, calibración y entradas de bitácora.",
+    "step2Alt": "Un informe de objeto imprimible con sus noches",
+    "step2Caption": "Página del objeto → … → Imprimir / PDF",
+    "step3Title": "Imprimir la bitácora",
+    "step3Body": "En la página Bitácora, Imprimir / PDF imprime las entradas tal como están filtradas allí. En el diálogo de impresión, elige Guardar como PDF para obtener un archivo.",
+    "step3Alt": "La bitácora como hoja imprimible, noche a noche",
+    "step3Caption": "Bitácora → Imprimir / PDF"
   },
   "control": {
     "title": "Centro de control",

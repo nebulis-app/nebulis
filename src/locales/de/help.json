@@ -44,7 +44,8 @@
     "troubleshooting": "Fehlerbehebung",
     "control": "Steuerung",
     "controlSetup": "Steuerung einrichten",
-    "logbook": "Logbuch"
+    "logbook": "Logbuch",
+    "reports": "Druckbare Berichte"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -453,6 +454,22 @@
     "step3Body": "Die Seite Logbuch zeigt die Einträge jeder Nacht mit den in dieser Nacht aufgenommenen Objekten. Filtern Sie nach Art, durchsuchen Sie den Text oder tragen Sie etwas für eine beliebige Nacht ein. Der Menüpunkt ist zunächst ausgeblendet: Aktivieren Sie ihn unter Einstellungen → Allgemein → Navigationsleiste.",
     "step3Alt": "Die Logbuch-Seite mit den Einträgen einer Nacht unter ihrem Datum",
     "step3Caption": "Logbuch"
+  },
+  "reports": {
+    "title": "Druckbare Berichte",
+    "lead": "Drucken Sie eine Nacht, ein Objekt oder das Logbuch als sauberes A4-Blatt, oder speichern Sie es mit dem Druckdialog des Browsers als PDF.",
+    "step1Title": "Bericht einer Nacht",
+    "step1Body": "Öffnen Sie auf der Seite einer Nacht das Menü … und wählen Sie Drucken / PDF. Das Blatt zeigt die Integration pro Filter, behaltene und verworfene Aufnahmen, die Kalibrierung jeder Gruppe von Lights, die Bedingungen, Ihre Notizen und das Logbuch der Nacht.",
+    "step1Alt": "Ein druckbarer Nachtbericht mit Zusammenfassung, Qualität, Kalibrierung, Bedingungen und Logbuch",
+    "step1Caption": "Nachtseite → … → Drucken / PDF",
+    "step2Title": "Bericht eines Objekts",
+    "step2Body": "Auch auf der Seite eines Objekts hat das Menü … Drucken / PDF: die Integration pro Filter gegenüber Ihren Zielen, und jede Nacht mit Integration, behaltenen Aufnahmen, Kalibrierung und Logbucheinträgen.",
+    "step2Alt": "Ein druckbarer Objektbericht mit seinen Nächten",
+    "step2Caption": "Objektseite → … → Drucken / PDF",
+    "step3Title": "Das Logbuch drucken",
+    "step3Body": "Auf der Seite Logbuch druckt Drucken / PDF die Einträge so, wie sie dort gefiltert sind. Wählen Sie im Druckdialog Als PDF speichern für eine Datei.",
+    "step3Alt": "Das Logbuch als druckbares Blatt, Nacht für Nacht",
+    "step3Caption": "Logbuch → Drucken / PDF"
   },
   "control": {
     "title": "Steuerung",

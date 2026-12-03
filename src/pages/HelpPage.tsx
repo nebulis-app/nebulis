@@ -29,6 +29,7 @@ import {
   Hourglass,
   Gauge,
   Wrench,
+  NotebookPen,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -119,6 +120,9 @@ import archiveCleanupShot from '../assets/help/archive/cleanup.webp';
 import archiveOverviewShot from '../assets/help/archive/overview.webp';
 import archiveBrowseShot from '../assets/help/archive/browse.webp';
 import archiveRestoreShot from '../assets/help/archive/restore.webp';
+import logbookNightShot from '../assets/help/logbook/night-logbook.webp';
+import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
+import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -148,6 +152,7 @@ type SectionId =
   | 'frames'
   | 'integration'
   | 'annotate'
+  | 'logbook'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -183,6 +188,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'frames', labelKey: 'nav.frames', icon: Activity },
   { id: 'integration', labelKey: 'nav.integration', icon: Hourglass },
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
+  { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
@@ -909,6 +915,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         <GuideCard icon={ScanSearch} title={t('annotate.title')} lead={t('annotate.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('annotate', 3, t, [annotateRingsShot, settingsLibraryShot, annotateDownloadShot])} />
           <Note isDark={isDark}>{t('annotate.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'logbook':
+      return (
+        <GuideCard icon={NotebookPen} title={t('logbook.title')} lead={t('logbook.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('logbook', 3, t, [logbookNightShot, logbookNightsShot, logbookPageShot])} />
         </GuideCard>
       );
 

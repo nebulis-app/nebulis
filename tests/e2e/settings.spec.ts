@@ -41,7 +41,7 @@ async function mockActiveTelescope(page: Page) {
  * Open the per-telescope editor. It is tabbed (Telescope / Connect / Import)
  * and opens on Telescope, so pass the tab that holds the field under test.
  */
-async function openTelescopeEditor(page: Page, tab?: 'Connect' | 'Import') {
+async function openTelescopeEditor(page: Page, tab?: 'Connect' | 'Import' | 'Hardware' | 'Imaging') {
   await page.getByRole('button', { name: 'Telescopes' }).click();
   await page.getByRole('button', { name: 'Edit telescope' }).click();
   if (tab) await page.getByRole('tab', { name: tab }).click();
@@ -459,7 +459,7 @@ test.describe('Telescope rig: mount and meridian flip', () => {
       return r.fulfill(json({ ...ASIAIR.rig, mount: 'equatorial', flipPauseMinutes: 5 }));
     });
     await page.reload();
-    await openTelescopeEditor(page, 'Import');
+    await openTelescopeEditor(page, 'Imaging');
 
     const mount = page.getByRole('group', { name: 'Mount' });
     await expect(mount.getByRole('button', { name: 'Not said (equatorial assumed)' })).toHaveAttribute('aria-pressed', 'true');
@@ -497,7 +497,7 @@ test.describe('Telescope rig: mount and meridian flip', () => {
       return r.fulfill(json(SAVABLE));
     });
     await page.reload();
-    await openTelescopeEditor(page, 'Import');
+    await openTelescopeEditor(page, 'Imaging');
 
     await page.getByRole('button', { name: 'Color', exact: true }).click();
     await page.getByLabel('Filters you own').fill('H, SII');
@@ -521,7 +521,7 @@ test.describe('Telescope rig: mount and meridian flip', () => {
       return r.fulfill(json(SAVABLE));
     });
     await page.reload();
-    await openTelescopeEditor(page, 'Import');
+    await openTelescopeEditor(page, 'Imaging');
 
     await page.getByLabel('Filters you own').fill('H, SII');
     await page.getByLabel('Pause at the flip (minutes)').fill('90');
@@ -546,7 +546,7 @@ test.describe('Telescope rig: mount and meridian flip', () => {
       return r.fulfill(json(SAVABLE));
     });
     await page.reload();
-    await openTelescopeEditor(page, 'Import');
+    await openTelescopeEditor(page, 'Imaging');
     await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
     await expect.poll(() => telescopeCalls).toBe(1);
     expect(rigCalls).toBe(0);
@@ -557,7 +557,7 @@ test.describe('Telescope rig: mount and meridian flip', () => {
     await page.goto('/settings');
     await page.route('**/api/telescopes', r => r.fulfill(json([ASIAIR])));
     await page.reload();
-    await openTelescopeEditor(page, 'Import');
+    await openTelescopeEditor(page, 'Imaging');
     await page.getByLabel('Pause at the flip (minutes)').fill('90');
     await expect(page.getByText('A whole number of minutes from 0 to 60, or blank for 10.')).toBeVisible();
   });

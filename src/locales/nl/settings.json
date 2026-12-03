@@ -829,6 +829,8 @@
     "step1Name": "Telescoop",
     "step2Name": "Verbinden",
     "step3Name": "Importeren",
+    "step4Name": "Apparatuur",
+    "step5Name": "Opname",
     "step1Title": "Welke telescoop is het?",
     "step2Title": "Hoe bereikt Nebulis de telescoop?",
     "step3Title": "Wat moet Nebulis importeren?",

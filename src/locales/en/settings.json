@@ -829,6 +829,8 @@
     "step1Name": "Telescope",
     "step2Name": "Connect",
     "step3Name": "Import",
+    "step4Name": "Hardware",
+    "step5Name": "Imaging",
     "step1Title": "Which telescope is it?",
     "step2Title": "How does Nebulis reach it?",
     "step3Title": "What should Nebulis import?",

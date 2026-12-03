@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### Updated
+- **Processing status follows your images:** an object with a processed image or a processing project is now **Processed**, and one with neither is **Not yet processed**, updated as you upload, delete or move them. Existing libraries are set once on upgrade, and an object you marked **Processing** with nothing in it yet is left alone. You can still set a status by hand. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

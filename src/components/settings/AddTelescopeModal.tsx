@@ -93,8 +93,9 @@ export function AddTelescopeModal({
   // Adding walks through three short steps with Back / Next. Editing shows the
   // same three parts as tabs, so any one setting is a single click away.
   const wizard = !isEdit;
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const show = (n: 1 | 2 | 3) => step === n;
+  // Adding walks steps 1 to 3. Editing a saved custom rig also has Hardware (4) and Imaging (5) tabs.
+  const [step, setStep] = useState<EditStep>(1);
+  const show = (n: EditStep) => step === n;
 
   const initialKind: TelescopeKind = existing
     ? (existing.kind ?? modelToKind(existing.model))
@@ -500,9 +501,10 @@ export function AddTelescopeModal({
             telescope, how do we reach it, and what should we do with it. */}
         <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
           {wizard ? (
-            <StepIndicator step={step} isDark={isDark} />
+            <StepIndicator step={step as 1 | 2 | 3} isDark={isDark} />
           ) : (
-            <EditTabs step={step} onChange={setStep} isDark={isDark} errorSteps={[hostError || shareError ? 2 : null]} />
+            <EditTabs step={step} onChange={setStep} isDark={isDark} errorSteps={[hostError || shareError ? 2 : null]}
+              withRig={showOptics && !!existing} />
           )}
 
           {/* ── Step 1: Identity ─────────────────────────────────── */}
@@ -563,6 +565,7 @@ export function AddTelescopeModal({
             <p className={helperClass}>{t('addTelescopeModal.badgeColorHelp')}</p>
           </div>
 
+          {!wizard && existing && <TelescopePhotoEditor profile={existing} isDark={isDark} />}
           </div>
           )}
 
@@ -1071,16 +1074,34 @@ export function AddTelescopeModal({
             </div>
           </div>
 
-          {/* Optical configurations — only for kinds with no known fixed field
-              of view. Lets the Framing & Mosaic FOV preview draw a real frame
-              for a bare camera/lens rig, including a named entry per optical
-              train (e.g. "Native" vs "0.8x Reducer") instead of only an
-              unsaved, ad-hoc "Custom" entry picked fresh every preview.
-              Configs attach to a profile id, so this only exists once one has
-              been saved: the add flow leaves it out and the editor appears on
-              the next Edit. */}
-          {!wizard && existing && <TelescopePhotoEditor profile={existing} isDark={isDark} />}
-          {!wizard && showOptics && existing && (
+          </div>
+          )}
+
+          {/* ── Hardware (edit only): what the telescope is built from, and its optical trains ── */}
+          {show(4) && existing && (
+          <div className="space-y-5">
+            <RigHardwareEditor
+              profileId={existing.id}
+              isDark={isDark}
+              inputClass={inputClass}
+              labelClass={labelClass}
+              helperClass={helperClass}
+            />
+            {/* Optical configurations: one per optical train (e.g. "Native" and "0.8x Reducer"), for the Framing &
+                Mosaic preview and for telling nights apart. Configs attach to a profile id, so only a saved profile has them. */}
+            <OpticalConfigsEditor
+              profile={existing}
+              isDark={isDark}
+              inputClass={inputClass}
+              labelClass={labelClass}
+              helperClass={helperClass}
+            />
+          </div>
+          )}
+
+          {/* ── Imaging (edit only): the sensor, the filters owned and the mount, for the planner ── */}
+          {show(5) && existing && (
+          <div className="space-y-5">
             <RigSettingsEditor
               profile={existing}
               pendingSaveRef={pendingRigSaveRef}
@@ -1089,25 +1110,6 @@ export function AddTelescopeModal({
               labelClass={labelClass}
               helperClass={helperClass}
             />
-          )}
-          {!wizard && showOptics && existing && (
-            <RigHardwareEditor
-              profileId={existing.id}
-              isDark={isDark}
-              inputClass={inputClass}
-              labelClass={labelClass}
-              helperClass={helperClass}
-            />
-          )}
-          {!wizard && showOptics && existing && (
-            <OpticalConfigsEditor
-              profile={existing}
-              isDark={isDark}
-              inputClass={inputClass}
-              labelClass={labelClass}
-              helperClass={helperClass}
-            />
-          )}
           </div>
           )}
 
@@ -1233,21 +1235,25 @@ type ImportPreset = 'images' | 'subframes' | 'everything';
 const IMPORT_PRESETS: ImportPreset[] = ['images', 'subframes', 'everything'];
 
 const STEP_KEYS = ['step1Name', 'step2Name', 'step3Name'] as const;
+type EditStep = 1 | 2 | 3 | 4 | 5;
+/** Edit mode's tabs: the three steps, then Hardware and Imaging for a saved custom rig. */
+const RIG_TAB_KEYS = ['step4Name', 'step5Name'] as const;
 
 /** Edit mode's version of StepIndicator: the same three parts as free tabs. A
  *  dot marks a tab that holds a validation error, since Save is disabled and
  *  the offending field may be on another tab. */
-function EditTabs({ step, onChange, isDark, errorSteps }: {
-  step: 1 | 2 | 3;
-  onChange: (n: 1 | 2 | 3) => void;
+function EditTabs({ step, onChange, isDark, errorSteps, withRig }: {
+  step: EditStep;
+  onChange: (n: EditStep) => void;
   isDark: boolean;
-  errorSteps: Array<1 | 2 | 3 | null>;
+  errorSteps: Array<EditStep | null>;
+  withRig: boolean;
 }) {
   const { t } = useTranslation('settings');
   return (
     <div role="tablist" className={`flex gap-1 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-      {STEP_KEYS.map((key, i) => {
-        const n = (i + 1) as 1 | 2 | 3;
+      {[...STEP_KEYS, ...(withRig ? RIG_TAB_KEYS : [])].map((key, i) => {
+        const n = (i + 1) as EditStep;
         const active = n === step;
         return (
           <button

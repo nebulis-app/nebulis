@@ -829,6 +829,8 @@
     "step1Name": "Télescope",
     "step2Name": "Connexion",
     "step3Name": "Import",
+    "step4Name": "Matériel",
+    "step5Name": "Prise de vue",
     "step1Title": "Quel télescope est-ce ?",
     "step2Title": "Comment Nebulis y accède-t-il ?",
     "step3Title": "Que doit importer Nebulis ?",

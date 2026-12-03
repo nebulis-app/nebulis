@@ -829,6 +829,8 @@
     "step1Name": "Teleskop",
     "step2Name": "Verbinden",
     "step3Name": "Import",
+    "step4Name": "Ausrüstung",
+    "step5Name": "Aufnahme",
     "step1Title": "Welches Teleskop ist es?",
     "step2Title": "Wie erreicht Nebulis es?",
     "step3Title": "Was soll Nebulis importieren?",

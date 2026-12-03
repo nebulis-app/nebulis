@@ -2,6 +2,7 @@
 ## Unreleased
 ### New
 - **Downloaded data:** **Settings -> Storage -> Cleanup** now lists what Nebulis has downloaded or built for itself and how much room each takes: Sky map tiles, framing and mosaic pictures, resized catalog pictures and thumbnails. **Clear** empties one, and it is fetched or built again when needed. Web only.
+- **ASIAIR night log:** each sync of an ASIAIR now copies the logs it writes during a plan, and the night page's **Telescope log** tab shows the frames per target, autofocus runs, meridian flips and guiding, with the guiding error as a curve. Problems such as a failed plate solve or a lost guide star are added to the night's logbook. Nothing is sent to the ASIAIR. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Updated
 - **Backup Status:** the page opens on the same plain header as Library and Gallery instead of a banner, with **Sync now** or **Cancel** beside the title and the last sync, telescopes online and recent totals on one line. While a sync runs, a progress bar with the object, percent, files, data, speed and time left sits under it. Before, the bar was hidden whenever the banner was collapsed.
@@ -15,6 +16,7 @@
 - **PixInsight connector after changing server:** after a new server address or API key, the object, its nights and its details from the old server stayed selected, and **Download** asked the new server for an object it does not have. The selection, the object list and the calibration sets are now cleared, and a refresh keeps the object only if it is still there. Thumbnails are cached per server, and **Local Lights** in the details shows the same folder the download writes to. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
 - **Sub-frames gone from a linked folder:** a linked folder is only read again when it is rescanned, so files deleted from it stayed listed, and the PixInsight connector failed on each of them. The download now leaves out the files that are no longer on disk, the connector says how many and to rescan the folder, and when none is left the error says so. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
 - **DWARF 3 flats and their bias:** the flats in `CALI_FRAME/flat/cam_0` were labeled IR0, IR1 and IR2 and never matched a night's lights. They are now named after their filter, VIS, Astro and HO, so they match by themselves. A flat is also calibrated by a bias shot at its own gain, even when the lights were shot at another one, as a DWARF does (flats and bias at gain 2, lights at 60): such nights no longer report "no dark or bias for the flat". (thanks [@tomansi](https://github.com/tomansi) for the report)
+- **ASIAIR log after renaming an object:** an object renamed or merged into another keeps its ASIAIR log events. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.2 (336) - December 5th, 2026
 ### New

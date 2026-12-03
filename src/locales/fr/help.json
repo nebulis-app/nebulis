@@ -559,6 +559,7 @@
     "bullet3": "Première importation : la première exécution copie tout, donnez-lui donc quelques minutes. Les exécutions suivantes ne déplacent que les nouveaux fichiers.",
     "bullet4": "Imports de dossier : un import de dossier affiche Finalisation une fois tous les fichiers copiés, pendant la création des vignettes. Il propose un choix Train optique qui rattache la nuit à l'une des configurations du télescope, comme Natif ou Réducteur 0,75x.",
     "bullet5": "Bibliothèque de darks : le dossier darklibrary d'un SeeStar est copié à chaque synchronisation. Si le télescope le reconstruit, les nouveaux fichiers remplacent les copies et les anciens vont dans un dossier masqué.",
+    "bullet6": "Mosaïques : les panneaux d'une mosaïque SeeStar, Dwarf ou ASIAIR vont dans un seul objet nommé d'après la cible avec _mosaic, par exemple M31_mosaic. Ses nuits affichent Mosaïque avec le nombre de panneaux, et les poses de chaque panneau sont notées entre elles seulement.",
     "altSyncDropdown": "La pastille de télescope dans la barre supérieure, ouverte pour montrer chaque télescope avec un bouton Synchroniser et une option Tout synchroniser",
     "altBackupStatus": "La page État de la sauvegarde, montrant l'état de synchronisation par télescope et un historique des synchronisations passées",
     "captionTopBarTelescopes": "Barre supérieure → Télescopes",

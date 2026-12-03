@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **ASIAIR mosaics:** the panels of an ASIAIR mosaic plan now go to one `<target>_mosaic` object, like Seestar and Dwarf mosaics. Frames an earlier import filed under the plain target are moved there, not copied twice. The night shows **Mosaic · 3 panels**, and Frame Analysis grades and reviews each panel on its own. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

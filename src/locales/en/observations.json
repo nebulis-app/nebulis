@@ -183,6 +183,7 @@
       "openHistory": "Open in Control History"
     },
     "frameReview": {
+      "panel": {"label": "Mosaic panel", "all": "All panels", "one": "Panel {{panel}}"},
       "action": {
         "label": "Frame actions",
         "keep": "Keep",

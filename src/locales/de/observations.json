@@ -183,6 +183,7 @@
       "openHistory": "Im Verlauf der Steuerung öffnen"
     },
     "frameReview": {
+      "panel": {"label": "Mosaikkachel", "all": "Alle Kacheln", "one": "Kachel {{panel}}"},
       "action": {
         "label": "Aktionen",
         "keep": "Behalten",

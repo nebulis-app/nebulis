@@ -1581,6 +1581,8 @@
   },
   "objectMedia": {
     "nights": {
+      "panels_one": "{{count}} panneau",
+      "panels_other": "{{count}} panneaux",
       "col": {
         "night": "Nuit",
         "day": "Jour",
@@ -1652,6 +1654,7 @@
       "video": "Vidéo"
     },
     "groupBy": {
+      "panel": "Panneau",
       "night": "Nuit",
       "night_sun": "Jour",
       "telescope": "Télescope",
@@ -1712,6 +1715,8 @@
       "noNight_sun": "Sans jour",
       "noTelescope": "Télescope inconnu",
       "noFilter": "Sans filtre",
+      "noPanel": "Hors panneau de mosaïque",
+      "panel": "Panneau {{panel}}",
       "openNight": "Détails de la nuit",
       "openNight_sun": "Détails du jour",
       "showAllSubs": "Tout afficher",

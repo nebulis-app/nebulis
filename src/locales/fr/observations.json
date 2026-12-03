@@ -183,6 +183,7 @@
       "openHistory": "Ouvrir dans l'historique du contrôle"
     },
     "frameReview": {
+      "panel": {"label": "Panneau de mosaïque", "all": "Tous les panneaux", "one": "Panneau {{panel}}"},
       "action": {
         "label": "Actions",
         "keep": "Conserver",

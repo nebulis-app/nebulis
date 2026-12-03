@@ -189,6 +189,17 @@ describe('NightsList', () => {
         </QueryClientProvider>,
       );
       expect(html.match(/>Mosaic</g), layout).toHaveLength(1);
+      // With the panels known, the badge counts them.
+      const withPanels = renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <ThemeProvider>
+              <NightsList objectId="M31" observations={[group({ panels: ['1-1', '1-2', '2-1'] }), observations[1]]} items={items} layout={layout} />
+            </ThemeProvider>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      expect(withPanels, layout).toContain('Mosaic · 3 panels');
       expect(html, layout).toContain('/observations/M31_mosaic/2026-10-03');
     }
   });

@@ -325,6 +325,8 @@ export interface NightFrame {
   /** The optical train recorded for the frame's night (see `sessionTrainKey` in sessionOptics.ts), or null/absent
    *  when none is, and the train is then read from the headers. */
   train?: string | null;
+  /** The mosaic panel the frame was shot for (`1-2`), or null/absent outside a mosaic. */
+  panel?: string | null;
 }
 
 /**
@@ -344,6 +346,7 @@ export function comparisonKey(
   m: Pick<FrameMetrics, 'rig' | 'width' | 'height'>,
   focalOf: (focal: number) => number,
   train: string | null = null,
+  panel: string | null = null,
 ): string {
   // The camera stays in the key either way: a file with no telescope recorded takes the night's train, and another
   // camera's frames must not come along with it.
@@ -351,11 +354,15 @@ export function comparisonKey(
   const how = train !== null
     ? [`train:${train}`, camera]
     : [camera, m.rig.focal !== null ? focalOf(m.rig.focal) : ''];
-  return [(filter ?? '').trim().toLowerCase(), (exposure ?? '').trim(), ...how, `${m.width}x${m.height}`].join('|');
+  const key = [(filter ?? '').trim().toLowerCase(), (exposure ?? '').trim(), ...how, `${m.width}x${m.height}`];
+  // Each panel of a mosaic is its own star field, with its own star count and background: a panel on the galaxy's
+  // core would make the one on its outskirts read as clouded. Outside a mosaic the key is unchanged.
+  if (panel) key.push(`panel:${panel}`);
+  return key.join('|');
 }
 
 function setKey(f: NightFrame, focalOf: (focal: number) => number): string {
-  return comparisonKey(f.filter, f.exposure, f.metrics, focalOf, f.train ?? null);
+  return comparisonKey(f.filter, f.exposure, f.metrics, focalOf, f.train ?? null, f.panel ?? null);
 }
 
 /**

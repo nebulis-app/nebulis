@@ -183,6 +183,7 @@
       "openHistory": "Openen in de geschiedenis van Bediening"
     },
     "frameReview": {
+      "panel": {"label": "Mozaïekpaneel", "all": "Alle panelen", "one": "Paneel {{panel}}"},
       "action": {
         "label": "Acties",
         "keep": "Bewaren",

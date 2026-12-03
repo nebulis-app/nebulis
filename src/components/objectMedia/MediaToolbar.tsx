@@ -133,7 +133,7 @@ export function MediaToolbar({
   // The same controls on every tab, so the row does not change shape as you move between them.
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ViewPopover state={state} update={update} size={size} onSizeChange={onSizeChange} nightsLayout={nightsLayout} onNightsLayoutChange={onNightsLayoutChange} tileSizeApplies={tileSizeApplies} />
+      <ViewPopover state={state} update={update} size={size} onSizeChange={onSizeChange} nightsLayout={nightsLayout} onNightsLayoutChange={onNightsLayoutChange} tileSizeApplies={tileSizeApplies} hasPanels={(facets?.panels?.length ?? 0) > 0} />
       <FilterPopover state={state} update={update} clearFilters={clearFilters} count={activeFilterCount} facets={facets} counts={counts} />
       {state.tab !== 'nights' && onUpload && (
         // Quiet, like View and Filters: the banner's Add observation is the page's one accent button.
@@ -190,7 +190,7 @@ export function MediaFilterChips({ state, update, clearFilters, facets, hideNigh
 }
 
 /** Group by and sort, as pills in the same "View" popover the Library uses. */
-function ViewPopover({ state, update, size, onSizeChange, nightsLayout = 'list', onNightsLayoutChange, tileSizeApplies = true }: Pick<Props, 'state' | 'update' | 'size' | 'onSizeChange' | 'nightsLayout' | 'onNightsLayoutChange' | 'tileSizeApplies'>) {
+function ViewPopover({ state, update, size, onSizeChange, nightsLayout = 'list', onNightsLayoutChange, tileSizeApplies = true, hasPanels = false }: Pick<Props, 'state' | 'update' | 'size' | 'onSizeChange' | 'nightsLayout' | 'onNightsLayoutChange' | 'tileSizeApplies'> & { hasPanels?: boolean }) {
   const { t } = useTranslation('library');
   const sun = useSunWording();
   const { isDark } = useTheme();
@@ -231,7 +231,8 @@ function ViewPopover({ state, update, size, onSizeChange, nightsLayout = 'list',
             </FilterSection>
           ) : (
             <FilterSection title={t('objectMedia.toolbar.groupBy')} isDark={isDark}>
-              {MEDIA_GROUPS.map(id => (
+              {/* Panel only means something for a mosaic's frames. */}
+              {MEDIA_GROUPS.filter(id => id !== 'panel' || hasPanels || state.group === 'panel').map(id => (
                 <Pill kind="choice" key={id} active={state.group === id} isDark={isDark} onClick={() => update({ group: id })}>
                   {t(`objectMedia.groupBy.${id}`, sun)}
                 </Pill>

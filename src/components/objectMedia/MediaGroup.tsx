@@ -345,12 +345,14 @@ function groupTitle(group: MediaGroupModel, groupBy: MediaGroupBy, t: TFn): stri
       return groupBy === 'night' ? t('objectMedia.group.noNight')
         : groupBy === 'telescope' ? t('objectMedia.group.noTelescope')
           : groupBy === 'filter' ? t('objectMedia.group.noFilter')
-            : t('objectMedia.group.all');
+            : groupBy === 'panel' ? t('objectMedia.group.noPanel')
+              : t('objectMedia.group.all');
   }
   if (groupBy === 'night' && group.date) {
     // Short month, like the date in a tile's corner, so the page has one way of writing a night.
     return formatDate(new Date(`${group.date}T12:00:00`), { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
   }
   if (groupBy === 'type') return t(`objectMedia.tab.${group.key}`);
+  if (groupBy === 'panel') return t('objectMedia.group.panel', { panel: group.label });
   return group.label;
 }

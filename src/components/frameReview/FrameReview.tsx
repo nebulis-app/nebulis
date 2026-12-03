@@ -135,7 +135,15 @@ export function FrameReview({
   }, [objectId, date, includeVariants, invalidateReports]);
 
   // ── What is shown ─────────────────────────────────────────────────────────
-  const rows = useMemo(() => data?.frames ?? [], [data]);
+  const allRows = useMemo(() => data?.frames ?? [], [data]);
+  // A mosaic's panels, each its own star field: reviewed one at a time if wanted, as the server grades them.
+  const panels = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of allRows) if (r.panel) counts.set(r.panel, (counts.get(r.panel) ?? 0) + 1);
+    return [...counts].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [allRows]);
+  const [panel, setPanel] = useState<string | null>(null);
+  const rows = useMemo(() => (panel ? allRows.filter(r => r.panel === panel) : allRows), [allRows, panel]);
   const [sortKey, setSortKey] = useState<SortKey>('time');
   const [ascending, setAscending] = useState(true);
   const [filter, setFilter] = useState<FrameFilter>('toDecide');
@@ -635,6 +643,29 @@ export function FrameReview({
         className={`z-10 -mx-1 space-y-2 px-1 pb-2 pt-1 sm:sticky sm:backdrop-blur-md ${isDark ? 'sm:bg-slate-950/85' : 'sm:bg-slate-50/90'}`}
         style={{ top: 'var(--frame-sticky-top, 4rem)' }}
       >
+        {panels.length > 1 && (
+          <div role="group" aria-label={t(`${BASE}.panel.label`)} className="flex flex-wrap items-center gap-1.5" data-testid="frame-panels">
+            {[null, ...panels.map(([p]) => p)].map(p => {
+              const active = panel === p;
+              return (
+                <button
+                  key={p ?? 'all'}
+                  type="button"
+                  onClick={() => { setPanel(p); setSelection(new Set()); }}
+                  aria-pressed={active}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                    active
+                      ? isDark ? 'border-amber-500/50 bg-amber-500/15 text-amber-300' : 'border-amber-400 bg-amber-50 text-amber-700'
+                      : isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {p === null ? t(`${BASE}.panel.all`) : t(`${BASE}.panel.one`, { panel: p })}
+                  <span className={`ml-1.5 ${active ? '' : muted}`}>{formatNumber(p === null ? allRows.length : panels.find(([q]) => q === p)?.[1] ?? 0)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div role="group" aria-label={t(`${BASE}.filter.label`)} className="flex flex-wrap items-center gap-1.5">
           {filters.map(id => {
             const active = filter === id;

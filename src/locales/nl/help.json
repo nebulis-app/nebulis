@@ -46,6 +46,7 @@
     "control": "Bedieningscentrum",
     "controlSetup": "Bediening instellen",
     "logbook": "Logboek",
+    "asiairNight": "Een ASIAIR-nacht",
     "rigSetup": "De apparatuur van je rig",
     "reports": "Afdrukbare rapporten"
   },
@@ -485,6 +486,14 @@
     "step3Body": "De pagina Logboek toont de notities van elke nacht met de objecten die die nacht zijn gefotografeerd. Filter op soort, zoek in de tekst, of voeg een notitie toe voor een willekeurige nacht. Het menu-item is eerst verborgen: zet het aan via Instellingen → Algemeen → Navigatiebalk.",
     "step3Alt": "De pagina Logboek met de notities van een nacht onder de datum",
     "step3Caption": "Logboek"
+  },
+  "asiairNight": {
+    "title": "Een ASIAIR-nacht",
+    "lead": "Nebulis leest de logboeken die de ASIAIR tijdens een plan schrijft: je ziet hoe de nacht verliep, zonder iets naar de ASIAIR te sturen.",
+    "step1Title": "Lees het telescooplogboek van de nacht",
+    "step1Body": "Elke synchronisatie kopieert de nieuwe logboeken van de ASIAIR. Op de pagina van de nacht toont het tabblad Telescooplogboek de lights per doel, de autofocusrondes met focuserpositie en temperatuur, de meridiaanflips, en de guidingfout als curve met verloren sterren gemarkeerd. Problemen, zoals een mislukte plate solve of een verloren gidsster, komen ook één keer in het logboek van de nacht.",
+    "step1Alt": "Het tabblad Telescooplogboek van een nacht met opnamen, autofocus, guiding-RMS en de foutcurve",
+    "step1Caption": "Nachtpagina → Telescooplogboek"
   },
   "control": {
     "title": "Bedieningscentrum",

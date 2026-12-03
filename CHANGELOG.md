@@ -1,7 +1,8 @@
 # Changelog
 ## Unreleased
 ### New
-- **A logbook for each night:** note what you saw, the problems you met and anything else while imaging, with the time, in a **Logbook** tab on the night page. A night with entries gets a mark on the object's **Nights** tab, red when one is a problem, and a **Logbook** page, hidden at first in **Settings -> General -> Navigation bar**, lists every night's entries with the objects imaged. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

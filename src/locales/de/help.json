@@ -31,6 +31,7 @@
     "frames": "Frame-Qualität und Stacking",
     "integration": "Integration und Setups",
     "annotate": "Annotieren",
+    "skyMap": "Himmelskarte",
     "telescopes": "Ein Teleskop oder eine Quelle hinzufügen",
     "customSmb": "Benutzerdefinierte SMB-Quellen",
     "importing": "Bilder importieren und synchronisieren",
@@ -420,6 +421,23 @@
     "step4Body": "Die Objektseite kann Nächte nach Setup gruppieren. Die Beobachtungsliste hat eine Spalte „Setup“ und einen Setup-Filter.",
     "step4Alt": "Eine Objektseite mit nach Setup gruppierten Nächten",
     "step4Caption": "Objektseite → Nach Setup gruppieren"
+  },
+  "skyMap": {
+    "title": "Himmelskarte",
+    "lead": "Der Himmel dieser Nacht von deinem Standort aus, mit dem, was du fotografiert hast, was auf deiner Wunschliste steht, und dem übrigen Katalog.",
+    "step1Title": "Die Himmelskarte öffnen",
+    "step1Body": "Klicke in der Galerie neben Diashow auf Himmelskarte, oder nimm Himmelskarte unter Einstellungen → Allgemein → Navigationsleiste in die Leiste auf. Die Ansicht Himmel zeigt Sterne, Sternbilder und deinen Horizont, mit deinen Objekten als fotografiert, auf der Wunschliste oder noch im Katalog. Die Liste daneben zeigt, was gerade aufgegangen ist. Zieh die Leiste unter der Karte durch die Nacht, und tippe auf ein Objekt für seine Höhe, einen Link dorthin und das Bildfeld deines Teleskops darauf.",
+    "step1Alt": "Die Himmelskarte: der Himmel dieser Nacht mit den fotografierten Objekten, der Liste der aufgegangenen und der Zeitleiste der Nacht",
+    "step1Caption": "Galerie → Himmelskarte",
+    "step2Title": "Sehen, wie weit sie entfernt sind",
+    "step2Body": "Universum zeigt dieselben Objekte maßstabsgetreu dort, wo sie in der Milchstraße und darüber hinaus liegen. Scrolle oder ziehe mit zwei Fingern von der Nachbarschaft der Sonne bis zum tiefen Himmel; die Leiste unten zeigt ihre Entfernungen.",
+    "step2Alt": "Die Ansicht Universum: die Milchstraße von oben, mit der Sonne und den fotografierten Objekten",
+    "step2Caption": "Himmelskarte → Universum",
+    "step3Title": "Auf dem Telefon",
+    "step3Body": "Die Karte füllt den Bildschirm. Ziehen zum Verschieben, mit zwei Fingern zoomen, und auf ein Objekt tippen für seine Details.",
+    "step3Alt": "Die Himmelskarte auf einem Telefon",
+    "step3Caption": "Himmelskarte auf dem Telefon",
+    "note": "Alles wird auf deinem Server berechnet: kein externer Dienst wird aufgerufen."
   },
   "annotate": {
     "title": "Annotieren",

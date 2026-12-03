@@ -115,6 +115,11 @@
     "export": "SettingsPage"
   },
   {
+    "path": "/sky",
+    "module": "./pages/SkyMapPage",
+    "export": "SkyMapPage"
+  },
+  {
     "path": "/storage",
     "module": "./components/StorageDashboard",
     "export": "StorageDashboard"

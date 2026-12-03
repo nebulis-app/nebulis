@@ -48,6 +48,7 @@ const CalibrationLibrary = lazyRoute(() => import('./pages/CalibrationLibrary').
 const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: m.Logbook })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
+const SkyMapPage = lazyRoute(() => import('./pages/SkyMapPage').then(m => ({ default: m.SkyMapPage })));
 import { LoginModal } from './components/LoginModal';
 import { ConnectionErrorScreen } from './components/ConnectionErrorScreen';
 import { SyncSubframesProvider } from './contexts/SyncSubframesContext';
@@ -166,6 +167,7 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/storage" element={<StorageDashboard />} />
                 <Route path="/forecast" element={<ForecastPage />} />
                 <Route path="/planner" element={<PlannerPage />} />
+                <Route path="/sky" element={<SkyMapPage />} />
                 {/* The wishlist is a tab on Explore now; old links and bookmarks still land on it. */}
                 <Route path="/wishlist" element={<Navigate to="/explore?tab=wishlist" replace />} />
                 <Route path="/explore" element={<ExplorePage />} />

@@ -460,7 +460,7 @@
     "title": "Rapports imprimables",
     "lead": "Imprimez une nuit, un objet ou le journal de bord sur une feuille A4 propre, ou enregistrez-les en PDF avec la boîte d'impression du navigateur.",
     "step1Title": "Le rapport d'une nuit",
-    "step1Body": "Sur la page d'une nuit, ouvrez le menu … et choisissez Imprimer / PDF. La feuille donne l'intégration par filtre, les poses gardées et rejetées, la calibration de chaque groupe de lights, les conditions, vos notes et le journal de bord de la nuit.",
+    "step1Body": "Sur la page d'une nuit, ouvrez le menu … et choisissez Imprimer / PDF. La feuille donne l'intégration par filtre, les poses gardées et rejetées, la calibration de chaque groupe de lights, les conditions, vos notes et le journal de bord de la nuit. Si le matériel du télescope est renseigné, elle nomme aussi le rig, et chaque filtre par le filtre réel, avec entre parenthèses le nom que lui donnent les poses, par exemple Askar D1 (H).",
     "step1Alt": "Un rapport de nuit imprimable avec résumé, qualité des poses, calibration, conditions et journal",
     "step1Caption": "Page de la nuit → … → Imprimer / PDF",
     "step2Title": "Le rapport d'un objet",

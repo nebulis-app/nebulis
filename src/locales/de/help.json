@@ -460,7 +460,7 @@
     "title": "Druckbare Berichte",
     "lead": "Drucken Sie eine Nacht, ein Objekt oder das Logbuch als sauberes A4-Blatt, oder speichern Sie es mit dem Druckdialog des Browsers als PDF.",
     "step1Title": "Bericht einer Nacht",
-    "step1Body": "Öffnen Sie auf der Seite einer Nacht das Menü … und wählen Sie Drucken / PDF. Das Blatt zeigt die Integration pro Filter, behaltene und verworfene Aufnahmen, die Kalibrierung jeder Gruppe von Lights, die Bedingungen, Ihre Notizen und das Logbuch der Nacht.",
+    "step1Body": "Öffnen Sie auf der Seite einer Nacht das Menü … und wählen Sie Drucken / PDF. Das Blatt zeigt die Integration pro Filter, behaltene und verworfene Aufnahmen, die Kalibrierung jeder Gruppe von Lights, die Bedingungen, Ihre Notizen und das Logbuch der Nacht. Ist die Ausrüstung des Teleskops eingetragen, nennt es auch das Setup und jeden Filter mit dem echten Filter, den Namen aus den Aufnahmen in Klammern, etwa Askar D1 (H).",
     "step1Alt": "Ein druckbarer Nachtbericht mit Zusammenfassung, Qualität, Kalibrierung, Bedingungen und Logbuch",
     "step1Caption": "Nachtseite → … → Drucken / PDF",
     "step2Title": "Bericht eines Objekts",

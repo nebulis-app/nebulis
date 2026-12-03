@@ -460,7 +460,7 @@
     "title": "Afdrukbare rapporten",
     "lead": "Druk een nacht, een object of het logboek af als een net A4-vel, of bewaar het als pdf met het afdrukvenster van je browser.",
     "step1Title": "Rapport van een nacht",
-    "step1Body": "Open op de pagina van een nacht het menu … en kies Afdrukken / PDF. Het vel toont de integratie per filter, de bewaarde en afgekeurde opnamen, de kalibratie van elke groep lights, de omstandigheden, je notities en het logboek van de nacht.",
+    "step1Body": "Open op de pagina van een nacht het menu … en kies Afdrukken / PDF. Het vel toont de integratie per filter, de bewaarde en afgekeurde opnamen, de kalibratie van elke groep lights, de omstandigheden, je notities en het logboek van de nacht. Als de apparatuur van de telescoop is ingevuld, noemt het ook de opstelling, en elk filter met het echte filter, met tussen haakjes de naam uit de opnamen, bijvoorbeeld Askar D1 (H).",
     "step1Alt": "Een afdrukbaar nachtrapport met samenvatting, kwaliteit, kalibratie, omstandigheden en logboek",
     "step1Caption": "Nachtpagina → … → Afdrukken / PDF",
     "step2Title": "Rapport van een object",

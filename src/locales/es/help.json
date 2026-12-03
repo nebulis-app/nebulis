@@ -460,7 +460,7 @@
     "title": "Informes imprimibles",
     "lead": "Imprime una noche, un objeto o la bitácora en una hoja A4 limpia, o guárdalos como PDF con el diálogo de impresión del navegador.",
     "step1Title": "Informe de una noche",
-    "step1Body": "En la página de una noche, abre el menú … y elige Imprimir / PDF. La hoja muestra la integración por filtro, las tomas conservadas y rechazadas, la calibración de cada grupo de lights, las condiciones, tus notas y la bitácora de la noche.",
+    "step1Body": "En la página de una noche, abre el menú … y elige Imprimir / PDF. La hoja muestra la integración por filtro, las tomas conservadas y rechazadas, la calibración de cada grupo de lights, las condiciones, tus notas y la bitácora de la noche. Si el equipo del telescopio está indicado, también nombra el equipo y cada filtro por el filtro real, con entre paréntesis el nombre de las tomas, por ejemplo Askar D1 (H).",
     "step1Alt": "Un informe de noche imprimible con resumen, calidad, calibración, condiciones y bitácora",
     "step1Caption": "Página de la noche → … → Imprimir / PDF",
     "step2Title": "Informe de un objeto",

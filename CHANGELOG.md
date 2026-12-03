@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Flats split by camera angle:** with a rotator, the Calibration Library keeps one flat bundle per camera angle (within 2 degrees), each with its own attachment, and a night's frame list gains an **Angle** column. Flats you attached before keep working. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

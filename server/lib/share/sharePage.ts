@@ -171,6 +171,9 @@ export function renderSharePage(d: SharePageData, links: SharePageLinks, lang: S
       [w.tube, g.tube ?? null],
       [w.reducer, g.reducer ?? null],
       [w.camera, g.camera ?? null],
+      [w.filterWheel, g.filterWheel ?? null],
+      [w.focuser, g.focuser ?? null],
+      [w.rotator, g.rotator ?? null],
       [w.optics, g.tube || g.reducer ? null : g.optics],
       [w.focalLength, g.focalLengthMm ? `${num(Math.round(g.focalLengthMm))} mm` : null],
     ])).join('')}</div>`);

@@ -23,7 +23,7 @@ import { LIBRARY_DIR } from '../../server/lib/paths';
 import { addProcessedImage } from '../../server/lib/library/processed';
 import { stmts } from '../../server/lib/library/objects';
 import { createProfile } from '../../server/lib/telescopes';
-import { createGear } from '../../server/lib/gear';
+import { createGear, deleteGear } from '../../server/lib/gear';
 import { addOpticalConfig, deleteOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
 import { createShare, hashShareToken, resolveShareToken, revokeShare } from '../../server/lib/share/shares';
 import { formatDec, formatRa } from '../../server/lib/share/sharePage';
@@ -198,20 +198,22 @@ describe('share links', () => {
 
   });
 
-  it('names the rig by its gear when the optical configuration says what it is made of', async () => {
+  it('names the rig by the gear attached to the telescope, and the reducer of the night configuration', async () => {
     const { imageId, profileId } = await seed();
-    const tube = createGear({ kind: 'ota', name: 'APO 107/609' });
-    const camera = createGear({ kind: 'camera', name: 'ASI585MC Air', brand: 'ZWO' });
-    const config = addOpticalConfig(profileId, {
-      name: 'Native', focalLengthMm: 609, sensorWidthMm: 11.2, sensorHeightMm: 6.3, scopeGearId: tube.id, cameraGearId: camera.id,
-    });
+    const attached = [
+      createGear({ kind: 'ota', name: '91 FRA', brand: 'Askar', telescopeId: profileId }),
+      createGear({ kind: 'camera', name: 'ASI585MC Air Duo', brand: 'ZWO', telescopeId: profileId }),
+      createGear({ kind: 'filterWheel', name: 'EFW', brand: 'ZWO', telescopeId: profileId }),
+      createGear({ kind: 'rotator', name: 'CAA', brand: 'ZWO', telescopeId: profileId }),
+    ];
+    const reducer = createGear({ kind: 'reducer', name: '0.8x', brand: 'Askar' });
+    const config = addOpticalConfig(profileId, { name: 'Reduced', focalLengthMm: 487, sensorWidthMm: 11.2, sensorHeightMm: 6.3, reducerGearId: reducer.id });
     const admin = routeApp(sharesRouter, '/shares');
     const created = await request(admin).post('/shares').send({ processedImageId: imageId, blocks: ['gear'], imageSize: 'screen' });
     const html = (await request(publicApp()).get(created.body.data.path)).text;
-    expect(html).toContain('APO 107/609');
-    expect(html).toContain('ZWO ASI585MC Air');
-    expect(html).toContain('609 mm');
+    for (const text of ['Askar 91 FRA', 'Askar 0.8x', 'ZWO ASI585MC Air Duo', 'ZWO EFW', 'ZWO CAA', '487 mm']) expect(html, text).toContain(text);
     deleteOpticalConfig(config.id);
+    for (const g of [...attached, reducer]) deleteGear(g.id);
   });
 
   it('opens only a live, well-formed token', async () => {

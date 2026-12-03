@@ -10,7 +10,7 @@ import { stmts as objectStmts } from '../library/objects.js';
 import { getIntegrationBreakdown } from '../library/integration.js';
 import { resolveSessionOptics } from '../library/sessionOptics.js';
 import { getOpticalConfigsForProfile, type TelescopeOpticalConfig } from '../telescopeOpticalConfigs.js';
-import { getGear, type GearItem } from '../gear.js';
+import { getGear, listGear, type GearItem } from '../gear.js';
 import { getProfileById } from '../telescopes.js';
 import { parseWcs, pixelToSky, type Wcs } from '../annotate/wcs.js';
 import db from '../db.js';
@@ -45,10 +45,13 @@ export interface ShareGear {
   /** The optical configuration used ("0.8x reducer") and its focal length. */
   optics: string | null;
   focalLengthMm: number | null;
-  /** What the configuration is made of, by gear name, when the owner said. */
+  /** The rig's hardware by gear name, when the owner said: the telescope's own, and the configuration's reducer. */
   tube?: string | null;
   reducer?: string | null;
   camera?: string | null;
+  filterWheel?: string | null;
+  focuser?: string | null;
+  rotator?: string | null;
 }
 
 export interface ShareSky {
@@ -162,10 +165,18 @@ const nightCamera = db.prepare<[string, string], { fileCamera: string | null }>(
   'SELECT fileCamera FROM librarySessions WHERE objectId = ? AND date = ?',
 );
 
-/** The rigs of the nights, and the gear each night's optical configuration links its filter names to. */
+const frameNameOf = (item: GearItem): string | null =>
+  typeof item.specs.frameName === 'string' && item.specs.frameName.trim() !== '' ? item.specs.frameName.trim() : null;
+
+/**
+ * The rigs of the nights, and the filter each frame filter name is linked to. A rig's hardware is gear attached to the
+ * telescope; the night's optical configuration adds its reducer. The camera is the rig's one the night's FITS name
+ * (else its only camera); a night shot with a camera the rig does not have shows the name its FITS give.
+ */
 function gearOf(objectId: string, nights: string[]): { gear: ShareGear[]; filters: Map<string, string> } {
   const sessions = new Map(objectStmts.getSessions.all(objectId).map(s => [s.date, s]));
   const configs = new Map<string, TelescopeOpticalConfig[]>();
+  const owned = listGear();
   const out = new Map<string, ShareGear>();
   const filters = new Map<string, string>();
   for (const night of nights) {
@@ -177,22 +188,29 @@ function gearOf(objectId: string, nights: string[]): { gear: ShareGear[]; filter
     if (!configs.has(telescopeId)) configs.set(telescopeId, getOpticalConfigsForProfile(telescopeId));
     const optics = resolveSessionOptics(telescopeId, session ?? null, configs);
     const config = optics.configId ? configs.get(telescopeId)?.find(c => c.id === optics.configId) ?? null : null;
-    // The configuration's camera only for a night its FITS name it on (or when the configuration does not say which).
+    const rig = owned.filter(g => g.telescopeId === telescopeId);
+    const first = (kind: GearItem['kind']) => rig.find(g => g.kind === kind) ?? null;
+    const cameras = rig.filter(g => g.kind === 'camera');
     const fileCamera = nightCamera.get(objectId, night)?.fileCamera ?? null;
-    const sameCamera = !config?.cameraMatch || !fileCamera || config.cameraMatch.toLowerCase() === fileCamera.toLowerCase();
+    const named = fileCamera ? cameras.find(c => frameNameOf(c)?.toLowerCase() === fileCamera.toLowerCase()) ?? null : null;
+    const camera = named ?? (cameras.length === 1 && !(fileCamera && frameNameOf(cameras[0]!)) ? cameras[0]! : null);
     const gear: ShareGear = {
       telescope: profile.name,
       model: profile.model || null,
       optics: optics.configName,
       focalLengthMm: optics.focalLengthMm,
-      tube: gearName(config?.scopeGearId ? getGear(config.scopeGearId) : null),
+      tube: gearName(first('ota')),
       reducer: gearName(config?.reducerGearId ? getGear(config.reducerGearId) : null),
-      camera: (sameCamera ? gearName(config?.cameraGearId ? getGear(config.cameraGearId) : null) : null) ?? fileCamera,
+      camera: gearName(camera) ?? fileCamera,
+      filterWheel: gearName(first('filterWheel')),
+      focuser: gearName(first('focuser')),
+      rotator: gearName(first('rotator')),
     };
     out.set(JSON.stringify(gear), gear);
-    for (const f of config?.filters ?? []) {
-      const name = gearName(getGear(f.gearId));
-      if (name && !filters.has(f.match.toLowerCase())) filters.set(f.match.toLowerCase(), name);
+    for (const f of rig.filter(g => g.kind === 'filter')) {
+      const frameName = frameNameOf(f);
+      const name = gearName(f);
+      if (frameName && name && !filters.has(frameName.toLowerCase())) filters.set(frameName.toLowerCase(), name);
     }
   }
   return { gear: [...out.values()], filters };

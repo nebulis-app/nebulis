@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Calibration on the Nights tab:** an object's **Nights** tab has a **Calibration** column with **Darks**, **Flats** and **Bias** chips for each night with sub-frames: found, worth a look (an old dark, or flats from another night or camera angle) or missing. Hover a chip to see which set the night gets, the same match as **Export for stacking**. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

@@ -6,8 +6,8 @@
     "block": {
       "acquisition": "Opname",
       "gear": "Uitrusting",
+      "about": "Over het object",
       "sky": "Hemel (plate solving)",
-      "conditions": "Omstandigheden",
       "processing": "Bewerking"
     },
     "sizeLabel": "Afbeelding",

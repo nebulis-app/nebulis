@@ -6,8 +6,8 @@
     "block": {
       "acquisition": "Acquisition",
       "gear": "Gear",
+      "about": "About the object",
       "sky": "Sky (plate solution)",
-      "conditions": "Conditions",
       "processing": "Processing"
     },
     "sizeLabel": "Picture",

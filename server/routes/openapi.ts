@@ -3265,7 +3265,7 @@ export const spec = {
           kind: { type: 'string', const: 'image' },
           objectId: { type: 'string' },
           processedImageId: { type: 'string' },
-          blocks: { type: 'array', items: { type: 'string', enum: ['acquisition', 'gear', 'sky', 'conditions', 'processing'] } },
+          blocks: { type: 'array', items: { type: 'string', enum: ['acquisition', 'gear', 'about', 'sky', 'processing'] } },
           imageSize: { type: 'string', enum: ['screen', 'full'] },
           note: { type: 'string' },
           createdAt: { type: 'string', format: 'date-time' },
@@ -5195,8 +5195,8 @@ export const spec = {
       get: {
         summary: 'A share as a static page',
         tags: ['Shares'],
-        description: 'Admin only. A zip with index.html and image.jpg that opens from disk with no server, for GitHub Pages, Netlify or a forum host.',
-        parameters: [idParam],
+        description: 'Admin only. A zip with index.html, image.jpg and the fonts that opens from disk with no server, for GitHub Pages, Netlify or a forum host.',
+        parameters: [idParam, { name: 'lang', in: 'query', required: false, schema: { type: 'string', enum: ['en', 'fr', 'de', 'nl', 'es'] }, description: 'The language the page is written in. English when absent.' }],
         responses: {
           200: { description: 'The zip', content: { 'application/zip': { schema: { type: 'string', format: 'binary' } } } },
           403: { description: 'FORBIDDEN. Admin only.' },

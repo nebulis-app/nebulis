@@ -19,7 +19,7 @@ const STATUS_TONE: Record<ShareLink['status'], string> = {
 };
 
 export function SharesPage() {
-  const { t } = useTranslation('library');
+  const { t, i18n } = useTranslation('library');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
   const shares = useQuery({ queryKey: ['shares'], queryFn: listShares });
@@ -78,7 +78,7 @@ export function SharesPage() {
                 </>
               )}
               {s.status !== 'missing' && (
-                <a href={shareExportUrl(s.id)} className={action}><Download className="h-3.5 w-3.5" aria-hidden="true" />{t('share.export')}</a>
+                <a href={shareExportUrl(s.id, i18n.language)} className={action}><Download className="h-3.5 w-3.5" aria-hidden="true" />{t('share.export')}</a>
               )}
               {s.status === 'active' && (
                 <button type="button" onClick={() => revoke.mutate(s.id)} disabled={revoke.isPending} className={action}>

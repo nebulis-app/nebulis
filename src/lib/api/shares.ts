@@ -1,6 +1,6 @@
 import { BASE, fetchJSON } from './client';
 
-export const SHARE_BLOCKS = ['acquisition', 'gear', 'sky', 'conditions', 'processing'] as const;
+export const SHARE_BLOCKS = ['acquisition', 'gear', 'about', 'sky', 'processing'] as const;
 export type ShareBlock = (typeof SHARE_BLOCKS)[number];
 export type ShareImageSize = 'screen' | 'full';
 
@@ -40,8 +40,9 @@ export const createShare = (input: CreateShareInput) =>
 export const revokeShare = (id: string) => fetchJSON<ShareLink>(`/shares/${encodeURIComponent(id)}/revoke`, { method: 'POST' });
 export const deleteShare = (id: string) => fetchJSON<{ deleted: boolean }>(`/shares/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
-/** The static page as a zip. A plain link: the session cookie goes with it. */
-export const shareExportUrl = (id: string) => `${BASE}/shares/${encodeURIComponent(id)}/export`;
+/** The static page as a zip, written in `lang`. A plain link: the session cookie goes with it. */
+export const shareExportUrl = (id: string, lang: string) =>
+  `${BASE}/shares/${encodeURIComponent(id)}/export?lang=${encodeURIComponent(lang.split('-')[0])}`;
 
 /** The full public link of a share, on this server's own address. */
 export const shareUrl = (path: string) => `${window.location.origin}${path}`;

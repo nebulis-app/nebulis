@@ -13,6 +13,7 @@ import { renderSharePage } from '../lib/share/sharePage.js';
 import { renderShareImage, type ShareRender } from '../lib/share/shareImage.js';
 import { log } from '../lib/logger.js';
 import { isShareFont, shareFontPath } from '../lib/share/shareFonts.js';
+import { pickShareLang } from '../lib/share/shareI18n.js';
 
 export const sharePublicRouter = Router();
 const router = sharePublicRouter;
@@ -61,6 +62,7 @@ router.get('/:token', async (req: Request, res: Response) => {
     if (!data) { notFound(res); return; }
     countShareView(share.id);
     shareHeaders(res);
+    res.setHeader('Vary', 'Accept-Language');
     const base = `${encodeURIComponent(String(req.params.token))}`;
     res.type('html').send(renderSharePage(data, {
       imageUrl: `${base}/image.jpg`,
@@ -68,7 +70,7 @@ router.get('/:token', async (req: Request, res: Response) => {
       cardUrl: absolute(req, '/card.jpg'),
       pageUrl: absolute(req, ''),
       fontBase: '_fonts/',
-    }));
+    }, pickShareLang(req.get('accept-language'))));
   } catch (err) {
     log.warn({ err: err instanceof Error ? err.message : String(err) }, '[share] page failed');
     notFound(res);

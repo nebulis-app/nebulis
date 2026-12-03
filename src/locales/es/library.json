@@ -6,8 +6,8 @@
     "block": {
       "acquisition": "Adquisición",
       "gear": "Equipo",
+      "about": "Sobre el objeto",
       "sky": "Cielo (resolución astrométrica)",
-      "conditions": "Condiciones",
       "processing": "Procesado"
     },
     "sizeLabel": "Imagen",

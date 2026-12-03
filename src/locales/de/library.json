@@ -6,8 +6,8 @@
     "block": {
       "acquisition": "Aufnahme",
       "gear": "Ausrüstung",
+      "about": "Über das Objekt",
       "sky": "Himmel (Plate Solving)",
-      "conditions": "Bedingungen",
       "processing": "Bearbeitung"
     },
     "sizeLabel": "Bild",

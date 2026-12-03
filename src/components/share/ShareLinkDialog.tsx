@@ -25,7 +25,7 @@ interface Props {
 }
 
 export function ShareLinkDialog({ isOpen, onClose, processedImageId, title }: Props) {
-  const { t } = useTranslation('library');
+  const { t, i18n } = useTranslation('library');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
   const [blocks, setBlocks] = useState<ShareBlock[]>([...SHARE_BLOCKS]);
@@ -147,7 +147,7 @@ export function ShareLinkDialog({ isOpen, onClose, processedImageId, title }: Pr
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />{t('share.open')}
                 </a>
               )}
-              <a href={shareExportUrl(created.id)} className={`${choice(false)} inline-flex items-center gap-1.5`}>
+              <a href={shareExportUrl(created.id, i18n.language)} className={`${choice(false)} inline-flex items-center gap-1.5`}>
                 <Download className="h-4 w-4" aria-hidden="true" />{t('share.export')}
               </a>
             </div>

@@ -13,6 +13,7 @@ import { buildShareData } from '../lib/share/shareData.js';
 import { renderSharePage } from '../lib/share/sharePage.js';
 import { isShareableMime, renderShareImage } from '../lib/share/shareImage.js';
 import { SHARE_FONTS, shareFontPath } from '../lib/share/shareFonts.js';
+import { isShareLang } from '../lib/share/shareI18n.js';
 import { getProcessedImageRecord } from '../lib/library/processed.js';
 import { stmts as objectStmts } from '../lib/library/objects.js';
 
@@ -86,7 +87,7 @@ router.get('/:id/export', requireAdmin, async (req: Request, res: Response) => {
     cardUrl: null,
     pageUrl: null,
     fontBase: 'fonts/',
-  });
+  }, isShareLang(req.query.lang) ? req.query.lang : 'en');
   const slug = data.object.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'share';
   res.attachment(`${slug}-share.zip`);
   const zip = archiver('zip', { zlib: { level: 1 } });

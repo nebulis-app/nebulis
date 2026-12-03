@@ -41,7 +41,8 @@ const SECRET_HOST = '192.0.2.77';
 
 async function seed(): Promise<{ imageId: string }> {
   stmts.upsertObject.run('M31', 'M31', 0, new Date().toISOString(), 0, null,
-    'M31', 'Andromeda Galaxy', 'Spiral Galaxy', 'Andromeda', null, 3.4, null, null, null);
+    'M31', 'Andromeda Galaxy', 'Spiral Galaxy', 'Andromeda', 'The Andromeda Galaxy is the nearest major galaxy to the Milky Way.', 3.4,
+    '00h 42m 44.3s', '+41° 16′ 09″', 2_537_000);
   fs.mkdirSync(path.join(LIBRARY_DIR, 'M31'), { recursive: true });
   const profile = createProfile({ name: 'Elendil', kind: 'asiair', hostname: SECRET_HOST, connectionType: 'smb' });
   db.prepare(`INSERT INTO librarySessions (objectId, date, telescopeId, temperature, cloudCover, humidity, weatherLat, weatherLon)
@@ -77,7 +78,7 @@ describe('share links', () => {
     const admin = routeApp(sharesRouter, '/shares');
 
     const created = await request(admin).post('/shares').send({
-      processedImageId: imageId, blocks: ['acquisition', 'gear', 'sky', 'conditions', 'processing'], imageSize: 'screen', note: 'First light with the new rig.',
+      processedImageId: imageId, blocks: ['acquisition', 'gear', 'about', 'sky', 'processing'], imageSize: 'screen', note: 'First light with the new rig.',
     });
     expect(created.status).toBe(201);
     const share = created.body.data as { id: string; path: string; status: string };
@@ -104,6 +105,21 @@ describe('share links', () => {
     expect(html).toContain(formatDec(41.26875));
     expect(html).toContain('1.50″/px');
     expect(html).toContain('Stacked in Siril.');
+    // About the object: what it is and where it lies.
+    expect(html).toContain('The Andromeda Galaxy is the nearest major galaxy to the Milky Way.');
+    expect(html).toContain('Beyond the Milky Way, in the Local Group of galaxies.');
+    expect(html).toContain('2.54 million light-years');
+    expect(html).toContain('about 2.54 million years ago');
+    expect(html).toContain('l 121.2° · b −21.6°'.replace('−', '-'));
+    expect(html).not.toContain('Conditions');
+
+    // A French visitor gets the page in French.
+    const fr = await request(publicApp()).get(share.path).set('Accept-Language', 'fr-FR,fr;q=0.9,en;q=0.5');
+    expect(fr.headers.vary).toContain('Accept-Language');
+    expect(fr.text).toContain('<html lang="fr">');
+    expect(fr.text).toContain('Hors de la Voie lactée, dans le Groupe local de galaxies.');
+    expect(fr.text).toContain('2,54 millions d&#39;années-lumière');
+    expect(fr.text).toContain('Description en anglais.');
     expect(html).not.toContain('<script');
     for (const secret of [SECRET_NAME, 'IMG_20261202', SECRET_HOST, String(SECRET_LAT), String(SECRET_LON), '43.61', 'processed/']) {
       expect(html, secret).not.toContain(secret);
@@ -122,7 +138,7 @@ describe('share links', () => {
     expect((image.body as Buffer).includes(Buffer.from('backyard'))).toBe(false);
 
     // The static export carries the same page and its picture, with relative links.
-    const zip = await request(admin).get(`/shares/${share.id}/export`).buffer(true).parse((res, cb) => {
+    const zip = await request(admin).get(`/shares/${share.id}/export?lang=de`).buffer(true).parse((res, cb) => {
       const chunks: Buffer[] = [];
       res.on('data', (c: Buffer) => chunks.push(c));
       res.on('end', () => cb(null, Buffer.concat(chunks)));
@@ -133,6 +149,7 @@ describe('share links', () => {
     expect(bytes.includes(Buffer.from('index.html'))).toBe(true);
     expect(bytes.includes(Buffer.from('image.jpg'))).toBe(true);
     expect(bytes.includes(Buffer.from('fonts/inter-latin-400-normal.woff2'))).toBe(true);
+    expect(bytes.includes(Buffer.from('index.html'))).toBe(true);
 
     // The app's fonts, by name from a fixed list only.
     const font = await request(publicApp()).get('/s/_fonts/inter-latin-400-normal.woff2');

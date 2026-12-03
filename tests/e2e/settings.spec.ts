@@ -41,7 +41,7 @@ async function mockActiveTelescope(page: Page) {
  * Open the per-telescope editor. It is tabbed (Telescope / Connect / Import)
  * and opens on Telescope, so pass the tab that holds the field under test.
  */
-async function openTelescopeEditor(page: Page, tab?: 'Connect' | 'Import' | 'Hardware' | 'Imaging') {
+async function openTelescopeEditor(page: Page, tab?: 'Connect' | 'Import' | 'Setup') {
   await page.getByRole('button', { name: 'Telescopes' }).click();
   await page.getByRole('button', { name: 'Edit telescope' }).click();
   if (tab) await page.getByRole('tab', { name: tab }).click();
@@ -459,7 +459,7 @@ test.describe('Telescope rig: mount and meridian flip', () => {
       return r.fulfill(json({ ...ASIAIR.rig, mount: 'equatorial', flipPauseMinutes: 5 }));
     });
     await page.reload();
-    await openTelescopeEditor(page, 'Imaging');
+    await openTelescopeEditor(page, 'Setup');
 
     const mount = page.getByRole('group', { name: 'Mount' });
     await expect(mount.getByRole('button', { name: 'Not said (equatorial assumed)' })).toHaveAttribute('aria-pressed', 'true');
@@ -473,15 +473,15 @@ test.describe('Telescope rig: mount and meridian flip', () => {
     await page.getByLabel('Pause at the flip (minutes)').fill('5');
     await page.getByRole('button', { name: 'Save', exact: true }).last().click();
     await expect.poll(() => putBody).not.toBeNull();
-    expect(putBody).toMatchObject({ sensorType: 'mono', filters: ['Ha'], mount: 'equatorial', flipPauseMinutes: 5 });
+    expect(putBody).toEqual({ mount: 'equatorial', flipPauseMinutes: 5 });
   });
 
   // A local folder, so the window's Save Changes is enabled.
   const SAVABLE = { ...ASIAIR, localPath: '/mnt/asiair' };
 
-  test('Save Changes also saves edits left in "What it shoots with"', async ({ page }) => {
-    // Real case: the camera, filters and mount were filled in, then only the window's Save Changes was clicked, and
-    // the block's edits were lost with the window.
+  test('Save Changes also saves edits left in the Mount block', async ({ page }) => {
+    // Real case: the mount was filled in, then only the window's Save Changes was clicked, and the block's edits were
+    // lost with the window.
     await mockAllRoutes(page);
     await page.goto('/settings');
     await page.route('**/api/telescopes', r => r.fulfill(json([SAVABLE])));
@@ -497,16 +497,14 @@ test.describe('Telescope rig: mount and meridian flip', () => {
       return r.fulfill(json(SAVABLE));
     });
     await page.reload();
-    await openTelescopeEditor(page, 'Imaging');
+    await openTelescopeEditor(page, 'Setup');
 
-    await page.getByRole('button', { name: 'Color', exact: true }).click();
-    await page.getByLabel('Filters you own').fill('H, SII');
     await page.getByRole('group', { name: 'Mount' }).getByRole('button', { name: 'Equatorial', exact: true }).click();
     await page.getByLabel('Pause at the flip (minutes)').fill('10');
     await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
 
     await expect.poll(() => order).toEqual(['rig', 'telescope']);
-    expect(rigBody).toMatchObject({ sensorType: 'color', filters: ['H', 'SII'], mount: 'equatorial', flipPauseMinutes: 10 });
+    expect(rigBody).toEqual({ mount: 'equatorial', flipPauseMinutes: 10 });
   });
 
   test('Save Changes saves nothing and stays open while the flip pause is invalid', async ({ page }) => {
@@ -521,15 +519,14 @@ test.describe('Telescope rig: mount and meridian flip', () => {
       return r.fulfill(json(SAVABLE));
     });
     await page.reload();
-    await openTelescopeEditor(page, 'Imaging');
+    await openTelescopeEditor(page, 'Setup');
 
-    await page.getByLabel('Filters you own').fill('H, SII');
     await page.getByLabel('Pause at the flip (minutes)').fill('90');
     await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
 
     // The reason is shown beside the field and again by the window's own button.
     await expect(page.getByText('A whole number of minutes from 0 to 60, or blank for 10.')).toHaveCount(2);
-    await expect(page.getByLabel('Filters you own')).toHaveValue('H, SII');
+    await expect(page.getByLabel('Pause at the flip (minutes)')).toHaveValue('90');
     expect(rigCalls).toBe(0);
     expect(telescopeCalls).toBe(0);
   });
@@ -546,7 +543,7 @@ test.describe('Telescope rig: mount and meridian flip', () => {
       return r.fulfill(json(SAVABLE));
     });
     await page.reload();
-    await openTelescopeEditor(page, 'Imaging');
+    await openTelescopeEditor(page, 'Setup');
     await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
     await expect.poll(() => telescopeCalls).toBe(1);
     expect(rigCalls).toBe(0);
@@ -557,7 +554,7 @@ test.describe('Telescope rig: mount and meridian flip', () => {
     await page.goto('/settings');
     await page.route('**/api/telescopes', r => r.fulfill(json([ASIAIR])));
     await page.reload();
-    await openTelescopeEditor(page, 'Imaging');
+    await openTelescopeEditor(page, 'Setup');
     await page.getByLabel('Pause at the flip (minutes)').fill('90');
     await expect(page.getByText('A whole number of minutes from 0 to 60, or blank for 10.')).toBeVisible();
   });

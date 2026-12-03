@@ -81,6 +81,7 @@ const RULES: Record<GearKind, Record<string, SpecRule>> = {
   camera: {
     sensorWidthMm: num(0.1, 100), sensorHeightMm: num(0.1, 100), pixelUm: num(0.1, 50), cooled: { kind: 'boolean' },
     frameName: { kind: 'text', max: 80 },
+    sensorType: { kind: 'enum', values: ['color', 'mono'] },
   },
   focuser: {},
   rotator: {},

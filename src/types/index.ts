@@ -244,6 +244,8 @@ export interface SessionOptics {
    *  length, 'only' = the telescope's only configuration, null = none. */
   source: 'manual' | 'fits' | 'only' | null;
   fileFocalMm: number | null;
+  /** The camera the night's FITS named (INSTRUME), when known. */
+  fileCamera?: string | null;
 }
 
 /** Rolled-up view of what the telescope recorded for one observing night.

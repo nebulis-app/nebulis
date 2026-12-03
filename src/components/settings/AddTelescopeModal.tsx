@@ -44,6 +44,9 @@ import { FileTypeToggle } from '../ui/FileTypeToggle';
 import { TelescopePhotoEditor } from './TelescopePhotoEditor';
 import { TAB_ACTIVE } from '../filters/selection';
 import { Select } from '../ui/Select';
+import { OpticalConfigGearFields } from './OpticalConfigGearFields';
+import { gearLabel, listGear } from '../../lib/api/gear';
+import { NO_OPTICAL_GEAR, configGear, type OpticalGearState } from '../../lib/opticalGear';
 
 /** The generic folder layout drawn in the "Other telescope" help panel. Each
  *  line may carry an i18n key for the trailing `← comment`. */
@@ -1503,10 +1506,11 @@ interface OpticalConfigFormState {
   sensorWidthMm: string;
   sensorHeightMm: string;
   pixelSizeUm: string;
+  gear: OpticalGearState;
 }
 
 function blankOpticalConfigForm(): OpticalConfigFormState {
-  return { name: '', focalLengthMm: '', sensorWidthMm: '', sensorHeightMm: '', pixelSizeUm: '' };
+  return { name: '', focalLengthMm: '', sensorWidthMm: '', sensorHeightMm: '', pixelSizeUm: '', gear: NO_OPTICAL_GEAR };
 }
 
 function opticalConfigFormFrom(c: TelescopeOpticalConfig): OpticalConfigFormState {
@@ -1516,6 +1520,13 @@ function opticalConfigFormFrom(c: TelescopeOpticalConfig): OpticalConfigFormStat
     sensorWidthMm: String(c.sensorWidthMm),
     sensorHeightMm: String(c.sensorHeightMm),
     pixelSizeUm: c.pixelSizeUm != null ? String(c.pixelSizeUm) : '',
+    gear: {
+      scopeGearId: c.scopeGearId ?? null,
+      reducerGearId: c.reducerGearId ?? null,
+      cameraGearId: c.cameraGearId ?? null,
+      cameraMatch: c.cameraMatch ?? null,
+      filters: c.filters ?? [],
+    },
   };
 }
 
@@ -1531,6 +1542,7 @@ function parseOpticalConfigForm(f: OpticalConfigFormState): OpticalConfigInput |
     name: f.name.trim(),
     focalLengthMm, sensorWidthMm, sensorHeightMm,
     pixelSizeUm: pixelSizeUm != null && pixelSizeUm > 0 ? pixelSizeUm : null,
+    ...f.gear,
   };
 }
 
@@ -1562,6 +1574,14 @@ function OpticalConfigsEditor({
   const live = telescopes?.find(tel => tel.id === profile.id) ?? profile;
   const configs = live.opticalConfigs;
   const activeId = live.activeOpticalConfigId;
+  const gearList = useQuery({ queryKey: ['gear'], queryFn: listGear });
+  /** "RedCat 51 · ASI2600MM Pro · 3 filters", when the configuration says what it is made of. */
+  const gearSummary = (c: TelescopeOpticalConfig): string | null => {
+    const g = configGear(c, gearList.data ?? []);
+    const parts = [g.scope, g.reducer, g.camera].filter((x): x is NonNullable<typeof x> => x !== null).map(gearLabel);
+    if (g.filters.length > 0) parts.push(t('addTelescopeModal.gear.filterCount', { count: g.filters.length }));
+    return parts.length > 0 ? parts.join(' · ') : null;
+  };
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -1654,6 +1674,9 @@ function OpticalConfigsEditor({
                           focal: cfg.focalLengthMm, width: cfg.sensorWidthMm, height: cfg.sensorHeightMm,
                         })}
                   </div>
+                  {gearSummary(cfg) && (
+                    <div className={`text-xs truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`} data-testid="optical-config-gear">{gearSummary(cfg)}</div>
+                  )}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {!isActive && (
@@ -1699,6 +1722,8 @@ function OpticalConfigsEditor({
                   canSubmit={canSubmit}
                   submitting={updateMutation.isPending}
                   submitLabel={t('addTelescopeModal.saveConfigButton')}
+                  profileId={profile.id}
+                  helperClass={helperClass}
                 />
               )}
             </div>
@@ -1720,6 +1745,8 @@ function OpticalConfigsEditor({
             canSubmit={canSubmit}
             submitting={addMutation.isPending}
             submitLabel={t('addTelescopeModal.addConfigButton')}
+            profileId={profile.id}
+            helperClass={helperClass}
           />
         </div>
       ) : (
@@ -1739,8 +1766,10 @@ function OpticalConfigsEditor({
 }
 
 function OpticalConfigForm({
-  form, setForm, isDark, inputClass, labelClass, error, onCancel, onSubmit, canSubmit, submitting, submitLabel,
+  form, setForm, isDark, inputClass, labelClass, error, onCancel, onSubmit, canSubmit, submitting, submitLabel, profileId, helperClass,
 }: {
+  profileId: string;
+  helperClass: string;
   form: OpticalConfigFormState;
   setForm: (f: OpticalConfigFormState) => void;
   isDark: boolean;
@@ -1815,6 +1844,21 @@ function OpticalConfigForm({
           />
         </div>
       </div>
+      <OpticalConfigGearFields
+        profileId={profileId}
+        gear={form.gear}
+        setGear={gear => setForm({ ...form, gear })}
+        focalLengthMm={Number(form.focalLengthMm) > 0 ? Number(form.focalLengthMm) : null}
+        sensor={{
+          widthMm: Number(form.sensorWidthMm) > 0 ? Number(form.sensorWidthMm) : null,
+          heightMm: Number(form.sensorHeightMm) > 0 ? Number(form.sensorHeightMm) : null,
+          pixelUm: Number(form.pixelSizeUm) > 0 ? Number(form.pixelSizeUm) : null,
+        }}
+        isDark={isDark}
+        inputClass={inputClass}
+        labelClass={labelClass}
+        helperClass={helperClass}
+      />
       {error && <p className="text-xs text-red-500">{error}</p>}
       <div className="flex items-center justify-end gap-2 pt-1">
         <button

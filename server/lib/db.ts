@@ -1614,6 +1614,22 @@ db.exec(`
   if (!lsCols.some(c => c.name === 'focalResolved')) {
     db.prepare('ALTER TABLE librarySessions ADD COLUMN focalResolved INTEGER NOT NULL DEFAULT 0').run();
   }
+  // The camera the night's FITS named (INSTRUME), read with FOCALLEN. Nights read before the column existed are read
+  // again once (one header each, by the background fill), so their camera is known too.
+  if (!lsCols.some(c => c.name === 'fileCamera')) {
+    db.prepare('ALTER TABLE librarySessions ADD COLUMN fileCamera TEXT').run();
+    db.prepare('UPDATE librarySessions SET focalResolved = 0 WHERE focalResolved = 1').run();
+  }
+
+  // What an optical configuration is made of, as gear (lib/gear.ts): the telescope tube, the reducer, the camera (with
+  // the name its FITS give it, INSTRUME) and the filters, each linked to the name the frames carry ([{ gearId, match }]).
+  const ocCols = db.prepare<[], { name: string }>('PRAGMA table_info(telescopeOpticalConfigs)').all();
+  for (const [name, type] of [
+    ['scopeGearId', 'TEXT'], ['reducerGearId', 'TEXT'], ['cameraGearId', 'TEXT'], ['cameraMatch', 'TEXT'],
+    ['filtersJson', "TEXT NOT NULL DEFAULT '[]'"],
+  ] as const) {
+    if (!ocCols.some(c => c.name === name)) db.prepare(`ALTER TABLE telescopeOpticalConfigs ADD COLUMN ${name} ${type}`).run();
+  }
 
   const loCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryObjects)').all();
   if (!loCols.some(c => c.name === 'primaryTelescopeId')) {

@@ -1033,6 +1033,99 @@
         "focuser": "Fokussierer",
         "other": "Sonstiges"
       }
+    },
+    "ifWorse": "Wenn es schlechter wird:",
+    "help": {
+      "fwhm": {
+        "about": "Die mittlere Sterngröße jeder Nacht in Bogensekunden. Sie schwankt mit dem Seeing von Nacht zu Nacht: Entscheidend ist ein langsamer Anstieg über Wochen.",
+        "check": "Objektiv und Filter reinigen, die Kollimation prüfen und sicherstellen, dass der Autofokus oft genug läuft. Die Nächte nach einem Wartungseintrag zeigen, ob er geholfen hat."
+      },
+      "elongation": {
+        "about": "Wie stark die Sterne gestreckt sind: 1 ist rund, bis etwa 1,2 ist üblich.",
+        "check": "Über 1,25 Nacht für Nacht: Balance und Guiding, ziehende Kabel und Wind prüfen. Sind nur die Ecken gestreckt, ist es Sensorverkippung oder der Abstand zum Reducer."
+      },
+      "flagged": {
+        "about": "Der Anteil der Aufnahmen jeder Nacht, die die Aufnahmeanalyse als schlecht bewertet oder als unscharf, fleckig oder bewölkt markiert.",
+        "check": "Unscharf: Fokus oder Tau. Flecken: Tau oder Staub auf dem Sensorfenster oder einem Filter. Wolken: der Himmel, nicht die Ausrüstung."
+      },
+      "guiding": {
+        "about": "Wie weit der Leitstern jede Nacht wanderte: Gesamt-RMS in Bogensekunden über das stabile Guiding (ASIAIR).",
+        "check": "Neu ausbalancieren, die Einnordung wiederholen, nach ziehenden Kabeln oder einem lockeren Leitrohr suchen und mit windigen Nächten vergleichen. Als Faustregel unter den Bogensekunden pro Pixel des Bildes bleiben."
+      },
+      "dew": {
+        "about": "Jeder Punkt ist eine Nacht: ihre Luftfeuchte gegen den Anteil unscharfer oder fleckiger Aufnahmen.",
+        "check": "Steigen die Punkte rechts (feuchte Nächte) an, bildet sich Tau auf der Optik: Taukappenheizung einschalten oder höher stellen und eine Taukappe ergänzen."
+      },
+      "focus": {
+        "about": "Jeder Punkt ist ein ASIAIR-Autofokus: die gefundene Fokuserposition gegen die Temperatur. Die gestrichelte Linie ist die Ausgleichsgerade: Ihre Steigung sagt, um wie viele Schritte sich der Fokus pro Grad verschiebt.",
+        "check": "Bei einer klaren Steigung den Autofokus bei 1 bis 2 °C Temperaturänderung laufen lassen oder die Temperaturkompensation des EAF auf diesen Wert setzen. Streuende Punkte bei gleicher Temperatur sind oft Filter-Offsets."
+      }
+    },
+    "insights": {
+      "title": "Diagnose",
+      "intro": "Was die Diagramme über den gezeigten Zeitraum sagen, mit den letzten 5 Nächten gegen die früheren. Ein Hinweis, kein Urteil.",
+      "none": "Noch nicht genug Nächte zum Vergleichen.",
+      "todo": "Was tun:",
+      "starsGrowing": {
+        "title": "Die Sterne werden größer",
+        "body": "Zuletzt {{recent}}″ gegenüber {{earlier}}″ vorher: {{percent}} % größer.",
+        "advice": "Objektiv und Filter reinigen, die Kollimation prüfen und sicherstellen, dass der Autofokus oft genug läuft (bei jedem Filterwechsel und alle 1 bis 2 °C)."
+      },
+      "starsShrinking": {
+        "title": "Die Sterne werden kleiner",
+        "body": "Zuletzt {{recent}}″ gegenüber {{earlier}}″ vorher: {{percent}} % kleiner.",
+        "advice": "Nichts: Was sich geändert hat, wirkt. Wenn Sie es waren, tragen Sie es ins Wartungsprotokoll ein."
+      },
+      "elongated": {
+        "title": "Die Sterne sind gestreckt",
+        "body": "Mittlere Elongation {{value}} in den letzten Nächten (1 ist rund).",
+        "advice": "Balance und Guiding, ziehende Kabel und Wind prüfen. Sind nur die Ecken gestreckt, ist es Sensorverkippung oder der Abstand zum Reducer."
+      },
+      "dew": {
+        "title": "Feuchte Nächte verderben Aufnahmen",
+        "body": "{{humid}} % unscharfe oder fleckige Aufnahmen in Nächten über {{threshold}} % Luftfeuchte, gegenüber {{dry}} % in trockeneren Nächten.",
+        "advice": "Tau bildet sich auf der Optik: Heizung einschalten oder höher stellen, eine Taukappe ergänzen und auch das Leitrohr heizen."
+      },
+      "spots": {
+        "title": "Flecken auf vielen Aufnahmen",
+        "body": "{{percent}} % der letzten Aufnahmen haben dunkle runde Flecken, die die Luftfeuchte nicht erklärt.",
+        "advice": "Staub auf dem Sensorfenster oder einem Filter: reinigen und danach neue Flats aufnehmen."
+      },
+      "guidingWorse": {
+        "title": "Das Guiding wird schlechter",
+        "body": "Zuletzt {{recent}}″ RMS gegenüber {{earlier}}″ vorher.",
+        "advice": "Neu ausbalancieren (leicht ostlastig), die Einnordung wiederholen, nach ziehenden Kabeln oder einem lockeren Leitrohr suchen und mit windigen Nächten vergleichen."
+      },
+      "starLosses": {
+        "title": "Der Leitstern geht oft verloren",
+        "body": "{{count}} Verluste in den letzten {{nights}} geführten Nächten.",
+        "advice": "Meist sind es Wolken. Sonst die Guidingkamera fokussieren, ihre Belichtung verlängern oder einen helleren Stern wählen."
+      },
+      "focusTemp": {
+        "title": "Der Fokus folgt der Temperatur",
+        "body": "{{slope}} Schritte pro °C (R² {{r2}}, {{points}} Autofokus-Läufe).",
+        "advice": "Den Autofokus bei 1 bis 2 °C Temperaturänderung laufen lassen oder die Temperaturkompensation des EAF auf etwa {{slope}} Schritte pro °C setzen."
+      },
+      "focusNoTrend": {
+        "title": "Der Fokus folgt der Temperatur kaum",
+        "body": "{{points}} Autofokus-Läufe, R² {{r2}}: Die Position richtet sich nicht nach der Temperatur.",
+        "advice": "Oft sind es Filter-Offsets: Läufe mit demselben Filter vergleichen. Sonst rutscht vielleicht der Fokussierer: Spannung und Klemmung prüfen."
+      },
+      "maintenanceBetter": {
+        "title": "{{kind}} am {{date}} hat geholfen",
+        "body": "Sterne vorher {{before}}″, nachher {{after}}″: {{percent}} % kleiner.",
+        "advice": "Nichts weiter. Gut für das nächste Mal zu wissen."
+      },
+      "maintenanceWorse": {
+        "title": "{{kind}} am {{date}}: größere Sterne",
+        "body": "Sterne vorher {{before}}″, nachher {{after}}″: {{percent}} % größer.",
+        "advice": "Prüfen, was geändert wurde: Kollimation, Abstand, ein wieder eingesetzter Filter oder der Fokus nach einem Kamerawechsel."
+      },
+      "steady": {
+        "title": "Nichts Besorgniserregendes",
+        "body": "Sterngröße, Sternform und Guiding sind über den Zeitraum stabil.",
+        "advice": "Weiter Wartungen eintragen, damit ihre Wirkung hier sichtbar wird."
+      }
     }
   },
   "printReport": {

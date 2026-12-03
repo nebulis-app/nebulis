@@ -1033,6 +1033,99 @@
         "focuser": "Focuser",
         "other": "Autre"
       }
+    },
+    "ifWorse": "Si ça se dégrade :",
+    "help": {
+      "fwhm": {
+        "about": "La taille médiane des étoiles chaque nuit, en secondes d'arc. Elle varie avec la turbulence d'une nuit à l'autre : ce qui compte, c'est une hausse lente sur plusieurs semaines.",
+        "check": "Nettoyez l'objectif et les filtres, vérifiez la collimation et que l'autofocus passe assez souvent. Les nuits qui suivent une maintenance montrent si elle a aidé."
+      },
+      "elongation": {
+        "about": "À quel point les étoiles sont étirées : 1 est rond, jusqu'à environ 1,2 c'est courant.",
+        "check": "Au-dessus de 1,25 nuit après nuit : vérifiez l'équilibrage et le guidage, les câbles qui tirent et le vent. Si seuls les coins sont étirés, c'est un tilt du capteur ou le backfocus du réducteur."
+      },
+      "flagged": {
+        "about": "La part des images de chaque nuit que l'analyse juge mauvaises, ou signale floues, tachées ou nuageuses.",
+        "check": "Floues : mise au point ou buée. Taches : buée, ou poussière sur la fenêtre du capteur ou un filtre. Nuages : le ciel, pas le setup."
+      },
+      "guiding": {
+        "about": "De combien l'étoile guide s'est écartée chaque nuit : RMS total en secondes d'arc sur le guidage stable (ASIAIR).",
+        "check": "Rééquilibrez, refaites la mise en station, cherchez un câble qui tire ou une lunette guide mal serrée, et comparez avec les nuits ventées. En gros, restez sous l'échantillonnage de l'image (″ par pixel)."
+      },
+      "dew": {
+        "about": "Chaque point est une nuit : son humidité face à la part d'images floues ou tachées.",
+        "check": "Si les points montent à droite (nuits humides), de la buée se forme sur l'optique : allumez ou augmentez le chauffage anti-buée, ajoutez un pare-buée."
+      },
+      "focus": {
+        "about": "Chaque point est un autofocus de l'ASIAIR : la position du focuser trouvée selon la température. La ligne pointillée est l'ajustement : sa pente dit de combien de pas la mise au point bouge par degré.",
+        "check": "Avec une pente nette, lancez l'autofocus à chaque variation de 1 à 2 °C, ou réglez la compensation en température de l'EAF sur cette valeur. Des points étalés à une même température viennent souvent des décalages entre filtres."
+      }
+    },
+    "insights": {
+      "title": "Diagnostic",
+      "intro": "Ce que disent les graphiques sur la période affichée, en comparant les 5 dernières nuits aux précédentes. Une piste, pas un verdict.",
+      "none": "Pas encore assez de nuits pour comparer.",
+      "todo": "À faire :",
+      "starsGrowing": {
+        "title": "Les étoiles grossissent",
+        "body": "Récemment {{recent}}″ contre {{earlier}}″ avant : {{percent}} % plus grosses.",
+        "advice": "Nettoyez l'objectif et les filtres, vérifiez la collimation, et que l'autofocus passe assez souvent (à chaque changement de filtre, et tous les 1 à 2 °C)."
+      },
+      "starsShrinking": {
+        "title": "Les étoiles rapetissent",
+        "body": "Récemment {{recent}}″ contre {{earlier}}″ avant : {{percent}} % plus petites.",
+        "advice": "Rien : ce qui a changé fonctionne. Si c'est vous, notez-le dans le journal de maintenance."
+      },
+      "elongated": {
+        "title": "Les étoiles sont étirées",
+        "body": "Élongation médiane de {{value}} sur les dernières nuits (1 est rond).",
+        "advice": "Vérifiez l'équilibrage et le guidage, les câbles qui tirent et le vent. Si seuls les coins sont étirés, c'est un tilt du capteur ou le backfocus du réducteur."
+      },
+      "dew": {
+        "title": "Les nuits humides gâchent des images",
+        "body": "{{humid}} % d'images floues ou tachées les nuits au-dessus de {{threshold}} % d'humidité, contre {{dry}} % les nuits plus sèches.",
+        "advice": "De la buée se forme sur l'optique : allumez ou augmentez le chauffage anti-buée, ajoutez un pare-buée, et chauffez aussi la lunette guide."
+      },
+      "spots": {
+        "title": "Des taches sur beaucoup d'images",
+        "body": "{{percent}} % des images récentes ont des taches rondes sombres, que l'humidité n'explique pas.",
+        "advice": "Poussière sur la fenêtre du capteur ou un filtre : nettoyez-les, puis refaites des flats."
+      },
+      "guidingWorse": {
+        "title": "Le guidage se dégrade",
+        "body": "Récemment {{recent}}″ RMS contre {{earlier}}″ avant.",
+        "advice": "Rééquilibrez (légèrement lourd côté est), refaites la mise en station, cherchez un câble qui tire ou une lunette guide mal serrée, et comparez avec les nuits ventées."
+      },
+      "starLosses": {
+        "title": "L'étoile guide est souvent perdue",
+        "body": "{{count}} pertes sur les {{nights}} dernières nuits guidées.",
+        "advice": "Les nuages en sont la cause habituelle. Sinon, faites la mise au point de la caméra guide, allongez sa pose ou choisissez une étoile plus brillante."
+      },
+      "focusTemp": {
+        "title": "La mise au point suit la température",
+        "body": "{{slope}} pas par °C (R² {{r2}}, {{points}} autofocus).",
+        "advice": "Lancez l'autofocus à chaque variation de 1 à 2 °C, ou réglez la compensation en température de l'EAF sur environ {{slope}} pas par °C."
+      },
+      "focusNoTrend": {
+        "title": "La mise au point suit peu la température",
+        "body": "{{points}} autofocus, R² {{r2}} : la position ne s'aligne pas sur la température.",
+        "advice": "Souvent les décalages entre filtres : comparez des autofocus avec le même filtre. Sinon le focuser glisse peut-être : vérifiez sa tension et le blocage du porte-oculaire."
+      },
+      "maintenanceBetter": {
+        "title": "{{kind}} du {{date}} : ça a aidé",
+        "body": "Étoiles à {{before}}″ avant, {{after}}″ après : {{percent}} % plus petites.",
+        "advice": "Rien de plus. À retenir pour la prochaine fois."
+      },
+      "maintenanceWorse": {
+        "title": "{{kind}} du {{date}} : étoiles plus grosses",
+        "body": "Étoiles à {{before}}″ avant, {{after}}″ après : {{percent}} % plus grosses.",
+        "advice": "Vérifiez ce qui a changé : collimation, backfocus, un filtre remis, ou la mise au point après un changement de caméra."
+      },
+      "steady": {
+        "title": "Rien d'inquiétant",
+        "body": "Taille et forme des étoiles et guidage sont stables sur la période.",
+        "advice": "Continuez à noter les maintenances pour en voir l'effet ici."
+      }
     }
   },
   "printReport": {

@@ -26,7 +26,7 @@ import { createProfile } from '../../server/lib/telescopes';
 import { createGear, deleteGear } from '../../server/lib/gear';
 import { addOpticalConfig, deleteOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
 import { createShare, hashShareToken, resolveShareToken, revokeShare } from '../../server/lib/share/shares';
-import { formatDec, formatRa } from '../../server/lib/share/sharePage';
+import { formatDec, formatRa, renderSharePage } from '../../server/lib/share/sharePage';
 import { sharesRouter } from '../../server/routes/shares';
 import { sharePublicRouter } from '../../server/routes/sharePublic';
 import { routeApp } from './helpers/routeApp';
@@ -215,6 +215,20 @@ describe('share links', () => {
     for (const text of ['Askar 91 FRA', 'Askar 0.8x', 'ZWO ASI585MC Air Duo', 'ZWO EFW', 'ZWO CAA', 'ZWO AM5', '487 mm']) expect(html, text).toContain(text);
     deleteOpticalConfig(config.id);
     for (const g of [...attached, reducer]) deleteGear(g.id);
+  });
+
+  it('names each filter as the frames do, with the filter it is', () => {
+    const html = renderSharePage({
+      title: 'Crescent Nebula', object: { name: 'Crescent Nebula', catalogId: 'NGC6888', type: null, constellation: null }, nights: ['2026-09-04'],
+      acquisition: { rows: [
+        { filter: 'H', filterGear: 'Askar D1', frames: 866, exposureSec: 155880 },
+        { filter: 'SII', filterGear: null, frames: 260, exposureSec: 46800 },
+      ], frames: 1126, exposureSec: 202680 },
+      gear: null, sky: null, about: null, processing: null, note: '', imageWidth: null, imageHeight: null,
+    }, { imageUrl: 'image.jpg', downloadUrl: null, cardUrl: null, pageUrl: null, fontBase: null, languages: false });
+    expect(html).toContain('<span class="chip">H (Askar D1)</span>');
+    expect(html).toContain('<td>H (Askar D1)</td>');
+    expect(html).toContain('<td>SII</td>');
   });
 
   it('opens only a live, well-formed token', async () => {

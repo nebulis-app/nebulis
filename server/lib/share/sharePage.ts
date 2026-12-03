@@ -149,8 +149,10 @@ export function renderSharePage(d: SharePageData, links: SharePageLinks, lang: S
   const objectLine = [d.object.catalogId, d.object.type, d.object.constellation].filter(Boolean).join(' · ');
   const span = d.nights.length === 1 ? night(d.nights[0])
     : d.nights.length > 1 ? `${night(d.nights[0])} – ${night(d.nights[d.nights.length - 1])}` : null;
-  // A filter by the one it is when the owner linked it ("Antlia Ha 3nm"), else as the frames name it.
-  const filterName = (r: { filter: string | null; filterGear?: string | null }) => r.filterGear ?? r.filter ?? w.noFilter;
+  // A filter as the frames name it, with the filter it is when the owner linked it: "H (Askar D1)".
+  const filterName = (r: { filter: string | null; filterGear?: string | null }) =>
+    r.filter && r.filterGear && r.filterGear.toLowerCase() !== r.filter.toLowerCase() ? `${r.filter} (${r.filterGear})`
+      : r.filterGear ?? r.filter ?? w.noFilter;
   const filters = d.acquisition ? d.acquisition.rows.map(filterName) : [];
 
   const stats: string[] = [];

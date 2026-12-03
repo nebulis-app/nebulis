@@ -72,7 +72,9 @@ import {
   addOpticalConfig,
   updateOpticalConfig,
   deleteOpticalConfig,
+  OpticalGearError,
 } from '../lib/telescopeOpticalConfigs.js';
+import { seenGearForTelescope } from '../lib/library/seenGear.js';
 import { getRig, setRig, getUsedFilterNames } from '../lib/telescopeRig.js';
 import { getTelescopeNightRate } from '../lib/trainRate.js';
 
@@ -529,6 +531,16 @@ router.get('/:id/optical-configs', requireAdmin, (req: Request, res: Response) =
   res.apiSuccess(getOpticalConfigsForProfile(id));
 });
 
+// The cameras and filters this telescope's frames name, for linking an optical configuration's gear.
+router.get('/:id/seen-gear', requireAdmin, (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  if (!getProfileById(id)) {
+    res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
+    return;
+  }
+  res.apiSuccess(seenGearForTelescope(id));
+});
+
 router.post('/:id/optical-configs', requireAdmin, (req: Request, res: Response) => {
   const id = String(req.params.id);
   if (!getProfileById(id)) {
@@ -540,8 +552,12 @@ router.post('/:id/optical-configs', requireAdmin, (req: Request, res: Response) 
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
   }
-  const config = addOpticalConfig(id, parsed.data);
-  res.apiSuccess(config);
+  try {
+    res.apiSuccess(addOpticalConfig(id, parsed.data));
+  } catch (err) {
+    if (err instanceof OpticalGearError) { res.apiError(422, 'VALIDATION_ERROR', err.message); return; }
+    throw err;
+  }
 });
 
 router.put('/:id/optical-configs/:cid', requireAdmin, (req: Request, res: Response) => {
@@ -557,7 +573,13 @@ router.put('/:id/optical-configs/:cid', requireAdmin, (req: Request, res: Respon
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
   }
-  const updated = updateOpticalConfig(cid, parsed.data);
+  let updated: ReturnType<typeof updateOpticalConfig>;
+  try {
+    updated = updateOpticalConfig(cid, parsed.data);
+  } catch (err) {
+    if (err instanceof OpticalGearError) { res.apiError(422, 'VALIDATION_ERROR', err.message); return; }
+    throw err;
+  }
   if (!updated) {
     res.apiError(404, 'NOT_FOUND', 'Optical configuration not found');
     return;

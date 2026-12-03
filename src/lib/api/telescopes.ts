@@ -135,7 +135,29 @@ export interface TelescopeOpticalConfig {
   /** Pixel pitch in microns. Optional — only drives the arcsec/pixel readout. */
   pixelSizeUm: number | null;
   createdAt: string;
+  /** What the train is made of, as gear (src/lib/api/gear.ts). Each optional. */
+  scopeGearId: string | null;
+  reducerGearId: string | null;
+  cameraGearId: string | null;
+  /** The name the camera writes in its FITS (INSTRUME). */
+  cameraMatch: string | null;
+  /** Each filter, linked to the name the frames give it ("H", "OIII"). */
+  filters: OpticalConfigFilter[];
 }
+
+export interface OpticalConfigFilter {
+  gearId: string;
+  match: string;
+}
+
+/** The cameras and filters a telescope's frames name (server/lib/library/seenGear.ts). */
+export interface SeenGear {
+  cameras: { name: string; focalMm: number | null; nights: number }[];
+  filters: { name: string; frames: number }[];
+}
+
+export const getSeenGear = (profileId: string) =>
+  fetchJSON<SeenGear>(`/telescopes/${encodeURIComponent(profileId)}/seen-gear`);
 
 /** One way to reach a telescope. A profile can have several (e.g. one Seestar
  *  configured over both SMB and USB) — the import pipeline picks the active

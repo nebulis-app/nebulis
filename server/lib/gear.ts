@@ -12,9 +12,10 @@ import db from './db.js';
 import { isRecord } from './typeGuards.js';
 import { activeSiteTimeZone } from './siteTimeZone.js';
 import { addDaysToDateKey, localDateKey } from './timezone.js';
+import { forgetGearInOpticalConfigs } from './telescopeOpticalConfigs.js';
 
 export const GEAR_KINDS = [
-  'filter', 'camera', 'lens', 'reducer', 'mount', 'tripod', 'dewHeater', 'power', 'computer', 'accessory', 'other',
+  'ota', 'filter', 'camera', 'lens', 'reducer', 'mount', 'tripod', 'dewHeater', 'power', 'computer', 'accessory', 'other',
 ] as const;
 export type GearKind = (typeof GEAR_KINDS)[number];
 
@@ -68,6 +69,8 @@ const num = (min: number, max: number): NumberSpec => ({ kind: 'number', min, ma
 const COMMON: Record<string, SpecRule> = { drawW: num(0, 2000) };
 
 const RULES: Record<GearKind, Record<string, SpecRule>> = {
+  // The telescope tube itself (refractor, reflector), for a rig whose profile is its controller (an ASIAIR).
+  ota: { apertureMm: num(10, 2000), focalLengthMm: num(50, 20000) },
   filter: { type: { kind: 'enum', values: FILTER_TYPES }, bandsNm: { kind: 'text', max: 60 }, size: { kind: 'text', max: 20 } },
   camera: { sensorWidthMm: num(0.1, 100), sensorHeightMm: num(0.1, 100), pixelUm: num(0.1, 50), cooled: { kind: 'boolean' } },
   lens: { focalLengthMm: num(1, 5000) },
@@ -262,11 +265,12 @@ export function setGearArchived(id: string, archived: boolean): GearItem {
   return next;
 }
 
-/** Deleting gear also takes it off every packing list, so a kit never names something that is gone. */
+/** Deleting gear also takes it off every packing list and optical configuration, so neither names something that is gone. */
 export function deleteGear(id: string): boolean {
   const removed = db.transaction(() => {
     const ok = stmts.deleteItem.run(id).changes > 0;
     if (!ok) return false;
+    forgetGearInOpticalConfigs(id);
     for (const kit of stmts.kits.all().map(toKit)) {
       if (kit.itemIds.includes(id)) {
         stmts.updateKit.run({

@@ -3797,6 +3797,14 @@
   },
   {
     "method": "GET",
+    "path": "/telescopes/:id/seen-gear",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/telescopes/:id/transports",
     "guards": [
       "requireAdmin",

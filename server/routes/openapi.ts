@@ -5411,6 +5411,27 @@ export const spec = {
     '/telescopes/{id}/transports/{tid}/use-drive': {
       post: { summary: 'Pair a telescope with the drive at its USB connection', tags: ['Telescope'], description: 'Admin only. For a drive that was refused because its ID is not the one saved on the telescope.', parameters: [idParam, subIdParam('tid')], responses: { 200: { description: 'Paired' }, 404: { description: 'USB connection not found' }, 409: { description: 'Drive belongs to another telescope, or is not connected' } } },
     },
+    '/telescopes/{id}/seen-gear': {
+      get: {
+        summary: 'Cameras and filters seen in a telescope\'s frames',
+        tags: ['Telescope'],
+        description: 'Admin only. The cameras (INSTRUME, with the focal length those nights recorded) and the filters (as the library names them) that this telescope\'s frames carry, read from cached headers, so an optical configuration can link them to gear.',
+        parameters: [idParam],
+        responses: {
+          200: {
+            description: 'What the frames name',
+            content: { 'application/json': { schema: { type: 'object', properties: {
+              success: { type: 'boolean' },
+              data: { type: 'object', properties: {
+                cameras: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, focalMm: { type: 'number', nullable: true }, nights: { type: 'integer' } } } },
+                filters: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, frames: { type: 'integer' } } } },
+              } },
+            } } } },
+          },
+          404: notFound,
+        },
+      },
+    },
     '/telescopes/{id}/optical-configs': {
       get: { summary: 'List optical configs', tags: ['Telescope'], description: 'Admin only.', parameters: [idParam], responses: { 200: jsonResponse('Optical configs', 'TelescopeOpticalConfig', true), 404: notFound } },
       post: {

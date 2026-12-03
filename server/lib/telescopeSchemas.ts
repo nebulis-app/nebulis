@@ -86,12 +86,23 @@ export const TelescopeProfileBodySchema = z.object({
   activeOpticalConfigId: z.string().nullable().optional(),
 });
 
+const OpticalConfigFilterSchema = z.object({
+  gearId: z.string().min(1).max(64).describe('A filter from the gear list'),
+  match: z.string().min(1).max(80).describe('The name the frames give this filter ("H", "OIII"), as the library shows it'),
+});
+
 export const OpticalConfigBodySchema = z.object({
   name: z.string().min(1),
   focalLengthMm: z.number().positive(),
   sensorWidthMm: z.number().positive(),
   sensorHeightMm: z.number().positive(),
   pixelSizeUm: z.number().positive().nullable().optional(),
+  // What the train is made of, as gear (kinds ota, reducer, camera, filter). Null clears one.
+  scopeGearId: z.string().max(64).nullable().optional(),
+  reducerGearId: z.string().max(64).nullable().optional(),
+  cameraGearId: z.string().max(64).nullable().optional(),
+  cameraMatch: z.string().max(80).nullable().optional().describe('The name the camera writes in its FITS (INSTRUME)'),
+  filters: z.array(OpticalConfigFilterSchema).max(16).optional(),
 });
 
 export const TestConnectionBodySchema = z.object({
@@ -181,6 +192,11 @@ export const TelescopeOpticalConfigResponseSchema = z.object({
   sensorHeightMm: z.number(),
   pixelSizeUm: z.number().nullable(),
   createdAt: z.string(),
+  scopeGearId: z.string().nullable(),
+  reducerGearId: z.string().nullable(),
+  cameraGearId: z.string().nullable(),
+  cameraMatch: z.string().nullable(),
+  filters: z.array(OpticalConfigFilterSchema),
 });
 
 export const TelescopeRigResponseSchema = z.object({

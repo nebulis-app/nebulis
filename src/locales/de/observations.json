@@ -982,7 +982,26 @@
       "autofocus": "Letzter Autofokus",
       "flips": "Meridian-Flips",
       "problemsCount_one": "{{count}} Problem",
-      "problemsCount_other": "{{count}} Probleme"
+      "problemsCount_other": "{{count}} Probleme",
+      "failed": "Plan gestoppt: {{error}}",
+      "flipping": "Meridian-Flip läuft",
+      "centering": "Ziel wird zentriert, Versuch {{n}}",
+      "centerFailed": "Zentrieren fehlgeschlagen: {{error}}",
+      "autofocusRunning": "Autofokus läuft",
+      "solvesFailed": "{{n}} Plate Solves in Folge fehlgeschlagen ({{stars}} Sterne)",
+      "ended": "Plan beendet",
+      "targetOf": "Ziel {{index}} von {{total}}",
+      "planFrames": "Plan {{done}} von {{total}} Aufnahmen",
+      "exposure": {
+        "light": "Light-Belichtung",
+        "center": "Belichtung zum Zentrieren",
+        "focus": "Autofokus-Belichtung",
+        "flip": "Belichtung für den Flip",
+        "other": "Belichtung"
+      },
+      "solveOk": "Letzter Plate Solve {{time}}: {{stars}} Sterne",
+      "solveFailed": "Plate Solve um {{time}} fehlgeschlagen ({{stars}} Sterne)",
+      "hfd": "HFD {{hfd}}"
     },
     "guiding": {
       "title": "Guiding",
@@ -1000,8 +1019,12 @@
         "Calibrating": "Kalibrierung",
         "LostLock": "Lock verloren",
         "Paused": "Pausiert",
-        "Selected": "Stern gewählt"
-      }
+        "Selected": "Stern gewählt",
+        "Starting": "Startet"
+      },
+      "since": "seit {{time}}",
+      "settleOk": "Beruhigt um {{time}}",
+      "settleFailed": "Beruhigen um {{time}} fehlgeschlagen: {{error}}"
     },
     "camera": {
       "title": "Kamera und ASIAIR",
@@ -1045,8 +1068,13 @@
       "position": "Position {{position}}",
       "atAutofocus": "beim Autofokus um {{time}}",
       "noFilterChange": "Heute Nacht kein Wechsel protokolliert",
-      "caaLive": "CAA bei {{angle}}° (mechanisch, live)"
-    }
+      "caaLive": "CAA bei {{angle}}° (mechanisch, live)",
+      "slewing": "schwenkt",
+      "liveAt": "live, {{time}}",
+      "live": "live",
+      "slot": "Position {{slot}}"
+    },
+    "alert": "ASIAIR-Warnung um {{time}}: {{message}}"
   },
   "printReport": {
     "night": {

@@ -31,6 +31,13 @@ type Activity = 'unreachable' | 'capturing' | 'running' | 'guiding' | 'idle';
 function activityOf(live: AsiairLive | undefined, now: number): Activity | null {
   if (!live) return null;
   if (!live.imager.connected && !live.guider.connected) return 'unreachable';
+  // What the imager said as it happened comes first: the log is read a minute later at best.
+  const seq = live.rig.sequence;
+  if (seq) {
+    const quietMs = (live.rig.exposure?.seconds ?? 60) * 1000 + 5 * 60_000;
+    if (seq.state === 'running' && live.now - seq.at < quietMs) return live.rig.goto?.state === 'running' || live.rig.autofocus?.state === 'running' ? 'running' : 'capturing';
+    if (seq.state !== 'running') return live.guider.appState === 'Guiding' ? 'guiding' : 'idle';
+  }
   const p = live.plan;
   const exposureMs = (p.batch?.exposureSec ?? 60) * 1000;
   if (p.running && p.lastFrameAt && now - Date.parse(p.lastFrameAt) < exposureMs + 5 * 60_000) return 'capturing';
@@ -64,7 +71,7 @@ export function AsiairControl({ id, name, leading }: { id: string; name: string;
   const reachable = activity !== null && activity !== 'unreachable';
   const waiting = query.isPending;
   const activityText = activity === null ? a('state.checking')
-    : activity === 'capturing' ? a('state.capturing', { target: live?.plan.target ?? '' })
+    : activity === 'capturing' ? a('state.capturing', { target: live?.rig.progress?.target ?? live?.plan.target ?? '' })
     : a(`state.${activity}`);
 
   return (
@@ -167,6 +174,28 @@ const ago = (iso: string | number | null, a: T, now: number) => {
 
 const num = (v: number | null, digits = 1) => (v === null ? '-' : formatNumber(v, { maximumFractionDigits: digits }));
 
+/** The camera angle the plan last sent the rotator to: live from the imager, else from the log. */
+const rotatorOf = (live: AsiairLive) => live.rig.rotatorTargetDeg ?? live.plan.rotatorDeg;
+
+/** What the rig is busy with right now, most telling first, and whether it is a problem. */
+function liveStatus(live: AsiairLive, a: T): { text: string; tone: 'bad' | 'warn' | 'busy' } | null {
+  const r = live.rig;
+  if (r.sequence?.state === 'failed') return { text: a('plan.failed', { error: r.sequence.error ?? '' }), tone: 'bad' };
+  if (r.goto?.state === 'running') return r.goto.kind === 'flip'
+    ? { text: a('plan.flipping'), tone: 'busy' }
+    : { text: a('plan.centering', { n: (r.goto.attempts ?? 0) + 1 }), tone: 'busy' };
+  if (r.goto?.state === 'failed') return { text: a('plan.centerFailed', { error: r.goto.error ?? '' }), tone: 'bad' };
+  if (r.autofocus?.state === 'running') return { text: a('plan.autofocusRunning'), tone: 'busy' };
+  if (r.solve && !r.solve.ok && r.solve.failsInRow >= 2) return { text: a('plan.solvesFailed', { n: r.solve.failsInRow, stars: r.solve.stars ?? '-' }), tone: 'warn' };
+  if (r.sequence?.state === 'ended') return { text: a('plan.ended'), tone: 'busy' };
+  return null;
+}
+
+const STATUS_TONE = { bad: 'text-red-500', warn: 'text-amber-500', busy: 'text-sky-500' } as const;
+
+/** The exposure purpose the ASIAIR tags each exposure with. */
+const exposurePurpose = (tag: string | null) => tag === 'Exposure' ? 'light' : tag?.includes('AutoGoto') ? 'center' : tag?.includes('AutoFocus') ? 'focus' : tag?.includes('MeridianFlip') ? 'flip' : 'other';
+
 /** The gauges row, as a Seestar's: one figure per tile, the detail in its tooltip. */
 function Gauges({ live, a, isDark, now }: CardProps) {
   const im = live.imager;
@@ -181,7 +210,7 @@ function Gauges({ live, a, isDark, now }: CardProps) {
       <VitalTile isDark={isDark} label={a('camera.cooler')} icon={<Snowflake className={ICON} aria-hidden="true" />} value={im.coolerPowerPct === null ? '-' : `${num(im.coolerPowerPct, 0)} %`} tip={updated} />
       <VitalTile isDark={isDark} label={a('guiding.total')} icon={<Focus className={ICON} aria-hidden="true" />} value={rms} tone={rmsTone}
         tip={`${a('guiding.ra')} ${g.recent.rmsRa === null ? '-' : formatNumber(g.recent.rmsRa, { maximumFractionDigits: 2 })}${unit} · ${a('guiding.dec')} ${g.recent.rmsDec === null ? '-' : formatNumber(g.recent.rmsDec, { maximumFractionDigits: 2 })}${unit}. ${a('guiding.window', { steps: g.recent.steps, lost: g.recent.starLost })}`} />
-      <VitalTile isDark={isDark} label={a('camera.rotator')} icon={<RotateCw className={ICON} aria-hidden="true" />} value={live.plan.rotatorDeg === null ? '-' : `${num(live.plan.rotatorDeg)}°`} tip={im.rotatorDeg !== null ? a('equipment.caaLive', { angle: num(im.rotatorDeg) }) : null} />
+      <VitalTile isDark={isDark} label={a('camera.rotator')} icon={<RotateCw className={ICON} aria-hidden="true" />} value={rotatorOf(live) === null ? '-' : `${num(rotatorOf(live))}°`} tip={im.rotatorDeg !== null ? a('equipment.caaLive', { angle: num(im.rotatorDeg) }) : null} />
       <VitalTile isDark={isDark} label={a('camera.wifi')} icon={<Wifi className={ICON} aria-hidden="true" />} value={im.signalDbm === null ? '-' : `${im.signalDbm} dBm`} />
       <VitalTile isDark={isDark} label={a('camera.asiair')} icon={<Cpu className={ICON} aria-hidden="true" />}
         value={im.piTempC === null ? '-' : `${num(im.piTempC)} °C`}
@@ -194,19 +223,32 @@ function Gauges({ live, a, isDark, now }: CardProps) {
 /** What is being imaged, like a Seestar's Now imaging card: the target, a live pill, the batch and the night's figures. */
 function PlanCard({ live, a, isDark, now }: CardProps) {
   const p = live.plan;
-  const b = p.batch;
+  const r = live.rig;
+  // The imager's own counters when heard, else the batch the log describes.
+  const b = r.progress && r.progress.total !== null && r.progress.done !== null
+    ? { count: r.progress.total, done: r.progress.done, frameType: r.progress.frameType ?? 'light', exposureSec: r.exposure?.seconds ?? p.batch?.exposureSec ?? null }
+    : p.batch;
   const pct = b && b.count > 0 ? Math.min(100, (b.done / b.count) * 100) : null;
+  const target = r.progress?.target ?? p.target;
+  const running = r.sequence ? r.sequence.state === 'running' : p.running;
+  const status = liveStatus(live, a);
+  const exp = r.exposure?.state === 'running' ? r.exposure : null;
+  const elapsed = exp ? Math.max(0, (live.now - exp.startedAt) / 1000) : 0;
+  const expPct = exp?.seconds ? Math.min(100, (elapsed / exp.seconds) * 100) : null;
+  const alert = live.imager.lastAlert && live.now - live.imager.lastAlert.at < 30 * 60_000 ? live.imager.lastAlert : null;
   const facts: [string, string | null][] = [
     [a('plan.tonight'), p.lights ? `${formatNumber(p.lights)} · ${formatDuration(p.integrationSec)}` : null],
     [a('plan.lastFrame'), p.lastFrameAt ? `${formatClock(new Date(p.lastFrameAt))} (${ago(p.lastFrameAt, a, now)})` : null],
-    [a('plan.autofocus'), p.lastAutofocus ? [p.lastAutofocus.position, p.lastAutofocus.temperatureC !== null ? `${num(p.lastAutofocus.temperatureC)} °C` : null, formatClock(new Date(p.lastAutofocus.at))].filter(v => v !== null).join(' · ') : null],
+    [a('plan.autofocus'), r.autofocus?.state === 'complete' && (!p.lastAutofocus || r.autofocus.at > Date.parse(p.lastAutofocus.at))
+      ? [r.autofocus.position, r.autofocus.hfd !== null ? a('plan.hfd', { hfd: num(r.autofocus.hfd, 2) }) : null, formatClock(new Date(r.autofocus.at))].filter(v => v !== null).join(' · ')
+      : p.lastAutofocus ? [p.lastAutofocus.position, p.lastAutofocus.temperatureC !== null ? `${num(p.lastAutofocus.temperatureC)} °C` : null, formatClock(new Date(p.lastAutofocus.at))].filter(v => v !== null).join(' · ') : null],
     [a('plan.flips'), p.flips ? `${p.flips}${p.lastFlipAt ? ` · ${formatClock(new Date(p.lastFlipAt))}` : ''}` : '0'],
   ];
   return (
     <section aria-label={a('plan.title')} className={card(isDark)}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <h2 className="truncate font-display text-base font-semibold leading-tight">{p.target ?? a('plan.none')}</h2>
-        {p.running ? (
+        <h2 className="truncate font-display text-base font-semibold leading-tight">{target ?? a('plan.none')}</h2>
+        {running ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-emerald-500">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />
             {a('plan.running')}
@@ -218,7 +260,27 @@ function PlanCard({ live, a, isDark, now }: CardProps) {
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-500"><AlertTriangle className={ICON} aria-hidden="true" />{a('plan.problemsCount', { count: p.problems })}</span>
         )}
       </div>
+      {status && <p className={`mt-0.5 text-sm font-semibold ${STATUS_TONE[status.tone]}`}>{status.text}</p>}
+      {r.progress && r.progress.targets !== null && r.progress.targetIndex !== null && (
+        <p className={`mt-0.5 text-xs tabular-nums ${muted(isDark)}`}>
+          {a('plan.targetOf', { index: r.progress.targetIndex, total: r.progress.targets })}
+          {r.progress.planDone !== null && r.progress.planTotal !== null && ` · ${a('plan.planFrames', { done: r.progress.planDone, total: r.progress.planTotal })}`}
+        </p>
+      )}
       {p.lastLineAt && <p className="mt-0.5 text-xs opacity-70">{a('lastLine', { time: `${formatClock(new Date(p.lastLineAt))} (${ago(p.lastLineAt, a, now)})` })}</p>}
+      {exp && (
+        <div className="mt-2">
+          <div className="flex justify-between text-xs">
+            <span className="font-medium">{a(`plan.exposure.${exposurePurpose(exp.tag)}`)}</span>
+            <span className={`tabular-nums ${muted(isDark)}`}>{formatDuration(Math.round(elapsed))}{exp.seconds !== null && ` / ${formatDuration(exp.seconds)}`}</span>
+          </div>
+          {expPct !== null && (
+            <div className={`mt-1 h-1 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
+              <div className="h-full rounded-full bg-sky-500" style={{ width: `${expPct}%` }} />
+            </div>
+          )}
+        </div>
+      )}
       {b && (
         <div className="mt-2">
           <div className="flex justify-between text-sm">
@@ -240,6 +302,16 @@ function PlanCard({ live, a, isDark, now }: CardProps) {
           </div>
         ))}
       </dl>
+      {r.solve && (
+        <p className={`mt-1.5 text-xs ${r.solve.ok ? muted(isDark) : 'text-amber-500'}`}>
+          {a(r.solve.ok ? 'plan.solveOk' : 'plan.solveFailed', { time: formatClock(new Date(r.solve.at)), stars: r.solve.stars ?? '-' })}
+        </p>
+      )}
+      {alert && (
+        <p className="mt-1 flex items-center gap-1 text-xs text-amber-500">
+          <AlertTriangle className={`${ICON} shrink-0`} aria-hidden="true" />{a('alert', { time: formatClock(new Date(alert.at)), message: alert.message })}
+        </p>
+      )}
     </section>
   );
 }
@@ -262,6 +334,7 @@ function GuidingCard({ live, a, isDark, now }: CardProps) {
           {g.appState ? a(`guiding.state.${g.appState}`, { defaultValue: g.appState }) : a('guiding.unknown')}
           {g.settling && ` · ${a('guiding.settling')}`}
         </span>
+        {g.appState && g.appStateAt !== null && <span className={`text-xs ${muted(isDark)}`}>{a('guiding.since', { time: formatClock(new Date(g.appStateAt)) })}</span>}
         {lostRecently && (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-500">
             <AlertTriangle className={ICON} aria-hidden="true" />{a('guiding.starLost', { time: formatClock(new Date(g.lastStarLostAt as number)) })}
@@ -270,6 +343,13 @@ function GuidingCard({ live, a, isDark, now }: CardProps) {
       </div>
       <p className="mt-0.5 text-xs opacity-70">{a('guiding.window', { steps: g.recent.steps, lost: g.recent.starLost })}</p>
       {run.length > 0 && <div className="mt-2"><GuidingChart runs={run} isDark={isDark} /></div>}
+      {g.lastSettle && (
+        <p className={`mt-1 text-xs ${g.lastSettle.ok ? muted(isDark) : 'text-amber-500'}`}>
+          {g.lastSettle.ok
+            ? a('guiding.settleOk', { time: formatClock(new Date(g.lastSettle.at)) })
+            : a('guiding.settleFailed', { time: formatClock(new Date(g.lastSettle.at)), error: g.lastSettle.error ?? '' })}
+        </p>
+      )}
       {g.lastAlert && <p className={`mt-1 text-xs ${muted(isDark)}`}>{formatClock(new Date(g.lastAlert.at))} · {g.lastAlert.message}</p>}
     </section>
   );
@@ -279,7 +359,12 @@ function GuidingCard({ live, a, isDark, now }: CardProps) {
  *  about each. Each figure is as of the line that said it, which the row's time gives. */
 function EquipmentCard({ live, a, isDark, now }: CardProps) {
   const p = live.plan;
-  const m = p.mount;
+  const r = live.rig;
+  // The mount as the ports said it, when that is newer than the log's last line about it.
+  const liveMount = r.mount && (p.mount.at === null || r.mount.at > Date.parse(p.mount.at)) ? r.mount : null;
+  const m = liveMount
+    ? { raHours: liveMount.raHours, decDeg: liveMount.decDeg, solved: false, at: new Date(liveMount.at).toISOString(), tracking: liveMount.tracking, home: liveMount.home }
+    : p.mount;
   const clockAgo = (iso: string | null) => (iso ? `${formatClock(new Date(iso))} (${ago(iso, a, now)})` : null);
   const rows: { icon: ReactNode; label: string; value: string; note: string | null }[] = [
     {
@@ -287,29 +372,31 @@ function EquipmentCard({ live, a, isDark, now }: CardProps) {
       label: a('equipment.mount'),
       value: m.home ? a('equipment.home') : m.raHours !== null && m.decDeg !== null ? `${formatRaHms(m.raHours)} · ${formatDecDms(m.decDeg)}` : '-',
       note: [
-        m.tracking === null ? null : a(m.tracking ? 'equipment.tracking' : 'equipment.notTracking'),
+        liveMount?.slewing ? a('equipment.slewing') : m.tracking === null ? null : a(m.tracking ? 'equipment.tracking' : 'equipment.notTracking'),
         live.pierSide ? a('equipment.pierSide', { side: a(`equipment.side.${live.pierSide.side}`, { defaultValue: live.pierSide.side }) }) : null,
-        m.raHours !== null && !m.home ? a(m.solved ? 'equipment.solvedAt' : 'equipment.sentAt', { time: clockAgo(m.at) }) : null,
+        liveMount ? a('equipment.liveAt', { time: clockAgo(m.at) }) : m.raHours !== null && !m.home ? a(m.solved ? 'equipment.solvedAt' : 'equipment.sentAt', { time: clockAgo(m.at) }) : null,
       ].filter(Boolean).join(' · ') || null,
     },
     {
       icon: <Locate className={ICON} aria-hidden="true" />,
       label: a('equipment.focuser'),
-      value: p.lastAutofocus?.position != null ? a('equipment.position', { position: p.lastAutofocus.position }) : '-',
-      note: p.lastAutofocus
+      value: r.focuserPosition !== null ? a('equipment.position', { position: r.focuserPosition })
+        : p.lastAutofocus?.position != null ? a('equipment.position', { position: p.lastAutofocus.position }) : '-',
+      note: r.focuserPosition !== null ? a('equipment.live')
+        : p.lastAutofocus
         ? [p.lastAutofocus.temperatureC !== null ? `${num(p.lastAutofocus.temperatureC)} °C` : null, a('equipment.atAutofocus', { time: clockAgo(p.lastAutofocus.at) })].filter(Boolean).join(' · ')
         : null,
     },
     {
       icon: <Disc3 className={ICON} aria-hidden="true" />,
       label: a('equipment.wheel'),
-      value: p.filter ?? '-',
-      note: p.filter ? null : a('equipment.noFilterChange'),
+      value: p.filter ?? (r.filterSlot !== null ? a('equipment.slot', { slot: r.filterSlot }) : '-'),
+      note: p.filter || r.filterSlot !== null ? null : a('equipment.noFilterChange'),
     },
     {
       icon: <RotateCw className={ICON} aria-hidden="true" />,
       label: a('equipment.rotator'),
-      value: p.rotatorDeg === null ? '-' : `${num(p.rotatorDeg)}°`,
+      value: rotatorOf(live) === null ? '-' : `${num(rotatorOf(live))}°`,
       note: live.imager.rotatorDeg !== null ? a('equipment.caaLive', { angle: num(live.imager.rotatorDeg) }) : null,
     },
   ];

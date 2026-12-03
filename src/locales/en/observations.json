@@ -982,7 +982,26 @@
       "autofocus": "Last autofocus",
       "flips": "Meridian flips",
       "problemsCount_one": "{{count}} problem",
-      "problemsCount_other": "{{count}} problems"
+      "problemsCount_other": "{{count}} problems",
+      "failed": "Plan stopped: {{error}}",
+      "flipping": "Meridian flip under way",
+      "centering": "Centering the target, try {{n}}",
+      "centerFailed": "Centering failed: {{error}}",
+      "autofocusRunning": "Autofocus under way",
+      "solvesFailed": "{{n}} plate solves failed in a row ({{stars}} stars)",
+      "ended": "Plan finished",
+      "targetOf": "Target {{index}} of {{total}}",
+      "planFrames": "plan {{done}} of {{total}} frames",
+      "exposure": {
+        "light": "Light exposure",
+        "center": "Centering exposure",
+        "focus": "Autofocus exposure",
+        "flip": "Meridian flip exposure",
+        "other": "Exposure"
+      },
+      "solveOk": "Last plate solve {{time}}: {{stars}} stars",
+      "solveFailed": "Plate solve failed at {{time}} ({{stars}} stars)",
+      "hfd": "HFD {{hfd}}"
     },
     "guiding": {
       "title": "Guiding",
@@ -1000,8 +1019,12 @@
         "Calibrating": "Calibrating",
         "LostLock": "Lock lost",
         "Paused": "Paused",
-        "Selected": "Star selected"
-      }
+        "Selected": "Star selected",
+        "Starting": "Starting"
+      },
+      "since": "since {{time}}",
+      "settleOk": "Settled at {{time}}",
+      "settleFailed": "Settle failed at {{time}}: {{error}}"
     },
     "camera": {
       "title": "Camera and ASIAIR",
@@ -1045,8 +1068,13 @@
       "position": "Position {{position}}",
       "atAutofocus": "at the autofocus of {{time}}",
       "noFilterChange": "No change logged tonight",
-      "caaLive": "CAA at {{angle}}° (mechanical, live)"
-    }
+      "caaLive": "CAA at {{angle}}° (mechanical, live)",
+      "slewing": "slewing",
+      "liveAt": "live, {{time}}",
+      "live": "live",
+      "slot": "Slot {{slot}}"
+    },
+    "alert": "ASIAIR alert at {{time}}: {{message}}"
   },
   "printReport": {
     "night": {

@@ -982,7 +982,26 @@
       "autofocus": "Último autoenfoque",
       "flips": "Giros de meridiano",
       "problemsCount_one": "{{count}} problema",
-      "problemsCount_other": "{{count}} problemas"
+      "problemsCount_other": "{{count}} problemas",
+      "failed": "Plan detenido: {{error}}",
+      "flipping": "Giro de meridiano en curso",
+      "centering": "Centrando el objetivo, intento {{n}}",
+      "centerFailed": "Centrado fallido: {{error}}",
+      "autofocusRunning": "Autoenfoque en curso",
+      "solvesFailed": "{{n}} resoluciones fallidas seguidas ({{stars}} estrellas)",
+      "ended": "Plan terminado",
+      "targetOf": "Objetivo {{index}} de {{total}}",
+      "planFrames": "plan {{done}} de {{total}} tomas",
+      "exposure": {
+        "light": "Toma de luz",
+        "center": "Toma de centrado",
+        "focus": "Toma de autoenfoque",
+        "flip": "Toma del giro",
+        "other": "Toma"
+      },
+      "solveOk": "Última resolución {{time}}: {{stars}} estrellas",
+      "solveFailed": "Resolución fallida a las {{time}} ({{stars}} estrellas)",
+      "hfd": "HFD {{hfd}}"
     },
     "guiding": {
       "title": "Guiado",
@@ -1000,8 +1019,12 @@
         "Calibrating": "Calibrando",
         "LostLock": "Bloqueo perdido",
         "Paused": "En pausa",
-        "Selected": "Estrella elegida"
-      }
+        "Selected": "Estrella elegida",
+        "Starting": "Iniciando"
+      },
+      "since": "desde {{time}}",
+      "settleOk": "Estabilizado a las {{time}}",
+      "settleFailed": "Estabilización fallida a las {{time}}: {{error}}"
     },
     "camera": {
       "title": "Cámara y ASIAIR",
@@ -1045,8 +1068,13 @@
       "position": "Posición {{position}}",
       "atAutofocus": "en el autoenfoque de las {{time}}",
       "noFilterChange": "Ningún cambio registrado esta noche",
-      "caaLive": "CAA a {{angle}}° (mecánico, en directo)"
-    }
+      "caaLive": "CAA a {{angle}}° (mecánico, en directo)",
+      "slewing": "moviéndose",
+      "liveAt": "en directo, {{time}}",
+      "live": "en directo",
+      "slot": "Posición {{slot}}"
+    },
+    "alert": "Alerta del ASIAIR a las {{time}}: {{message}}"
   },
   "printReport": {
     "night": {

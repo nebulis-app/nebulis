@@ -11,6 +11,12 @@
  * - **The imager**, port 4700: it pushes events unasked. Seen on a real one (firmware 45.21): Temperature and CoolerPower
  *   (`value`), Station (Wi-Fi `sig_lev`), PiStatus (`temp`, `is_undervolt`, `is_overtemp`), and the rotator's own angle
  *   in CAAMove (`current_angle`). SolveAngleUpdate also has a `current_angle`, but it is a solved sky angle.
+ *   During a plan it also says, as it happens, what the log only says a minute later (recorded over a whole night,
+ *   2026-12-02): the plan's progress (Sequence, Target), each exposure (Exposure), each saved file (SaveImage), plate
+ *   solves (PlateSolve), centering and the flip's slew (AutoGoto), autofocus (AutoFocus), the focuser and the wheel
+ *   (FocuserMove, WheelMove), the guider's restarts and settles (RestartGuide, Settle, LoopingFrames) and alerts.
+ * - **The mount**, from both ports: ScopeTrack, ScopeGoto and ScopeHome on 4400 (`RA` hours, `Dec` degrees), ScopeGoto's
+ *   `cur_ra_dec` on 4700.
  *
  * Nothing is ever written to either socket. A telescope's two connections open when its live state is first asked for
  * and close IDLE_MS after it was last asked for, so they only exist while a Control page is open on it.
@@ -28,7 +34,9 @@ const IDLE_MS = 90_000;
 const LOG_EVERY_MS = 60_000;
 /** Guide steps kept for the chart: an hour at the usual exposures. */
 const STEPS_KEPT = 720;
-const EVENTS_SEEN_KEPT = 40;
+const EVENTS_SEEN_KEPT = 60;
+/** A connection silent this long is dead: a live ASIAIR closes an idle client every 16 s or so. */
+const SILENT_MS = 30_000;
 
 // ─── Guider: PHD2 events ─────────────────────────────────────────────────────
 
@@ -42,8 +50,11 @@ export interface GuideStep {
 }
 
 export interface GuiderState {
-  /** PHD2's app state: Guiding, Stopped, Looping, Calibrating, LostLock, Paused, Selected. Null until heard. */
+  /** PHD2's app state: Guiding, Stopped, Looping, Calibrating, LostLock, Paused, Selected, or Starting (the plan
+   *  restarting guiding, from the imager port). Null until heard. */
   appState: string | null;
+  /** When an event last said or confirmed it. */
+  appStateAt: number | null;
   settling: boolean;
   steps: GuideStep[];
   lastStarLostAt: number | null;
@@ -54,7 +65,7 @@ export interface GuiderState {
 }
 
 export const emptyGuider = (): GuiderState => ({
-  appState: null, settling: false, steps: [], lastStarLostAt: null, lastSettle: null, lastDitherAt: null, lastAlert: null,
+  appState: null, appStateAt: null, settling: false, steps: [], lastStarLostAt: null, lastSettle: null, lastDitherAt: null, lastAlert: null,
 });
 
 const numberOf = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -65,6 +76,7 @@ export function applyGuiderEvent(state: GuiderState, ev: Record<string, unknown>
     state.steps.push(step);
     if (state.steps.length > STEPS_KEPT) state.steps.splice(0, state.steps.length - STEPS_KEPT);
   };
+  const prior = state.appState;
   switch (ev.Event) {
     case 'AppState':
       state.appState = typeof ev.State === 'string' ? ev.State : state.appState;
@@ -114,7 +126,52 @@ export function applyGuiderEvent(state: GuiderState, ev: Record<string, unknown>
       if (typeof ev.Msg === 'string') state.lastAlert = { at, message: ev.Msg };
       break;
   }
+  if (state.appState !== prior || ev.Event === 'GuideStep' || ev.Event === 'LoopingExposures' || ev.Event === 'AppState') state.appStateAt = at;
   return state;
+}
+
+/**
+ * The guider as the imager port tells it: the plan restarting guiding (RestartGuide), settling after a slew, a flip or a
+ * dither (Settle), and looping for a guide star (LoopingFrames). Heard on a real night when the guider port said nothing.
+ */
+export function applyImagerGuideEvent(state: GuiderState, ev: Record<string, unknown>, at: number): GuiderState {
+  const error = typeof ev.error === 'string' && ev.error ? ev.error : null;
+  const set = (appState: string) => { state.appState = appState; state.appStateAt = at; };
+  switch (`${String(ev.Event)}:${String(ev.state)}`) {
+    case 'RestartGuide:start': set('Starting'); break;
+    case 'RestartGuide:complete': set('Guiding'); break;
+    case 'RestartGuide:fail':
+      set('Stopped');
+      state.settling = false;
+      state.lastSettle = { at, ok: false, error };
+      break;
+    case 'Settle:guide_settling': state.settling = true; set('Guiding'); break;
+    case 'Settle:complete':
+      state.settling = false;
+      state.lastSettle = { at, ok: true, error: null };
+      set('Guiding');
+      break;
+    case 'Settle:fail':
+      state.settling = false;
+      state.lastSettle = { at, ok: false, error };
+      break;
+    case 'LoopingFrames:start': if (state.appState !== 'Guiding') set('Looping'); break;
+    case 'LoopingFrames:fail':
+      set('Stopped');
+      state.lastSettle = { at, ok: false, error };
+      break;
+  }
+  return state;
+}
+
+/** States that only last while events keep confirming them: looping sends one per frame, a restart ends within a minute. */
+const TRANSIENT_GUIDER_STATES: ReadonlySet<string> = new Set(['Looping', 'Starting', 'Calibrating', 'Selected']);
+const TRANSIENT_STALE_MS = 2 * 60_000;
+
+/** The app state to show: a passing one nothing has confirmed for two minutes is no longer known. */
+export function currentAppState(state: GuiderState, now: number): string | null {
+  if (state.appState && TRANSIENT_GUIDER_STATES.has(state.appState) && (state.appStateAt === null || now - state.appStateAt > TRANSIENT_STALE_MS)) return null;
+  return state.appState;
 }
 
 export interface GuideFigures {
@@ -156,9 +213,11 @@ export interface ImagerState {
   /** The rotator's mechanical angle while it moves (CAAMove). Not the camera angle the plan asks for. */
   rotatorDeg: number | null;
   updatedAt: number | null;
+  /** The last alert the ASIAIR raised (`Alert`, e.g. too many connections). */
+  lastAlert: { at: number; message: string } | null;
 }
 
-export const emptyImager = (): ImagerState => ({ temperatureC: null, coolerPowerPct: null, signalDbm: null, firmware: null, piTempC: null, piWarning: null, rotatorDeg: null, updatedAt: null });
+export const emptyImager = (): ImagerState => ({ temperatureC: null, coolerPowerPct: null, signalDbm: null, firmware: null, piTempC: null, piWarning: null, rotatorDeg: null, updatedAt: null, lastAlert: null });
 
 export function applyImagerEvent(state: ImagerState, ev: Record<string, unknown>, at: number): ImagerState {
   const value = (...keys: string[]) => {
@@ -191,8 +250,170 @@ export function applyImagerEvent(state: ImagerState, ev: Record<string, unknown>
     case 'CAAMove':
       state.rotatorDeg = value('current_angle') ?? state.rotatorDeg;
       break;
+    case 'Alert':
+      if (typeof ev.Msg === 'string' && ev.Msg) state.lastAlert = { at, message: ev.Msg };
+      break;
   }
   return state;
+}
+
+// ─── The rig during a plan, live ─────────────────────────────────────────────
+
+export interface RigState {
+  /** Where the plan is, from Sequence and Target. Counters are the ASIAIR's own, so a missed event costs nothing. */
+  progress: {
+    target: string | null;
+    targetIndex: number | null;
+    targets: number | null;
+    frameType: string | null;
+    /** Frames done and asked for, for this target and for the whole plan. */
+    done: number | null;
+    total: number | null;
+    planDone: number | null;
+    planTotal: number | null;
+    at: number;
+  } | null;
+  /** The plan's state as last said: running, failed (with the ASIAIR's reason) or ended. */
+  sequence: { state: 'running' | 'failed' | 'ended'; error: string | null; at: number } | null;
+  /** The exposure under way or last taken: what it is for (`tag`: Exposure, Exposure-AutoGoto, AutoFocus...), length, start. */
+  exposure: { page: string | null; tag: string | null; seconds: number | null; startedAt: number; state: 'running' | 'complete' | 'failed' } | null;
+  lastFile: { name: string; at: number } | null;
+  /** The last plate solve, and how many failed in a row before now. */
+  solve: { at: number; ok: boolean; stars: number | null; error: string | null; failsInRow: number } | null;
+  /** Centering or the flip's slew (AutoGoto): `attempts` is the ASIAIR's count of tries. */
+  goto: { kind: 'center' | 'flip'; state: 'running' | 'complete' | 'failed'; attempts: number | null; error: string | null; at: number } | null;
+  lastFlipAt: number | null;
+  autofocus: { state: 'running' | 'complete' | 'failed'; position: number | null; hfd: number | null; at: number } | null;
+  focuserPosition: number | null;
+  filterSlot: number | null;
+  /** The camera angle the plan sends the rotator to (AutoGoto `target_angle`, the CAA's "target angle"). */
+  rotatorTargetDeg: number | null;
+  mount: { raHours: number | null; decDeg: number | null; tracking: boolean | null; slewing: boolean; home: boolean; at: number } | null;
+}
+
+export const emptyRig = (): RigState => ({
+  progress: null, sequence: null, exposure: null, lastFile: null, solve: null, goto: null, lastFlipAt: null, autofocus: null,
+  focuserPosition: null, filterSlot: null, rotatorTargetDeg: null, mount: null,
+});
+
+const pair = (v: unknown): [number, number] | null =>
+  Array.isArray(v) && v.length >= 2 && numberOf(v[0]) !== null && numberOf(v[1]) !== null ? [v[0] as number, v[1] as number] : null;
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
+
+/** Apply one event from either port to the rig. Unknown events and states change nothing. */
+export function applyRigEvent(rig: RigState, ev: Record<string, unknown>, at: number): RigState {
+  const state = typeof ev.state === 'string' ? ev.state : null;
+  const error = typeof ev.error === 'string' && ev.error ? ev.error : null;
+  const mount = (patch: Partial<NonNullable<RigState['mount']>>) => {
+    rig.mount = { raHours: null, decDeg: null, tracking: null, slewing: false, home: false, ...rig.mount, ...patch, at };
+  };
+  switch (ev.Event) {
+    case 'Sequence':
+    case 'Target': {
+      const progress = obj(ev.progress);
+      if (Object.keys(progress).length > 0) {
+        const target = obj(progress.cur_target);
+        const seq = obj(progress.cur_seq);
+        const plan = obj(progress.cur_plan);
+        const targets = obj(progress.targets);
+        const summary = obj(ev.frame_summary);
+        const named = obj(ev.target);
+        rig.progress = {
+          target: typeof target.target_name === 'string' ? target.target_name : null,
+          targetIndex: numberOf(named.current_index) ?? numberOf(target.id),
+          targets: numberOf(targets.total) ?? numberOf(named.total),
+          frameType: typeof seq.frame_type === 'string' ? seq.frame_type : null,
+          done: numberOf(target.lapse),
+          total: numberOf(target.total),
+          planDone: numberOf(summary.complete_num) ?? numberOf(plan.lapse),
+          planTotal: numberOf(summary.total) ?? numberOf(plan.total),
+          at,
+        };
+        if (progress.plan_end === true) rig.sequence = { state: 'ended', error: null, at };
+      }
+      if (ev.Event === 'Sequence' && state === 'fail') rig.sequence = { state: 'failed', error, at };
+      else if (state === 'start' || state === 'frame_start' || state === 'frame_complete') {
+        if (rig.sequence?.state !== 'ended' || state === 'start') rig.sequence = { state: 'running', error: null, at };
+      }
+      break;
+    }
+    case 'Exposure':
+      if (state === 'start') {
+        const us = numberOf(ev.exp_us);
+        const page = typeof ev.page === 'string' ? ev.page : null;
+        // A plan's light frames carry no tag; centering, autofocus and flip exposures do.
+        const tag = typeof ev.tag === 'string' ? ev.tag : page === 'plan' ? 'Exposure' : null;
+        // Nothing is exposed while the mount slews: a missed ScopeGoto complete must not leave it slewing.
+        if (rig.mount?.slewing) rig.mount = { ...rig.mount, slewing: false };
+        rig.exposure = {
+          page, tag,
+          seconds: us === null ? null : us / 1e6, startedAt: at, state: 'running',
+        };
+      } else if (rig.exposure && (state === 'complete' || state === 'fail')) {
+        rig.exposure.state = state === 'complete' ? 'complete' : 'failed';
+      }
+      break;
+    case 'SaveImage':
+      if (state === 'complete' && typeof ev.filename === 'string') rig.lastFile = { name: ev.filename, at };
+      break;
+    case 'PlateSolve':
+      // An aborted solve was interrupted (the plan moved on), not failed.
+      if (state === 'complete' || (state === 'fail' && ev.code !== 253)) {
+        const result = obj(ev.result);
+        const ok = state === 'complete';
+        rig.solve = { at, ok, stars: numberOf(result.star_number), error, failsInRow: ok ? 0 : (rig.solve && !rig.solve.ok ? rig.solve.failsInRow : 0) + 1 };
+      }
+      break;
+    case 'AutoGoto': {
+      const flip = ev.func === 'merid_flip';
+      if (state === 'start') {
+        rig.goto = { kind: flip ? 'flip' : 'center', state: 'running', attempts: null, error: null, at };
+        const angle = numberOf(ev.target_angle);
+        if (angle !== null) rig.rotatorTargetDeg = angle;
+      } else if (rig.goto && (state === 'working' || state === 'complete' || state === 'fail')) {
+        rig.goto = {
+          ...rig.goto, at, attempts: numberOf(ev.count) ?? rig.goto.attempts,
+          state: state === 'working' ? 'running' : state === 'complete' ? 'complete' : 'failed', error: state === 'fail' ? error : null,
+        };
+      }
+      break;
+    }
+    case 'MeridianFlip':
+      if (state === 'complete') {
+        rig.lastFlipAt = at;
+        if (rig.goto?.kind === 'flip') rig.goto = { ...rig.goto, state: 'complete', at };
+      }
+      break;
+    case 'AutoFocus': {
+      const point = pair(obj(ev.result).last_point);
+      if (state === 'start' || state === 'working') rig.autofocus = { state: 'running', position: null, hfd: null, at: rig.autofocus?.state === 'running' ? rig.autofocus.at : at };
+      else if (state === 'complete') rig.autofocus = { state: 'complete', position: point?.[0] ?? null, hfd: point?.[1] ?? null, at };
+      else if (state === 'fail') rig.autofocus = { state: 'failed', position: null, hfd: null, at };
+      if (point) rig.focuserPosition = point[0];
+      break;
+    }
+    case 'FocuserMove':
+      rig.focuserPosition = numberOf(ev.current) ?? rig.focuserPosition;
+      break;
+    case 'WheelMove':
+      if (state === 'complete') rig.filterSlot = numberOf(ev.position) ?? rig.filterSlot;
+      break;
+    case 'ScopeTrack':
+      if (state === 'on' || state === 'off') mount({ tracking: state === 'on', home: false });
+      break;
+    case 'ScopeGoto': {
+      const raDec = pair(ev.cur_ra_dec) ?? (numberOf(ev.RA) !== null && numberOf(ev.Dec) !== null ? [ev.RA as number, ev.Dec as number] as [number, number] : null);
+      mount({ ...(raDec ? { raHours: raDec[0], decDeg: raDec[1] } : {}), slewing: state === 'working', home: false });
+      break;
+    }
+    case 'ScopeHome': {
+      const ra = numberOf(ev.RA);
+      const dec = numberOf(ev.Dec);
+      mount({ ...(ra !== null && dec !== null ? { raHours: ra, decDeg: dec } : {}), slewing: state === 'working', home: state === 'complete', ...(state === 'complete' ? { tracking: false } : {}) });
+      break;
+    }
+  }
+  return rig;
 }
 
 // ─── The plan, from the night's Autorun log ─────────────────────────────────
@@ -338,6 +559,7 @@ interface Watch {
   lastAskedAt: number;
   imager: ImagerState;
   guider: GuiderState;
+  rig: RigState;
   ports: Record<number, PortLink>;
   /** Event names heard and how often, so an unknown one can be found and read. */
   seen: Map<string, number>;
@@ -354,7 +576,8 @@ function connect(w: Watch, port: number): void {
   const socket = net.createConnection({ host: w.host, port });
   link.socket = socket;
   socket.setEncoding('utf8');
-  socket.setTimeout(30_000);
+  socket.setKeepAlive(true, 10_000);
+  socket.setTimeout(SILENT_MS);
   let buf = '';
   socket.on('connect', () => { link.connected = true; link.error = null; });
   socket.on('data', (chunk: string) => {
@@ -370,14 +593,20 @@ function connect(w: Watch, port: number): void {
       const name = typeof ev.Event === 'string' ? `${port}:${ev.Event}` : `${port}:(reply)`;
       w.seen.set(name, (w.seen.get(name) ?? 0) + 1);
       if (w.seen.size > EVENTS_SEEN_KEPT) w.seen.delete(w.seen.keys().next().value as string);
-      if (port === GUIDER_PORT) applyGuiderEvent(w.guider, ev, Date.now());
-      else applyImagerEvent(w.imager, ev, Date.now());
+      const at = Date.now();
+      if (port === GUIDER_PORT) applyGuiderEvent(w.guider, ev, at);
+      else {
+        applyImagerEvent(w.imager, ev, at);
+        applyImagerGuideEvent(w.guider, ev, at);
+      }
+      applyRigEvent(w.rig, ev, at);
     }
     if (buf.length > 1_000_000) buf = '';
   });
-  // A quiet socket is normal (an idle guider says nothing); only a dead one is dropped.
-  socket.on('timeout', () => { /* keep */ });
-  const drop = (err?: Error) => {
+  // The ASIAIR closes a client that sends nothing after about 16 s, so a connection silent for longer is dead without
+  // having been closed (seen on a real night: the guider port went quiet at 20:03 and stayed open until morning).
+  socket.on('timeout', () => drop(new Error(`no data for ${SILENT_MS / 1000} s`), 1_000));
+  const drop = (err?: Error, retryMs?: number) => {
     if (link.socket !== socket) return;
     link.socket = null;
     link.connected = false;
@@ -387,11 +616,11 @@ function connect(w: Watch, port: number): void {
     // it comes straight back, so only a second or two of events a quarter-minute is missed. A refused connection (the
     // ASIAIR off) is tried again more slowly.
     if (watches.get(w.id) === w && !link.retryTimer) {
-      link.retryTimer = setTimeout(() => { link.retryTimer = null; connect(w, port); }, err ? 10_000 : 1_000);
+      link.retryTimer = setTimeout(() => { link.retryTimer = null; connect(w, port); }, retryMs ?? (err ? 10_000 : 1_000));
       link.retryTimer.unref?.();
     }
   };
-  socket.on('error', drop);
+  socket.on('error', err => drop(err));
   socket.on('close', () => drop());
 }
 
@@ -419,7 +648,7 @@ function watch(profile: TelescopeProfile): Watch {
   if (!w) {
     const port = (): PortLink => ({ socket: null, connected: false, lastLineAt: null, error: null, retryTimer: null });
     w = {
-      id: profile.id, host: profile.hostname, lastAskedAt: Date.now(), imager: emptyImager(), guider: emptyGuider(),
+      id: profile.id, host: profile.hostname, lastAskedAt: Date.now(), imager: emptyImager(), guider: emptyGuider(), rig: emptyRig(),
       ports: { [IMAGER_PORT]: port(), [GUIDER_PORT]: port() }, seen: new Map(), logReadAt: 0, logReading: false,
       idleTimer: armIdle(),
     };
@@ -448,6 +677,7 @@ export interface AsiairLive {
     connected: boolean;
     error: string | null;
     appState: string | null;
+    appStateAt: number | null;
     settling: boolean;
     pixelScale: number | null;
     /** Over the last ten minutes. */
@@ -460,6 +690,10 @@ export interface AsiairLive {
     lastAlert: GuiderState['lastAlert'];
   };
   plan: PlanState;
+  /** What the imager and the mount said as it happened; null when nothing was heard since the page opened. */
+  rig: RigState;
+  /** When this answer was made, so the page can say how long the exposure has run. */
+  now: number;
   /** East or West at the latest guiding start (PHD2 log header). */
   pierSide: { side: string; at: string } | null;
   logReadAt: number | null;
@@ -476,8 +710,8 @@ export function asiairLive(telescopeId: string): AsiairLive | null {
   if (!profile.hostname) {
     return {
       host: null, imager: { ...emptyImager(), connected: false, error: null },
-      guider: { connected: false, error: null, appState: null, settling: false, pixelScale: scale, recent: recentGuiding([], Date.now(), scale), steps: [], lastStarLostAt: null, lastSettle: null, lastDitherAt: null, lastAlert: null },
-      plan, pierSide: lastPierSide(telescopeId), logReadAt: null, heard: {},
+      guider: { connected: false, error: null, appState: null, appStateAt: null, settling: false, pixelScale: scale, recent: recentGuiding([], Date.now(), scale), steps: [], lastStarLostAt: null, lastSettle: null, lastDitherAt: null, lastAlert: null },
+      plan, rig: emptyRig(), now: Date.now(), pierSide: lastPierSide(telescopeId), logReadAt: null, heard: {},
     };
   }
   const w = watch(profile);
@@ -490,7 +724,8 @@ export function asiairLive(telescopeId: string): AsiairLive | null {
     guider: {
       connected: w.ports[GUIDER_PORT].connected,
       error: w.ports[GUIDER_PORT].error,
-      appState: w.guider.appState,
+      appState: currentAppState(w.guider, now),
+      appStateAt: w.guider.appStateAt,
       settling: w.guider.settling,
       pixelScale: scale,
       recent: recentGuiding(w.guider.steps, now, scale),
@@ -501,6 +736,8 @@ export function asiairLive(telescopeId: string): AsiairLive | null {
       lastAlert: w.guider.lastAlert,
     },
     plan,
+    rig: w.rig,
+    now,
     pierSide: lastPierSide(telescopeId),
     logReadAt: w.logReadAt || null,
     heard: Object.fromEntries(w.seen),

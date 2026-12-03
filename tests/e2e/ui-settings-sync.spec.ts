@@ -12,7 +12,8 @@ test.describe('UI settings saved on the server', () => {
     await page.goto('/settings');
 
     await expect(page.locator('html')).toHaveClass(/\blight\b/);
-    await expect(page.getByText('Sprache', { exact: true })).toBeVisible();
+    // The page is in German: the display language picker has its German name.
+    await expect(page.getByRole('combobox', { name: 'Anzeigesprache' })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('nebulis-theme'))).toBe('light');
   });
 

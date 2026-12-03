@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { IntegrationBreakdown, StackingPlanGroup } from '../../src/lib/api/library';
-import { calibrationState, nightIntegration, nightQuality, worstCalibration } from '../../src/lib/printReport';
+import { calibrationState, nightIntegration, nightQuality, sessionClock, worstCalibration } from '../../src/lib/printReport';
+import { formatClock } from '../../src/lib/formatLocale';
 
 const frame = (review: 'keep' | 'reject' | null, grade: 'good' | 'fair' | 'bad' | null) =>
   ({ path: Math.random().toString(), review, verdict: grade ? { grade, flags: [] } : null });
@@ -40,3 +41,13 @@ describe('calibration on paper', () => {
     expect(calibrationState(g({ precalibrated: true }), 'dark')).toBe('none');
   });
 });
+
+describe('sessionClock', () => {
+  it('reads the telescope\'s own stamp as written, an ISO time, and nothing it cannot read', () => {
+    expect(sessionClock('20261201-190446')).toBe(formatClock(new Date(2000, 0, 1, 19, 4)));
+    expect(sessionClock('2026-12-01T19:04:46')).toBe(formatClock(new Date(2026, 11, 1, 19, 4, 46)));
+    expect(sessionClock('not a time')).toBeNull();
+    expect(sessionClock(null)).toBeNull();
+  });
+});
+

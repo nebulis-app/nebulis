@@ -8,12 +8,11 @@ import { listJournal } from '../../lib/api/journal';
 import { byTime, clockOf, entriesFor } from '../../lib/logbook';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate, formatNumber } from '../../lib/formatLocale';
-import { calibrationState, issuesOf, nightIntegration, nightQuality, type CalibrationRow } from '../../lib/printReport';
+import { calibrationState, issuesOf, nightIntegration, nightQuality, sessionClock as clock, type CalibrationRow } from '../../lib/printReport';
 import { PrintDocument, PrintFacts, PrintMark, PrintSection, PrintTable } from '../../components/print/PrintDocument';
 
 const ROWS: CalibrationRow[] = ['dark', 'flat', 'bias'];
 const nightTitle = (night: string) => formatDate(new Date(`${night}T12:00:00`), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const clock = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null);
 
 /**
  * One object's night on paper: what was shot, how much of it is worth keeping, what calibrates it, the conditions, the

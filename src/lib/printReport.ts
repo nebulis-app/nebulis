@@ -2,6 +2,7 @@
  * What the printed reports say, computed from the same answers the pages read. Pure, so a report and its tests agree.
  */
 import type { IntegrationBreakdown, StackingPlanGroup } from './api/library';
+import { formatClock } from './formatLocale';
 import type { NightQueueReport } from './api/frameAnalysis';
 
 /** A night's frames as a report counts them: kept (the person's call, else not graded bad), rejected, and still to look at. */
@@ -69,4 +70,13 @@ export function worstCalibration(groups: StackingPlanGroup[], row: CalibrationRo
 /** The issues of a group that concern one row, or the group as a whole (row null). */
 export function issuesOf(g: StackingPlanGroup, row: CalibrationRow | null) {
   return g.issues.filter(i => (ISSUE_ROW[i.code] ?? null) === row);
+}
+
+/** A session's start or end as a time of day: the telescope's own `YYYYMMDD-HHMMSS` wall clock, shown as written, or an
+ *  ISO timestamp. Null when there is none, or it cannot be read. */
+export function sessionClock(stamp: string | null): string | null {
+  if (!stamp) return null;
+  const m = stamp.match(/^\d{8}-(\d{2})(\d{2})/);
+  const d = m ? new Date(2000, 0, 1, Number(m[1]), Number(m[2])) : new Date(stamp);
+  return Number.isNaN(d.getTime()) ? null : formatClock(d);
 }

@@ -23,6 +23,8 @@ import { LIBRARY_DIR } from '../../server/lib/paths';
 import { addProcessedImage } from '../../server/lib/library/processed';
 import { stmts } from '../../server/lib/library/objects';
 import { createProfile } from '../../server/lib/telescopes';
+import { createGear } from '../../server/lib/gear';
+import { addOpticalConfig, deleteOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
 import { createShare, hashShareToken, resolveShareToken, revokeShare } from '../../server/lib/share/shares';
 import { formatDec, formatRa } from '../../server/lib/share/sharePage';
 import { sharesRouter } from '../../server/routes/shares';
@@ -39,14 +41,14 @@ const SECRET_LON = 1.4412895;
 const SECRET_NAME = 'Jeanne-backyard-IMG_20261202-private.jpg';
 const SECRET_HOST = '192.0.2.77';
 
-let seeded: Promise<{ imageId: string }> | null = null;
+let seeded: Promise<{ imageId: string; profileId: string }> | null = null;
 /** The library every test shares, made once. */
-function seed(): Promise<{ imageId: string }> {
+function seed(): Promise<{ imageId: string; profileId: string }> {
   seeded ??= seedOnce();
   return seeded;
 }
 
-async function seedOnce(): Promise<{ imageId: string }> {
+async function seedOnce(): Promise<{ imageId: string; profileId: string }> {
   stmts.upsertObject.run('M31', 'M31', 0, new Date().toISOString(), 0, null,
     'M31', 'Andromeda Galaxy', 'Spiral Galaxy', 'Andromeda', 'The Andromeda Galaxy is the nearest major galaxy to the Milky Way.', 3.4,
     '00h 42m 44.3s', '+41° 16′ 09″', 2_537_000);
@@ -70,7 +72,7 @@ async function seedOnce(): Promise<{ imageId: string }> {
     JSON.stringify({ crval1: 10.684708, crval2: 41.26875, crpix1: 1500.5, crpix2: 1000.5, cd: { cd11: -scale, cd12: 0, cd21: 0, cd22: scale }, width: 3000, height: 2000 }),
     new Date().toISOString(),
   );
-  return { imageId: record.id };
+  return { imageId: record.id, profileId: profile.id };
 }
 
 function publicApp() {
@@ -194,6 +196,22 @@ describe('share links', () => {
     expect(plain.body.data.title).toBe('');
     expect((await request(publicApp()).get(plain.body.data.path)).text).toContain('<h1>Andromeda in LRGB</h1>');
 
+  });
+
+  it('names the rig by its gear when the optical configuration says what it is made of', async () => {
+    const { imageId, profileId } = await seed();
+    const tube = createGear({ kind: 'ota', name: 'APO 107/609' });
+    const camera = createGear({ kind: 'camera', name: 'ASI585MC Air', brand: 'ZWO' });
+    const config = addOpticalConfig(profileId, {
+      name: 'Native', focalLengthMm: 609, sensorWidthMm: 11.2, sensorHeightMm: 6.3, scopeGearId: tube.id, cameraGearId: camera.id,
+    });
+    const admin = routeApp(sharesRouter, '/shares');
+    const created = await request(admin).post('/shares').send({ processedImageId: imageId, blocks: ['gear'], imageSize: 'screen' });
+    const html = (await request(publicApp()).get(created.body.data.path)).text;
+    expect(html).toContain('APO 107/609');
+    expect(html).toContain('ZWO ASI585MC Air');
+    expect(html).toContain('609 mm');
+    deleteOpticalConfig(config.id);
   });
 
   it('opens only a live, well-formed token', async () => {

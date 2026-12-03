@@ -10,6 +10,7 @@ import { stmts as objectStmts } from '../library/objects.js';
 import { getIntegrationBreakdown } from '../library/integration.js';
 import { resolveSessionOptics } from '../library/sessionOptics.js';
 import { getOpticalConfigsForProfile, type TelescopeOpticalConfig } from '../telescopeOpticalConfigs.js';
+import { getGear, type GearItem } from '../gear.js';
 import { getProfileById } from '../telescopes.js';
 import { parseWcs, pixelToSky, type Wcs } from '../annotate/wcs.js';
 import db from '../db.js';
@@ -18,6 +19,8 @@ import type { Share, ShareBlock } from './shares.js';
 export interface ShareAcquisitionRow {
   /** Filter name, or null for no filter. */
   filter: string | null;
+  /** The filter it is, when the optical configuration links that name to one ("Antlia Ha 3nm"). */
+  filterGear?: string | null;
   frames: number;
   exposureSec: number;
 }
@@ -42,6 +45,10 @@ export interface ShareGear {
   /** The optical configuration used ("0.8x reducer") and its focal length. */
   optics: string | null;
   focalLengthMm: number | null;
+  /** What the configuration is made of, by gear name, when the owner said. */
+  tube?: string | null;
+  reducer?: string | null;
+  camera?: string | null;
 }
 
 export interface ShareSky {
@@ -145,10 +152,22 @@ function storedWcs(relPath: string): Wcs | null {
   try { return parseWcs(JSON.parse(row.wcsJson)); } catch { return null; }
 }
 
-function gearOf(objectId: string, nights: string[]): ShareGear[] {
+/** "Antlia Ha 3nm": the gear's name, led by its brand when the name does not already say it. */
+function gearName(item: GearItem | null): string | null {
+  if (!item) return null;
+  return item.brand && !item.name.toLowerCase().includes(item.brand.toLowerCase()) ? `${item.brand} ${item.name}` : item.name;
+}
+
+const nightCamera = db.prepare<[string, string], { fileCamera: string | null }>(
+  'SELECT fileCamera FROM librarySessions WHERE objectId = ? AND date = ?',
+);
+
+/** The rigs of the nights, and the gear each night's optical configuration links its filter names to. */
+function gearOf(objectId: string, nights: string[]): { gear: ShareGear[]; filters: Map<string, string> } {
   const sessions = new Map(objectStmts.getSessions.all(objectId).map(s => [s.date, s]));
   const configs = new Map<string, TelescopeOpticalConfig[]>();
   const out = new Map<string, ShareGear>();
+  const filters = new Map<string, string>();
   for (const night of nights) {
     const session = sessions.get(night);
     const telescopeId = session?.telescopeId ?? null;
@@ -157,25 +176,41 @@ function gearOf(objectId: string, nights: string[]): ShareGear[] {
     if (!profile) continue;
     if (!configs.has(telescopeId)) configs.set(telescopeId, getOpticalConfigsForProfile(telescopeId));
     const optics = resolveSessionOptics(telescopeId, session ?? null, configs);
+    const config = optics.configId ? configs.get(telescopeId)?.find(c => c.id === optics.configId) ?? null : null;
+    // The configuration's camera only for a night its FITS name it on (or when the configuration does not say which).
+    const fileCamera = nightCamera.get(objectId, night)?.fileCamera ?? null;
+    const sameCamera = !config?.cameraMatch || !fileCamera || config.cameraMatch.toLowerCase() === fileCamera.toLowerCase();
     const gear: ShareGear = {
       telescope: profile.name,
       model: profile.model || null,
       optics: optics.configName,
       focalLengthMm: optics.focalLengthMm,
+      tube: gearName(config?.scopeGearId ? getGear(config.scopeGearId) : null),
+      reducer: gearName(config?.reducerGearId ? getGear(config.reducerGearId) : null),
+      camera: (sameCamera ? gearName(config?.cameraGearId ? getGear(config.cameraGearId) : null) : null) ?? fileCamera,
     };
     out.set(JSON.stringify(gear), gear);
+    for (const f of config?.filters ?? []) {
+      const name = gearName(getGear(f.gearId));
+      if (name && !filters.has(f.match.toLowerCase())) filters.set(f.match.toLowerCase(), name);
+    }
   }
-  return [...out.values()];
+  return { gear: [...out.values()], filters };
 }
 
-function acquisitionOf(objectId: string, nights: string[]): SharePageData['acquisition'] {
+function acquisitionOf(objectId: string, nights: string[], filterGear: Map<string, string>): SharePageData['acquisition'] {
   const wanted = new Set(nights);
   const rows: ShareAcquisitionRow[] = [];
   for (const f of getIntegrationBreakdown(objectId).filters) {
     const used = f.nights.filter(n => wanted.has(n.date));
     const frames = used.reduce((s, n) => s + n.frames, 0);
     if (frames === 0) continue;
-    rows.push({ filter: f.filter, frames, exposureSec: used.reduce((s, n) => s + n.exposureSec, 0) });
+    rows.push({
+      filter: f.filter,
+      filterGear: f.filter ? filterGear.get(f.filter.toLowerCase()) ?? null : null,
+      frames,
+      exposureSec: used.reduce((s, n) => s + n.exposureSec, 0),
+    });
   }
   return {
     rows,
@@ -211,6 +246,7 @@ export function buildShareData(share: Share, image?: { width: number | null; hei
   const nights = imageNights(record);
   const run = record.runId ? getProcessingRun(record.runId) : null;
   const wcs = show('sky') || show('about') ? storedWcs(record.path) : null;
+  const rigs = show('gear') || show('acquisition') ? gearOf(record.objectId, nights) : null;
   const name = object?.objectName || object?.catalogId || record.objectId;
   return {
     title: share.title.trim() || record.title || name,
@@ -221,8 +257,9 @@ export function buildShareData(share: Share, image?: { width: number | null; hei
       constellation: object?.constellation ?? null,
     },
     nights,
-    acquisition: show('acquisition') ? acquisitionOf(record.objectId, nights) : null,
-    gear: show('gear') ? gearOf(record.objectId, nights) : null,
+    // The filters' gear names belong to the rig block: hidden with it.
+    acquisition: show('acquisition') ? acquisitionOf(record.objectId, nights, show('gear') && rigs ? rigs.filters : new Map()) : null,
+    gear: show('gear') && rigs ? rigs.gear : null,
     sky: wcs && show('sky') ? skyOf(wcs) : null,
     about: show('about') ? aboutOf(object ?? null, wcs) : null,
     processing: show('processing')

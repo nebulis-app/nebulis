@@ -149,7 +149,9 @@ export function renderSharePage(d: SharePageData, links: SharePageLinks, lang: S
   const objectLine = [d.object.catalogId, d.object.type, d.object.constellation].filter(Boolean).join(' · ');
   const span = d.nights.length === 1 ? night(d.nights[0])
     : d.nights.length > 1 ? `${night(d.nights[0])} – ${night(d.nights[d.nights.length - 1])}` : null;
-  const filters = d.acquisition ? d.acquisition.rows.map(r => r.filter ?? w.noFilter) : [];
+  // A filter by the one it is when the owner linked it ("Antlia Ha 3nm"), else as the frames name it.
+  const filterName = (r: { filter: string | null; filterGear?: string | null }) => r.filterGear ?? r.filter ?? w.noFilter;
+  const filters = d.acquisition ? d.acquisition.rows.map(filterName) : [];
 
   const stats: string[] = [];
   const stat = (value: string, label: string) => stats.push(`<div class="stat"><span class="v">${e(value)}</span><span class="l">${e(label)}</span></div>`);
@@ -166,13 +168,16 @@ export function renderSharePage(d: SharePageData, links: SharePageLinks, lang: S
     panels.push(`<div class="panel"><h2>${e(w.telescope)}</h2>${d.gear.map(g => facts([
       [w.telescope, g.telescope],
       [w.model, g.model && g.model !== g.telescope ? g.model : null],
-      [w.optics, g.optics],
+      [w.tube, g.tube ?? null],
+      [w.reducer, g.reducer ?? null],
+      [w.camera, g.camera ?? null],
+      [w.optics, g.tube || g.reducer ? null : g.optics],
       [w.focalLength, g.focalLengthMm ? `${num(Math.round(g.focalLengthMm))} mm` : null],
     ])).join('')}</div>`);
   }
   if (d.acquisition && d.acquisition.rows.length > 0) {
     panels.push(`<div class="panel"><h2>${e(w.acquisition)}</h2><table><thead><tr><th>${e(w.filter)}</th><th class="n">${e(w.frames)}</th><th class="n">${e(w.integration)}</th></tr></thead><tbody>${
-      d.acquisition.rows.map(r => `<tr><td>${e(r.filter ?? w.noFilter)}</td><td class="n">${num(r.frames)}</td><td class="n">${e(formatDuration(r.exposureSec))}</td></tr>`).join('')
+      d.acquisition.rows.map(r => `<tr><td>${e(filterName(r))}</td><td class="n">${num(r.frames)}</td><td class="n">${e(formatDuration(r.exposureSec))}</td></tr>`).join('')
     }</tbody><tfoot><tr><td>${e(w.total)}</td><td class="n">${num(d.acquisition.frames)}</td><td class="n">${e(formatDuration(d.acquisition.exposureSec))}</td></tr></tfoot></table></div>`);
   }
 

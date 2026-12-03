@@ -982,7 +982,26 @@
       "autofocus": "Laatste autofocus",
       "flips": "Meridiaanflips",
       "problemsCount_one": "{{count}} probleem",
-      "problemsCount_other": "{{count}} problemen"
+      "problemsCount_other": "{{count}} problemen",
+      "failed": "Plan gestopt: {{error}}",
+      "flipping": "Meridiaanflip bezig",
+      "centering": "Doel centreren, poging {{n}}",
+      "centerFailed": "Centreren mislukt: {{error}}",
+      "autofocusRunning": "Autofocus bezig",
+      "solvesFailed": "{{n}} plate solves achter elkaar mislukt ({{stars}} sterren)",
+      "ended": "Plan klaar",
+      "targetOf": "Doel {{index}} van {{total}}",
+      "planFrames": "plan {{done}} van {{total}} opnamen",
+      "exposure": {
+        "light": "Light-belichting",
+        "center": "Belichting om te centreren",
+        "focus": "Autofocusbelichting",
+        "flip": "Belichting voor de flip",
+        "other": "Belichting"
+      },
+      "solveOk": "Laatste plate solve {{time}}: {{stars}} sterren",
+      "solveFailed": "Plate solve mislukt om {{time}} ({{stars}} sterren)",
+      "hfd": "HFD {{hfd}}"
     },
     "guiding": {
       "title": "Guiding",
@@ -1000,8 +1019,12 @@
         "Calibrating": "Kalibreren",
         "LostLock": "Vergrendeling kwijt",
         "Paused": "Gepauzeerd",
-        "Selected": "Ster gekozen"
-      }
+        "Selected": "Ster gekozen",
+        "Starting": "Starten"
+      },
+      "since": "sinds {{time}}",
+      "settleOk": "Gestabiliseerd om {{time}}",
+      "settleFailed": "Stabiliseren mislukt om {{time}}: {{error}}"
     },
     "camera": {
       "title": "Camera en ASIAIR",
@@ -1045,8 +1068,13 @@
       "position": "Positie {{position}}",
       "atAutofocus": "bij de autofocus van {{time}}",
       "noFilterChange": "Vannacht geen wissel gelogd",
-      "caaLive": "CAA op {{angle}}° (mechanisch, live)"
-    }
+      "caaLive": "CAA op {{angle}}° (mechanisch, live)",
+      "slewing": "draait",
+      "liveAt": "live, {{time}}",
+      "live": "live",
+      "slot": "Positie {{slot}}"
+    },
+    "alert": "ASIAIR-melding om {{time}}: {{message}}"
   },
   "printReport": {
     "night": {

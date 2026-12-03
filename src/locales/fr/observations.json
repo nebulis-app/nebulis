@@ -982,7 +982,26 @@
       "autofocus": "Dernier autofocus",
       "flips": "Retournements",
       "problemsCount_one": "{{count}} problème",
-      "problemsCount_other": "{{count}} problèmes"
+      "problemsCount_other": "{{count}} problèmes",
+      "failed": "Plan arrêté : {{error}}",
+      "flipping": "Retournement méridien en cours",
+      "centering": "Centrage de la cible, essai {{n}}",
+      "centerFailed": "Centrage échoué : {{error}}",
+      "autofocusRunning": "Autofocus en cours",
+      "solvesFailed": "{{n}} résolutions échouées d'affilée ({{stars}} étoiles)",
+      "ended": "Plan terminé",
+      "targetOf": "Cible {{index}} sur {{total}}",
+      "planFrames": "plan {{done}} poses sur {{total}}",
+      "exposure": {
+        "light": "Pose de lumière",
+        "center": "Pose de centrage",
+        "focus": "Pose d'autofocus",
+        "flip": "Pose du retournement",
+        "other": "Pose"
+      },
+      "solveOk": "Dernière résolution {{time}} : {{stars}} étoiles",
+      "solveFailed": "Résolution échouée à {{time}} ({{stars}} étoiles)",
+      "hfd": "HFD {{hfd}}"
     },
     "guiding": {
       "title": "Guidage",
@@ -1000,8 +1019,12 @@
         "Calibrating": "Calibration",
         "LostLock": "Verrouillage perdu",
         "Paused": "En pause",
-        "Selected": "Étoile choisie"
-      }
+        "Selected": "Étoile choisie",
+        "Starting": "Démarrage"
+      },
+      "since": "depuis {{time}}",
+      "settleOk": "Stabilisé à {{time}}",
+      "settleFailed": "Stabilisation échouée à {{time}} : {{error}}"
     },
     "camera": {
       "title": "Caméra et ASIAIR",
@@ -1045,8 +1068,13 @@
       "position": "Position {{position}}",
       "atAutofocus": "à l'autofocus de {{time}}",
       "noFilterChange": "Aucun changement noté cette nuit",
-      "caaLive": "CAA à {{angle}}° (mécanique, en direct)"
-    }
+      "caaLive": "CAA à {{angle}}° (mécanique, en direct)",
+      "slewing": "en mouvement",
+      "liveAt": "en direct, {{time}}",
+      "live": "en direct",
+      "slot": "Position {{slot}}"
+    },
+    "alert": "Alerte de l'ASIAIR à {{time}} : {{message}}"
   },
   "printReport": {
     "night": {

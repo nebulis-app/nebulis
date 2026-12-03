@@ -986,7 +986,7 @@
       "cameraMatch": "Cameranaam in de opnamen",
       "cameraAny": "Elke camera",
       "filters": "Filters",
-      "filtersHelp": "Koppel elke filternaam uit je opnamen aan het juiste filter.",
+      "filtersHelp": "Koppel elke filternaam uit je opnamen aan het filter in je wiel.",
       "noFilters": "Nog geen filternaam in de opnamen van deze telescoop.",
       "frames_one": "{{count}} opname",
       "frames_other": "{{count}} opnamen",
@@ -996,8 +996,12 @@
       "add": "Toevoegen",
       "addFilter": "Toevoegen",
       "addFilterPlaceholder": "Filternaam in de opnamen",
-      "filterCount_one": "{{count}} filter",
-      "filterCount_other": "{{count}} filters"
+      "help": "Waaruit deze telescoop bestaat, gelijk bij elke gemonteerde optische configuratie. Elke configuratie hieronder voegt alleen haar reducer toe.",
+      "filterWheel": "Filterwiel",
+      "focuser": "Focusser",
+      "rotator": "Rotator",
+      "unlinked": "Niet in opnamen",
+      "detach": "Van deze telescoop halen"
     },
     "configNameLabel": "Naam",
     "configNamePlaceholder": "bijv. Zonder reducer, 0,8x-reducer",

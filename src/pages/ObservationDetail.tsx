@@ -304,7 +304,7 @@ function ObservationDetailPage() {
   const gearList = useQuery({ queryKey: ['gear'], queryFn: listGear, staleTime: 60_000 });
   const nightGear = useMemo(() => {
     const config = telescopeForObs?.opticalConfigs.find(c => c.id === observation?.optics?.configId) ?? null;
-    return nightGearParts(config, gearList.data ?? [], observation?.optics?.fileCamera ?? null,
+    return nightGearParts(telescopeForObs?.id, config, gearList.data ?? [], observation?.optics?.fileCamera ?? null,
       subFrames.map(f => f.filter).filter((x): x is string => !!x));
   }, [telescopeForObs, observation?.optics, gearList.data, subFrames]);
   // With subframes synced, each frame's own timestamp and exposure say when the

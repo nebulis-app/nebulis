@@ -15,7 +15,7 @@ import { addDaysToDateKey, localDateKey } from './timezone.js';
 import { forgetGearInOpticalConfigs } from './telescopeOpticalConfigs.js';
 
 export const GEAR_KINDS = [
-  'ota', 'filter', 'camera', 'lens', 'reducer', 'mount', 'tripod', 'dewHeater', 'power', 'computer', 'accessory', 'other',
+  'ota', 'filter', 'filterWheel', 'camera', 'focuser', 'rotator', 'lens', 'reducer', 'mount', 'tripod', 'dewHeater', 'power', 'computer', 'accessory', 'other',
 ] as const;
 export type GearKind = (typeof GEAR_KINDS)[number];
 
@@ -71,8 +71,19 @@ const COMMON: Record<string, SpecRule> = { drawW: num(0, 2000) };
 const RULES: Record<GearKind, Record<string, SpecRule>> = {
   // The telescope tube itself (refractor, reflector), for a rig whose profile is its controller (an ASIAIR).
   ota: { apertureMm: num(10, 2000), focalLengthMm: num(50, 20000) },
-  filter: { type: { kind: 'enum', values: FILTER_TYPES }, bandsNm: { kind: 'text', max: 60 }, size: { kind: 'text', max: 20 } },
-  camera: { sensorWidthMm: num(0.1, 100), sensorHeightMm: num(0.1, 100), pixelUm: num(0.1, 50), cooled: { kind: 'boolean' } },
+  // frameName: the name this filter has in the frames (the wheel slot's name, FILTER), which links frames to it.
+  filter: {
+    type: { kind: 'enum', values: FILTER_TYPES }, bandsNm: { kind: 'text', max: 60 }, size: { kind: 'text', max: 20 },
+    frameName: { kind: 'text', max: 80 },
+  },
+  filterWheel: { slots: { kind: 'integer', min: 1, max: 12 } },
+  // frameName: the name the camera writes in its FITS (INSTRUME), which tells it apart from another camera on the rig.
+  camera: {
+    sensorWidthMm: num(0.1, 100), sensorHeightMm: num(0.1, 100), pixelUm: num(0.1, 50), cooled: { kind: 'boolean' },
+    frameName: { kind: 'text', max: 80 },
+  },
+  focuser: {},
+  rotator: {},
   lens: { focalLengthMm: num(1, 5000) },
   reducer: { factor: num(0.1, 3) },
   mount: { payloadKg: num(0, 200), goto: { kind: 'boolean' } },

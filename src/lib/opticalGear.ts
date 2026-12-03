@@ -1,21 +1,11 @@
 /**
- * Linking an optical configuration's gear to what its frames say: a filter name the frames carry ("H", "OIII") to a
- * filter in the gear list, and the camera name in the FITS (INSTRUME) to the configuration. These are suggestions the
- * owner confirms in Settings → Telescopes; nothing is linked without them.
+ * A telescope's hardware and what its frames say. The rig (tube, camera, filter wheel and filters, focuser, rotator) is
+ * gear attached to the telescope (GearItem.telescopeId); an optical configuration only adds its reducer. The camera and
+ * each filter carry the name the frames give them (`specs.frameName`: INSTRUME, FILTER), which links a night's frames
+ * to them. Suggestions here are ones the owner confirms in Settings → Telescopes; nothing is linked without them.
  */
-import { gearLabel, type GearItem } from './api/gear';
-import type { OpticalConfigFilter, SeenGear, TelescopeOpticalConfig } from './api/telescopes';
-
-/** The gear part of an optical configuration, as the settings form edits it. */
-export interface OpticalGearState {
-  scopeGearId: string | null;
-  reducerGearId: string | null;
-  cameraGearId: string | null;
-  cameraMatch: string | null;
-  filters: OpticalConfigFilter[];
-}
-
-export const NO_OPTICAL_GEAR: OpticalGearState = { scopeGearId: null, reducerGearId: null, cameraGearId: null, cameraMatch: null, filters: [] };
+import { gearLabel, type GearItem, type GearKind } from './api/gear';
+import type { SeenGear, TelescopeOpticalConfig } from './api/telescopes';
 
 type Band = 'ha' | 'oiii' | 'sii' | 'hb' | 'l' | 'r' | 'g' | 'b';
 
@@ -45,8 +35,10 @@ export function frameBand(name: string): Band | null {
 }
 
 /** The bands a filter's name names: "Antlia 3nm Ha Pro" → ha; "Baader H-alpha 7nm" → ha. */
-export function gearBands(item: Pick<GearItem, 'name' | 'model' | 'brand'>): Set<Band> {
-  const text = `${item.brand} ${item.name} ${item.model}`.toLowerCase();
+export function gearBands(item: Pick<GearItem, 'name' | 'model' | 'brand'> & { specs?: GearItem['specs'] }): Set<Band> {
+  // The bands the owner typed for it count too: "Ha/OIII" on a dual-band filter called "D1".
+  const bands = typeof item.specs?.bandsNm === 'string' ? item.specs.bandsNm : '';
+  const text = `${item.brand} ${item.name} ${item.model} ${bands}`.toLowerCase();
   const out = new Set<Band>();
   for (const word of text.split(/[^a-z0-9α-ω]+/)) {
     const band = GEAR_WORDS[word];
@@ -84,54 +76,78 @@ export function suggestCameraMatch(seen: SeenGear['cameras'], focalLengthMm: num
   return names.length === 1 ? names[0]! : null;
 }
 
-/** The filter names to offer: those the frames carry, then any already linked that the frames no longer show. */
-export function filterNamesToLink(seen: SeenGear['filters'], linked: readonly OpticalConfigFilter[]): string[] {
+/** The name the frames give a camera or a filter, from its gear. */
+export function frameNameOf(item: Pick<GearItem, 'specs'>): string | null {
+  const v = item.specs.frameName;
+  return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
+}
+
+/** The filter names to offer: those the frames carry, then any the rig's filters are named by that the frames no longer show. */
+export function filterNamesToLink(seen: SeenGear['filters'], rigFilters: readonly GearItem[]): string[] {
   const names = seen.map(f => f.name).filter(n => n !== '');
-  for (const f of linked) if (!names.some(n => n.toLowerCase() === f.match.toLowerCase())) names.push(f.match);
+  for (const f of rigFilters) {
+    const name = frameNameOf(f);
+    if (name && !names.some(n => n.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
   return names;
 }
 
-/** The gear item linked to a frame's filter name in a configuration, or null. */
-export function linkedFilter(config: Pick<TelescopeOpticalConfig, 'filters'>, frameName: string, gear: readonly GearItem[]): GearItem | null {
-  const link = config.filters.find(f => f.match.toLowerCase() === frameName.trim().toLowerCase());
-  return link ? gear.find(g => g.id === link.gearId) ?? null : null;
-}
+/** The single-item parts of a rig, in the order they are listed. */
+export const RIG_SLOTS: readonly GearKind[] = ['ota', 'camera', 'filterWheel', 'focuser', 'rotator'];
 
-/** A configuration's gear, resolved: the items themselves, each null when not set or no longer in the list. */
-export function configGear(config: TelescopeOpticalConfig, gear: readonly GearItem[]) {
-  const byId = (id: string | null) => (id ? gear.find(g => g.id === id) ?? null : null);
+/** A telescope's hardware: the gear attached to it and not archived, by kind. */
+export function rigGear(telescopeId: string | null | undefined, gear: readonly GearItem[]) {
+  const mine = telescopeId ? gear.filter(g => g.telescopeId === telescopeId && g.archivedAt === null) : [];
+  const first = (kind: GearKind) => mine.find(g => g.kind === kind) ?? null;
   return {
-    scope: byId(config.scopeGearId),
-    reducer: byId(config.reducerGearId),
-    camera: byId(config.cameraGearId),
-    filters: config.filters.flatMap(f => {
-      const item = byId(f.gearId);
-      return item ? [{ match: f.match, item }] : [];
-    }),
+    tube: first('ota'),
+    cameras: mine.filter(g => g.kind === 'camera'),
+    wheel: first('filterWheel'),
+    focuser: first('focuser'),
+    rotator: first('rotator'),
+    filters: mine.filter(g => g.kind === 'filter'),
   };
 }
 
+/** The rig's filter the frames call `frameName`, or null. */
+export function filterForFrameName(filters: readonly GearItem[], frameName: string): GearItem | null {
+  const key = frameName.trim().toLowerCase();
+  return filters.find(f => frameNameOf(f)?.toLowerCase() === key) ?? null;
+}
+
+/** The rig's camera a night was shot with: the one its FITS name, else the rig's only camera. */
+export function cameraForNight(cameras: readonly GearItem[], fileCamera: string | null): GearItem | null {
+  if (fileCamera) {
+    const named = cameras.find(c => frameNameOf(c)?.toLowerCase() === fileCamera.toLowerCase());
+    if (named) return named;
+    if (cameras.some(c => frameNameOf(c))) return null;
+  }
+  return cameras.length === 1 ? cameras[0]! : null;
+}
+
 /**
- * One night's hardware as a line: the tube, the reducer, the camera, then the filters the night's frames used, each by
- * the filter it is linked to (else as the frames name it). The configuration's camera only when the night's FITS name
- * it (or the configuration does not say which name); a night shot with another camera shows the name its FITS give.
+ * One night's hardware as a line: the tube, the configuration's reducer, the camera, then the filters the night's
+ * frames used, each by the filter its name is linked to (else as the frames name it). A night whose FITS name a camera
+ * the rig does not have shows that name.
  */
 export function nightGearParts(
-  config: TelescopeOpticalConfig | null,
+  telescopeId: string | null | undefined,
+  config: Pick<TelescopeOpticalConfig, 'reducerGearId'> | null,
   gear: readonly GearItem[],
   fileCamera: string | null,
   nightFilters: readonly string[],
 ): string[] {
-  const g = config ? configGear(config, gear) : null;
+  const rig = rigGear(telescopeId, gear);
+  const reducer = config?.reducerGearId ? gear.find(g => g.id === config.reducerGearId) ?? null : null;
+  const camera = cameraForNight(rig.cameras, fileCamera);
   const parts: string[] = [];
-  if (g?.scope) parts.push(gearLabel(g.scope));
-  if (g?.reducer) parts.push(gearLabel(g.reducer));
-  const sameCamera = !config?.cameraMatch || !fileCamera || config.cameraMatch.toLowerCase() === fileCamera.toLowerCase();
-  if (g?.camera && sameCamera) parts.push(gearLabel(g.camera));
+  if (rig.tube) parts.push(gearLabel(rig.tube));
+  if (reducer) parts.push(gearLabel(reducer));
+  if (camera) parts.push(gearLabel(camera));
   else if (fileCamera) parts.push(fileCamera);
   const filters = [...new Set(nightFilters.map(f => f.trim()).filter(Boolean))]
     .map(name => {
-      const item = config ? linkedFilter(config, name, gear) : null;
+      const item = filterForFrameName(rig.filters, name);
       return item ? gearLabel(item) : name;
     });
   if (filters.length > 0) parts.push(filters.join(', '));

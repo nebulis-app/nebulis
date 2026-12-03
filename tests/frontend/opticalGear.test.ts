@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { GearItem } from '../../src/lib/api/gear';
-import { configGear, filterNamesToLink, frameBand, gearBands, suggestCameraMatch, suggestFilterGear } from '../../src/lib/opticalGear';
+import { cameraForNight, filterNamesToLink, frameBand, gearBands, nightGearParts, rigGear, suggestCameraMatch, suggestFilterGear } from '../../src/lib/opticalGear';
 
-const filter = (id: string, name: string, brand = ''): GearItem => ({
-  id, kind: 'filter', name, brand, model: '', specs: {}, telescopeId: null, notes: '', archivedAt: null, createdAt: '', updatedAt: '',
+const item = (id: string, kind: GearItem['kind'], name: string, brand = '', specs: GearItem['specs'] = {}, telescopeId: string | null = null): GearItem => ({
+  id, kind, name, brand, model: '', specs, telescopeId, notes: '', archivedAt: null, createdAt: '', updatedAt: '',
 });
+const filter = (id: string, name: string, brand = '', specs: GearItem['specs'] = {}) => item(id, 'filter', name, brand, specs);
 
 describe('optical configuration gear', () => {
   const ha = filter('ha', 'Ha 3nm', 'Antlia');
@@ -47,18 +48,44 @@ describe('optical configuration gear', () => {
     expect(suggestCameraMatch([seen[0]!], null)).toBe('ZWO ASI2600MM Pro');
   });
 
-  it('offers the frame filter names, then linked ones the frames no longer show', () => {
-    expect(filterNamesToLink([{ name: 'H', frames: 10 }, { name: '', frames: 3 }], [{ gearId: 'x', match: 'OIII' }, { gearId: 'y', match: 'h' }]))
-      .toEqual(['H', 'OIII']);
+  it('reads a dual-band filter by the bands typed for it', () => {
+    const d1 = filter('d1', 'D1', 'Askar', { bandsNm: 'Ha 7nm / OIII 7nm' });
+    const d2 = filter('d2', 'D2', 'Askar', { bandsNm: 'SII 7nm / OIII 7nm' });
+    expect(suggestFilterGear('H', [d1, d2])?.id).toBe('d1');
+    expect(suggestFilterGear('SII', [d1, d2])?.id).toBe('d2');
+    expect(suggestFilterGear('OIII', [d1, d2])).toBeNull();
   });
 
-  it('resolves a configuration gear, dropping links to gear that is gone', () => {
-    const resolved = configGear({
-      id: 'c', profileId: 'p', name: 'Native', focalLengthMm: 600, sensorWidthMm: 23.5, sensorHeightMm: 15.7, pixelSizeUm: 3.76,
-      createdAt: '', scopeGearId: 'gone', reducerGearId: null, cameraGearId: null, cameraMatch: null,
-      filters: [{ gearId: 'ha', match: 'H' }, { gearId: 'gone', match: 'OIII' }],
-    }, all);
-    expect(resolved.scope).toBeNull();
-    expect(resolved.filters).toEqual([{ match: 'H', item: ha }]);
+  it('offers the frame filter names, then those the rig filters carry that the frames no longer show', () => {
+    expect(filterNamesToLink([{ name: 'H', frames: 10 }, { name: '', frames: 3 }], [
+      filter('a', 'OIII 3nm', '', { frameName: 'OIII' }), filter('b', 'Ha 3nm', '', { frameName: 'h' }), filter('c', 'L'),
+    ])).toEqual(['H', 'OIII']);
+  });
+
+  it('builds a night line from the rig, the configuration reducer and the night filters', () => {
+    const rig = 'elendil';
+    const gear = [
+      item('t', 'ota', '91 FRA', 'Askar', {}, rig),
+      item('c', 'camera', 'ASI585MC Air Duo', 'ZWO', { frameName: 'ZWO ASI585MC Air' }, rig),
+      item('w', 'filterWheel', 'EFW', 'ZWO', {}, rig),
+      item('f1', 'filter', 'D1', 'Askar', { frameName: 'H' }, rig),
+      item('f2', 'filter', 'D2', 'Askar', { frameName: 'SII' }, rig),
+      item('r', 'reducer', '0.8x', 'Askar'),
+      item('other', 'ota', 'Somebody else', '', {}, 'another'),
+    ];
+    expect(rigGear(rig, gear).tube?.id).toBe('t');
+    expect(rigGear(rig, gear).filters.map(f => f.id)).toEqual(['f1', 'f2']);
+    expect(nightGearParts(rig, { reducerGearId: 'r' }, gear, 'ZWO ASI585MC Air', ['H', 'H', 'SII', 'L']))
+      .toEqual(['Askar 91 FRA', 'Askar 0.8x', 'ZWO ASI585MC Air Duo', 'Askar D1, Askar D2, L']);
+    expect(nightGearParts(rig, null, gear, 'ZWO ASI533MC Pro', [])).toEqual(['Askar 91 FRA', 'ZWO ASI533MC Pro']);
+  });
+
+  it('picks the rig camera a night was shot with', () => {
+    const named = item('a', 'camera', 'A', '', { frameName: 'ZWO ASI2600MM Pro' });
+    const plain = item('b', 'camera', 'B');
+    expect(cameraForNight([named, plain], 'ZWO ASI2600MM Pro')?.id).toBe('a');
+    expect(cameraForNight([named, plain], 'Other')).toBeNull();
+    expect(cameraForNight([plain], 'Other')?.id).toBe('b');
+    expect(cameraForNight([plain], null)?.id).toBe('b');
   });
 });

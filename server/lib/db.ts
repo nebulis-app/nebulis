@@ -1595,15 +1595,10 @@ db.exec(`
     db.prepare('UPDATE librarySessions SET focalResolved = 0 WHERE focalResolved = 1').run();
   }
 
-  // What an optical configuration is made of, as gear (lib/gear.ts): the telescope tube, the reducer, the camera (with
-  // the name its FITS give it, INSTRUME) and the filters, each linked to the name the frames carry ([{ gearId, match }]).
+  // The reducer an optical configuration puts in, as gear (lib/gear.ts); null for the native train. The rest of the rig
+  // is gear attached to the telescope (gearItems.telescopeId).
   const ocCols = db.prepare<[], { name: string }>('PRAGMA table_info(telescopeOpticalConfigs)').all();
-  for (const [name, type] of [
-    ['scopeGearId', 'TEXT'], ['reducerGearId', 'TEXT'], ['cameraGearId', 'TEXT'], ['cameraMatch', 'TEXT'],
-    ['filtersJson', "TEXT NOT NULL DEFAULT '[]'"],
-  ] as const) {
-    if (!ocCols.some(c => c.name === name)) db.prepare(`ALTER TABLE telescopeOpticalConfigs ADD COLUMN ${name} ${type}`).run();
-  }
+  if (!ocCols.some(c => c.name === 'reducerGearId')) db.prepare('ALTER TABLE telescopeOpticalConfigs ADD COLUMN reducerGearId TEXT').run();
 
   const loCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryObjects)').all();
   if (!loCols.some(c => c.name === 'primaryTelescopeId')) {

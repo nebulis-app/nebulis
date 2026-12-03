@@ -76,47 +76,43 @@ describe('optical configuration gear', () => {
     expect(seen.filters.map(f => f.name)).toContain('L-eXtreme');
   });
 
-  it('links gear of the right kind, and forgets gear that is deleted', () => {
-    const tube = createGear({ kind: 'ota', name: 'Askar 107PHQ', specs: { apertureMm: 107, focalLengthMm: 749 } });
-    const camera = createGear({ kind: 'camera', name: 'ASI2600MM Pro', brand: 'ZWO' });
-    const ha = createGear({ kind: 'filter', name: 'Ha 3nm', brand: 'Antlia' });
-    const cfg = addOpticalConfig(rig, {
-      name: 'Native', focalLengthMm: 609, sensorWidthMm: 23.5, sensorHeightMm: 15.7,
-      scopeGearId: tube.id, cameraGearId: camera.id, cameraMatch: ' ZWO ASI2600MM Pro ',
-      filters: [{ gearId: ha.id, match: 'Ha' }, { gearId: ha.id, match: 'ha' }],
-    });
-    expect(cfg.scopeGearId).toBe(tube.id);
-    expect(cfg.cameraMatch).toBe('ZWO ASI2600MM Pro');
-    expect(cfg.filters).toEqual([{ gearId: ha.id, match: 'Ha' }]);
-    expect(tube.specs).toEqual({ apertureMm: 107, focalLengthMm: 749 });
-
-    // A filter is not a camera.
-    expect(() => updateOpticalConfig(cfg.id, { cameraGearId: ha.id })).toThrow(OpticalGearError);
-    // An update that leaves the gear out keeps it.
-    expect(updateOpticalConfig(cfg.id, { name: 'Native 609' })?.cameraGearId).toBe(camera.id);
-
-    deleteGear(ha.id);
-    deleteGear(camera.id);
-    const after = getOpticalConfigById(cfg.id);
-    expect(after?.filters).toEqual([]);
-    expect(after?.cameraGearId).toBeNull();
-    expect(after?.cameraMatch).toBeNull();
-    expect(after?.scopeGearId).toBe(tube.id);
+  it('keeps a camera and a filter frame name with the gear, and new rig kinds', () => {
+    const camera = createGear({ kind: 'camera', name: 'ASI585MC Air Duo', brand: 'ZWO', telescopeId: rig, specs: { frameName: 'ZWO ASI585MC Air' } });
+    const d1 = createGear({ kind: 'filter', name: 'D1', brand: 'Askar', telescopeId: rig, specs: { frameName: 'H', bandsNm: 'Ha/OIII' } });
+    expect(camera.specs).toEqual({ frameName: 'ZWO ASI585MC Air' });
+    expect(d1.specs).toEqual({ frameName: 'H', bandsNm: 'Ha/OIII' });
+    for (const kind of ['ota', 'filterWheel', 'focuser', 'rotator'] as const) {
+      expect(createGear({ kind, name: kind, telescopeId: rig }).telescopeId).toBe(rig);
+    }
   });
 
-  it('takes the gear through the routes', async () => {
+  it('gives a configuration its reducer only, and forgets a deleted one', () => {
+    const reducer = createGear({ kind: 'reducer', name: '0.8x', brand: 'Askar', specs: { factor: 0.8 } });
+    const filter = createGear({ kind: 'filter', name: 'D2', brand: 'Askar' });
+    const native = addOpticalConfig(rig, { name: 'Native', focalLengthMm: 609, sensorWidthMm: 11.2, sensorHeightMm: 6.3 });
+    expect(native.reducerGearId).toBeNull();
+    const reduced = addOpticalConfig(rig, { name: 'Reduced', focalLengthMm: 487, sensorWidthMm: 11.2, sensorHeightMm: 6.3, reducerGearId: reducer.id });
+    expect(reduced.reducerGearId).toBe(reducer.id);
+    // A filter is not a reducer.
+    expect(() => updateOpticalConfig(reduced.id, { reducerGearId: filter.id })).toThrow(OpticalGearError);
+    // An update that leaves the reducer out keeps it; null takes it out.
+    expect(updateOpticalConfig(reduced.id, { name: 'Reduced 0.8x' })?.reducerGearId).toBe(reducer.id);
+    expect(updateOpticalConfig(native.id, { reducerGearId: null })?.reducerGearId).toBeNull();
+    deleteGear(reducer.id);
+    expect(getOpticalConfigById(reduced.id)?.reducerGearId).toBeNull();
+  });
+
+  it('takes the reducer through the routes', async () => {
     const app = routeApp(telescopesRouter);
-    const reducer = createGear({ kind: 'reducer', name: '0.8x', specs: { factor: 0.8 } });
+    const reducer = createGear({ kind: 'reducer', name: '0.75x', specs: { factor: 0.75 } });
     const sii = createGear({ kind: 'filter', name: 'SII 3nm', brand: 'Antlia' });
     const add = await request(app).post(`/${rig}/optical-configs`).send({
-      name: 'Reduced', focalLengthMm: 487, sensorWidthMm: 23.5, sensorHeightMm: 15.7,
-      reducerGearId: reducer.id, filters: [{ gearId: sii.id, match: 'SII' }],
+      name: 'Reduced', focalLengthMm: 456, sensorWidthMm: 11.2, sensorHeightMm: 6.3, reducerGearId: reducer.id,
     });
     expect(add.status).toBe(200);
     expect(add.body.data.reducerGearId).toBe(reducer.id);
-    expect(add.body.data.filters).toEqual([{ gearId: sii.id, match: 'SII' }]);
 
-    const wrong = await request(app).put(`/${rig}/optical-configs/${add.body.data.id}`).send({ scopeGearId: sii.id });
+    const wrong = await request(app).put(`/${rig}/optical-configs/${add.body.data.id}`).send({ reducerGearId: sii.id });
     expect(wrong.status).toBe(422);
 
     const seen = await request(app).get(`/${rig}/seen-gear`);

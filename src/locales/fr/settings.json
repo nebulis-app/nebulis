@@ -986,7 +986,7 @@
       "cameraMatch": "Nom de la caméra dans les poses",
       "cameraAny": "N'importe quelle caméra",
       "filters": "Filtres",
-      "filtersHelp": "Associe chaque nom de filtre de tes poses au filtre correspondant.",
+      "filtersHelp": "Associe chaque nom de filtre de tes poses au filtre de ta roue.",
       "noFilters": "Aucun nom de filtre dans les poses de ce télescope pour l'instant.",
       "frames_one": "{{count}} pose",
       "frames_other": "{{count}} poses",
@@ -996,8 +996,12 @@
       "add": "Ajouter",
       "addFilter": "Ajouter",
       "addFilterPlaceholder": "Nom du filtre dans les poses",
-      "filterCount_one": "{{count}} filtre",
-      "filterCount_other": "{{count}} filtres"
+      "help": "Ce qui compose ce télescope, identique quelle que soit la configuration optique montée. Chaque configuration ci-dessous n'ajoute que son réducteur.",
+      "filterWheel": "Roue à filtres",
+      "focuser": "Focuser",
+      "rotator": "Rotateur",
+      "unlinked": "Absent des poses",
+      "detach": "Retirer de ce télescope"
     },
     "configNameLabel": "Nom",
     "configNamePlaceholder": "ex. Native, 0.8x Reducer",

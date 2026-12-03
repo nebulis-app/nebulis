@@ -986,7 +986,7 @@
       "cameraMatch": "Kameraname in den Aufnahmen",
       "cameraAny": "Jede Kamera",
       "filters": "Filter",
-      "filtersHelp": "Ordne jeden Filternamen aus deinen Aufnahmen dem passenden Filter zu.",
+      "filtersHelp": "Ordne jeden Filternamen aus deinen Aufnahmen dem Filter in deinem Rad zu.",
       "noFilters": "Noch kein Filtername in den Aufnahmen dieses Teleskops.",
       "frames_one": "{{count}} Aufnahme",
       "frames_other": "{{count}} Aufnahmen",
@@ -996,8 +996,12 @@
       "add": "Hinzufügen",
       "addFilter": "Hinzufügen",
       "addFilterPlaceholder": "Filtername in den Aufnahmen",
-      "filterCount_one": "{{count}} Filter",
-      "filterCount_other": "{{count}} Filter"
+      "help": "Woraus dieses Teleskop besteht, gleich bei jeder montierten optischen Konfiguration. Jede Konfiguration unten fügt nur ihren Reducer hinzu.",
+      "filterWheel": "Filterrad",
+      "focuser": "Fokussierer",
+      "rotator": "Rotator",
+      "unlinked": "Nicht in Aufnahmen",
+      "detach": "Von diesem Teleskop entfernen"
     },
     "configNameLabel": "Name",
     "configNamePlaceholder": "z. B. Native, 0.8x Reducer",

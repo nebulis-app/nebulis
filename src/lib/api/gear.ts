@@ -1,8 +1,8 @@
 import { fetchJSON } from './client';
 
-/** Mirrors server/lib/gear.ts. Only what the app uses so far: the optical configurations link to it. */
+/** Mirrors server/lib/gear.ts. Only what the app uses so far: a telescope's hardware and its optical configurations' reducers. */
 export type GearKind =
-  | 'ota' | 'filter' | 'camera' | 'lens' | 'reducer' | 'mount' | 'tripod' | 'dewHeater' | 'power' | 'computer' | 'accessory' | 'other';
+  | 'ota' | 'filter' | 'filterWheel' | 'camera' | 'focuser' | 'rotator' | 'lens' | 'reducer' | 'mount' | 'tripod' | 'dewHeater' | 'power' | 'computer' | 'accessory' | 'other';
 
 export interface GearItem {
   id: string;
@@ -29,6 +29,8 @@ export interface GearItemInput {
 
 export const listGear = () => fetchJSON<GearItem[]>('/gear');
 export const createGear = (input: GearItemInput) => fetchJSON<GearItem>('/gear', { method: 'POST', body: JSON.stringify(input) });
+export const updateGear = (id: string, patch: Partial<GearItemInput>) =>
+  fetchJSON<GearItem>(`/gear/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(patch) });
 
 /** "Antlia 3nm Ha", from the name the owner gave and, when it adds anything, the brand. */
 export function gearLabel(item: Pick<GearItem, 'name' | 'brand'>): string {

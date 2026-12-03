@@ -5415,7 +5415,7 @@ export const spec = {
       get: {
         summary: 'Cameras and filters seen in a telescope\'s frames',
         tags: ['Telescope'],
-        description: 'Admin only. The cameras (INSTRUME, with the focal length those nights recorded) and the filters (as the library names them) that this telescope\'s frames carry, read from cached headers, so an optical configuration can link them to gear.',
+        description: 'Admin only. The cameras (INSTRUME, with the focal length those nights recorded) and the filters (as the library names them) that this telescope\'s frames carry, read from cached headers, so the telescope\'s camera and filters can be linked to its gear.',
         parameters: [idParam],
         responses: {
           200: {

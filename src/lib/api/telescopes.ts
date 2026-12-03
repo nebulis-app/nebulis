@@ -135,19 +135,9 @@ export interface TelescopeOpticalConfig {
   /** Pixel pitch in microns. Optional — only drives the arcsec/pixel readout. */
   pixelSizeUm: number | null;
   createdAt: string;
-  /** What the train is made of, as gear (src/lib/api/gear.ts). Each optional. */
-  scopeGearId: string | null;
+  /** The reducer or flattener this train puts in (gear, src/lib/api/gear.ts), or null for the native train. The rest
+   *  of the rig is gear attached to the telescope (GearItem.telescopeId). */
   reducerGearId: string | null;
-  cameraGearId: string | null;
-  /** The name the camera writes in its FITS (INSTRUME). */
-  cameraMatch: string | null;
-  /** Each filter, linked to the name the frames give it ("H", "OIII"). */
-  filters: OpticalConfigFilter[];
-}
-
-export interface OpticalConfigFilter {
-  gearId: string;
-  match: string;
 }
 
 /** The cameras and filters a telescope's frames name (server/lib/library/seenGear.ts). */

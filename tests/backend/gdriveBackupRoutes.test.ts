@@ -163,7 +163,8 @@ describe('Google Drive backup routes', () => {
     await call('PUT', '/storage/gdrive-backup', { scheduleEnabled: true, scheduleMode: 'custom', scheduleCron: '0 18 * * *' });
     const fromServer = await scheduleOf();
     expect(fromServer.timeZoneSource).toBe('server');
-    expect(fromServer.nextRunAt).toMatch(/T\d{2}:00:00\.000Z$/);
+    // The server's own zone may sit on a half or quarter hour (India is UTC+5:30), so only the seconds are fixed.
+    expect(fromServer.nextRunAt).toMatch(/T\d{2}:\d{2}:00\.000Z$/);
 
     // With only the site's zone, the schedule runs in it: 18:00 in Paris is 17:00 UTC in winter, 16:00 in summer.
     updateSettingsData({ timezone: 'Europe/Paris' });

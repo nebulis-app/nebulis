@@ -1511,6 +1511,11 @@ db.exec(`
     db.prepare('ALTER TABLE appSettings ADD COLUMN projectStatusBackfillDone INTEGER NOT NULL DEFAULT 0').run();
   }
 
+  // Whether every object's status has been set once from what it holds (objects.ts, `syncProcessingStatus`).
+  if (!asColsForCurated.some(c => c.name === 'processingStatusContentSyncDone')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN processingStatusContentSyncDone INTEGER NOT NULL DEFAULT 0').run();
+  }
+
   const lsCols = db.prepare<[], { name: string }>('PRAGMA table_info(librarySessions)').all();
   if (!lsCols.some(c => c.name === 'telescopeId')) {
     db.prepare('ALTER TABLE librarySessions ADD COLUMN telescopeId TEXT').run();

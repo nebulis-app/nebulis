@@ -6,6 +6,7 @@ import {
   Telescope as TelescopeIcon,
   Trash2,
   Pencil,
+  LineChart,
   Archive,
   ArchiveRestore,
   ArrowRightLeft,
@@ -497,6 +498,17 @@ function TelescopeRow({
           <Gamepad2 className="w-3.5 h-3.5" />
         </Link>
       )}
+      <Link
+        to={`/telescopes/${encodeURIComponent(telescope.id)}/trends`}
+        onClick={(e) => e.stopPropagation()}
+        title={t('connectionSection.trends')}
+        aria-label={t('connectionSection.trends')}
+        className={`p-1.5 rounded-lg transition ${
+          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
+        }`}
+      >
+        <LineChart className="w-3.5 h-3.5" />
+      </Link>
       {calFileCount > 0 && (
         <Link
           to={`/calibrations?scope=${encodeURIComponent(telescope.id)}`}

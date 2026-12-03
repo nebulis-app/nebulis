@@ -45,6 +45,7 @@ const CatalogsHub = lazyRoute(() => import('./pages/CatalogsHub').then(m => ({ d
 const CatalogBoard = lazyRoute(() => import('./pages/CatalogBoard').then(m => ({ default: m.CatalogBoard })));
 const MyCatalogWall = lazyRoute(() => import('./pages/MyCatalogWall').then(m => ({ default: m.MyCatalogWall })));
 const CalibrationLibrary = lazyRoute(() => import('./pages/CalibrationLibrary').then(m => ({ default: m.CalibrationLibrary })));
+const RigTrends = lazyRoute(() => import('./pages/RigTrends').then(m => ({ default: m.RigTrends })));
 const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: m.Logbook })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
@@ -202,6 +203,7 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/catalogs/:catalog/mine" element={<MyCatalogWall />} />
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
                 <Route path="/logbook" element={<Logbook />} />
+                <Route path="/telescopes/:id/trends" element={<RigTrends />} />
                 <Route path="/backup" element={<BackupStatus />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/control" element={<ControlCenter />} />

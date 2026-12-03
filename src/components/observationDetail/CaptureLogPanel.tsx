@@ -4,6 +4,7 @@
  * shown, this object's part in full strength and the other targets' faded.
  */
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
@@ -51,7 +52,10 @@ function CaptureNightCard({ night, objectId }: { night: CaptureNight; objectId: 
   return (
     <section className={`space-y-4 rounded-xl border p-4 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
       <header>
-        <h3 className={`text-sm font-semibold ${strong}`}>{night.telescopeName ?? 'ASIAIR'}</h3>
+        <h3 className={`flex flex-wrap items-baseline gap-x-3 text-sm font-semibold ${strong}`}>
+          {night.telescopeName ?? 'ASIAIR'}
+          <Link to={`/telescopes/${encodeURIComponent(night.telescopeId)}/trends`} className="text-xs font-medium text-accent-500 hover:underline">{c('trends')}</Link>
+        </h3>
         <p className={`text-xs ${muted}`}>
           {night.targets.map((x, i) => (
             <span key={x.target}>

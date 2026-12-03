@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Google Drive backup:** **Settings -> Storage -> Google Drive** copies your library, the gallery's finished images and the Nebulis database to a folder in your own Google Drive, on a schedule or with **Back up now**. It only adds files, and checks each one after upload. The Help page walks you through connecting your Google account. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

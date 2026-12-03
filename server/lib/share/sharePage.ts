@@ -108,7 +108,7 @@ h1{margin:0;font:700 34px/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.
 .chip{font-size:12px;font-weight:600;color:var(--s300);background:var(--s800);border:1px solid var(--s700);border-radius:999px;padding:3px 10px}
 .btn{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:10px 18px;border-radius:12px;background:var(--action);color:var(--s950);font-weight:600;text-decoration:none}
 .btn:hover{background:var(--accent)}
-.grid{display:grid;gap:12px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.grid{display:grid;gap:12px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
 .card{background:var(--s900);border:1px solid var(--s800);border-radius:16px;padding:16px}
 h2{margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--s400)}
 dl{margin:0;display:grid;gap:8px}

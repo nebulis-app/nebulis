@@ -807,7 +807,8 @@
     "pillPinned": "{{detail}}: handmatig vastgezet als de te gebruiken verbindingsmethode",
     "pillActive": "{{detail}}: actieve verbindingsmethode voor deze {{noun}} op dit moment",
     "pillInactive": "{{detail}}: geconfigureerd maar momenteel niet de actieve verbindingsmethode",
-    "controlTelescope": "Deze telescoop bedienen"
+    "controlTelescope": "Deze telescoop bedienen",
+    "trends": "Verloop over de nachten"
   },
   "addTelescopeModal": {
     "editTitle": "Bewerk {{name}}",

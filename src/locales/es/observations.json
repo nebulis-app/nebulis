@@ -220,7 +220,8 @@
         "run_end_paused": "Secuencia en pausa",
         "run_end_stopped": "Secuencia detenida",
         "shutdown": "ASIAIR apagado"
-      }
+      },
+      "trends": "Tendencias"
     },
     "frameReview": {
       "action": {
@@ -505,6 +506,7 @@
       "addNotes": "Añadir notas",
       "editSessionNotesTitle": "Editar notas de la sesión",
       "exportNight": "Exportar esta noche",
+      "logMaintenance": "Anotar mantenimiento…",
       "addSessionNotesTitle": "Añadir notas de la sesión",
       "viewSessionNotesTitle": "Ver notas de la sesión",
       "move": "Mover a otro objeto",
@@ -954,6 +956,84 @@
   "libraryIndexNotice": {
     "indexing": "Indexando la biblioteca: {{done}} de {{total}} carpetas",
     "unreachable": "Carpeta de la biblioteca no accesible. Se muestra el último contenido conocido."
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} a lo largo de las noches",
+    "pageTitleBare": "El equipo a lo largo de las noches",
+    "pageSubtitle": "Tamaño y forma de las estrellas, tomas señaladas, guiado y enfoque noche tras noche, con el registro de mantenimiento en cada gráfico.",
+    "back": "Ajustes",
+    "telescope": "Telescopio",
+    "train": "Configuración óptica",
+    "allTrains": "Todas las configuraciones",
+    "unknownTrain": "Configuración desconocida",
+    "range": "Periodo",
+    "ranges": {
+      "90": "3 meses",
+      "365": "12 meses",
+      "all": "Todo"
+    },
+    "nights_one": "{{count}} noche",
+    "nights_other": "{{count}} noches",
+    "loading": "Cargando",
+    "loadFailed": "No se pudieron cargar las tendencias.",
+    "notEnough": "Todavía no hay datos suficientes.",
+    "open": "Ver las tendencias",
+    "close": "Cerrar",
+    "charts": {
+      "fwhm": "Tamaño de las estrellas (FWHM)",
+      "elongation": "Elongación de las estrellas",
+      "flagged": "Tomas malas o señaladas",
+      "guiding": "RMS del guiado",
+      "dew": "Tomas blandas o con manchas según la humedad",
+      "focus": "Posición de enfoque según la temperatura"
+    },
+    "series": {
+      "bad": "Malas",
+      "soft": "Blandas",
+      "spots": "Manchas",
+      "clouds": "Nubes",
+      "rms": "RMS total"
+    },
+    "axis": {
+      "humidity": "humedad (%)",
+      "softSpots": "tomas blandas o con manchas (%)",
+      "temperature": "temperatura (°C)",
+      "position": "posición del enfocador"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ en {{count}} tomas",
+      "frames": "{{count}} de {{total}} tomas ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} pérdidas de estrella · {{dropped}} tomas sin estrella",
+      "dew": "{{night}} · {{humidity}} % de humedad · {{gap}} °C sobre el punto de rocío · {{percent}} % blandas o con manchas",
+      "focus": "{{when}} · posición {{position}} a {{temperature}} °C"
+    },
+    "focusFit": "{{slope}} pasos por °C (R² {{r2}}, {{count}} autoenfoques)",
+    "source": "Leído de las mediciones del análisis de tomas, el tiempo de las noches y, en un ASIAIR, sus propios registros. Aquí una noche se juzga respecto a sí misma, así que una nota puede diferir algo de la de la página de la noche.",
+    "maintenance": {
+      "title": "Mantenimiento",
+      "intro": "Lo que se hizo al equipo y cuándo. Cada entrada es una línea discontinua en los gráficos, para ver su efecto.",
+      "date": "Fecha",
+      "kind": "Intervención",
+      "note": "Nota",
+      "notePlaceholder": "Detalles (opcional)",
+      "add": "Añadir",
+      "failed": "No se pudo guardar la entrada.",
+      "none": "Todavía no hay entradas.",
+      "delete": "Eliminar esta entrada",
+      "fromNight": "Anotada desde la noche del {{night}}",
+      "dialogTitle": "Anotar mantenimiento",
+      "dialogIntro": "Anota lo que se hizo al equipo esta noche. Aparece en sus tendencias.",
+      "saved": "Guardado.",
+      "kinds": {
+        "cleaning": "Limpieza",
+        "collimation": "Colimación",
+        "filter": "Cambio de filtro",
+        "camera": "Cambio de cámara",
+        "balance": "Reequilibrado",
+        "focuser": "Enfocador",
+        "other": "Otro"
+      }
+    }
   },
   "printReport": {
     "night": {

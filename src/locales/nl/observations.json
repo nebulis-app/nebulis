@@ -220,7 +220,8 @@
         "run_end_paused": "Reeks gepauzeerd",
         "run_end_stopped": "Reeks gestopt",
         "shutdown": "ASIAIR uitgeschakeld"
-      }
+      },
+      "trends": "Verloop"
     },
     "frameReview": {
       "action": {
@@ -505,6 +506,7 @@
       "addNotes": "Notities toevoegen",
       "editSessionNotesTitle": "Sessienotities bewerken",
       "exportNight": "Deze nacht exporteren",
+      "logMaintenance": "Onderhoud noteren…",
       "addSessionNotesTitle": "Sessienotities toevoegen",
       "viewSessionNotesTitle": "Bekijk sessienotities",
       "move": "Verplaatsen naar een ander object",
@@ -954,6 +956,84 @@
   "libraryIndexNotice": {
     "indexing": "Bibliotheek indexeren: {{done}} van {{total}} mappen",
     "unreachable": "Bibliotheekmap niet bereikbaar. De laatst bekende inhoud wordt getoond."
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} over de nachten",
+    "pageTitleBare": "Opstelling over de nachten",
+    "pageSubtitle": "Stergrootte en -vorm, gemarkeerde opnamen, guiding en focus nacht na nacht, met het onderhoudslogboek in elke grafiek.",
+    "back": "Instellingen",
+    "telescope": "Telescoop",
+    "train": "Optische configuratie",
+    "allTrains": "Alle configuraties",
+    "unknownTrain": "Onbekende configuratie",
+    "range": "Periode",
+    "ranges": {
+      "90": "3 maanden",
+      "365": "12 maanden",
+      "all": "Alles"
+    },
+    "nights_one": "{{count}} nacht",
+    "nights_other": "{{count}} nachten",
+    "loading": "Laden",
+    "loadFailed": "Het verloop kon niet worden geladen.",
+    "notEnough": "Nog niet genoeg gegevens.",
+    "open": "Verloop openen",
+    "close": "Sluiten",
+    "charts": {
+      "fwhm": "Stergrootte (FWHM)",
+      "elongation": "Sterelongatie",
+      "flagged": "Slecht beoordeelde of gemarkeerde opnamen",
+      "guiding": "Guiding-RMS",
+      "dew": "Onscherpe en vlekkerige opnamen naar luchtvochtigheid",
+      "focus": "Focuspositie naar temperatuur"
+    },
+    "series": {
+      "bad": "Slecht",
+      "soft": "Onscherp",
+      "spots": "Vlekken",
+      "clouds": "Wolken",
+      "rms": "Totale RMS"
+    },
+    "axis": {
+      "humidity": "luchtvochtigheid (%)",
+      "softSpots": "onscherpe of vlekkerige opnamen (%)",
+      "temperature": "temperatuur (°C)",
+      "position": "focuserpositie"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ over {{count}} opnamen",
+      "frames": "{{count}} van {{total}} opnamen ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} keer ster kwijt · {{dropped}} opnamen zonder ster",
+      "dew": "{{night}} · {{humidity}} % luchtvochtigheid · {{gap}} °C boven het dauwpunt · {{percent}} % onscherp of vlekkerig",
+      "focus": "{{when}} · positie {{position}} bij {{temperature}} °C"
+    },
+    "focusFit": "{{slope}} stappen per °C (R² {{r2}}, {{count}} autofocusrondes)",
+    "source": "Gelezen uit de metingen van de opnameanalyse, het weer van de nachten en, bij een ASIAIR, zijn eigen logs. Een nacht wordt hier alleen met zichzelf vergeleken, dus een beoordeling kan iets afwijken van die op de pagina van de nacht.",
+    "maintenance": {
+      "title": "Onderhoud",
+      "intro": "Wat er aan de opstelling is gedaan en wanneer. Elke regel is een stippellijn in de grafieken, zodat het effect zichtbaar wordt.",
+      "date": "Datum",
+      "kind": "Ingreep",
+      "note": "Notitie",
+      "notePlaceholder": "Details (optioneel)",
+      "add": "Toevoegen",
+      "failed": "De regel kon niet worden opgeslagen.",
+      "none": "Nog geen regels.",
+      "delete": "Deze regel verwijderen",
+      "fromNight": "Genoteerd vanuit de nacht van {{night}}",
+      "dialogTitle": "Onderhoud noteren",
+      "dialogIntro": "Noteer wat er deze nacht aan de opstelling is gedaan. Het verschijnt in het verloop ervan.",
+      "saved": "Opgeslagen.",
+      "kinds": {
+        "cleaning": "Reiniging",
+        "collimation": "Collimatie",
+        "filter": "Filter gewisseld",
+        "camera": "Camera gewisseld",
+        "balance": "Opnieuw gebalanceerd",
+        "focuser": "Focuser",
+        "other": "Overig"
+      }
+    }
   },
   "printReport": {
     "night": {

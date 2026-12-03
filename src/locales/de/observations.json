@@ -220,7 +220,8 @@
         "run_end_paused": "Lauf pausiert",
         "run_end_stopped": "Lauf gestoppt",
         "shutdown": "ASIAIR ausgeschaltet"
-      }
+      },
+      "trends": "Verlauf"
     },
     "frameReview": {
       "action": {
@@ -505,6 +506,7 @@
       "addNotes": "Notizen hinzufügen",
       "editSessionNotesTitle": "Sitzungsnotizen bearbeiten",
       "exportNight": "Diese Nacht exportieren",
+      "logMaintenance": "Wartung eintragen…",
       "addSessionNotesTitle": "Sitzungsnotizen hinzufügen",
       "viewSessionNotesTitle": "Sitzungsnotizen ansehen",
       "move": "Zu anderem Objekt verschieben",
@@ -954,6 +956,84 @@
   "libraryIndexNotice": {
     "indexing": "Bibliothek wird indiziert: {{done}} von {{total}} Ordnern",
     "unreachable": "Bibliotheksordner nicht erreichbar. Es wird der zuletzt bekannte Inhalt angezeigt."
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} über die Nächte",
+    "pageTitleBare": "Ausrüstung über die Nächte",
+    "pageSubtitle": "Sterngröße und -form, markierte Aufnahmen, Nachführung und Fokus Nacht für Nacht, mit dem Wartungsprotokoll in jedem Diagramm.",
+    "back": "Einstellungen",
+    "telescope": "Teleskop",
+    "train": "Optische Konfiguration",
+    "allTrains": "Alle Konfigurationen",
+    "unknownTrain": "Unbekannte Konfiguration",
+    "range": "Zeitraum",
+    "ranges": {
+      "90": "3 Monate",
+      "365": "12 Monate",
+      "all": "Alle"
+    },
+    "nights_one": "{{count}} Nacht",
+    "nights_other": "{{count}} Nächte",
+    "loading": "Wird geladen",
+    "loadFailed": "Der Verlauf konnte nicht geladen werden.",
+    "notEnough": "Noch nicht genug Daten.",
+    "open": "Verlauf öffnen",
+    "close": "Schließen",
+    "charts": {
+      "fwhm": "Sterngröße (FWHM)",
+      "elongation": "Sternelongation",
+      "flagged": "Schlecht bewertete oder markierte Aufnahmen",
+      "guiding": "Guiding-RMS",
+      "dew": "Unscharfe und fleckige Aufnahmen nach Luftfeuchte",
+      "focus": "Fokusposition nach Temperatur"
+    },
+    "series": {
+      "bad": "Schlecht",
+      "soft": "Unscharf",
+      "spots": "Flecken",
+      "clouds": "Wolken",
+      "rms": "RMS gesamt"
+    },
+    "axis": {
+      "humidity": "Luftfeuchte (%)",
+      "softSpots": "unscharfe oder fleckige Aufnahmen (%)",
+      "temperature": "Temperatur (°C)",
+      "position": "Fokuserposition"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ über {{count}} Aufnahmen",
+      "frames": "{{count}} von {{total}} Aufnahmen ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} Sternverluste · {{dropped}} Aufnahmen ohne Stern",
+      "dew": "{{night}} · {{humidity}} % Luftfeuchte · {{gap}} °C über dem Taupunkt · {{percent}} % unscharf oder fleckig",
+      "focus": "{{when}} · Position {{position}} bei {{temperature}} °C"
+    },
+    "focusFit": "{{slope}} Schritte pro °C (R² {{r2}}, {{count}} Autofokus-Läufe)",
+    "source": "Gelesen aus den Messungen der Aufnahmeanalyse, dem Wetter der Nächte und bei einem ASIAIR aus dessen eigenen Logs. Eine Nacht wird hier nur an sich selbst gemessen, eine Bewertung kann daher leicht von der Seite der Nacht abweichen.",
+    "maintenance": {
+      "title": "Wartung",
+      "intro": "Was an der Ausrüstung gemacht wurde und wann. Jeder Eintrag ist eine gestrichelte Linie in den Diagrammen, damit seine Wirkung sichtbar wird.",
+      "date": "Datum",
+      "kind": "Maßnahme",
+      "note": "Notiz",
+      "notePlaceholder": "Einzelheiten (optional)",
+      "add": "Hinzufügen",
+      "failed": "Der Eintrag konnte nicht gespeichert werden.",
+      "none": "Noch kein Eintrag.",
+      "delete": "Diesen Eintrag löschen",
+      "fromNight": "Eingetragen in der Nacht vom {{night}}",
+      "dialogTitle": "Wartung eintragen",
+      "dialogIntro": "Notiere, was in dieser Nacht an der Ausrüstung gemacht wurde. Der Eintrag erscheint in ihrem Verlauf.",
+      "saved": "Gespeichert.",
+      "kinds": {
+        "cleaning": "Reinigung",
+        "collimation": "Kollimation",
+        "filter": "Filterwechsel",
+        "camera": "Kamerawechsel",
+        "balance": "Neu ausbalanciert",
+        "focuser": "Fokussierer",
+        "other": "Sonstiges"
+      }
+    }
   },
   "printReport": {
     "night": {

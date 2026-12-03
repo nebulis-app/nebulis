@@ -912,6 +912,19 @@ db.exec(`
     PRIMARY KEY (telescopeId, key)
   );
 
+  -- What was done to a rig and when (cleaning, collimation, a new filter...), drawn on its trends (lib/rigTrends.ts) so
+  -- the effect of an intervention shows. The night is set when the entry was written from a night's page.
+  CREATE TABLE IF NOT EXISTS telescopeMaintenance (
+    id        TEXT PRIMARY KEY,
+    profileId TEXT NOT NULL REFERENCES telescopeProfiles(id) ON DELETE CASCADE,
+    date      TEXT NOT NULL,
+    kind      TEXT NOT NULL,
+    note      TEXT NOT NULL DEFAULT '',
+    night     TEXT,
+    createdAt TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_telescopeMaintenance_profile ON telescopeMaintenance(profileId, date);
+
   -- ─── Weather on the night (logbook) ──────────────────────────
   -- One row per forecast grid cell and observing night: the hourly weather from
   -- sunset to sunrise as it was predicted, kept so the logbook can set a past

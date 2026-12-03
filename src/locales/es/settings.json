@@ -807,7 +807,8 @@
     "pillPinned": "{{detail}}: fijado manualmente como el transporte a usar",
     "pillActive": "{{detail}}: transporte activo para este {{noun}} ahora mismo",
     "pillInactive": "{{detail}}: configurado pero no es el transporte activo ahora mismo",
-    "controlTelescope": "Controlar este telescopio"
+    "controlTelescope": "Controlar este telescopio",
+    "trends": "Tendencias a lo largo de las noches"
   },
   "addTelescopeModal": {
     "editTitle": "Editar {{name}}",

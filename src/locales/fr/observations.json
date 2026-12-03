@@ -220,7 +220,8 @@
         "run_end_paused": "Séquence en pause",
         "run_end_stopped": "Séquence arrêtée",
         "shutdown": "ASIAIR éteint"
-      }
+      },
+      "trends": "Tendances"
     },
     "frameReview": {
       "action": {
@@ -505,6 +506,7 @@
       "addNotes": "Ajouter des notes",
       "editSessionNotesTitle": "Modifier les notes de la session",
       "exportNight": "Exporter cette nuit",
+      "logMaintenance": "Noter une maintenance…",
       "addSessionNotesTitle": "Ajouter des notes de session",
       "viewSessionNotesTitle": "Voir les notes de la session",
       "move": "Déplacer vers un autre objet",
@@ -954,6 +956,84 @@
   "libraryIndexNotice": {
     "indexing": "Indexation de la bibliothèque : {{done}} dossiers sur {{total}}",
     "unreachable": "Dossier de la bibliothèque inaccessible. Affichage du dernier contenu connu."
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} au fil des nuits",
+    "pageTitleBare": "Le setup au fil des nuits",
+    "pageSubtitle": "Taille et forme des étoiles, images signalées, guidage et mise au point nuit après nuit, avec le journal de maintenance sur chaque graphique.",
+    "back": "Réglages",
+    "telescope": "Télescope",
+    "train": "Configuration optique",
+    "allTrains": "Toutes les configurations",
+    "unknownTrain": "Configuration inconnue",
+    "range": "Période",
+    "ranges": {
+      "90": "3 mois",
+      "365": "12 mois",
+      "all": "Tout"
+    },
+    "nights_one": "{{count}} nuit",
+    "nights_other": "{{count}} nuits",
+    "loading": "Chargement",
+    "loadFailed": "Impossible de charger les tendances.",
+    "notEnough": "Pas encore assez de données.",
+    "open": "Voir les tendances",
+    "close": "Fermer",
+    "charts": {
+      "fwhm": "Taille des étoiles (FWHM)",
+      "elongation": "Élongation des étoiles",
+      "flagged": "Images jugées mauvaises ou signalées",
+      "guiding": "RMS du guidage",
+      "dew": "Images floues ou tachées selon l'humidité",
+      "focus": "Position de mise au point selon la température"
+    },
+    "series": {
+      "bad": "Mauvaises",
+      "soft": "Floues",
+      "spots": "Taches",
+      "clouds": "Nuages",
+      "rms": "RMS total"
+    },
+    "axis": {
+      "humidity": "humidité (%)",
+      "softSpots": "images floues ou tachées (%)",
+      "temperature": "température (°C)",
+      "position": "position du focuser"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ sur {{count}} images",
+      "frames": "{{count}} images sur {{total}} ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} pertes d'étoile · {{dropped}} poses sans étoile",
+      "dew": "{{night}} · {{humidity}} % d'humidité · {{gap}} °C au-dessus du point de rosée · {{percent}} % floues ou tachées",
+      "focus": "{{when}} · position {{position}} à {{temperature}} °C"
+    },
+    "focusFit": "{{slope}} pas par °C (R² {{r2}}, {{count}} autofocus)",
+    "source": "Lu dans les mesures de l'analyse des images, la météo des nuits et, pour un ASIAIR, ses propres journaux. Ici une nuit est jugée par rapport à elle-même : une note peut différer un peu de celle de la page de la nuit.",
+    "maintenance": {
+      "title": "Maintenance",
+      "intro": "Ce qui a été fait sur le setup, et quand. Chaque entrée est une ligne pointillée sur les graphiques, pour en voir l'effet.",
+      "date": "Date",
+      "kind": "Intervention",
+      "note": "Note",
+      "notePlaceholder": "Détails (facultatif)",
+      "add": "Ajouter",
+      "failed": "Impossible d'enregistrer l'entrée.",
+      "none": "Aucune entrée pour l'instant.",
+      "delete": "Supprimer cette entrée",
+      "fromNight": "Notée depuis la nuit du {{night}}",
+      "dialogTitle": "Noter une maintenance",
+      "dialogIntro": "Notez ce qui a été fait sur le setup cette nuit. L'entrée apparaît sur ses tendances.",
+      "saved": "Enregistré.",
+      "kinds": {
+        "cleaning": "Nettoyage",
+        "collimation": "Collimation",
+        "filter": "Changement de filtre",
+        "camera": "Changement de caméra",
+        "balance": "Équilibrage",
+        "focuser": "Focuser",
+        "other": "Autre"
+      }
+    }
   },
   "printReport": {
     "night": {

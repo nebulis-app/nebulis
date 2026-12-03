@@ -220,7 +220,8 @@
         "run_end_paused": "Run paused",
         "run_end_stopped": "Run stopped",
         "shutdown": "ASIAIR shut down"
-      }
+      },
+      "trends": "Trends"
     },
     "frameReview": {
       "action": {
@@ -505,6 +506,7 @@
       "addNotes": "Add notes",
       "editSessionNotesTitle": "Edit session notes",
       "exportNight": "Export this night",
+      "logMaintenance": "Log maintenance…",
       "addSessionNotesTitle": "Add session notes",
       "viewSessionNotesTitle": "View session notes",
       "move": "Move to another object",
@@ -954,6 +956,84 @@
   "libraryIndexNotice": {
     "indexing": "Indexing library: {{done}} of {{total}} folders",
     "unreachable": "Library folder not reachable. Showing the last known contents."
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} across nights",
+    "pageTitleBare": "Rig across nights",
+    "pageSubtitle": "Star size and shape, flagged frames, guiding and focus night after night, with the maintenance log on every chart.",
+    "back": "Settings",
+    "telescope": "Telescope",
+    "train": "Optical configuration",
+    "allTrains": "All configurations",
+    "unknownTrain": "Unknown configuration",
+    "range": "Period",
+    "ranges": {
+      "90": "3 months",
+      "365": "12 months",
+      "all": "All"
+    },
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "loading": "Loading",
+    "loadFailed": "The trends could not be loaded.",
+    "notEnough": "Not enough data yet.",
+    "open": "Open the trends",
+    "close": "Close",
+    "charts": {
+      "fwhm": "Star size (FWHM)",
+      "elongation": "Star elongation",
+      "flagged": "Frames graded bad or flagged",
+      "guiding": "Guiding RMS",
+      "dew": "Soft and spotted frames against humidity",
+      "focus": "Focus position against temperature"
+    },
+    "series": {
+      "bad": "Bad",
+      "soft": "Soft",
+      "spots": "Spots",
+      "clouds": "Clouds",
+      "rms": "Total RMS"
+    },
+    "axis": {
+      "humidity": "humidity (%)",
+      "softSpots": "soft or spotted frames (%)",
+      "temperature": "temperature (°C)",
+      "position": "focuser position"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ over {{count}} frames",
+      "frames": "{{count}} of {{total}} frames ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} star losses · {{dropped}} frames without a star",
+      "dew": "{{night}} · {{humidity}} % humidity · {{gap}} °C above the dew point · {{percent}} % soft or spotted",
+      "focus": "{{when}} · position {{position}} at {{temperature}} °C"
+    },
+    "focusFit": "{{slope}} steps per °C (R² {{r2}}, {{count}} autofocus runs)",
+    "source": "Read from the Frame Analysis measurements, the nights' weather and, for an ASIAIR, its own logs. A night is graded against itself here, so a grade can differ slightly from the night's page.",
+    "maintenance": {
+      "title": "Maintenance",
+      "intro": "What was done to the rig and when. Each entry is a dashed line on the charts, so its effect shows.",
+      "date": "Date",
+      "kind": "What was done",
+      "note": "Note",
+      "notePlaceholder": "Details (optional)",
+      "add": "Add",
+      "failed": "The entry could not be saved.",
+      "none": "No entry yet.",
+      "delete": "Delete this entry",
+      "fromNight": "Written from the night of {{night}}",
+      "dialogTitle": "Log maintenance",
+      "dialogIntro": "Note what was done to the rig on this night. It shows on the rig's trends.",
+      "saved": "Saved.",
+      "kinds": {
+        "cleaning": "Cleaning",
+        "collimation": "Collimation",
+        "filter": "Filter change",
+        "camera": "Camera change",
+        "balance": "Rebalancing",
+        "focuser": "Focuser",
+        "other": "Other"
+      }
+    }
   },
   "printReport": {
     "night": {

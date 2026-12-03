@@ -44,6 +44,7 @@ import { NightFacts } from '../components/observationDetail/NightFacts';
 import { ScopeLogPanel } from '../components/observationDetail/ScopeLogPanel';
 import { CaptureLogPanel } from '../components/observationDetail/CaptureLogPanel';
 import { getNightCaptureLog } from '../lib/api/captureLog';
+import { MaintenanceDialog } from '../components/rigTrends/MaintenanceForm';
 import { StackingExportModal } from '../components/StackingExportModal';
 import { ObjectPanel } from '../components/observationDetail/ObjectPanel';
 import { ConditionsPanel } from '../components/observationDetail/ConditionsPanel';
@@ -175,6 +176,7 @@ function ObservationDetailPage() {
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [notesModalOpen, setNotesModalOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [maintenanceOpen, setMaintenanceOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(() => {
     try { return localStorage.getItem('nebulis.observationDetails') === 'open'; } catch { return false; }
   });
@@ -851,6 +853,7 @@ if (isLoading) {
         onOpenNotes={observation && (isAdmin || !!existingNote) ? () => setNotesModalOpen(true) : null}
         hasNote={!!existingNote}
         onExport={isAdmin && subFrames.length > 0 ? () => setExportOpen(true) : null}
+        onMaintenance={isAdmin && date ? () => setMaintenanceOpen(true) : null}
         emptyTabActions={disc && isAdmin ? {
           syncSubframes: subFrames.length === 0 && objectId && date ? { run: () => openSync(objectId, date), online: telescopeOnline } : null,
           addProcessed: processedImages.length === 0 ? () => { setPendingUploadFile(null); setShowUploadModal(true); } : null,
@@ -1091,6 +1094,9 @@ if (isLoading) {
         formattedDate={formattedDate}
       />
 
+      {date && (
+        <MaintenanceDialog isOpen={maintenanceOpen} onClose={() => setMaintenanceOpen(false)} night={date} telescopeId={observation?.telescopeId ?? null} />
+      )}
       {exportOpen && (
         <StackingExportModal objectId={objectId} initialNights={[date]} onClose={() => setExportOpen(false)} />
       )}

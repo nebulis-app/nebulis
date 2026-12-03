@@ -30,6 +30,8 @@ import { scanForDevices } from '../lib/deviceScan.js';
 import { isObjectFolder } from '../lib/telescopeFiles.js';
 import type { TelescopeKind } from '../lib/telescopes.js';
 import { isAsiairKind } from '../lib/types/telescopeKind.js';
+import { rigTrends } from '../lib/rigTrends.js';
+import { MaintenanceBodySchema, addMaintenance, deleteMaintenance, getMaintenance, listMaintenance, updateMaintenance } from '../lib/telescopeMaintenance.js';
 import {
   TelescopeProfileBodySchema,
   OpticalConfigBodySchema,
@@ -433,6 +435,65 @@ router.get('/:id/night-rate', (req: Request, res: Response) => {
     return;
   }
   res.apiSuccess(getTelescopeNightRate(id));
+});
+
+// The rig's trends across nights (lib/rigTrends.ts): star size and shape, flagged frames, weather, guiding, focus
+// against temperature, and its maintenance log.
+router.get('/:id/trends', (req: Request, res: Response) => {
+  const trends = rigTrends(String(req.params.id));
+  if (!trends) {
+    res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
+    return;
+  }
+  res.apiSuccess(trends);
+});
+
+// The rig's maintenance log (lib/telescopeMaintenance.ts).
+router.get('/:id/maintenance', (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  if (!getProfileById(id)) {
+    res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
+    return;
+  }
+  res.apiSuccess(listMaintenance(id));
+});
+
+router.post('/:id/maintenance', requireAdmin, (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  if (!getProfileById(id)) {
+    res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
+    return;
+  }
+  const parsed = MaintenanceBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  res.apiSuccess(addMaintenance(id, parsed.data));
+});
+
+router.put('/:id/maintenance/:mid', requireAdmin, (req: Request, res: Response) => {
+  const existing = getMaintenance(String(req.params.mid));
+  if (!existing || existing.telescopeId !== String(req.params.id)) {
+    res.apiError(404, 'NOT_FOUND', 'Maintenance entry not found');
+    return;
+  }
+  const parsed = MaintenanceBodySchema.partial().safeParse(req.body);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  res.apiSuccess(updateMaintenance(existing.id, parsed.data));
+});
+
+router.delete('/:id/maintenance/:mid', requireAdmin, (req: Request, res: Response) => {
+  const existing = getMaintenance(String(req.params.mid));
+  if (!existing || existing.telescopeId !== String(req.params.id)) {
+    res.apiError(404, 'NOT_FOUND', 'Maintenance entry not found');
+    return;
+  }
+  deleteMaintenance(existing.id);
+  res.apiSuccess({ deleted: true });
 });
 
 router.get('/:id/photo', (req: Request, res: Response) => {

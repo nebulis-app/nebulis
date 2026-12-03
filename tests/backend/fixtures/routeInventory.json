@@ -3598,6 +3598,37 @@
   },
   {
     "method": "GET",
+    "path": "/telescopes/:id/maintenance",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/maintenance",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/telescopes/:id/maintenance/:mid",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/telescopes/:id/maintenance/:mid",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/telescopes/:id/night-rate",
     "guards": [
       "<anonymous>"
@@ -3927,6 +3958,13 @@
     "path": "/telescopes/:id/transports/:tid/use-drive",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/trends",
+    "guards": [
       "<anonymous>"
     ]
   },

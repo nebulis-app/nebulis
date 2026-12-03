@@ -13,10 +13,10 @@ import { entriesFor } from '../../lib/logbook';
 import { NightQuality } from './SubframeNights';
 import type { NightsLayout } from './MediaToolbar';
 
-/** Thumbnail, night, pictures, frames, integration, quality and the way in. Below `md` the figures fold into one line.
- *  Quality has a column only when a night has sub-frames to measure; without any, a column of dashes said "broken"
- *  for every Seestar library. */
-const COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_minmax(8rem,1.3fr)_2rem]';
+/** Thumbnail, night, pictures, frames, integration, quality, calibration and the way in. Below `md` the figures fold
+ *  into one line. Quality and calibration have a column only when a night has sub-frames; without any, a column of
+ *  dashes said "broken" for every Seestar library. */
+const COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(4rem,0.8fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_minmax(8rem,1.3fr)_minmax(10.5rem,1.4fr)_2rem]';
 const COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_2rem]';
 
 const NO_INTEGRATION_COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_2rem]';
@@ -216,6 +216,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
           <span>{t('objectMedia.nights.col.frames')}</span>
           {showIntegration && <span>{t('objectMedia.nights.col.integration')}</span>}
           {anySubs && <span>{t('objectMedia.nights.col.quality')}</span>}
+          {showCalibration && <span>{t('objectMedia.nights.col.calibration')}</span>}
           <span />
         </div>
         <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-200'}`}>
@@ -310,6 +311,13 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                       {totals.subCount > 0 ? <NightQuality objectId={home} date={n.date} /> : <span className={`text-sm ${faint}`}>–</span>}
                     </span>
                   )}
+                  {showCalibration && (
+                    <span className="hidden md:block">
+                      {totals.subCount > 0
+                        ? <NightCalibration groups={calibrationOf(n.date)} loading={calibration.isLoading} />
+                        : <span className={`text-sm ${faint}`}>–</span>}
+                    </span>
+                  )}
                   {/* The arrow shows on hover and focus: six "Open night" labels down a column said nothing six times. */}
                   <span className={`inline-flex w-8 items-center justify-end opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} aria-hidden="true">
                     <ArrowRight className="h-4 w-4" />
@@ -354,6 +362,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                             {cell(g.frames > 0 ? framesText(g.frames, exposureOf(g)) : null, quiet ? fromStacksTitle : undefined, quiet)}
                             {showIntegration && cell(settingIntegration, quiet ? fromStacksTitle : undefined, quiet)}
                             {anySubs && cell(null)}
+                            {showCalibration && cell(null)}
                             <span className="w-8" />
                           </Link>
                         </li>
@@ -373,6 +382,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
             <span>{grand.frames > 0 ? t('objectMedia.group.frames', { count: grand.frames }) : ''}</span>
             {showIntegration && <span>{grand.integrationSec > 0 ? formatDuration(grand.integrationSec) : ''}</span>}
             {anySubs && <span />}
+            {showCalibration && <span />}
             <span />
           </div>
         )}

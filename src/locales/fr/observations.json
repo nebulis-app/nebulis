@@ -813,6 +813,17 @@
     "plannedTitle": "{{name}} : {{status}}, {{planned}} prévus. Ouvrir dans le Planner."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Recherche des images de calibration",
+      "precalibrated": "Déjà calibrées",
+      "notNeeded": "Inutile : pas de flats à calibrer",
+      "status": {
+        "ok": "trouvés",
+        "warn": "trouvés, à vérifier",
+        "missing": "manquants",
+        "none": "inutiles"
+      }
+    },
     "title": "Export pour empilement",
     "close": "Fermer",
     "intro": "Les lights que vous gardez, avec les darks, flats, flat darks et bias de la bibliothèque de calibration qui leur correspondent, dans un ZIP prêt pour votre logiciel d’empilement.",

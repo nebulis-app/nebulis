@@ -813,6 +813,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} geplant. Im Planer öffnen."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Kalibrierbilder werden zugeordnet",
+      "precalibrated": "Bereits kalibriert",
+      "notNeeded": "Nicht nötig: keine Flats zu kalibrieren",
+      "status": {
+        "ok": "gefunden",
+        "warn": "gefunden, bitte prüfen",
+        "missing": "fehlen",
+        "none": "nicht nötig"
+      }
+    },
     "title": "Export zum Stacken",
     "close": "Schließen",
     "intro": "Die behaltenen Lights mit den passenden Darks, Flats, Flat-Darks und Bias aus der Kalibrierbibliothek, in einem ZIP für deine Stacking-Software.",

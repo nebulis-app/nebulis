@@ -1510,7 +1510,8 @@
         "pictures": "Afbeeldingen",
         "frames": "Frames",
         "integration": "Integratie",
-        "quality": "Kwaliteit"
+        "quality": "Kwaliteit",
+        "calibration": "Kalibratie"
       },
       "pictures_one": "{{count}} afbeelding",
       "pictures_other": "{{count}} afbeeldingen",

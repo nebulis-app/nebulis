@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { NightsList } from '../../src/components/objectMedia/NightsList';
-import type { MediaGroup } from '../../src/lib/api/library';
+import type { MediaGroup, StackingPlan, StackingPlanGroup } from '../../src/lib/api/library';
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
@@ -132,5 +132,44 @@ describe('NightsList', () => {
     expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
     await act(async () => { root.unmount(); });
     host.remove();
+  });
+
+  it('shows each night\'s calibration from the stacking plan: darks, flats and bias', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const found = { name: 'Darks_30s_Bin1_gain100_-8C', fileCount: 20, source: 'matched' };
+    const plan = {
+      groups: [{
+        night: '2026-10-03', filter: null, exposureSec: 30, gain: 100, binning: 1, cameraAngleDeg: 16, precalibrated: false,
+        dark: found, flat: null, flatDark: null, bias: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: '' } }],
+      } as unknown as StackingPlanGroup],
+    } as StackingPlan;
+    client.setQueryData(['night-calibration', 'M31', '2026-10-03'], plan);
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ThemeProvider>
+            <NightsList objectId="M31" observations={[group({})]} items={[]} />
+          </ThemeProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(html).toContain('>Calibration<');
+    expect(html).toMatch(/Darks<span class="sr-only">: found<\/span>/);
+    expect(html).toMatch(/Flats<span class="sr-only">: missing<\/span>/);
+    expect(html).toMatch(/Bias<span class="sr-only">: not needed<\/span>/);
+  });
+
+  it('has no Calibration column for the Sun, Moon and planets', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ThemeProvider>
+            <NightsList objectId="Moon" observations={[group({})]} items={[]} showIntegration={false} />
+          </ThemeProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(html).not.toContain('>Calibration<');
   });
 });

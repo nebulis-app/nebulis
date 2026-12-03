@@ -1510,7 +1510,8 @@
         "pictures": "Imágenes",
         "frames": "Fotogramas",
         "integration": "Integración",
-        "quality": "Calidad"
+        "quality": "Calidad",
+        "calibration": "Calibración"
       },
       "pictures_one": "{{count}} imagen",
       "pictures_other": "{{count}} imágenes",

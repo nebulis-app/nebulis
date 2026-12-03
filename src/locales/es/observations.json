@@ -813,6 +813,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} previstos. Abrir en el planificador."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Buscando imágenes de calibración",
+      "precalibrated": "Ya calibradas",
+      "notNeeded": "No hace falta: no hay flats que calibrar",
+      "status": {
+        "ok": "encontrados",
+        "warn": "encontrados, conviene revisar",
+        "missing": "faltan",
+        "none": "no hace falta"
+      }
+    },
     "title": "Exportar para apilar",
     "close": "Cerrar",
     "intro": "Los lights que conservas, con los darks, flats, flat darks y bias de la biblioteca de calibración que les corresponden, en un ZIP listo para tu software de apilado.",

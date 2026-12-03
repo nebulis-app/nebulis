@@ -19,6 +19,8 @@ import {
 } from '../lib/api/library';
 import { getSettings } from '../lib/api/settings';
 import { getTelescopeStatus, listTelescopes } from '../lib/api/telescopes';
+import { listGear } from '../lib/api/gear';
+import { nightGearParts } from '../lib/opticalGear';
 import { getNote } from '../lib/api/notes';
 import { formatObjectTitle } from '../lib/dsoSearch';
 import { formatObservationDate, parseRaHours, parseDecDegrees } from '../lib/observationDisplay';
@@ -306,6 +308,13 @@ function ObservationDetailPage() {
   // and read by the galleryItems derivation below — a fresh array reference
   // every render would defeat any memoization those children rely on.
   const subFrames = useMemo(() => files.filter(f => f.fileType === 'sub'), [files]);
+  // The night's hardware: the optical configuration's gear, and the filters its sub-frames used.
+  const gearList = useQuery({ queryKey: ['gear'], queryFn: listGear, staleTime: 60_000 });
+  const nightGear = useMemo(() => {
+    const config = telescopeForObs?.opticalConfigs.find(c => c.id === observation?.optics?.configId) ?? null;
+    return nightGearParts(telescopeForObs?.id, config, gearList.data ?? [], observation?.optics?.fileCamera ?? null,
+      subFrames.map(f => f.filter).filter((x): x is string => !!x));
+  }, [telescopeForObs, observation?.optics, gearList.data, subFrames]);
   // With subframes synced, each frame's own timestamp and exposure say when the
   // telescope was actually capturing. Frames closer than a few minutes belong to
   // one run, so a night with a cloud break or a meridian flip shows its gap.
@@ -842,6 +851,7 @@ if (isLoading) {
             fromTelescopeGps={!!observation && observation.siteId === null && !observation.matchedSite && observation.fileCoordinatesSource === 'exif'}
             note={existingNote?.notes?.trim() || null}
             onOpenNote={() => setNotesModalOpen(true)}
+            gear={nightGear}
           />
         )}
         onMove={observation && isAdmin ? () => setShowMoveModal(true) : null}

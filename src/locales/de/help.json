@@ -32,6 +32,7 @@
     "integration": "Integration und Setups",
     "annotate": "Annotieren",
     "telescopes": "Ein Teleskop oder eine Quelle hinzufügen",
+    "rigSetup": "Die Ausrüstung deines Rigs",
     "customSmb": "Benutzerdefinierte SMB-Quellen",
     "importing": "Bilder importieren und synchronisieren",
     "uploading": "Bilder hochladen",
@@ -563,6 +564,23 @@
     "step3Body": "Drücken Sie „Gerät suchen“, um nach SeeStar-, ASIAIR- und Dwarf-Geräten in Ihrem Netzwerk zu suchen. Wählen Sie eines aus, und Nebulis trägt dessen Adresse und Teleskoptyp ein. Lassen Sie „Kalibrierungsframes synchronisieren“ eingeschaltet, das ist die Voreinstellung, um auch den Ordner darklibrary eines SeeStar, CALI_FRAME eines Dwarf sowie Dark, Flat und Bias eines ASIAIR zu kopieren. Sie erscheinen auf der Seite „Kalibrierungen“.",
     "note": "Sie können mehr als ein Teleskop hinzufügen. Jedes importiert für sich, und das Symbol in der oberen Leiste zeigt, wie viele online sind.",
     "altAddSmartTelescope": "Der Dialog „Intelligentes Teleskop hinzufügen“ mit dem Dropdown Teleskoptyp auf ZWO SeeStar S50 gesetzt"
+  },
+  "rigSetup": {
+    "title": "Die Ausrüstung deines Rigs",
+    "lead": "Sag Nebulis einmal, woraus ein ASIAIR- oder eigenes Rig besteht. Es benennt Kamera und Filter jeder Nacht, und der Planer nutzt sie.",
+    "step1Title": "Ausrüstung eintragen",
+    "step1Body": "Bearbeite das Teleskop unter Einstellungen -> Teleskope und öffne den Reiter Aufbau. Trage Teleskop, Kamera, Filterrad, Montierung, Fokussierer und Rotator ein: Ein Name verknüpft vorhandene Ausrüstung oder fügt sie hinzu, eine Korrektur benennt sie um, ein leeres Feld entfernt sie. Jeder Filtername aus deinen Aufnahmen, etwa H oder SII, wird dem passenden Filter zugeordnet. Automatisch zuordnen füllt aus, was die Aufnahmen verraten, den Rest korrigierst du.",
+    "step1Alt": "Der Reiter Aufbau mit Teleskop, Kamera, Filterrad, Fokussierer, Rotator und zwei Filtern für H und SII",
+    "step1Caption": "Einstellungen -> Teleskope -> Aufbau",
+    "step2Title": "Den Reducer einer optischen Konfiguration zuordnen",
+    "step2Body": "Die Ausrüstung bleibt gleich, egal welcher Strahlengang montiert ist. Jede optische Konfiguration, etwa Nativ oder Reducer 0,75x, fügt nur ihren Reducer hinzu, neben Brennweite und Sensor.",
+    "step2Alt": "Eine optische Konfiguration in Bearbeitung, mit ihrem Reducer",
+    "step2Caption": "Aufbau -> Optische Konfigurationen",
+    "step3Title": "Auf jeder Nacht sehen",
+    "step3Body": "Die Seite einer Nacht zeigt unter dem Titel Teleskop, Reducer und Kamera sowie die Filter mit ihrem Namen. Der Planer liest Farbe oder Mono und die Filter aus der Ausrüstung.",
+    "step3Alt": "Eine Nachtseite mit Teleskop, Kamera und Filter unter dem Titel",
+    "step3Caption": "Beobachtung -> Ausrüstungszeile",
+    "note": "Ohne eigene Angabe folgt Farbe oder Mono aus dem Kameramodell: MC ist Farbe, MM ist Mono."
   },
   "customSmb": {
     "title": "Benutzerdefinierte SMB-Quellen",

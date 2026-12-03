@@ -51,6 +51,8 @@ export interface SessionOptics {
   source: OpticsSource | null;
   /** What the FITS recorded, reported even when a choice outranks it. */
   fileFocalMm: number | null;
+  /** The camera the night's FITS named (INSTRUME), when known. */
+  fileCamera?: string | null;
 }
 
 /** The facts on a session row this needs. */
@@ -65,8 +67,11 @@ const stmts = {
   read: db.prepare<[string, string], SessionOpticsRow>(
     'SELECT opticalConfigId, fileFocalMm, focalResolved, telescopeId FROM librarySessions WHERE objectId = ? AND date = ?',
   ),
-  writeFocal: db.prepare<[number | null, string, string]>(
-    'UPDATE librarySessions SET fileFocalMm = ?, focalResolved = 1 WHERE objectId = ? AND date = ?',
+  writeFocal: db.prepare<[number | null, string | null, string, string]>(
+    'UPDATE librarySessions SET fileFocalMm = ?, fileCamera = ?, focalResolved = 1 WHERE objectId = ? AND date = ?',
+  ),
+  camera: db.prepare<[string, string], { fileCamera: string | null }>(
+    'SELECT fileCamera FROM librarySessions WHERE objectId = ? AND date = ?',
   ),
   invalidate: db.prepare<[string, string]>(
     'UPDATE librarySessions SET focalResolved = 0 WHERE objectId = ? AND date = ?',
@@ -91,7 +96,7 @@ const FOCAL_TOLERANCE = 0.05;
 /** What a header read found. `unreadable` (open or read failed) is not the
  *  same fact as "no FOCALLEN": the file may just be on a drive that is
  *  offline right now. */
-type FocalRead = { readable: true; focal: number | null } | { readable: false };
+type FocalRead = { readable: true; focal: number | null; camera: string | null } | { readable: false };
 
 function readFitsFocalChecked(fitsPath: string): FocalRead {
   let fd: number | null = null;
@@ -99,10 +104,13 @@ function readFitsFocalChecked(fitsPath: string): FocalRead {
     fd = fs.openSync(fitsPath, 'r');
     const buf = Buffer.alloc(FITS_HEADER_BYTES);
     const read = fs.readSync(fd, buf, 0, FITS_HEADER_BYTES, 0);
-    if (read < 80) return { readable: true, focal: null };
+    if (read < 80) return { readable: true, focal: null, camera: null };
     const header = parseFitsHeader(read === FITS_HEADER_BYTES ? buf : buf.subarray(0, read));
     const focal = headerNumber(header.values, 'FOCALLEN', 'FOCAL');
-    return { readable: true, focal: focal !== undefined && focal > 0 && focal < 100_000 ? focal : null };
+    // The camera, read in the same pass: it links the night to the camera of an optical configuration.
+    const instrument = header.values['INSTRUME'];
+    const camera = typeof instrument === 'string' && instrument.trim() !== '' ? instrument.trim().slice(0, 80) : null;
+    return { readable: true, focal: focal !== undefined && focal > 0 && focal < 100_000 ? focal : null, camera };
   } catch {
     return { readable: false };
   } finally {
@@ -241,6 +249,7 @@ export function fitsFocalForSession(
   // folders were all reachable. Anything else is "unknown" and not cached.
   let settled = candidates.length === 0 && complete;
   let focal: number | null = null;
+  let camera: string | null = null;
   for (const c of candidates) {
     if (c.sourceId && skipSources?.has(c.sourceId)) continue;
     const r = readFitsFocalChecked(c.abs);
@@ -250,15 +259,21 @@ export function fitsFocalForSession(
     }
     settled = true;
     focal = r.focal;
+    camera = r.camera;
     break;
   }
   if (settled) {
-    try { stmts.writeFocal.run(focal, objectId, date); } catch { /* best-effort */ }
+    try { stmts.writeFocal.run(focal, camera, objectId, date); } catch { /* best-effort */ }
   }
   return focal;
 }
 
 /** New files on a session may carry a focal length the old ones did not. */
+/** The camera this session's FITS named (INSTRUME), read with its focal length; null until then or when none. */
+export function fileCameraForSession(objectId: string, date: string): string | null {
+  return stmts.camera.get(objectId, date)?.fileCamera ?? null;
+}
+
 export function invalidateSessionFocal(objectId: string, date: string): void {
   try { stmts.invalidate.run(objectId, date); } catch { /* best-effort */ }
 }
@@ -295,13 +310,14 @@ export function opticalConfigsByProfile(): Map<string, TelescopeOpticalConfig[]>
  */
 export function resolveSessionOptics(
   telescopeId: string | null,
-  row: { opticalConfigId: string | null; fileFocalMm: number | null } | null,
+  row: { opticalConfigId: string | null; fileFocalMm: number | null; fileCamera?: string | null } | null,
   configsByProfile: Map<string, TelescopeOpticalConfig[]>,
 ): SessionOptics {
   const fileFocalMm = row?.fileFocalMm ?? null;
+  const fileCamera = row?.fileCamera ?? null;
   const configs = telescopeId ? configsByProfile.get(telescopeId) ?? [] : [];
   const pick = (c: TelescopeOpticalConfig, source: OpticsSource): SessionOptics => ({
-    configId: c.id, configName: c.name, focalLengthMm: c.focalLengthMm, source, fileFocalMm,
+    configId: c.id, configName: c.name, focalLengthMm: c.focalLengthMm, source, fileFocalMm, fileCamera,
   });
 
   const chosen = row?.opticalConfigId ? configs.find(c => c.id === row.opticalConfigId) : undefined;
@@ -309,7 +325,7 @@ export function resolveSessionOptics(
   const byFocal = matchConfigByFocal(configs, fileFocalMm);
   if (byFocal) return pick(byFocal, 'fits');
   if (configs.length === 1) return pick(configs[0]!, 'only');
-  return { configId: null, configName: null, focalLengthMm: fileFocalMm, source: null, fileFocalMm };
+  return { configId: null, configName: null, focalLengthMm: fileFocalMm, source: null, fileFocalMm, fileCamera };
 }
 
 /**

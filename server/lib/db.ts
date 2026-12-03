@@ -1595,6 +1595,17 @@ db.exec(`
   if (!lsCols.some(c => c.name === 'focalResolved')) {
     db.prepare('ALTER TABLE librarySessions ADD COLUMN focalResolved INTEGER NOT NULL DEFAULT 0').run();
   }
+  // The camera the night's FITS named (INSTRUME), read with FOCALLEN. Nights read before the column existed are read
+  // again once (one header each, by the background fill), so their camera is known too.
+  if (!lsCols.some(c => c.name === 'fileCamera')) {
+    db.prepare('ALTER TABLE librarySessions ADD COLUMN fileCamera TEXT').run();
+    db.prepare('UPDATE librarySessions SET focalResolved = 0 WHERE focalResolved = 1').run();
+  }
+
+  // The reducer an optical configuration puts in, as gear (lib/gear.ts); null for the native train. The rest of the rig
+  // is gear attached to the telescope (gearItems.telescopeId).
+  const ocCols = db.prepare<[], { name: string }>('PRAGMA table_info(telescopeOpticalConfigs)').all();
+  if (!ocCols.some(c => c.name === 'reducerGearId')) db.prepare('ALTER TABLE telescopeOpticalConfigs ADD COLUMN reducerGearId TEXT').run();
 
   const loCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryObjects)').all();
   if (!loCols.some(c => c.name === 'primaryTelescopeId')) {

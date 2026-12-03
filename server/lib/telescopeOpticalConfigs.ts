@@ -28,6 +28,12 @@ export interface TelescopeOpticalConfig {
   /** Pixel pitch in microns. Optional — only drives the arcsec/pixel readout. */
   pixelSizeUm: number | null;
   createdAt: string;
+  /**
+   * The reducer or flattener this train puts in, as gear (lib/gear.ts), or null for the native train. The rest of the
+   * rig (tube, camera, filter wheel and filters, focuser, rotator) is gear attached to the telescope itself
+   * (`gearItems.telescopeId`): it is the same whichever train is mounted.
+   */
+  reducerGearId: string | null;
 }
 
 interface TelescopeOpticalConfigRow {
@@ -39,6 +45,7 @@ interface TelescopeOpticalConfigRow {
   sensorHeightMm: number;
   pixelSizeUm: number | null;
   createdAt: string;
+  reducerGearId: string | null;
 }
 
 const stmts = {
@@ -59,6 +66,10 @@ const stmts = {
       WHERE id = ?`,
   ),
   delete: db.prepare('DELETE FROM telescopeOpticalConfigs WHERE id = ?'),
+  setReducer: db.prepare('UPDATE telescopeOpticalConfigs SET reducerGearId = ? WHERE id = ?'),
+  forgetReducer: db.prepare('UPDATE telescopeOpticalConfigs SET reducerGearId = NULL WHERE reducerGearId = ?'),
+  /** Read straight from the table: lib/gear.ts imports this file, so this one cannot import it back. */
+  gearKind: db.prepare<[string], { kind: string }>('SELECT kind FROM gearItems WHERE id = ?'),
   clearActiveIfMatches: db.prepare(
     'UPDATE telescopeProfiles SET activeOpticalConfigId = NULL WHERE activeOpticalConfigId = ?',
   ),
@@ -74,7 +85,22 @@ function rowToConfig(row: TelescopeOpticalConfigRow): TelescopeOpticalConfig {
     sensorHeightMm: row.sensorHeightMm,
     pixelSizeUm: row.pixelSizeUm ?? null,
     createdAt: row.createdAt,
+    reducerGearId: row.reducerGearId ?? null,
   };
+}
+
+export class OpticalGearError extends Error {}
+
+/** A reducer id must name reducer gear; empty or null is the native train. Throws OpticalGearError. */
+function checkReducer(id: string | null | undefined): string | null {
+  if (id === null || id === undefined || id === '') return null;
+  if (stmts.gearKind.get(id)?.kind !== 'reducer') throw new OpticalGearError('The reducer is not reducer gear');
+  return id;
+}
+
+/** Take deleted gear off every configuration that used it as its reducer (lib/gear.ts calls this). */
+export function forgetGearInOpticalConfigs(gearId: string): void {
+  stmts.forgetReducer.run(gearId);
 }
 
 export function getOpticalConfigsForProfile(profileId: string): TelescopeOpticalConfig[] {
@@ -88,8 +114,9 @@ export function getOpticalConfigById(id: string): TelescopeOpticalConfig | null 
 
 export function addOpticalConfig(
   profileId: string,
-  data: { name: string; focalLengthMm: number; sensorWidthMm: number; sensorHeightMm: number; pixelSizeUm?: number | null },
+  data: { name: string; focalLengthMm: number; sensorWidthMm: number; sensorHeightMm: number; pixelSizeUm?: number | null; reducerGearId?: string | null },
 ): TelescopeOpticalConfig {
+  const reducerGearId = checkReducer(data.reducerGearId);
   const config: TelescopeOpticalConfig = {
     id: randomUUID(),
     profileId,
@@ -99,12 +126,14 @@ export function addOpticalConfig(
     sensorHeightMm: data.sensorHeightMm,
     pixelSizeUm: data.pixelSizeUm ?? null,
     createdAt: new Date().toISOString(),
+    reducerGearId,
   };
   stmts.insert.run(
     config.id, config.profileId, config.name,
     config.focalLengthMm, config.sensorWidthMm, config.sensorHeightMm, config.pixelSizeUm,
     config.createdAt,
   );
+  if (reducerGearId) stmts.setReducer.run(reducerGearId, config.id);
   // A second configuration can change which one a night resolves to.
   forgetBorrowedScaleMetrics();
   return config;
@@ -112,11 +141,12 @@ export function addOpticalConfig(
 
 export function updateOpticalConfig(
   id: string,
-  data: Partial<Pick<TelescopeOpticalConfig, 'name' | 'focalLengthMm' | 'sensorWidthMm' | 'sensorHeightMm' | 'pixelSizeUm'>>,
+  data: Partial<Pick<TelescopeOpticalConfig, 'name' | 'focalLengthMm' | 'sensorWidthMm' | 'sensorHeightMm' | 'pixelSizeUm' | 'reducerGearId'>>,
 ): TelescopeOpticalConfig | null {
   const existing = stmts.getById.get(id);
   if (!existing) return null;
   const current = rowToConfig(existing);
+  if (data.reducerGearId !== undefined) stmts.setReducer.run(checkReducer(data.reducerGearId), id);
   const merged: TelescopeOpticalConfig = { ...current, ...data };
   stmts.update.run(
     merged.name, merged.focalLengthMm, merged.sensorWidthMm, merged.sensorHeightMm, merged.pixelSizeUm,

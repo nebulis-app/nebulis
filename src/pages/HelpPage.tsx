@@ -31,6 +31,7 @@ import {
   Wrench,
   NotebookPen,
   Printer,
+  Cpu,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -99,6 +100,9 @@ import integrationRigShot from '../assets/help/integration/rig.webp';
 import integrationGroupByRigShot from '../assets/help/integration/group-by-rig.webp';
 import annotateRingsShot from '../assets/help/annotate/rings.webp';
 import annotateDownloadShot from '../assets/help/annotate/download.webp';
+import rigSetupHardwareShot from '../assets/help/rig-setup/tab-setup.webp';
+import rigSetupReducerShot from '../assets/help/rig-setup/optical-configs-edit.webp';
+import rigSetupNightShot from '../assets/help/rig-setup/night.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
 import mobileQrShot from '../assets/help/mobile/qr.webp';
 import mobileEnterCodeShot from '../assets/help/mobile/enter-code.webp';
@@ -161,6 +165,7 @@ type SectionId =
   | 'control'
   | 'control-setup'
   | 'telescopes'
+  | 'rig-setup'
   | 'custom-smb'
   | 'importing'
   | 'uploading'
@@ -196,6 +201,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
   { id: 'reports', labelKey: 'nav.reports', icon: Printer },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
+  { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
   { id: 'uploading', labelKey: 'nav.uploading', icon: Upload },
@@ -988,6 +994,14 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             ]}
           />
           <Note isDark={isDark}>{t('controlSetup.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'rig-setup':
+      return (
+        <GuideCard icon={Cpu} title={t('rigSetup.title')} lead={t('rigSetup.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('rigSetup', 3, t, [rigSetupHardwareShot, rigSetupReducerShot, rigSetupNightShot])} />
+          <Note isDark={isDark}>{t('rigSetup.note')}</Note>
         </GuideCard>
       );
 

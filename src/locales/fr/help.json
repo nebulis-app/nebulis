@@ -32,6 +32,7 @@
     "integration": "Intégration et rigs",
     "annotate": "Annoter",
     "telescopes": "Ajouter un télescope ou une source",
+    "rigSetup": "Le matériel de ton rig",
     "customSmb": "Sources SMB personnalisées",
     "importing": "Importer et synchroniser des images",
     "uploading": "Téléverser des images",
@@ -563,6 +564,23 @@
     "step3Body": "Appuyez sur Trouver l'appareil pour rechercher des appareils SeeStar, ASIAIR et Dwarf sur votre réseau. Choisissez-en un, et Nebulis renseigne son adresse et son type de télescope. Laissez Synchroniser les images de calibration activé, ce qui est le réglage par défaut, pour copier aussi le dossier darklibrary d'un SeeStar, CALI_FRAME d'un Dwarf et Dark, Flat et Bias d'un ASIAIR. Ils apparaissent dans la page Calibrations.",
     "note": "Vous pouvez ajouter plusieurs télescopes. Chacun importe indépendamment, et l'icône dans la barre supérieure indique combien sont en ligne.",
     "altAddSmartTelescope": "La boîte de dialogue Ajouter un télescope intelligent avec le menu déroulant Type de télescope réglé sur ZWO SeeStar S50"
+  },
+  "rigSetup": {
+    "title": "Le matériel de ton rig",
+    "lead": "Indique une fois à Nebulis de quoi est fait un ASIAIR ou un rig personnalisé. Il nomme la caméra et les filtres de chaque nuit, et le planificateur s'en sert.",
+    "step1Title": "Renseigne le matériel",
+    "step1Body": "Modifie le télescope dans Réglages -> Télescopes et ouvre l'onglet Équipement. Saisis la lunette, la caméra, la roue à filtres, la monture, le focuser et le rotateur : un nom relie un équipement que tu as déjà ou l'ajoute, une correction le renomme, un champ vide le retire. Chaque nom de filtre de tes poses, comme H ou SII, est associé au filtre correspondant. Associer automatiquement remplit ce que disent les poses, et tu corriges le reste.",
+    "step1Alt": "L'onglet Équipement avec la lunette, la caméra, la roue à filtres, le focuser, le rotateur et deux filtres associés à H et SII",
+    "step1Caption": "Réglages -> Télescopes -> Équipement",
+    "step2Title": "Ajoute le réducteur à une configuration optique",
+    "step2Body": "Le matériel est le même quel que soit le train optique monté. Chaque configuration optique, comme Natif ou Réducteur 0,75x, n'ajoute que son réducteur, à côté de sa focale et de son capteur.",
+    "step2Alt": "Une configuration optique en cours de modification, avec son réducteur",
+    "step2Caption": "Équipement -> Configurations optiques",
+    "step3Title": "Retrouve-le sur chaque nuit",
+    "step3Body": "La page d'une nuit montre, sous le titre, la lunette, le réducteur et la caméra utilisés, et ses filtres par leur nom. Le planificateur lit la couleur ou le mono et les filtres dans le matériel.",
+    "step3Alt": "Une page de nuit avec la lunette, la caméra et le filtre sous le titre",
+    "step3Caption": "Observation -> ligne du matériel",
+    "note": "Quand tu ne le précises pas, couleur ou mono se déduit du modèle de la caméra : MC est couleur, MM est mono."
   },
   "customSmb": {
     "title": "Sources SMB personnalisées",

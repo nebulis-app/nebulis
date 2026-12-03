@@ -1729,6 +1729,13 @@
     "secretClear": "Geheim verwijderen",
     "eventsLabel": "Gebeurtenissen",
     "event": {
+      "asiair": {
+        "trouble": {
+          "short": "ASIAIR-probleem",
+          "label": "ASIAIR-nacht loopt mis",
+          "help": "Terwijl een ASIAIR opneemt: guiding kwijt of gestopt tijdens lights, autofocus mislukt of focus verloopt (autofocussterren duidelijk groter dan bij de eerste van de nacht), en opnieuw als het voorbij is. Nebulis luistert 's nachts alleen naar de ASIAIR zolang dit aan staat; er wordt niets naartoe gestuurd."
+        }
+      },
       "night": {
         "clear": {
           "short": "Heldere nacht",

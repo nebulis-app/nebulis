@@ -11,7 +11,7 @@ export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 
 /** Events a channel can subscribe to. `test` is not subscribable: it goes to
  *  the one channel being tested. */
-export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'update.available', 'iss.pass', 'iss.transit'] as const;
+export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'update.available', 'iss.pass', 'iss.transit', 'asiair.trouble'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
 export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
@@ -173,6 +173,30 @@ export interface CloudsArrivingAlertData {
   timeZone: string;
 }
 
+/** What an ASIAIR's night can go wrong with, heard live (lib/alerts/asiairTrouble.ts). */
+export const ASIAIR_TROUBLES = ['guiding', 'autofocus', 'focusDrift'] as const;
+export type AsiairTrouble = (typeof ASIAIR_TROUBLES)[number];
+
+/** An ASIAIR's night as it happens: guiding lost or stopped, an autofocus failed, focus drifting; or one of them over. */
+export interface AsiairTroubleAlertData {
+  kind: 'problem' | 'recovered';
+  trouble: AsiairTrouble;
+  telescopeId: string;
+  telescopeName: string;
+  /** Observing night, YYYY-MM-DD. */
+  night: string;
+  /** The plan's target at the time, when known. */
+  target: string | null;
+  /** Guiding: the guider's state (Stopped, LostLock, or StarLost for star losses), and for how many minutes. */
+  guiderState: string | null;
+  minutes: number | null;
+  /** Guiding: the guide-star losses in the ASIAIR's log over the last ten minutes. */
+  losses: number | null;
+  /** Focus drift: the latest autofocus star size against the night's first with the same filter (the ASIAIR's HFD). */
+  hfd: number | null;
+  firstHfd: number | null;
+}
+
 /** The problems the night watchdog looks for in the latest frames. */
 export const WATCHDOG_PROBLEMS = ['soft', 'clouds', 'trails', 'spots'] as const;
 export type WatchdogProblem = (typeof WATCHDOG_PROBLEMS)[number];
@@ -308,6 +332,7 @@ export type AlertEvent =
   | { type: 'update.available'; occurredAt: string; data: UpdateAlertData }
   | { type: 'iss.pass'; occurredAt: string; data: IssPassAlertData }
   | { type: 'iss.transit'; occurredAt: string; data: IssTransitAlertData }
+  | { type: 'asiair.trouble'; occurredAt: string; data: AsiairTroubleAlertData }
   | { type: 'test'; occurredAt: string; data: Record<string, never> };
 
 /** A visible ISS pass coming up over the active site. Times are the visible stretch, ISO UTC; azimuths in degrees. */

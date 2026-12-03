@@ -5761,7 +5761,7 @@ export const spec = {
       get: {
         summary: 'The rig across nights',
         tags: ['Telescope'],
-        description: 'Per night and optical configuration: median star size (arcsec), elongation, star count and Frame Analysis score, frames graded bad and flagged soft, spots, clouds or trails, the night\u2019s weather, and the ASIAIR guiding RMS and losses. Also every autofocus (position, temperature): from an ASIAIR's log, or from a Seestar's sessions logged on its Control page, with the forecast air temperature with a least-squares fit of position on temperature for each optical configuration, and the maintenance log. Read from the database; nothing is measured.',
+        description: 'Per night and optical configuration: median star size (arcsec), elongation, star count and Frame Analysis score, frames graded bad and flagged soft, spots, clouds or trails, the night\u2019s weather, and the ASIAIR guiding RMS and losses. Also every autofocus (position, temperature): from the log of an ASIAIR, or from the sessions a Seestar logged on its Control page, with the forecast air temperature with a least-squares fit of position on temperature for each optical configuration, and the maintenance log. Read from the database; nothing is measured.',
         parameters: [idParam],
         responses: {
           200: {

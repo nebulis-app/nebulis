@@ -14,6 +14,7 @@
     "frames": "Tomas",
     "time": "Horario",
     "site": "Lugar",
+    "hardware": "Equipo",
     "filter": "Filtro",
     "quality": "Calidad de las tomas",
     "kept": "Conservadas",

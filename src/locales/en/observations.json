@@ -14,6 +14,7 @@
     "frames": "Frames",
     "time": "Time",
     "site": "Site",
+    "hardware": "Hardware",
     "filter": "Filter",
     "quality": "Frame quality",
     "kept": "Kept",

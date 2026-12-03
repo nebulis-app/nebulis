@@ -2,6 +2,9 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { getObservationDetail } from '../../lib/api/observations';
+import { listTelescopes } from '../../lib/api/telescopes';
+import { gearLabel, listGear } from '../../lib/api/gear';
+import { nightGearParts } from '../../lib/opticalGear';
 import { getIntegrationByFilter, getStackingPlan, type StackingPlanGroup } from '../../lib/api/library';
 import { getFrameNights, type NightQueueReport } from '../../lib/api/frameAnalysis';
 import { listJournal } from '../../lib/api/journal';
@@ -26,6 +29,8 @@ export function NightReport() {
   const frames = useQuery({ queryKey: ['frame-analysis', objectId, 'nights', [date]], queryFn: () => getFrameNights(objectId, [date], { includeVariants: true }) });
   const plan = useQuery({ queryKey: ['night-calibration', objectId, date], queryFn: () => getStackingPlan(objectId, [date], false), retry: false });
   const journal = useQuery({ queryKey: ['journal', 'night', date], queryFn: () => listJournal({ night: date }) });
+  const telescopes = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
+  const gearList = useQuery({ queryKey: ['gear'], queryFn: listGear });
 
   const o = detail.data;
   const perFilter = nightIntegration(integration.data, date);
@@ -37,6 +42,14 @@ export function NightReport() {
   const span = [clock(o?.startTime ?? null), clock(o?.endTime ?? null)].filter(Boolean).join(' – ');
   const totalSec = perFilter.reduce((s, f) => s + f.exposureSec, 0) || o?.night?.integrationSec || 0;
   const totalFrames = perFilter.reduce((s, f) => s + f.frames, 0) || o?.subFrameCount || 0;
+  // The night's hardware, as the night page shows it: tube, reducer, camera and the filters, by their gear.
+  const config = telescopes.data?.find(s => s.id === o?.telescopeId)?.opticalConfigs.find(c => c.id === o?.optics?.configId) ?? null;
+  const hardware = nightGearParts(config, gearList.data ?? [], o?.optics?.fileCamera ?? null, []).join(' · ');
+  const filterGear = (name: string | null) => {
+    const link = name && config ? config.filters.find(f => f.match.toLowerCase() === name.toLowerCase()) : null;
+    const item = link ? gearList.data?.find(g => g.id === link.gearId) : null;
+    return item ? `${gearLabel(item)} (${name})` : null;
+  };
 
   return (
     <PrintDocument
@@ -50,12 +63,13 @@ export function NightReport() {
           [t('printReport.frames'), totalFrames ? formatNumber(totalFrames) : null],
           [t('printReport.time'), span || null],
           [t('printReport.site'), o?.locationLabel ?? null],
+          [t('printReport.hardware'), hardware || null],
         ]} />
         {perFilter.length > 0 && (
           <div className="mt-3">
             <PrintTable
               head={[t('printReport.filter'), t('printReport.frames'), t('printReport.integration')]}
-              rows={perFilter.map(f => [f.filter ?? t('stackingExport.noFilter'), formatNumber(f.frames), formatDuration(f.exposureSec)])}
+              rows={perFilter.map(f => [filterGear(f.filter) ?? f.filter ?? t('stackingExport.noFilter'), formatNumber(f.frames), formatDuration(f.exposureSec)])}
             />
           </div>
         )}

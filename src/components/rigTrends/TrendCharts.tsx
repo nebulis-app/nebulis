@@ -48,7 +48,10 @@ function niceScale(min: number, max: number, zero: boolean): { lo: number; hi: n
   return { lo, hi, ticks };
 }
 
-function Frame({ title, legend, children, empty }: { title: string; legend?: React.ReactNode; children: React.ReactNode; empty: boolean }) {
+/** What a chart shows, and what to check when it gets worse: under every chart, so a reader knows what to make of it. */
+export interface ChartHelp { about: string; check: string }
+
+function Frame({ title, legend, children, empty, help }: { title: string; legend?: React.ReactNode; children: React.ReactNode; empty: boolean; help?: ChartHelp }) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
@@ -59,6 +62,12 @@ function Frame({ title, legend, children, empty }: { title: string; legend?: Rea
         {legend}
       </figcaption>
       {empty ? <p className={`py-10 text-center text-sm ${muted}`}>{t('rigTrends.notEnough')}</p> : children}
+      {help && (
+        <div className={`mt-3 space-y-1 border-t pt-3 text-xs ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-100 text-slate-500'}`}>
+          <p>{help.about}</p>
+          <p className={isDark ? 'text-slate-300' : 'text-slate-700'}><span className="font-medium">{t('rigTrends.ifWorse')}</span> {help.check}</p>
+        </div>
+      )}
     </figure>
   );
 }
@@ -77,7 +86,7 @@ function Legend({ items }: { items: Array<{ label: string; swatch: string; dashe
 }
 
 /** Values night after night, one line per series, with the maintenance entries. */
-export function TimeChart({ title, series, markers, from, to, unit = '', zero = false, digits = 1, robust = false }: {
+export function TimeChart({ title, series, markers, from, to, unit = '', zero = false, digits = 1, robust = false, help }: {
   title: string;
   series: TimeSeries[];
   markers: ChartMarker[];
@@ -90,6 +99,7 @@ export function TimeChart({ title, series, markers, from, to, unit = '', zero = 
   /** Cap the scale above the bulk of the values, so one wild night does not flatten the rest; it is drawn at the top
    *  edge as an open circle, its value in the tooltip. */
   robust?: boolean;
+  help?: ChartHelp;
 }) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
@@ -102,7 +112,7 @@ export function TimeChart({ title, series, markers, from, to, unit = '', zero = 
       ...(markers.length ? [{ label: t('rigTrends.maintenance.title'), swatch: '', dashed: true }] : []),
     ]} />
   );
-  if (values.length === 0) return <Frame title={title} legend={legend} empty>{null}</Frame>;
+  if (values.length === 0) return <Frame title={title} legend={legend} empty help={help}>{null}</Frame>;
 
   const sorted = [...values].sort((a, b) => a - b);
   const cap = robust && sorted.length >= 5 ? 2 * sorted[Math.floor(sorted.length * 0.8)]! : Infinity;
@@ -116,7 +126,7 @@ export function TimeChart({ title, series, markers, from, to, unit = '', zero = 
   const fmt = (v: number) => `${formatNumber(v, { maximumFractionDigits: digits })}${unit}`;
 
   return (
-    <Frame title={title} legend={legend} empty={false}>
+    <Frame title={title} legend={legend} empty={false} help={help}>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={title}>
         {ticks.map(v => (
           <g key={v}>
@@ -158,7 +168,7 @@ export interface ScatterGroup {
 }
 
 /** One quantity against another, a colour per group, each with its fitted line when it has one. */
-export function ScatterChart({ title, xLabel, yLabel, groups, note = null, xDigits = 0, yDigits = 0 }: {
+export function ScatterChart({ title, xLabel, yLabel, groups, note = null, xDigits = 0, yDigits = 0, help }: {
   title: string;
   xLabel: string;
   yLabel: string;
@@ -166,6 +176,7 @@ export function ScatterChart({ title, xLabel, yLabel, groups, note = null, xDigi
   note?: React.ReactNode;
   xDigits?: number;
   yDigits?: number;
+  help?: ChartHelp;
 }) {
   const { isDark } = useTheme();
   const grid = isDark ? 'stroke-slate-700' : 'stroke-slate-200';
@@ -176,13 +187,13 @@ export function ScatterChart({ title, xLabel, yLabel, groups, note = null, xDigi
   const legend = shown.length > 1
     ? <Legend items={shown.map((g, i) => ({ label: g.label, swatch: SERIES_COLORS[i % SERIES_COLORS.length].swatch }))} />
     : undefined;
-  if (all.length === 0) return <Frame title={title} empty>{null}</Frame>;
+  if (all.length === 0) return <Frame title={title} empty help={help}>{null}</Frame>;
   const xs = niceScale(Math.min(...all.map(p => p.x)), Math.max(...all.map(p => p.x)), false);
   const ys = niceScale(Math.min(...all.map(p => p.y)), Math.max(...all.map(p => p.y)), false);
   const sx = (v: number) => PAD.left + ((v - xs.lo) / (xs.hi - xs.lo)) * PLOT_W;
   const sy = (v: number) => PAD.top + (1 - (v - ys.lo) / (ys.hi - ys.lo)) * PLOT_H;
   return (
-    <Frame title={title} legend={legend} empty={false}>
+    <Frame title={title} legend={legend} empty={false} help={help}>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={title}>
         <defs>
           <clipPath id={`plot-${title.length}`}><rect x={PAD.left} y={PAD.top} width={PLOT_W} height={PLOT_H} /></clipPath>

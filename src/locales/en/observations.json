@@ -976,6 +976,99 @@
         "focuser": "Focuser",
         "other": "Other"
       }
+    },
+    "ifWorse": "If it gets worse:",
+    "help": {
+      "fwhm": {
+        "about": "The median size of the stars each night, in arcseconds. It moves with the seeing from night to night: what matters is a slow climb over weeks.",
+        "check": "Clean the objective and the filters, check the collimation, and make sure autofocus runs often enough. The nights after a maintenance entry show whether it helped."
+      },
+      "elongation": {
+        "about": "How stretched the stars are: 1 is round, up to about 1.2 is usual.",
+        "check": "Above 1.25 night after night: check balance and guiding, cable drag and the wind. If only the corners are stretched, it is sensor tilt or the reducer's spacing."
+      },
+      "flagged": {
+        "about": "The share of each night's frames that Frame Analysis graded bad, or flagged soft, with spots or with clouds.",
+        "check": "Soft: focus or dew. Spots: dew, or dust on the sensor window or a filter. Clouds: the sky, not the rig."
+      },
+      "guiding": {
+        "about": "How far the guide star wandered each night: total RMS in arcseconds over the steady guiding (ASIAIR).",
+        "check": "Rebalance, redo the polar alignment, look for cable drag or a loose guide scope, and compare with windy nights. As a rule of thumb, keep it under your image's arcseconds per pixel."
+      },
+      "dew": {
+        "about": "Each dot is a night: its humidity against the share of frames that are soft or have spots.",
+        "check": "If the dots climb on the right (humid nights), dew forms on the optics: turn the dew heater on or up, and add a dew shield."
+      },
+      "focus": {
+        "about": "Each dot is an ASIAIR autofocus: the focuser position it found against the temperature. The dashed line is the fit: its slope is how many steps focus moves per degree.",
+        "check": "With a clear slope, autofocus when the temperature changes by 1 to 2 °C, or set the EAF's temperature compensation to that value. Dots spread at one temperature are often filter offsets."
+      }
+    },
+    "insights": {
+      "title": "Diagnosis",
+      "intro": "What the charts say over the period shown, comparing the last 5 nights with the earlier ones. A hint where to look, not a verdict.",
+      "none": "Not enough nights yet to compare.",
+      "todo": "What to do:",
+      "starsGrowing": {
+        "title": "Stars are getting bigger",
+        "body": "Lately {{recent}}″ against {{earlier}}″ before: {{percent}} % larger.",
+        "advice": "Clean the objective and the filters, check the collimation, and make sure autofocus runs often enough (at each filter change, and every 1 to 2 °C)."
+      },
+      "starsShrinking": {
+        "title": "Stars are getting smaller",
+        "body": "Lately {{recent}}″ against {{earlier}}″ before: {{percent}} % smaller.",
+        "advice": "Nothing: whatever changed is working. If it was you, note it in the maintenance log."
+      },
+      "elongated": {
+        "title": "Stars are stretched",
+        "body": "Median elongation {{value}} over the last nights (1 is round).",
+        "advice": "Check balance and guiding, cable drag and the wind. If only the corners are stretched, it is sensor tilt or the reducer's spacing."
+      },
+      "dew": {
+        "title": "Humid nights spoil frames",
+        "body": "{{humid}} % of frames soft or spotted on nights above {{threshold}} % humidity, against {{dry}} % on drier nights.",
+        "advice": "Dew forms on the optics: turn the dew heater on or up, add a dew shield, and heat the guide scope too."
+      },
+      "spots": {
+        "title": "Spots on many frames",
+        "body": "{{percent}} % of the recent frames have dark round spots, and humid nights do not explain them.",
+        "advice": "Dust on the sensor window or a filter: clean them, then take new flats."
+      },
+      "guidingWorse": {
+        "title": "Guiding is getting worse",
+        "body": "Lately {{recent}}″ RMS against {{earlier}}″ before.",
+        "advice": "Rebalance (slightly east-heavy), redo the polar alignment, check for cable drag or a loose guide scope, and compare with windy nights."
+      },
+      "starLosses": {
+        "title": "The guide star is often lost",
+        "body": "{{count}} losses over the last {{nights}} guided nights.",
+        "advice": "Clouds are the usual cause. Otherwise focus the guide camera, lengthen its exposure, or pick a brighter star."
+      },
+      "focusTemp": {
+        "title": "Focus follows the temperature",
+        "body": "{{slope}} steps per °C (R² {{r2}}, {{points}} autofocus runs).",
+        "advice": "Run autofocus when the temperature changes by 1 to 2 °C, or set the EAF's temperature compensation to about {{slope}} steps per °C."
+      },
+      "focusNoTrend": {
+        "title": "Focus barely follows the temperature",
+        "body": "{{points}} autofocus runs, R² {{r2}}: the position does not line up with temperature.",
+        "advice": "Often filter offsets: compare runs with the same filter. Otherwise the focuser may slip: check its tension and the drawtube lock."
+      },
+      "maintenanceBetter": {
+        "title": "{{kind}} on {{date}} helped",
+        "body": "Stars {{before}}″ before, {{after}}″ after: {{percent}} % smaller.",
+        "advice": "Nothing more. Worth remembering for next time."
+      },
+      "maintenanceWorse": {
+        "title": "{{kind}} on {{date}}: stars got bigger",
+        "body": "Stars {{before}}″ before, {{after}}″ after: {{percent}} % larger.",
+        "advice": "Check what was changed: collimation, spacing, a filter put back, or the focus after a camera change."
+      },
+      "steady": {
+        "title": "Nothing worrying",
+        "body": "Star size, shape and guiding are steady over the period.",
+        "advice": "Keep logging maintenance, so its effect shows here."
+      }
     }
   }
 }

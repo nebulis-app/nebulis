@@ -17,7 +17,9 @@ import { localDateKey } from '../lib/nightWindow';
 import { listTelescopes } from '../lib/api/telescopes';
 import { deleteMaintenance, getRigTrends, rigTrendsKey, type TrendNight } from '../lib/api/rigTrends';
 import { MaintenanceForm } from '../components/rigTrends/MaintenanceForm';
-import { ScatterChart, TimeChart, type TimeSeries } from '../components/rigTrends/TrendCharts';
+import { ScatterChart, TimeChart, type ChartHelp, type TimeSeries } from '../components/rigTrends/TrendCharts';
+import { RigInsights } from '../components/rigTrends/RigInsights';
+import { rigInsights } from '../lib/rigInsights';
 
 const RANGES = ['90', '365', 'all'] as const;
 type Range = typeof RANGES[number];
@@ -52,6 +54,7 @@ export function RigTrends() {
   const card = `rounded-xl border p-4 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`;
   const data = trends.data;
   const kindLabel = (kind: string) => t(`rigTrends.maintenance.kinds.${kind}`);
+  const help = (chart: string): ChartHelp => ({ about: t(`rigTrends.help.${chart}.about`), check: t(`rigTrends.help.${chart}.check`) });
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -86,6 +89,7 @@ export function RigTrends() {
       && (configId === 'all' || p.configId === configId));
     return {
       from, to: last, markers, nightCount: byNight.size,
+      insights: rigInsights(nights, data, data.maintenance.filter(m => m.date >= from && m.date <= last), trainName),
       fwhm: perTrain(n => n.frames.fwhmArcsec === null ? null : { value: n.frames.fwhmArcsec, tip: t('rigTrends.tip.fwhm', { value: formatNumber(n.frames.fwhmArcsec, { maximumFractionDigits: 2 }), count: n.frames.count }) }),
       elongation: perTrain(n => n.frames.elongation === null ? null : { value: n.frames.elongation, tip: formatNumber(n.frames.elongation, { maximumFractionDigits: 2 }) }),
       flagged: [
@@ -170,20 +174,24 @@ export function RigTrends() {
       {trends.isLoading && <Loader2 className={`h-5 w-5 animate-spin ${muted}`} aria-label={t('rigTrends.loading')} />}
       {trends.isError && <p role="alert" className="text-sm text-red-500">{t('rigTrends.loadFailed')}</p>}
 
+      {view && data && <RigInsights insights={view.insights} />}
+
       {view && data && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <TimeChart title={t('rigTrends.charts.fwhm')} series={view.fwhm} markers={view.markers} from={view.from} to={view.to} unit="″" digits={1} robust />
-          <TimeChart title={t('rigTrends.charts.elongation')} series={view.elongation} markers={view.markers} from={view.from} to={view.to} digits={2} />
-          <TimeChart title={t('rigTrends.charts.flagged')} series={view.flagged.filter(s => s.points.some(p => p.value > 0))} markers={view.markers} from={view.from} to={view.to} unit="%" zero digits={0} />
-          <TimeChart title={t('rigTrends.charts.guiding')} series={view.guiding.filter(s => s.points.length > 0)} markers={view.markers} from={view.from} to={view.to} unit="″" zero digits={2} robust />
+          <TimeChart help={help('fwhm')} title={t('rigTrends.charts.fwhm')} series={view.fwhm} markers={view.markers} from={view.from} to={view.to} unit="″" digits={1} robust />
+          <TimeChart help={help('elongation')} title={t('rigTrends.charts.elongation')} series={view.elongation} markers={view.markers} from={view.from} to={view.to} digits={2} />
+          <TimeChart help={help('flagged')} title={t('rigTrends.charts.flagged')} series={view.flagged.filter(s => s.points.some(p => p.value > 0))} markers={view.markers} from={view.from} to={view.to} unit="%" zero digits={0} />
+          <TimeChart help={help('guiding')} title={t('rigTrends.charts.guiding')} series={view.guiding.filter(s => s.points.length > 0)} markers={view.markers} from={view.from} to={view.to} unit="″" zero digits={2} robust />
           <ScatterChart
             title={t('rigTrends.charts.dew')}
+            help={help('dew')}
             xLabel={t('rigTrends.axis.humidity')}
             yLabel={t('rigTrends.axis.softSpots')}
             groups={[{ key: 'dew', label: '', points: view.dew }]}
           />
           <ScatterChart
             title={t('rigTrends.charts.focus')}
+            help={help('focus')}
             xLabel={t('rigTrends.axis.temperature')}
             yLabel={t('rigTrends.axis.position')}
             groups={view.focus}

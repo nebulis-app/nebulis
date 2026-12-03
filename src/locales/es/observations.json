@@ -976,6 +976,99 @@
         "focuser": "Enfocador",
         "other": "Otro"
       }
+    },
+    "ifWorse": "Si empeora:",
+    "help": {
+      "fwhm": {
+        "about": "El tamaño mediano de las estrellas cada noche, en segundos de arco. Varía con el seeing de una noche a otra: lo que importa es una subida lenta durante semanas.",
+        "check": "Limpia el objetivo y los filtros, revisa la colimación y que el autoenfoque se ejecute a menudo. Las noches tras una entrada de mantenimiento muestran si ayudó."
+      },
+      "elongation": {
+        "about": "Cuánto se estiran las estrellas: 1 es redonda, hasta 1,2 aproximadamente es lo habitual.",
+        "check": "Por encima de 1,25 noche tras noche: revisa el equilibrado y el guiado, cables que tiran y el viento. Si solo se estiran las esquinas, es inclinación del sensor o la distancia del reductor."
+      },
+      "flagged": {
+        "about": "La parte de las tomas de cada noche que el análisis juzga malas o señala como blandas, con manchas o con nubes.",
+        "check": "Blandas: enfoque o rocío. Manchas: rocío, o polvo en la ventana del sensor o en un filtro. Nubes: el cielo, no el equipo."
+      },
+      "guiding": {
+        "about": "Cuánto se desvió la estrella guía cada noche: RMS total en segundos de arco durante el guiado estable (ASIAIR).",
+        "check": "Reequilibra, repite la puesta en estación, busca cables que tiren o un tubo guía flojo, y compara con las noches de viento. Como regla, mantenlo por debajo de los segundos de arco por píxel de la imagen."
+      },
+      "dew": {
+        "about": "Cada punto es una noche: su humedad frente a la parte de tomas blandas o con manchas.",
+        "check": "Si los puntos suben a la derecha (noches húmedas), se forma rocío en la óptica: enciende o sube la calefacción antirrocío y añade un parasol."
+      },
+      "focus": {
+        "about": "Cada punto es un autoenfoque del ASIAIR: la posición del enfocador hallada frente a la temperatura. La línea discontinua es el ajuste: su pendiente indica cuántos pasos se mueve el foco por grado.",
+        "check": "Con una pendiente clara, lanza el autoenfoque cada 1 a 2 °C de cambio, o ajusta la compensación de temperatura del EAF a ese valor. Puntos dispersos a la misma temperatura suelen ser desfases entre filtros."
+      }
+    },
+    "insights": {
+      "title": "Diagnóstico",
+      "intro": "Lo que dicen los gráficos en el periodo mostrado, comparando las 5 últimas noches con las anteriores. Una pista, no un veredicto.",
+      "none": "Todavía no hay noches suficientes para comparar.",
+      "todo": "Qué hacer:",
+      "starsGrowing": {
+        "title": "Las estrellas crecen",
+        "body": "Últimamente {{recent}}″ frente a {{earlier}}″ antes: {{percent}} % más grandes.",
+        "advice": "Limpia el objetivo y los filtros, revisa la colimación y asegúrate de que el autoenfoque se ejecute a menudo (en cada cambio de filtro y cada 1 a 2 °C)."
+      },
+      "starsShrinking": {
+        "title": "Las estrellas se reducen",
+        "body": "Últimamente {{recent}}″ frente a {{earlier}}″ antes: {{percent}} % más pequeñas.",
+        "advice": "Nada: lo que cambió funciona. Si fuiste tú, anótalo en el registro de mantenimiento."
+      },
+      "elongated": {
+        "title": "Las estrellas están estiradas",
+        "body": "Elongación mediana de {{value}} en las últimas noches (1 es redonda).",
+        "advice": "Revisa el equilibrado y el guiado, cables que tiran y el viento. Si solo se estiran las esquinas, es inclinación del sensor o la distancia del reductor."
+      },
+      "dew": {
+        "title": "Las noches húmedas estropean tomas",
+        "body": "{{humid}} % de tomas blandas o con manchas en noches por encima del {{threshold}} % de humedad, frente al {{dry}} % en noches más secas.",
+        "advice": "Se forma rocío en la óptica: enciende o sube la calefacción antirrocío, añade un parasol y calienta también el tubo guía."
+      },
+      "spots": {
+        "title": "Manchas en muchas tomas",
+        "body": "El {{percent}} % de las tomas recientes tiene manchas redondas oscuras que la humedad no explica.",
+        "advice": "Polvo en la ventana del sensor o en un filtro: límpialos y luego toma flats nuevos."
+      },
+      "guidingWorse": {
+        "title": "El guiado empeora",
+        "body": "Últimamente {{recent}}″ RMS frente a {{earlier}}″ antes.",
+        "advice": "Reequilibra (algo más pesado al este), repite la puesta en estación, busca cables que tiren o un tubo guía flojo, y compara con las noches de viento."
+      },
+      "starLosses": {
+        "title": "La estrella guía se pierde a menudo",
+        "body": "{{count}} pérdidas en las últimas {{nights}} noches guiadas.",
+        "advice": "Las nubes son la causa habitual. Si no, enfoca la cámara guía, alarga su exposición o elige una estrella más brillante."
+      },
+      "focusTemp": {
+        "title": "El foco sigue la temperatura",
+        "body": "{{slope}} pasos por °C (R² {{r2}}, {{points}} autoenfoques).",
+        "advice": "Lanza el autoenfoque cada 1 a 2 °C de cambio, o ajusta la compensación de temperatura del EAF a unos {{slope}} pasos por °C."
+      },
+      "focusNoTrend": {
+        "title": "El foco apenas sigue la temperatura",
+        "body": "{{points}} autoenfoques, R² {{r2}}: la posición no se alinea con la temperatura.",
+        "advice": "Suelen ser desfases entre filtros: compara autoenfoques con el mismo filtro. Si no, puede que el enfocador se deslice: revisa su tensión y el bloqueo."
+      },
+      "maintenanceBetter": {
+        "title": "{{kind}} del {{date}}: ayudó",
+        "body": "Estrellas de {{before}}″ antes y {{after}}″ después: {{percent}} % más pequeñas.",
+        "advice": "Nada más. Conviene recordarlo para la próxima vez."
+      },
+      "maintenanceWorse": {
+        "title": "{{kind}} del {{date}}: estrellas más grandes",
+        "body": "Estrellas de {{before}}″ antes y {{after}}″ después: {{percent}} % más grandes.",
+        "advice": "Revisa qué cambió: colimación, distancias, un filtro vuelto a montar o el enfoque tras un cambio de cámara."
+      },
+      "steady": {
+        "title": "Nada preocupante",
+        "body": "Tamaño y forma de las estrellas y guiado son estables en el periodo.",
+        "advice": "Sigue anotando el mantenimiento para ver aquí su efecto."
+      }
     }
   }
 }

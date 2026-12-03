@@ -37,6 +37,13 @@ describe('comparisonKey', () => {
     // Filter, exposure and frame size still separate.
     expect(comparisonKey('OIII', '300.0s', m, focalOf, 'rig-1|native')).not.toBe(native);
   });
+
+  it('keeps each mosaic panel in a set of its own, and changes nothing outside a mosaic', () => {
+    const base = comparisonKey('L', '120.0s', m, focalOf);
+    expect(comparisonKey('L', '120.0s', m, focalOf, null, null)).toBe(base);
+    expect(comparisonKey('L', '120.0s', m, focalOf, null, '1-1')).not.toBe(comparisonKey('L', '120.0s', m, focalOf, null, '1-2'));
+    expect(comparisonKey('L', '120.0s', m, focalOf, null, '1-1')).toBe(`${base}|panel:1-1`);
+  });
 });
 
 describe('two optical trains on the same object, with the same headers', () => {

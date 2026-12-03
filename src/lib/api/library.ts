@@ -1535,7 +1535,7 @@ export const toggleImageFavorite = (imagePath: string, isFavorite: boolean) =>
 
 export type MediaKind = 'processed' | 'telescope' | 'sub' | 'project' | 'video';
 export type MediaTabId = MediaKind | 'all';
-export type MediaGroupBy = 'night' | 'observation' | 'telescope' | 'filter' | 'type' | 'none';
+export type MediaGroupBy = 'night' | 'observation' | 'telescope' | 'filter' | 'panel' | 'type' | 'none';
 export type MediaSort = 'newest' | 'oldest' | 'time';
 
 export interface MediaTelescope { id: string; name: string; color: string }
@@ -1553,6 +1553,8 @@ export interface MediaItem {
   telescope: MediaTelescope | null;
   exposure: string | null;
   filter: string | null;
+  /** The mosaic panel a sub-frame was shot for (`1-2`). Absent on older servers. */
+  panel?: string | null;
   frameCount: number | null;
   format: string;
   size: number;
@@ -1589,6 +1591,8 @@ export interface MediaGroup {
   /** Where the frames and integration come from: synced sub-frames, or the frame count and exposure in the stacked
    *  file's name. Null when neither is known. */
   integrationSource: 'subs' | 'stacks' | null;
+  /** The mosaic panels this group's sub-frames were shot for. Absent on older servers. */
+  panels?: string[];
   pinned: boolean;
 }
 
@@ -1602,6 +1606,8 @@ export interface ObjectMedia {
     filters: Array<{ value: string; count: number }>;
     nights: Array<{ date: string; count: number }>;
     formats: Array<{ value: string; count: number }>;
+    /** Mosaic panels in reading order. Absent on older servers. */
+    panels?: Array<{ value: string; count: number }>;
   };
   groups: MediaGroup[];
   items: MediaItem[];

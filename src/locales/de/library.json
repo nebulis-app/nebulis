@@ -1504,6 +1504,8 @@
   },
   "objectMedia": {
     "nights": {
+      "panels_one": "{{count}} Kachel",
+      "panels_other": "{{count}} Kacheln",
       "col": {
         "night": "Nacht",
         "day": "Tag",
@@ -1570,6 +1572,7 @@
       "video": "Video"
     },
     "groupBy": {
+      "panel": "Kachel",
       "night": "Nacht",
       "night_sun": "Tag",
       "telescope": "Teleskop",
@@ -1630,6 +1633,8 @@
       "noNight_sun": "Kein Tag",
       "noTelescope": "Unbekanntes Teleskop",
       "noFilter": "Kein Filter",
+      "noPanel": "Keine Mosaikkachel",
+      "panel": "Kachel {{panel}}",
       "openNight": "Nachtdetails",
       "openNight_sun": "Tagesdetails",
       "showAllSubs": "Alle anzeigen",

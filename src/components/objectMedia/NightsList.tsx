@@ -21,16 +21,20 @@ const NO_INTEGRATION_COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr
 const NO_INTEGRATION_COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_2rem]';
 
 /** The variant a night's files sit under (a mosaic, a filter run), as the Nights cards badge it; nothing for the object itself. */
-function VariantBadge({ home, objectId }: { home: string; objectId: string }) {
+function VariantBadge({ home, objectId, panels }: { home: string; objectId: string; panels: number }) {
+  const { t } = useTranslation('library');
   const label = home !== objectId ? variantLabelOf(home) : null;
-  if (!label) return null;
+  if (!label && panels === 0) return null;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none ${variantBadgeClass(label)}`}>
-      {label.toLowerCase().includes('mosaic') && <Layers className="h-3 w-3" aria-hidden="true" />}
-      {label}
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none ${variantBadgeClass(label ?? 'Mosaic')}`}>
+      {(label ?? 'mosaic').toLowerCase().includes('mosaic') && <Layers className="h-3 w-3" aria-hidden="true" />}
+      {[label, panels > 0 ? t('objectMedia.nights.panels', { count: panels }) : null].filter(Boolean).join(' · ')}
     </span>
   );
 }
+
+/** The mosaic panels a night's frames were shot for, across its exposure settings. */
+const panelsOf = (settings: MediaGroup[]) => new Set(settings.flatMap(g => g.panels ?? [])).size;
 
 /** The picture that stands for a night: a finished one, else the telescope's own, never a raw frame. */
 function coverFor(items: MediaItem[]): MediaItem | undefined {
@@ -189,7 +193,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                   <span className="block p-3">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className={`truncate text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{nightTitle(n.date)}</span>
-                      <VariantBadge home={home} objectId={objectId} />
+                      <VariantBadge home={home} objectId={objectId} panels={panelsOf(n.settings)} />
                     </span>
                     <span className={`mt-0.5 flex items-center gap-1.5 truncate text-xs ${muted}`}>
                       {telescope && (
@@ -252,7 +256,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                       <Link to={nightHref} className={`block truncate text-sm font-semibold ${stretchedLink} ${isDark ? 'text-slate-100' : 'text-slate-900'}`} aria-label={`${openLabel}: ${nightTitle(n.date)}`}>
                         {nightTitle(n.date)}
                       </Link>
-                      <VariantBadge home={home} objectId={objectId} />
+                      <VariantBadge home={home} objectId={objectId} panels={panelsOf(n.settings)} />
                     </span>
                     <span className={`flex items-center gap-1.5 truncate text-xs ${muted}`}>
                       {telescope && (

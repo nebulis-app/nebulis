@@ -25,6 +25,7 @@ import { log } from '../logger.js';
 import { measureOffThread } from './measureOffThread.js';
 import { isDiscTarget } from '../discTargets.js';
 import { rankNight, isFrameKept, type FrameReference, type FrameVerdict, type NightFrame } from './ranking.js';
+import { framePanel } from '../mosaicPanel.js';
 
 export class FrameFileError extends Error {
   constructor(readonly code: 'FORBIDDEN' | 'NOT_FOUND' | 'UNREADABLE', message: string) {
@@ -335,6 +336,8 @@ export interface FrameAnalysisRow {
   verdict: FrameVerdict | null;
   /** The set the frame was judged in: frames sharing it were compared with each other. Null until measured. */
   comparisonSet: string | null;
+  /** The mosaic panel the frame was shot for (`1-2`), null outside a mosaic. */
+  panel: string | null;
   /** The user's own call, or null to follow the grade. */
   review: FrameReview | null;
   /** Whether the frame belongs in a stack: the review if there is one, else not graded bad. */
@@ -457,7 +460,8 @@ function readOtherNights(objectIds: string[]): OtherNightFrame[] {
       const night = fileRow ? sessionDateForRow(fileRow) : null;
       const train = fileRow ? trainOf(fileRow.objectId, night, { telescopeId: fileRow.telescopeId, focalMm: metrics.rig.focal }) : null;
       // `night` is for the sky comparison.
-      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, train, night, path: row.relPath });
+      const panel = fileRow ? framePanel(fileRow.objectId, row.relPath.split('/').pop() ?? '') : null;
+      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, train, panel, night, path: row.relPath });
     }
   }
   return out;
@@ -555,6 +559,7 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
   const graded = !(holding.length > 0 ? holding : objectIds).every(isDiscTarget);
   const indexed = indexedFileStats(paths);
   const storedRows = graded ? readStoredRows(paths) : new Map<string, unknown>();
+  const objectOfFile = new Map(perObject.flatMap(o => o.files.map(f => [f.path, o.id] as const)));
   const frames: FrameAnalysisRow[] = files.map(f => {
     let metrics: FrameMetrics | null = null;
     const row = storedRows.get(f.path);
@@ -567,7 +572,7 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
         // A file that cannot be read has nothing to show; it stays unmeasured and the measure call explains why.
       }
     }
-    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, review: null, kept: true };
+    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, panel: framePanel(objectOfFile.get(f.path), f.name), review: null, kept: true };
   });
 
   const measuredRows = frames.filter(r => r.metrics !== null);
@@ -582,6 +587,7 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
     exposure: r.file.exposure,
     metrics: r.metrics!,
     train: trainOf(objectOfPath.get(r.path) ?? objectIds[0] ?? '', date, { telescopeId: telescopeOfPath.get(r.path), focalMm: r.metrics!.rig.focal }),
+    panel: r.panel,
   })), otherNights);
   measuredRows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; row.comparisonSet = ranked.keys[i]; });
   const reference: FrameReference | null = ranked.reference;

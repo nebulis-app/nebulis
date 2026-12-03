@@ -958,7 +958,6 @@
     "mergeAddTo": "Add to {{name}}",
     "opticalConfigsTitle": "Optical configurations",
     "opticalConfigsHelp": "No fixed field of view is known for this telescope. Add one entry per optical setup you actually use (for example \"Native\" and \"0.8x Reducer\") and pick which is mounted right now. The Framing & Mosaic preview uses whichever is active.",
-    "rigSensor": "Camera",
     "rigSensorColor": "Color",
     "rigSensorMono": "Mono",
     "rigSave": "Save",
@@ -995,7 +994,9 @@
       "unlinked": "Not in frames",
       "detach": "Take off this telescope",
       "reducerPlaceholder": "None for the native train, e.g. Askar 0.8x",
-      "filterPlaceholder": "Filter name, e.g. Askar D1"
+      "filterPlaceholder": "Filter name, e.g. Askar D1",
+      "sensorType": "Sensor type",
+      "notSet": "Not set"
     },
     "configNameLabel": "Name",
     "configNamePlaceholder": "e.g. Native, 0.8x Reducer",

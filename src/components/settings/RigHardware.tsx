@@ -211,6 +211,7 @@ export function RigHardwareEditor({ profileId, isDark, inputClass, labelClass, h
         // A camera joining the telescope takes the name the frames give it, when they name just one.
         onLink={id => setSlot(current, id, kind === 'camera' ? item => ({ specs: withFrameName(item, frameNameOf(item) ?? cameraSuggestion) }) : undefined)}
         inputClass={inputClass}
+        placeholder={t('addTelescopeModal.gear.notSet')}
         label={label}
         testId={key}
       />
@@ -257,9 +258,9 @@ export function RigHardwareEditor({ profileId, isDark, inputClass, labelClass, h
           </datalist>
         </div>
         <div>
-          <span className={labelClass}>{t('addTelescopeModal.rigSensor')}</span>
+          <span className={labelClass}>{t('addTelescopeModal.gear.sensorType')}</span>
           {/* The planner reads colour or mono from the camera; the model usually says it, the owner can correct it. */}
-          <div className="flex flex-wrap gap-1.5 mt-1" role="group" aria-label={t('addTelescopeModal.rigSensor')}>
+          <div className="flex flex-wrap gap-1.5 mt-1" role="group" aria-label={t('addTelescopeModal.gear.sensorType')}>
             {(['color', 'mono'] as const).map(type => {
               const active = camera ? cameraSensorType(camera) === type : false;
               return (

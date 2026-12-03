@@ -958,7 +958,6 @@
     "mergeAddTo": "Ajouter à {{name}}",
     "opticalConfigsTitle": "Configurations optiques",
     "opticalConfigsHelp": "Aucun champ de vision fixe n'est connu pour ce télescope. Ajoutez une entrée par configuration optique réellement utilisée (par exemple \"Native\" et \"0.8x Reducer\") et choisissez celle actuellement montée. L'aperçu Cadrage et Mosaïque utilise celle qui est active.",
-    "rigSensor": "Caméra",
     "rigSensorColor": "Couleur",
     "rigSensorMono": "Mono",
     "rigSave": "Enregistrer",
@@ -995,7 +994,9 @@
       "unlinked": "Absent des poses",
       "detach": "Retirer de ce télescope",
       "reducerPlaceholder": "Aucun pour le train natif, par ex. Askar 0.8x",
-      "filterPlaceholder": "Nom du filtre, par ex. Askar D1"
+      "filterPlaceholder": "Nom du filtre, par ex. Askar D1",
+      "sensorType": "Type de capteur",
+      "notSet": "Non renseigné"
     },
     "configNameLabel": "Nom",
     "configNamePlaceholder": "ex. Native, 0.8x Reducer",

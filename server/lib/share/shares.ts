@@ -15,9 +15,13 @@ export { SHARE_BLOCKS, SHARE_IMAGE_SIZES, type ShareBlock, type ShareImageSize }
 
 export interface Share {
   id: string;
-  kind: 'image';
+  /** One processed image, or an album (a gallery with a page per image). */
+  kind: 'image' | 'album';
+  /** The image's object and the image itself; empty for an album share. */
   objectId: string;
   processedImageId: string;
+  /** The album an album share opens; null for an image share. */
+  albumId: string | null;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
   /** The page's title as the owner chose it; empty for the image's own title. */
@@ -46,12 +50,13 @@ interface ShareRow {
   revokedAt: string | null;
   views: number;
   lastViewedAt: string | null;
+  albumId: string | null;
 }
 
 const stmts = {
   insert: db.prepare(
-    `INSERT INTO shares (id, tokenHash, tokenSealed, kind, objectId, processedImageId, blocksJson, imageSize, title, note, createdAt, expiresAt)
-     VALUES (?, ?, ?, 'image', ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO shares (id, tokenHash, tokenSealed, kind, objectId, processedImageId, albumId, blocksJson, imageSize, title, note, createdAt, expiresAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ),
   byHash: db.prepare<[string], ShareRow>('SELECT * FROM shares WHERE tokenHash = ?'),
   byId: db.prepare<[string], ShareRow>('SELECT * FROM shares WHERE id = ?'),
@@ -80,7 +85,8 @@ function fromRow(row: ShareRow): Share {
   } catch { /* none */ }
   return {
     id: row.id,
-    kind: 'image',
+    kind: row.kind === 'album' ? 'album' : 'image',
+    albumId: row.albumId ?? null,
     objectId: row.objectId,
     processedImageId: row.processedImageId,
     blocks,
@@ -96,8 +102,11 @@ function fromRow(row: ShareRow): Share {
 }
 
 export interface CreateShareInput {
-  objectId: string;
-  processedImageId: string;
+  /** An image share: the image and its object. */
+  objectId?: string;
+  processedImageId?: string;
+  /** An album share, instead of an image. */
+  albumId?: string;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
   /** The page's title; empty or absent for the image's own title. */
@@ -113,8 +122,10 @@ export function createShare(input: CreateShareInput, now = new Date()): { share:
   const token = crypto.randomBytes(32).toString('base64url');
   const expiresAt = input.expiresInDays ? new Date(now.getTime() + input.expiresInDays * 86_400_000).toISOString() : null;
   const blocks = SHARE_BLOCKS.filter(b => input.blocks.includes(b));
+  const album = input.albumId ?? null;
   stmts.insert.run(
-    id, hashShareToken(token), encrypt(token), input.objectId, input.processedImageId,
+    id, hashShareToken(token), encrypt(token), album ? 'album' : 'image',
+    album ? '' : input.objectId ?? '', album ? '' : input.processedImageId ?? '', album,
     JSON.stringify(blocks), input.imageSize, (input.title ?? '').trim().slice(0, 200), (input.note ?? '').slice(0, 2000), now.toISOString(), expiresAt,
   );
   const row = stmts.byId.get(id);

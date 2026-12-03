@@ -10,6 +10,7 @@ import { Ban, Check, Copy, Download, ExternalLink, ImageOff, Link2, Trash2 } fro
 import { useTheme } from '../hooks/useTheme';
 import { formatDate, formatNumber } from '../lib/formatLocale';
 import { deleteShare, listShares, revokeShare, shareExportUrl, shareUrl, type ShareLink } from '../lib/api/shares';
+import { AlbumsSection } from '../components/share/AlbumsSection';
 
 const STATUS_TONE: Record<ShareLink['status'], string> = {
   active: 'bg-emerald-500/15 text-emerald-500',
@@ -45,6 +46,8 @@ export function SharesPage() {
         <h1 className="flex items-center gap-2 font-display text-2xl font-semibold"><Link2 className="h-5 w-5 text-accent-500" aria-hidden="true" />{t('share.page.title')}</h1>
         <p className={`text-sm ${muted}`}>{t('share.page.intro')}</p>
       </header>
+      <AlbumsSection />
+      <h2 className="pt-2 font-display text-lg font-semibold">{t('share.page.links')}</h2>
       {shares.isError && <p role="alert" className="text-sm text-red-500">{t('share.failed')}</p>}
       {shares.data && shares.data.length === 0 && <p className={`text-sm ${muted}`}>{t('share.page.empty')}</p>}
       <ul className="space-y-2" data-testid="shares-list">
@@ -55,12 +58,14 @@ export function SharesPage() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2">
-                <Link to={`/object/${encodeURIComponent(s.objectId)}`} className="truncate font-semibold hover:underline">{s.imageTitle || s.objectName}</Link>
+                {s.kind === 'album'
+                  ? <span className="truncate font-semibold">{s.imageTitle || s.objectName}</span>
+                  : <Link to={`/object/${encodeURIComponent(s.objectId)}`} className="truncate font-semibold hover:underline">{s.imageTitle || s.objectName}</Link>}
                 <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide ${STATUS_TONE[s.status]}`}>{t(`share.status.${s.status}`)}</span>
               </span>
               <span className={`block text-xs ${muted}`}>
                 {[
-                  s.objectName,
+                  s.kind === 'album' ? t('album.count', { count: s.imageCount ?? 0 }) : s.objectName,
                   t('share.page.created', { date: formatDate(new Date(s.createdAt), { day: 'numeric', month: 'short', year: 'numeric' }) }),
                   s.expiresAt ? t('share.page.expires', { date: formatDate(new Date(s.expiresAt), { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('share.expiry.never'),
                   t('share.page.views', { count: s.views, formatted: formatNumber(s.views) }),

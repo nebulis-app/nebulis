@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
-  Clock, Download, FileCode, FileImage, Link2, MoreHorizontal, Pencil, RotateCcw, Star, Trash2,
+  Clock, Download, FileCode, FileImage, Images, Link2, MoreHorizontal, Pencil, RotateCcw, Star, Trash2,
 } from 'lucide-react';
 import { deleteLibraryFile } from '../lib/api/library';
 import { isLinkedPath } from '../lib/linkedPaths';
@@ -12,6 +12,7 @@ import { FitsThumbnail } from './FitsThumbnail';
 import { ConfirmModal } from './ConfirmModal';
 import { Tip } from './ui/Tip';
 import { ImageHistoryPanel } from './gallery/ImageHistoryPanel';
+import { AddToAlbumDialog } from './share/AddToAlbumDialog';
 import { ShareLinkDialog } from './share/ShareLinkDialog';
 import type { SessionFile, ProcessedImage } from '../types';
 import { previewSrcFor, thumbSrcFor, canPreviewImage } from '../lib/sessionImageSrc';
@@ -210,6 +211,7 @@ export function GalleryModal({
   // history, so the menu never carries an empty promise.
   const [historyOpen, setHistoryOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
   if (!isOpen && historyOpen) setHistoryOpen(false);
   // The queue finishing while the viewer is open: the last decision lands, and the viewer says it is done. Opening on a
   // night that is already decided shows nothing, and undoing a decision takes the card away.
@@ -648,6 +650,9 @@ export function GalleryModal({
       }]
       : []),
     ...(isAdmin && item.kind === 'processed'
+      ? [{ key: 'add-to-album', label: t('galleryModal.addToAlbum'), icon: <Images className="h-4 w-4" />, onSelect: () => setAlbumOpen(true) }]
+      : []),
+    ...(isAdmin && item.kind === 'processed'
       ? [{
         key: 'gallery',
         label: t('objectDetail.processedSection.setAsGallery'),
@@ -948,6 +953,15 @@ export function GalleryModal({
           onClose={() => setShareOpen(false)}
           processedImageId={item.img.id}
           suggestedTitle={objectName || item.img.title || item.img.originalName}
+        />
+      )}
+
+      {item.kind === 'processed' && (
+        <AddToAlbumDialog
+          isOpen={albumOpen}
+          onClose={() => setAlbumOpen(false)}
+          processedImageId={item.img.id}
+          title={objectName || item.img.title || item.img.originalName}
         />
       )}
 

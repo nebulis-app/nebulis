@@ -14,6 +14,9 @@ import { renderShareImage, type ShareRender } from '../lib/share/shareImage.js';
 import { log } from '../lib/logger.js';
 import { isShareFont, shareFontPath } from '../lib/share/shareFonts.js';
 import { isShareLang, pickShareLang } from '../lib/share/shareI18n.js';
+import type { ShareLang } from '../lib/share/shareConstants.js';
+import { albumCoverId, albumItemShare, buildAlbumData, sharedAlbum } from '../lib/share/shareAlbumData.js';
+import { renderAlbumPage } from '../lib/share/albumPage.js';
 
 export const sharePublicRouter = Router();
 const router = sharePublicRouter;
@@ -53,10 +56,41 @@ router.get('/_fonts/:name.woff2', (req: Request, res: Response) => {
   res.type('font/woff2').sendFile(file, { dotfiles: 'allow' });
 });
 
+/** The visitor's language: a `?lang=` they picked, else their browser's. */
+function langOf(req: Request): ShareLang {
+  return isShareLang(req.query.lang) ? req.query.lang : pickShareLang(req.get('accept-language'));
+}
+
+/** Keeps a language the visitor picked on the links between a gallery and its pages. */
+function withLang(req: Request, url: string): string {
+  return isShareLang(req.query.lang) ? `${url}?lang=${req.query.lang}` : url;
+}
+
 router.get('/:token', async (req: Request, res: Response) => {
   const share = shareOf(req);
   if (!share) { notFound(res); return; }
   try {
+    const token = encodeURIComponent(String(req.params.token));
+    const root = `${req.baseUrl}/${token}`;
+    if (share.kind === 'album') {
+      const shared = sharedAlbum(share);
+      if (!shared || shared.ids.length === 0) { notFound(res); return; }
+      const lang = langOf(req);
+      const data = buildAlbumData(share, shared, {
+        page: n => withLang(req, `${root}/i/${n}`),
+        thumb: n => `${root}/i/${n}/thumb.jpg`,
+      }, lang);
+      countShareView(share.id);
+      shareHeaders(res);
+      res.setHeader('Vary', 'Accept-Language');
+      res.type('html').send(renderAlbumPage(data, {
+        cardUrl: absolute(req, '/card.jpg'),
+        pageUrl: absolute(req, ''),
+        fontBase: `${req.baseUrl}/_fonts/`,
+        languages: true,
+      }, lang));
+      return;
+    }
     const shown = await renderShareImage(share.processedImageId, share.imageSize === 'full' ? 'full' : 'screen');
     const data = shown ? buildShareData(share, shown) : null;
     if (!data) { notFound(res); return; }
@@ -64,7 +98,7 @@ router.get('/:token', async (req: Request, res: Response) => {
     shareHeaders(res);
     res.setHeader('Vary', 'Accept-Language');
     // Relative to `/s/`, so the links hold with or without `?lang=` on the page.
-    const base = `${encodeURIComponent(String(req.params.token))}`;
+    const base = token;
     res.type('html').send(renderSharePage(data, {
       imageUrl: `${base}/image.jpg`,
       downloadUrl: share.imageSize === 'full' ? `${base}/image.jpg?download=1` : null,
@@ -72,18 +106,67 @@ router.get('/:token', async (req: Request, res: Response) => {
       pageUrl: absolute(req, ''),
       fontBase: '_fonts/',
       languages: true,
-    }, isShareLang(req.query.lang) ? req.query.lang : pickShareLang(req.get('accept-language'))));
+    }, langOf(req)));
   } catch (err) {
     log.warn({ err: err instanceof Error ? err.message : String(err) }, '[share] page failed');
     notFound(res);
   }
 });
 
+/** One image of a shared gallery, by its place (1, 2, …), with the way back and to its neighbours. */
+router.get('/:token/i/:n', async (req: Request, res: Response) => {
+  const share = shareOf(req);
+  const shared = share ? sharedAlbum(share) : null;
+  const place = Number(req.params.n);
+  const one = share && shared ? albumItemShare(share, shared, place) : null;
+  if (!share || !shared || !one) { notFound(res); return; }
+  try {
+    const shown = await renderShareImage(one.processedImageId, share.imageSize === 'full' ? 'full' : 'screen');
+    const data = shown ? buildShareData(one, shown) : null;
+    if (!data) { notFound(res); return; }
+    const root = `${req.baseUrl}/${encodeURIComponent(String(req.params.token))}`;
+    const here = `${root}/i/${place}`;
+    shareHeaders(res);
+    res.setHeader('Vary', 'Accept-Language');
+    res.type('html').send(renderSharePage(data, {
+      imageUrl: `${here}/image.jpg`,
+      downloadUrl: share.imageSize === 'full' ? `${here}/image.jpg?download=1` : null,
+      cardUrl: absolute(req, `/i/${place}/card.jpg`),
+      pageUrl: absolute(req, `/i/${place}`),
+      fontBase: `${req.baseUrl}/_fonts/`,
+      languages: true,
+      gallery: {
+        title: share.title.trim() || shared.album.title,
+        url: withLang(req, root),
+        prevUrl: place > 1 ? withLang(req, `${root}/i/${place - 1}`) : null,
+        nextUrl: place < shared.ids.length ? withLang(req, `${root}/i/${place + 1}`) : null,
+        position: place,
+        count: shared.ids.length,
+      },
+    }, langOf(req)));
+  } catch (err) {
+    log.warn({ err: err instanceof Error ? err.message : String(err) }, '[share] album page failed');
+    notFound(res);
+  }
+});
+
+/** The image a request is for: the share's own, an album image by its place, or the album's cover. */
+function imageOf(req: Request, share: Share, cover: boolean): string | null {
+  if (share.kind !== 'album') return req.params.n === undefined ? share.processedImageId : null;
+  const shared = sharedAlbum(share);
+  if (!shared) return null;
+  if (req.params.n === undefined) return cover ? albumCoverId(shared) : null;
+  return albumItemShare(share, shared, Number(req.params.n))?.processedImageId ?? null;
+}
+
 async function sendImage(req: Request, res: Response, kind: (s: Share) => ShareRender): Promise<void> {
   const share = shareOf(req);
   if (!share) { notFound(res); return; }
+  const render = kind(share);
+  const id = imageOf(req, share, render === 'card');
+  if (!id) { notFound(res); return; }
   try {
-    const out = await renderShareImage(share.processedImageId, kind(share));
+    const out = await renderShareImage(id, render);
     if (!out) { notFound(res); return; }
     shareHeaders(res);
     if (req.query.download === '1' && share.imageSize === 'full') {
@@ -99,4 +182,7 @@ async function sendImage(req: Request, res: Response, kind: (s: Share) => ShareR
 
 router.get('/:token/image.jpg', (req, res) => { void sendImage(req, res, s => (s.imageSize === 'full' ? 'full' : 'screen')); });
 router.get('/:token/card.jpg', (req, res) => { void sendImage(req, res, () => 'card'); });
+router.get('/:token/i/:n/image.jpg', (req, res) => { void sendImage(req, res, s => (s.imageSize === 'full' ? 'full' : 'screen')); });
+router.get('/:token/i/:n/thumb.jpg', (req, res) => { void sendImage(req, res, () => 'thumb'); });
+router.get('/:token/i/:n/card.jpg', (req, res) => { void sendImage(req, res, () => 'card'); });
 

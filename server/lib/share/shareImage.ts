@@ -12,9 +12,10 @@ import { DATA_DIR } from '../paths.js';
 import { getProcessedImageFile } from '../library/processed.js';
 
 /** What the page can ask for: the shown picture, and a 1200 px wide card for link previews (Open Graph). */
-export type ShareRender = 'screen' | 'full' | 'card';
+export type ShareRender = 'screen' | 'full' | 'card' | 'thumb';
 
-const LONG_EDGE: Record<ShareRender, number | null> = { screen: 2048, full: null, card: 1200 };
+/** `thumb`: a gallery tile. */
+const LONG_EDGE: Record<ShareRender, number | null> = { screen: 2048, full: null, card: 1200, thumb: 720 };
 /** A full-size share still stops somewhere: a 60 MP stack re-encoded whole is a 30 MB JPEG nobody needs. */
 const FULL_CAP = 8192;
 
@@ -48,7 +49,7 @@ export async function renderShareImage(processedImageId: string, kind: ShareRend
     .rotate()
     .toColorspace('srgb')
     .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: kind === 'card' ? 82 : 90, mozjpeg: true })
+    .jpeg({ quality: kind === 'card' || kind === 'thumb' ? 82 : 90, mozjpeg: true })
     .toFile(tmp);
   fs.renameSync(tmp, out);
   fs.writeFileSync(meta, JSON.stringify({ width: info.width, height: info.height }));

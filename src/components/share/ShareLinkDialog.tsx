@@ -20,12 +20,14 @@ const EXPIRIES = [null, 7, 30, 365] as const;
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  processedImageId: string;
-  /** The page's suggested title: the object's name. The owner can change it. */
+  /** What the link opens: one processed image, or an album (a gallery with a page per image). */
+  processedImageId?: string;
+  albumId?: string;
+  /** The page's suggested title: the object's name, or the album's. The owner can change it. */
   suggestedTitle: string;
 }
 
-export function ShareLinkDialog({ isOpen, onClose, processedImageId, suggestedTitle }: Props) {
+export function ShareLinkDialog({ isOpen, onClose, processedImageId, albumId, suggestedTitle }: Props) {
   const { t, i18n } = useTranslation('library');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
@@ -40,7 +42,7 @@ export function ShareLinkDialog({ isOpen, onClose, processedImageId, suggestedTi
   const [copied, setCopied] = useState(false);
 
   const create = useMutation({
-    mutationFn: () => createShare({ processedImageId, blocks, imageSize, title: title.trim() || undefined, note: note.trim() || undefined, expiresInDays }),
+    mutationFn: () => createShare({ ...(albumId ? { albumId } : { processedImageId }), blocks, imageSize, title: title.trim() || undefined, note: note.trim() || undefined, expiresInDays }),
     onSuccess: share => {
       setCreated(share);
       void queryClient.invalidateQueries({ queryKey: ['shares'] });
@@ -79,7 +81,7 @@ export function ShareLinkDialog({ isOpen, onClose, processedImageId, suggestedTi
           <Link2 className="h-5 w-5 text-accent-500" aria-hidden="true" />
           <h3 className={`font-display text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('share.title')}</h3>
         </div>
-        <p className={`text-sm ${muted}`}>{t('share.intro', { title: title.trim() || suggestedTitle })}</p>
+        <p className={`text-sm ${muted}`}>{t(albumId ? 'share.introAlbum' : 'share.intro', { title: title.trim() || suggestedTitle })}</p>
 
         {!created ? (
           <>

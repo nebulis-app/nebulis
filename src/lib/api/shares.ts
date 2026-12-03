@@ -7,9 +7,13 @@ export type ShareImageSize = 'screen' | 'full';
 /** Mirrors the owner's view of a share in server/routes/shares.ts. */
 export interface ShareLink {
   id: string;
-  kind: 'image';
+  /** One processed image, or an album (a gallery with a page per image). */
+  kind: 'image' | 'album';
   objectId: string;
   processedImageId: string;
+  albumId: string | null;
+  /** Album shares: the images the gallery shows. */
+  imageCount?: number;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
   /** The page's title as chosen; empty for the image's own title. */
@@ -29,7 +33,9 @@ export interface ShareLink {
 }
 
 export interface CreateShareInput {
-  processedImageId: string;
+  /** The processed image to share, or `albumId` for an album. */
+  processedImageId?: string;
+  albumId?: string;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
   title?: string;

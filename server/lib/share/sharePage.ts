@@ -21,6 +21,8 @@ export interface SharePageLinks {
   fontBase: string | null;
   /** Whether the page offers its other languages (`?lang=`): served pages do, a static export has only one. */
   languages: boolean;
+  /** For an image of a shared gallery: the way back to it, and to the images before and after. */
+  gallery?: { title: string; url: string; prevUrl: string | null; nextUrl: string | null; position: number; count: number };
 }
 
 const e = escapeHtml;
@@ -67,6 +69,12 @@ export function shareSummary(d: SharePageData): string {
   return parts.join(' · ');
 }
 
+/** A filter as the frames name it, with the filter it is when the owner linked it: "H (Askar D1)". */
+export function shareFilterName(r: { filter: string | null; filterGear?: string | null }, noFilter: string): string {
+  return r.filter && r.filterGear && r.filterGear.toLowerCase() !== r.filter.toLowerCase() ? `${r.filter} (${r.filterGear})`
+    : r.filterGear ?? r.filter ?? noFilter;
+}
+
 function facts(pairs: [string, string | null][]): string {
   const shown = pairs.filter((p): p is [string, string] => p[1] !== null && p[1] !== '');
   return `<dl>${shown.map(([k, v]) => `<div><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join('')}</dl>`;
@@ -77,7 +85,7 @@ function card(title: string, body: string, wide = false): string {
 }
 
 /* The app's own dark theme (src/index.css @theme): slate surfaces, amber accent, Inter and Space Grotesk. */
-const STYLE = `
+export const SHARE_STYLE = `
 :root{color-scheme:dark;--s950:#0a0e17;--s900:#0f1524;--s800:#1a2235;--s700:#263049;--s500:#546b8a;--s400:#7b93b3;--s300:#a8bdd4;--s100:#e8edf4;--accent:#f59e0b;--action:#fbbf24}
 *{box-sizing:border-box}
 html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
@@ -99,6 +107,12 @@ a{color:var(--accent)}
 .lang a:hover{background:var(--s800);color:#fff}
 .lang a[aria-current]{color:var(--accent);font-weight:600}
 main{max-width:1440px;margin:0 auto;padding:20px 16px 48px}
+.gnav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:14px}
+.gnav a{color:var(--s300);text-decoration:none;border:1px solid var(--s700);border-radius:999px;padding:5px 12px}
+.gnav a:hover{color:#fff;border-color:var(--s500)}
+.gnav .pos{color:var(--s400)}
+.gnav .pn{display:flex;gap:8px}
+.gnav .off{opacity:.35;pointer-events:none}
 .shot{margin:0;display:flex;justify-content:center;border-radius:20px;overflow:hidden;background:#000;border:1px solid var(--s800);box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .shot a{display:block;line-height:0;cursor:zoom-in}
 .shot img{display:block;max-width:100%;max-height:calc(100vh - 110px);width:auto;height:auto}
@@ -149,10 +163,7 @@ export function renderSharePage(d: SharePageData, links: SharePageLinks, lang: S
   const objectLine = [d.object.catalogId, d.object.type, d.object.constellation].filter(Boolean).join(' · ');
   const span = d.nights.length === 1 ? night(d.nights[0])
     : d.nights.length > 1 ? `${night(d.nights[0])} – ${night(d.nights[d.nights.length - 1])}` : null;
-  // A filter as the frames name it, with the filter it is when the owner linked it: "H (Askar D1)".
-  const filterName = (r: { filter: string | null; filterGear?: string | null }) =>
-    r.filter && r.filterGear && r.filterGear.toLowerCase() !== r.filter.toLowerCase() ? `${r.filter} (${r.filterGear})`
-      : r.filterGear ?? r.filter ?? w.noFilter;
+  const filterName = (r: { filter: string | null; filterGear?: string | null }) => shareFilterName(r, w.noFilter);
   const filters = d.acquisition ? d.acquisition.rows.map(filterName) : [];
 
   const stats: string[] = [];
@@ -223,6 +234,11 @@ export function renderSharePage(d: SharePageData, links: SharePageLinks, lang: S
     sections.push(card(w.processing, `${facts([[w.software, d.processing.software]])}${d.processing.notes ? `<p class="pnote">${e(d.processing.notes)}</p>` : ''}`));
   }
 
+  const g = links.gallery;
+  const galleryNav = g ? `<nav class="gnav"><a href="${e(g.url)}">← ${e(w.backToGallery)} · ${e(g.title)}</a><span class="pn"><span class="pos">${e(w.imageOf(g.position, g.count))}</span>${
+    g.prevUrl ? `<a href="${e(g.prevUrl)}" rel="prev">${e(w.previous)}</a>` : `<a class="off" aria-disabled="true">${e(w.previous)}</a>`}${
+    g.nextUrl ? `<a href="${e(g.nextUrl)}" rel="next">${e(w.next)}</a>` : `<a class="off" aria-disabled="true">${e(w.next)}</a>`}</span></nav>` : '';
+
   // No script on a share page: the menu is a <details>, and each language is the same page with `?lang=`.
   const langMenu = links.languages
     ? `<details class="lang"><summary aria-label="${e(w.language)}">${e(SHARE_LANG_NAMES[lang])}</summary><ul>${SHARE_LANGS.map(l =>
@@ -250,11 +266,12 @@ export function renderSharePage(d: SharePageData, links: SharePageLinks, lang: S
 <title>${e(d.title)} · ${e(d.object.name)}</title>
 <meta name="description" content="${e(summary)}">
 ${og}
-<style>${links.fontBase ? shareFontFaces(links.fontBase) : ''}${STYLE}</style>
+<style>${links.fontBase ? shareFontFaces(links.fontBase) : ''}${SHARE_STYLE}</style>
 </head>
 <body>
 <header class="bar"><div class="in"><span class="brand">Neb<span>ulis</span></span><div class="tools"><span class="tag">${e(w.sharedImage)}</span>${langMenu}</div></div></header>
 <main>
+${galleryNav}
 <figure class="shot"><a href="${e(links.imageUrl)}" target="_blank" rel="noopener"><img src="${e(links.imageUrl)}" alt="${e(d.title)}"${d.imageWidth && d.imageHeight ? ` width="${d.imageWidth}" height="${d.imageHeight}"` : ''}></a></figure>
 <section class="hero">
 <div>

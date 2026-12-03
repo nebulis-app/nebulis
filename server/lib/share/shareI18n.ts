@@ -14,6 +14,13 @@ export const SHARE_LANG_NAMES: Record<ShareLang, string> = {
 export interface ShareWords {
   locale: string;
   language: string;
+  /** Galleries (album shares). */
+  sharedGallery: string;
+  imageCount: (n: number, fmt: (n: number) => string) => string;
+  backToGallery: string;
+  previous: string;
+  next: string;
+  imageOf: (i: number, n: number) => string;
   sharedImage: string;
   download: string;
   sharedFrom: string;
@@ -72,7 +79,8 @@ const lyWords = (unit: { ly: string; mly: string; bly: string }) =>
 
 const WORDS: Record<ShareLang, ShareWords> = {
   en: {
-    locale: 'en-GB', language: 'Language', sharedImage: 'Shared image', download: 'Download the full image', sharedFrom: 'Shared from',
+    locale: 'en-GB', sharedGallery: 'Shared gallery', imageCount: (n, fmt) => (n === 1 ? '1 image' : `${fmt(n)} images`), backToGallery: 'All images', previous: 'Previous', next: 'Next', imageOf: (i, n) => `${i} of ${n}`,
+    language: 'Language', sharedImage: 'Shared image', download: 'Download the full image', sharedFrom: 'Shared from',
     stat: { integration: 'Integration', frames: 'Frames', night: 'Night', nights: 'Nights', filter: 'Filter', filters: 'Filters' },
     acquisition: 'Acquisition', filter: 'Filter', frames: 'Frames', integration: 'Integration', total: 'Total', noFilter: 'No filter',
     telescope: 'Telescope', tube: 'Optical tube', reducer: 'Reducer / flattener', camera: 'Camera', filterWheel: 'Filter wheel', focuser: 'Focuser', rotator: 'Rotator', mount: 'Mount', model: 'Model', optics: 'Optics', focalLength: 'Focal length',
@@ -88,7 +96,8 @@ const WORDS: Record<ShareLang, ShareWords> = {
     descriptionNote: null, readMore: 'Read more on Wikipedia',
   },
   fr: {
-    locale: 'fr-FR', language: 'Langue', sharedImage: 'Image partagée', download: "Télécharger l'image en pleine taille", sharedFrom: 'Partagé depuis',
+    locale: 'fr-FR', sharedGallery: 'Galerie partagée', imageCount: (n, fmt) => (n === 1 ? '1 image' : `${fmt(n)} images`), backToGallery: 'Toutes les images', previous: 'Précédente', next: 'Suivante', imageOf: (i, n) => `${i} sur ${n}`,
+    language: 'Langue', sharedImage: 'Image partagée', download: "Télécharger l'image en pleine taille", sharedFrom: 'Partagé depuis',
     stat: { integration: 'Intégration', frames: 'Poses', night: 'Nuit', nights: 'Nuits', filter: 'Filtre', filters: 'Filtres' },
     acquisition: 'Acquisition', filter: 'Filtre', frames: 'Poses', integration: 'Intégration', total: 'Total', noFilter: 'Sans filtre',
     telescope: 'Télescope', tube: 'Lunette / tube', reducer: 'Réducteur / correcteur', camera: 'Caméra', filterWheel: 'Roue à filtres', focuser: 'Focuser', rotator: 'Rotateur', mount: 'Monture', model: 'Modèle', optics: 'Optique', focalLength: 'Focale',
@@ -104,7 +113,8 @@ const WORDS: Record<ShareLang, ShareWords> = {
     descriptionNote: 'Description en anglais.', readMore: 'En savoir plus sur Wikipédia',
   },
   de: {
-    locale: 'de-DE', language: 'Sprache', sharedImage: 'Geteiltes Bild', download: 'Bild in voller Größe herunterladen', sharedFrom: 'Geteilt aus',
+    locale: 'de-DE', sharedGallery: 'Geteilte Galerie', imageCount: (n, fmt) => (n === 1 ? '1 Bild' : `${fmt(n)} Bilder`), backToGallery: 'Alle Bilder', previous: 'Zurück', next: 'Weiter', imageOf: (i, n) => `${i} von ${n}`,
+    language: 'Sprache', sharedImage: 'Geteiltes Bild', download: 'Bild in voller Größe herunterladen', sharedFrom: 'Geteilt aus',
     stat: { integration: 'Belichtung', frames: 'Aufnahmen', night: 'Nacht', nights: 'Nächte', filter: 'Filter', filters: 'Filter' },
     acquisition: 'Aufnahme', filter: 'Filter', frames: 'Aufnahmen', integration: 'Belichtung', total: 'Gesamt', noFilter: 'Ohne Filter',
     telescope: 'Teleskop', tube: 'Tubus', reducer: 'Reducer / Flattener', camera: 'Kamera', filterWheel: 'Filterrad', focuser: 'Fokussierer', rotator: 'Rotator', mount: 'Montierung', model: 'Modell', optics: 'Optik', focalLength: 'Brennweite',
@@ -120,7 +130,8 @@ const WORDS: Record<ShareLang, ShareWords> = {
     descriptionNote: 'Beschreibung auf Englisch.', readMore: 'Mehr auf Wikipedia',
   },
   nl: {
-    locale: 'nl-NL', language: 'Taal', sharedImage: 'Gedeelde afbeelding', download: 'Download de volledige afbeelding', sharedFrom: 'Gedeeld vanuit',
+    locale: 'nl-NL', sharedGallery: 'Gedeelde galerij', imageCount: (n, fmt) => (n === 1 ? '1 afbeelding' : `${fmt(n)} afbeeldingen`), backToGallery: 'Alle afbeeldingen', previous: 'Vorige', next: 'Volgende', imageOf: (i, n) => `${i} van ${n}`,
+    language: 'Taal', sharedImage: 'Gedeelde afbeelding', download: 'Download de volledige afbeelding', sharedFrom: 'Gedeeld vanuit',
     stat: { integration: 'Belichting', frames: 'Opnamen', night: 'Nacht', nights: 'Nachten', filter: 'Filter', filters: 'Filters' },
     acquisition: 'Opname', filter: 'Filter', frames: 'Opnamen', integration: 'Belichting', total: 'Totaal', noFilter: 'Geen filter',
     telescope: 'Telescoop', tube: 'Tubus', reducer: 'Reducer / vlakveldlens', camera: 'Camera', filterWheel: 'Filterwiel', focuser: 'Focusser', rotator: 'Rotator', mount: 'Montering', model: 'Model', optics: 'Optiek', focalLength: 'Brandpuntsafstand',
@@ -136,7 +147,8 @@ const WORDS: Record<ShareLang, ShareWords> = {
     descriptionNote: 'Beschrijving in het Engels.', readMore: 'Meer op Wikipedia',
   },
   es: {
-    locale: 'es-ES', language: 'Idioma', sharedImage: 'Imagen compartida', download: 'Descargar la imagen a tamaño completo', sharedFrom: 'Compartido desde',
+    locale: 'es-ES', sharedGallery: 'Galería compartida', imageCount: (n, fmt) => (n === 1 ? '1 imagen' : `${fmt(n)} imágenes`), backToGallery: 'Todas las imágenes', previous: 'Anterior', next: 'Siguiente', imageOf: (i, n) => `${i} de ${n}`,
+    language: 'Idioma', sharedImage: 'Imagen compartida', download: 'Descargar la imagen a tamaño completo', sharedFrom: 'Compartido desde',
     stat: { integration: 'Integración', frames: 'Tomas', night: 'Noche', nights: 'Noches', filter: 'Filtro', filters: 'Filtros' },
     acquisition: 'Adquisición', filter: 'Filtro', frames: 'Tomas', integration: 'Integración', total: 'Total', noFilter: 'Sin filtro',
     telescope: 'Telescopio', tube: 'Tubo óptico', reducer: 'Reductor / aplanador', camera: 'Cámara', filterWheel: 'Rueda de filtros', focuser: 'Enfocador', rotator: 'Rotador', mount: 'Montura', model: 'Modelo', optics: 'Óptica', focalLength: 'Distancia focal',

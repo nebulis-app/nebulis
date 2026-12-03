@@ -756,6 +756,23 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_shares_object ON shares(objectId);
 
+  -- A hand-picked gallery of processed images from any objects, in the owner's order (fork epic #3, phase 3). Shared
+  -- as one link (shares.kind = 'album', shares.albumId); each image keeps its own page under that link.
+  CREATE TABLE IF NOT EXISTS albums (
+    id           TEXT PRIMARY KEY,
+    title        TEXT NOT NULL,
+    description  TEXT NOT NULL DEFAULT '',
+    coverImageId TEXT,
+    createdAt    TEXT NOT NULL,
+    updatedAt    TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS albumItems (
+    albumId          TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+    processedImageId TEXT NOT NULL,
+    position         INTEGER NOT NULL,
+    PRIMARY KEY (albumId, processedImageId)
+  );
+
   -- ─── System log (admin audit trail) ───────────────────────────
   -- Security and administrative events: logins (success/failure), user and
   -- telescope management, device pairing, sync summaries, storage and
@@ -1115,6 +1132,8 @@ db.exec(`
 
   // The title a share page shows, chosen when the link is made; added after the table first shipped (empty: the image's own title).
   const shareCols = db.prepare<[], { name: string }>('PRAGMA table_info(shares)').all();
+  // The album an album share opens; null for a one-image share (whose objectId and processedImageId are set instead).
+  if (!shareCols.some(c => c.name === 'albumId')) db.prepare('ALTER TABLE shares ADD COLUMN albumId TEXT').run();
   if (!shareCols.some(c => c.name === 'title')) db.prepare("ALTER TABLE shares ADD COLUMN title TEXT NOT NULL DEFAULT ''").run();
 
   // Add role column to users — existing users default to 'admin' so they retain
@@ -2503,6 +2522,8 @@ if (seedDefaultObservingSite()) {
  */
 export const RESET_LIBRARY_TABLES = [
   'shares',
+  'albumItems',
+  'albums',
   'processingRunSessions',
   'processingRuns',
   'projectArchives',

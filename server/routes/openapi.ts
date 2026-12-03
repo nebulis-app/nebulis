@@ -119,7 +119,7 @@ import {
   ObjectNoteSchema,
   ObservationNoteSchema,
 } from '../lib/noteSchemas.js';
-import { CreateShareBodySchema } from '../lib/share/shareSchemas.js';
+import { AlbumBodySchema, CreateShareBodySchema } from '../lib/share/shareSchemas.js';
 import {
   LastSeenVersionBodySchema,
   WatermarkPresetsBodySchema,
@@ -3262,9 +3262,11 @@ export const spec = {
         required: ['id', 'kind', 'objectId', 'processedImageId', 'blocks', 'imageSize', 'note', 'createdAt', 'views', 'status'],
         properties: {
           id: { type: 'string' },
-          kind: { type: 'string', const: 'image' },
-          objectId: { type: 'string' },
-          processedImageId: { type: 'string' },
+          kind: { type: 'string', enum: ['image', 'album'], description: 'One processed image, or an album (a gallery with a page per image).' },
+          objectId: { type: 'string', description: 'Empty for an album share.' },
+          processedImageId: { type: 'string', description: 'Empty for an album share.' },
+          albumId: { type: ['string', 'null'], description: 'The album an album share opens.' },
+          imageCount: { type: 'integer', description: 'Album shares: the images the gallery shows.' },
           blocks: { type: 'array', items: { type: 'string', enum: ['acquisition', 'gear', 'about', 'sky', 'processing'] } },
           imageSize: { type: 'string', enum: ['screen', 'full'] },
           title: { type: 'string', description: "The page's title as chosen when the link was made; empty for the image's own title." },
@@ -3281,6 +3283,30 @@ export const spec = {
           thumbUrl: { type: ['string', 'null'] },
         },
       },
+      Album: {
+        type: 'object',
+        required: ['id', 'title', 'description', 'coverImageId', 'imageIds', 'createdAt', 'updatedAt', 'images'],
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          description: { type: 'string' },
+          coverImageId: { type: ['string', 'null'], description: 'The image the album opens with; null for its first.' },
+          imageIds: { type: 'array', items: { type: 'string' }, description: 'Processed image ids, in the album order.' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+          images: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' }, missing: { type: 'boolean' }, title: { type: ['string', 'null'] },
+                objectId: { type: ['string', 'null'] }, objectName: { type: ['string', 'null'] }, thumbUrl: { type: ['string', 'null'] },
+              },
+            },
+          },
+        },
+      },
+      AlbumInput: jsonSchemaOf(AlbumBodySchema, 'input'),
       ShareDeleted: {
         type: 'object',
         required: ['deleted'],
@@ -5192,11 +5218,43 @@ export const spec = {
         responses: { 200: jsonResponse('Deletion confirmed', 'ShareDeleted'), 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND' } },
       },
     },
+    '/albums': {
+      get: { summary: 'List albums', tags: ['Shares'], description: 'Admin only.', responses: { 200: jsonResponse('The albums', 'Album', true), 403: { description: 'FORBIDDEN. Admin only.' } } },
+      post: {
+        summary: 'Create an album',
+        tags: ['Shares'],
+        description: 'Admin only. A hand-picked gallery of processed images, in order; share it through POST /shares with albumId.',
+        requestBody: jsonBody('AlbumInput'),
+        responses: { 201: jsonResponse('The album', 'Album'), 403: { description: 'FORBIDDEN. Admin only.' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
+    '/albums/{id}': {
+      get: { summary: 'An album', tags: ['Shares'], description: 'Admin only.', parameters: [idParam], responses: { 200: jsonResponse('The album', 'Album'), 404: { description: 'NOT_FOUND' } } },
+      put: {
+        summary: 'Update an album',
+        tags: ['Shares'],
+        description: 'Admin only. Every field optional; imageIds replaces the images and their order.',
+        parameters: [idParam],
+        requestBody: jsonBody('AlbumInput'),
+        responses: { 200: jsonResponse('The album', 'Album'), 404: { description: 'NOT_FOUND' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+      delete: { summary: 'Delete an album', tags: ['Shares'], description: 'Admin only. Its links are deleted too.', parameters: [idParam], responses: { 200: deleted, 404: { description: 'NOT_FOUND' } } },
+    },
+    '/albums/{id}/images': {
+      post: {
+        summary: 'Add an image to an album',
+        tags: ['Shares'],
+        description: 'Admin only. At the end; nothing when it is already in the album.',
+        parameters: [idParam],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['processedImageId'], properties: { processedImageId: { type: 'string' } } } } } },
+        responses: { 200: jsonResponse('The album', 'Album'), 404: { description: 'NOT_FOUND' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
     '/shares/{id}/export': {
       get: {
         summary: 'A share as a static page',
         tags: ['Shares'],
-        description: 'Admin only. A zip with index.html, image.jpg and the fonts that opens from disk with no server, for GitHub Pages, Netlify or a forum host.',
+        description: 'Admin only. A zip that opens from disk with no server, for GitHub Pages, Netlify or a forum host: index.html, image.jpg and the fonts; for an album, index.html (the gallery), a page per image (1.html, 2.html…), images/, thumbs/ and the fonts.',
         parameters: [idParam, { name: 'lang', in: 'query', required: false, schema: { type: 'string', enum: ['en', 'fr', 'de', 'nl', 'es'] }, description: 'The language the page is written in. English when absent.' }],
         responses: {
           200: { description: 'The zip', content: { 'application/zip': { schema: { type: 'string', format: 'binary' } } } },

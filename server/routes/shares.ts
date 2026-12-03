@@ -12,6 +12,7 @@ import { CreateShareBodySchema } from '../lib/share/shareSchemas.js';
 import { buildShareData } from '../lib/share/shareData.js';
 import { renderSharePage } from '../lib/share/sharePage.js';
 import { isShareableMime, renderShareImage } from '../lib/share/shareImage.js';
+import { SHARE_FONTS, shareFontPath } from '../lib/share/shareFonts.js';
 import { getProcessedImageRecord } from '../lib/library/processed.js';
 import { stmts as objectStmts } from '../lib/library/objects.js';
 
@@ -84,6 +85,7 @@ router.get('/:id/export', requireAdmin, async (req: Request, res: Response) => {
     downloadUrl: share.imageSize === 'full' ? 'image.jpg' : null,
     cardUrl: null,
     pageUrl: null,
+    fontBase: 'fonts/',
   });
   const slug = data.object.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'share';
   res.attachment(`${slug}-share.zip`);
@@ -92,6 +94,10 @@ router.get('/:id/export', requireAdmin, async (req: Request, res: Response) => {
   zip.pipe(res);
   zip.append(html, { name: 'index.html' });
   zip.append(fs.createReadStream(shown.file), { name: 'image.jpg' });
+  for (const font of SHARE_FONTS) {
+    const file = shareFontPath(font);
+    if (file) zip.append(fs.createReadStream(file), { name: `fonts/${font}.woff2` });
+  }
   await zip.finalize();
 });
 

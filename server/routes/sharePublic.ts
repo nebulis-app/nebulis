@@ -12,6 +12,7 @@ import { buildShareData } from '../lib/share/shareData.js';
 import { renderSharePage } from '../lib/share/sharePage.js';
 import { renderShareImage, type ShareRender } from '../lib/share/shareImage.js';
 import { log } from '../lib/logger.js';
+import { isShareFont, shareFontPath } from '../lib/share/shareFonts.js';
 
 export const sharePublicRouter = Router();
 const router = sharePublicRouter;
@@ -19,7 +20,7 @@ const router = sharePublicRouter;
 /** Pages for one household's shares: generous for people opening a link, tight for anyone walking tokens. */
 router.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 
-const PAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const PAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 function shareHeaders(res: Response): void {
   res.setHeader('Content-Security-Policy', PAGE_CSP);
@@ -42,6 +43,15 @@ function absolute(req: Request, suffix: string): string {
   return `${req.protocol}://${req.get('host') ?? 'localhost'}${req.baseUrl}/${encodeURIComponent(String(req.params.token))}${suffix}`;
 }
 
+/** The app's fonts for share pages. A fixed list, by name: nothing else of the build is reachable here. */
+router.get('/_fonts/:name.woff2', (req: Request, res: Response) => {
+  const name = String(req.params.name);
+  const file = isShareFont(name) ? shareFontPath(name) : null;
+  if (!file) { res.status(404).end(); return; }
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.type('font/woff2').sendFile(file, { dotfiles: 'allow' });
+});
+
 router.get('/:token', async (req: Request, res: Response) => {
   const share = shareOf(req);
   if (!share) { notFound(res); return; }
@@ -57,6 +67,7 @@ router.get('/:token', async (req: Request, res: Response) => {
       downloadUrl: share.imageSize === 'full' ? `${base}/image.jpg?download=1` : null,
       cardUrl: absolute(req, '/card.jpg'),
       pageUrl: absolute(req, ''),
+      fontBase: '_fonts/',
     }));
   } catch (err) {
     log.warn({ err: err instanceof Error ? err.message : String(err) }, '[share] page failed');

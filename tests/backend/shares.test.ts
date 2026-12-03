@@ -132,6 +132,15 @@ describe('share links', () => {
     expect(bytes.subarray(0, 2).toString()).toBe('PK');
     expect(bytes.includes(Buffer.from('index.html'))).toBe(true);
     expect(bytes.includes(Buffer.from('image.jpg'))).toBe(true);
+    expect(bytes.includes(Buffer.from('fonts/inter-latin-400-normal.woff2'))).toBe(true);
+
+    // The app's fonts, by name from a fixed list only.
+    const font = await request(publicApp()).get('/s/_fonts/inter-latin-400-normal.woff2');
+    expect(font.status).toBe(200);
+    expect(font.headers['content-type']).toContain('font/woff2');
+    expect((await request(publicApp()).get('/s/_fonts/..%2F..%2Fpackage.woff2')).status).toBe(404);
+    expect((await request(publicApp()).get('/s/_fonts/inter-latin-300-normal.woff2')).status).toBe(404);
+    expect(html).toContain('_fonts/inter-latin-400-normal.woff2');
 
     // Revoked: every route answers 404, the same as an unknown link.
     const revoked = await request(admin).post(`/shares/${share.id}/revoke`);

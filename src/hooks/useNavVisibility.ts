@@ -10,7 +10,8 @@ export type NavItemId =
   | 'control'
   | 'explore'
   | 'catalogs'
-  | 'calibrations';
+  | 'calibrations'
+  | 'shares';
 
 // No `label` here on purpose: this array is built at module load, before any
 // component (and its useTranslation() hook) exists, so it cannot carry
@@ -30,6 +31,7 @@ export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'catalogs',      labelKey: 'nav.catalogs' },
   { id: 'calibrations',  labelKey: 'nav.calibrations' },
+  { id: 'shares',        labelKey: 'nav.shares' },
 ];
 
 const NAV_ITEM_IDS = NAV_ITEMS.map(item => item.id);

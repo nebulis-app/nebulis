@@ -2184,8 +2184,18 @@ export function refreshObjectFileCount(objectId: string): void {
 /**
  * Move a single observation (session) from one object to another.
  * Moves all files for that date on disk and updates all DB records.
+ *
+ * `only`, when given, narrows the move to those files of the night (paths
+ * relative to the source object folder). If the night keeps other files on the
+ * source, it stays there: no tombstone, and its note and processed images do
+ * not move. If nothing else is left, it is an ordinary whole-night move.
  */
-export function moveObservation(fromObjectId: string, date: string, toObjectId: string): { moved: number } {
+export function moveObservation(
+  fromObjectId: string,
+  date: string,
+  toObjectId: string,
+  only?: ReadonlySet<string>,
+): { moved: number } {
   if (fromObjectId === toObjectId) {
     throw new Error('Source and target objects are the same');
   }
@@ -2207,7 +2217,10 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
   const allFiles = fromDirExists
     ? listObjectFiles(fromDir, fromLayout).filter(e => isRealFile(e.fileName))
     : [];
-  const filesToMove = allFiles.filter(e => identity.session(e.relPath) === date);
+  const nightFiles = allFiles.filter(e => identity.session(e.relPath) === date);
+  const filesToMove = only ? nightFiles.filter(e => only.has(e.relPath)) : nightFiles;
+  // Part of the night stays: the session, its note and its processed images stay with it.
+  const partial = filesToMove.length < nightFiles.length;
 
   // Ensure target directory exists
   if (!fs.existsSync(toDir)) {
@@ -2293,7 +2306,7 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
   // with rows in `sessionProcessedImages` keyed by objectId+date. Their
   // `proc_*` filenames never parse to a session date, so the loop above skips
   // them — move their files and reassign their rows explicitly.
-  const processedRows = stmts.getProcessedImages.all(fromObjectId, date);
+  const processedRows = partial ? [] : stmts.getProcessedImages.all(fromObjectId, date);
   let processedMoved = 0;
   // A processed image that lands under a new name: row id and the filename its row must carry afterwards.
   const processedRenames: Array<{ id: string; filename: string }> = [];
@@ -2344,7 +2357,7 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
 
     // Tombstone the source session so it cannot resurface from disk (e.g. if
     // auto-import re-downloads the files from the telescope into the source folder).
-    stmts.addSessionTombstone.run(fromObjectId, date, new Date().toISOString());
+    if (!partial) stmts.addSessionTombstone.run(fromObjectId, date, new Date().toISOString());
 
     // The target date is live again the moment these files land on it. Without this, moving a night
     // A -> B -> A leaves A's tombstone in place: the files move back, the route reports `moved`, and
@@ -2359,8 +2372,10 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
     }
 
     // Move note if one exists
-    db.prepare('UPDATE notes SET objectId = ? WHERE objectId = ? AND date = ?')
-      .run(toObjectId, fromObjectId, date);
+    if (!partial) {
+      db.prepare('UPDATE notes SET objectId = ? WHERE objectId = ? AND date = ?')
+        .run(toObjectId, fromObjectId, date);
+    }
 
     // A picture that had to land under a new name carries that name in its row.
     for (const r of processedRenames) {
@@ -2368,8 +2383,10 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
     }
 
     // Reassign processed-image rows so they surface under the target object.
-    db.prepare('UPDATE sessionProcessedImages SET objectId = ? WHERE objectId = ? AND date = ?')
-      .run(toObjectId, fromObjectId, date);
+    if (!partial) {
+      db.prepare('UPDATE sessionProcessedImages SET objectId = ? WHERE objectId = ? AND date = ?')
+        .run(toObjectId, fromObjectId, date);
+    }
 
     // Recount files for both objects
     const fromRemaining = fs.existsSync(fromDir)
@@ -2387,7 +2404,7 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
     const fromSessionSet = new Set<string>();
     for (const entry of fromRemaining) {
       const night = fromIdentity.session(entry.relPath);
-      if (night && night !== date) fromSessionSet.add(night);
+      if (night && (partial || night !== date)) fromSessionSet.add(night);
     }
     retainSessions(fromObjectId, fromSessionSet);
 

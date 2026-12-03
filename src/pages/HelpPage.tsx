@@ -33,6 +33,7 @@ import {
   Cpu,
   NotebookPen,
   Printer,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -137,6 +138,7 @@ import archiveRestoreShot from '../assets/help/archive/restore.webp';
 import logbookNightShot from '../assets/help/logbook/night-logbook.webp';
 import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
 import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
+import asiairNightLogShot from '../assets/help/asiair-night/telescope-log.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -169,6 +171,7 @@ type SectionId =
   | 'logbook'
   | 'reports'
   | 'sky-map'
+  | 'asiair-night'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -208,6 +211,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
   { id: 'reports', labelKey: 'nav.reports', icon: Printer },
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
+  { id: 'asiair-night', labelKey: 'nav.asiairNight', icon: ScrollText },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
@@ -957,6 +961,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={Printer} title={t('reports.title')} lead={t('reports.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('reports', 3, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot])} />
+        </GuideCard>
+      );
+
+    case 'asiair-night':
+      return (
+        <GuideCard icon={ScrollText} title={t('asiairNight.title')} lead={t('asiairNight.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('asiairNight', 1, t, [asiairNightLogShot])} />
         </GuideCard>
       );
 

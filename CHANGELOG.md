@@ -3,6 +3,9 @@
 ### New
 - **Downloaded data:** **Settings -> Storage -> Cleanup** now lists what Nebulis has downloaded or built for itself and how much room each takes: Sky map tiles, framing and mosaic pictures, resized catalog pictures and thumbnails. **Clear** empties one, and it is fetched or built again when needed. Web only.
 - **ASIAIR night log:** each sync of an ASIAIR now copies the logs it writes during a plan, and the night page's **Telescope log** tab shows the frames per target, autofocus runs, meridian flips and guiding, with the guiding error as a curve. Problems such as a failed plate solve or a lost guide star are added to the night's logbook. Nothing is sent to the ASIAIR. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Follow an ASIAIR night live:** **Control** now lists an ASIAIR next to the Seestars. Its page shows the plan as it runs (the target, the exposure under way, tonight's frames, autofocus and meridian flips), the guiding with its RMS and lost stars, and the camera, mount, focuser, filter wheel and rotator. It is read-only: nothing is sent to the ASIAIR, whose app keeps the controls. (thanks [@jjmartres](https://github.com/jjmartres))
+### Fixed
+- **ASIAIR log after renaming an object:** an object renamed or merged into another keeps its ASIAIR log events. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Updated
 - **Backup Status:** the page opens on the same plain header as Library and Gallery instead of a banner, with **Sync now** or **Cancel** beside the title and the last sync, telescopes online and recent totals on one line. While a sync runs, a progress bar with the object, percent, files, data, speed and time left sits under it. Before, the bar was hidden whenever the banner was collapsed.

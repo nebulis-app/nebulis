@@ -139,6 +139,9 @@ import logbookNightShot from '../assets/help/logbook/night-logbook.webp';
 import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
 import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
 import asiairNightLogShot from '../assets/help/asiair-night/telescope-log.webp';
+import asiairNightCapturingShot from '../assets/help/asiair-night/control-capturing.webp';
+import asiairNightCenteringShot from '../assets/help/asiair-night/control-centering.webp';
+import asiairNightFlipShot from '../assets/help/asiair-night/control-flip.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -967,7 +970,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'asiair-night':
       return (
         <GuideCard icon={ScrollText} title={t('asiairNight.title')} lead={t('asiairNight.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('asiairNight', 1, t, [asiairNightLogShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('asiairNight', 4, t, [asiairNightLogShot, asiairNightCapturingShot, asiairNightCenteringShot, asiairNightFlipShot])} />
         </GuideCard>
       );
 

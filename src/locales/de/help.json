@@ -508,7 +508,7 @@
     "step4Caption": "Steuerung → ASIAIR",
     "step5Title": "Benachrichtigt werden, wenn die Nacht schiefläuft",
     "step5Body": "Aktivieren Sie in Einstellungen → Benachrichtigungen bei einem Kanal oder iPhone ASIAIR-Nacht läuft schief. Solange die Sonne untergegangen ist, hört Nebulis dem ASIAIR dann wie die Control-Seite zu und meldet, wenn das Guiding während der Lights verloren geht oder stoppt, ein Autofokus fehlschlägt oder der Fokus driftet (Autofokus-Sterne deutlich größer als beim ersten der Nacht mit demselben Filter), und noch einmal, wenn es vorbei ist. An den ASIAIR wird nie etwas gesendet, und Nebulis hört nur zu, solange diese Benachrichtigung aktiv ist.",
-    "step5Alt": "Benachrichtigt werden, wenn die Nacht schiefläuft",
+    "step5Alt": "Die Benachrichtigung ASIAIR-Nacht läuft schief in der Ereignisliste eines Kanals",
     "step5Caption": "Einstellungen → Benachrichtigungen"
   },
   "control": {

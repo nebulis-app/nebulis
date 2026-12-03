@@ -45,7 +45,8 @@
     "troubleshooting": "Solución de problemas",
     "control": "Centro de control",
     "controlSetup": "Configuración de Control",
-    "logbook": "Bitácora"
+    "logbook": "Bitácora",
+    "asiairNight": "Una noche ASIAIR"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -471,6 +472,14 @@
     "step3Body": "La página Bitácora muestra las entradas de cada noche con los objetos fotografiados esa noche. Filtra por tipo, busca en el texto o añade una entrada para cualquier noche. Su elemento de menú está oculto al principio: actívalo en Configuración → General → Barra de navegación.",
     "step3Alt": "La página Bitácora con las entradas de una noche bajo su fecha",
     "step3Caption": "Bitácora"
+  },
+  "asiairNight": {
+    "title": "Una noche ASIAIR",
+    "lead": "Nebulis lee los registros que el ASIAIR escribe durante un plan: ves cómo fue la noche, sin enviar nada al ASIAIR.",
+    "step1Title": "Lee el registro del telescopio",
+    "step1Body": "Cada sincronización copia los registros nuevos del ASIAIR. En la página de la noche, la pestaña Registro del telescopio muestra las tomas por objetivo, los autoenfoques con la posición del enfocador y la temperatura, los cambios de meridiano y el error de guiado en una curva con las estrellas perdidas marcadas. Los problemas, como una resolución de placa fallida o una estrella guía perdida, también van una vez a la bitácora de la noche.",
+    "step1Alt": "La pestaña Registro del telescopio de una noche con tomas, autoenfoque, RMS de guiado y la curva de error",
+    "step1Caption": "Página de la noche → Registro del telescopio"
   },
   "control": {
     "title": "Centro de control",

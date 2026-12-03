@@ -45,7 +45,8 @@
     "troubleshooting": "Troubleshooting",
     "control": "Control center",
     "controlSetup": "Control setup",
-    "logbook": "Logbook"
+    "logbook": "Logbook",
+    "asiairNight": "An ASIAIR night"
   },
   "whatIsNebulis": {
     "title": "What is Nebulis",
@@ -471,6 +472,14 @@
     "step3Body": "The Logbook page lists every night's entries with the objects imaged that night. Filter by kind, search the text, or log something for any night. Its menu item is hidden at first: turn it on under Settings → General → Navigation bar.",
     "step3Alt": "The Logbook page with a night's entries grouped under its date",
     "step3Caption": "Logbook"
+  },
+  "asiairNight": {
+    "title": "An ASIAIR night",
+    "lead": "Nebulis reads the logs the ASIAIR writes during a plan, so you can see how the night went, without sending anything to the ASIAIR.",
+    "step1Title": "Read the night's telescope log",
+    "step1Body": "Each sync copies the ASIAIR's new logs. On the night's page, the Telescope log tab shows the light frames per target, the autofocus runs with the focuser position and temperature, the meridian flips, and the guiding error as a curve with lost stars marked. Problems, such as a failed plate solve or a lost guide star, also go to the night's logbook, once each.",
+    "step1Alt": "A night's Telescope log tab with frames, autofocus, guiding RMS and the guiding error curve",
+    "step1Caption": "Night page → Telescope log"
   },
   "control": {
     "title": "Control center",

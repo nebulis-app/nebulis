@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Google Drive backup:** **Settings -> Storage -> Google Drive** copies your library, the gallery's finished images and the Nebulis database to a folder in your own Google Drive, on a schedule or with **Back up now**. It only adds files, and checks each one after upload. The Help page walks you through connecting your Google account. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.3 (343) - December 5th, 2026
 ### New
 - **ASIAIR night alerts:** a message when guiding is lost, an autofocus fails or focus drifts, and again when it is over. (thanks [@jjmartres](https://github.com/jjmartres))

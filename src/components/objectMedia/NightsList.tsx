@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChevronDown, ImageOff } from 'lucide-react';
+import { ArrowRight, ChevronDown, ImageOff, Layers } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
+import { variantBadgeClass, variantLabelOf } from '../../lib/variantLabel';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import type { MediaGroup, MediaItem } from '../../lib/api/library';
@@ -18,6 +19,18 @@ const COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7r
 
 const NO_INTEGRATION_COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_2rem]';
 const NO_INTEGRATION_COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_2rem]';
+
+/** The variant a night's files sit under (a mosaic, a filter run), as the Nights cards badge it; nothing for the object itself. */
+function VariantBadge({ home, objectId }: { home: string; objectId: string }) {
+  const label = home !== objectId ? variantLabelOf(home) : null;
+  if (!label) return null;
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none ${variantBadgeClass(label)}`}>
+      {label.toLowerCase().includes('mosaic') && <Layers className="h-3 w-3" aria-hidden="true" />}
+      {label}
+    </span>
+  );
+}
 
 /** The picture that stands for a night: a finished one, else the telescope's own, never a raw frame. */
 function coverFor(items: MediaItem[]): MediaItem | undefined {
@@ -174,7 +187,10 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                       : <span className="flex h-full w-full items-center justify-center"><ImageOff className={`h-5 w-5 ${faint}`} aria-hidden="true" /></span>}
                   </span>
                   <span className="block p-3">
-                    <span className={`block truncate text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{nightTitle(n.date)}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className={`truncate text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{nightTitle(n.date)}</span>
+                      <VariantBadge home={home} objectId={objectId} />
+                    </span>
                     <span className={`mt-0.5 flex items-center gap-1.5 truncate text-xs ${muted}`}>
                       {telescope && (
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(telescope.color, isNight) }} />
@@ -232,9 +248,12 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                       : <ImageOff className={`h-4 w-4 ${faint}`} aria-hidden="true" />}
                   </span>
                   <span className="min-w-0">
-                    <Link to={nightHref} className={`block truncate text-sm font-semibold ${stretchedLink} ${isDark ? 'text-slate-100' : 'text-slate-900'}`} aria-label={`${openLabel}: ${nightTitle(n.date)}`}>
-                      {nightTitle(n.date)}
-                    </Link>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Link to={nightHref} className={`block truncate text-sm font-semibold ${stretchedLink} ${isDark ? 'text-slate-100' : 'text-slate-900'}`} aria-label={`${openLabel}: ${nightTitle(n.date)}`}>
+                        {nightTitle(n.date)}
+                      </Link>
+                      <VariantBadge home={home} objectId={objectId} />
+                    </span>
                     <span className={`flex items-center gap-1.5 truncate text-xs ${muted}`}>
                       {telescope && (
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(telescope.color, isNight) }} />

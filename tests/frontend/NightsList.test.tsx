@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { NightsList } from '../../src/components/objectMedia/NightsList';
-import type { MediaGroup } from '../../src/lib/api/library';
+import type { MediaGroup, MediaItem } from '../../src/lib/api/library';
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
@@ -132,5 +132,25 @@ describe('NightsList', () => {
     expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
     await act(async () => { root.unmount(); });
     host.remove();
+  });
+
+  it('badges a night whose files sit under a variant, such as a mosaic, in both layouts', () => {
+    const item = (objectId: string, groupKey: string) => ({ id: `${objectId}-${groupKey}`, kind: 'sub', objectId, groupKey }) as unknown as MediaItem;
+    const observations = [group({}), group({ key: '2026-10-04|30.0s', date: '2026-10-04' })];
+    const items = [item('M31_mosaic', '2026-10-03|30.0s'), item('M31', '2026-10-04|30.0s')];
+    for (const layout of ['list', 'grid'] as const) {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+      const html = renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <ThemeProvider>
+              <NightsList objectId="M31" observations={observations} items={items} layout={layout} />
+            </ThemeProvider>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      expect(html.match(/>Mosaic</g), layout).toHaveLength(1);
+      expect(html, layout).toContain('/observations/M31_mosaic/2026-10-03');
+    }
   });
 });

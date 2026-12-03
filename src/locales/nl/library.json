@@ -3,6 +3,7 @@
     "addTitle": "Aan een album toevoegen",
     "addIntro": "“{{title}}” komt achteraan in het gekozen album.",
     "added": "Toegevoegd aan {{album}}",
+    "toShares": "Delen in Shares",
     "already": "Zit er al in",
     "newPlaceholder": "Naam van het nieuwe album",
     "create": "Maken",
@@ -77,13 +78,13 @@
       "active": "Actief",
       "revoked": "Ingetrokken",
       "expired": "Verlopen",
-      "missing": "Afbeelding weg"
+      "missing": "Album verdwenen of leeg"
     },
     "page": {
       "title": "Mijn gedeelde links",
       "links": "Koppelingen",
-      "intro": "Openbare links naar je afbeeldingen. Een ingetrokken of verwijderde link werkt meteen niet meer.",
-      "empty": "Nog niets gedeeld. Open een bewerkte afbeelding en kies Link delen in het menu.",
+      "intro": "Openbare links naar je albums: een galerij met een pagina per afbeelding, of de pagina van één afbeelding. Een ingetrokken of verwijderde link werkt meteen niet meer.",
+      "empty": "Nog niets gedeeld. Zet afbeeldingen in een album (Aan album toevoegen… in het menu van een afbeelding) en deel het album daarna hier.",
       "created": "gemaakt op {{date}}",
       "expires": "verloopt op {{date}}",
       "views_one": "{{formatted}} weergave",
@@ -1259,7 +1260,6 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
-    "shareLink": "Link delen…",
     "addToAlbum": "Aan album toevoegen…",
     "fitsHeader": "FITS-header",
     "editImage": "Afbeelding bewerken",

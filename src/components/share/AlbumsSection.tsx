@@ -82,7 +82,7 @@ export function AlbumsSection() {
       </ul>
       {editing && <AlbumEditor album={editing} onClose={() => { setEditing(null); refresh(); }} />}
       {sharing && (
-        <ShareLinkDialog isOpen onClose={() => setSharing(null)} albumId={sharing.id} suggestedTitle={sharing.title} />
+        <ShareLinkDialog isOpen onClose={() => setSharing(null)} albumId={sharing.id} imageCount={sharing.imageIds.length} suggestedTitle={sharing.title} />
       )}
     </section>
   );

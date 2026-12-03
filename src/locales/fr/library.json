@@ -3,6 +3,7 @@
     "addTitle": "Ajouter à un album",
     "addIntro": "« {{title}} » s'ajoute à la fin de l'album choisi.",
     "added": "Ajoutée à {{album}}",
+    "toShares": "Le partager dans Shares",
     "already": "Déjà dedans",
     "newPlaceholder": "Nom du nouvel album",
     "create": "Créer",
@@ -77,13 +78,13 @@
       "active": "Actif",
       "revoked": "Révoqué",
       "expired": "Expiré",
-      "missing": "Image disparue"
+      "missing": "Album disparu ou vide"
     },
     "page": {
       "title": "Mes partages",
       "links": "Liens",
-      "intro": "Les liens publics vers vos images. Un lien révoqué ou supprimé cesse aussitôt de fonctionner.",
-      "empty": "Rien n'est partagé pour l'instant. Ouvrez une image traitée et choisissez Partager un lien dans son menu.",
+      "intro": "Liens publics vers tes albums : une galerie avec une page par image, ou la page d'une seule image. Un lien révoqué ou supprimé cesse aussitôt de fonctionner.",
+      "empty": "Rien de partagé pour l'instant. Mets des images dans un album (Ajouter à un album… dans le menu d'une image), puis partage l'album ici.",
       "created": "créé le {{date}}",
       "expires": "expire le {{date}}",
       "views_one": "{{formatted}} vue",
@@ -1259,7 +1260,6 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
-    "shareLink": "Partager un lien…",
     "addToAlbum": "Ajouter à un album…",
     "fitsHeader": "En-tête FITS",
     "editImage": "Modifier l'image",

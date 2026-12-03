@@ -4,19 +4,13 @@ export const SHARE_BLOCKS = ['acquisition', 'gear', 'about', 'sky', 'processing'
 export type ShareBlock = (typeof SHARE_BLOCKS)[number];
 export type ShareImageSize = 'screen' | 'full';
 
-/** Mirrors the owner's view of a share in server/routes/shares.ts. */
+/** Mirrors the owner's view of a link in server/routes/shares.ts. A link opens an album; one image is an album of one. */
 export interface ShareLink {
   id: string;
-  /** One processed image, or an album (a gallery with a page per image). */
-  kind: 'image' | 'album';
-  objectId: string;
-  processedImageId: string;
-  albumId: string | null;
-  /** Album shares: the images the gallery shows. */
-  imageCount?: number;
+  albumId: string;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
-  /** The page's title as chosen; empty for the image's own title. */
+  /** The gallery's title as chosen; empty for the album's own. */
   title: string;
   note: string;
   createdAt: string;
@@ -27,15 +21,16 @@ export interface ShareLink {
   /** `/s/<token>`, or null when the token cannot be unsealed. */
   path: string | null;
   status: 'active' | 'revoked' | 'expired' | 'missing';
-  objectName: string;
-  imageTitle: string | null;
+  albumTitle: string | null;
+  /** The link's own title, else the album's. */
+  displayTitle: string | null;
+  /** The images the link shows. */
+  imageCount: number;
   thumbUrl: string | null;
 }
 
 export interface CreateShareInput {
-  /** The processed image to share, or `albumId` for an album. */
-  processedImageId?: string;
-  albumId?: string;
+  albumId: string;
   blocks: ShareBlock[];
   imageSize: ShareImageSize;
   title?: string;

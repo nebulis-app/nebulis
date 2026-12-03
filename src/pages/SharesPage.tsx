@@ -3,7 +3,6 @@
  * download as a static page, revoke or delete it.
  */
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Ban, Check, Copy, Download, ExternalLink, ImageOff, Link2, Trash2 } from 'lucide-react';
@@ -58,14 +57,12 @@ export function SharesPage() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2">
-                {s.kind === 'album'
-                  ? <span className="truncate font-semibold">{s.imageTitle || s.objectName}</span>
-                  : <Link to={`/object/${encodeURIComponent(s.objectId)}`} className="truncate font-semibold hover:underline">{s.imageTitle || s.objectName}</Link>}
+                <span className="truncate font-semibold">{s.displayTitle ?? t('album.missing')}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide ${STATUS_TONE[s.status]}`}>{t(`share.status.${s.status}`)}</span>
               </span>
               <span className={`block text-xs ${muted}`}>
                 {[
-                  s.kind === 'album' ? t('album.count', { count: s.imageCount ?? 0 }) : s.objectName,
+                  t('album.count', { count: s.imageCount }),
                   t('share.page.created', { date: formatDate(new Date(s.createdAt), { day: 'numeric', month: 'short', year: 'numeric' }) }),
                   s.expiresAt ? t('share.page.expires', { date: formatDate(new Date(s.expiresAt), { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('share.expiry.never'),
                   t('share.page.views', { count: s.views, formatted: formatNumber(s.views) }),

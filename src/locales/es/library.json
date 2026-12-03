@@ -3,6 +3,7 @@
     "addTitle": "Añadir a un álbum",
     "addIntro": "“{{title}}” va al final del álbum que elijas.",
     "added": "Añadida a {{album}}",
+    "toShares": "Compartirlo en Shares",
     "already": "Ya está",
     "newPlaceholder": "Nombre del nuevo álbum",
     "create": "Crear",
@@ -77,13 +78,13 @@
       "active": "Activo",
       "revoked": "Revocado",
       "expired": "Caducado",
-      "missing": "Imagen eliminada"
+      "missing": "Álbum desaparecido o vacío"
     },
     "page": {
       "title": "Mis enlaces",
       "links": "Enlaces",
-      "intro": "Enlaces públicos a tus imágenes. Un enlace revocado o eliminado deja de funcionar al instante.",
-      "empty": "Aún no has compartido nada. Abre una imagen procesada y elige Compartir un enlace en su menú.",
+      "intro": "Enlaces públicos a tus álbumes: una galería con una página por imagen, o la página de una sola imagen. Un enlace revocado o eliminado deja de funcionar al instante.",
+      "empty": "Aún no has compartido nada. Pon imágenes en un álbum (Añadir a un álbum… en el menú de una imagen) y comparte el álbum aquí.",
       "created": "creado el {{date}}",
       "expires": "caduca el {{date}}",
       "views_one": "{{formatted}} visita",
@@ -1259,7 +1260,6 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
-    "shareLink": "Compartir un enlace…",
     "addToAlbum": "Añadir a un álbum…",
     "fitsHeader": "Encabezado FITS",
     "editImage": "Editar imagen",

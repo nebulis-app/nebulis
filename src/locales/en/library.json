@@ -3,6 +3,7 @@
     "addTitle": "Add to an album",
     "addIntro": "“{{title}}” goes at the end of the album you pick.",
     "added": "Added to {{album}}",
+    "toShares": "Share it in Shares",
     "already": "Already in it",
     "newPlaceholder": "New album name",
     "create": "Create",
@@ -77,13 +78,13 @@
       "active": "Active",
       "revoked": "Revoked",
       "expired": "Expired",
-      "missing": "Image gone"
+      "missing": "Album gone or empty"
     },
     "page": {
       "title": "My shares",
       "links": "Links",
-      "intro": "Public links to your images. A revoked or deleted link stops working at once.",
-      "empty": "Nothing shared yet. Open a processed image and choose Share a link in its menu.",
+      "intro": "Public links to your albums: a gallery with a page per image, or one image's page. A revoked or deleted link stops working at once.",
+      "empty": "Nothing shared yet. Put images in an album (Add to album… in an image's menu), then share the album here.",
       "created": "created {{date}}",
       "expires": "expires {{date}}",
       "views_one": "{{formatted}} view",
@@ -1259,7 +1260,6 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
-    "shareLink": "Share a link…",
     "addToAlbum": "Add to album…",
     "fitsHeader": "FITS Header",
     "editImage": "Edit image",

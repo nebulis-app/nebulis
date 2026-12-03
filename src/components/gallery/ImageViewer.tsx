@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Clock, Download, ImageOff, Images, Link2, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Clock, Download, ImageOff, Images, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { deleteLibraryFile, type LibraryImage } from '../../lib/api/library';
 import { isLinkedPath } from '../../lib/linkedPaths';
 import { LightboxFrame, LightboxPane } from '../lightbox/LightboxFrame';
@@ -16,7 +16,6 @@ import { useAnnotatedExport } from '../lightbox/useAnnotatedExport';
 import { AnnotationOverlay } from '../lightbox/AnnotationOverlay';
 import { AnnotateToggle, FavoriteButton, ShareButton } from '../lightbox/LightboxActions';
 import { AddToAlbumDialog } from '../share/AddToAlbumDialog';
-import { ShareLinkDialog } from '../share/ShareLinkDialog';
 import { LightboxMenu, type LightboxMenuItem } from '../lightbox/LightboxMenu';
 import { LightboxZoomPill } from '../lightbox/LightboxZoomPill';
 import { DetailsButton } from '../lightbox/ViewerButtons';
@@ -110,7 +109,6 @@ export function ImageViewer({
   // The picture's prior states, from the more menu. Open only for a picture the
   // server says has history, so the menu never carries an empty promise.
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
   const [albumOpen, setAlbumOpen] = useState(false);
   const zp = useZoomPan(index);
   const zoom = useMemo(() => zoomControlsFromPan(zp), [zp]);
@@ -265,11 +263,8 @@ export function ImageViewer({
         onSelect: () => setHistoryOpen(true),
       }]
       : []),
-    // A public, read-only page for a finished picture (the server refuses a format it cannot render).
+    // Albums are what Nebulis shares (from the Shares page): only a format the server can render goes in one.
     ...(isAdmin && image.isProcessed && image.recordId && /\.(jpe?g|png|tiff?|webp|avif)$/i.test(image.name)
-      ? [{ key: 'share-link', label: t('galleryModal.shareLink'), icon: <Link2 className="h-4 w-4" />, onSelect: () => setShareOpen(true) }]
-      : []),
-    ...(isAdmin && image.isProcessed && image.recordId
       ? [{ key: 'add-to-album', label: t('galleryModal.addToAlbum'), icon: <Images className="h-4 w-4" />, onSelect: () => setAlbumOpen(true) }]
       : []),
     ...(canDelete
@@ -407,20 +402,12 @@ export function ImageViewer({
       {mark.dialog}
 
       {image.isProcessed && image.recordId && (
-        <ShareLinkDialog
-          isOpen={shareOpen}
-          onClose={() => setShareOpen(false)}
-          processedImageId={image.recordId}
-          suggestedTitle={image.objectName || image.name}
-        />
-      )}
-
-      {image.isProcessed && image.recordId && (
         <AddToAlbumDialog
           isOpen={albumOpen}
           onClose={() => setAlbumOpen(false)}
           processedImageId={image.recordId}
           title={image.objectName || image.name}
+          suggestedAlbum={image.objectName || image.name}
         />
       )}
 

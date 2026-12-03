@@ -1,7 +1,8 @@
 /**
- * Share a processed image as a public, read-only page: pick what the page shows, how large the picture is and how
- * long the link lasts, then copy the link or download the page as a static zip. The server builds the page; nothing
- * private (site position, file names, telescope address) is ever on it.
+ * A public, read-only link to an album: a gallery with a page per image, or the image's page for an album of one.
+ * Pick what each page shows, how large the pictures are and how long the link lasts, then copy the link or download
+ * the pages as a static zip. The server builds the pages; nothing private (site position, file names, telescope
+ * address) is ever on them.
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -20,14 +21,14 @@ const EXPIRIES = [null, 7, 30, 365] as const;
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  /** What the link opens: one processed image, or an album (a gallery with a page per image). */
-  processedImageId?: string;
-  albumId?: string;
-  /** The page's suggested title: the object's name, or the album's. The owner can change it. */
+  /** The album the link opens: a gallery with a page per image, or the image's page for an album of one. */
+  albumId: string;
+  imageCount: number;
+  /** The page's suggested title: the album's. The owner can change it. */
   suggestedTitle: string;
 }
 
-export function ShareLinkDialog({ isOpen, onClose, processedImageId, albumId, suggestedTitle }: Props) {
+export function ShareLinkDialog({ isOpen, onClose, albumId, imageCount, suggestedTitle }: Props) {
   const { t, i18n } = useTranslation('library');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
@@ -42,7 +43,7 @@ export function ShareLinkDialog({ isOpen, onClose, processedImageId, albumId, su
   const [copied, setCopied] = useState(false);
 
   const create = useMutation({
-    mutationFn: () => createShare({ ...(albumId ? { albumId } : { processedImageId }), blocks, imageSize, title: title.trim() || undefined, note: note.trim() || undefined, expiresInDays }),
+    mutationFn: () => createShare({ albumId, blocks, imageSize, title: title.trim() || undefined, note: note.trim() || undefined, expiresInDays }),
     onSuccess: share => {
       setCreated(share);
       void queryClient.invalidateQueries({ queryKey: ['shares'] });
@@ -81,7 +82,7 @@ export function ShareLinkDialog({ isOpen, onClose, processedImageId, albumId, su
           <Link2 className="h-5 w-5 text-accent-500" aria-hidden="true" />
           <h3 className={`font-display text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('share.title')}</h3>
         </div>
-        <p className={`text-sm ${muted}`}>{t(albumId ? 'share.introAlbum' : 'share.intro', { title: title.trim() || suggestedTitle })}</p>
+        <p className={`text-sm ${muted}`}>{t(imageCount > 1 ? 'share.introAlbum' : 'share.intro', { title: title.trim() || suggestedTitle })}</p>
 
         {!created ? (
           <>

@@ -3,6 +3,7 @@
     "addTitle": "Zu einem Album hinzufügen",
     "addIntro": "„{{title}}“ kommt ans Ende des gewählten Albums.",
     "added": "Zu {{album}} hinzugefügt",
+    "toShares": "In Shares teilen",
     "already": "Schon darin",
     "newPlaceholder": "Name des neuen Albums",
     "create": "Erstellen",
@@ -77,13 +78,13 @@
       "active": "Aktiv",
       "revoked": "Widerrufen",
       "expired": "Abgelaufen",
-      "missing": "Bild fehlt"
+      "missing": "Album fehlt oder ist leer"
     },
     "page": {
       "title": "Meine Freigaben",
       "links": "Links",
-      "intro": "Öffentliche Links zu deinen Bildern. Ein widerrufener oder gelöschter Link funktioniert sofort nicht mehr.",
-      "empty": "Noch nichts geteilt. Öffne ein bearbeitetes Bild und wähle in seinem Menü „Link teilen“.",
+      "intro": "Öffentliche Links zu deinen Alben: eine Galerie mit einer Seite pro Bild oder die Seite eines einzelnen Bildes. Ein widerrufener oder gelöschter Link funktioniert sofort nicht mehr.",
+      "empty": "Noch nichts geteilt. Lege Bilder in ein Album (Zu Album hinzufügen… im Menü eines Bildes) und teile das Album dann hier.",
       "created": "erstellt am {{date}}",
       "expires": "läuft ab am {{date}}",
       "views_one": "{{formatted}} Aufruf",
@@ -1259,7 +1260,6 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
-    "shareLink": "Link teilen…",
     "addToAlbum": "Zu Album hinzufügen…",
     "fitsHeader": "FITS-Header",
     "editImage": "Bild bearbeiten",

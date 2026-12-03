@@ -131,6 +131,7 @@ import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
 import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
 import asiairNightLogShot from '../assets/help/asiair-night/telescope-log.webp';
 import rigTrendsPageShot from '../assets/help/rig-trends/trends-page.webp';
+import rigTrendsDiagnosisShot from '../assets/help/rig-trends/diagnosis.webp';
 import rigTrendsMaintenanceShot from '../assets/help/rig-trends/maintenance.webp';
 import rigTrendsNightShot from '../assets/help/rig-trends/night-maintenance.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
@@ -959,7 +960,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'rig-trends':
       return (
         <GuideCard icon={LineChart} title={t('rigTrends.title')} lead={t('rigTrends.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('rigTrends', 3, t, [rigTrendsPageShot, rigTrendsMaintenanceShot, rigTrendsNightShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('rigTrends', 4, t, [rigTrendsPageShot, rigTrendsDiagnosisShot, rigTrendsMaintenanceShot, rigTrendsNightShot])} />
         </GuideCard>
       );
 

@@ -7,6 +7,7 @@ import {
   Info,
   Rocket,
   Compass,
+  Orbit,
   Telescope,
   Download,
   Upload,
@@ -94,6 +95,9 @@ import framesExportShot from '../assets/help/frames/export-stacking.webp';
 import integrationCardShot from '../assets/help/integration/card.webp';
 import integrationAliasesShot from '../assets/help/integration/filter-aliases.webp';
 import integrationRigShot from '../assets/help/integration/rig.webp';
+import skyMapSkyShot from '../assets/help/sky-map/sky.webp';
+import skyMapUniverseShot from '../assets/help/sky-map/universe.webp';
+import skyMapPhoneShot from '../assets/help/sky-map/phone.webp';
 import integrationGroupByRigShot from '../assets/help/integration/group-by-rig.webp';
 import annotateRingsShot from '../assets/help/annotate/rings.webp';
 import annotateDownloadShot from '../assets/help/annotate/download.webp';
@@ -148,6 +152,7 @@ type SectionId =
   | 'frames'
   | 'integration'
   | 'annotate'
+  | 'sky-map'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -183,6 +188,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'frames', labelKey: 'nav.frames', icon: Activity },
   { id: 'integration', labelKey: 'nav.integration', icon: Hourglass },
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
+  { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
@@ -909,6 +915,14 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         <GuideCard icon={ScanSearch} title={t('annotate.title')} lead={t('annotate.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('annotate', 3, t, [annotateRingsShot, settingsLibraryShot, annotateDownloadShot])} />
           <Note isDark={isDark}>{t('annotate.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'sky-map':
+      return (
+        <GuideCard icon={Orbit} title={t('skyMap.title')} lead={t('skyMap.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('skyMap', 3, t, [skyMapSkyShot, skyMapUniverseShot, skyMapPhoneShot])} />
+          <Note isDark={isDark}>{t('skyMap.note')}</Note>
         </GuideCard>
       );
 

@@ -31,6 +31,7 @@
     "frames": "Framekwaliteit en stacken",
     "integration": "Integratie en opstellingen",
     "annotate": "Annoteren",
+    "skyMap": "Hemelkaart",
     "telescopes": "Een telescoop of bron toevoegen",
     "customSmb": "Aangepaste SMB-bronnen",
     "importing": "Afbeeldingen importeren en synchroniseren",
@@ -419,6 +420,23 @@
     "step4Body": "De objectpagina kan nachten groeperen op opstelling. De lijst met waarnemingen heeft een kolom Opstelling en een filter Opstelling.",
     "step4Alt": "Een objectpagina met nachten gegroepeerd op opstelling",
     "step4Caption": "Objectpagina → Groeperen op opstelling"
+  },
+  "skyMap": {
+    "title": "Hemelkaart",
+    "lead": "De hemel van vannacht vanaf je locatie, met wat je hebt gefotografeerd, wat op je verlanglijst staat en de rest van de catalogus.",
+    "step1Title": "De hemelkaart openen",
+    "step1Body": "Klik in de Galerij naast Diavoorstelling op Hemelkaart, of zet Hemelkaart in de navigatiebalk via Instellingen → Algemeen → Navigatiebalk. De weergave Hemel toont sterren, sterrenbeelden en je horizon, met je objecten als gefotografeerd, op je verlanglijst of nog in de catalogus. De lijst ernaast toont wat op is. Schuif de balk onder de kaart door de nacht, en tik op een object voor zijn hoogte, een link ernaar en het beeldveld van je telescoop erop.",
+    "step1Alt": "De hemelkaart: de hemel van vannacht met de gefotografeerde objecten, de lijst van wat op is en de tijdbalk van de nacht",
+    "step1Caption": "Galerij → Hemelkaart",
+    "step2Title": "Zien hoe ver ze weg zijn",
+    "step2Body": "Heelal toont dezelfde objecten op schaal waar ze in de Melkweg en daarbuiten staan. Scrol of knijp van de buurt van de zon tot de diepe hemel; de balk onderaan toont hun afstanden.",
+    "step2Alt": "De weergave Heelal: de Melkweg van bovenaf, met de zon en de gefotografeerde objecten",
+    "step2Caption": "Hemelkaart → Heelal",
+    "step3Title": "Op een telefoon",
+    "step3Body": "De kaart vult het scherm. Sleep om te verschuiven, knijp om te zoomen en tik op een object voor de details.",
+    "step3Alt": "De hemelkaart op een telefoon",
+    "step3Caption": "Hemelkaart op een telefoon",
+    "note": "Alles wordt op je server berekend: er wordt geen externe dienst aangeroepen."
   },
   "annotate": {
     "title": "Annoteren",

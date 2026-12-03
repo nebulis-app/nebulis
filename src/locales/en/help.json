@@ -31,6 +31,7 @@
     "frames": "Frame quality and stacking",
     "integration": "Integration and rigs",
     "annotate": "Annotate",
+    "skyMap": "Sky map",
     "telescopes": "Adding a telescope or source",
     "customSmb": "Custom SMB sources",
     "importing": "Importing and syncing images",
@@ -419,6 +420,23 @@
     "step4Body": "The object page can group nights by rig. The Observations list has a Rig column and a Rig filter.",
     "step4Alt": "An object page with nights grouped by rig",
     "step4Caption": "Object page → Group by rig"
+  },
+  "skyMap": {
+    "title": "Sky map",
+    "lead": "Tonight's sky from your site, with what you have imaged, what is on your wishlist and the rest of the catalog.",
+    "step1Title": "Open the sky map",
+    "step1Body": "Press Sky map next to Slideshow in the Gallery, or add Sky map to the navigation bar in Settings → General → Navigation bar. The Sky view shows the stars, constellations and your horizon, with your objects as imaged, on your wishlist or still in the catalog. The list beside it shows those that are up. Scrub the bar under the map through the night, and tap an object for its altitude, a link to it and your telescope's frame on it.",
+    "step1Alt": "The sky map: the dome of tonight's sky with the objects you imaged, the list of those that are up and the night's time bar",
+    "step1Caption": "Gallery → Sky map",
+    "step2Title": "See how far away they are",
+    "step2Body": "Universe places the same objects where they sit in the Milky Way and beyond, at true scale. Scroll or pinch to go from the Sun's neighbourhood to the deep sky; the bar at the bottom shows their distances.",
+    "step2Alt": "The Universe view: the Milky Way seen from above, with the Sun and the objects you imaged",
+    "step2Caption": "Sky map → Universe",
+    "step3Title": "On a phone",
+    "step3Body": "The map fills the screen. Drag to move, pinch to zoom, and tap an object for its details.",
+    "step3Alt": "The sky map on a phone",
+    "step3Caption": "Sky map on a phone",
+    "note": "Everything is computed on your server: no outside service is called."
   },
   "annotate": {
     "title": "Annotate",

@@ -475,11 +475,23 @@
   },
   "asiairNight": {
     "title": "Une nuit ASIAIR",
-    "lead": "Nebulis lit les journaux que l'ASIAIR écrit pendant un plan : vous voyez comment s'est passée la nuit, sans rien envoyer à l'ASIAIR.",
+    "lead": "Nebulis lit ce que l'ASIAIR écrit et annonce pendant un plan : vous suivez la nuit en direct et la relisez ensuite, sans rien envoyer à l'ASIAIR.",
     "step1Title": "Lisez le journal du télescope",
     "step1Body": "Chaque synchronisation copie les nouveaux journaux de l'ASIAIR. Sur la page de la nuit, l'onglet Journal du télescope montre les poses par cible, les autofocus avec la position du focuser et la température, les retournements au méridien, et l'erreur d'autoguidage en courbe avec les étoiles perdues. Les problèmes, comme une résolution astrométrique ratée ou une étoile guide perdue, vont aussi dans le journal de bord de la nuit, une fois chacun.",
     "step1Alt": "L'onglet Journal du télescope d'une nuit avec les poses, l'autofocus, le RMS et la courbe d'autoguidage",
-    "step1Caption": "Page de la nuit → Journal du télescope"
+    "step1Caption": "Page de la nuit → Journal du télescope",
+    "step2Title": "Suivez la nuit en direct",
+    "step2Body": "Ouvrez Pilotage et choisissez l'ASIAIR. La page montre le plan : la cible, l'avancement de la série, la pose en cours, les poses de la nuit, le dernier autofocus et les retournements, avec les derniers événements à côté. Elle est en lecture seule : l'application ASIAIR garde les commandes.",
+    "step2Alt": "La page Pilotage d'un ASIAIR qui photographie M 31, avec la barre de pose et les derniers événements",
+    "step2Caption": "Pilotage → ASIAIR",
+    "step3Title": "Voyez ce que fait le matériel",
+    "step3Body": "Quand l'ASIAIR centre une cible, fait la mise au point ou se retourne, la page l'indique, et les problèmes s'affichent en rouge. La carte Équipement suit la monture, le focuser, la roue à filtres et le rotateur.",
+    "step3Alt": "La page Pilotage pendant le centrage de la cible, avec les résolutions ratées en rouge",
+    "step3Caption": "Pilotage → ASIAIR",
+    "step4Title": "Surveillez l'autoguidage",
+    "step4Body": "La carte Guidage montre l'état du guidage, le RMS des dix dernières minutes et les étoiles perdues, lus dans les événements du guideur. La température et le refroidissement de la caméra, le rotateur, le Wi-Fi et la température de l'ASIAIR sont en haut.",
+    "step4Alt": "La page Pilotage pendant un retournement au méridien, avec l'autoguidage et l'état du matériel",
+    "step4Caption": "Pilotage → ASIAIR"
   },
   "control": {
     "title": "Centre de pilotage",

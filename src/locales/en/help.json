@@ -475,11 +475,23 @@
   },
   "asiairNight": {
     "title": "An ASIAIR night",
-    "lead": "Nebulis reads the logs the ASIAIR writes during a plan, so you can see how the night went, without sending anything to the ASIAIR.",
+    "lead": "Nebulis reads what the ASIAIR writes and announces during a plan, so you can follow the night live and look back at it later, without sending anything to the ASIAIR.",
     "step1Title": "Read the night's telescope log",
     "step1Body": "Each sync copies the ASIAIR's new logs. On the night's page, the Telescope log tab shows the light frames per target, the autofocus runs with the focuser position and temperature, the meridian flips, and the guiding error as a curve with lost stars marked. Problems, such as a failed plate solve or a lost guide star, also go to the night's logbook, once each.",
     "step1Alt": "A night's Telescope log tab with frames, autofocus, guiding RMS and the guiding error curve",
-    "step1Caption": "Night page → Telescope log"
+    "step1Caption": "Night page → Telescope log",
+    "step2Title": "Follow the night live",
+    "step2Body": "Open Control and pick the ASIAIR. The page shows the plan: the target, how far the batch has got, the exposure under way, tonight's frames, the last autofocus and the flips, with the latest events beside it. It is read-only: the ASIAIR app keeps the controls.",
+    "step2Alt": "The Control page of an ASIAIR capturing M 31, with the exposure bar and the latest events",
+    "step2Caption": "Control → ASIAIR",
+    "step3Title": "See what the rig is doing",
+    "step3Body": "When the ASIAIR centers a target, autofocuses or flips, the page says so, and the problems it meets show in red. The Equipment card follows the mount, the focuser, the filter wheel and the rotator.",
+    "step3Alt": "The Control page while the ASIAIR is centering the target, with failed plate solves in red",
+    "step3Caption": "Control → ASIAIR",
+    "step4Title": "Watch the guiding",
+    "step4Body": "The Guiding card shows the guider's state, the RMS over the last ten minutes and the lost stars, read from the guider's own events. The camera's temperature and cooler, the rotator, the Wi-Fi signal and the ASIAIR's temperature are across the top.",
+    "step4Alt": "The Control page during a meridian flip, with guiding and the rig's state",
+    "step4Caption": "Control → ASIAIR"
   },
   "control": {
     "title": "Control center",

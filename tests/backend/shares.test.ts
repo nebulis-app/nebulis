@@ -205,13 +205,14 @@ describe('share links', () => {
       createGear({ kind: 'camera', name: 'ASI585MC Air Duo', brand: 'ZWO', telescopeId: profileId }),
       createGear({ kind: 'filterWheel', name: 'EFW', brand: 'ZWO', telescopeId: profileId }),
       createGear({ kind: 'rotator', name: 'CAA', brand: 'ZWO', telescopeId: profileId }),
+      createGear({ kind: 'mount', name: 'AM5', brand: 'ZWO', telescopeId: profileId }),
     ];
     const reducer = createGear({ kind: 'reducer', name: '0.8x', brand: 'Askar' });
     const config = addOpticalConfig(profileId, { name: 'Reduced', focalLengthMm: 487, sensorWidthMm: 11.2, sensorHeightMm: 6.3, reducerGearId: reducer.id });
     const admin = routeApp(sharesRouter, '/shares');
     const created = await request(admin).post('/shares').send({ processedImageId: imageId, blocks: ['gear'], imageSize: 'screen' });
     const html = (await request(publicApp()).get(created.body.data.path)).text;
-    for (const text of ['Askar 91 FRA', 'Askar 0.8x', 'ZWO ASI585MC Air Duo', 'ZWO EFW', 'ZWO CAA', '487 mm']) expect(html, text).toContain(text);
+    for (const text of ['Askar 91 FRA', 'Askar 0.8x', 'ZWO ASI585MC Air Duo', 'ZWO EFW', 'ZWO CAA', 'ZWO AM5', '487 mm']) expect(html, text).toContain(text);
     deleteOpticalConfig(config.id);
     for (const g of [...attached, reducer]) deleteGear(g.id);
   });

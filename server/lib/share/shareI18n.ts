@@ -31,6 +31,7 @@ export interface ShareWords {
   filterWheel: string;
   focuser: string;
   rotator: string;
+  mount: string;
   model: string;
   optics: string;
   focalLength: string;
@@ -74,7 +75,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     locale: 'en-GB', language: 'Language', sharedImage: 'Shared image', download: 'Download the full image', sharedFrom: 'Shared from',
     stat: { integration: 'Integration', frames: 'Frames', night: 'Night', nights: 'Nights', filter: 'Filter', filters: 'Filters' },
     acquisition: 'Acquisition', filter: 'Filter', frames: 'Frames', integration: 'Integration', total: 'Total', noFilter: 'No filter',
-    telescope: 'Telescope', tube: 'Optical tube', reducer: 'Reducer / flattener', camera: 'Camera', filterWheel: 'Filter wheel', focuser: 'Focuser', rotator: 'Rotator', model: 'Model', optics: 'Optics', focalLength: 'Focal length',
+    telescope: 'Telescope', tube: 'Optical tube', reducer: 'Reducer / flattener', camera: 'Camera', filterWheel: 'Filter wheel', focuser: 'Focuser', rotator: 'Rotator', mount: 'Mount', model: 'Model', optics: 'Optics', focalLength: 'Focal length',
     sky: 'Sky', ra: 'Right ascension', dec: 'Declination', field: 'Field', scale: 'Scale', upIs: d => `Up is ${d}° east of north`,
     processing: 'Processing', software: 'Software',
     about: 'About the object', type: 'Type', constellation: 'Constellation', distance: 'Distance', where: 'Where it is',
@@ -90,7 +91,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     locale: 'fr-FR', language: 'Langue', sharedImage: 'Image partagée', download: "Télécharger l'image en pleine taille", sharedFrom: 'Partagé depuis',
     stat: { integration: 'Intégration', frames: 'Poses', night: 'Nuit', nights: 'Nuits', filter: 'Filtre', filters: 'Filtres' },
     acquisition: 'Acquisition', filter: 'Filtre', frames: 'Poses', integration: 'Intégration', total: 'Total', noFilter: 'Sans filtre',
-    telescope: 'Télescope', tube: 'Lunette / tube', reducer: 'Réducteur / correcteur', camera: 'Caméra', filterWheel: 'Roue à filtres', focuser: 'Focuser', rotator: 'Rotateur', model: 'Modèle', optics: 'Optique', focalLength: 'Focale',
+    telescope: 'Télescope', tube: 'Lunette / tube', reducer: 'Réducteur / correcteur', camera: 'Caméra', filterWheel: 'Roue à filtres', focuser: 'Focuser', rotator: 'Rotateur', mount: 'Monture', model: 'Modèle', optics: 'Optique', focalLength: 'Focale',
     sky: 'Ciel', ra: 'Ascension droite', dec: 'Déclinaison', field: 'Champ', scale: 'Échantillonnage', upIs: d => `Le haut est à ${d}° à l'est du nord`,
     processing: 'Traitement', software: 'Logiciel',
     about: "À propos de l'objet", type: 'Type', constellation: 'Constellation', distance: 'Distance', where: 'Où il se trouve',
@@ -106,7 +107,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     locale: 'de-DE', language: 'Sprache', sharedImage: 'Geteiltes Bild', download: 'Bild in voller Größe herunterladen', sharedFrom: 'Geteilt aus',
     stat: { integration: 'Belichtung', frames: 'Aufnahmen', night: 'Nacht', nights: 'Nächte', filter: 'Filter', filters: 'Filter' },
     acquisition: 'Aufnahme', filter: 'Filter', frames: 'Aufnahmen', integration: 'Belichtung', total: 'Gesamt', noFilter: 'Ohne Filter',
-    telescope: 'Teleskop', tube: 'Tubus', reducer: 'Reducer / Flattener', camera: 'Kamera', filterWheel: 'Filterrad', focuser: 'Fokussierer', rotator: 'Rotator', model: 'Modell', optics: 'Optik', focalLength: 'Brennweite',
+    telescope: 'Teleskop', tube: 'Tubus', reducer: 'Reducer / Flattener', camera: 'Kamera', filterWheel: 'Filterrad', focuser: 'Fokussierer', rotator: 'Rotator', mount: 'Montierung', model: 'Modell', optics: 'Optik', focalLength: 'Brennweite',
     sky: 'Himmel', ra: 'Rektaszension', dec: 'Deklination', field: 'Bildfeld', scale: 'Abbildungsmaßstab', upIs: d => `Oben ist ${d}° östlich von Norden`,
     processing: 'Bearbeitung', software: 'Software',
     about: 'Über das Objekt', type: 'Typ', constellation: 'Sternbild', distance: 'Entfernung', where: 'Wo es liegt',
@@ -122,7 +123,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     locale: 'nl-NL', language: 'Taal', sharedImage: 'Gedeelde afbeelding', download: 'Download de volledige afbeelding', sharedFrom: 'Gedeeld vanuit',
     stat: { integration: 'Belichting', frames: 'Opnamen', night: 'Nacht', nights: 'Nachten', filter: 'Filter', filters: 'Filters' },
     acquisition: 'Opname', filter: 'Filter', frames: 'Opnamen', integration: 'Belichting', total: 'Totaal', noFilter: 'Geen filter',
-    telescope: 'Telescoop', tube: 'Tubus', reducer: 'Reducer / vlakveldlens', camera: 'Camera', filterWheel: 'Filterwiel', focuser: 'Focusser', rotator: 'Rotator', model: 'Model', optics: 'Optiek', focalLength: 'Brandpuntsafstand',
+    telescope: 'Telescoop', tube: 'Tubus', reducer: 'Reducer / vlakveldlens', camera: 'Camera', filterWheel: 'Filterwiel', focuser: 'Focusser', rotator: 'Rotator', mount: 'Montering', model: 'Model', optics: 'Optiek', focalLength: 'Brandpuntsafstand',
     sky: 'Hemel', ra: 'Rechte klimming', dec: 'Declinatie', field: 'Beeldveld', scale: 'Schaal', upIs: d => `Boven is ${d}° ten oosten van noord`,
     processing: 'Bewerking', software: 'Software',
     about: 'Over het object', type: 'Type', constellation: 'Sterrenbeeld', distance: 'Afstand', where: 'Waar het staat',
@@ -138,7 +139,7 @@ const WORDS: Record<ShareLang, ShareWords> = {
     locale: 'es-ES', language: 'Idioma', sharedImage: 'Imagen compartida', download: 'Descargar la imagen a tamaño completo', sharedFrom: 'Compartido desde',
     stat: { integration: 'Integración', frames: 'Tomas', night: 'Noche', nights: 'Noches', filter: 'Filtro', filters: 'Filtros' },
     acquisition: 'Adquisición', filter: 'Filtro', frames: 'Tomas', integration: 'Integración', total: 'Total', noFilter: 'Sin filtro',
-    telescope: 'Telescopio', tube: 'Tubo óptico', reducer: 'Reductor / aplanador', camera: 'Cámara', filterWheel: 'Rueda de filtros', focuser: 'Enfocador', rotator: 'Rotador', model: 'Modelo', optics: 'Óptica', focalLength: 'Distancia focal',
+    telescope: 'Telescopio', tube: 'Tubo óptico', reducer: 'Reductor / aplanador', camera: 'Cámara', filterWheel: 'Rueda de filtros', focuser: 'Enfocador', rotator: 'Rotador', mount: 'Montura', model: 'Modelo', optics: 'Óptica', focalLength: 'Distancia focal',
     sky: 'Cielo', ra: 'Ascensión recta', dec: 'Declinación', field: 'Campo', scale: 'Escala', upIs: d => `Arriba está a ${d}° al este del norte`,
     processing: 'Procesado', software: 'Software',
     about: 'Sobre el objeto', type: 'Tipo', constellation: 'Constelación', distance: 'Distancia', where: 'Dónde está',

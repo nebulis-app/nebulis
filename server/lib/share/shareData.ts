@@ -52,6 +52,7 @@ export interface ShareGear {
   filterWheel?: string | null;
   focuser?: string | null;
   rotator?: string | null;
+  mount?: string | null;
 }
 
 export interface ShareSky {
@@ -205,6 +206,7 @@ function gearOf(objectId: string, nights: string[]): { gear: ShareGear[]; filter
       filterWheel: gearName(first('filterWheel')),
       focuser: gearName(first('focuser')),
       rotator: gearName(first('rotator')),
+      mount: gearName(first('mount')),
     };
     out.set(JSON.stringify(gear), gear);
     for (const f of rig.filter(g => g.kind === 'filter')) {

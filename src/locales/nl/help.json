@@ -491,7 +491,11 @@
     "step4Title": "Houd de guiding in de gaten",
     "step4Body": "De kaart Guiding toont de status van de guider, de RMS van de laatste tien minuten en verloren sterren, uit de gebeurtenissen van de guider. De temperatuur en koeling van de camera, de rotator, de wifi en de temperatuur van de ASIAIR staan bovenaan.",
     "step4Alt": "De pagina Bediening tijdens een meridiaanflip, met guiding en de staat van de opstelling",
-    "step4Caption": "Bediening → ASIAIR"
+    "step4Caption": "Bediening → ASIAIR",
+    "step5Title": "Een bericht als de nacht misloopt",
+    "step5Body": "Vink in Instellingen → Meldingen bij een kanaal of iPhone ASIAIR-nacht loopt mis aan. Zolang de zon onder is, luistert Nebulis dan naar de ASIAIR zoals de Control-pagina, en stuurt een bericht als de guiding wegvalt of stopt tijdens lights, een autofocus mislukt of de focus verloopt (autofocussterren duidelijk groter dan bij de eerste van de nacht met hetzelfde filter), en nog eens als het voorbij is. Er wordt nooit iets naar de ASIAIR gestuurd, en Nebulis luistert alleen zolang deze melding aan staat.",
+    "step5Alt": "Een bericht als de nacht misloopt",
+    "step5Caption": "Instellingen → Meldingen"
   },
   "control": {
     "title": "Bedieningscentrum",

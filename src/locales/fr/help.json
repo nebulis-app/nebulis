@@ -491,7 +491,11 @@
     "step4Title": "Surveillez l'autoguidage",
     "step4Body": "La carte Guidage montre l'état du guidage, le RMS des dix dernières minutes et les étoiles perdues, lus dans les événements du guideur. La température et le refroidissement de la caméra, le rotateur, le Wi-Fi et la température de l'ASIAIR sont en haut.",
     "step4Alt": "La page Pilotage pendant un retournement au méridien, avec l'autoguidage et l'état du matériel",
-    "step4Caption": "Pilotage → ASIAIR"
+    "step4Caption": "Pilotage → ASIAIR",
+    "step5Title": "Être prévenu quand la nuit tourne mal",
+    "step5Body": "Dans Paramètres → Alertes, cochez Nuit ASIAIR qui tourne mal sur un canal ou un iPhone. Tant que le Soleil est couché, Nebulis écoute alors l'ASIAIR comme la page Control, et envoie un message quand le guidage est perdu ou s'arrête pendant les lights, quand un autofocus échoue, ou quand la mise au point dérive (étoiles de l'autofocus nettement plus grosses qu'au premier de la nuit avec le même filtre), puis une fois le problème passé. Rien n'est jamais envoyé à l'ASIAIR, et Nebulis ne l'écoute que si cette alerte est cochée.",
+    "step5Alt": "Être prévenu quand la nuit tourne mal",
+    "step5Caption": "Paramètres → Alertes"
   },
   "control": {
     "title": "Centre de pilotage",

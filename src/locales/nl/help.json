@@ -494,7 +494,7 @@
     "step4Caption": "Bediening → ASIAIR",
     "step5Title": "Een bericht als de nacht misloopt",
     "step5Body": "Vink in Instellingen → Meldingen bij een kanaal of iPhone ASIAIR-nacht loopt mis aan. Zolang de zon onder is, luistert Nebulis dan naar de ASIAIR zoals de Control-pagina, en stuurt een bericht als de guiding wegvalt of stopt tijdens lights, een autofocus mislukt of de focus verloopt (autofocussterren duidelijk groter dan bij de eerste van de nacht met hetzelfde filter), en nog eens als het voorbij is. Er wordt nooit iets naar de ASIAIR gestuurd, en Nebulis luistert alleen zolang deze melding aan staat.",
-    "step5Alt": "Een bericht als de nacht misloopt",
+    "step5Alt": "De melding ASIAIR-nacht loopt mis in de gebeurtenissenlijst van een kanaal",
     "step5Caption": "Instellingen → Meldingen"
   },
   "control": {

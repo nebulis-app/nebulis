@@ -494,7 +494,7 @@
     "step4Caption": "Página Control → ASIAIR",
     "step5Title": "Recibir un aviso cuando la noche va mal",
     "step5Body": "En Configuración → Alertas, marca Noche ASIAIR que va mal en un canal o un iPhone. Mientras el Sol está bajo el horizonte, Nebulis escucha entonces al ASIAIR como la página Control y envía un mensaje cuando el guiado se pierde o se detiene durante los lights, cuando falla un autoenfoque o cuando el enfoque deriva (estrellas del autoenfoque bastante mayores que en el primero de la noche con el mismo filtro), y otra vez cuando pasa. Nunca se envía nada al ASIAIR, y solo se le escucha mientras esta alerta está marcada.",
-    "step5Alt": "Recibir un aviso cuando la noche va mal",
+    "step5Alt": "La alerta Noche ASIAIR que va mal en la lista de eventos de un canal",
     "step5Caption": "Configuración → Alertas"
   },
   "control": {

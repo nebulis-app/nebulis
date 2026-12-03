@@ -734,6 +734,44 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_userApiKeys_user ON userApiKeys(userId);
 
+  -- ─── Sharing (fork epic #3) ──────────────────────────────────
+  -- An album is a hand-picked set of processed images from any objects, in the owner's order, with a title, a
+  -- description and a cover. It is what is shared: one image is an album of one.
+  CREATE TABLE IF NOT EXISTS albums (
+    id           TEXT PRIMARY KEY,
+    title        TEXT NOT NULL,
+    description  TEXT NOT NULL DEFAULT '',
+    coverImageId TEXT,
+    createdAt    TEXT NOT NULL,
+    updatedAt    TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS albumItems (
+    albumId          TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+    processedImageId TEXT NOT NULL,
+    position         INTEGER NOT NULL,
+    PRIMARY KEY (albumId, processedImageId)
+  );
+
+  -- One row per public link to an album, a read-only page at /s/<token>: the gallery, and a page per image (an album of
+  -- one opens its image's page). The token is looked up by its SHA-256; it is also kept sealed with the data key so
+  -- the owner can copy the link again. A revoked or expired link answers 404.
+  CREATE TABLE IF NOT EXISTS shares (
+    id           TEXT PRIMARY KEY,
+    tokenHash    TEXT NOT NULL UNIQUE,
+    tokenSealed  TEXT NOT NULL,
+    albumId      TEXT NOT NULL,
+    blocksJson   TEXT NOT NULL,
+    imageSize    TEXT NOT NULL,
+    title        TEXT NOT NULL DEFAULT '',
+    note         TEXT NOT NULL DEFAULT '',
+    createdAt    TEXT NOT NULL,
+    expiresAt    TEXT,
+    revokedAt    TEXT,
+    views        INTEGER NOT NULL DEFAULT 0,
+    lastViewedAt TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_shares_album ON shares(albumId);
+
   -- ─── System log (admin audit trail) ───────────────────────────
   -- Security and administrative events: logins (success/failure), user and
   -- telescope management, device pairing, sync summaries, storage and
@@ -2494,6 +2532,9 @@ if (seedDefaultObservingSite()) {
  * table with an `objectId` column is in neither this list nor the kept set.
  */
 export const RESET_LIBRARY_TABLES = [
+  'shares',
+  'albumItems',
+  'albums',
   'processingRunSessions',
   'processingRuns',
   'projectArchives',

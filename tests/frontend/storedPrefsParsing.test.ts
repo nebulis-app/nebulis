@@ -118,7 +118,7 @@ describe('NavVisibilityProvider initial state from storage', () => {
 
     expect(order).toEqual([
       'library', 'gallery', 'observations', 'forecast',
-      'planner', 'sky', 'control', 'explore', 'catalogs', 'calibrations', 'logbook',
+      'planner', 'sky', 'control', 'explore', 'catalogs', 'calibrations', 'logbook', 'shares',
     ]);
   });
 

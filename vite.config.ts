@@ -123,6 +123,8 @@ export default defineConfig({
       '/sky-cache': apiProxy(),
       // PixInsight update repository (/plugins/pixinsight/), served by Express.
       '/plugins': apiProxy(),
+      // Share pages (/s/<token>) are served by the API server. A regex, so `/sky` (the sky map) stays with Vite.
+      '^/s/': apiProxy(),
     },
   },
 })

@@ -119,6 +119,7 @@ import {
   ObjectNoteSchema,
   ObservationNoteSchema,
 } from '../lib/noteSchemas.js';
+import { AlbumBodySchema, CreateShareBodySchema } from '../lib/share/shareSchemas.js';
 import {
   LastSeenVersionBodySchema,
   UiSettingsPatchSchema,
@@ -3276,6 +3277,60 @@ export const spec = {
       NoteUpdateInput: jsonSchemaOf(NoteUpdateBodySchema, 'input'),
       ObjectNote: jsonSchemaOf(ObjectNoteSchema),
       ObjectNoteInput: jsonSchemaOf(ObjectNoteBodySchema, 'input'),
+      // Share links (sharing, fork epic #3).
+      ShareInput: jsonSchemaOf(CreateShareBodySchema, 'input'),
+      Share: {
+        type: 'object',
+        required: ['id', 'albumId', 'blocks', 'imageSize', 'title', 'note', 'createdAt', 'views', 'status'],
+        properties: {
+          id: { type: 'string' },
+          albumId: { type: 'string', description: 'The album the link opens; one image is shared as an album of one.' },
+          blocks: { type: 'array', items: { type: 'string', enum: ['acquisition', 'gear', 'about', 'sky', 'processing'] } },
+          imageSize: { type: 'string', enum: ['screen', 'full'] },
+          title: { type: 'string', description: "The gallery's title as chosen when the link was made; empty for the album's own." },
+          note: { type: 'string' },
+          createdAt: { type: 'string', format: 'date-time' },
+          expiresAt: { type: ['string', 'null'], format: 'date-time' },
+          revokedAt: { type: ['string', 'null'], format: 'date-time' },
+          views: { type: 'integer' },
+          lastViewedAt: { type: ['string', 'null'], format: 'date-time' },
+          path: { type: ['string', 'null'], description: 'The public link, /s/<token>. Null when the token cannot be unsealed (another data key).' },
+          status: { type: 'string', enum: ['active', 'revoked', 'expired', 'missing'], description: 'missing: the album is gone or has no image left to show.' },
+          albumTitle: { type: ['string', 'null'] },
+          displayTitle: { type: ['string', 'null'], description: "The link's own title, else the album's." },
+          imageCount: { type: 'integer', description: 'The images the link shows.' },
+          thumbUrl: { type: ['string', 'null'], description: "The album cover's thumbnail." },
+        },
+      },
+      Album: {
+        type: 'object',
+        required: ['id', 'title', 'description', 'coverImageId', 'imageIds', 'createdAt', 'updatedAt', 'images'],
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          description: { type: 'string' },
+          coverImageId: { type: ['string', 'null'], description: 'The image the album opens with; null for its first.' },
+          imageIds: { type: 'array', items: { type: 'string' }, description: 'Processed image ids, in the album order.' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+          images: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' }, missing: { type: 'boolean' }, title: { type: ['string', 'null'] },
+                objectId: { type: ['string', 'null'] }, objectName: { type: ['string', 'null'] }, thumbUrl: { type: ['string', 'null'] },
+              },
+            },
+          },
+        },
+      },
+      AlbumInput: jsonSchemaOf(AlbumBodySchema, 'input'),
+      ShareDeleted: {
+        type: 'object',
+        required: ['deleted'],
+        properties: { deleted: { type: 'boolean', const: true } },
+      },
       NoteDeleted: {
         type: 'object',
         required: ['deleted'],
@@ -5163,6 +5218,89 @@ export const spec = {
         parameters: [idParam],
         responses: {
           200: jsonResponse('Deletion confirmed', 'NoteDeleted'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND' },
+        },
+      },
+    },
+    '/shares': {
+      get: {
+        summary: 'Every share link',
+        tags: ['Shares'],
+        description: 'Admin only. Newest first, with each link rebuilt from its sealed token, its views and its status.',
+        responses: { 200: jsonResponse('The shares', 'Share', true), 403: { description: 'FORBIDDEN. Admin only.' } },
+      },
+      post: {
+        summary: 'Share an album',
+        tags: ['Shares'],
+        description: 'Admin only. Creates a public read-only link at /s/<token> to an album: its gallery, and a page per image at /s/<token>/i/<n>; an album of one opens its image page. Only JPEG, PNG, TIFF, WebP and AVIF images are shown. The pages never show a site position, a file name or a telescope address, and the pictures are re-encodes with no metadata.',
+        requestBody: jsonBody('ShareInput'),
+        responses: {
+          201: jsonResponse('The share, with its link', 'Share'),
+          400: { description: 'BAD_REQUEST' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND. No such album.' },
+        },
+      },
+    },
+    '/shares/{id}/revoke': {
+      post: {
+        summary: 'Revoke a share link',
+        tags: ['Shares'],
+        description: 'Admin only. The link answers 404 from now on; the row stays in the list.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The revoked share', 'Share'), 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND' } },
+      },
+    },
+    '/shares/{id}': {
+      delete: {
+        summary: 'Delete a share link',
+        tags: ['Shares'],
+        description: 'Admin only. Removes the row; the link answers 404.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('Deletion confirmed', 'ShareDeleted'), 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND' } },
+      },
+    },
+    '/albums': {
+      get: { summary: 'List albums', tags: ['Shares'], description: 'Admin only.', responses: { 200: jsonResponse('The albums', 'Album', true), 403: { description: 'FORBIDDEN. Admin only.' } } },
+      post: {
+        summary: 'Create an album',
+        tags: ['Shares'],
+        description: 'Admin only. A hand-picked gallery of processed images, in order; share it through POST /shares with albumId.',
+        requestBody: jsonBody('AlbumInput'),
+        responses: { 201: jsonResponse('The album', 'Album'), 403: { description: 'FORBIDDEN. Admin only.' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
+    '/albums/{id}': {
+      get: { summary: 'An album', tags: ['Shares'], description: 'Admin only.', parameters: [idParam], responses: { 200: jsonResponse('The album', 'Album'), 404: { description: 'NOT_FOUND' } } },
+      put: {
+        summary: 'Update an album',
+        tags: ['Shares'],
+        description: 'Admin only. Every field optional; imageIds replaces the images and their order.',
+        parameters: [idParam],
+        requestBody: jsonBody('AlbumInput'),
+        responses: { 200: jsonResponse('The album', 'Album'), 404: { description: 'NOT_FOUND' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+      delete: { summary: 'Delete an album', tags: ['Shares'], description: 'Admin only. Its links are deleted too.', parameters: [idParam], responses: { 200: deleted, 404: { description: 'NOT_FOUND' } } },
+    },
+    '/albums/{id}/images': {
+      post: {
+        summary: 'Add an image to an album',
+        tags: ['Shares'],
+        description: 'Admin only. At the end; nothing when it is already in the album.',
+        parameters: [idParam],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['processedImageId'], properties: { processedImageId: { type: 'string' } } } } } },
+        responses: { 200: jsonResponse('The album', 'Album'), 404: { description: 'NOT_FOUND' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
+    '/shares/{id}/export': {
+      get: {
+        summary: 'A share as a static page',
+        tags: ['Shares'],
+        description: 'Admin only. A zip that opens from disk with no server, for GitHub Pages, Netlify or a forum host: index.html, image.jpg and the fonts; for an album, index.html (the gallery), a page per image (1.html, 2.html…), images/, thumbs/ and the fonts.',
+        parameters: [idParam, { name: 'lang', in: 'query', required: false, schema: { type: 'string', enum: ['en', 'fr', 'de', 'nl', 'es'] }, description: 'The language the page is written in. English when absent.' }],
+        responses: {
+          200: { description: 'The zip', content: { 'application/zip': { schema: { type: 'string', format: 'binary' } } } },
           403: { description: 'FORBIDDEN. Admin only.' },
           404: { description: 'NOT_FOUND' },
         },

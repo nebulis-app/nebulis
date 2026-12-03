@@ -1,4 +1,95 @@
 {
+  "album": {
+    "addTitle": "Add to an album",
+    "addIntro": "“{{title}}” goes at the end of the album you pick.",
+    "added": "Added to {{album}}",
+    "already": "Already in it",
+    "newPlaceholder": "New album name",
+    "create": "Create",
+    "none": "No album yet.",
+    "failed": "The album could not be saved.",
+    "close": "Close",
+    "section": "Albums",
+    "sectionIntro": "Galleries put together from images of any objects, each shared as one link with a page per image.",
+    "newAlbum": "New album",
+    "empty": "No album yet. Name one above, or open a processed image and choose Add to album… in its menu.",
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "edit": "Edit",
+    "share": "Share",
+    "delete": "Delete the album",
+    "confirmDelete": "Delete, with its links",
+    "editTitle": "Edit the album",
+    "titleLabel": "Title",
+    "descriptionLabel": "Description",
+    "imagesLabel": "Images, in order",
+    "noImages": "No image yet: open a processed image and choose Add to album… in its menu.",
+    "up": "Move up",
+    "down": "Move down",
+    "cover": "Use as cover",
+    "isCover": "Cover",
+    "remove": "Remove from the album",
+    "missing": "Image gone",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "share": {
+    "title": "Share a link",
+    "intro": "A read-only page for “{{title}}” that anyone with the link can open.",
+    "introAlbum": "A read-only gallery “{{title}}”, with a page per image, that anyone with the link can open.",
+    "blocksLabel": "Show",
+    "block": {
+      "acquisition": "Acquisition",
+      "gear": "Gear",
+      "about": "About the object",
+      "sky": "Sky (plate solution)",
+      "processing": "Processing"
+    },
+    "sizeLabel": "Picture",
+    "size": {
+      "screen": "Screen size (2048 px)",
+      "full": "Full size, with a download"
+    },
+    "expiryLabel": "Link lasts",
+    "expiry": {
+      "never": "Never expires",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
+    "titleLabel": "Title of the page",
+    "noteLabel": "Note on the page",
+    "notePlaceholder": "Optional: a line about this image",
+    "privacy": "The page never shows your site's position, file names or telescope addresses, and the picture carries no metadata. Anyone with the link can open it; search engines are asked not to index it.",
+    "failed": "Sharing failed",
+    "cancel": "Cancel",
+    "create": "Create the link",
+    "linkLabel": "Share link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open",
+    "export": "Static page (.zip)",
+    "exportHint": "The static page opens without Nebulis: put it on GitHub Pages, Netlify or any web host.",
+    "manage": "My shares",
+    "done": "Done",
+    "revoke": "Revoke",
+    "delete": "Delete",
+    "status": {
+      "active": "Active",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "missing": "Image gone"
+    },
+    "page": {
+      "title": "My shares",
+      "links": "Links",
+      "intro": "Public links to your images. A revoked or deleted link stops working at once.",
+      "empty": "Nothing shared yet. Open a processed image and choose Share a link in its menu.",
+      "created": "created {{date}}",
+      "expires": "expires {{date}}",
+      "views_one": "{{formatted}} view",
+      "views_other": "{{formatted}} views"
+    }
+  },
   "driveMismatch": {
     "useDrive": "Use this drive",
     "hint": "If this is the right drive, pair it with this telescope, then sync again."
@@ -1168,6 +1259,8 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
+    "shareLink": "Share a link…",
+    "addToAlbum": "Add to album…",
     "fitsHeader": "FITS Header",
     "editImage": "Edit image",
     "noPreviewTitle": "No preview for this format",

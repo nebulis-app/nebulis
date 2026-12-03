@@ -115,6 +115,11 @@
     "export": "SettingsPage"
   },
   {
+    "path": "/shares",
+    "module": "./pages/SharesPage",
+    "export": "SharesPage"
+  },
+  {
     "path": "/sky",
     "module": "./pages/SkyMapPage",
     "export": "SkyMapPage"

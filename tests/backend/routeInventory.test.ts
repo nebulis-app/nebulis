@@ -16,6 +16,8 @@ import { journalRouter } from '../../server/routes/journal';
 import { libraryRouter } from '../../server/routes/library';
 import { metaRouter } from '../../server/routes/meta';
 import { notesRouter } from '../../server/routes/notes';
+import { sharesRouter } from '../../server/routes/shares';
+import { albumsRouter } from '../../server/routes/albums';
 import { objectNotesRouter } from '../../server/routes/objectNotes';
 import { observationsRouter } from '../../server/routes/observations';
 import { openapiRouter } from '../../server/routes/openapi';
@@ -74,6 +76,8 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/settings', 'settingsRouter'],
   ['/storage', 'storageRouter'],
   ['/notes', 'notesRouter'],
+  ['/shares', 'sharesRouter'],
+  ['/albums', 'albumsRouter'],
   ['/object-notes', 'objectNotesRouter'],
   ['/telescopes', 'telescopesRouter'],
   ['/telescopes/:id/control', 'telescopeControlRouter'],
@@ -125,6 +129,8 @@ const ROUTERS: Record<string, Router> = {
   libraryRouter,
   metaRouter,
   notesRouter,
+  sharesRouter,
+  albumsRouter,
   objectNotesRouter,
   observationsRouter,
   openapiRouter,

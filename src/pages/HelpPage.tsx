@@ -30,6 +30,7 @@ import {
   Hourglass,
   Gauge,
   Wrench,
+  NotebookPen,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -123,6 +124,9 @@ import archiveCleanupShot from '../assets/help/archive/cleanup.webp';
 import archiveOverviewShot from '../assets/help/archive/overview.webp';
 import archiveBrowseShot from '../assets/help/archive/browse.webp';
 import archiveRestoreShot from '../assets/help/archive/restore.webp';
+import logbookNightShot from '../assets/help/logbook/night-logbook.webp';
+import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
+import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**

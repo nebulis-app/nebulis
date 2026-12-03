@@ -109,6 +109,9 @@ export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
   calibrations: {
     to: '/calibrations', icon: <Aperture className="w-4 h-4" />, isActive: (p) => p.startsWith('/calibrations'),
   },
+  logbook: {
+    to: '/logbook', icon: <NotebookPen className="w-4 h-4" />, isActive: (p) => p.startsWith('/logbook'),
+  },
   settings: {
     to: '/settings', icon: <Settings className="w-4 h-4" />, isActive: (p) => p === '/settings', tourAnchorId: 'nav-settings',
   },

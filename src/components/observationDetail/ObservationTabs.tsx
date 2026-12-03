@@ -4,7 +4,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { formatNumber } from '../../lib/formatLocale';
 import { TAB_ACTIVE, TAB_COUNT_ACTIVE } from '../filters/selection';
 
-export type ObservationTab = 'images' | 'subframes' | 'processed' | 'videos' | 'log';
+export type ObservationTab = 'images' | 'subframes' | 'processed' | 'videos' | 'log' | 'logbook';
 
 /** Drag payload type an Images-tab tile carries: the file's library path. */
 export const SESSION_FILE_DRAG_TYPE = 'application/x-nebulis-session-file';
@@ -27,7 +27,7 @@ export function ObservationTabs({ active, onChange, counts, onDropFileOnProcesse
   onDropFileOnProcessed?: (path: string) => void;
   /** A tile is being dragged: the Processed tab shows itself as the drop target. */
   dragActive?: boolean;
-  counts: { images: number; subframes: number; processed: number; videos: number; /** Control sessions of this night. */ log?: number };
+  counts: { images: number; subframes: number; processed: number; videos: number; /** Control sessions of this night. */ log?: number; /** Logbook entries shown on this page; the tab is always there, so the first can be written. */ logbook?: number };
   /** The Sun, Moon and planets: Sub-frames and Processed appear only once they hold something. */
   hideEmpty?: boolean;
   /** The active tab's controls, shown at the right of the tab row. */
@@ -58,6 +58,7 @@ export function ObservationTabs({ active, onChange, counts, onDropFileOnProcesse
     ...(counts.log
       ? [{ id: 'log' as const, label: t('observationDetail.tabs.telescopeLog'), count: counts.log }]
       : []),
+    { id: 'logbook', label: t('observationDetail.tabs.logbook'), count: counts.logbook },
   ];
 
   // The row is as tall as the tallest controls on every tab, and the tabs sit on its rule: choosing a tab never moves them.

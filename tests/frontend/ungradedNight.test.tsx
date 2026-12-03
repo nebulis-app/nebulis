@@ -104,20 +104,21 @@ describe('the night page tabs of the Sun, Moon or a planet', () => {
   };
 
   it('leaves out Sub-frames and Processed while they are empty', () => {
-    expect(tabs({ subframes: 0, processed: 0 })).toEqual(['Images']);
+    expect(tabs({ subframes: 0, processed: 0 })).toEqual(['Images', 'Logbook']);
   });
 
   it('shows each once it holds something', () => {
-    expect(tabs({ subframes: 8, processed: 2 })).toEqual(['Images', 'Sub-frames', 'Processed']);
+    expect(tabs({ subframes: 8, processed: 2 })).toEqual(['Images', 'Sub-frames', 'Processed', 'Logbook']);
   });
 
   it('keeps the tab being looked at, and offers the drop target while a picture is dragged', () => {
-    expect(tabs({ subframes: 0, processed: 0 }, { active: 'subframes' })).toEqual(['Images', 'Sub-frames']);
-    expect(tabs({ subframes: 0, processed: 0 }, { dragActive: true })).toHaveLength(2);
+    expect(tabs({ subframes: 0, processed: 0 }, { active: 'subframes' })).toEqual(['Images', 'Sub-frames', 'Logbook']);
+    expect(tabs({ subframes: 0, processed: 0 }, { dragActive: true })).toHaveLength(3);
   });
 
+  // The Logbook tab is on every night, so the first entry can be written.
   it('leaves other objects as they were', () => {
-    expect(tabs({ subframes: 0, processed: 0 }, { hideEmpty: false })).toEqual(['Images', 'Sub-frames', 'Processed']);
+    expect(tabs({ subframes: 0, processed: 0 }, { hideEmpty: false })).toEqual(['Images', 'Sub-frames', 'Processed', 'Logbook']);
   });
 });
 

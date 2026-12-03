@@ -24,6 +24,7 @@ const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
   explore:       <Compass className="w-4 h-4" />,
   catalogs:      <BookOpen className="w-4 h-4" />,
   calibrations:  <Aperture className="w-4 h-4" />,
+  logbook:       <NotebookPen className="w-4 h-4" />,
 };
 
 /** Tiny mini-UI swatches that hint at what the theme looks like. */

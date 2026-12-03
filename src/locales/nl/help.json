@@ -44,7 +44,8 @@
     "pixinsight": "PixInsight-integratie",
     "troubleshooting": "Problemen oplossen",
     "control": "Bedieningscentrum",
-    "controlSetup": "Bediening instellen"
+    "controlSetup": "Bediening instellen",
+    "logbook": "Logboek"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -454,6 +455,22 @@
     "step3Alt": "Het downloadvenster dat vraagt of je het origineel wilt bewaren of een JPEG met de ringen wilt opslaan",
     "step3Caption": "Viewer → Downloaden",
     "note": "Annoteren zit nu in de webapp. Werk de iPhone-, iPad- en Android-apps bij om het ook daar te krijgen."
+  },
+  "logbook": {
+    "title": "Logboek",
+    "lead": "Noteer wat er tijdens het fotograferen gebeurt, in de volgorde waarin het gebeurt: wat je zag, welke problemen je tegenkwam, en de rest.",
+    "step1Title": "Noteer in de loop van de nacht",
+    "step1Body": "Open op de pagina van een nacht het tabblad Logboek. Kies Waarneming, Probleem of Notitie, houd de tijd of pas hem aan, typ een regel en druk op Enter. Een notitie geldt voor de hele nacht en staat bij elk object dat die nacht is gefotografeerd, tenzij je Alleen met de naam van het object aanvinkt.",
+    "step1Alt": "Het tabblad Logboek van een nacht met problemen op tijd",
+    "step1Caption": "Nachtpagina → Logboek",
+    "step2Title": "Zie welke nachten problemen hadden",
+    "step2Body": "Op het tabblad Nachten van een object telt een markering naast een nacht de notities, rood als er een probleem bij zit. Klik erop om het logboek van die nacht te openen.",
+    "step2Alt": "Het tabblad Nachten met rode probleemmarkeringen naast drie nachten",
+    "step2Caption": "Objectpagina → Nachten",
+    "step3Title": "Lees alle nachten op één plek",
+    "step3Body": "De pagina Logboek toont de notities van elke nacht met de objecten die die nacht zijn gefotografeerd. Filter op soort, zoek in de tekst, of voeg een notitie toe voor een willekeurige nacht. Het menu-item is eerst verborgen: zet het aan via Instellingen → Algemeen → Navigatiebalk.",
+    "step3Alt": "De pagina Logboek met de notities van een nacht onder de datum",
+    "step3Caption": "Logboek"
   },
   "control": {
     "title": "Bedieningscentrum",

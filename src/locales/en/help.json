@@ -44,7 +44,8 @@
     "pixinsight": "PixInsight integration",
     "troubleshooting": "Troubleshooting",
     "control": "Control center",
-    "controlSetup": "Control setup"
+    "controlSetup": "Control setup",
+    "logbook": "Logbook"
   },
   "whatIsNebulis": {
     "title": "What is Nebulis",
@@ -454,6 +455,22 @@
     "step3Alt": "The Download dialog asking whether to keep the original or save a JPEG with the rings",
     "step3Caption": "Viewer → Download",
     "note": "Annotate is in the web app now. Update the iPhone, iPad and Android apps to get it there too."
+  },
+  "logbook": {
+    "title": "Logbook",
+    "lead": "Note what happened while imaging, in the order it happened: what you saw, the problems you met, and anything else.",
+    "step1Title": "Log as the night goes",
+    "step1Body": "On a night's page, open the Logbook tab. Pick Observation, Problem or Note, keep the time or change it, type a line and press Enter. An entry is about the whole night and shows on every object imaged that night, unless you tick Only followed by the object's name.",
+    "step1Alt": "A night's Logbook tab with problems listed by time",
+    "step1Caption": "Night page → Logbook",
+    "step2Title": "Spot the nights with a problem",
+    "step2Body": "On an object's Nights tab, a mark beside a night counts its entries, in red when one is a problem. Click it to open that night's Logbook tab.",
+    "step2Alt": "The Nights tab with red problem marks beside three nights",
+    "step2Caption": "Object page → Nights",
+    "step3Title": "Read every night in one place",
+    "step3Body": "The Logbook page lists every night's entries with the objects imaged that night. Filter by kind, search the text, or log something for any night. Its menu item is hidden at first: turn it on under Settings → General → Navigation bar.",
+    "step3Alt": "The Logbook page with a night's entries grouped under its date",
+    "step3Caption": "Logbook"
   },
   "control": {
     "title": "Control center",

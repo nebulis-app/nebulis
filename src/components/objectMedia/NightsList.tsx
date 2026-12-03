@@ -185,16 +185,15 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                     isDark ? 'border-slate-800 bg-slate-900/60 hover:bg-slate-800/60' : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
-                  <span className={`block aspect-video w-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                  <span className={`relative block aspect-video w-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                    {/* On the picture, as on the Nights cards, so the night's date keeps the whole line. */}
+                    <span className="absolute left-2 top-2 z-10"><VariantBadge home={home} objectId={objectId} panels={panelsOf(n.settings)} /></span>
                     {cover?.thumbUrl
                       ? <img src={cover.thumbUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
                       : <span className="flex h-full w-full items-center justify-center"><ImageOff className={`h-5 w-5 ${faint}`} aria-hidden="true" /></span>}
                   </span>
                   <span className="block p-3">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className={`truncate text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{nightTitle(n.date)}</span>
-                      <VariantBadge home={home} objectId={objectId} panels={panelsOf(n.settings)} />
-                    </span>
+                    <span className={`block truncate text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{nightTitle(n.date)}</span>
                     <span className={`mt-0.5 flex items-center gap-1.5 truncate text-xs ${muted}`}>
                       {telescope && (
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(telescope.color, isNight) }} />

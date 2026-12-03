@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Your settings follow you:** theme, language, navigation bar, library and gallery layouts, catalog filters and other display choices are now saved on the server for your account, so they come back after clearing the browser and on another computer. The interface size stays per browser. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

@@ -685,6 +685,7 @@
       "notMeasured": "Not measured",
       "column": {
         "time": "Time",
+        "angle": "Angle",
         "score": "Score",
         "flags": "Flags",
         "stars": "Stars",
@@ -720,6 +721,7 @@
       "timelineLabel": "One mark per frame along the night, colored by grade",
       "sortHint": {
         "time": "Sort by capture time",
+        "angle": "Sort by camera angle on the rotator. Flats only correct frames shot at the same angle.",
         "score": "Sort by score (0 to 100), worst first. Compares each frame with the rest of the night.",
         "flags": "Sort by how much is wrong with the frame: clouds, streaks, trailing",
         "stars": "Sort by stars found",

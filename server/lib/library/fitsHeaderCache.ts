@@ -58,3 +58,14 @@ export async function headerValuesOf(abs: string, stamp: { size: number; mtimeMs
   putStmt.run(abs, stamp.size, mtimeMs, KEYS_VERSION, JSON.stringify(values));
   return values;
 }
+
+const getKeywordsStmt = db.prepare<[string, number], { keywords: string }>(
+  'SELECT keywords FROM fitsHeaderCache WHERE path = ? AND version = ?',
+);
+
+/** The keywords already saved for a file, without reading it: for a list that must not open hundreds of files to show
+ *  one field. Null when the file's header was never read. */
+export function savedHeaderValues(abs: string): HeaderValues | null {
+  const row = getKeywordsStmt.get(abs, KEYS_VERSION);
+  return row ? (JSON.parse(row.keywords) as HeaderValues) : null;
+}

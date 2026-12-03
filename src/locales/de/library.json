@@ -49,7 +49,8 @@
       "attachedTo": "Zugeordnet zu",
       "status": "Status",
       "actionsLabel": "Aktionen",
-      "cameraTitle": "Aufgenommen über den cam_0/cam_1-Strahlengang dieses Dwarf"
+      "cameraTitle": "Aufgenommen über den cam_0/cam_1-Strahlengang dieses Dwarf",
+      "angleTitle": "Kamerawinkel am Rotator. Flats mit einem anderen Winkel bilden ein eigenes Bündel."
     },
     "status": {
       "expired": "Abgelaufen",

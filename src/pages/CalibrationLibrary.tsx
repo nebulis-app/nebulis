@@ -21,7 +21,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Aperture, ChevronRight, Download, File, Link2, Loader2, Telescope, Trash2, X } from 'lucide-react';
+import { AlertCircle, Aperture, ChevronRight, Download, File, Link2, Loader2, RotateCw, Telescope, Trash2, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import {
   getCalibrationLibrary,
@@ -112,6 +112,18 @@ function formatTemp(v: number | null): string {
   return v === null ? '–' : `${Math.round(v)}°C`;
 }
 
+/** A camera angle on a rotator, to the tenth of a degree the ASIAIR writes. */
+function formatAngle(v: number): string {
+  return `${v}°`;
+}
+
+/** The bundle's settings on one line, for the attach and delete dialogs. */
+function bundleLabel(group: CalibrationGroup, set: CalibrationSettingsGroup): string {
+  const parts = [group.typeLabel, formatExposure(set.exposureSec), formatBinning(set.binning), `gain ${formatGain(set.gain)}`, formatTemp(set.sensorTempC)];
+  if (set.cameraAngleDeg != null) parts.push(formatAngle(set.cameraAngleDeg));
+  return parts.join(' · ');
+}
+
 /** `cam_0` -> `Cam 0` — Dwarf 3 only, see CalibrationSettingsGroup.camera. */
 function formatCamera(v: string | null | undefined): string | null {
   if (!v) return null;
@@ -133,6 +145,7 @@ function frameInfoSummary(info: CalibrationFrameInfo | null): string | null {
   if (info.binning !== undefined) parts.push(`Bin${info.binning}`);
   if (info.gain !== undefined) parts.push(`gain${info.gain}`);
   if (info.sensorTempC !== undefined) parts.push(`${info.sensorTempC}°C`);
+  if (info.cameraAngleDeg !== undefined) parts.push(formatAngle(info.cameraAngleDeg));
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
@@ -243,6 +256,17 @@ function SettingsGroupTable({
                         >
                           <Aperture className="w-2.5 h-2.5" />
                           {formatCamera(set.camera)}
+                        </span>
+                      )}
+                      {set.cameraAngleDeg != null && (
+                        <span
+                          title={t('calibrations.table.angleTitle')}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold tracking-wide tabular-nums ${
+                            isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          <RotateCw className="w-2.5 h-2.5" />
+                          {formatAngle(set.cameraAngleDeg)}
                         </span>
                       )}
                     </div>
@@ -698,7 +722,7 @@ export function CalibrationLibrary() {
           scope={attachTarget.group.scope}
           folderName={attachTarget.group.folderName}
           settingsKey={attachTarget.set.key}
-          bundleLabel={`${attachTarget.group.typeLabel} · ${formatExposure(attachTarget.set.exposureSec)} · ${formatBinning(attachTarget.set.binning)} · gain ${formatGain(attachTarget.set.gain)} · ${formatTemp(attachTarget.set.sensorTempC)}`}
+          bundleLabel={bundleLabel(attachTarget.group, attachTarget.set)}
           onClose={() => setAttachTarget(null)}
           onAttached={handleAttached}
         />
@@ -710,7 +734,7 @@ export function CalibrationLibrary() {
           message={t('calibrations.delete.confirmMessage', {
             count: deleteTarget.set.fileCount,
             size: formatBytes(deleteTarget.set.bytes),
-            bundle: `${deleteTarget.group.typeLabel} · ${formatExposure(deleteTarget.set.exposureSec)} · ${formatBinning(deleteTarget.set.binning)} · gain ${formatGain(deleteTarget.set.gain)} · ${formatTemp(deleteTarget.set.sensorTempC)}`,
+            bundle: bundleLabel(deleteTarget.group, deleteTarget.set),
           })}
           confirmLabel={t('calibrations.delete.confirmButton')}
           pending={deletingKey === rowKeyFor(deleteTarget.group, deleteTarget.set)}

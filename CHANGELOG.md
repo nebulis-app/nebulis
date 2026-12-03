@@ -1,4 +1,12 @@
 # Changelog
+## Unreleased
+### New
+- **Your rig's hardware:** for an ASIAIR or custom rig, the new **Setup** tab of a telescope in **Settings -> Telescopes** holds its telescope, camera, filter wheel and filters, mount, focuser and rotator, typed once. The camera keeps the name its frames give it and whether it is colour or mono, and each filter is linked to the name your frames carry, such as H or SII. **Link automatically** fills in what the frames tell. A night's page shows the hardware it was shot with, and the planner reads colour or mono and the filters from it. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Optical configurations add their reducer:** each optical configuration, such as Native or Reducer 0.75x, now only adds its reducer to the telescope's hardware, beside its focal length and sensor. (thanks [@jjmartres](https://github.com/jjmartres))
+
+### Updated
+- **Telescope editor tabs:** editing an ASIAIR or custom rig now has four tabs: **Telescope** (with the photo), **Connect**, **Import** and **Setup**. **Setup** holds the hardware, the mount and meridian flip pause, and the optical configurations. **What it shoots with** is gone: its camera and filters now come from the hardware. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

@@ -9305,6 +9305,62 @@ export const spec = {
         responses: { 200: { description: 'The nearest object, or null' }, 400: { description: 'BAD_COORDINATES' } },
       },
     },
+    '/catalog/skydome': {
+      get: {
+        summary: 'Objects for the sky map',
+        tags: ['Catalog (Built-in)'],
+        description: [
+          'The catalog objects at or brighter than `magLimit` (and those with no magnitude that are at least 10 arcminutes across),',
+          'plus every object in the library or on the wishlist whatever its magnitude, each with a `status` of `imaged`, `wishlist` or `catalog`.',
+          'Positions are J2000 RA (hours) and Dec (degrees); the client places them in its own sky for any time, so the response does not depend on the site.',
+          '`distanceLy` is the distance from the Sun in light-years when the library or the curated catalog knows it, else null (the Universe view places objects with it).',
+          'Cached for a minute on the server and in the browser (`Cache-Control: private, max-age=60`).',
+        ].join('\n'),
+        parameters: [
+          { name: 'magLimit', in: 'query', schema: { type: 'number', minimum: 0, maximum: 16, default: 11.5 }, description: 'Faintest catalog magnitude to include.' },
+        ],
+        responses: {
+          200: {
+            description: 'The objects and how many there are of each status',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    magnitudeLimit: { type: 'number' },
+                    counts: {
+                      type: 'object',
+                      properties: { imaged: { type: 'integer' }, wishlist: { type: 'integer' }, catalog: { type: 'integer' } },
+                    },
+                    objects: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          name: { type: 'string' },
+                          type: { type: 'string' },
+                          typeCode: { type: 'string' },
+                          constellation: { type: 'string', nullable: true },
+                          ra: { type: 'number', description: 'Hours, J2000' },
+                          dec: { type: 'number', description: 'Degrees, J2000' },
+                          magnitude: { type: 'number', nullable: true },
+                          sizeArcmin: { type: 'number', nullable: true },
+                          status: { type: 'string', enum: ['imaged', 'wishlist', 'catalog'] },
+                          libraryObjectId: { type: 'string', nullable: true },
+                          thumbnailUrl: { type: 'string', nullable: true },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          400: { description: 'INVALID_QUERY' },
+        },
+      },
+    },
     '/catalog/{id}': {
       get: {
         summary: 'Get built-in catalog entry',

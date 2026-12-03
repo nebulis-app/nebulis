@@ -632,5 +632,119 @@
     "objectTitle": "Waar hij staat",
     "openPlanner": "Inplannen",
     "ephemeris": "Efemeriden van {{designation}} (JPL)"
+  },
+  "skyMap": {
+    "title": "Hemelkaart",
+    "subtitle": "De hemel van vannacht boven {{site}}: wat je hebt gefotografeerd, wat op je verlanglijst staat en de rest van de catalogus.",
+    "subtitleNoSite": "De hemel van vannacht: wat je hebt gefotografeerd, wat op je verlanglijst staat en de rest van de catalogus.",
+    "locationPrompt": "Stel je locatie in om je hemel te zien.",
+    "loading": "Hemel laden…",
+    "loadFailed": "Je objecten konden niet worden geladen. De sterren blijven zichtbaar.",
+    "filterLabel": "Op de kaart tonen",
+    "status": {
+      "imaged": "Gefotografeerd",
+      "wishlist": "Verlanglijst",
+      "catalog": "Catalogus"
+    },
+    "resetView": "Weergave herstellen",
+    "canvasLabel": "Hemelkaart van {{site}} om {{time}}. Met de lijst van je objecten naast de kaart kies je ze met het toetsenbord.",
+    "hint": "Sleep om te verschuiven, knijp of scroll om te zoomen, tik op een object voor details.",
+    "time": {
+      "label": "Tijdstip in de nacht",
+      "now": "Nu",
+      "shownAt": "Hemel om {{time}}"
+    },
+    "marks": {
+      "sunset": "Zonsondergang",
+      "nightFalls": "Donker",
+      "nightEnds": "Dageraad",
+      "sunrise": "Zonsopkomst",
+      "imagingWindow": "Opnamevenster",
+      "imagingWindowRange": "Opnamevenster van {{from}} tot {{to}}"
+    },
+    "moonUp": "Maan voor {{percent}}% verlicht, {{alt}}° hoog. De gearceerde cirkel eromheen is waar hij een breedbanddoel overstraalt.",
+    "moonDown": "Maan voor {{percent}}% verlicht, onder de horizon.",
+    "fov": {
+      "show": "Beeldveld",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Rotatie {{deg}}°",
+      "columns": "Mozaïekkolommen",
+      "rows": "Mozaïekrijen"
+    },
+    "panel": {
+      "empty": "Tik op een object op de kaart, of kies er een uit de lijst, om te zien waar het staat en het in te kaderen.",
+      "close": "Sluiten",
+      "type": "Type",
+      "magnitude": "Magnitude",
+      "altitude": "Hoogte",
+      "azimuth": "Azimut",
+      "status": "Status",
+      "at": "Om",
+      "belowHorizon": "Op dit moment onder de horizon.",
+      "blocked": "Boven de horizon, maar achter je eigen horizon of buiten je zichtbare hemel.",
+      "openObject": "Objectpagina openen",
+      "openCatalog": "Cataloguspagina openen",
+      "distance": "Afstand"
+    },
+    "list": {
+      "title": "Je objecten aan de hemel om {{time}}",
+      "empty": "Geen van je gefotografeerde objecten of verlanglijstdoelen staat op dit moment boven de horizon.",
+      "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Weergave",
+      "sky": "Hemel",
+      "universe": "Heelal"
+    },
+    "tools": {
+      "play": "De nacht afspelen",
+      "pause": "Pauze",
+      "download": "Downloaden als afbeelding",
+      "layers": "Lagen",
+      "fullscreen": "Volledig scherm"
+    },
+    "search": {
+      "label": "Doel zoeken",
+      "placeholder": "Doel zoeken…"
+    },
+    "sky": {
+      "title": "De hemel vannacht"
+    },
+    "universe": {
+      "galacticCenter": "Galactisch centrum",
+      "sun": "Zon",
+      "youAreHere": "U bent hier",
+      "arms": {
+        "perseus": "Perseusarm",
+        "sagittariusCarina": "Sagittarius-Carinaarm",
+        "scutumCentaurus": "Scutum-Centaurusarm",
+        "norma": "Winkelhaakarm",
+        "outer": "Buitenste arm",
+        "local": "Lokale arm"
+      },
+      "canvasLabel": "De Melkweg van bovenaf gezien, met uw doelen op hun afstand",
+      "minimap": "Melkweg · van bovenaf",
+      "wider": "Weergave breder dan de Melkweg",
+      "viewWidth": "Breedte van de weergave",
+      "region": {
+        "neighbourhood": "Omgeving",
+        "milkyWay": "Melkweg",
+        "localGroup": "Lokale Groep",
+        "deepSky": "Diepe hemel"
+      },
+      "title": {
+        "milkyWay": "De Melkweg",
+        "localGroup": "De Lokale Groep",
+        "deepSky": "De diepe hemel"
+      },
+      "scale": "Ware schaal · weergave {{width}} breed · scroll om te zoomen",
+      "noDistances": "Van geen van de getoonde objecten is al een afstand bekend.",
+      "unit": {
+        "ly": "lj",
+        "kly": "klj",
+        "Mly": "Mlj",
+        "Gly": "Glj"
+      }
+    }
   }
 }

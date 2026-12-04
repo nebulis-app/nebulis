@@ -119,14 +119,34 @@ describe('camera and telescope', () => {
 
   it('never falls back to another camera\'s darks or bias', () => {
     const dark = cal('dark', { exposureSec: 180, sensorTempC: -10, rig: asi585 });
-    expect(pickDark(remote(), [dark])).toEqual({ pick: null, issues: [{ code: 'no_dark', severity: 'error' }] });
+    // Refused, and the set it would have been is named with what keeps it out.
+    expect(pickDark(remote(), [dark])).toEqual({
+      pick: null,
+      issues: [{ code: 'no_dark', severity: 'error', nearest: { bundle: 'dark-23', differs: [{ field: 'camera', light: pl9000.camera, set: asi585.camera }] } }],
+    });
     const m = matchGroup(remote(), [dark, cal('bias', { rig: asi585 })], [], 1);
     expect(m.bias).toBeNull();
   });
 
+  it('names the sensor when the camera models agree but the sensors do not', () => {
+    const dark = cal('dark', { exposureSec: 180, sensorTempC: -10, rig: { ...asi585, sensorPx: [3056, 3056] } });
+    const issue = pickDark(group({ rig: asi585 }), [dark]).issues[0];
+    expect(issue.nearest?.differs).toEqual([{
+      field: 'camera',
+      light: `${asi585.camera} (${asi585.sensorPx![0]}×${asi585.sensorPx![1]} px, ${asi585.pixelUm} µm)`,
+      set: `${asi585.camera} (3056×3056 px, ${asi585.pixelUm} µm)`,
+    }]);
+  });
+
   it('never falls back to another rig\'s flats, attached or not', () => {
     const flat = cal('flat', { filter: 'H', capturedAt: `${NIGHT}T23:30:00`, rig: asi585 });
-    expect(pickFlat(remote(), [flat], [flat], 1).issues).toEqual([{ code: 'no_flat', severity: 'error', params: { filter: 'H' } }]);
+    expect(pickFlat(remote(), [flat], [flat], 1).issues).toEqual([{
+      code: 'no_flat', severity: 'error', params: { filter: 'H' },
+      nearest: {
+        bundle: flat.name,
+        differs: [{ field: 'camera', light: pl9000.camera, set: asi585.camera }, { field: 'telescope', light: pl9000.telescope, set: asi585.telescope }],
+      },
+    }]);
     // Same camera, but filed under another telescope folder: still usable, and only a tiebreaker.
     const otherScope = cal('flat', { name: 'other', filter: 'H', scope: 'asiair', capturedAt: `${NIGHT}T23:30:00`, rig: pl9000 });
     expect(pickFlat(remote(), [otherScope], [], 1).pick?.candidate.name).toBe('other');

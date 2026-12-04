@@ -400,6 +400,10 @@
     "step5Body": "Open the object's ... menu and choose Export for stacking. Pick the nights you want, and Nebulis builds a ZIP of the kept lights. It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download. Combine subs can leave out rejected and bad frames as well.",
     "step5Alt": "The Export for stacking dialog, with nights chosen, the matching calibration frames and a list of what is missing",
     "step5Caption": "Object page → Export for stacking",
+    "step6Title": "See what calibration is missing",
+    "step6Body": "The Calibrations page opens with What's missing: the darks, flats, and flat darks or bias that the nights of the last 7, 30 or 90 days have no set for, matched the way Export for stacking matches them. Nights one set would cover share a line, so three nights at 300 s, gain 100 and −10 °C ask for one set of darks. Open a line to see its nights. When the library holds a set that comes close, the line says what keeps it out, for example gain 120 instead of 100, or the focal length of a 0.75x reducer. Hover over a night's Calibration column on the object page to read the same. Flats only match lights shot at the same focal length, so flats taken with a reducer never calibrate a night without it.",
+    "step6Alt": "The What's missing card on the Calibrations page, with darks and flats to shoot and the nights waiting for them",
+    "step6Caption": "Calibrations → What's missing",
     "note": "Frame scores are measured against the rest of the same night, so a Bad frame is one that is poor for that night, not one that fails a fixed standard."
   },
   "integration": {

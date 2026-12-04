@@ -5,7 +5,7 @@ import type { AddressInfo } from 'net';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { catalogsRouter } from '../../server/routes/catalogs';
 import { getBaseCatalogEntry } from '../../server/data/catalog';
-import { getById as getDsoById } from '../../server/lib/dsoCatalog';
+import { getById as getDsoById, getPlannerCatalog, getSearchable, search } from '../../server/lib/dsoCatalog';
 import { resolveCanonicalId } from '../../server/lib/catalogAliases';
 import { RASC_FINEST_IDS } from '../../server/lib/rascCatalog';
 import { ABELL_IDS } from '../../server/lib/abellCatalog';
@@ -13,6 +13,8 @@ import { BERKELEY_IDS } from '../../server/lib/berkeleyCatalog';
 import { VDB_IDS } from '../../server/lib/vdbCatalog';
 import { BARNARD_IDS } from '../../server/lib/barnardCatalog';
 import { ARP_IDS } from '../../server/lib/arpCatalog';
+import { LDN_IDS } from '../../server/lib/ldnCatalog';
+import { LBN_IDS } from '../../server/lib/lbnCatalog';
 
 async function progressFor(catalog: string) {
   const app = express();
@@ -207,5 +209,53 @@ describe('Arp peculiar galaxies', () => {
     expect(data.total).toBe(338);
     expect(data.objects).toHaveLength(338);
     expect(data.objects.filter(o => o.ra == null || o.dec == null)).toEqual([]);
+  });
+});
+
+describe('Lynds dark and bright nebulas', () => {
+  it('has the 1,787 numbered dark clouds and the 1,125 bright nebulas, each resolvable', () => {
+    expect(LDN_IDS).toHaveLength(1787);
+    expect(new Set(LDN_IDS).size).toBe(1787);
+    expect(LBN_IDS).toHaveLength(1125);
+    expect(new Set(LBN_IDS).size).toBe(1125);
+    for (const id of [...LDN_IDS, ...LBN_IDS]) expect(getBaseCatalogEntry(id), id).toBeTruthy();
+    for (const id of LDN_IDS) expect(getBaseCatalogEntry(id)?.type, id).toBe('Dark Nebula');
+  });
+
+  it('puts a dark cloud that is one Barnard object on that object', () => {
+    expect(resolveCanonicalId('LDN 57')).toBe('B68');
+    expect(resolveCanonicalId('LDN 42')).toBe('B78');
+  });
+
+  it('puts a bright nebula that is a Sharpless, NGC or IC nebula on that record, and keeps the ones it had', () => {
+    expect(resolveCanonicalId('LBN 1')).toBe('SH2-17');
+    expect(resolveCanonicalId('LBN 29')).toBe('NGC6559');
+    expect(resolveCanonicalId('LBN 529')).toBe('SH2-155');
+    expect(resolveCanonicalId('LBN 953')).toBe('IC434');
+  });
+
+  it('keeps its own records to the boards and search, out of the Planner, Explore and the sky map', () => {
+    const planner = new Set(getPlannerCatalog().map(e => e.id));
+    expect([...planner].filter(id => /^(LDN|LBN)\d/.test(id))).toEqual([]);
+    expect(getSearchable().some(e => e.id === 'LDN1622')).toBe(true);
+    expect(getDsoById('LDN 1622')?.type).toBe('Dark Nebula');
+    // One that is a Barnard or Sharpless object is on that record, which stays everywhere.
+    expect(planner.has('B68')).toBe(true);
+    expect(planner.has('SH2-17')).toBe(true);
+  });
+
+  it('finds a Lynds cloud by its number, and keeps them out of a search by word or constellation', () => {
+    expect(search('LDN 1622', 5)[0]?.id).toBe('LDN1622');
+    expect(search('lbn 437', 5)[0]?.id).toBe('LBN437');
+    expect(search('Orion', 200).filter(e => /^(LDN|LBN)\d/.test(e.id))).toEqual([]);
+  });
+
+  it('serves both boards with a position for every object', async () => {
+    for (const [catalog, total] of [['ldn', 1787], ['lbn', 1125]] as const) {
+      const { data } = await progressFor(catalog);
+      expect(data.total).toBe(total);
+      expect(data.objects).toHaveLength(total);
+      expect(data.objects.filter(o => o.ra == null || o.dec == null)).toEqual([]);
+    }
   });
 });

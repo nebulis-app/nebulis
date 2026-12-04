@@ -246,6 +246,19 @@ let _plannable: DsoEntry[] | null = null;
  * curated twin is dropped. `getCatalog()` stays OpenNGC-only for the callers
  * that mean exactly that (the catalog download job).
  */
+/**
+ * Survey catalogs kept to their own boards and to search: the Lynds dark and bright nebulas. Their 2,400 records of
+ * their own are mostly faint clouds with no magnitude, which would more than double the sky map, crowd Explore and
+ * the Planner, and add thousands of pictures to the nightly prefetch. An entry that is a Barnard, NGC, IC or Sharpless
+ * object is on that record, so it stays everywhere.
+ */
+const BOARD_ONLY = /^(?:LDN|LBN)\d/;
+
+/** True for a record that only a survey board lists (see BOARD_ONLY). */
+export function isBoardOnly(id: string): boolean {
+  return BOARD_ONLY.test(id);
+}
+
 export function getPlannerCatalog(): DsoEntry[] {
   if (_plannable) return _plannable;
   const canon = (id: string) => resolveCanonicalId(id).toUpperCase().replace(/\s+/g, '');
@@ -254,7 +267,7 @@ export function getPlannerCatalog(): DsoEntry[] {
   const extras: DsoEntry[] = [];
   for (const e of loadSearchable()) {
     const key = canon(e.id);
-    if (have.has(key)) continue;
+    if (have.has(key) || isBoardOnly(key)) continue;
     have.add(key);
     extras.push(e);
   }
@@ -454,10 +467,14 @@ function scoreMatches(rawQuery: string, type?: string, lat?: number, minAlt?: nu
   // "c39", "m8", "ngc2392", "sh2-155": a catalog number rather than a word.
   const qIsNumber = /^[a-z]{1,4}\d+[a-z]?$/.test(designationKey(query).toLowerCase().replace(/-/g, ''));
   const expandedTerms = expandSearchAliases(query.trim()).map(t => t.toLowerCase());
+  // A Lynds cloud of its own only answers a query that names its catalog ("LDN 1622", "lbn"): by constellation or
+  // by word it would bury the real answers under hundreds of them, and scanning them costs every search.
+  const wantsBoardOnly = /^(?:LDN|LBN)/i.test(qKey) || /^(?:ldn|lbn|lynds)\b/i.test(q);
 
   const results: Array<{ entry: DsoEntry; score: number }> = [];
 
   for (const entry of catalog) {
+    if (!wantsBoardOnly && isBoardOnly(entry.id)) continue;
     if (type && !typeMatches(entry, type)) continue;
     if (!everVisibleFrom(entry, lat, minAlt)) continue;
 

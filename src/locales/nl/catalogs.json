@@ -76,6 +76,16 @@
       "label": "Arps eigenaardige sterrenstelsels",
       "tagline": "338 sterrenstelsels die door hun buren zijn verbogen, verscheurd of versmolten.",
       "blurb": "Halton Arp verzamelde sterrenstelsels met vreemde vormen, de meeste in wisselwerking, om te onderzoeken hoe sterrenstelsels ontstaan. Veel zijn klein en vragen een lange brandpuntsafstand; de Draaikolk (Arp 85), de Antennes (Arp 244) en het Kwintet van Stephan (Arp 319) zijn de bekendste."
+    },
+    "ldn": {
+      "label": "Donkere nevels van Lynds",
+      "tagline": "1.787 donkere wolken in kaart gebracht over de hele Palomar Sky Survey.",
+      "blurb": "Beverly Lynds mat elke donkere wolk die ze op de Palomar-platen zag en gaf de dichtheid een cijfer van 1 tot 6. De meeste zijn zwak en groot, het best in breedband met een groot beeldveld onder een donkere hemel; LDN 1622 in Orion en LDN 1251 in Cepheus zijn favorieten."
+    },
+    "lbn": {
+      "label": "Heldere nevels van Lynds",
+      "tagline": "1.125 gloeiende en weerkaatsende wolken van gas en stof.",
+      "blurb": "Beverly Lynds' begeleidende catalogus somt de heldere nevels van de Palomar-platen op, met een cijfer van 1 (helderst) tot 6. Veel zijn bekend onder andere nummers; de rest zijn zwakke vlekken die lange belichtingen belonen, zoals LBN 437 in de Hagedis."
     }
   },
   "objectClass": {

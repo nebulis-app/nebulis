@@ -76,6 +76,16 @@
       "label": "Arp Peculiar Galaxies",
       "tagline": "338 galaxies bent, torn or merged by their neighbors.",
       "blurb": "Halton Arp collected galaxies with odd shapes, most of them caught in interactions, to study how galaxies form. Many are small and want a long focal length; the Whirlpool (Arp 85), the Antennae (Arp 244) and Stephan's Quintet (Arp 319) are the famous ones."
+    },
+    "ldn": {
+      "label": "Lynds Dark Nebulas",
+      "tagline": "1,787 dark clouds mapped across the Palomar Sky Survey.",
+      "blurb": "Beverly Lynds measured every dark cloud she could see on the Palomar plates and graded its opacity from 1 to 6. Most are faint and large, best in broadband with a wide field under a dark sky; LDN 1622 in Orion and LDN 1251 in Cepheus are favorites."
+    },
+    "lbn": {
+      "label": "Lynds Bright Nebulas",
+      "tagline": "1,125 glowing and reflecting clouds of gas and dust.",
+      "blurb": "Beverly Lynds' companion catalog lists the bright nebulas of the Palomar plates, graded from 1 (brightest) to 6. Many are well known by other numbers; the rest are faint patches that reward long exposures, such as LBN 437 in Lacerta."
     }
   },
   "objectClass": {

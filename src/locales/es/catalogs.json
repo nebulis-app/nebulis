@@ -76,6 +76,16 @@
       "label": "Galaxias peculiares de Arp",
       "tagline": "338 galaxias deformadas, desgarradas o fusionadas por sus vecinas.",
       "blurb": "Halton Arp reunió galaxias de formas extrañas, casi todas en interacción, para estudiar cómo se forman las galaxias. Muchas son pequeñas y piden una focal larga; el Remolino (Arp 85), las Antenas (Arp 244) y el Quinteto de Stephan (Arp 319) son las más famosas."
+    },
+    "ldn": {
+      "label": "Nebulosas oscuras de Lynds",
+      "tagline": "1.787 nubes oscuras cartografiadas en todo el Palomar Sky Survey.",
+      "blurb": "Beverly Lynds midió cada nube oscura que veía en las placas de Palomar y graduó su opacidad de 1 a 6. La mayoría son débiles y extensas, mejor en banda ancha y gran campo bajo un cielo oscuro; LDN 1622 en Orión y LDN 1251 en Cefeo son favoritas."
+    },
+    "lbn": {
+      "label": "Nebulosas brillantes de Lynds",
+      "tagline": "1.125 nubes de gas y polvo que brillan o reflejan la luz.",
+      "blurb": "El catálogo compañero de Beverly Lynds recoge las nebulosas brillantes de las placas de Palomar, graduadas de 1 (la más brillante) a 6. Muchas se conocen por otros números; el resto son manchas débiles que premian las exposiciones largas, como LBN 437 en Lacerta."
     }
   },
   "objectClass": {

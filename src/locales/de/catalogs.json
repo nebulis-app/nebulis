@@ -76,6 +76,16 @@
       "label": "Arps pekuliare Galaxien",
       "tagline": "338 Galaxien, von ihren Nachbarn verbogen, zerrissen oder verschmolzen.",
       "blurb": "Halton Arp sammelte Galaxien mit seltsamen Formen, meist in Wechselwirkung, um die Entstehung von Galaxien zu untersuchen. Viele sind klein und brauchen eine lange Brennweite; die Whirlpool-Galaxie (Arp 85), die Antennen (Arp 244) und Stephans Quintett (Arp 319) sind die berühmtesten."
+    },
+    "ldn": {
+      "label": "Lynds' Dunkelnebel",
+      "tagline": "1.787 Dunkelwolken, kartiert über den ganzen Palomar Sky Survey.",
+      "blurb": "Beverly Lynds vermaß jede Dunkelwolke, die sie auf den Palomar-Platten sah, und stufte ihre Dichte von 1 bis 6 ein. Die meisten sind schwach und ausgedehnt, am besten in Breitband mit großem Feld unter dunklem Himmel; LDN 1622 im Orion und LDN 1251 im Kepheus sind Favoriten."
+    },
+    "lbn": {
+      "label": "Lynds' helle Nebel",
+      "tagline": "1.125 leuchtende und reflektierende Wolken aus Gas und Staub.",
+      "blurb": "Beverly Lynds' Begleitkatalog verzeichnet die hellen Nebel der Palomar-Platten, eingestuft von 1 (am hellsten) bis 6. Viele sind unter anderen Nummern bekannt; der Rest sind schwache Flecken, die lange Belichtungen lohnen, etwa LBN 437 in der Eidechse."
     }
   },
   "objectClass": {

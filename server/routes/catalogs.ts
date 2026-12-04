@@ -21,6 +21,8 @@ import { BERKELEY_IDS } from '../lib/berkeleyCatalog.js';
 import { VDB_IDS } from '../lib/vdbCatalog.js';
 import { BARNARD_IDS } from '../lib/barnardCatalog.js';
 import { ARP_IDS } from '../lib/arpCatalog.js';
+import { LDN_IDS } from '../lib/ldnCatalog.js';
+import { LBN_IDS } from '../lib/lbnCatalog.js';
 import { raToHours, decToDegs } from '../lib/astroCalc.js';
 import { computeBestImagingWindow, isUpTonight } from '../lib/bestImagingWindow.js';
 import { resolveSite } from '../lib/observingSites.js';
@@ -108,6 +110,18 @@ const CATALOG_CONFIGS: Record<string, CatalogDef> = {
     label: 'Arp Peculiar Galaxies',
     buildIds(): string[] {
       return [...ARP_IDS];
+    },
+  },
+  ldn: {
+    label: 'Lynds Dark Nebulas',
+    buildIds(): string[] {
+      return [...LDN_IDS];
+    },
+  },
+  lbn: {
+    label: 'Lynds Bright Nebulas',
+    buildIds(): string[] {
+      return [...LBN_IDS];
     },
   },
 };
@@ -240,7 +254,7 @@ function computeCatalogProgress(catalogKey: string, def: CatalogDef) {
 
     // Parse the catalog number from the ID string (M-number for Messier,
     // C-number for Caldwell, Sh2-N for Sharpless).
-    const numMatch = rawId.match(/^(?:M|C|SH2-|ABELL|BERK|VDB|B|ARP)(\d+)[A-Z]?$/i);
+    const numMatch = rawId.match(/^(?:M|C|SH2-|ABELL|BERK|VDB|B|ARP|LDN|LBN)(\d+)[A-Z]?$/i);
     const catalogNum = numMatch ? parseInt(numMatch[1], 10) : null;
 
     const type = entry?.type ?? 'Unknown';

@@ -76,6 +76,16 @@
       "label": "Galaxies particulières d'Arp",
       "tagline": "338 galaxies déformées, déchirées ou fusionnées par leurs voisines.",
       "blurb": "Halton Arp a rassemblé des galaxies aux formes étranges, pour la plupart en interaction, afin d'étudier la formation des galaxies. Beaucoup sont petites et demandent une longue focale ; le Tourbillon (Arp 85), les Antennes (Arp 244) et le Quintette de Stephan (Arp 319) sont les plus connues."
+    },
+    "ldn": {
+      "label": "Nébuleuses obscures de Lynds",
+      "tagline": "1 787 nuages sombres relevés sur tout le Palomar Sky Survey.",
+      "blurb": "Beverly Lynds a mesuré chaque nuage sombre visible sur les plaques du Palomar et noté son opacité de 1 à 6. La plupart sont faibles et étendus, à photographier en large bande et grand champ sous un ciel sombre ; LDN 1622 dans Orion et LDN 1251 dans Céphée sont des favoris."
+    },
+    "lbn": {
+      "label": "Nébuleuses brillantes de Lynds",
+      "tagline": "1 125 nuages de gaz et de poussière qui brillent ou réfléchissent la lumière.",
+      "blurb": "Le catalogue compagnon de Beverly Lynds recense les nébuleuses brillantes des plaques du Palomar, notées de 1 (la plus brillante) à 6. Beaucoup sont connues sous d'autres numéros ; les autres sont des taches faibles qui récompensent les longues poses, comme LBN 437 dans le Lézard."
     }
   },
   "objectClass": {

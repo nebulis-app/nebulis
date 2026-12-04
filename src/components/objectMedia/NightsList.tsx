@@ -7,9 +7,10 @@ import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
-import type { MediaGroup, MediaItem } from '../../lib/api/library';
+import { getStackingPlan, type MediaGroup, type MediaItem, type StackingPlanGroup } from '../../lib/api/library';
 import { listJournal, type JournalEntry } from '../../lib/api/journal';
 import { entriesFor } from '../../lib/logbook';
+import { NightCalibration } from './NightCalibration';
 import { NightQuality } from './SubframeNights';
 import type { NightsLayout } from './MediaToolbar';
 
@@ -112,6 +113,19 @@ export function NightsList({ objectId, observations, items, solar = false, layou
   // Left out at the source, so no row, card or total can show one.
   const nights = nightsOf(showIntegration ? observations : observations.map(g => ({ ...g, integrationSec: null })));
   const anySubs = nights.some(n => n.groups.some(g => g.subCount > 0));
+  // The Sun, Moon and planets are not calibrated with darks and flats here: no column for them.
+  const showCalibration = anySubs && showIntegration;
+  const subNights = showCalibration ? nights.filter(n => n.groups.some(g => g.subCount > 0)).map(n => n.date) : [];
+  // One plan for every night: the calibration library is read once, not once a row.
+  const calibration = useQuery({
+    queryKey: ['night-calibration', objectId, subNights.join(',')],
+    queryFn: () => getStackingPlan(objectId, subNights, false),
+    enabled: subNights.length > 0,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const calibrationOf = (date: string): StackingPlanGroup[] | undefined =>
+    calibration.data?.groups.filter(g => g.night === date);
   // The logbook of every night listed, in one request: a mark on the nights where something was logged.
   const dates = nights.map(n => n.date).sort();
   const journal = useQuery({

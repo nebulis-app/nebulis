@@ -836,7 +836,8 @@
     "bullet2": "Una importación está atascada o lenta: una Wi-Fi débil y archivos FITS grandes son las causas habituales. Cancela y vuelve a intentarlo; retoma donde se detuvo.",
     "bullet3": "Una sesión nueva no aparece: borra los filtros en la Biblioteca, comprueba el registro de importación en la página de Copia de seguridad, y luego vuelve a ejecutar la importación.",
     "bullet4": "El Planificador está vacío: casi siempre la ubicación no está configurada o la altitud mínima es demasiado alta. Comprueba Configuración → Cielo y bájala.",
-    "bullet5": "La biblioteca dice que no está disponible: comprueba que la unidad en la que está almacenada esté conectada, o que el recurso compartido de red sea accesible."
+    "bullet5": "La biblioteca dice que no está disponible: comprueba que la unidad en la que está almacenada esté conectada, o que el recurso compartido de red sea accesible.",
+    "bullet6": "La página Control dice No accesible mientras la imagen del telescopio sigue actualizándose: la imagen y los controles usan dos conexiones distintas, y solo fallan los controles. Abre el aviso No accesible para leer el motivo. Si dice que la conexión se cerró, actualiza Nebulis: un firmware de Seestar más reciente puede necesitar un Nebulis más reciente. El registro del servidor dice lo mismo, una vez, en una línea que empieza por [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Aplicaciones móviles de Nebulis",

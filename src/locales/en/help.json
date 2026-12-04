@@ -836,7 +836,8 @@
     "bullet2": "An import is stuck or slow: weak Wi-Fi and large FITS files are the usual causes. Cancel and retry; it resumes where it stopped.",
     "bullet3": "A new session is not showing up: clear filters in the Library, check the import log on the Backup page, then re-run the import.",
     "bullet4": "The Planner is empty: almost always the location is unset or the minimum altitude is too high. Check Settings → Sky and lower it.",
-    "bullet5": "The library says it is unavailable: check the drive it is stored on is connected, or that the network share is reachable."
+    "bullet5": "The library says it is unavailable: check the drive it is stored on is connected, or that the network share is reachable.",
+    "bullet6": "The Control page says Unreachable while the telescope's picture still updates: the picture and the controls use two separate connections, and only the controls fail. Open the Unreachable notice to read why. If it says the connection closed, update Nebulis: a newer Seestar firmware can need a newer Nebulis. The server log says the same, once, in a line starting with [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Nebulis Mobile Apps",

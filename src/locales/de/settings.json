@@ -2184,6 +2184,7 @@
       "seeingNote": "Eine grobe Schätzung des Wettermodells von 7Timer. Nimm sie als Richtwert, nicht als Messung.",
       "title": "Himmel jetzt",
       "clouds": "Wolken",
+      "cloudsTip": "Vorhersage für diese Stunde. Das Diagramm darunter mittelt die restlichen Stunden der Nacht.",
       "dew": "Tau",
       "dewRisk": {
         "none": "Keiner",
@@ -2508,6 +2509,9 @@
           "readiness": "Bereit",
           "toCheck": "prüfen"
         },
+        "tiny": {
+          "temperature": "Temp."
+        },
         "label": "Anzeigen des Teleskops",
         "battery": "Akku",
         "temperature": "Temperatur",
@@ -2555,11 +2559,13 @@
         "checks": {
           "link": {
             "title": "Verbindung zum Teleskop",
-            "hint": "Nebulis erreicht das Teleskop nicht, oder es ist nicht verbunden. Drücke oben auf Verbinden."
+            "hint": "Nebulis erreicht das Teleskop nicht, oder es ist nicht verbunden. Drücke oben auf Verbinden.",
+            "hintUnreachable": "Das Teleskop antwortet nicht, daher ist Verbinden noch nicht verfügbar. Prüfen Sie, ob es eingeschaltet und im selben Netzwerk wie Nebulis ist. Wenn sein Bild weiter aktualisiert wird, während dies rot bleibt, sieht Nebulis das Teleskop, kann aber nicht mit ihm sprechen: Der Grund steht oben unter Nicht erreichbar."
           },
           "control": {
             "title": "Steuerkanal",
-            "hint": "Nötig für Arm, Akku, Polausrichtung und die Messwerte auf dieser Seite. Importiere die Seestar-App-Datei in der Einrichtung."
+            "hint": "Nötig für Arm, Akku, Polausrichtung und die Messwerte auf dieser Seite. Importiere die Seestar-App-Datei in der Einrichtung.",
+            "hintUnreachable": "Kommt zurück, sobald das Teleskop antwortet: siehe Verbindung zum Teleskop."
           },
           "battery": {
             "title": "Akku",

@@ -2253,6 +2253,7 @@
       "seeingNote": "A rough estimate from 7Timer's weather model. Treat it as a guide, not a measurement.",
       "title": "Sky now",
       "clouds": "Clouds",
+      "cloudsTip": "Forecast for this hour. The chart below averages the hours left tonight.",
       "dew": "Dew",
       "dewRisk": {
         "none": "None",
@@ -2577,6 +2578,9 @@
           "readiness": "Ready",
           "toCheck": "to check"
         },
+        "tiny": {
+          "temperature": "Temp"
+        },
         "label": "Telescope gauges",
         "battery": "Battery",
         "temperature": "Temperature",
@@ -2624,11 +2628,13 @@
         "checks": {
           "link": {
             "title": "Connection to the telescope",
-            "hint": "Nebulis cannot reach the telescope, or it is not connected. Press Connect above."
+            "hint": "Nebulis cannot reach the telescope, or it is not connected. Press Connect above.",
+            "hintUnreachable": "The telescope does not answer, so Connect is not available yet. Check that it is on and on the same network as Nebulis. If its picture still updates while this stays red, Nebulis sees the telescope but cannot talk to it: the reason is under Unreachable at the top."
           },
           "control": {
             "title": "Control channel",
-            "hint": "Needed for the arm, battery, polar alignment and the readings on this page. Import the Seestar app file in Setup."
+            "hint": "Needed for the arm, battery, polar alignment and the readings on this page. Import the Seestar app file in Setup.",
+            "hintUnreachable": "Comes back once the telescope answers: see Connection to the telescope."
           },
           "battery": {
             "title": "Battery",

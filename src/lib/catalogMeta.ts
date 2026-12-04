@@ -90,6 +90,15 @@ export const CATALOG_LIST: CatalogMeta[] = [
     blurbKey: 'catalogMeta.berkeley.blurb',
     heroIds: ['Berkeley17', 'Berkeley59', 'Berkeley62', 'Berkeley1'],
   },
+  {
+    id: 'vdb',
+    labelKey: 'catalogMeta.vdb.label',
+    credit: '1966 · Sidney van den Bergh',
+    total: 158,
+    taglineKey: 'catalogMeta.vdb.tagline',
+    blurbKey: 'catalogMeta.vdb.blurb',
+    heroIds: ['VDB139', 'VDB59', 'VDB17', 'VDB141'],
+  },
 ];
 
 const BY_ID = new Map(CATALOG_LIST.map(c => [c.id, c]));
@@ -107,5 +116,7 @@ export function catalogDisplayId(id: string): string {
   if (abell) return `Abell ${abell[1]}`;
   const berk = id.match(/^BERK(\d+)$/i);
   if (berk) return `Berkeley ${berk[1]}`;
+  const vdb = id.match(/^VDB(\d+)$/i);
+  if (vdb) return `vdB ${vdb[1]}`;
   return id;
 }

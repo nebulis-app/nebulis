@@ -28,6 +28,7 @@ export async function buildCatalogData() {
   const rasc = await import('../rascCatalog.js');
   const abell = await import('../abellCatalog.js');
   const berkeley = await import('../berkeleyCatalog.js');
+  const vdb = await import('../vdbCatalog.js');
   const solar = await import('../../data/solar-system-catalog.js');
   const dso = await import('../dsoCatalog.js');
   const dsoData = await import('../dsoCatalogData.js');
@@ -78,6 +79,7 @@ export async function buildCatalogData() {
   for (const id of rasc.RASC_FINEST_IDS) add(id);
   for (const id of abell.ABELL_IDS) add(id);
   for (const id of berkeley.BERKELEY_IDS) add(id);
+  for (const id of vdb.VDB_IDS) add(id);
   for (const k of solar.SOLAR_SYSTEM_MAP.keys()) add(k);
   for (const k of solar.SOLAR_SYSTEM_LOOKUP_KEYS) add(k);
   for (const k of ['LUNAR', 'SOLAR', 'MOON', 'SUN', 'C9', 'M102', 'NGC1909', 'IC2118']) add(k);
@@ -149,6 +151,7 @@ export async function buildCatalogData() {
     rasc: { label: 'RASC Finest NGC', ids: [...rasc.RASC_FINEST_IDS] },
     abell: { label: 'Abell Planetary Nebulas', ids: [...abell.ABELL_IDS] },
     berkeley: { label: 'Berkeley Open Clusters', ids: [...berkeley.BERKELEY_IDS] },
+    vdb: { label: 'van den Bergh Reflection Nebulas', ids: [...vdb.VDB_IDS] },
   };
   const classify = (t: string | undefined) => cats.classOfType(t) ?? 'other';
   const programRows: Record<string, { label: string; rows: PoolRecord[] }> = {};
@@ -160,7 +163,7 @@ export async function buildCatalogData() {
         const canonKey = aliases.resolveCanonicalId(key);
         let entry = cat.getBaseCatalogEntry(key);
         if (name === 'sharpless' && canonKey !== key) entry = cat.getBaseCatalogEntry(canonKey) ?? entry;
-        const m = rawId.match(/^(?:M|C|SH2-|ABELL|BERK)(\d+)$/i);
+        const m = rawId.match(/^(?:M|C|SH2-|ABELL|BERK|VDB)(\d+)[A-Z]?$/i);
         const type = entry?.type ?? 'Unknown';
         return strip({
           number: m ? parseInt(m[1], 10) : undefined, id: rawId, ngcName: canonKey !== key ? canonKey : undefined,

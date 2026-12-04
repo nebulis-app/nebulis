@@ -61,6 +61,11 @@
       "label": "Cúmulos abiertos Berkeley",
       "tagline": "89 cúmulos abiertos antiguos y dispersos del catálogo Berkeley.",
       "blurb": "El catálogo Berkeley reúne cúmulos abiertos antiguos encontrados en placas Palomar, a menudo dispersos y débiles. Son objetivos visuales sutiles y proyectos de imagen poco habituales; Berkeley 17 es uno de los cúmulos abiertos más antiguos conocidos."
+    },
+    "vdb": {
+      "label": "Nebulosas de reflexión van den Bergh",
+      "tagline": "158 nebulosas de reflexión: polvo iluminado de azul por una estrella cercana.",
+      "blurb": "Sidney van den Bergh registró cada estrella que vio iluminar una nube de polvo en las placas del Palomar Sky Survey. Estas nebulosas azules se prestan a la imagen en banda ancha bajo cielos oscuros; la nebulosa del Iris (vdB 139), M78 (vdB 59) y la nebulosa del Fantasma (vdB 141) son las más vistosas."
     }
   },
   "objectClass": {

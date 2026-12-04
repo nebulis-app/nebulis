@@ -61,6 +61,11 @@
       "label": "Berkeley open clusters",
       "tagline": "89 oude, losse open clusters uit de Berkeley-catalogus.",
       "blurb": "De Berkeley-catalogus verzamelt oude open clusters die op Palomar-platen zijn gevonden, vaak los en zwak. Het zijn subtiele visuele doelen en ongewone fotoprojecten; Berkeley 17 is een van de oudste bekende open clusters."
+    },
+    "vdb": {
+      "label": "Reflectienevels van van den Bergh",
+      "tagline": "158 reflectienevels: stof dat een nabije ster blauw verlicht.",
+      "blurb": "Sidney van den Bergh noteerde elke ster die op de platen van de Palomar Sky Survey een stofwolk verlicht. Deze blauwe nevels lenen zich voor breedbandopnamen onder een donkere hemel; de Irisnevel (vdB 139), M78 (vdB 59) en de Spooknevel (vdB 141) zijn de pronkstukken."
     }
   },
   "objectClass": {

@@ -61,6 +61,11 @@
       "label": "Amas ouverts Berkeley",
       "tagline": "89 amas ouverts anciens et dispersés du catalogue Berkeley.",
       "blurb": "Le catalogue Berkeley rassemble des amas ouverts anciens repérés sur les plaques Palomar, souvent dispersés et faibles. Ce sont des cibles visuelles subtiles et des projets photo originaux ; Berkeley 17 est l'un des amas ouverts les plus anciens connus."
+    },
+    "vdb": {
+      "label": "Nébuleuses par réflexion van den Bergh",
+      "tagline": "158 nébuleuses par réflexion : de la poussière éclairée en bleu par une étoile proche.",
+      "blurb": "Sidney van den Bergh a répertorié chaque étoile qu'il voyait éclairer un nuage de poussière sur les plaques du Palomar Sky Survey. Ces nébuleuses bleues se prêtent à l'imagerie en large bande sous un ciel sombre ; la nébuleuse de l'Iris (vdB 139), M78 (vdB 59) et la nébuleuse du Fantôme (vdB 141) en sont les vedettes."
     }
   },
   "objectClass": {

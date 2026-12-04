@@ -10,6 +10,7 @@ import { resolveCanonicalId } from '../../server/lib/catalogAliases';
 import { RASC_FINEST_IDS } from '../../server/lib/rascCatalog';
 import { ABELL_IDS } from '../../server/lib/abellCatalog';
 import { BERKELEY_IDS } from '../../server/lib/berkeleyCatalog';
+import { VDB_IDS } from '../../server/lib/vdbCatalog';
 
 async function progressFor(catalog: string) {
   const app = express();
@@ -111,5 +112,44 @@ describe('Berkeley open clusters', () => {
     expect(b1?.ra).toBeCloseTo(2.4082202 / 15, 3);
     expect(b1?.dec).toBeCloseTo(60.428, 2);
     expect(getDsoById('Berkeley 1')?.id).toBe('BERK1');
+  });
+});
+
+describe('van den Bergh reflection nebulas', () => {
+  it('has all 158 entries, each a resolvable object; its own records with a constellation and a description', () => {
+    expect(VDB_IDS).toHaveLength(158);
+    expect(new Set(VDB_IDS).size).toBe(158);
+    for (const id of VDB_IDS) {
+      const e = getBaseCatalogEntry(id);
+      expect(e, id).toBeTruthy();
+      if (resolveCanonicalId(id) !== id) continue; // an NGC, IC or Sharpless record
+      expect(e?.constellation, id).toBeTruthy();
+      expect(e?.description?.length, id).toBeGreaterThan(20);
+    }
+  });
+
+  it('folds the vdB numbers that are NGC, IC or Sharpless nebulas onto those records', () => {
+    expect(resolveCanonicalId('vdB 139')).toBe('NGC7023');
+    expect(resolveCanonicalId('vdB 59')).toBe('M78');
+    expect(resolveCanonicalId('vdB 17')).toBe('NGC1333');
+    expect(resolveCanonicalId('vdB 141')).toBe('SH2-136');
+    expect(resolveCanonicalId('vdB 5')).toBe('SH2-185');
+  });
+
+  it('describes a new vdB record by the star that lights it', () => {
+    const e = getBaseCatalogEntry('VDB1');
+    expect(e?.type).toBe('Reflection Nebula');
+    expect(e?.description).toMatch(/HD 627/);
+    expect(getDsoById('vdB 1')?.id).toBe('VDB1');
+    expect(getDsoById('VDB1')?.ra).toBeCloseTo(2.6931914 / 15, 3);
+    expect(getDsoById('VDB1')?.dec).toBeCloseTo(58.7695, 2);
+  });
+
+  it('serves the board with a position for every object', async () => {
+    const { data } = await progressFor('vdb');
+    expect(data.total).toBe(158);
+    expect(data.objects).toHaveLength(158);
+    expect(data.objects.filter(o => o.ra == null || o.dec == null)).toEqual([]);
+    expect(data.objects.find(o => o.id === 'VDB139')?.name).toBe('Iris Nebula');
   });
 });

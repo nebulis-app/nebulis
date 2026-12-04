@@ -61,6 +61,11 @@
       "label": "Berkeley-Sternhaufen",
       "tagline": "89 alte, lockere offene Sternhaufen aus dem Berkeley-Katalog.",
       "blurb": "Der Berkeley-Katalog sammelt alte offene Sternhaufen, die auf Palomar-Platten gefunden wurden; oft sind sie locker und schwach. Sie sind subtile visuelle Ziele und ungewöhnliche Bildprojekte, wobei Berkeley 17 zu den ältesten bekannten offenen Sternhaufen zählt."
+    },
+    "vdb": {
+      "label": "Reflexionsnebel nach van den Bergh",
+      "tagline": "158 Reflexionsnebel: Staub, den ein naher Stern blau beleuchtet.",
+      "blurb": "Sidney van den Bergh verzeichnete jeden Stern, der auf den Platten des Palomar Sky Survey eine Staubwolke beleuchtet. Diese blauen Nebel eignen sich für Breitbandaufnahmen unter dunklem Himmel; der Irisnebel (vdB 139), M78 (vdB 59) und der Geisternebel (vdB 141) sind die Glanzstücke."
     }
   },
   "objectClass": {

@@ -311,7 +311,7 @@
     "title": "Catalogues",
     "lead": "Suivez votre progression à travers des programmes d'observation classiques, et recherchez votre prochaine cible.",
     "step1Title": "Choisir un catalogue à parcourir",
-    "step1Body": "Catalogues s'ouvre sur un tableau de bord : combien d'objets uniques vous avez photographiés sur tous les catalogues combinés, puis une carte pour chacun, Messier, Caldwell, Herschel 400, Sharpless, avec son pourcentage photographié et une répartition par galaxies, nébuleuses, amas et autres. Ouvrez un tableau pour commencer à le parcourir.",
+    "step1Body": "Catalogues s'ouvre sur un tableau de bord : combien d'objets uniques vous avez photographiés sur tous les catalogues combinés, puis une carte pour chacun, Messier, Caldwell, Herschel 400, Sharpless, RASC Finest NGC, Abell, Berkeley et van den Bergh, avec son pourcentage photographié et une répartition par galaxies, nébuleuses, amas et autres. Ouvrez un tableau pour commencer à le parcourir.",
     "step1Alt": "Page d'accueil des Catalogues montrant la progression globale et des cartes de catalogue pour Messier, Caldwell, Herschel 400 et Sharpless avec les pourcentages photographiés",
     "step1Caption": "Catalogues → Vue d'ensemble",
     "step2Title": "Parcourir un catalogue et voir ce qu'il vous reste à faire",

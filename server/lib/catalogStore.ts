@@ -22,6 +22,7 @@ import { CALDWELL_TO_NGC, ngcToCaldwell } from './caldwellCatalog.js';
 import { RASC_FINEST_IDS } from './rascCatalog.js';
 import { ABELL_IDS } from './abellCatalog.js';
 import { BERKELEY_IDS } from './berkeleyCatalog.js';
+import { VDB_IDS } from './vdbCatalog.js';
 
 // ─── The record ─────────────────────────────────────────────────────────────
 
@@ -35,7 +36,8 @@ export type CatalogProgram =
   | 'sharpless'
   | 'rasc'
   | 'abell'
-  | 'berkeley';
+  | 'berkeley'
+  | 'vdb';
 
 /** One curated object, carrying its own designations so the alias index is
  *  derived from the record set instead of hand-maintained alongside it. */
@@ -212,13 +214,14 @@ const programsByCanonical = (() => {
   for (const id of RASC_FINEST_IDS) add(id, 'rasc');
   for (const id of ABELL_IDS) add(id, 'abell');
   for (const id of BERKELEY_IDS) add(id, 'berkeley');
+  for (const id of VDB_IDS) add(id, 'vdb');
   return map;
 })();
 
 function programsFor(canonicalId: string): CatalogProgram[] {
   const set = programsByCanonical.get(norm(canonicalId));
   if (!set) return [];
-  return (['messier', 'caldwell', 'herschel400', 'sharpless', 'rasc', 'abell', 'berkeley'] as const)
+  return (['messier', 'caldwell', 'herschel400', 'sharpless', 'rasc', 'abell', 'berkeley', 'vdb'] as const)
     .filter(p => set.has(p));
 }
 

@@ -61,6 +61,11 @@
       "label": "Berkeley Open Clusters",
       "tagline": "89 old, sparse open clusters from the Berkeley catalog.",
       "blurb": "The Berkeley catalog collects old open clusters found on Palomar plates, often loose and faint. They are subtle visual targets and unusual imaging projects, with Berkeley 17 among the oldest known open clusters."
+    },
+    "vdb": {
+      "label": "van den Bergh Reflection Nebulas",
+      "tagline": "158 reflection nebulas: dust lit blue by a nearby star.",
+      "blurb": "Sidney van den Bergh listed every star he found lighting up a dust cloud on the Palomar Sky Survey plates. These blue nebulas suit broadband imaging and dark skies; the Iris Nebula (vdB 139), M78 (vdB 59) and the Ghost Nebula (vdB 141) are the showpieces."
     }
   },
   "objectClass": {

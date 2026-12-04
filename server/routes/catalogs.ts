@@ -20,6 +20,7 @@ import { ABELL_IDS } from '../lib/abellCatalog.js';
 import { BERKELEY_IDS } from '../lib/berkeleyCatalog.js';
 import { VDB_IDS } from '../lib/vdbCatalog.js';
 import { BARNARD_IDS } from '../lib/barnardCatalog.js';
+import { ARP_IDS } from '../lib/arpCatalog.js';
 import { raToHours, decToDegs } from '../lib/astroCalc.js';
 import { computeBestImagingWindow, isUpTonight } from '../lib/bestImagingWindow.js';
 import { resolveSite } from '../lib/observingSites.js';
@@ -101,6 +102,12 @@ const CATALOG_CONFIGS: Record<string, CatalogDef> = {
     label: 'Barnard Dark Nebulas',
     buildIds(): string[] {
       return [...BARNARD_IDS];
+    },
+  },
+  arp: {
+    label: 'Arp Peculiar Galaxies',
+    buildIds(): string[] {
+      return [...ARP_IDS];
     },
   },
 };
@@ -233,7 +240,7 @@ function computeCatalogProgress(catalogKey: string, def: CatalogDef) {
 
     // Parse the catalog number from the ID string (M-number for Messier,
     // C-number for Caldwell, Sh2-N for Sharpless).
-    const numMatch = rawId.match(/^(?:M|C|SH2-|ABELL|BERK|VDB|B)(\d+)[A-Z]?$/i);
+    const numMatch = rawId.match(/^(?:M|C|SH2-|ABELL|BERK|VDB|B|ARP)(\d+)[A-Z]?$/i);
     const catalogNum = numMatch ? parseInt(numMatch[1], 10) : null;
 
     const type = entry?.type ?? 'Unknown';

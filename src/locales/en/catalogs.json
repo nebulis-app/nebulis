@@ -71,6 +71,11 @@
       "label": "Barnard Dark Nebulas",
       "tagline": "349 dark clouds of dust that blot out the Milky Way behind them.",
       "blurb": "E. E. Barnard catalogued these dark objects from his wide-field photographs of the Milky Way. Most are large and need a short focal length, a rich star field and a dark sky; the Horsehead (B33), the Snake (B72) and Barnard's E (B142 and B143) are the classics."
+    },
+    "arp": {
+      "label": "Arp Peculiar Galaxies",
+      "tagline": "338 galaxies bent, torn or merged by their neighbors.",
+      "blurb": "Halton Arp collected galaxies with odd shapes, most of them caught in interactions, to study how galaxies form. Many are small and want a long focal length; the Whirlpool (Arp 85), the Antennae (Arp 244) and Stephan's Quintet (Arp 319) are the famous ones."
     }
   },
   "objectClass": {

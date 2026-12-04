@@ -12,6 +12,7 @@ import { ABELL_IDS } from '../../server/lib/abellCatalog';
 import { BERKELEY_IDS } from '../../server/lib/berkeleyCatalog';
 import { VDB_IDS } from '../../server/lib/vdbCatalog';
 import { BARNARD_IDS } from '../../server/lib/barnardCatalog';
+import { ARP_IDS } from '../../server/lib/arpCatalog';
 
 async function progressFor(catalog: string) {
   const app = express();
@@ -178,6 +179,33 @@ describe('Barnard dark nebulas', () => {
     const { data } = await progressFor('barnard');
     expect(data.total).toBe(349);
     expect(data.objects).toHaveLength(349);
+    expect(data.objects.filter(o => o.ra == null || o.dec == null)).toEqual([]);
+  });
+});
+
+describe('Arp peculiar galaxies', () => {
+  it('has all 338 entries, each a resolvable galaxy', () => {
+    expect(ARP_IDS).toHaveLength(338);
+    expect(new Set(ARP_IDS).size).toBe(338);
+    for (const id of ARP_IDS) expect(getBaseCatalogEntry(id)?.type, id).toMatch(/Galax|Quasar|Other/);
+  });
+
+  it('puts an Arp number on the galaxy the atlas names first', () => {
+    expect(resolveCanonicalId('Arp 85')).toBe('M51');
+    expect(resolveCanonicalId('Arp 244')).toBe('NGC4038');
+    expect(resolveCanonicalId('Arp 16')).toBe('M66');
+    expect(resolveCanonicalId('Arp 319')).toBe('HCG92');
+  });
+
+  it('gives an Arp record of its own the NGC, IC or UGC numbers no other record carries', () => {
+    expect(resolveCanonicalId('UGC10310')).toBe('ARP2');
+    expect(getBaseCatalogEntry('ARP2')?.description).toMatch(/UGC 10310/);
+  });
+
+  it('serves the board with a position for every object', async () => {
+    const { data } = await progressFor('arp');
+    expect(data.total).toBe(338);
+    expect(data.objects).toHaveLength(338);
     expect(data.objects.filter(o => o.ra == null || o.dec == null)).toEqual([]);
   });
 });

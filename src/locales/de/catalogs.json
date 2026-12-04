@@ -71,6 +71,11 @@
       "label": "Barnards Dunkelnebel",
       "tagline": "349 dunkle Staubwolken, die die Milchstraße dahinter verdecken.",
       "blurb": "E. E. Barnard katalogisierte diese dunklen Objekte auf seinen Weitwinkelaufnahmen der Milchstraße. Die meisten sind ausgedehnt und brauchen eine kurze Brennweite, ein reiches Sternfeld und einen dunklen Himmel; der Pferdekopf (B33), die Schlange (B72) und Barnards E (B142 und B143) sind die Klassiker."
+    },
+    "arp": {
+      "label": "Arps pekuliare Galaxien",
+      "tagline": "338 Galaxien, von ihren Nachbarn verbogen, zerrissen oder verschmolzen.",
+      "blurb": "Halton Arp sammelte Galaxien mit seltsamen Formen, meist in Wechselwirkung, um die Entstehung von Galaxien zu untersuchen. Viele sind klein und brauchen eine lange Brennweite; die Whirlpool-Galaxie (Arp 85), die Antennen (Arp 244) und Stephans Quintett (Arp 319) sind die berühmtesten."
     }
   },
   "objectClass": {

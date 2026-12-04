@@ -108,6 +108,15 @@ export const CATALOG_LIST: CatalogMeta[] = [
     blurbKey: 'catalogMeta.barnard.blurb',
     heroIds: ['B33', 'B72', 'B142', 'B86'],
   },
+  {
+    id: 'arp',
+    labelKey: 'catalogMeta.arp.label',
+    credit: '1966 · Halton Arp',
+    total: 338,
+    taglineKey: 'catalogMeta.arp.tagline',
+    blurbKey: 'catalogMeta.arp.blurb',
+    heroIds: ['ARP85', 'ARP244', 'ARP319', 'ARP16'],
+  },
 ];
 
 const BY_ID = new Map(CATALOG_LIST.map(c => [c.id, c]));
@@ -129,5 +138,7 @@ export function catalogDisplayId(id: string): string {
   if (vdb) return `vdB ${vdb[1]}`;
   const barnard = id.match(/^B(\d+)([A-Z]?)$/i);
   if (barnard) return `Barnard ${barnard[1]}${barnard[2].toLowerCase()}`;
+  const arp = id.match(/^ARP(\d+)$/i);
+  if (arp) return `Arp ${arp[1]}`;
   return id;
 }

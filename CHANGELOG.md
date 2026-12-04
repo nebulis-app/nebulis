@@ -4,6 +4,7 @@
 - **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **van den Bergh catalog:** a new board on the Catalogs page, with all 158 reflection nebulas of Sidney van den Bergh's 1966 list. Those that are an NGC, IC or Sharpless object, such as the Iris Nebula (vdB 139) or M78 (vdB 59), count with that object, and every vdB number works in search. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Barnard catalog:** a new board on the Catalogs page, with the 349 dark nebulas of E. E. Barnard's 1927 catalog, from the Horsehead (B33) to the Snake (B72) and Barnard's E (B142 and B143). Each has its position, size and constellation, and works in search as "Barnard 72" or "B72". (thanks [@jjmartres](https://github.com/jjmartres))
+- **Arp catalog:** a new board on the Catalogs page, with the 338 entries of Halton Arp's 1966 Atlas of Peculiar Galaxies. An entry whose galaxy Nebulis already knows, such as the Whirlpool (Arp 85) or the Antennae (Arp 244), counts with that galaxy, and every Arp number works in search. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.1 (331) - November 30th, 2026
 ### New

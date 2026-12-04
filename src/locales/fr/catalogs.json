@@ -71,6 +71,11 @@
       "label": "Nébuleuses obscures de Barnard",
       "tagline": "349 nuages de poussière sombres qui masquent la Voie lactée derrière eux.",
       "blurb": "E. E. Barnard a catalogué ces objets sombres à partir de ses photographies grand champ de la Voie lactée. La plupart sont étendus et demandent une courte focale, un champ d'étoiles riche et un ciel sombre ; la Tête de Cheval (B33), le Serpent (B72) et le « E » de Barnard (B142 et B143) sont les classiques."
+    },
+    "arp": {
+      "label": "Galaxies particulières d'Arp",
+      "tagline": "338 galaxies déformées, déchirées ou fusionnées par leurs voisines.",
+      "blurb": "Halton Arp a rassemblé des galaxies aux formes étranges, pour la plupart en interaction, afin d'étudier la formation des galaxies. Beaucoup sont petites et demandent une longue focale ; le Tourbillon (Arp 85), les Antennes (Arp 244) et le Quintette de Stephan (Arp 319) sont les plus connues."
     }
   },
   "objectClass": {

@@ -185,6 +185,7 @@ import {
   findAttachmentsForBundle,
   listAttachmentsForObject,
   resolveAttachmentsForSession,
+  detachCalibrationBundleEverywhere,
 } from '../lib/library/calibrationAttachments.js';
 import { stmts as objectStmts } from '../lib/library/objects.js';
 import { stageUploadDestPath } from '../lib/library/uploadPath.js';
@@ -1624,18 +1625,25 @@ router.delete('/calibrations/bundle', requireAdmin, (req: Request, res: Response
     );
     return;
   }
-  const effectiveType = resolveFrameType(found.group.type, found.set.frameType);
-  if (effectiveType !== 'bias' && effectiveType !== 'dark') {
-    res.apiError(
-      400,
-      'NOT_DELETABLE_HERE',
-      'Only bias and dark bundles can be deleted here. Flats and flat-darks are managed by attaching them to an object instead.',
-    );
+  // Any type can go, flats and flat-darks included: once their night is processed, or re-shot, they are just bytes.
+  const result = deleteCalibrationBundle(scope, folderName, key);
+  if (!result) {
+    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this page loaded');
     return;
   }
-
-  const result = deleteCalibrationBundle(scope, folderName, key);
-  res.apiSuccess(result);
+  // A flat set attached to objects leaves no pointer to files that are gone. Kept when a file could not be removed:
+  // the bundle is still there.
+  let detached = 0;
+  if (result.failed === 0) {
+    detached = detachCalibrationBundleEverywhere(scope, folderName, key);
+    // Attached before flats were split by camera angle, a set is stored under its old key: drop that once no angle
+    // of it is left.
+    const legacyKey = found.set.legacyKey;
+    if (legacyKey && legacyKey !== key && !findCalibrationBundle(scope, folderName, legacyKey)) {
+      detached += detachCalibrationBundleEverywhere(scope, folderName, legacyKey);
+    }
+  }
+  res.apiSuccess({ ...result, detached });
 });
 
 // ─── Calibration bundle ZIP ───────────────────────────────────────────────

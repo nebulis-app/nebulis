@@ -66,6 +66,11 @@
       "label": "Reflectienevels van van den Bergh",
       "tagline": "158 reflectienevels: stof dat een nabije ster blauw verlicht.",
       "blurb": "Sidney van den Bergh noteerde elke ster die op de platen van de Palomar Sky Survey een stofwolk verlicht. Deze blauwe nevels lenen zich voor breedbandopnamen onder een donkere hemel; de Irisnevel (vdB 139), M78 (vdB 59) en de Spooknevel (vdB 141) zijn de pronkstukken."
+    },
+    "barnard": {
+      "label": "Donkere nevels van Barnard",
+      "tagline": "349 donkere stofwolken die de Melkweg erachter verbergen.",
+      "blurb": "E. E. Barnard catalogiseerde deze donkere objecten op zijn groothoekfoto's van de Melkweg. De meeste zijn groot en vragen een korte brandpuntsafstand, een rijk sterrenveld en een donkere hemel; de Paardenkop (B33), de Slang (B72) en Barnards E (B142 en B143) zijn de klassiekers."
     }
   },
   "objectClass": {

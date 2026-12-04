@@ -66,6 +66,11 @@
       "label": "van den Bergh Reflection Nebulas",
       "tagline": "158 reflection nebulas: dust lit blue by a nearby star.",
       "blurb": "Sidney van den Bergh listed every star he found lighting up a dust cloud on the Palomar Sky Survey plates. These blue nebulas suit broadband imaging and dark skies; the Iris Nebula (vdB 139), M78 (vdB 59) and the Ghost Nebula (vdB 141) are the showpieces."
+    },
+    "barnard": {
+      "label": "Barnard Dark Nebulas",
+      "tagline": "349 dark clouds of dust that blot out the Milky Way behind them.",
+      "blurb": "E. E. Barnard catalogued these dark objects from his wide-field photographs of the Milky Way. Most are large and need a short focal length, a rich star field and a dark sky; the Horsehead (B33), the Snake (B72) and Barnard's E (B142 and B143) are the classics."
     }
   },
   "objectClass": {

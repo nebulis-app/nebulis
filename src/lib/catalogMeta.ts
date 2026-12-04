@@ -99,6 +99,15 @@ export const CATALOG_LIST: CatalogMeta[] = [
     blurbKey: 'catalogMeta.vdb.blurb',
     heroIds: ['VDB139', 'VDB59', 'VDB17', 'VDB141'],
   },
+  {
+    id: 'barnard',
+    labelKey: 'catalogMeta.barnard.label',
+    credit: '1927 · E. E. Barnard',
+    total: 349,
+    taglineKey: 'catalogMeta.barnard.tagline',
+    blurbKey: 'catalogMeta.barnard.blurb',
+    heroIds: ['B33', 'B72', 'B142', 'B86'],
+  },
 ];
 
 const BY_ID = new Map(CATALOG_LIST.map(c => [c.id, c]));
@@ -118,5 +127,7 @@ export function catalogDisplayId(id: string): string {
   if (berk) return `Berkeley ${berk[1]}`;
   const vdb = id.match(/^VDB(\d+)$/i);
   if (vdb) return `vdB ${vdb[1]}`;
+  const barnard = id.match(/^B(\d+)([A-Z]?)$/i);
+  if (barnard) return `Barnard ${barnard[1]}${barnard[2].toLowerCase()}`;
   return id;
 }

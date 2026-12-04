@@ -66,6 +66,11 @@
       "label": "Reflexionsnebel nach van den Bergh",
       "tagline": "158 Reflexionsnebel: Staub, den ein naher Stern blau beleuchtet.",
       "blurb": "Sidney van den Bergh verzeichnete jeden Stern, der auf den Platten des Palomar Sky Survey eine Staubwolke beleuchtet. Diese blauen Nebel eignen sich für Breitbandaufnahmen unter dunklem Himmel; der Irisnebel (vdB 139), M78 (vdB 59) und der Geisternebel (vdB 141) sind die Glanzstücke."
+    },
+    "barnard": {
+      "label": "Barnards Dunkelnebel",
+      "tagline": "349 dunkle Staubwolken, die die Milchstraße dahinter verdecken.",
+      "blurb": "E. E. Barnard katalogisierte diese dunklen Objekte auf seinen Weitwinkelaufnahmen der Milchstraße. Die meisten sind ausgedehnt und brauchen eine kurze Brennweite, ein reiches Sternfeld und einen dunklen Himmel; der Pferdekopf (B33), die Schlange (B72) und Barnards E (B142 und B143) sind die Klassiker."
     }
   },
   "objectClass": {

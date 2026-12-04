@@ -66,6 +66,11 @@
       "label": "Nebulosas de reflexión van den Bergh",
       "tagline": "158 nebulosas de reflexión: polvo iluminado de azul por una estrella cercana.",
       "blurb": "Sidney van den Bergh registró cada estrella que vio iluminar una nube de polvo en las placas del Palomar Sky Survey. Estas nebulosas azules se prestan a la imagen en banda ancha bajo cielos oscuros; la nebulosa del Iris (vdB 139), M78 (vdB 59) y la nebulosa del Fantasma (vdB 141) son las más vistosas."
+    },
+    "barnard": {
+      "label": "Nebulosas oscuras de Barnard",
+      "tagline": "349 nubes de polvo oscuras que tapan la Vía Láctea que hay detrás.",
+      "blurb": "E. E. Barnard catalogó estos objetos oscuros a partir de sus fotografías de gran campo de la Vía Láctea. La mayoría son extensos y piden una focal corta, un campo estelar rico y un cielo oscuro; la Cabeza de Caballo (B33), la Serpiente (B72) y la E de Barnard (B142 y B143) son los clásicos."
     }
   },
   "objectClass": {

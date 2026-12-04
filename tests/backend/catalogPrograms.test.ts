@@ -11,6 +11,7 @@ import { RASC_FINEST_IDS } from '../../server/lib/rascCatalog';
 import { ABELL_IDS } from '../../server/lib/abellCatalog';
 import { BERKELEY_IDS } from '../../server/lib/berkeleyCatalog';
 import { VDB_IDS } from '../../server/lib/vdbCatalog';
+import { BARNARD_IDS } from '../../server/lib/barnardCatalog';
 
 async function progressFor(catalog: string) {
   const app = express();
@@ -151,5 +152,32 @@ describe('van den Bergh reflection nebulas', () => {
     expect(data.objects).toHaveLength(158);
     expect(data.objects.filter(o => o.ra == null || o.dec == null)).toEqual([]);
     expect(data.objects.find(o => o.id === 'VDB139')?.name).toBe('Iris Nebula');
+  });
+});
+
+describe('Barnard dark nebulas', () => {
+  it('has all 349 objects, each a dark nebula with a position and a constellation', () => {
+    expect(BARNARD_IDS).toHaveLength(349);
+    expect(new Set(BARNARD_IDS).size).toBe(349);
+    for (const id of BARNARD_IDS) {
+      const e = getBaseCatalogEntry(id);
+      expect(e?.type, id).toBe('Dark Nebula');
+      expect(e?.constellation, id).toBeTruthy();
+    }
+  });
+
+  it('keeps the Horsehead on its own record, and resolves the long spelling and the lettered numbers', () => {
+    expect(resolveCanonicalId('Barnard 33')).toBe('B33');
+    expect(getBaseCatalogEntry('B33')?.name).toBe('Horsehead Nebula');
+    expect(getDsoById('Barnard 72')?.name).toBe('Snake Nebula');
+    expect(BARNARD_IDS).toContain('B44A');
+    expect(getDsoById('B44a')?.id).toBe('B44A');
+  });
+
+  it('serves the board with a position for every object', async () => {
+    const { data } = await progressFor('barnard');
+    expect(data.total).toBe(349);
+    expect(data.objects).toHaveLength(349);
+    expect(data.objects.filter(o => o.ra == null || o.dec == null)).toEqual([]);
   });
 });

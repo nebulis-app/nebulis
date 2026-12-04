@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon } from 'lucide-react';
-import { isSeestarKind } from '../lib/telescopePresets';
+import { isScheduleDwarfKind, isSeestarKind } from '../lib/telescopePresets';
 import { useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -131,17 +131,17 @@ export function Layout({ children }: LayoutProps) {
   const { t, i18n } = useTranslation(['common', 'settings']);
   const { theme, setTheme, isDark, isNight, isSpace, showNebulaBackdrop } = useTheme();
   const { isVisible, orderedItems } = useNavVisibility();
-  // Per-telescope status — drives the sync popover, for one scope or several, and says whether there is a Seestar for the Control
-  // tab to be about. Cheap because the server caches each hostname's TCP probe for 30 s.
+  // Per-telescope status — drives the sync popover, for one scope or several, and says whether there is a Seestar or DWARF 3 for
+  // the Control tab to be about. Cheap because the server caches each hostname's TCP probe for 30 s.
   const { data: allStatus = [] } = useQuery({
     queryKey: ['telescope-status-all'],
     queryFn: getAllTelescopeStatus,
     refetchInterval: 30_000,
     staleTime: 25_000,
   });
-  const hasSeestar = allStatus.some(s => isSeestarKind(s.kind));
-  // Control is the Seestar's own page, so it only appears once a Seestar is set up.
-  const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasSeestar));
+  const hasControllable = allStatus.some(s => isSeestarKind(s.kind) || isScheduleDwarfKind(s.kind));
+  // Control is the page of a Seestar, or of a DWARF 3 and the shooting schedule it holds, so it only appears once one is set up.
+  const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasControllable));
   const drawerNavItems = [...visibleNavItems, ...UTILITY_NAV_ITEMS];
   // Nav strip sizing is a measured decision, not an item count. The strip
   // follows the logo and the right-hand cluster sits at the far edge, so how

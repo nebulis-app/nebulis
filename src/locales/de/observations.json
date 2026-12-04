@@ -899,10 +899,11 @@
     "unreachable": "Bibliotheksordner nicht erreichbar. Es wird der zuletzt bekannte Inhalt angezeigt."
   },
   "season": {
-    "pageTitle": "Saison",
-    "pageSubtitle": "Eine Saison Astrofotografie im Rückblick: die Stunden, die Nächte, die Objekte und die Bilder.",
+    "pageTitle": "Rückblick",
+    "pageTitleYear": "Jahresrückblick {{year}}",
+    "pageSubtitle": "Ihre Astrofotografie im Rückblick: die Stunden, die Nächte, die Objekte und die Bilder.",
     "print": "Drucken",
-    "rangeLabel": "Saison",
+    "rangeLabel": "Zeitraum",
     "from": "Von",
     "to": "Bis",
     "presets": {
@@ -911,8 +912,8 @@
       "last12": "Letzte 12 Monate"
     },
     "printRange": "Nächte vom {{from}} bis {{to}}",
-    "loading": "Die Saison wird zusammengezählt…",
-    "error": "Die Saison konnte nicht berechnet werden.",
+    "loading": "Der Zeitraum wird zusammengezählt…",
+    "error": "Der Rückblick konnte nicht berechnet werden.",
     "empty": "In diesem Zeitraum wurde nichts aufgenommen.",
     "tiles": {
       "hours": "Stunden Belichtung",
@@ -968,6 +969,6 @@
       "imagedUnknown_one": "Für {{count}} aufgenommene Nacht ist kein Wetter gespeichert.",
       "imagedUnknown_other": "Für {{count}} aufgenommene Nächte ist kein Wetter gespeichert."
     },
-    "fromObservations": "Saison"
+    "fromObservations": "Rückblick"
   }
 }

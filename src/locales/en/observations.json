@@ -899,10 +899,11 @@
     "unreachable": "Library folder not reachable. Showing the last known contents."
   },
   "season": {
-    "pageTitle": "Season",
-    "pageSubtitle": "A season of imaging looked back on: the hours, the nights, the objects and the pictures.",
+    "pageTitle": "Retrospective",
+    "pageTitleYear": "{{year}} in Review",
+    "pageSubtitle": "Your imaging looked back on: the hours, the nights, the objects and the pictures.",
     "print": "Print",
-    "rangeLabel": "Season",
+    "rangeLabel": "Period",
     "from": "From",
     "to": "To",
     "presets": {
@@ -911,8 +912,8 @@
       "last12": "Last 12 months"
     },
     "printRange": "Nights from {{from}} to {{to}}",
-    "loading": "Adding up the season…",
-    "error": "Could not build the season.",
+    "loading": "Adding up the period…",
+    "error": "Could not build the retrospective.",
     "empty": "Nothing was imaged in this range.",
     "tiles": {
       "hours": "hours of integration",
@@ -968,6 +969,6 @@
       "imagedUnknown_one": "{{count}} imaged night has no weather on record.",
       "imagedUnknown_other": "{{count}} imaged nights have no weather on record."
     },
-    "fromObservations": "Season"
+    "fromObservations": "Retrospective"
   }
 }

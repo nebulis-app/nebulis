@@ -899,10 +899,11 @@
     "unreachable": "Carpeta de la biblioteca no accesible. Se muestra el último contenido conocido."
   },
   "season": {
-    "pageTitle": "Temporada",
-    "pageSubtitle": "Una temporada de astrofotografía en retrospectiva: las horas, las noches, los objetos y las imágenes.",
+    "pageTitle": "Retrospectiva",
+    "pageTitleYear": "Resumen del año {{year}}",
+    "pageSubtitle": "Tu astrofotografía en retrospectiva: las horas, las noches, los objetos y las imágenes.",
     "print": "Imprimir",
-    "rangeLabel": "Temporada",
+    "rangeLabel": "Periodo",
     "from": "Desde",
     "to": "Hasta",
     "presets": {
@@ -911,8 +912,8 @@
       "last12": "Últimos 12 meses"
     },
     "printRange": "Noches del {{from}} al {{to}}",
-    "loading": "Sumando la temporada…",
-    "error": "No se pudo calcular la temporada.",
+    "loading": "Sumando el periodo…",
+    "error": "No se pudo calcular la retrospectiva.",
     "empty": "No se tomó nada en este periodo.",
     "tiles": {
       "hours": "horas de integración",
@@ -968,6 +969,6 @@
       "imagedUnknown_one": "{{count}} noche fotografiada no tiene tiempo registrado.",
       "imagedUnknown_other": "{{count}} noches fotografiadas no tienen tiempo registrado."
     },
-    "fromObservations": "Temporada"
+    "fromObservations": "Retrospectiva"
   }
 }

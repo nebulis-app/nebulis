@@ -899,10 +899,11 @@
     "unreachable": "Bibliotheekmap niet bereikbaar. De laatst bekende inhoud wordt getoond."
   },
   "season": {
-    "pageTitle": "Seizoen",
-    "pageSubtitle": "Een seizoen astrofotografie teruggekeken: de uren, de nachten, de objecten en de beelden.",
+    "pageTitle": "Terugblik",
+    "pageTitleYear": "Jaaroverzicht {{year}}",
+    "pageSubtitle": "Je astrofotografie teruggekeken: de uren, de nachten, de objecten en de beelden.",
     "print": "Afdrukken",
-    "rangeLabel": "Seizoen",
+    "rangeLabel": "Periode",
     "from": "Van",
     "to": "Tot",
     "presets": {
@@ -911,8 +912,8 @@
       "last12": "Laatste 12 maanden"
     },
     "printRange": "Nachten van {{from}} tot {{to}}",
-    "loading": "Het seizoen wordt opgeteld…",
-    "error": "Het seizoen kon niet worden berekend.",
+    "loading": "De periode wordt opgeteld…",
+    "error": "De terugblik kon niet worden berekend.",
     "empty": "In deze periode is niets opgenomen.",
     "tiles": {
       "hours": "uur integratie",
@@ -968,6 +969,6 @@
       "imagedUnknown_one": "Voor {{count}} opgenomen nacht is geen weer bewaard.",
       "imagedUnknown_other": "Voor {{count}} opgenomen nachten is geen weer bewaard."
     },
-    "fromObservations": "Seizoen"
+    "fromObservations": "Terugblik"
   }
 }

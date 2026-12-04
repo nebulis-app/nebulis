@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { presetOf, presetRange } from '../../src/lib/season';
+import { calendarYearOf, presetOf, presetRange } from '../../src/lib/season';
 
 describe('season presets', () => {
   const today = new Date(2026, 11, 4, 21, 0);
@@ -14,5 +14,11 @@ describe('season presets', () => {
     expect(presetOf('2026-01-01', '2026-12-31', today)).toBe('thisYear');
     expect(presetOf('2025-12-05', '2026-12-04', today)).toBe('last12');
     expect(presetOf('2025-09-01', '2026-04-30', today)).toBe('custom');
+  });
+
+  it('titles a range by its year only when it is exactly one calendar year', () => {
+    expect(calendarYearOf('2026-01-01', '2026-12-31')).toBe(2026);
+    expect(calendarYearOf('2025-12-05', '2026-12-04')).toBeNull();
+    expect(calendarYearOf('2026-01-01', '2026-06-30')).toBeNull();
   });
 });

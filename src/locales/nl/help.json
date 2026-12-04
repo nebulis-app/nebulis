@@ -46,7 +46,7 @@
     "control": "Bedieningscentrum",
     "controlSetup": "Bediening instellen",
     "logbook": "Logboek",
-    "season": "Seizoen"
+    "season": "Terugblik"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -474,20 +474,20 @@
     "step3Caption": "Logboek"
   },
   "season": {
-    "title": "Seizoen",
-    "lead": "Kijk terug op een seizoen astrofotografie: de uren, de nachten tegenover het weer, de objecten en de beelden. Alles komt uit je bibliotheek; er valt niets in te typen.",
-    "step1Title": "Kies het seizoen",
-    "step1Body": "Open Seizoen vanaf de pagina Waarnemingen, naast de totalen, of zet het menu-item aan onder Instellingen → Algemeen → Navigatiebalk. Kies dit jaar, vorig jaar of de laatste 12 maanden, of je eigen data: een seizoen van herfst tot lente kan ook. Nachten tellen op de datum van de avond.",
-    "step1Alt": "De pagina Seizoen met de totalen en de uren per maand",
-    "step1Caption": "Waarnemingen → Seizoen",
+    "title": "Terugblik",
+    "lead": "Kijk terug op een jaar, of een willekeurige periode van je astrofotografie: de uren, de nachten tegenover het weer, de objecten en de beelden. Alles komt uit je bibliotheek; er valt niets in te typen.",
+    "step1Title": "Kies de periode",
+    "step1Body": "Open Terugblik vanaf de pagina Waarnemingen, naast de totalen, of zet het menu-item aan onder Instellingen → Algemeen → Navigatiebalk. Kies dit jaar, vorig jaar of de laatste 12 maanden, of je eigen data: een seizoen van herfst tot lente kan ook. Nachten tellen op de datum van de avond.",
+    "step1Alt": "De pagina Terugblik met de totalen en de uren per maand",
+    "step1Caption": "Waarnemingen → Terugblik",
     "step2Title": "Lees de uren en het weer",
-    "step2Body": "De uren zijn dezelfde als op de objectpagina's, opgeteld per maand, telescoop en filter. Nachten en weer zet elke nacht af tegen de bewolking op je actieve locatie: helder, half bewolkt of bewolkt, opgenomen of niet. Nachten van voordat Nebulis de weersverwachting bewaarde, worden de eerste keer dat je een seizoen opent aangevuld uit het weerarchief van Open-Meteo; de laatste zes nachten wachten tot het archief bij is. Beste nachten zet de opgenomen nachten op volgorde van dezelfde nachtscore als de Weersverwachting.",
+    "step2Body": "De uren zijn dezelfde als op de objectpagina's, opgeteld per maand, telescoop en filter. Nachten en weer zet elke nacht af tegen de bewolking op je actieve locatie: helder, half bewolkt of bewolkt, opgenomen of niet. Nachten van voordat Nebulis de weersverwachting bewaarde, worden de eerste keer dat je een periode opent aangevuld uit het weerarchief van Open-Meteo; de laatste zes nachten wachten tot het archief bij is. Beste nachten zet de opgenomen nachten op volgorde van dezelfde nachtscore als de Weersverwachting.",
     "step2Alt": "Uren per telescoop en per filter, daarna de nachten tegenover het weer",
-    "step2Caption": "Seizoen → Nachten en weer",
+    "step2Caption": "Terugblik → Nachten en weer",
     "step3Title": "Zie wat het opleverde",
-    "step3Body": "Elk object dat in de periode is opgenomen staat op uren in de lijst, gemarkeerd als Nieuw als het voor het seizoen geen nacht had en als Af als er een bewerkt beeld aan is toegevoegd. Daarna volgen de beelden die in het seizoen zijn toegevoegd. Afdrukken bewaart de pagina zoals hij is, op papier of als pdf; er staat geen locatienaam of positie op.",
-    "step3Alt": "De objecten van het seizoen met hun uren, daarna de toegevoegde beelden",
-    "step3Caption": "Seizoen → Objecten"
+    "step3Body": "Elk object dat in de periode is opgenomen staat op uren in de lijst, gemarkeerd als Nieuw als het voor de periode geen nacht had en als Af als er een bewerkt beeld aan is toegevoegd. Daarna volgen de beelden die in de periode zijn toegevoegd. Afdrukken bewaart de pagina zoals hij is, op papier of als pdf; er staat geen locatienaam of positie op.",
+    "step3Alt": "De objecten van de periode met hun uren, daarna de toegevoegde beelden",
+    "step3Caption": "Terugblik → Objecten"
   },
   "control": {
     "title": "Bedieningscentrum",

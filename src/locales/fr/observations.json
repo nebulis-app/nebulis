@@ -899,10 +899,11 @@
     "unreachable": "Dossier de la bibliothèque inaccessible. Affichage du dernier contenu connu."
   },
   "season": {
-    "pageTitle": "Saison",
-    "pageSubtitle": "Le bilan d'une saison d'imagerie : les heures, les nuits, les objets et les images.",
+    "pageTitle": "Rétrospective",
+    "pageTitleYear": "Rétrospective {{year}}",
+    "pageSubtitle": "Le bilan de votre imagerie : les heures, les nuits, les objets et les images.",
     "print": "Imprimer",
-    "rangeLabel": "Saison",
+    "rangeLabel": "Période",
     "from": "Du",
     "to": "Au",
     "presets": {
@@ -911,8 +912,8 @@
       "last12": "12 derniers mois"
     },
     "printRange": "Nuits du {{from}} au {{to}}",
-    "loading": "Calcul de la saison…",
-    "error": "Impossible de calculer la saison.",
+    "loading": "Calcul de la période…",
+    "error": "Impossible de calculer la rétrospective.",
     "empty": "Rien n'a été imagé sur cette période.",
     "tiles": {
       "hours": "heures d'intégration",
@@ -968,6 +969,6 @@
       "imagedUnknown_one": "{{count}} nuit imagée n'a pas de météo enregistrée.",
       "imagedUnknown_other": "{{count}} nuits imagées n'ont pas de météo enregistrée."
     },
-    "fromObservations": "Saison"
+    "fromObservations": "Rétrospective"
   }
 }

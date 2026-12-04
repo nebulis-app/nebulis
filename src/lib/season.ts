@@ -20,3 +20,9 @@ export function presetOf(from: string, to: string, today: Date): SeasonPreset {
   }
   return 'custom';
 }
+
+/** The year a range covers exactly (1 January to 31 December), else null: such a range is titled "2026 in Review". */
+export function calendarYearOf(from: string, to: string): number | null {
+  const y = from.slice(0, 4);
+  return from === `${y}-01-01` && to === `${y}-12-31` ? Number(y) : null;
+}

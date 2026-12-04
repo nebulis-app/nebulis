@@ -8,7 +8,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { getInputClass } from '../components/ui/formClasses';
 import { formatDate, formatNumber } from '../lib/formatLocale';
 import { getSeason, type SeasonSummary } from '../lib/api/season';
-import { presetOf, presetRange } from '../lib/season';
+import { calendarYearOf, presetOf, presetRange } from '../lib/season';
 
 const hours = (sec: number) => formatNumber(sec / 3600, { maximumFractionDigits: sec >= 36_000 ? 0 : 1 });
 const nightLabel = (night: string) => formatDate(new Date(`${night}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -27,6 +27,7 @@ export function SeasonPage() {
   const from = params.get('from') ?? fallback.from;
   const to = params.get('to') ?? fallback.to;
   const preset = presetOf(from, to, today);
+  const year = calendarYearOf(from, to);
   const setRange = (r: { from: string; to: string }) => setParams(r.from <= r.to ? r : { from: r.to, to: r.from }, { replace: true });
 
   const query = useQuery({ queryKey: ['season', from, to], queryFn: () => getSeason(from, to), staleTime: 60_000 });
@@ -39,7 +40,7 @@ export function SeasonPage() {
     // a `data-print-document`, so the printed reports' rule keeps it rather than hiding it with the rest of the app.
     <div className="space-y-6" data-season-print data-print-document>
       <PageHeader
-        title={t('season.pageTitle')}
+        title={year !== null ? t('season.pageTitleYear', { year }) : t('season.pageTitle')}
         subtitle={t('season.pageSubtitle')}
         icon={CalendarRange}
         actions={

@@ -109,6 +109,14 @@ describe('normalizeFilterName', () => {
     expect(normalizeFilterName('Luminance')).toBe('L');
   });
 
+  it('counts the DWARF 3 filter renamed from "Duo-Band" to "HO" as one filter', () => {
+    for (const raw of ['HO', 'ho', 'Duo-Band', 'duo band', 'Duo-Band Filter']) {
+      expect(normalizeFilterName(raw), raw).toBe('HO');
+    }
+    // Still the user's call when they name it otherwise.
+    expect(normalizeFilterName('Duo-Band', new Map([['duo-band', 'Dual-band']]))).toBe('Dual-band');
+  });
+
   it('treats empty and "none" values as the no-filter bucket', () => {
     for (const raw of [null, undefined, '', '  ', 'None', 'No Filter', 'N/A']) {
       expect(normalizeFilterName(raw)).toBe('');
@@ -207,7 +215,7 @@ describe('getIntegrationBreakdown', () => {
 
     const b = getIntegrationBreakdown(OBJECT_ID);
     expect(b.filters.map(f => [f.filter, f.exposureSec])).toEqual([
-      ['Duo-Band', 60],
+      ['HO', 60],
       [null, DEFAULT_EXPOSURE_SEC],
     ]);
   });

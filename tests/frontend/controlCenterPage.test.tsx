@@ -100,10 +100,23 @@ describe('telescope switcher', () => {
 describe('control center page', () => {
   it('says how to add a Seestar when there is none', () => {
     const client = new QueryClient();
-    client.setQueryData(['telescopes'], [{ id: 'd1', name: 'Dwarf', kind: 'dwarf-3', archivedAt: null }]);
+    // A DWARF II takes no shooting schedule, so it has no page here.
+    client.setQueryData(['telescopes'], [{ id: 'd1', name: 'Dwarf', kind: 'dwarf-2', archivedAt: null }]);
     const markup = page(<ControlCenter />, client);
     for (const text of ['No Seestar set up yet', 'Open Settings']) expect(markup).toContain(text);
     expect(markup).toContain('href="/settings?tab=hardware"');
+  });
+
+  it('lists a DWARF 3 and shows the plan it holds instead of live control', () => {
+    const client = new QueryClient();
+    client.setQueryData(['telescopes'], [{ id: 'd3', name: 'Field DWARF', kind: 'dwarf-3', archivedAt: null, color: '#fff', model: 'DWARF 3' }]);
+    client.setQueryData(['dwarf-telescopes'], [{ id: 'd3', name: 'Field DWARF', kind: 'dwarf-3', modelLabel: 'DWARF 3', host: '192.0.2.10', exposures: [], gainMin: 0, gainMax: 0, gainStep: 1, gains: [], filters: [], fieldTested: true }]);
+    const markup = renderToStaticMarkup(
+      <ThemeProvider><QueryClientProvider client={client}><MemoryRouter initialEntries={['/control/d3']}><Routes><Route path="/control/:id" element={<ControlCenter />} /></Routes></MemoryRouter></QueryClientProvider></ThemeProvider>,
+    );
+    expect(markup).toContain('Field DWARF');
+    expect(markup).toContain('Plan set on the telescope');
+    expect(markup).not.toContain('No Seestar set up yet');
   });
 
   it('does not list an archived Seestar', () => {

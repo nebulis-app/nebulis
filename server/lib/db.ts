@@ -2410,6 +2410,27 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_imageFavorites_user ON imageFavorites
   }
 }
 
+// ─── plannedSessions: capture settings and DWARF schedule export ────────────
+// What a telescope needs to shoot the block on its own (server/lib/
+// dwarfSchedule/): which profile, sub exposure, gain and optional frame count.
+// The dwarf* columns record the on-device shooting schedule the block was last
+// sent in and a hash of the task as sent, so an edit since then reads as unsent.
+// No foreign key on telescopeId, like librarySessions: deleting a profile must
+// never delete a plan.
+{
+  const cols = db.prepare<[], { name: string }>('PRAGMA table_info(plannedSessions)').all();
+  const add = (name: string, type: string) => {
+    if (!cols.some(c => c.name === name)) db.prepare(`ALTER TABLE plannedSessions ADD COLUMN ${name} ${type}`).run();
+  };
+  add('telescopeId', 'TEXT');
+  add('exposureSec', 'REAL');
+  add('gain', 'INTEGER');
+  add('frameCount', 'INTEGER');
+  add('dwarfScheduleId', 'TEXT');
+  add('dwarfExportedAt', 'TEXT');
+  add('dwarfExportHash', 'TEXT');
+}
+
 /**
  * Seed the first observing site from the legacy `appSettings` location columns.
  *

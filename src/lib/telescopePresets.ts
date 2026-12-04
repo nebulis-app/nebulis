@@ -174,6 +174,12 @@ export function isDwarfKind(kind: TelescopeKind): boolean {
 }
 
 /** True for ZWO SeeStar models. Keep in sync with server/lib/types/telescopeKind.ts. */
+/** A DWARF that takes the night's plan as an on-device shooting schedule from "Run on telescope": the models field-tested with one
+ *  (`fieldTested` in server/lib/dwarfSchedule/models.ts). */
+export function isScheduleDwarfKind(kind: TelescopeKind): boolean {
+  return kind === 'dwarf-3';
+}
+
 export function isSeestarKind(kind: TelescopeKind): boolean {
   return kind === 'seestar-s50' || kind === 'seestar-s50-pro'
     || kind === 'seestar-s30' || kind === 'seestar-s30-pro';

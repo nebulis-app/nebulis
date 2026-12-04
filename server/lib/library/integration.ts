@@ -32,6 +32,7 @@ import fs from 'fs';
 import path from 'path';
 import db from '../db.js';
 import { parseFitsHeader } from '../fitsParser.js';
+import { dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
 import { getLibraryFilesForObject, getLibraryFileRow, sessionDateForRow, resolverFor } from './libraryFiles.js';
 import { getObjectLayout } from './libraryLayout.js';
 import { listIndexedEntries, objectFolderPresent, rowStat } from './libraryIndex.js';
@@ -76,11 +77,6 @@ const BUILTIN_ALIASES: Record<string, string> = {
   r: 'R', red: 'R',
   g: 'G', green: 'G',
   b: 'B', blue: 'B',
-  // The DWARF 3's built-in Hα + OIII filter: firmware up to 2026 names it
-  // "Duo-Band" (its schedule protocol "Duo-Band Filter"); later firmware "HO",
-  // in the sub's name, its FITS FILTER card and the session's shotsInfo.json
-  // alike. One filter, so one bucket, under the name new frames carry.
-  duoband: 'HO', duobandfilter: 'HO', ho: 'HO',
 };
 
 /** Raw values that mean "no filter". */
@@ -179,8 +175,10 @@ export function readSubFrameHeader(absPath: string): SubFrameHeaderValues | null
     const filter = header.values['FILTER'];
     const exp = header.values['EXPTIME'] ?? header.values['EXPOSURE'];
     const expNum = typeof exp === 'number' ? exp : Number.parseFloat(String(exp ?? ''));
+    // A DWARF's renamed filter ("Duo-Band", now "HO") is read under its current name.
+    const rawFilter = filter === undefined || filter === null ? null : String(filter);
     return {
-      rawFilter: filter === undefined || filter === null ? null : String(filter),
+      rawFilter: rawFilter !== null && isDwarfHeader(header.values) ? dwarfFilterName(rawFilter) : rawFilter,
       exposureSec: Number.isFinite(expNum) && expNum > 0 ? expNum : null,
     };
   } catch {

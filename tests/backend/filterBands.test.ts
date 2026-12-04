@@ -33,7 +33,7 @@ describe('bandForFilterName', () => {
     for (const f of ['L-Pro', 'LPRO']) expect(bandForFilterName(f), f).toBe('broadband');
   });
 
-  it('reads the DWARF 3 HO filter, old and new name, as narrowband', () => {
+  it('reads the DWARF 3 HO filter, by its old and new name, as narrowband', () => {
     for (const f of ['HO', 'Duo-Band', 'Duo-Band Filter']) {
       expect(bandForFilterName(f), f).toBe('narrowband');
       expect(client.bandForFilterName(f), f).toBe('narrowband');

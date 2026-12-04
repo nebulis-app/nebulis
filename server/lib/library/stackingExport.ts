@@ -22,6 +22,7 @@ import fs from 'fs';
 import path from 'path';
 import { parseFitsHeader } from '../fitsParser.js';
 import { parseFilename } from '../telescopeFiles.js';
+import { dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
 import {
   angleGroups,
   matchGroup,
@@ -188,7 +189,9 @@ export function readLightSettings(
     const value = Number.parseFloat(m[1].replace('_', '.'));
     return m[2].toLowerCase() === 'ms' ? value / 1000 : value;
   };
-  const headerFilter = values['FILTER'] === undefined ? '' : String(values['FILTER']).trim();
+  const rawHeaderFilter = values['FILTER'] === undefined ? '' : String(values['FILTER']).trim();
+  // A DWARF's renamed filter ("Duo-Band", now "HO") under its current name, as everywhere else.
+  const headerFilter = rawHeaderFilter && isDwarfHeader(values) ? dwarfFilterName(rawHeaderFilter) : rawHeaderFilter;
   const exposure = num(values['EXPTIME'] ?? values['EXPOSURE']) ?? exposureFromName();
   return {
     filter: headerFilter || parseFilename(fileName).filter || null,

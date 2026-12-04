@@ -109,14 +109,6 @@ describe('normalizeFilterName', () => {
     expect(normalizeFilterName('Luminance')).toBe('L');
   });
 
-  it('counts the DWARF 3 filter renamed from "Duo-Band" to "HO" as one filter', () => {
-    for (const raw of ['HO', 'ho', 'Duo-Band', 'duo band', 'Duo-Band Filter']) {
-      expect(normalizeFilterName(raw), raw).toBe('HO');
-    }
-    // Still the user's call when they name it otherwise.
-    expect(normalizeFilterName('Duo-Band', new Map([['duo-band', 'Dual-band']]))).toBe('Dual-band');
-  });
-
   it('treats empty and "none" values as the no-filter bucket', () => {
     for (const raw of [null, undefined, '', '  ', 'None', 'No Filter', 'N/A']) {
       expect(normalizeFilterName(raw)).toBe('');
@@ -157,6 +149,15 @@ describe('readSubFrameHeader', () => {
     // 40 filler cards push FILTER/EXPTIME into the second block.
     fs.writeFileSync(file, fitsBuffer([['FILTER', 'OIII'], ['EXPTIME', 300]], 40));
     expect(readSubFrameHeader(file)).toEqual({ rawFilter: 'OIII', exposureSec: 300 });
+  });
+
+  it('reads a DWARF "Duo-Band" filter under its current name, "HO", and no other make', () => {
+    const dwarf = path.join(LIBRARY_DIR, 'dwarf-duo.fits');
+    fs.writeFileSync(dwarf, fitsBuffer([['FILTER', 'Duo-Band'], ['TELESCOP', 'DWARF 3'], ['EXPTIME', 60]]));
+    expect(readSubFrameHeader(dwarf)).toEqual({ rawFilter: 'HO', exposureSec: 60 });
+    const zwo = path.join(LIBRARY_DIR, 'zwo-duo.fits');
+    fs.writeFileSync(zwo, fitsBuffer([['FILTER', 'Duo-Band'], ['TELESCOP', 'ZWO AM5'], ['EXPTIME', 60]]));
+    expect(readSubFrameHeader(zwo)).toEqual({ rawFilter: 'Duo-Band', exposureSec: 60 });
   });
 
   it('returns null for an unreadable or truncated file', () => {
@@ -215,7 +216,7 @@ describe('getIntegrationBreakdown', () => {
 
     const b = getIntegrationBreakdown(OBJECT_ID);
     expect(b.filters.map(f => [f.filter, f.exposureSec])).toEqual([
-      ['HO', 60],
+      ['Duo-Band', 60],
       [null, DEFAULT_EXPOSURE_SEC],
     ]);
   });

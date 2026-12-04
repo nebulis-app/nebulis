@@ -39,6 +39,7 @@
  */
 import { getSettingsData } from './telescopes.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from './timezone.js';
+import { dwarfFilterName } from './dwarfFilters.js';
 
 export interface ParsedFilename {
   /** The name that was parsed. */
@@ -444,7 +445,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
     return {
       type: 'sub',
       target,
-      filter: mode || undefined,
+      filter: dwarfFilterName(mode) || undefined,
       timestamp: ts,
       date: `${y}-${mo}-${d}`,
       extension: ext,
@@ -516,7 +517,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
       type: isSub ? 'sub' : 'stacked',
       subIndex: idx ? parseInt(idx) : undefined,
       target: target.replace(/_/g, ' '),
-      filter: mode || undefined,
+      filter: dwarfFilterName(mode) || undefined,
       timestamp: `${y}${mo}${d}-${hh}${mm}${ss}`,
       date: `${y}-${mo}-${d}`,
       extension: ext,

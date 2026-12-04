@@ -1970,6 +1970,38 @@ for (const table of ['alertChannels', 'alertDevices']) {
   }
 }
 
+// ─── DWARF 3 filter renamed "Duo-Band" → "HO" ────────────────────────────────
+// Newer DWARF 3 firmware names its Hα + OIII filter "HO" where older firmware
+// wrote "Duo-Band"; frames from a DWARF are now read under the current name
+// (see dwarfFilters.ts). What was saved under the old name moves over once:
+// - the header cache forgets "Duo-Band" entries, so they are read again, and
+//   the re-read decides (a ZWO "Duo-Band" filter keeps its name);
+// - DWARF sidecar rows (shotsInfo.json; not a user's meta.json) take "HO";
+// - an integration goal on "Duo-Band" for an object holding DWARF sessions
+//   moves to "HO", unless that object already has an "HO" goal.
+{
+  const lmCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryMeta)').all();
+  if (!lmCols.some(c => c.name === 'dwarfHoFilterRenamed')) {
+    db.prepare('ALTER TABLE libraryMeta ADD COLUMN dwarfHoFilterRenamed INTEGER NOT NULL DEFAULT 0').run();
+    const old = "('duo-band', 'duo-band filter')";
+    const dwarfObjects = `SELECT DISTINCT objectId FROM libraryFiles
+                           WHERE relPath LIKE '%DWARF!_RAW!_%' ESCAPE '!' OR relPath LIKE '%DWARF3!_RAW!_%' ESCAPE '!'`;
+    db.transaction(() => {
+      db.prepare(`DELETE FROM subFrameHeaderCache WHERE lower(trim(rawFilter)) IN ${old}`).run();
+      db.prepare(
+        `UPDATE captureInfo SET filter = 'HO'
+          WHERE lower(trim(filter)) IN ${old}
+            AND (sourceRelPath IS NULL OR lower(sourceRelPath) NOT LIKE '%meta.json')`,
+      ).run();
+      db.prepare(
+        `UPDATE OR IGNORE objectIntegrationGoals SET filter = 'HO'
+          WHERE lower(trim(filter)) IN ${old} AND objectId IN (${dwarfObjects})`,
+      ).run();
+      db.prepare('UPDATE libraryMeta SET dwarfHoFilterRenamed = 1 WHERE id = 1').run();
+    })();
+  }
+}
+
 // ─── Backfill telescopeTransports from legacy single-transport columns ──────
 // Each existing telescopeProfile gets one transport row mirroring its current
 // connectionType / hostname / shareName / username / password / localPath.

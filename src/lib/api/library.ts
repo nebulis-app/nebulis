@@ -1721,7 +1721,31 @@ export interface FilterRemaining {
   goalSec: number;
   exposureSec: number;
   remainingSec: number;
+  /** Hours left to the signal-to-noise goal; 0 once reached, null when not measured. Absent from an older server. */
+  snrHoursLeft?: number | null;
 }
+
+/** One filter's signal-to-noise estimate (server/lib/library/signalToNoise.ts). */
+export interface FilterSignalToNoise {
+  filter: string | null;
+  snr: number;
+  goal: number;
+  hoursLeft: number | null;
+  frames: number;
+  measuredFrames: number;
+  exposureSec: number;
+  perHour: number | null;
+}
+
+export interface ObjectSignalToNoise {
+  objectId: string;
+  goal: number;
+  filters: FilterSignalToNoise[];
+}
+
+/** Signal-to-noise reached and hours left per filter, for an object and its variants. */
+export const getObjectSignalToNoise = (objectId: string) =>
+  fetchJSON<ObjectSignalToNoise>(`/library/objects/${encodeURIComponent(objectId)}/integration/snr?includeVariants=true`);
 
 export interface ObjectIntegrationProgress {
   objectId: string;

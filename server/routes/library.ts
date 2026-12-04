@@ -79,6 +79,7 @@ import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
 import { buildStackingPlan, buildExportEntries, exportFileName } from '../lib/library/stackingExport.js';
+import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
 import { normalizeCatalogId, mimeTypeForExtension } from '../lib/telescopeFiles.js';
 import {
@@ -2992,6 +2993,19 @@ router.get('/objects/:objectId/integration/filters', async (req: Request, res: R
     res.apiSuccess(await getIntegrationBreakdownAsync(objectId, ids));
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to compute integration per filter';
+    res.apiError(500, 'STATS_FAILED', message);
+  }
+});
+
+// Signal-to-noise reached and hours left per filter (server/lib/library/signalToNoise.ts).
+router.get('/objects/:objectId/integration/snr', async (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const ids = req.query.includeVariants === 'true' ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
+    res.apiSuccess(objectSignalToNoise(objectId, ids));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to estimate the signal-to-noise';
     res.apiError(500, 'STATS_FAILED', message);
   }
 });

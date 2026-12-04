@@ -354,6 +354,10 @@
         "label": "Analyser les images après l’import",
         "description": "Évalue en arrière-plan chaque nouvelle image brute une fois l’import terminé, pour que la liste des sous-images soit déjà remplie à l’ouverture d’une nuit. Chaque fichier FITS est lu, c’est donc désactivé par défaut. Ouvrir une nuit l’analyse toujours à la demande."
       },
+      "snrGoal": {
+        "label": "Objectif de rapport signal/bruit",
+        "description": "Le rapport signal/bruit empilé de la partie la plus brillante d'un objet qui compte comme un résultat propre. La page de l'objet indique les heures restantes par filtre pour l'atteindre, et Planifier ma nuit privilégie les filtres qui en sont le plus proches. Mesuré par l'analyse des images : augmentez-le pour les nébuleuses faibles."
+      },
       "solarSystem": {
         "label": "Astéroïdes et comètes",
         "description": "Annoter peut montrer les astéroïdes et comètes présents dans une image au moment de la prise de vue. Le service gratuit SkyBoT de l'IMCCE (Paris) est interrogé sur la position et l'heure de l'image, uniquement quand vous activez la couche dans la visionneuse, et la réponse est conservée. Nécessite une image résolue astrométriquement dont l'heure de prise de vue est connue."

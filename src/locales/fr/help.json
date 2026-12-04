@@ -420,7 +420,11 @@
     "step4Title": "Grouper et filtrer par rig",
     "step4Body": "La page d'objet peut grouper les nuits par rig. La liste des observations a une colonne Rig et un filtre Rig.",
     "step4Alt": "Une page d'objet avec les nuits groupées par rig",
-    "step4Caption": "Page d'objet → Grouper par rig"
+    "step4Caption": "Page d'objet → Grouper par rig",
+    "step5Title": "Voir où en est chaque filtre d'un résultat propre",
+    "step5Body": "Sous le temps de chaque filtre, la carte Intégration donne son rapport signal/bruit : de combien la partie la plus brillante de l'objet ressort du bruit du ciel dans la pile, estimé à partir des images mesurées par l'analyse des images. Suivent les heures qu'il faut encore pour atteindre l'objectif réglé dans Paramètres → Bibliothèque → Objectif de rapport signal/bruit (100 par défaut). Survolez-le pour voir de combien d'images il vient et ce qu'apporte une heure de plus. Les images rejetées ne comptent pas, et une image voilée compte peu, comme dans une pile pondérée. Avec l'option qui privilégie les objectifs non atteints, Planifier ma nuit photographie d'abord le filtre le plus proche de son objectif, et laisse de côté un filtre dont la pile est déjà propre.",
+    "step5Alt": "La carte Intégration avec le rapport signal/bruit de chaque filtre et les heures restantes jusqu'à l'objectif",
+    "step5Caption": "Page de l'objet → Intégration → Rapport signal/bruit"
   },
   "skyMap": {
     "title": "Carte du ciel",

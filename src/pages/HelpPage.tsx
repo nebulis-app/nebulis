@@ -100,6 +100,7 @@ import skyMapSkyShot from '../assets/help/sky-map/sky.webp';
 import skyMapUniverseShot from '../assets/help/sky-map/universe.webp';
 import skyMapPhoneShot from '../assets/help/sky-map/phone.webp';
 import integrationGroupByRigShot from '../assets/help/integration/group-by-rig.webp';
+import integrationSnrShot from '../assets/help/integration/snr.webp';
 import annotateRingsShot from '../assets/help/annotate/rings.webp';
 import annotateDownloadShot from '../assets/help/annotate/download.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
@@ -912,7 +913,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'integration':
       return (
         <GuideCard icon={Hourglass} title={t('integration.title')} lead={t('integration.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('integration', 4, t, [integrationCardShot, integrationAliasesShot, integrationRigShot, integrationGroupByRigShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('integration', 5, t, [integrationCardShot, integrationAliasesShot, integrationRigShot, integrationGroupByRigShot, integrationSnrShot])} />
         </GuideCard>
       );
 

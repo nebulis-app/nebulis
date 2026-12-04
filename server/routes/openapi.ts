@@ -1282,6 +1282,31 @@ export const spec = {
           darkEnd:    { ...isoDate, nullable: true, description: 'Astronomical dark ends; null when the night never gets that dark.' },
         },
       },
+      ObjectSignalToNoise: {
+        type: 'object',
+        required: ['objectId', 'goal', 'filters'],
+        properties: {
+          objectId: { type: 'string' },
+          goal:     { type: 'number', description: 'The signal-to-noise goal (Settings snrGoal)' },
+          filters: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['filter', 'snr', 'goal', 'hoursLeft', 'frames', 'measuredFrames', 'exposureSec', 'perHour'],
+              properties: {
+                filter:         nullable({ type: 'string' }),
+                snr:            { type: 'number', description: 'Stack signal-to-noise reached' },
+                goal:           { type: 'number' },
+                hoursLeft:      nullable({ type: 'number', description: 'Hours of exposure left to the goal; 0 once reached; null with no measured frame' }),
+                frames:         { type: 'integer', description: 'Light frames counted, rejected ones left out' },
+                measuredFrames: { type: 'integer' },
+                exposureSec:    { type: 'number' },
+                perHour:        nullable({ type: 'number', description: 'Squared signal-to-noise one hour brings, from the median frame' }),
+              },
+            },
+          },
+        },
+      },
       PlannerGoalInput: {
         type: 'object',
         required: ['filter', 'goalSec', 'remainingSec'],
@@ -1289,6 +1314,7 @@ export const spec = {
           filter:       nullable({ type: 'string' }),
           goalSec:      { type: 'number' },
           remainingSec: { type: 'number' },
+          snrHoursLeft: nullable({ type: 'number', description: 'Hours left to the signal-to-noise goal. When present it decides over remainingSec: 0 is a finished filter, and the closest filter is picked' }),
         },
       },
       PlannerPlanTarget: {
@@ -4081,6 +4107,7 @@ export const spec = {
           autoMeasureFrames: { type: 'boolean', default: false, description: 'Analyze new raw sub-frames in the background after an import, once the library is idle, so the Subframes list is already scored when opened' },
           annotateSolarSystem: { type: 'boolean', default: false, description: 'Let Annotate ask IMCCE SkyBoT which asteroids and comets were in a picture at its capture time (a third-party service, asked only when the layer is turned on)' },
           cometEphemerides: { type: 'boolean', default: false, description: 'Let the planner ask JPL Horizons for the positions of comets and asteroids (the ones added to the planner, and the comets in the library) from the site' },
+          snrGoal: { type: 'integer', minimum: 5, maximum: 1000, default: 100, description: 'Stacked signal-to-noise of the brighter part of an object that counts as a clean result, for the hours left per filter' },
           onboardingCompleted: { type: 'boolean' },
           prefetchCatalogAssets: { type: 'boolean', description: 'Toggles the bulk background prefetch job that warms catalog imagery/descriptions in the cache' },
           planetariumShowInfo: { type: 'boolean' },
@@ -5740,6 +5767,18 @@ export const spec = {
             description: 'Integration breakdown',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/IntegrationBreakdown' } } },
           },
+        },
+      },
+    },
+    '/library/objects/{objectId}/integration/snr': {
+      get: {
+        summary: 'Signal-to-noise reached and hours left per filter',
+        tags: ['Library (Local)'],
+        description: 'For each filter: the signal-to-noise of the stack of the object\u2019s brighter part, from each measured sub-frame\u2019s own (the root of the sum of their squares; rejected frames left out, unmeasured ones counted at the filter\u2019s median rate), and the hours of exposure still needed to reach `snrGoal` (Settings). In Frame Analysis units. Memoized for a minute.',
+        parameters: [subIdParam('objectId'), { name: 'includeVariants', in: 'query', schema: { type: 'boolean' } }],
+        responses: {
+          200: jsonResponse('The estimate per filter', 'ObjectSignalToNoise'),
+          500: { description: 'STATS_FAILED' },
         },
       },
     },

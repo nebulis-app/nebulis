@@ -2,7 +2,7 @@
  * Explore: the place to find something to photograph, and to keep the list of
  * what you found. A global search over the whole catalog (any name or
  * designation) sits in the page header above two tabs: Discover (tonight's best
- * targets from your site, and large tiles to browse by kind) and Wishlist
+ * targets from your site, what your own telescope should shoot tonight, and large tiles to browse by kind) and Wishlist
  * (what you have saved, see ExploreWishlist). Route: /explore, with
  * `?tab=wishlist` for the second tab (the old /wishlist redirects there) and
  * the drill-in lists at /explore/:category.
@@ -30,6 +30,7 @@ import { CatalogTile } from '../components/explore/CatalogTile';
 import { ExploreObjectSheet } from '../components/explore/ExploreObjectSheet';
 import { ExploreWishlist } from '../components/explore/ExploreWishlist';
 import { EXPLORE_CATEGORIES } from '../components/explore/categoryMeta';
+import { RigTonightRail } from '../components/explore/RigTonightRail';
 
 export function ExplorePage() {
   const { t } = useTranslation('catalogs');
@@ -113,6 +114,18 @@ export function ExplorePage() {
                 </button>
               </div>
             )}
+
+            <RigTonightRail
+              siteId={siteId}
+              sitesReady={ready}
+              fov={fov}
+              night={night.night}
+              upLabel={night.upLabel}
+              observerTimezone={categories.data?.observerTimezone ?? undefined}
+              actions={actions}
+              scheduledTimes={schedule.scheduledTimes}
+              onOpenRow={(rows, id) => setSheet({ rows, id })}
+            />
 
             {bestRows.length > 0 && (
               <section aria-labelledby="explore-best">

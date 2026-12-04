@@ -311,6 +311,10 @@
     "step3Body": "Add an object to your wishlist, plan it for tonight, or open Plan a night to pick from the next 30 nights. Your wishlist is the second tab on Explore, and Explore cards link back to the Planner. If you don't use Explore, hide it under Settings → General → Navigation bar.",
     "step3Alt": "An Explore card with the wishlist, Plan tonight and Plan a night buttons",
     "step3Caption": "Explore → Add or plan",
+    "step4Title": "What this telescope should shoot tonight",
+    "step4Body": "Tonight for this rig, at the top of Discover, lists what one of your telescopes should shoot tonight. Pick the telescope, and for an ASIAIR or other rig its optical configuration (native, reducer…). It keeps targets that fit its frame, suit its filters under tonight's Moon, and stay above your site's minimum for at least two hours, minus the meridian flip for a rig that flips. Objects with integration goals left come first. Each card says why: the goal it serves, when it is up and when it flips, and the filter. Open in Planner frames it for that telescope.",
+    "step4Alt": "The Tonight for this rig row on Explore, with cards saying why each target suits the telescope",
+    "step4Caption": "Explore → Tonight for this rig",
     "note": "Explore judges visibility from the observing site shown in its banner and framing from your telescope's field of view. Set both up under Settings → Sky and Settings → Telescopes first. If you have more than one site, switch between them in the banner."
   },
   "tourCatalogs": {

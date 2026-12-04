@@ -2,6 +2,7 @@
 ## Unreleased
 ### New
 - **Downloaded data:** **Settings -> Storage -> Cleanup** now lists what Nebulis has downloaded or built for itself and how much room each takes: Sky map tiles, framing and mosaic pictures, resized catalog pictures and thumbnails. **Clear** empties one, and it is fetched or built again when needed. Web only.
+- **Tonight for this rig:** at the top of **Explore**, pick one of your telescopes, and for an ASIAIR or other rig its optical configuration, to see what it should shoot tonight: targets that fit its frame, suit its filters under tonight's Moon, and stay up long enough, the meridian flip counted. Objects with integration goals left come first, and each card says why. **Open in Planner** frames it for that telescope. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Updated
 - **Backup Status:** the page opens on the same plain header as Library and Gallery instead of a banner, with **Sync now** or **Cancel** beside the title and the last sync, telescopes online and recent totals on one line. While a sync runs, a progress bar with the object, percent, files, data, speed and time left sits under it. Before, the bar was hidden whenever the banner was collapsed.

@@ -504,6 +504,29 @@
       "seeAll": "Alles bekijken",
       "titleOn": "Het beste op {{date}}"
     },
+    "rig": {
+      "title": "Vannacht voor deze opstelling",
+      "telescope": "Telescoop",
+      "config": "Optische configuratie",
+      "configOption": "{{name}} · {{focal}} mm",
+      "loading": "Zoeken wat vannacht bij deze opstelling past…",
+      "empty": "Vannacht past vanaf je locatie niets goed bij deze opstelling.",
+      "noOptics": "Deze telescoop heeft nog geen optische configuratie, dus wat in zijn beeldveld past is niet te beoordelen. Voeg er een toe in Instellingen → Telescopen.",
+      "why": {
+        "goal": "Bezig: doel {{filter}}, nog {{left}}",
+        "goalNoFilter": "Bezig: nog {{left}} tot het doel",
+        "started_one": "{{count}} nacht al met deze opstelling",
+        "started_other": "{{count}} nachten al met deze opstelling",
+        "up": "Zichtbaar {{range}}, {{hours}} u",
+        "upFlip": "Zichtbaar {{range}}, {{hours}} u, meridiaanflip om {{flip}} ({{pause}} min)",
+        "narrowband": "Smalband: gaat bij een maan van {{moon}} %",
+        "narrowbandThrough": "Smalband met {{filters}}: gaat bij een maan van {{moon}} %",
+        "dark": "Breedband in een donkere nacht",
+        "darkThrough": "Breedband met {{filters}} in een donkere nacht",
+        "broadbandMoon": "Breedband: maan {{moon}} %, op {{separation}}°",
+        "broadbandMoonDown": "Breedband: de maan van {{moon}} % is ondertussen onder"
+      }
+    },
     "browse": {
       "title": "Bladeren per soort",
       "byCatalog": "Bladeren op catalogus"

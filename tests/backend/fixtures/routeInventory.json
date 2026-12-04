@@ -687,6 +687,13 @@
   },
   {
     "method": "GET",
+    "path": "/explore/rig-tonight",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/explore/search",
     "guards": [
       "<anonymous>"

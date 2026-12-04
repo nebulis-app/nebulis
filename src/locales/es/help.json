@@ -311,6 +311,10 @@
     "step3Body": "Añade un objeto a tu lista de deseos, planifícalo para esta noche, o abre Planificar una noche para elegir entre las próximas 30 noches. Tu lista de deseos es la segunda pestaña de Explorar, y las tarjetas de Explorar enlazan de vuelta al Planificador. Si no usas Explorar, ocúltalo en Configuración → General → Barra de navegación.",
     "step3Alt": "Una tarjeta de Explorar con los botones de lista de deseos, Planificar esta noche y Planificar una noche",
     "step3Caption": "Explorar → Añadir o planificar",
+    "step4Title": "Lo que este telescopio debería fotografiar esta noche",
+    "step4Body": "Esta noche para este equipo, arriba en Descubrir, lista lo que uno de tus telescopios debería fotografiar esta noche. Elige el telescopio y, para un ASIAIR u otro equipo, su configuración óptica (nativa, reductor…). Conserva los objetivos que caben en su campo, convienen a sus filtros con la Luna de esta noche y siguen por encima del mínimo de tu sitio al menos dos horas, descontando el giro de meridiano en un equipo que lo hace. Los objetos con metas de integración pendientes van primero. Cada tarjeta dice por qué: la meta que sirve, cuándo está visible y cuándo gira, y el filtro. Abrir en el Planificador lo encuadra para ese telescopio.",
+    "step4Alt": "La fila Esta noche para este equipo de Explorar, con tarjetas que dicen por qué cada objetivo conviene al telescopio",
+    "step4Caption": "Explorar → Esta noche para este equipo",
     "note": "Explorar juzga la visibilidad según el sitio de observación que aparece en su banner y el encuadre según el campo de visión de tu telescopio. Configura ambos antes en Configuración → Cielo y Configuración → Telescopios. Si tienes más de un sitio, cambia entre ellos en el banner."
   },
   "tourCatalogs": {

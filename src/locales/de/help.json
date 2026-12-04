@@ -45,7 +45,8 @@
     "troubleshooting": "Fehlerbehebung",
     "control": "Steuerung",
     "controlSetup": "Steuerung einrichten",
-    "logbook": "Logbuch"
+    "logbook": "Logbuch",
+    "season": "Saison"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -471,6 +472,22 @@
     "step3Body": "Die Seite Logbuch zeigt die Einträge jeder Nacht mit den in dieser Nacht aufgenommenen Objekten. Filtern Sie nach Art, durchsuchen Sie den Text oder tragen Sie etwas für eine beliebige Nacht ein. Der Menüpunkt ist zunächst ausgeblendet: Aktivieren Sie ihn unter Einstellungen → Allgemein → Navigationsleiste.",
     "step3Alt": "Die Logbuch-Seite mit den Einträgen einer Nacht unter ihrem Datum",
     "step3Caption": "Logbuch"
+  },
+  "season": {
+    "title": "Saison",
+    "lead": "Blicken Sie auf eine Saison Astrofotografie zurück: die Stunden, die Nächte gegen das Wetter, die Objekte und die Bilder. Alles kommt aus Ihrer Bibliothek, es gibt nichts einzutippen.",
+    "step1Title": "Wählen Sie die Saison",
+    "step1Body": "Öffnen Sie Saison auf der Seite Beobachtungen neben den Summen, oder schalten Sie den Menüpunkt unter Einstellungen → Allgemein → Navigationsleiste ein. Wählen Sie dieses Jahr, letztes Jahr oder die letzten 12 Monate, oder eigene Daten: eine Saison von Herbst bis Frühling geht auch. Nächte zählen nach dem Datum des Abends.",
+    "step1Alt": "Die Seite Saison mit ihren Summen und den Stunden pro Monat",
+    "step1Caption": "Beobachtungen → Saison",
+    "step2Title": "Lesen Sie Stunden und Wetter",
+    "step2Body": "Die Stunden sind dieselben wie auf den Objektseiten, zusammengezählt nach Monat, Teleskop und Filter. Nächte und Wetter stellt jede Nacht ihrer Bewölkung am aktiven Standort gegenüber: klar, teils bewölkt oder bewölkt, aufgenommen oder nicht. Nächte, bevor Nebulis die Vorhersage aufbewahrt hat, werden beim ersten Öffnen einer Saison aus dem Wetterarchiv von Open-Meteo ergänzt; die letzten sechs Nächte warten, bis das Archiv nachgezogen hat. Beste Nächte ordnet die aufgenommenen Nächte nach derselben Nachtwertung wie die Vorhersage.",
+    "step2Alt": "Stunden nach Teleskop und nach Filter, dann die Nächte gegen das Wetter",
+    "step2Caption": "Saison → Nächte und Wetter",
+    "step3Title": "Sehen Sie, was daraus wurde",
+    "step3Body": "Jedes im Zeitraum aufgenommene Objekt steht nach Stunden in der Liste, als Neu markiert, wenn es vor der Saison keine Nacht hatte, und als Fertig, wenn ein bearbeitetes Bild hinzugefügt wurde. Danach folgen die in der Saison hinzugefügten Bilder. Drucken behält die Seite, wie sie ist, auf Papier oder als PDF; sie zeigt weder Standortnamen noch Position.",
+    "step3Alt": "Die Objekte der Saison mit ihren Stunden, dann die hinzugefügten Bilder",
+    "step3Caption": "Saison → Objekte"
   },
   "control": {
     "title": "Steuerung",

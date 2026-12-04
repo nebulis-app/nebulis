@@ -897,5 +897,77 @@
   "libraryIndexNotice": {
     "indexing": "Indexing library: {{done}} of {{total}} folders",
     "unreachable": "Library folder not reachable. Showing the last known contents."
+  },
+  "season": {
+    "pageTitle": "Season",
+    "pageSubtitle": "A season of imaging looked back on: the hours, the nights, the objects and the pictures.",
+    "print": "Print",
+    "rangeLabel": "Season",
+    "from": "From",
+    "to": "To",
+    "presets": {
+      "thisYear": "{{year}}",
+      "lastYear": "{{year}}",
+      "last12": "Last 12 months"
+    },
+    "printRange": "Nights from {{from}} to {{to}}",
+    "loading": "Adding up the season…",
+    "error": "Could not build the season.",
+    "empty": "Nothing was imaged in this range.",
+    "tiles": {
+      "hours": "hours of integration",
+      "frames_one": "{{formatted}} frame",
+      "frames_other": "{{formatted}} frames",
+      "nights_one": "night out",
+      "nights_other": "nights out",
+      "objects_one": "object imaged",
+      "objects_other": "objects imaged",
+      "newObjects_one": "{{count}} for the first time",
+      "newObjects_other": "{{count}} for the first time",
+      "finished_one": "object finished",
+      "finished_other": "objects finished",
+      "images_one": "{{count}} processed picture added",
+      "images_other": "{{count}} processed pictures added"
+    },
+    "highlights": {
+      "busiestMonth": "Busiest month: {{month}}, {{hours}} h",
+      "topObject_one": "Most time on {{name}}: {{hours}} h over {{count}} night",
+      "topObject_other": "Most time on {{name}}: {{hours}} h over {{count}} nights"
+    },
+    "byMonth": "Hours by month",
+    "byTelescope": "By telescope",
+    "byFilter": "By filter",
+    "monthBar_one": "{{month}}: {{hours}} h, {{count}} night",
+    "monthBar_other": "{{month}}: {{hours}} h, {{count}} nights",
+    "hoursShort": "{{hours}} h",
+    "nightsCount_one": "{{count}} night",
+    "nightsCount_other": "{{count}} nights",
+    "framesCount_one": "{{formatted}} frame",
+    "framesCount_other": "{{formatted}} frames",
+    "unknownTelescope": "Telescope not known",
+    "noFilter": "No filter",
+    "bestNights": "Best nights",
+    "bestNightsHint": "Imaged nights by their night score (cloud, Moon and humidity, as on the Forecast), then by hours.",
+    "scoreTitle": "Night score",
+    "objects_one": "{{count}} object",
+    "objects_other": "{{count}} objects",
+    "new": "New",
+    "finished": "Finished",
+    "images_one": "{{count}} picture",
+    "images_other": "{{count}} pictures",
+    "weather": {
+      "title": "Nights and weather",
+      "coverage_one": "Weather known for {{known}} of {{count}} night, at the active site.",
+      "coverage_other": "Weather known for {{known}} of {{count}} nights, at the active site.",
+      "clearImaged": "Clear, imaged",
+      "clearMissed": "Clear, not imaged",
+      "mixedImaged": "Partly cloudy, imaged",
+      "mixedMissed": "Partly cloudy, not imaged",
+      "cloudyImaged": "Cloudy, imaged anyway",
+      "cloudy": "Lost to clouds",
+      "imagedUnknown_one": "{{count}} imaged night has no weather on record.",
+      "imagedUnknown_other": "{{count}} imaged nights have no weather on record."
+    },
+    "fromObservations": "Season"
   }
 }

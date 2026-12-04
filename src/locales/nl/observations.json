@@ -897,5 +897,77 @@
   "libraryIndexNotice": {
     "indexing": "Bibliotheek indexeren: {{done}} van {{total}} mappen",
     "unreachable": "Bibliotheekmap niet bereikbaar. De laatst bekende inhoud wordt getoond."
+  },
+  "season": {
+    "pageTitle": "Seizoen",
+    "pageSubtitle": "Een seizoen astrofotografie teruggekeken: de uren, de nachten, de objecten en de beelden.",
+    "print": "Afdrukken",
+    "rangeLabel": "Seizoen",
+    "from": "Van",
+    "to": "Tot",
+    "presets": {
+      "thisYear": "{{year}}",
+      "lastYear": "{{year}}",
+      "last12": "Laatste 12 maanden"
+    },
+    "printRange": "Nachten van {{from}} tot {{to}}",
+    "loading": "Het seizoen wordt opgeteld…",
+    "error": "Het seizoen kon niet worden berekend.",
+    "empty": "In deze periode is niets opgenomen.",
+    "tiles": {
+      "hours": "uur integratie",
+      "frames_one": "{{formatted}} opname",
+      "frames_other": "{{formatted}} opnamen",
+      "nights_one": "nacht buiten",
+      "nights_other": "nachten buiten",
+      "objects_one": "object opgenomen",
+      "objects_other": "objecten opgenomen",
+      "newObjects_one": "{{count}} voor het eerst",
+      "newObjects_other": "{{count}} voor het eerst",
+      "finished_one": "object af",
+      "finished_other": "objecten af",
+      "images_one": "{{count}} bewerkt beeld toegevoegd",
+      "images_other": "{{count}} bewerkte beelden toegevoegd"
+    },
+    "highlights": {
+      "busiestMonth": "Drukste maand: {{month}}, {{hours}} u",
+      "topObject_one": "Meeste tijd op {{name}}: {{hours}} u in {{count}} nacht",
+      "topObject_other": "Meeste tijd op {{name}}: {{hours}} u in {{count}} nachten"
+    },
+    "byMonth": "Uren per maand",
+    "byTelescope": "Per telescoop",
+    "byFilter": "Per filter",
+    "monthBar_one": "{{month}}: {{hours}} u, {{count}} nacht",
+    "monthBar_other": "{{month}}: {{hours}} u, {{count}} nachten",
+    "hoursShort": "{{hours}} u",
+    "nightsCount_one": "{{count}} nacht",
+    "nightsCount_other": "{{count}} nachten",
+    "framesCount_one": "{{formatted}} opname",
+    "framesCount_other": "{{formatted}} opnamen",
+    "unknownTelescope": "Telescoop onbekend",
+    "noFilter": "Geen filter",
+    "bestNights": "Beste nachten",
+    "bestNightsHint": "Opgenomen nachten op hun nachtscore (bewolking, maan en vochtigheid, zoals in de Weersverwachting), daarna op uren.",
+    "scoreTitle": "Nachtscore",
+    "objects_one": "{{count}} object",
+    "objects_other": "{{count}} objecten",
+    "new": "Nieuw",
+    "finished": "Af",
+    "images_one": "{{count}} beeld",
+    "images_other": "{{count}} beelden",
+    "weather": {
+      "title": "Nachten en weer",
+      "coverage_one": "Weer bekend voor {{known}} van {{count}} nacht, op de actieve locatie.",
+      "coverage_other": "Weer bekend voor {{known}} van {{count}} nachten, op de actieve locatie.",
+      "clearImaged": "Helder, opgenomen",
+      "clearMissed": "Helder, niet opgenomen",
+      "mixedImaged": "Half bewolkt, opgenomen",
+      "mixedMissed": "Half bewolkt, niet opgenomen",
+      "cloudyImaged": "Bewolkt, toch opgenomen",
+      "cloudy": "Verloren aan bewolking",
+      "imagedUnknown_one": "Voor {{count}} opgenomen nacht is geen weer bewaard.",
+      "imagedUnknown_other": "Voor {{count}} opgenomen nachten is geen weer bewaard."
+    },
+    "fromObservations": "Seizoen"
   }
 }

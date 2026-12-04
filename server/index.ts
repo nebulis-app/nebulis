@@ -53,6 +53,7 @@ import { plannerRouter } from './routes/planner.js';
 import { skyEventsRouter } from './routes/skyEvents.js';
 import { gearRouter } from './routes/gear.js';
 import { journalRouter } from './routes/journal.js';
+import { seasonRouter } from './routes/season.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
 import { reportsRouter } from './routes/reports.js';
@@ -438,6 +439,7 @@ v1.use('/planner', plannerRouter);
 v1.use('/sky-events', skyEventsRouter);
 v1.use('/gear', gearRouter);
 v1.use('/journal', journalRouter);
+v1.use('/season', seasonRouter);
 v1.use('/dso', plannerRouter);   // alias: /api/v1/dso for catalog browsing
 v1.use('/wishlist', wishlistRouter);
 v1.use('/planned-sessions', plannedSessionsRouter);

@@ -2399,6 +2399,13 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/season",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "DELETE",
     "path": "/seestar/connection-key",
     "guards": [

@@ -110,6 +110,11 @@
     "export": "PlannerPage"
   },
   {
+    "path": "/season",
+    "module": "./pages/SeasonPage",
+    "export": "SeasonPage"
+  },
+  {
     "path": "/settings",
     "module": "./pages/Settings",
     "export": "SettingsPage"

@@ -81,6 +81,7 @@ import tourPlannerPlanVsActualShot from '../assets/help/tour/planner/plan-vs-act
 import tourExploreOverviewShot from '../assets/help/tour/explore/overview.webp';
 import tourExploreCategoryShot from '../assets/help/tour/explore/category.webp';
 import tourExploreCardShot from '../assets/help/tour/explore/card.webp';
+import tourExploreRigShot from '../assets/help/tour/explore/rig.webp';
 import tourCatalogsLandingShot from '../assets/help/tour/catalogs/landing.webp';
 import tourCatalogsBoardShot from '../assets/help/tour/catalogs/board.webp';
 import tourCatalogsPopupShot from '../assets/help/tour/catalogs/popup.webp';
@@ -910,7 +911,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'tour-explore':
       return (
         <GuideCard icon={Compass} title={t('tourExplore.title')} lead={t('tourExplore.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('tourExplore', 3, t, [tourExploreOverviewShot, tourExploreCategoryShot, tourExploreCardShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('tourExplore', 4, t, [tourExploreOverviewShot, tourExploreCategoryShot, tourExploreCardShot, tourExploreRigShot])} />
           <Note isDark={isDark}>{t('tourExplore.note')}</Note>
         </GuideCard>
       );

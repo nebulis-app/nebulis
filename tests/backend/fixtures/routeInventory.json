@@ -2219,6 +2219,53 @@
     ]
   },
   {
+    "method": "POST",
+    "path": "/planned-sessions/dwarf-export",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/planned-sessions/dwarf-export/preview",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/planned-sessions/dwarf-schedules",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/planned-sessions/dwarf-schedules/:scheduleId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/planned-sessions/dwarf-schedules/:scheduleId/load",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/planned-sessions/dwarf-telescopes",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "GET",
     "path": "/planned-sessions/nights",
     "guards": [

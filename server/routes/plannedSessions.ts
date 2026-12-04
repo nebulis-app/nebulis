@@ -9,6 +9,15 @@
  * GET    /api/v1/planned-sessions/nights?from=YYYY-MM-DD&to=YYYY-MM-DD
  *        Plan vs actual per object and observing night (Observations page).
  *
+ * DWARF on-device shooting schedule (server/lib/dwarfSchedule/):
+ * GET    /api/v1/planned-sessions/dwarf-telescopes              Profiles that can receive one.
+ * POST   /api/v1/planned-sessions/dwarf-export/preview          Build + validate, no network.
+ * POST   /api/v1/planned-sessions/dwarf-export                  Send it to the DWARF.
+ * GET    /api/v1/planned-sessions/dwarf-schedules?telescopeId=  Schedules stored on the device.
+ * DELETE /api/v1/planned-sessions/dwarf-schedules/:scheduleId?telescopeId=
+ * POST   /api/v1/planned-sessions/dwarf-schedules/:scheduleId/load?telescopeId=
+ *        Put it back into the planner as that telescope's blocks for its night.
+ *
  * Every listed session carries an `outcome` (plan vs actual, computed from the
  * library on read — see server/lib/planOutcome.ts). Add `?outcomes=0` to skip
  * that work when only the schedule is needed.
@@ -21,6 +30,9 @@ import { computePlanOutcomes, summarizePlanByNight, type PlanOutcome } from '../
 import { wantsLightPollutionFilter } from '../lib/seestar/planBlocks.js';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
 import { log } from '../lib/logger.js';
+import { getProfileById } from '../lib/telescopes.js';
+import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
+import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
 
 const router = Router();
 
@@ -77,7 +89,13 @@ const CreateBodySchema = z.object({
   notes: z.string().optional(),
   filterBand: z.enum(['broadband', 'narrowband']).nullable().optional(),
   filter: z.string().max(64).nullable().optional(),
+  telescopeId: z.string().min(1).max(128).nullable().optional(),
 });
+
+/** A telescope id that names no profile is refused rather than stored. */
+function unknownTelescope(id: string | null | undefined): boolean {
+  return typeof id === 'string' && getProfileById(id) === null;
+}
 
 const UpdateBodySchema = z.object({
   startTime: z.string().datetime().optional(),
@@ -92,7 +110,46 @@ const UpdateBodySchema = z.object({
   /** A new position, for a comet or asteroid block moved to another time (it is somewhere else then). */
   ra: z.number().min(0).lt(24).optional(),
   dec: z.number().min(-90).max(90).optional(),
+  // Capture settings for sending the block to a telescope. null clears.
+  telescopeId: z.string().min(1).max(128).nullable().optional(),
+  exposureSec: z.number().positive().max(3600).nullable().optional(),
+  gain: z.number().int().min(0).max(1000).nullable().optional(),
+  frameCount: z.number().int().min(1).max(100_000).nullable().optional(),
 });
+
+const DwarfExportBodySchema = z.object({
+  /** Observing night, for the schedule's id and name. */
+  night: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  telescopeId: z.string().min(1),
+  sessionIds: z.array(z.number().int().positive()).min(1).max(200),
+  focusMode: z.union([z.literal(0), z.literal(1)]).optional(),
+  /** Send again with true after the user confirmed replacing a conflicting schedule. */
+  replace: z.boolean().optional(),
+});
+
+/** DWARF device codes the UI explains in words; anything else is shown as a number. */
+function dwarfErrorStatus(err: DwarfExportError): number {
+  switch (err.code) {
+    case 'not-found': return 404;
+    case 'not-dwarf':
+    case 'no-host': return 422;
+    case 'unreachable':
+    case 'timeout': return 504;
+    case 'occupied': return 409;
+    default: return 502;
+  }
+}
+
+function sendDwarfError(res: Response, err: unknown): void {
+  if (err instanceof DwarfExportError) {
+    const suffix = err.deviceCode !== undefined ? ` [${err.deviceCode}]` : '';
+    res.apiError(dwarfErrorStatus(err), `DWARF_${err.code.toUpperCase().replace(/-/g, '_')}`, `${err.message}${suffix}`);
+    return;
+  }
+  const message = err instanceof Error ? err.message : 'DWARF request failed';
+  log.warn({ err: message }, '[dwarf-schedule] request failed');
+  res.apiError(500, 'DWARF_FAILED', message);
+}
 
 router.get('/', (req: Request, res: Response) => {
   const parsed = ListQuerySchema.safeParse(req.query);
@@ -140,10 +197,89 @@ router.get('/nights', (req: Request, res: Response) => {
   }
 });
 
+// ─── DWARF on-device shooting schedule (server/lib/dwarfSchedule/) ──────────
+// Static paths, declared before '/:id'.
+
+router.get('/dwarf-telescopes', (_req: Request, res: Response) => {
+  res.apiSuccess(DwarfSchedule.listDwarfTelescopes());
+});
+
+router.post('/dwarf-export/preview', requireAdmin, (req: Request, res: Response) => {
+  const parsed = DwarfExportBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  try {
+    res.apiSuccess(DwarfSchedule.previewExport(parsed.data));
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
+router.post('/dwarf-export', requireAdmin, async (req: Request, res: Response) => {
+  const parsed = DwarfExportBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  try {
+    res.apiSuccess(await DwarfSchedule.exportToDwarf(parsed.data));
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
+router.get('/dwarf-schedules', requireAdmin, async (req: Request, res: Response) => {
+  const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
+  if (!telescopeId) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required');
+    return;
+  }
+  try {
+    res.apiSuccess(await DwarfSchedule.listDeviceSchedules(telescopeId));
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
+router.post('/dwarf-schedules/:scheduleId/load', requireAdmin, async (req: Request, res: Response) => {
+  const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
+  const scheduleId = String(req.params.scheduleId ?? '');
+  if (!telescopeId || !scheduleId || scheduleId.length > 256) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId and scheduleId are required');
+    return;
+  }
+  try {
+    res.apiSuccess(await DwarfSchedule.loadDeviceSchedule(telescopeId, scheduleId));
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
+router.delete('/dwarf-schedules/:scheduleId', requireAdmin, async (req: Request, res: Response) => {
+  const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
+  const scheduleId = String(req.params.scheduleId ?? '');
+  if (!telescopeId || !scheduleId || scheduleId.length > 256) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId and scheduleId are required');
+    return;
+  }
+  try {
+    await DwarfSchedule.deleteDeviceSchedule(telescopeId, scheduleId);
+    res.apiSuccess({ deleted: true });
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
 router.post('/', requireAdmin, (req: Request, res: Response) => {
   const parsed = CreateBodySchema.safeParse(req.body);
   if (!parsed.success) {
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  if (unknownTelescope(parsed.data.telescopeId)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'Unknown telescope');
     return;
   }
   // Reject zero-length or inverted ranges. The UI snaps to a 10-minute grid
@@ -169,6 +305,10 @@ router.patch('/:id', requireAdmin, (req: Request, res: Response) => {
   const existing = PlannedSessions.getById(id);
   if (!existing) {
     res.apiError(404, 'NOT_FOUND', 'Planned session not found');
+    return;
+  }
+  if (unknownTelescope(parsed.data.telescopeId)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'Unknown telescope');
     return;
   }
   const mergedStart = parsed.data.startTime ?? existing.startTime;

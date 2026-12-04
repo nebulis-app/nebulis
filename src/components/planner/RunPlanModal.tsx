@@ -4,6 +4,9 @@
  * forecast, or centering that cannot run are warnings), and each is worded here from its code.
  *
  * The telescope runs the whole plan on its own.
+ *
+ * A DWARF 3 can be picked too: it takes the plan as an on-device shooting schedule, with its own checks and per-block capture settings
+ * (DwarfRunPanel), and shoots it without Nebulis.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,12 +14,13 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Ban, Check, Gauge, Play, X } from 'lucide-react';
 import { listTelescopes } from '../../lib/api/telescopes';
-import { isSeestarKind } from '../../lib/telescopePresets';
+import { isScheduleDwarfKind, isSeestarKind } from '../../lib/telescopePresets';
 import { preflightPlanRun, startTelescopePlan, type PreflightItem, type PlanRunRequest } from '../../lib/api/planRun';
 import { useConnectionKey } from '../telescopeControl/ops/helpers';
 import type { PlannedSession } from '../../lib/api/plannedSessions';
 import { formatHm } from '../../lib/timeFormat';
 import { Select } from '../ui/Select';
+import { DwarfRunPanel } from './DwarfRunPanel';
 
 interface Props {
   isDark: boolean;
@@ -25,6 +29,8 @@ interface Props {
   sessions: PlannedSession[];
   /** The site's time zone, for the clock times. */
   timeZone: string | undefined;
+  /** The observing night (YYYY-MM-DD). A DWARF is offered only when it is given: its schedule is named after the night. */
+  night?: string;
   /** Pins the telescope when the dialog is opened from that telescope's own Control page, instead of the remembered or first one. */
   telescopeId?: string;
   onClose: () => void;
@@ -36,7 +42,7 @@ function rememberedTelescope(): string | null {
   try { return localStorage.getItem(LAST_TELESCOPE_KEY); } catch { return null; }
 }
 
-export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, telescopeId: pinnedTelescopeId, onClose }: Props) {
+export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, night, telescopeId: pinnedTelescopeId, onClose }: Props) {
   const { t } = useTranslation('planner');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -47,12 +53,16 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, telescopeId:
   const [dewHeater, setDewHeater] = useState(false);
 
   const telescopes = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
-  const seestars = useMemo(() => (telescopes.data ?? []).filter(p => isSeestarKind(p.kind)), [telescopes.data]);
-  // The remembered telescope if it still exists, else the first Seestar.
+  const seestars = useMemo(
+    () => (telescopes.data ?? []).filter(p => isSeestarKind(p.kind) || (night !== undefined && isScheduleDwarfKind(p.kind) && !p.archivedAt)),
+    [telescopes.data, night],
+  );
+  // The remembered telescope if it still exists, else the first one.
   const chosen = seestars.find(p => p.id === (pinnedTelescopeId ?? telescopeId)) ?? seestars[0] ?? null;
+  const dwarf = chosen !== null && isScheduleDwarfKind(chosen.kind);
 
   const blocks = useMemo(() => sessions.filter(s => !s.skipped).sort((a, b) => a.startTime.localeCompare(b.startTime)), [sessions]);
-  const request: PlanRunRequest | null = chosen && blocks.length > 0
+  const request: PlanRunRequest | null = chosen && !dwarf && blocks.length > 0
     ? { telescopeId: chosen.id, sessionIds: blocks.map(b => b.id), center: false, parkWhenDone }
     : null;
 
@@ -112,6 +122,23 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, telescopeId:
   const surface = isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200';
   const faint = isDark ? 'text-slate-400' : 'text-slate-500';
 
+  const picker = (
+    <label className="block text-sm">
+      <span className={`mb-1 block text-xs font-medium ${faint}`}>{t('planRun.telescope')}</span>
+      <Select
+        value={chosen?.id ?? ''}
+        disabled={pinnedTelescopeId !== undefined}
+        onChange={e => {
+          setTelescopeId(e.target.value);
+          try { localStorage.setItem(LAST_TELESCOPE_KEY, e.target.value); } catch { /* the choice still applies this time */ }
+        }}
+        isDark={isDark}
+      >
+        {seestars.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </Select>
+    </label>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="run-plan-title" className={`flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl ring-1 ${surface}`}>
@@ -120,6 +147,22 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, telescopeId:
           <button type="button" onClick={onClose} aria-label={t('planRun.close')} className="rounded-lg p-1 opacity-60 transition hover:opacity-100"><X className="h-4 w-4" /></button>
         </header>
 
+        {dwarf && chosen && night !== undefined ? (
+          <>
+            <div className="px-5 pt-4">{picker}</div>
+            <DwarfRunPanel
+              key={chosen.id}
+              isDark={isDark}
+              isAdmin={isAdmin}
+              telescopeId={chosen.id}
+              blocks={blocks}
+              night={night}
+              timeZone={timeZone}
+              onClose={onClose}
+              onOpenControl={() => { navigate(`/control/${encodeURIComponent(chosen.id)}`); onClose(); }}
+            />
+          </>
+        ) : (<>
         <div className="space-y-5 overflow-y-auto px-5 py-4">
           {sentCount !== null ? (
             <div role="status" className="space-y-3">
@@ -137,20 +180,7 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, telescopeId:
             <p className="text-sm">{telescopes.isPending ? t('planRun.loading') : t('planRun.noSeestar')}</p>
           ) : (
             <>
-              <label className="block text-sm">
-                <span className={`mb-1 block text-xs font-medium ${faint}`}>{t('planRun.telescope')}</span>
-                <Select
-                  value={chosen?.id ?? ''}
-                  disabled={pinnedTelescopeId !== undefined}
-                  onChange={e => {
-                    setTelescopeId(e.target.value);
-                    try { localStorage.setItem(LAST_TELESCOPE_KEY, e.target.value); } catch { /* the choice still applies this time */ }
-                  }}
-                  isDark={isDark}
-                >
-                  {seestars.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </Select>
-              </label>
+              {picker}
 
               <section aria-label={t('planRun.blocks')}>
                 <h3 className={`mb-2 text-xs font-semibold ${faint}`}>{t('planRun.blocks')}</h3>
@@ -249,6 +279,7 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, telescopeId:
             {start.isPending ? t('planRun.starting') : t('planRun.start')}
           </button>}
         </footer>
+        </>)}
       </div>
     </div>
   );

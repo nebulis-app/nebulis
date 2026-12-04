@@ -45,6 +45,7 @@ import {
   FRAME_FILTERS, SORT_KEYS, captureTime, countByFilter, filterRows, longestGap, orderRows,
   sharedPrefixLength, summaryOf, timelineTicks, type FrameFilter, type SortKey,
 } from '../../lib/frameReview/logic';
+import { setUiSetting } from '../../lib/uiSettings';
 
 const PREVIEWS_KEY = 'nebulis_frame_list_previews';
 /** Above this many rows the list scrolls, so the bar is worth pinning; below it, it sits in the flow. */
@@ -184,7 +185,7 @@ export function FrameReview({
   };
   const togglePreviews = () => {
     setPreviews(p => {
-      try { localStorage.setItem(PREVIEWS_KEY, p ? '0' : '1'); } catch { /* per-viewer convenience only */ }
+      try { setUiSetting(PREVIEWS_KEY, p ? '0' : '1'); } catch { /* per-viewer convenience only */ }
       return !p;
     });
   };

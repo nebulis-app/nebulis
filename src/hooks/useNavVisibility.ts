@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, useCallback, useMemo, createElement, type ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, createElement, type ReactNode } from 'react';
 import { isOneOf } from '../lib/typeGuards';
+import { setUiSetting, uiSettingsStore, UI_SETTINGS_HYDRATED_EVENT } from '../lib/uiSettings';
 
 export type NavItemId =
   | 'library'
@@ -137,7 +138,7 @@ function defaultHidden(): Set<NavItemId> {
  *  quota, or none at all). Every read here already tolerates that; the writes
  *  did not, and a refused write threw into the caller's event handler. */
 function writeStored(key: string, value: unknown): void {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* not remembered */ }
+  try { setUiSetting(key, JSON.stringify(value)); } catch { /* not remembered */ }
 }
 
 function getInitialHidden(): Set<NavItemId> {
@@ -148,8 +149,8 @@ function getInitialHidden(): Set<NavItemId> {
     // A non-array payload used to throw on `.filter` and land in the catch.
     if (!Array.isArray(parsed)) return defaultHidden();
     const valid = parsed.filter((id: unknown): id is NavItemId => isNavItemId(id));
-    const seeded = applyDefaultSeeds(new Set(valid), localStorage);
-    const merged = applyWishlistMerge(parsed, seeded.hidden, localStorage);
+    const seeded = applyDefaultSeeds(new Set(valid), uiSettingsStore);
+    const merged = applyWishlistMerge(parsed, seeded.hidden, uiSettingsStore);
     const hidden = merged.hidden;
     const changed = seeded.changed || merged.changed;
     if (changed) writeStored(VISIBILITY_STORAGE_KEY, [...hidden]);
@@ -221,6 +222,16 @@ const NavVisibilityContext = createContext<NavVisibilityContextValue | null>(nul
 export function NavVisibilityProvider({ children }: { children: ReactNode }) {
   const [hidden, setHidden] = useState<Set<NavItemId>>(getInitialHidden);
   const [order, setOrder] = useState<NavItemId[]>(getInitialOrder);
+
+  // Mounted before sign-in: re-read once the user's saved nav arrives (see lib/uiSettings.ts).
+  useEffect(() => {
+    const reload = () => {
+      setHidden(getInitialHidden());
+      setOrder(getInitialOrder());
+    };
+    window.addEventListener(UI_SETTINGS_HYDRATED_EVENT, reload);
+    return () => window.removeEventListener(UI_SETTINGS_HYDRATED_EVENT, reload);
+  }, []);
 
   const toggle = useCallback((id: NavItemId) => {
     setHidden(prev => {

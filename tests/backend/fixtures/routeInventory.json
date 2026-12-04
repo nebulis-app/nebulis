@@ -2334,6 +2334,20 @@
   },
   {
     "method": "GET",
+    "path": "/preferences/ui",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/preferences/ui",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/preferences/watermarks",
     "guards": [
       "<anonymous>"

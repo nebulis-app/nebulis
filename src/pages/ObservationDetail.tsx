@@ -60,6 +60,7 @@ import { useAuth } from '../contexts/AuthContext';
 import type { SessionFile, ProcessedImage } from '../types';
 import type { CompareItem } from '../components/observationDetail/types';
 import { invalidatePictureQueries } from '../lib/pictureQueries';
+import { setUiSetting } from '../lib/uiSettings';
 
 /** A capture timestamp ("20260330-201431", else anything `Date` reads) as a
  *  Date, or null when it is neither. */
@@ -175,7 +176,7 @@ function ObservationDetailPage() {
   });
   const toggleDetails = () => {
     setDetailsOpen(open => {
-      try { localStorage.setItem('nebulis.observationDetails', open ? 'closed' : 'open'); } catch { /* not persisted */ }
+      try { setUiSetting('nebulis.observationDetails', open ? 'closed' : 'open'); } catch { /* not persisted */ }
       return !open;
     });
   };

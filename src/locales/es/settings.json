@@ -3085,6 +3085,7 @@
       "emptyTitle": "Añade un telescopio para usar Control",
       "emptySeestar": "Inicia, detén y planifica las capturas desde aquí.",
       "emptyAsiair": "Sigue la noche en directo. Los mandos siguen en la app de ASIAIR.",
+      "emptyDwarf": "Envía el plan de la noche y mira la planificación que guarda.",
       "adminTitle": "Pide a un admin que vea el ASIAIR",
       "adminBody": "La vista en directo del ASIAIR es solo para admins.",
       "emptyButton": "Abrir Ajustes"

@@ -27,8 +27,30 @@ export interface PlannedSession {
   filter: string | null;
   /** 1 when the user marked this block as deliberately skipped, else 0. */
   skipped: number;
+  /** The telescope profile that will shoot this block, or null. */
+  telescopeId: string | null;
+  /** Sub exposure in seconds, for sending the block to a telescope. */
+  exposureSec: number | null;
+  /** Camera gain, for sending the block to a telescope. */
+  gain: number | null;
+  /** Frames to shoot; null lets the telescope shoot until the block ends. */
+  frameCount: number | null;
+  /** The DWARF shooting schedule this block was last sent in, or null. */
+  dwarfScheduleId: string | null;
+  /** When it was last sent (ISO). */
+  dwarfExportedAt: string | null;
+  /** Hash of the task as it was sent, so an edit since then shows as unsent. */
+  dwarfExportHash: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Capture settings that can be patched to NULL (cleared). */
+export interface CaptureSettingsPatch {
+  telescopeId?: string | null;
+  exposureSec?: number | null;
+  gain?: number | null;
+  frameCount?: number | null;
 }
 
 export interface PlannedSessionInput {
@@ -41,6 +63,8 @@ export interface PlannedSessionInput {
   notes?: string;
   filterBand?: FilterBand | null;
   filter?: string | null;
+  /** The telescope profile that will shoot the block. */
+  telescopeId?: string | null;
 }
 
 const stmts = {
@@ -70,6 +94,14 @@ const stmts = {
   setFilter: db.prepare(`UPDATE plannedSessions SET filter = ?, updatedAt = datetime('now') WHERE id = ?`),
   setPosition: db.prepare(
     `UPDATE plannedSessions SET ra = COALESCE(?, ra), dec = COALESCE(?, dec), updatedAt = datetime('now') WHERE id = ?`,
+  ),
+  setTelescope: db.prepare(`UPDATE plannedSessions SET telescopeId = ?, updatedAt = datetime('now') WHERE id = ?`),
+  setExposure: db.prepare(`UPDATE plannedSessions SET exposureSec = ?, updatedAt = datetime('now') WHERE id = ?`),
+  setGain: db.prepare(`UPDATE plannedSessions SET gain = ?, updatedAt = datetime('now') WHERE id = ?`),
+  setFrameCount: db.prepare(`UPDATE plannedSessions SET frameCount = ?, updatedAt = datetime('now') WHERE id = ?`),
+  // Not touching updatedAt: recording a send is not an edit of the block.
+  markExported: db.prepare(
+    'UPDATE plannedSessions SET telescopeId = ?, dwarfScheduleId = ?, dwarfExportedAt = ?, dwarfExportHash = ? WHERE id = ?',
   ),
   delete: db.prepare('DELETE FROM plannedSessions WHERE id = ?'),
 };
@@ -114,16 +146,17 @@ export function create(input: PlannedSessionInput): PlannedSession {
     input.filterBand ?? null,
     input.filter?.trim() || null,
   );
-  const row = stmts.getById.get(Number(result.lastInsertRowid));
+  const id = Number(result.lastInsertRowid);
+  if (input.telescopeId) stmts.setTelescope.run(input.telescopeId, id);
+  const row = stmts.getById.get(id);
   if (!row) throw new Error('[plannedSessions] insert succeeded but row not found');
   return row;
 }
 
 export function update(
   id: number,
-  patch: Partial<Pick<PlannedSession, 'startTime' | 'endTime' | 'notes' | 'framingSetup' | 'filterBand' | 'filter' | 'ra' | 'dec'>> & {
-    skipped?: boolean;
-  },
+  patch: Partial<Pick<PlannedSession, 'startTime' | 'endTime' | 'notes' | 'framingSetup' | 'filterBand' | 'filter' | 'ra' | 'dec'>>
+    & CaptureSettingsPatch & { skipped?: boolean },
 ): PlannedSession | null {
   const existing = stmts.getById.get(id);
   if (!existing) return null;
@@ -138,7 +171,31 @@ export function update(
   if (patch.filterBand !== undefined) stmts.setFilterBand.run(patch.filterBand, id);
   if (patch.filter !== undefined) stmts.setFilter.run(patch.filter?.trim() || null, id);
   if (patch.ra !== undefined || patch.dec !== undefined) stmts.setPosition.run(patch.ra ?? null, patch.dec ?? null, id);
+  if (patch.telescopeId !== undefined) stmts.setTelescope.run(patch.telescopeId || null, id);
+  if (patch.exposureSec !== undefined) stmts.setExposure.run(patch.exposureSec, id);
+  if (patch.gain !== undefined) stmts.setGain.run(patch.gain, id);
+  if (patch.frameCount !== undefined) stmts.setFrameCount.run(patch.frameCount, id);
   return stmts.getById.get(id) ?? null;
+}
+
+/** Record that these blocks were sent to a telescope's shooting schedule. */
+export function markExported(
+  entries: Array<{ id: number; hash: string }>,
+  telescopeId: string,
+  scheduleId: string,
+  at: string = new Date().toISOString(),
+): void {
+  const tx = db.transaction(() => {
+    for (const e of entries) stmts.markExported.run(telescopeId, scheduleId, at, e.hash, e.id);
+  });
+  tx();
+}
+
+/** Forget a schedule that was deleted from the telescope. */
+export function clearExport(scheduleId: string): number {
+  return db.prepare(
+    'UPDATE plannedSessions SET dwarfScheduleId = NULL, dwarfExportedAt = NULL, dwarfExportHash = NULL WHERE dwarfScheduleId = ?',
+  ).run(scheduleId).changes;
 }
 
 export function remove(id: number): boolean {

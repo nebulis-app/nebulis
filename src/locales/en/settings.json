@@ -3154,6 +3154,7 @@
       "emptyTitle": "Add a telescope to use Control",
       "emptySeestar": "Start, stop and plan imaging from here.",
       "emptyAsiair": "Watch the night live. The ASIAIR app keeps the controls.",
+      "emptyDwarf": "Send the night's plan and see the schedule it holds.",
       "adminTitle": "Ask an admin to view the ASIAIR",
       "adminBody": "Live ASIAIR viewing is for admins only.",
       "emptyButton": "Open Settings"

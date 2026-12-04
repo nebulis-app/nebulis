@@ -30,12 +30,14 @@ export function SeasonPage() {
   const setRange = (r: { from: string; to: string }) => setParams(r.from <= r.to ? r : { from: r.to, to: r.from }, { replace: true });
 
   const query = useQuery({ queryKey: ['season', from, to], queryFn: () => getSeason(from, to), staleTime: 60_000 });
-  const card = `rounded-2xl border p-4 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'} print:border-slate-300 print:bg-white`;
+  const card = `rounded-2xl border p-4 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'} print:border-slate-300 print:bg-white print:break-inside-avoid`;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const input = getInputClass(isDark);
 
   return (
-    <div className="space-y-6">
+    // On paper only this page goes out, in ink on white whatever the theme (index.css, `data-season-print`). It is also
+    // a `data-print-document`, so the printed reports' rule keeps it rather than hiding it with the rest of the app.
+    <div className="space-y-6" data-season-print data-print-document>
       <PageHeader
         title={t('season.pageTitle')}
         subtitle={t('season.pageSubtitle')}
@@ -253,7 +255,7 @@ function MonthBars({ months }: { months: SeasonSummary['months'] }) {
           <div key={m.month} role="listitem" aria-label={label} title={label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
             {m.exposureSec > 0 && !dense && <span className="text-[10px] tabular-nums opacity-70">{hours(m.exposureSec)}</span>}
             <div
-              className={`w-full rounded-t-lg ${m.exposureSec > 0 ? 'bg-accent-500' : isDark ? 'bg-slate-800' : 'bg-slate-100'}`}
+              className={`w-full rounded-t-lg ${m.exposureSec > 0 ? 'bg-accent-500' : isDark ? 'bg-slate-800 print:bg-slate-200' : 'bg-slate-100'}`}
               style={{ height: m.exposureSec > 0 ? `${Math.max(3, (m.exposureSec / max) * 100)}%` : '2px' }}
             />
             <span className="h-3 text-[10px] opacity-70">
@@ -277,7 +279,7 @@ function Bars({ rows }: { rows: { key: string; label: string; value: number; tex
             <span className="truncate font-medium">{r.label}</span>
             <span className="shrink-0 text-xs tabular-nums opacity-70">{r.text}</span>
           </div>
-          <div className={`mt-1 h-2 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+          <div className={`mt-1 h-2 rounded-full ${isDark ? 'bg-slate-800 print:bg-slate-200' : 'bg-slate-100'}`}>
             <div className="h-2 rounded-full bg-accent-500" style={{ width: `${(r.value / max) * 100}%` }} />
           </div>
         </li>

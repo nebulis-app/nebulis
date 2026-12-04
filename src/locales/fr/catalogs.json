@@ -500,6 +500,30 @@
       "seeAll": "Tout voir",
       "titleOn": "Le meilleur le {{date}}"
     },
+    "rig": {
+      "title": "Ce soir avec ce setup",
+      "telescope": "Télescope",
+      "config": "Configuration optique",
+      "configOption": "{{name}} · {{focal}} mm",
+      "loading": "Recherche de ce qui convient à ce setup ce soir…",
+      "empty": "Rien ne convient bien à ce setup ce soir depuis votre site.",
+      "noOptics": "Ce télescope n'a pas encore de configuration optique : impossible de juger ce qui tient dans son champ. Ajoutez-en une dans Paramètres → Télescopes.",
+      "why": {
+        "goal": "En cours : objectif {{filter}}, encore {{left}}",
+        "goalNoFilter": "En cours : encore {{left}} sur son objectif",
+        "started_one": "{{count}} nuit déjà avec ce setup",
+        "started_many": "{{count}} nuits déjà avec ce setup",
+        "started_other": "{{count}} nuits déjà avec ce setup",
+        "up": "Visible {{range}}, {{hours}} h",
+        "upFlip": "Visible {{range}}, {{hours}} h, retournement à {{flip}} ({{pause}} min)",
+        "narrowband": "Bande étroite : ça passe sous la Lune à {{moon}} %",
+        "narrowbandThrough": "Bande étroite avec {{filters}} : ça passe sous la Lune à {{moon}} %",
+        "dark": "Large bande par nuit noire",
+        "darkThrough": "Large bande avec {{filters}} par nuit noire",
+        "broadbandMoon": "Large bande : Lune à {{moon}} %, à {{separation}}°",
+        "broadbandMoonDown": "Large bande : la Lune à {{moon}} % est couchée pendant ce temps"
+      }
+    },
     "browse": {
       "title": "Parcourir par type",
       "byCatalog": "Parcourir par catalogue"

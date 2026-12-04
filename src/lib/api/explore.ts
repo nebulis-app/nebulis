@@ -168,6 +168,60 @@ export const exploreBrowse = (opts: {
 export const getBestTonight = (opts: { siteId?: string | null; limit?: number; fov?: FovParam | null; night?: string | null } = {}) =>
   fetchJSON<{ results: ExploreRow[]; locationSet: boolean }>(`/explore/best-tonight${qs({ siteId: opts.siteId, limit: opts.limit, date: opts.night, ...fovParams(opts.fov) })}`);
 
+/** Why a target suits one rig tonight (GET /explore/rig-tonight). Numbers only: the client words them. */
+export interface RigTonightReason {
+  fit: ExploreRow['fit'];
+  /** When it is above the site minimum tonight. */
+  usableFrom: string;
+  usableTo: string;
+  /** Hours up, the flip's pause taken off. */
+  usableHours: number;
+  /** When it crosses the meridian while up, for a rig that flips. */
+  flip: { at: string; pauseMinutes: number } | null;
+  band: 'broadband' | 'narrowband';
+  /** The rig's filters in that band. */
+  filters: string[];
+  moonVerdict: 'ok' | 'caution' | 'warning';
+  moonSeparation: number | null;
+  /** The integration goal tonight serves. */
+  goal: { filter: string | null; remainingSec: number } | null;
+  nightsWithRig: number;
+  inProgress: boolean;
+}
+
+export type RigTonightRow = ExploreRow & { rig: RigTonightReason };
+
+export interface RigTonightTelescope {
+  id: string;
+  name: string;
+  kind: string;
+  configId: string | null;
+  configName: string | null;
+  /** Null when its field is unknown (an ASIAIR or other rig with no optical configuration). */
+  fov: FovParam | null;
+  narrowbandCapable: boolean;
+  /** Minutes lost at the meridian flip, or null for a rig that does not flip. */
+  flipPauseMinutes: number | null;
+  filters: string[];
+}
+
+export interface RigTonightResult {
+  locationSet: boolean;
+  telescope: RigTonightTelescope;
+  configs: { id: string; name: string; focalLengthMm: number }[];
+  moonIllumination: number | null;
+  results: RigTonightRow[];
+}
+
+export const getRigTonight = (opts: { telescopeId: string; configId?: string | null; siteId?: string | null; limit?: number; night?: string | null }) =>
+  fetchJSON<RigTonightResult>(`/explore/rig-tonight${qs({
+    telescopeId: opts.telescopeId,
+    configId: opts.configId ?? undefined,
+    siteId: opts.siteId,
+    limit: opts.limit,
+    date: opts.night,
+  })}`);
+
 export const getNextGoodNights = (objectId: string, opts: { siteId?: string | null; days?: number } = {}) =>
   fetchJSON<{ locationSet: boolean; nights: GoodNight[]; timezone?: string }>(
     `/explore/next-good-nights/${encodeURIComponent(objectId)}${qs(opts)}`,

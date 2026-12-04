@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, Telescope, ChevronDown, Compass, Menu, X, MapPin } from 'lucide-react';
+import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon } from 'lucide-react';
 import { isSeestarKind } from '../lib/telescopePresets';
 import { useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -95,6 +95,9 @@ export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
   planner: {
     to: '/planner', icon: <Crosshair className="w-4 h-4" />, isActive: (p) => p === '/planner',
   },
+  sky: {
+    to: '/sky', icon: <MapIcon className="w-4 h-4" />, isActive: (p) => p === '/sky',
+  },
   control: {
     to: '/control', icon: <Telescope className="w-4 h-4" />, isActive: (p) => p.startsWith('/control'),
   },
@@ -106,6 +109,9 @@ export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
   },
   calibrations: {
     to: '/calibrations', icon: <Aperture className="w-4 h-4" />, isActive: (p) => p.startsWith('/calibrations'),
+  },
+  logbook: {
+    to: '/logbook', icon: <NotebookPen className="w-4 h-4" />, isActive: (p) => p.startsWith('/logbook'),
   },
   settings: {
     to: '/settings', icon: <Settings className="w-4 h-4" />, isActive: (p) => p === '/settings', tourAnchorId: 'nav-settings',

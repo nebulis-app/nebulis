@@ -15,10 +15,12 @@
     "observations": "Observations",
     "forecast": "Forecast",
     "planner": "Planner",
+    "sky": "Sky map",
     "control": "Control",
     "explore": "Explore",
     "catalogs": "Catalogs",
     "calibrations": "Calibrations",
+    "logbook": "Logbook",
     "settings": "Settings",
     "help": "Help"
   },

@@ -49,7 +49,8 @@
       "attachedTo": "Gekoppeld aan",
       "status": "Status",
       "actionsLabel": "Acties",
-      "cameraTitle": "Opgenomen via het optische pad cam_0/cam_1 van deze Dwarf"
+      "cameraTitle": "Opgenomen via het optische pad cam_0/cam_1 van deze Dwarf",
+      "angleTitle": "Camerahoek op de rotator. Flats met een andere hoek vormen een aparte bundel."
     },
     "status": {
       "expired": "Verlopen",
@@ -1510,10 +1511,15 @@
         "pictures": "Afbeeldingen",
         "frames": "Frames",
         "integration": "Integratie",
-        "quality": "Kwaliteit"
+        "quality": "Kwaliteit",
+        "calibration": "Kalibratie"
       },
       "pictures_one": "{{count}} afbeelding",
       "pictures_other": "{{count}} afbeeldingen",
+      "logbook_one": "{{count}} notitie in het logboek",
+      "logbook_other": "{{count}} notities in het logboek",
+      "logbookProblems_one": "{{count}} notitie in het logboek, {{problems}} probleem",
+      "logbookProblems_other": "{{count}} notities in het logboek, {{problems}} problemen",
       "open": "Nacht openen",
       "openDay": "Dag openen",
       "showSettings": "{{count}} belichtingsinstellingen tonen",

@@ -6,6 +6,10 @@
  * one file of it, which is how a comment lands on a single picture. Nothing here copies library data: an entry only names the
  * object id and the file's library path, and the clients look both up.
  *
+ * An entry can also be one line of the night's logbook: `kind` says what it records (something seen, a problem met, a
+ * note) and `at` when it happened, which is not when it was written down. Both are optional: an entry without them is a
+ * plain note, as every entry was before.
+ *
  * Attachments live on disk under DATA_DIR/journal/<entryId>/, named by their own id, never by the uploaded name, so a name
  * can't reach outside the folder. The original name is kept in the row for display and download.
  */
@@ -19,6 +23,11 @@ export interface ChecklistItem {
   text: string;
   done: boolean;
 }
+
+/** What a logbook entry records: something seen (a clear night, a cold one), a problem met (the rotator stuck at the
+ *  meridian, polar alignment done twice), or a plain note. */
+export const JOURNAL_KINDS = ['observation', 'problem', 'note'] as const;
+export type JournalKind = (typeof JOURNAL_KINDS)[number];
 
 export interface JournalAttachment {
   id: string;
@@ -38,6 +47,10 @@ export interface JournalEntry {
   body: string;
   checklist: ChecklistItem[];
   attachments: JournalAttachment[];
+  /** The logbook kind, or null for a plain note. */
+  kind: JournalKind | null;
+  /** When the event happened (ISO), or null: then it sits at the time it was written. */
+  at: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -49,6 +62,8 @@ export interface JournalEntryInput {
   title?: string;
   body?: string;
   checklist?: ChecklistItem[];
+  kind?: JournalKind | null;
+  at?: string | null;
 }
 
 export const JOURNAL_LIMITS = {
@@ -80,15 +95,15 @@ export function isInlineType(mime: string): boolean {
 
 interface EntryRow {
   id: string; night: string; objectId: string | null; filePath: string | null; title: string; body: string
-  checklistJson: string; createdAt: string; updatedAt: string
+  checklistJson: string; kind: string | null; at: string | null; createdAt: string; updatedAt: string
 }
 interface AttachmentRow { id: string; entryId: string; fileName: string; mimeType: string; size: number; storedName: string; createdAt: string }
 
 const stmts = {
-  insert: db.prepare(`INSERT INTO journalEntries (id, night, objectId, filePath, title, body, checklistJson, createdAt, updatedAt)
-                      VALUES (@id, @night, @objectId, @filePath, @title, @body, @checklistJson, @createdAt, @updatedAt)`),
+  insert: db.prepare(`INSERT INTO journalEntries (id, night, objectId, filePath, title, body, checklistJson, kind, at, createdAt, updatedAt)
+                      VALUES (@id, @night, @objectId, @filePath, @title, @body, @checklistJson, @kind, @at, @createdAt, @updatedAt)`),
   update: db.prepare(`UPDATE journalEntries SET night = @night, objectId = @objectId, filePath = @filePath, title = @title, body = @body,
-                      checklistJson = @checklistJson, updatedAt = @updatedAt WHERE id = @id`),
+                      checklistJson = @checklistJson, kind = @kind, at = @at, updatedAt = @updatedAt WHERE id = @id`),
   get: db.prepare<[string], EntryRow>('SELECT * FROM journalEntries WHERE id = ?'),
   delete: db.prepare('DELETE FROM journalEntries WHERE id = ?'),
   attachmentsFor: db.prepare<[string], AttachmentRow>('SELECT * FROM journalAttachments WHERE entryId = ? ORDER BY createdAt, id'),
@@ -120,8 +135,21 @@ function entry(r: EntryRow): JournalEntry {
   return {
     id: r.id, night: r.night, objectId: r.objectId, filePath: r.filePath, title: r.title, body: r.body,
     checklist: parseChecklist(r.checklistJson), attachments: stmts.attachmentsFor.all(r.id).map(attachment),
+    kind: isJournalKind(r.kind) ? r.kind : null, at: r.at,
     createdAt: r.createdAt, updatedAt: r.updatedAt,
   };
+}
+
+function isJournalKind(v: unknown): v is JournalKind {
+  return typeof v === 'string' && (JOURNAL_KINDS as readonly string[]).includes(v);
+}
+
+/** An event time, kept as the ISO instant it names. Anything that is not a date is refused rather than guessed at. */
+function cleanAt(v: string | null | undefined): string | null {
+  if (v == null || v === '') return null;
+  const t = Date.parse(v);
+  if (Number.isNaN(t)) throw new JournalError('VALIDATION_ERROR', 'Times look like 2026-12-01T22:15:00Z');
+  return new Date(t).toISOString();
 }
 
 function cleanOptional(v: string | null | undefined, max: number): string | null {
@@ -156,7 +184,13 @@ function clean(input: JournalEntryInput, base?: JournalEntry) {
     title: (input.title ?? base?.title ?? '').trim().slice(0, JOURNAL_LIMITS.title),
     body: (input.body ?? base?.body ?? '').slice(0, JOURNAL_LIMITS.body),
     checklist: input.checklist !== undefined ? cleanChecklist(input.checklist) : base?.checklist ?? [],
+    kind: input.kind !== undefined ? (input.kind === null ? null : isJournalKind(input.kind) ? input.kind : invalidKind()) : base?.kind ?? null,
+    at: input.at !== undefined ? cleanAt(input.at) : base?.at ?? null,
   };
+}
+
+function invalidKind(): never {
+  throw new JournalError('VALIDATION_ERROR', `A logbook entry is one of: ${JOURNAL_KINDS.join(', ')}`);
 }
 
 export interface JournalQuery {
@@ -164,10 +198,13 @@ export interface JournalQuery {
   from?: string;
   to?: string;
   objectId?: string;
+  /** Only logbook entries of this kind. */
+  kind?: JournalKind;
   limit?: number;
 }
 
-/** Newest night first; inside a night, oldest entry first so a conversation reads top to bottom. */
+/** Newest night first; inside a night, in the order things happened (an event's own time, else when it was written), so a
+ *  conversation and a logbook both read top to bottom. */
 export function listEntries(q: JournalQuery = {}): JournalEntry[] {
   const where: string[] = [];
   const args: (string | number)[] = [];
@@ -175,8 +212,9 @@ export function listEntries(q: JournalQuery = {}): JournalEntry[] {
   if (q.from) { where.push('night >= ?'); args.push(q.from); }
   if (q.to) { where.push('night <= ?'); args.push(q.to); }
   if (q.objectId) { where.push('objectId = ?'); args.push(q.objectId); }
+  if (q.kind) { where.push('kind = ?'); args.push(q.kind); }
   const limit = Math.floor(Math.min(Math.max(q.limit ?? 1000, 1), 5000));
-  const sql = `SELECT * FROM journalEntries ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY night DESC, createdAt ASC, id LIMIT ${limit}`;
+  const sql = `SELECT * FROM journalEntries ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY night DESC, COALESCE(at, createdAt) ASC, id LIMIT ${limit}`;
   return (db.prepare(sql).all(...args) as EntryRow[]).map(entry);
 }
 

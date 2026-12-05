@@ -999,6 +999,14 @@
     ]
   },
   {
+    "method": "POST",
+    "path": "/library/download/objects/:objectId/subframes/list",
+    "guards": [
+      "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "GET",
     "path": "/library/download/objects/:objectId/summary",
     "guards": [

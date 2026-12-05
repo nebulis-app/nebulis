@@ -3454,15 +3454,30 @@ function notKeptSubFrames(objectId: string, night: string): Set<string> {
   return new Set(buildSessionReport([objectId], night).frames.filter(f => !f.kept).map(f => f.path));
 }
 
-// Phase 1 — start async ZIP job
-router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Request, res: Response) => {
+/** One raw sub-frame picked for a download. */
+interface PickedSubFrame {
+  /** The object (or variant) folder it belongs to. */
+  id: string;
+  libPath: string;
+  night: string;
+  name: string;
+  size: number;
+  filter: string | null;
+}
+
+/**
+ * The raw sub-frames a sub-frame download asks for: the nights, then the filters and the kept frames when given. Shared
+ * by the ZIP job and the file list, so both always pick the same frames. Answers the error itself and returns null on a
+ * bad body, an unknown object or nothing to send.
+ */
+function pickSubFrames(req: Request, res: Response): { objectId: string; body: z.infer<typeof SubframesBodySchema>; frames: PickedSubFrame[] } | null {
   const objectId = String(req.params.objectId);
   const bodyParsed = SubframesBodySchema.safeParse(req.body);
   if (!bodyParsed.success) {
     res.apiError(400, 'INVALID_DATES', bodyParsed.error.issues[0]?.message ?? 'dates must be a non-empty array');
-    return;
+    return null;
   }
-  const { dates, filters, includeVariants, sirilLayout, keptOnly } = bodyParsed.data;
+  const { dates, filters, includeVariants, keptOnly } = bodyParsed.data;
 
   const filterSet = filters && filters.length > 0 ? new Set(filters) : null;
   // A mosaic/Ha/etc. variant's sub-frames live in that variant's own object
@@ -3475,26 +3490,45 @@ router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Re
   // linked-only object has none, its files stay in the folder the user linked.
   if (!ids.some(id => objectStmts.getObject.get(id))) {
     res.apiError(404, 'NOT_FOUND', 'Object not found in local library');
-    return;
+    return null;
   }
 
-  const subFrames: { id: string; libPath: string }[] = [];
+  const frames: PickedSubFrame[] = [];
   for (const id of ids) {
-    for (const date of dates) {
-      const notKept = keptOnly ? notKeptSubFrames(id, date) : null;
-      for (const f of getLocalFiles(id, date)) {
+    for (const night of dates) {
+      const notKept = keptOnly ? notKeptSubFrames(id, night) : null;
+      for (const f of getLocalFiles(id, night)) {
         if (f.fileType !== 'sub') continue;
         if (filterSet !== null && (!f.filter || !filterSet.has(f.filter))) continue;
         if (notKept && notKept.has(f.path)) continue;
-        subFrames.push({ id, libPath: f.path });
+        frames.push({ id, libPath: f.path, night, name: f.name, size: f.size, filter: f.filter });
       }
     }
   }
 
-  if (subFrames.length === 0) {
+  if (frames.length === 0) {
     res.apiError(404, 'NO_FILES', 'No subframes found for the selected sessions');
-    return;
+    return null;
   }
+  return { objectId, body: bodyParsed.data, frames };
+}
+
+// The same pick as the ZIP below, as a list to fetch one file at a time from `/library/file` (the PixInsight
+// connector). Nothing is built on the server, a file already on the client can be skipped, and `/file` answers Range
+// requests, so a cut transfer picks up where it stopped.
+router.post('/download/objects/:objectId/subframes/list', strictRateLimiter, (req: Request, res: Response) => {
+  const picked = pickSubFrames(req, res);
+  if (!picked) return;
+  const files = picked.frames.map(f => ({ path: f.libPath, name: f.name, night: f.night, filter: f.filter, size: f.size }));
+  res.apiSuccess({ files, totalBytes: files.reduce((n, f) => n + f.size, 0) });
+});
+
+// Phase 1 — start async ZIP job
+router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Request, res: Response) => {
+  const picked = pickSubFrames(req, res);
+  if (!picked) return;
+  const { objectId, body: { sirilLayout } } = picked;
+  const subFrames = picked.frames;
 
   // Date and time both in the site's zone: this used to join the UTC date to
   // the server's local time, so an evening download in the US was stamped

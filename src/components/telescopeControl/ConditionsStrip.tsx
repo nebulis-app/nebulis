@@ -49,7 +49,8 @@ export function ConditionsStrip({ isDark, id }: Props) {
       // From sm up the tiles size to their words in one row, so a long one (the Moon) does not wrap inside an equal-width column.
       className="grid grid-cols-3 gap-x-1 pt-1 first:pt-0 sm:flex sm:flex-wrap sm:gap-x-4"
     >
-      <VitalTile isDark={isDark} label={t('telescopeControl.conditions.clouds')} value={`${Math.round(c.cloudCover)}%`} />
+      {/* This hour's forecast; the chart below averages the hours left tonight, so the two often differ. */}
+      <VitalTile isDark={isDark} label={t('telescopeControl.conditions.clouds')} value={`${Math.round(c.cloudCover)}%`} tip={t('telescopeControl.conditions.cloudsTip')} />
       <VitalTile
         isDark={isDark}
         label={t('telescopeControl.conditions.dew')}

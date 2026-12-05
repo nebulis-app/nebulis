@@ -55,11 +55,14 @@ export function ReadinessBoard({ isDark, verdict, checks, onSetup, compact = fal
           {allClear && <span className={`ml-2 text-sm font-normal ${muted}`}>{o('readiness.allPass', { count: checks.length })}</span>}
         </p>
         {issues.length > 0 && (
-          <ul className={`grid gap-2 ${compact ? '' : 'md:grid-cols-2'}`}>
+          // Two columns only when the board itself is wide: it sits in a narrow column beside the picture on a tablet.
+          <div className="@container">
+          <ul className={`grid gap-2 ${compact ? '' : '@[34rem]:grid-cols-2'}`}>
             {issues.map(check => (
               <li key={check.id} className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 ${isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50'}`}>
                 <LevelIcon level={check.level} className="h-4 w-4" />
-                <Tip text={o(`readiness.checks.${check.id}.hint`)} focusable className="min-w-0 flex-1 truncate text-sm font-medium">{o(`readiness.checks.${check.id}.title`)}</Tip>
+                {/* The name wraps rather than being cut: "Connection to th…" said nothing. */}
+                <Tip text={o(`readiness.checks.${check.id}.${check.hint === 'unreachable' ? 'hintUnreachable' : 'hint'}`)} focusable className="min-w-0 flex-1 text-sm font-medium leading-snug">{o(`readiness.checks.${check.id}.title`)}</Tip>
                 {check.value && <span className="shrink-0 font-mono text-xs opacity-80">{check.value}</span>}
                 {SETUP_FIXES.includes(check.id) && (
                   <button type="button" className={`${buttonClasses(isDark)} shrink-0 !px-2 !py-1 !text-xs`} onClick={onSetup}>
@@ -69,6 +72,7 @@ export function ReadinessBoard({ isDark, verdict, checks, onSetup, compact = fal
               </li>
             ))}
           </ul>
+          </div>
         )}
         {expanded && passing.length > 0 && (
           <ul className={`flex flex-wrap gap-1.5 ${issues.length > 0 ? 'mt-3' : ''}`}>

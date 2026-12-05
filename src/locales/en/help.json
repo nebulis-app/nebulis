@@ -401,7 +401,7 @@
     "step4Alt": "The Analyze Frames dialog with a night picker and the frame list",
     "step4Caption": "Object page → Analyze Frames",
     "step5Title": "Export for stacking",
-    "step5Body": "Open the object's ... menu and choose Export for stacking. Pick the nights you want, and Nebulis builds a ZIP of the kept lights. It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download. Combine subs can leave out rejected and bad frames as well.",
+    "step5Body": "Open the object's ... menu and choose Export for stacking. Pick the nights you want, and Nebulis builds a ZIP of the kept lights. It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download. Combine subs can leave out rejected and bad frames as well. Flats are matched to the lights' camera angle. On a night with a meridian flip, the ASIAIR's angle turns by 180° while the camera stays put, so flats shot on either side calibrate the whole night.",
     "step5Alt": "The Export for stacking dialog, with nights chosen, the matching calibration frames and a list of what is missing",
     "step5Caption": "Object page → Export for stacking",
     "note": "Frame scores are measured against the rest of the same night, so a Bad frame is one that is poor for that night, not one that fails a fixed standard."
@@ -840,7 +840,8 @@
     "bullet2": "An import is stuck or slow: weak Wi-Fi and large FITS files are the usual causes. Cancel and retry; it resumes where it stopped.",
     "bullet3": "A new session is not showing up: clear filters in the Library, check the import log on the Backup page, then re-run the import.",
     "bullet4": "The Planner is empty: almost always the location is unset or the minimum altitude is too high. Check Settings → Sky and lower it.",
-    "bullet5": "The library says it is unavailable: check the drive it is stored on is connected, or that the network share is reachable."
+    "bullet5": "The library says it is unavailable: check the drive it is stored on is connected, or that the network share is reachable.",
+    "bullet6": "The Control page says Unreachable while the telescope's picture still updates: the picture and the controls use two separate connections, and only the controls fail. Open the Unreachable notice to read why. If it says the connection closed, update Nebulis: a newer Seestar firmware can need a newer Nebulis. The server log says the same, once, in a line starting with [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Nebulis Mobile Apps",

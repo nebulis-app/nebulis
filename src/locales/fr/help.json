@@ -401,7 +401,7 @@
     "step4Alt": "La fenêtre Analyser les images avec un sélecteur de nuit et la liste des images",
     "step4Caption": "Page d'objet → Analyser les images",
     "step5Title": "Exporter pour l'empilement",
-    "step5Body": "Ouvrez le menu ... de l'objet et choisissez Export pour empilement. Choisissez les nuits voulues, et Nebulis construit un ZIP des lights conservées. Il y ajoute les darks, flats, flat darks et bias correspondants de votre bibliothèque de calibration, organisés pour PixInsight WBPP ou Siril, et indique ce qui manque avant le téléchargement. Combiner les sous-poses peut aussi exclure les images rejetées et mauvaises.",
+    "step5Body": "Ouvrez le menu ... de l'objet et choisissez Export pour empilement. Choisissez les nuits voulues, et Nebulis construit un ZIP des lights conservées. Il y ajoute les darks, flats, flat darks et bias correspondants de votre bibliothèque de calibration, organisés pour PixInsight WBPP ou Siril, et indique ce qui manque avant le téléchargement. Combiner les sous-poses peut aussi exclure les images rejetées et mauvaises. Les flats sont associés selon l'angle de caméra des lights. Lors d'une nuit avec retournement au méridien, l'angle de l'ASIAIR tourne de 180° sans que la caméra bouge : des flats pris d'un côté ou de l'autre calibrent toute la nuit.",
     "step5Alt": "La fenêtre Export pour empilement, avec les nuits choisies, les images de calibration correspondantes et la liste de ce qui manque",
     "step5Caption": "Page d'objet → Export pour empilement",
     "note": "Les notes sont mesurées par rapport au reste de la même nuit : une image Mauvaise est donc mauvaise pour cette nuit, et non une image qui échoue à une norme fixe."
@@ -840,7 +840,8 @@
     "bullet2": "Une importation est bloquée ou lente : un Wi-Fi faible et de gros fichiers FITS en sont les causes habituelles. Annulez et réessayez ; elle reprend là où elle s'est arrêtée.",
     "bullet3": "Une nouvelle session n'apparaît pas : effacez les filtres dans la Bibliothèque, vérifiez le journal d'importation sur la page Sauvegarde, puis relancez l'importation.",
     "bullet4": "Le Planificateur est vide : presque toujours, la position n'est pas définie ou l'altitude minimale est trop élevée. Vérifiez Paramètres → Ciel et abaissez-la.",
-    "bullet5": "La bibliothèque indique qu'elle n'est pas disponible : vérifiez que le lecteur sur lequel elle est stockée est connecté, ou que le partage réseau est accessible."
+    "bullet5": "La bibliothèque indique qu'elle n'est pas disponible : vérifiez que le lecteur sur lequel elle est stockée est connecté, ou que le partage réseau est accessible.",
+    "bullet6": "La page Pilotage indique Injoignable alors que l'image du télescope se met encore à jour : l'image et les commandes passent par deux connexions séparées, et seules les commandes échouent. Ouvrez l'avertissement Injoignable pour en lire la raison. S'il dit que la connexion s'est fermée, mettez Nebulis à jour : un firmware Seestar plus récent peut demander un Nebulis plus récent. Le journal du serveur dit la même chose, une fois, sur une ligne qui commence par [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Applications mobiles Nebulis",

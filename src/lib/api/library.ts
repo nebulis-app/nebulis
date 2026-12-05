@@ -198,6 +198,9 @@ export interface CalibrationSettingsGroup {
    *  didn't parse cleanly enough to resolve one. */
   frameType: CalibrationFrameType | null;
   sensorTempC: number | null;
+  /** Flats only: the camera angle on a rotator they were shot at. Flats at different angles are different
+   *  bundles. Absent on older servers, null without an angle. */
+  cameraAngleDeg?: number | null;
   fileCount: number;
   bytes: number;
   modifiedAt: string | null;

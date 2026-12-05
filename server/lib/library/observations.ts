@@ -38,6 +38,7 @@ import {
   LIBRARY_API_BASE,
   retainSessions,
   sharesFolder,
+  syncProcessingStatus,
 } from './objects.js';
 import {
   resolverFor,
@@ -2386,6 +2387,11 @@ export function moveObservation(
     if (!partial) {
       db.prepare('UPDATE sessionProcessedImages SET objectId = ? WHERE objectId = ? AND date = ?')
         .run(toObjectId, fromObjectId, date);
+    }
+    // The night's processed images went with it: both objects' statuses follow what they now hold.
+    if (processedRows.length > 0) {
+      syncProcessingStatus(fromObjectId);
+      syncProcessingStatus(toObjectId);
     }
 
     // Recount files for both objects

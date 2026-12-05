@@ -1,5 +1,41 @@
 {
-  "monthYearMenu": {
+  "logbook": {
+    "kind": {
+      "observation": "Observation",
+      "problem": "Problem",
+      "note": "Note"
+    },
+    "kindLabel": "Kind of event",
+    "time": "Time",
+    "onlyObject": "Only {{name}}",
+    "placeholder": {
+      "observation": "What you saw: clear and steady, cold, dew on the tube…",
+      "problem": "What went wrong: rotator stuck at the meridian, polar alignment done twice…",
+      "note": "A note about the night"
+    },
+    "text": "What happened",
+    "save": "Save",
+    "add": "Log it",
+    "cancel": "Cancel",
+    "saveFailed": "Could not save the entry",
+    "writtenAt": "No time given: when it was written",
+    "keptTo": "Only {{name}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete this entry?",
+    "emptyAdmin": "Nothing logged for this night yet. Note what you saw and what went wrong, as it happens.",
+    "empty": "Nothing logged for this night.",
+    "allNights": "Every night's logbook",
+    "pageTitle": "Logbook",
+    "pageSubtitle": "What you saw and what went wrong, night by night",
+    "night": "Night",
+    "allKinds": "All",
+    "imaged": "Imaged:",
+    "search": "Search the logbook",
+    "noMatch": "No entry matches.",
+    "emptyAll": "Nothing logged yet. Each night's page has a Logbook tab, and you can log any night from here."
+  },
+"monthYearMenu": {
     "jumpToMonth": "Jump to a month",
     "showYear": "Show {{year}}"
   },
@@ -234,6 +270,7 @@
     },
     "tabs": {
       "telescopeLog": "Telescope log",
+      "logbook": "Logbook",
       "sessionFiles": "Session files",
       "images": "Images",
       "subframes": "Sub-frames",
@@ -649,6 +686,7 @@
       "notMeasured": "Not measured",
       "column": {
         "time": "Time",
+        "angle": "Angle",
         "score": "Score",
         "flags": "Flags",
         "stars": "Stars",
@@ -684,6 +722,7 @@
       "timelineLabel": "One mark per frame along the night, colored by grade",
       "sortHint": {
         "time": "Sort by capture time",
+        "angle": "Sort by camera angle on the rotator. Flats only correct frames shot at the same angle.",
         "score": "Sort by score (0 to 100), worst first. Compares each frame with the rest of the night.",
         "flags": "Sort by how much is wrong with the frame: clouds, streaks, trailing",
         "stars": "Sort by stars found",
@@ -777,6 +816,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} planned. Open in the Planner."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Matching calibration frames",
+      "precalibrated": "Already calibrated",
+      "notNeeded": "Not needed: no flats to calibrate",
+      "status": {
+        "ok": "found",
+        "warn": "found, worth a look",
+        "missing": "missing",
+        "none": "not needed"
+      }
+    },
     "title": "Export for stacking",
     "close": "Close",
     "intro": "The lights you keep, with the darks, flats, flat darks and bias from the calibration library that match them, in one ZIP ready for your stacking software.",

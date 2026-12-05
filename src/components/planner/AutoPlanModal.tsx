@@ -32,6 +32,7 @@ import { Select } from '../ui/Select';
 import { FitBadge } from '../FitBadge';
 import { usePlannerTelescope } from '../../hooks/usePlannerTelescope';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin, type FitAssessment } from '../../lib/telescopeFov';
+import { setUiSetting } from '../../lib/uiSettings';
 
 interface AutoPlanModalProps {
   targets: PlannerTarget[];
@@ -568,7 +569,7 @@ export function AutoPlanModal({
                   checked={narrowband}
                   onChange={(e) => {
                     setNarrowband(e.target.checked);
-                    try { localStorage.setItem(NARROWBAND_KEY, e.target.checked ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
+                    try { setUiSetting(NARROWBAND_KEY, e.target.checked ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
                   }}
                   className={checkbox}
                 />

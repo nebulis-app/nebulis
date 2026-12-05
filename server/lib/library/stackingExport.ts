@@ -36,6 +36,7 @@ import {
 import { listCalibrationLibrary, calibrationBundleName, resolveFrameType, type CalibrationFile } from './calibrationScan.js';
 import { resolveAttachmentsForSession } from './calibrationAttachments.js';
 import { buildSessionReport } from '../frameAnalysis/service.js';
+import { cameraAngleOf } from '../cameraAngle.js';
 import { resolveLibraryFile } from './fileResolver.js';
 import { dominantTelescopeForSession, getLibraryFilesForObject } from './libraryFiles.js';
 import { opticalConfigsByProfile, resolveFrameOptics } from './sessionOptics.js';
@@ -157,17 +158,7 @@ export function offsetFromHeader(values: HeaderValues): number | null {
   return num(values['OFFSET'] ?? values['BLKLEVEL']);
 }
 
-/** Camera angle on a rotator: ROTATOR in the header (a ZWO CAA on an ASIAIR,
- *  NINA), else the ASIAIR name's `_<angle>deg` token. Null without a rotator. */
-export function cameraAngleOf(values: HeaderValues, fileName: string): number | null {
-  // Kept to a tenth of a degree: the ASIAIR stores ROTATOR as a float (16. comes back as 15.8000001907349), and the
-  // angle is shown in the export dialog and written into flat folder names.
-  const tenth = (v: number) => Math.round(v * 10) / 10;
-  const fromHeader = num(values['ROTATOR']);
-  if (fromHeader !== null) return tenth(fromHeader);
-  const m = /_(-?\d+(?:[._]\d+)?)deg(?:_|\.)/i.exec(fileName);
-  return m ? tenth(Number.parseFloat(m[1].replace('_', '.'))) : null;
-}
+export { cameraAngleOf } from '../cameraAngle.js';
 
 /** Lights already calibrated by a pipeline: Telescope.live and other remote
  *  observatories write PROC = 'True'; PixInsight and others write CALSTAT
@@ -256,6 +247,8 @@ async function nightLights(
 
 export interface CandidateWithFiles extends CalCandidate {
   files: CalibrationFile[];
+  /** The bundle's key from before flats were split by angle (CalibrationSettingsGroup.legacyKey). */
+  legacyKey?: string;
 }
 
 /** One candidate: a Calibration Library bundle, or for flats one filter's
@@ -303,6 +296,7 @@ export async function listCalibrationCandidates(normalize: FilterNormalizer = fi
         scope: group.scope,
         folderName: group.folderName,
         key: set.key,
+        ...(set.legacyKey ? { legacyKey: set.legacyKey } : {}),
         name: calibrationBundleName(group, set),
         exposureSec: set.exposureSec,
         gain: set.gain,
@@ -748,8 +742,11 @@ export async function buildStackingPlan(
   const candidates = new Map(candidateList.map(c => [candidateId(c), c]));
   const byBundle = new Map<string, CandidateWithFiles[]>();
   for (const c of candidateList) {
-    const id = bundleId(c.scope, c.folderName, c.key);
-    byBundle.set(id, [...(byBundle.get(id) ?? []), c]);
+    // A flat attached before bundles were split by angle is stored under its old key: it reaches every angle's bundle.
+    for (const key of c.legacyKey ? [c.key, c.legacyKey] : [c.key]) {
+      const id = bundleId(c.scope, c.folderName, key);
+      byBundle.set(id, [...(byBundle.get(id) ?? []), c]);
+    }
   }
   const fileTelescopes = new Map<string, string>();
   for (const row of getLibraryFilesForObject(objectId)) if (row.telescopeId) fileTelescopes.set(row.relPath, row.telescopeId);

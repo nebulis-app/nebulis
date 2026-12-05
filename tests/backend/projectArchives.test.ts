@@ -196,24 +196,27 @@ describe('getLocalObjects — projectArchiveCount (library grid card)', () => {
 describe('processing status after a project upload', () => {
   const status = (objectId: string) => getLocalObjects().find(o => o.id === objectId)?.processingStatus;
 
-  it('moves an object still at "Not yet processed" to "Processing"', () => {
+  it('marks an object "Processed" once it holds a processing project', () => {
     seedObject('M101', 'M101');
     expect(status('M101')).toBe('unprocessed');
     addProjectArchive('M101', stagedFile('p.zip'), 'p.zip', 'application/zip', '', '', '');
-    expect(status('M101')).toBe('processing');
+    expect(status('M101')).toBe('processed');
   });
 
-  it('leaves a status the user chose', () => {
+  it('marks it "Processed" even when the user had set "Processing"', () => {
     seedObject('M51', 'M51');
-    setProcessingStatus('M51', 'processed');
+    setProcessingStatus('M51', 'processing');
     addProjectArchive('M51', stagedFile('p.zip'), 'p.zip', 'application/zip', '', '', '');
     expect(status('M51')).toBe('processed');
   });
 
-  it('keeps the status when the last project is deleted', () => {
-    seedObject('M81', 'M81');
-    const record = addProjectArchive('M81', stagedFile('p.zip'), 'p.zip', 'application/zip', '', '', '');
-    deleteProjectArchive(record.id);
-    expect(status('M81')).toBe('processing');
+  it('sets it back to "Not yet processed" when the last project is deleted', () => {
+    seedObject('NGC2403', 'NGC2403');
+    const first = addProjectArchive('NGC2403', stagedFile('p.zip'), 'p.zip', 'application/zip', '', '', '');
+    const second = addProjectArchive('NGC2403', stagedFile('q.zip'), 'q.zip', 'application/zip', '', '', '');
+    deleteProjectArchive(first.id);
+    expect(status('NGC2403')).toBe('processed');
+    deleteProjectArchive(second.id);
+    expect(status('NGC2403')).toBe('unprocessed');
   });
 });

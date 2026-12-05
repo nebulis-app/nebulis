@@ -1,5 +1,41 @@
 {
-  "monthYearMenu": {
+  "logbook": {
+    "kind": {
+      "observation": "Observation",
+      "problem": "Problème",
+      "note": "Note"
+    },
+    "kindLabel": "Type d'événement",
+    "time": "Heure",
+    "onlyObject": "Seulement {{name}}",
+    "placeholder": {
+      "observation": "Ce que vous avez vu : ciel clair et stable, froid, rosée sur le tube…",
+      "problem": "Ce qui n'a pas marché : rotateur bloqué au méridien, mise en station refaite deux fois…",
+      "note": "Une note sur la nuit"
+    },
+    "text": "Ce qui s'est passé",
+    "save": "Enregistrer",
+    "add": "Noter",
+    "cancel": "Annuler",
+    "saveFailed": "Impossible d'enregistrer l'entrée",
+    "writtenAt": "Sans heure : heure de saisie",
+    "keptTo": "Seulement {{name}}",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer cette entrée ?",
+    "emptyAdmin": "Rien de noté pour cette nuit. Notez ce que vous voyez et ce qui ne va pas, au fil de la nuit.",
+    "empty": "Rien de noté pour cette nuit.",
+    "allNights": "Le journal de toutes les nuits",
+    "pageTitle": "Journal de bord",
+    "pageSubtitle": "Ce que vous avez vu et ce qui n'a pas marché, nuit par nuit",
+    "night": "Nuit",
+    "allKinds": "Tout",
+    "imaged": "Imagés :",
+    "search": "Chercher dans le journal",
+    "noMatch": "Aucune entrée ne correspond.",
+    "emptyAll": "Rien de noté pour l'instant. Chaque nuit a un onglet Journal de bord, et vous pouvez noter n'importe quelle nuit ici."
+  },
+"monthYearMenu": {
     "jumpToMonth": "Aller à un mois",
     "showYear": "Afficher {{year}}"
   },
@@ -234,6 +270,7 @@
     },
     "tabs": {
       "telescopeLog": "Journal du télescope",
+      "logbook": "Journal de bord",
       "sessionFiles": "Fichiers de la session",
       "images": "Images",
       "subframes": "Sous-poses",
@@ -649,6 +686,7 @@
       "notMeasured": "Non mesurée",
       "column": {
         "time": "Heure",
+        "angle": "Angle",
         "score": "Score",
         "flags": "Signes",
         "stars": "Étoiles",
@@ -684,6 +722,7 @@
       "timelineLabel": "Une marque par image au fil de la nuit, colorée selon la note",
       "sortHint": {
         "time": "Trier par heure de prise de vue",
+        "angle": "Trier par angle de la caméra sur le rotateur. Des flats ne corrigent que les images prises au même angle.",
         "score": "Trier par score, la pire d'abord",
         "flags": "Trier selon ce qui ne va pas dans l'image",
         "stars": "Trier par étoiles trouvées",
@@ -777,6 +816,17 @@
     "plannedTitle": "{{name}} : {{status}}, {{planned}} prévus. Ouvrir dans le Planner."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Recherche des images de calibration",
+      "precalibrated": "Déjà calibrées",
+      "notNeeded": "Inutile : pas de flats à calibrer",
+      "status": {
+        "ok": "trouvés",
+        "warn": "trouvés, à vérifier",
+        "missing": "manquants",
+        "none": "inutiles"
+      }
+    },
     "title": "Export pour empilement",
     "close": "Fermer",
     "intro": "Les lights que vous gardez, avec les darks, flats, flat darks et bias de la bibliothèque de calibration qui leur correspondent, dans un ZIP prêt pour votre logiciel d’empilement.",

@@ -49,7 +49,8 @@
       "attachedTo": "Zugeordnet zu",
       "status": "Status",
       "actionsLabel": "Aktionen",
-      "cameraTitle": "Aufgenommen über den cam_0/cam_1-Strahlengang dieses Dwarf"
+      "cameraTitle": "Aufgenommen über den cam_0/cam_1-Strahlengang dieses Dwarf",
+      "angleTitle": "Kamerawinkel am Rotator. Flats mit einem anderen Winkel bilden ein eigenes Bündel."
     },
     "status": {
       "expired": "Abgelaufen",
@@ -1512,10 +1513,15 @@
         "pictures": "Bilder",
         "frames": "Frames",
         "integration": "Integration",
-        "quality": "Qualität"
+        "quality": "Qualität",
+        "calibration": "Kalibrierung"
       },
       "pictures_one": "{{count}} Bild",
       "pictures_other": "{{count}} Bilder",
+      "logbook_one": "{{count}} Logbucheintrag",
+      "logbook_other": "{{count}} Logbucheinträge",
+      "logbookProblems_one": "{{count}} Logbucheintrag, {{problems}} Problem",
+      "logbookProblems_other": "{{count}} Logbucheinträge, {{problems}} Probleme",
       "open": "Nacht öffnen",
       "openDay": "Tag öffnen",
       "showSettings": "{{count}} Belichtungseinstellungen anzeigen",

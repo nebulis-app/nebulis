@@ -486,6 +486,13 @@
   },
   {
     "method": "GET",
+    "path": "/catalog/skydome",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/catalogs/:catalog/cover",
     "guards": [
       "<anonymous>"
@@ -2321,6 +2328,20 @@
   {
     "method": "PUT",
     "path": "/preferences/support-ask",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/preferences/ui",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/preferences/ui",
     "guards": [
       "<anonymous>"
     ]

@@ -31,6 +31,7 @@
     "frames": "Qualité des images et empilement",
     "integration": "Intégration et rigs",
     "annotate": "Annoter",
+    "skyMap": "Carte du ciel",
     "telescopes": "Ajouter un télescope ou une source",
     "customSmb": "Sources SMB personnalisées",
     "importing": "Importer et synchroniser des images",
@@ -43,7 +44,8 @@
     "pixinsight": "Intégration PixInsight",
     "troubleshooting": "Dépannage",
     "control": "Centre de pilotage",
-    "controlSetup": "Configuration du pilotage"
+    "controlSetup": "Configuration du pilotage",
+    "logbook": "Journal de bord"
   },
   "whatIsNebulis": {
     "title": "Qu'est-ce que Nebulis",
@@ -420,6 +422,23 @@
     "step4Alt": "Une page d'objet avec les nuits groupées par rig",
     "step4Caption": "Page d'objet → Grouper par rig"
   },
+  "skyMap": {
+    "title": "Carte du ciel",
+    "lead": "Le ciel de cette nuit depuis ton site, avec ce que tu as photographié, ce qui est sur ta liste de souhaits et le reste du catalogue.",
+    "step1Title": "Ouvrir la carte du ciel",
+    "step1Body": "Clique sur Carte du ciel à côté de Diaporama dans la Galerie, ou ajoute Carte du ciel à la barre de navigation dans Paramètres → Général → Barre de navigation. La vue Ciel montre les étoiles, les constellations et ton horizon, avec tes objets photographiés, sur ta liste de souhaits ou encore au catalogue. La liste à côté montre ceux qui sont levés. Fais glisser la barre sous la carte au fil de la nuit, et touche un objet pour son altitude, un lien vers lui et le champ de ton télescope dessus.",
+    "step1Alt": "La carte du ciel : la voûte de cette nuit avec les objets photographiés, la liste de ceux qui sont levés et la barre de temps de la nuit",
+    "step1Caption": "Galerie → Carte du ciel",
+    "step2Title": "Voir à quelle distance ils sont",
+    "step2Body": "Univers place les mêmes objets là où ils se trouvent dans la Voie lactée et au-delà, à l'échelle. Fais défiler ou pince pour passer du voisinage du Soleil au ciel profond ; la barre du bas montre leurs distances.",
+    "step2Alt": "La vue Univers : la Voie lactée vue de dessus, avec le Soleil et les objets photographiés",
+    "step2Caption": "Carte du ciel → Univers",
+    "step3Title": "Sur un téléphone",
+    "step3Body": "La carte occupe l'écran. Fais glisser pour te déplacer, pince pour zoomer, et touche un objet pour ses détails.",
+    "step3Alt": "La carte du ciel sur un téléphone",
+    "step3Caption": "Carte du ciel sur téléphone",
+    "note": "Tout est calculé sur ton serveur : aucun service extérieur n'est appelé."
+  },
   "annotate": {
     "title": "Annoter",
     "lead": "Dessinez des cercles et des noms sur les objets d'une image, chacun avec une fiche de détails.",
@@ -436,6 +455,22 @@
     "step3Alt": "La fenêtre de téléchargement demandant s'il faut garder l'original ou enregistrer un JPEG avec les cercles",
     "step3Caption": "Visionneuse → Télécharger",
     "note": "Annoter est disponible dans l'application web. Mettez à jour les applications iPhone, iPad et Android pour l'avoir aussi."
+  },
+  "logbook": {
+    "title": "Journal de bord",
+    "lead": "Notez ce qui se passe pendant la prise de vue, dans l'ordre : ce que vous avez vu, les problèmes rencontrés, et le reste.",
+    "step1Title": "Notez au fil de la nuit",
+    "step1Body": "Sur la page d'une nuit, ouvrez l'onglet Journal de bord. Choisissez Observation, Problème ou Note, gardez l'heure ou changez-la, tapez une ligne et appuyez sur Entrée. Une entrée concerne toute la nuit et apparaît sur chaque objet photographié cette nuit-là, sauf si vous cochez Seulement suivi du nom de l'objet.",
+    "step1Alt": "L'onglet Journal de bord d'une nuit, avec les problèmes listés par heure",
+    "step1Caption": "Page de la nuit → Journal de bord",
+    "step2Title": "Repérez les nuits à problème",
+    "step2Body": "Dans l'onglet Nuits d'un objet, une marque à côté d'une nuit compte ses entrées, en rouge quand l'une est un problème. Cliquez dessus pour ouvrir le journal de cette nuit.",
+    "step2Alt": "L'onglet Nuits avec des marques rouges de problèmes à côté de trois nuits",
+    "step2Caption": "Page de l'objet → Nuits",
+    "step3Title": "Relisez toutes les nuits au même endroit",
+    "step3Body": "La page Journal de bord liste les entrées de chaque nuit avec les objets photographiés. Filtrez par type, cherchez dans le texte, ou ajoutez une entrée pour n'importe quelle nuit. Son entrée de menu est masquée au départ : activez-la dans Paramètres → Général → Barre de navigation.",
+    "step3Alt": "La page Journal de bord avec les entrées d'une nuit regroupées sous sa date",
+    "step3Caption": "Journal de bord"
   },
   "control": {
     "title": "Centre de pilotage",

@@ -49,7 +49,8 @@
       "attachedTo": "Associé à",
       "status": "Statut",
       "actionsLabel": "Actions",
-      "cameraTitle": "Capturé via le chemin optique cam_0/cam_1 de ce Dwarf"
+      "cameraTitle": "Capturé via le chemin optique cam_0/cam_1 de ce Dwarf",
+      "angleTitle": "Angle de la caméra sur le rotateur. Les flats pris à un autre angle forment un lot à part."
     },
     "status": {
       "expired": "Expiré",
@@ -1512,10 +1513,15 @@
         "pictures": "Images",
         "frames": "Images brutes",
         "integration": "Intégration",
-        "quality": "Qualité"
+        "quality": "Qualité",
+        "calibration": "Calibration"
       },
       "pictures_one": "{{count}} image",
       "pictures_other": "{{count}} images",
+      "logbook_one": "{{count}} entrée au journal",
+      "logbook_other": "{{count}} entrées au journal",
+      "logbookProblems_one": "{{count}} entrée au journal, {{problems}} problème",
+      "logbookProblems_other": "{{count}} entrées au journal, dont {{problems}} problème(s)",
       "open": "Ouvrir la nuit",
       "openDay": "Ouvrir le jour",
       "showSettings": "Afficher les {{count}} réglages d'exposition",

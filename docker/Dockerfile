@@ -10,17 +10,28 @@ WORKDIR /app
 # One store location for every pnpm command (install and rebuild), which is also the cache mount below.
 ENV npm_config_store_dir=/pnpm/store
 
+# pnpm comes from Corepack, at the version package.json names in `packageManager`: one place to change it.
+# No download prompt: builds are not interactive.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable
+
 # Install dependencies first (cache layer)
 COPY package.json pnpm-lock.yaml ./
 # The cache mount keeps pnpm's download store between builds, so a changed lockfile
 # only fetches the packages that changed.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-  npm install -g pnpm@10.30.3 \
-  && pnpm install --frozen-lockfile --config.strict-dep-builds=false
+  pnpm install --frozen-lockfile --config.strict-dep-builds=false
 
-# Copy source and build
-COPY . .
-RUN npm run build
+# Only what the Vite build reads, so a change under server/ no longer rebuilds the web app.
+# vite.config.ts imports one server helper, and Vite reads every tsconfig the root one
+# references, server/tsconfig.json included. Type checking is not repeated here: CI runs
+# `pnpm run typecheck` and `typecheck:server` on every change (.github/workflows/ci-tests.yml).
+COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
+COPY server/tsconfig.json ./server/
+COPY server/lib/stellariumCdnPath.ts ./server/lib/
+COPY public/ ./public/
+COPY src/ ./src/
+RUN pnpm exec vite build
 
 # ── Stage 2: Production image ───────────────────────────────────────
 # Debian-slim instead of Alpine: sharp's prebuilt native binding for musl
@@ -29,25 +40,28 @@ RUN npm run build
 # @img/sharp-linux-{arch} package "just works" on Debian.
 FROM node:24-bookworm-slim
 
-# smbclient → SMB share access, wget → healthcheck, unzip → in-app plate-solver
-# (ASTAP) installer. setpriv (util-linux, already in the base image) lets
-# docker/entrypoint.sh drop root.
+# smbclient → SMB share access, unzip → in-app plate-solver (ASTAP) installer,
+# tini → PID 1: reaps the child processes the server starts (smbclient, ASTAP, unzip)
+# and passes signals on. wget is no longer used by the image's own healthcheck, but
+# compose files written for earlier images call it in theirs, so it stays.
+# setpriv (util-linux, already in the base image) lets docker/entrypoint.sh drop root.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates smbclient wget unzip \
+  && apt-get install -y --no-install-recommends ca-certificates smbclient unzip tini wget \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 # Same store variable as stage 1: pnpm refuses to mix store locations within one install.
 ENV npm_config_store_dir=/pnpm/store
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
-# Copy package files and install production deps + tsx
+RUN corepack enable
+
+# Production dependencies only, exactly as locked (tsx, which runs the server, is one of them).
 COPY package.json pnpm-lock.yaml .npmrc ./
 RUN --mount=type=cache,id=pnpm-store-prod,target=/pnpm/store \
-  npm install -g pnpm@10.30.3 \
-  && pnpm install --frozen-lockfile --prod --config.strict-dep-builds=false \
-  && pnpm rebuild better-sqlite3 sharp \
-  && pnpm add tsx@4.22.4
+  pnpm install --frozen-lockfile --prod --config.strict-dep-builds=false \
+  && pnpm rebuild better-sqlite3 sharp
 
 # Copy server source (tsx runs TypeScript directly) + bundled catalog data.
 # --chmod: the image runs as `node`, so a 600 file in the build context must not crash boot.
@@ -79,12 +93,25 @@ ENV DATA_DIR=/app/data
 # HTTP only — the Node server serves the SPA and API directly on PORT.
 EXPOSE 8080
 
+# Asks the port the server listens on (PORT, which a compose file may change), with Node's own fetch.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:8080/api/v1/health || exit 1
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 8080) + '/api/v1/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+
+# Labels read by registries such as ghcr.io. VERSION and REVISION are passed by CI
+# (.github/workflows/docker-publish.yml); a local build leaves them empty.
+ARG VERSION=""
+ARG REVISION=""
+LABEL org.opencontainers.image.title="Nebulis" \
+      org.opencontainers.image.description="Self-hosted library and planner for smart telescopes" \
+      org.opencontainers.image.source="https://github.com/nebulis-app/nebulis" \
+      org.opencontainers.image.url="https://nebulis.app" \
+      org.opencontainers.image.licenses="AGPL-3.0" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}"
 
 # smbclient (a separate process) does its own NTLM, and nothing in the server
 # needs OpenSSL's legacy provider any more, so it is no longer enabled.
 COPY docker/entrypoint.sh /usr/local/bin/nebulis-entrypoint
 RUN chmod +x /usr/local/bin/nebulis-entrypoint
-ENTRYPOINT ["nebulis-entrypoint"]
+ENTRYPOINT ["tini", "--", "nebulis-entrypoint"]
 CMD ["node", "--import", "tsx", "server/index.ts"]

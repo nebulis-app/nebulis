@@ -500,6 +500,29 @@
       "seeAll": "Alle anzeigen",
       "titleOn": "Die Besten am {{date}}"
     },
+    "rig": {
+      "title": "Heute Nacht für dieses Setup",
+      "telescope": "Teleskop",
+      "config": "Optische Konfiguration",
+      "configOption": "{{name}} · {{focal}} mm",
+      "loading": "Suche, was heute Nacht zu diesem Setup passt…",
+      "empty": "Heute Nacht passt von deinem Standort aus nichts gut zu diesem Setup.",
+      "noOptics": "Dieses Teleskop hat noch keine optische Konfiguration, daher lässt sich nicht beurteilen, was in sein Feld passt. Lege eine unter Einstellungen → Teleskope an.",
+      "why": {
+        "goal": "In Arbeit: Ziel {{filter}}, noch {{left}}",
+        "goalNoFilter": "In Arbeit: noch {{left}} bis zum Ziel",
+        "started_one": "{{count}} Nacht mit diesem Setup aufgenommen",
+        "started_other": "{{count}} Nächte mit diesem Setup aufgenommen",
+        "up": "Sichtbar {{range}}, {{hours}} h",
+        "upFlip": "Sichtbar {{range}}, {{hours}} h, Meridianflip um {{flip}} ({{pause}} min)",
+        "narrowband": "Schmalband: geht beim Mond zu {{moon}} %",
+        "narrowbandThrough": "Schmalband mit {{filters}}: geht beim Mond zu {{moon}} %",
+        "dark": "Breitband in einer dunklen Nacht",
+        "darkThrough": "Breitband mit {{filters}} in einer dunklen Nacht",
+        "broadbandMoon": "Breitband: Mond zu {{moon}} %, {{separation}}° entfernt",
+        "broadbandMoonDown": "Breitband: der Mond zu {{moon}} % ist währenddessen untergegangen"
+      }
+    },
     "browse": {
       "title": "Nach Art durchsuchen",
       "byCatalog": "Nach Katalog durchsuchen"

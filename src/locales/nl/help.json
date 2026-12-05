@@ -305,6 +305,10 @@
     "step3Body": "Zet een object op je verlanglijst, plan het voor vannacht, of open Plan een nacht om uit de komende 30 nachten te kiezen. Je verlanglijst is het tweede tabblad van Verkennen, en kaarten in Verkennen verwijzen terug naar de Planner. Gebruik je Verkennen niet, verberg het dan onder Instellingen → Algemeen → Navigatiebalk.",
     "step3Alt": "Een kaart in Verkennen met de knoppen voor verlanglijst, Vannacht plannen en Plan een nacht",
     "step3Caption": "Verkennen → Toevoegen of plannen",
+    "step4Title": "Wat deze telescoop vannacht zou moeten fotograferen",
+    "step4Body": "Vannacht voor deze opstelling, bovenaan Ontdekken, toont wat een van je telescopen vannacht zou moeten fotograferen. Kies de telescoop en, voor een ASIAIR of andere opstelling, de optische configuratie (native, reducer…). Het houdt doelen die in zijn beeldveld passen, onder de maan van vannacht bij zijn filters passen en minstens twee uur boven het minimum van je locatie blijven, min de meridiaanflip voor een opstelling die flipt. Objecten met openstaande integratiedoelen komen eerst. Elke kaart zegt waarom: het doel dat het dient, wanneer het zichtbaar is en wanneer het flipt, en het filter. Openen in Planner kadert het voor die telescoop.",
+    "step4Alt": "De rij Vannacht voor deze opstelling in Ontdekken, met kaarten die zeggen waarom elk doel bij de telescoop past",
+    "step4Caption": "Ontdekken → Vannacht voor deze opstelling",
     "note": "Verkennen beoordeelt de zichtbaarheid aan de hand van de waarnemingslocatie in de banner en de kadrering aan de hand van het gezichtsveld van je telescoop. Stel beide eerst in onder Instellingen → Hemel en Instellingen → Telescopen. Heb je meer dan één locatie, wissel dan in de banner."
   },
   "tourCatalogs": {

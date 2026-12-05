@@ -7725,6 +7725,24 @@ export const spec = {
         responses: { 200: { description: 'results[] (ExploreRow), locationSet' } },
       },
     },
+    '/explore/rig-tonight': {
+      get: {
+        summary: 'What one telescope should shoot tonight, and why',
+        tags: ['Explore'],
+        description: 'Targets up tonight that fit the field of this telescope in this optical configuration (a comfortable fit or a tight crop), that suit its filters under tonight\'s Moon, and that stay above the site minimum long enough, the meridian flip\'s pause taken off for a rig that flips. Objects with integration goals left come first. Each row is an ExploreRow plus `rig`: fit, usable window and hours, flip, band and filters, Moon verdict and separation, goal served, nights already shot with this telescope, inProgress.',
+        parameters: [
+          { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'configId', in: 'query', schema: { type: 'string' }, description: 'An optical configuration of that telescope; omitted: its active one.' },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 12, maximum: 30 } },
+          { name: 'siteId', in: 'query', schema: { type: 'string' } },
+          { name: 'date', in: 'query', schema: { type: 'string', format: 'date' } },
+        ],
+        responses: {
+          200: { description: 'locationSet, telescope (id, name, kind, configId, configName, fov, narrowbandCapable, flipPauseMinutes, filters), configs[], moonIllumination, results[]' },
+          404: { description: 'Unknown telescope' },
+        },
+      },
+    },
     '/explore/next-good-nights/{objectId}': {
       get: {
         summary: 'Upcoming nights ranked for one object',

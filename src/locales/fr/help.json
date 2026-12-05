@@ -305,6 +305,10 @@
     "step3Body": "Ajoutez un objet à votre liste de souhaits, planifiez-le pour ce soir, ou ouvrez Planifier une nuit pour choisir parmi les 30 prochaines nuits. Votre liste de souhaits est le deuxième onglet d'Explorer, et les cartes d'Explorer renvoient vers le Planificateur. Si vous n'utilisez pas Explorer, masquez-le dans Paramètres → Général → Barre de navigation.",
     "step3Alt": "Une carte d'Explorer avec les boutons de liste de souhaits, Planifier ce soir et Planifier une nuit",
     "step3Caption": "Explorer → Ajouter ou planifier",
+    "step4Title": "Ce que ce télescope devrait photographier ce soir",
+    "step4Body": "Ce soir avec ce setup, en haut de Découvrir, liste ce qu'un de vos télescopes devrait photographier ce soir. Choisissez le télescope et, pour un ASIAIR ou un autre setup, sa configuration optique (native, réducteur…). Il garde les cibles qui tiennent dans son champ, conviennent à ses filtres sous la Lune de ce soir et restent au-dessus du minimum de votre site au moins deux heures, retournement au méridien déduit pour un setup qui en fait un. Les objets avec des objectifs d'intégration à compléter passent en premier. Chaque carte dit pourquoi : l'objectif servi, quand il est visible et quand il se retourne, et le filtre. Ouvrir dans le Planificateur le cadre pour ce télescope.",
+    "step4Alt": "La rangée Ce soir avec ce setup d'Explorer, avec des cartes qui disent pourquoi chaque cible convient au télescope",
+    "step4Caption": "Explorer → Ce soir avec ce setup",
     "note": "Explorer juge la visibilité d'après le site d'observation affiché dans sa bannière, et le cadrage d'après le champ de votre télescope. Configurez les deux d'abord dans Paramètres → Ciel et Paramètres → Télescopes. Si vous avez plusieurs sites, passez de l'un à l'autre dans la bannière."
   },
   "tourCatalogs": {

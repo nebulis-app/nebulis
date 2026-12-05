@@ -305,6 +305,10 @@
     "step3Body": "Setzen Sie ein Objekt auf Ihre Wunschliste, planen Sie es für heute Nacht ein, oder öffnen Sie „Nacht planen“, um aus den nächsten 30 Nächten zu wählen. Ihre Wunschliste ist der zweite Tab in Entdecken, und die Karten in Entdecken verweisen zurück auf den Planer. Wenn Sie Entdecken nicht nutzen, blenden Sie es unter Einstellungen → Allgemein → Navigationsleiste aus.",
     "step3Alt": "Eine Karte in Entdecken mit den Schaltflächen für Wunschliste, „Heute Nacht planen“ und „Nacht planen“",
     "step3Caption": "Entdecken → Hinzufügen oder planen",
+    "step4Title": "Was dieses Teleskop heute Nacht aufnehmen sollte",
+    "step4Body": "Heute Nacht für dieses Setup, oben in Entdecken, zeigt, was eines deiner Teleskope heute Nacht aufnehmen sollte. Wähle das Teleskop und bei einem ASIAIR oder anderen Setup seine optische Konfiguration (nativ, Reducer…). Es behält Ziele, die in sein Feld passen, unter dem heutigen Mond zu seinen Filtern passen und mindestens zwei Stunden über dem Minimum deines Standorts bleiben, abzüglich des Meridianflips bei einem Setup, das flippt. Objekte mit offenen Integrationszielen kommen zuerst. Jede Karte sagt warum: das bediente Ziel, wann es sichtbar ist und wann es flippt, und den Filter. In Planer öffnen rahmt es für dieses Teleskop.",
+    "step4Alt": "Die Reihe Heute Nacht für dieses Setup in Entdecken, mit Karten, die sagen, warum jedes Ziel zum Teleskop passt",
+    "step4Caption": "Entdecken → Heute Nacht für dieses Setup",
     "note": "Entdecken beurteilt die Sichtbarkeit anhand des Beobachtungsorts im Banner und den Bildausschnitt anhand des Gesichtsfelds Ihres Teleskops. Richten Sie beides zuerst unter Einstellungen → Himmel und Einstellungen → Teleskope ein. Wenn Sie mehrere Orte haben, wechseln Sie im Banner zwischen ihnen."
   },
   "tourCatalogs": {

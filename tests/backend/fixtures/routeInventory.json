@@ -1612,6 +1612,13 @@
   },
   {
     "method": "GET",
+    "path": "/library/objects/:objectId/sessions/:date/capture-log",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/objects/:objectId/sessions/:date/files",
     "guards": [
       "<anonymous>"
@@ -3069,6 +3076,20 @@
     "path": "/telescopes/:id/archive",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/asiair/conditions",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/asiair/live",
+    "guards": [
       "<anonymous>"
     ]
   },

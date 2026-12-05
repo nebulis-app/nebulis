@@ -45,7 +45,8 @@
     "troubleshooting": "Problemen oplossen",
     "control": "Bedieningscentrum",
     "controlSetup": "Bediening instellen",
-    "logbook": "Logboek"
+    "logbook": "Logboek",
+    "asiairNight": "Een ASIAIR-nacht"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -471,6 +472,26 @@
     "step3Body": "De pagina Logboek toont de notities van elke nacht met de objecten die die nacht zijn gefotografeerd. Filter op soort, zoek in de tekst, of voeg een notitie toe voor een willekeurige nacht. Het menu-item is eerst verborgen: zet het aan via Instellingen → Algemeen → Navigatiebalk.",
     "step3Alt": "De pagina Logboek met de notities van een nacht onder de datum",
     "step3Caption": "Logboek"
+  },
+  "asiairNight": {
+    "title": "Een ASIAIR-nacht",
+    "lead": "Nebulis leest wat de ASIAIR tijdens een plan schrijft en meldt: je volgt de nacht live en kijkt er later op terug, zonder iets naar de ASIAIR te sturen.",
+    "step1Title": "Lees het telescooplogboek van de nacht",
+    "step1Body": "Elke synchronisatie kopieert de nieuwe logboeken van de ASIAIR. Op de pagina van de nacht toont het tabblad Telescooplogboek de lights per doel, de autofocusrondes met focuserpositie en temperatuur, de meridiaanflips, en de guidingfout als curve met verloren sterren gemarkeerd. Problemen, zoals een mislukte plate solve of een verloren gidsster, komen ook één keer in het logboek van de nacht.",
+    "step1Alt": "Het tabblad Telescooplogboek van een nacht met opnamen, autofocus, guiding-RMS en de foutcurve",
+    "step1Caption": "Nachtpagina → Telescooplogboek",
+    "step2Title": "Volg de nacht live",
+    "step2Body": "Open Bediening en kies de ASIAIR. De pagina toont het plan: het doel, hoe ver de serie is, de lopende belichting, de opnamen van de nacht, de laatste autofocus en de flips, met de laatste gebeurtenissen ernaast. Hij is alleen-lezen: de ASIAIR-app houdt de bediening.",
+    "step2Alt": "De pagina Bediening van een ASIAIR die M 31 opneemt, met de belichtingsbalk en de laatste gebeurtenissen",
+    "step2Caption": "Bediening → ASIAIR",
+    "step3Title": "Zie wat de opstelling doet",
+    "step3Body": "Als de ASIAIR een doel centreert, focust of flipt, toont de pagina dat, en problemen verschijnen in rood. De kaart Uitrusting volgt de montering, de focusser, het filterwiel en de rotator.",
+    "step3Alt": "De pagina Bediening tijdens het centreren van het doel, met mislukte plate solves in rood",
+    "step3Caption": "Bediening → ASIAIR",
+    "step4Title": "Houd de guiding in de gaten",
+    "step4Body": "De kaart Guiding toont de status van de guider, de RMS van de laatste tien minuten en verloren sterren, uit de gebeurtenissen van de guider. De temperatuur en koeling van de camera, de rotator, de wifi en de temperatuur van de ASIAIR staan bovenaan.",
+    "step4Alt": "De pagina Bediening tijdens een meridiaanflip, met guiding en de staat van de opstelling",
+    "step4Caption": "Bediening → ASIAIR"
   },
   "control": {
     "title": "Bedieningscentrum",

@@ -45,7 +45,8 @@
     "troubleshooting": "Fehlerbehebung",
     "control": "Steuerung",
     "controlSetup": "Steuerung einrichten",
-    "logbook": "Logbuch"
+    "logbook": "Logbuch",
+    "asiairNight": "Eine ASIAIR-Nacht"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -471,6 +472,26 @@
     "step3Body": "Die Seite Logbuch zeigt die Einträge jeder Nacht mit den in dieser Nacht aufgenommenen Objekten. Filtern Sie nach Art, durchsuchen Sie den Text oder tragen Sie etwas für eine beliebige Nacht ein. Der Menüpunkt ist zunächst ausgeblendet: Aktivieren Sie ihn unter Einstellungen → Allgemein → Navigationsleiste.",
     "step3Alt": "Die Logbuch-Seite mit den Einträgen einer Nacht unter ihrem Datum",
     "step3Caption": "Logbuch"
+  },
+  "asiairNight": {
+    "title": "Eine ASIAIR-Nacht",
+    "lead": "Nebulis liest, was das ASIAIR während eines Plans schreibt und meldet: Sie verfolgen die Nacht live und sehen sie sich später an, ohne etwas an das ASIAIR zu senden.",
+    "step1Title": "Das Teleskop-Protokoll der Nacht lesen",
+    "step1Body": "Jede Synchronisierung kopiert die neuen Protokolle des ASIAIR. Auf der Seite der Nacht zeigt der Tab Teleskop-Protokoll die Lights pro Ziel, die Autofokus-Läufe mit Fokussierposition und Temperatur, die Meridianflips und den Guiding-Fehler als Kurve mit verlorenen Sternen. Probleme, etwa ein fehlgeschlagenes Plate Solving oder ein verlorener Leitstern, landen auch einmal im Logbuch der Nacht.",
+    "step1Alt": "Der Tab Teleskop-Protokoll einer Nacht mit Aufnahmen, Autofokus, Guiding-RMS und Fehlerkurve",
+    "step1Caption": "Nachtseite → Teleskop-Protokoll",
+    "step2Title": "Die Nacht live verfolgen",
+    "step2Body": "Öffnen Sie Steuerung und wählen Sie das ASIAIR. Die Seite zeigt den Plan: das Ziel, den Fortschritt der Serie, die laufende Belichtung, die Aufnahmen der Nacht, den letzten Autofokus und die Flips, daneben die letzten Ereignisse. Sie ist schreibgeschützt: Die ASIAIR-App behält die Steuerung.",
+    "step2Alt": "Die Steuerungsseite eines ASIAIR, das M 31 aufnimmt, mit Belichtungsbalken und letzten Ereignissen",
+    "step2Caption": "Steuerung → ASIAIR",
+    "step3Title": "Sehen, was das Setup tut",
+    "step3Body": "Wenn das ASIAIR ein Ziel zentriert, fokussiert oder flippt, zeigt die Seite es an, und Probleme erscheinen rot. Die Karte Ausrüstung folgt Montierung, Fokussierer, Filterrad und Rotator.",
+    "step3Alt": "Die Steuerungsseite beim Zentrieren des Ziels, mit fehlgeschlagenem Plate Solving in Rot",
+    "step3Caption": "Steuerung → ASIAIR",
+    "step4Title": "Das Guiding beobachten",
+    "step4Body": "Die Karte Guiding zeigt den Zustand des Guiders, den RMS der letzten zehn Minuten und verlorene Sterne, aus den Ereignissen des Guiders. Kameratemperatur und Kühlung, Rotator, WLAN und die Temperatur des ASIAIR stehen oben.",
+    "step4Alt": "Die Steuerungsseite während eines Meridianflips, mit Guiding und dem Zustand des Setups",
+    "step4Caption": "Steuerung → ASIAIR"
   },
   "control": {
     "title": "Steuerung",

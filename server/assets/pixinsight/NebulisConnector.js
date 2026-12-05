@@ -2326,7 +2326,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.projFilesTree.setHeaderText(0, "Project File");
    this.projFilesTree.setHeaderText(1, "Size");
    this.projFilesTree.setHeaderText(2, "Uploaded");
-   this.projFilesTree.setScaledMinSize(860, 240);
+   // Small enough that the Publish group, this list and the buttons under it fit in the dialog's
+   // minimum height: at 240 the tab ran short and the list drew over its buttons. It stretches anyway.
+   this.projFilesTree.setScaledMinSize(860, 120);
 
    this.refreshProjFilesButton = new PushButton(this);
    this.refreshProjFilesButton.text = "Refresh Server Project Files";

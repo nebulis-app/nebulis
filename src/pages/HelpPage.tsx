@@ -1667,6 +1667,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               <>{t('troubleshooting.bullet3')}</>,
               <>{t('troubleshooting.bullet4')}</>,
               <>{t('troubleshooting.bullet5')}</>,
+              <>{t('troubleshooting.bullet6')}</>,
             ]}
           />
         </GuideCard>

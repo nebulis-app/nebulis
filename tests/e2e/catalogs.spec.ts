@@ -57,7 +57,9 @@ test.describe('Catalogs hub', () => {
     await page.getByRole('group', { name: 'Show catalogs' }).getByText('Messier', { exact: true }).click();
 
     await expect(page.getByRole('link', { name: /^Messier catalog,/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Show catalogs: 6 of 7 catalogs/ })).toBeVisible();
+    // Every catalog but Messier: counted from the list, so a new catalog does not break this test.
+    const shown = `${CATALOG_LIST.length - 1} of ${CATALOG_LIST.length} catalogs`;
+    await expect(page.getByRole('button', { name: `Show catalogs: ${shown}` })).toBeVisible();
   });
 });
 

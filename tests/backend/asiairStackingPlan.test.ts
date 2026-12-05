@@ -78,7 +78,9 @@ describe('stacking plan for an ASIAIR night with a meridian flip', () => {
       expect(g).toMatchObject({ offset: 15, telescope: null, mount: 'ZWO AM3N', camera: 'ZWO ASI585MC Air' });
       // The darks are at offset 30: refused. The bias is at 15.
       expect(g.dark).toBeNull();
-      expect(g.issues).toContainEqual({ code: 'no_dark', severity: 'error' });
+      expect(g.issues).toContainEqual(expect.objectContaining({ code: 'no_dark', severity: 'error' }));
+      // The closest darks are named, with the offset that keeps them out.
+      expect(g.issues.find(i => i.code === 'no_dark')?.nearest?.differs).toEqual([{ field: 'offset', light: 15, set: 30 }]);
       expect(g.bias).toMatchObject({ type: 'bias' });
     }
   });

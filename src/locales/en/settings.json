@@ -1790,6 +1790,13 @@
           "label": "Goal within reach tonight",
           "help": "At the evening check time, the goals whose hours left fit in the clear hours forecast while the object is up tonight, once per goal. Clear means within the cloud limit of the clear-night alert. The Moon is not considered."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Calibration missing",
+          "label": "Calibration missing for tonight",
+          "help": "At the evening check time, the darks, flats and flat darks or bias that tonight's planned targets will need and the Calibration Library does not have. Worked out from each target's last imaged night, as Export for stacking matches it; a target never imaged is left out. Once a night, only when something is missing."
+        }
       }
     },
     "language": "Message language",
@@ -2253,6 +2260,7 @@
       "seeingNote": "A rough estimate from 7Timer's weather model. Treat it as a guide, not a measurement.",
       "title": "Sky now",
       "clouds": "Clouds",
+      "cloudsTip": "Forecast for this hour. The chart below averages the hours left tonight.",
       "dew": "Dew",
       "dewRisk": {
         "none": "None",
@@ -2577,6 +2585,9 @@
           "readiness": "Ready",
           "toCheck": "to check"
         },
+        "tiny": {
+          "temperature": "Temp"
+        },
         "label": "Telescope gauges",
         "battery": "Battery",
         "temperature": "Temperature",
@@ -2624,11 +2635,13 @@
         "checks": {
           "link": {
             "title": "Connection to the telescope",
-            "hint": "Nebulis cannot reach the telescope, or it is not connected. Press Connect above."
+            "hint": "Nebulis cannot reach the telescope, or it is not connected. Press Connect above.",
+            "hintUnreachable": "The telescope does not answer, so Connect is not available yet. Check that it is on and on the same network as Nebulis. If its picture still updates while this stays red, Nebulis sees the telescope but cannot talk to it: the reason is under Unreachable at the top."
           },
           "control": {
             "title": "Control channel",
-            "hint": "Needed for the arm, battery, polar alignment and the readings on this page. Import the Seestar app file in Setup."
+            "hint": "Needed for the arm, battery, polar alignment and the readings on this page. Import the Seestar app file in Setup.",
+            "hintUnreachable": "Comes back once the telescope answers: see Connection to the telescope."
           },
           "battery": {
             "title": "Battery",

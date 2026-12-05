@@ -1790,6 +1790,13 @@
           "label": "Doel vannacht binnen bereik",
           "help": "Op de avondcontroletijd: de doelen waarvan de resterende uren passen in de voorspelde heldere uren waarin het object vanavond zichtbaar is, eenmaal per doel. Helder betekent binnen de wolkengrens van de melding voor een heldere nacht. Er wordt geen rekening gehouden met de maan."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Kalibratie ontbreekt",
+          "label": "Kalibratie ontbreekt voor vannacht",
+          "help": "Op het tijdstip van de avondcontrole de darks, flats en flat-darks of bias die de geplande doelen van vannacht nodig hebben en die in de kalibratiebibliotheek ontbreken. Afgeleid van de laatst gefotografeerde nacht van elk doel, zoals de export om te stacken koppelt; een doel dat nog nooit gefotografeerd is, wordt overgeslagen. Eén keer per nacht, en alleen als er iets ontbreekt."
+        }
       }
     },
     "language": "Taal van de meldingen",
@@ -2184,6 +2191,7 @@
       "seeingNote": "Een grove schatting van het weermodel van 7Timer. Zie het als richtlijn, niet als meting.",
       "title": "Hemel nu",
       "clouds": "Bewolking",
+      "cloudsTip": "Voorspelling voor dit uur. De grafiek hieronder neemt het gemiddelde van de resterende uren vannacht.",
       "dew": "Dauw",
       "dewRisk": {
         "none": "Geen",
@@ -2508,6 +2516,9 @@
           "readiness": "Klaar",
           "toCheck": "nakijken"
         },
+        "tiny": {
+          "temperature": "Temp."
+        },
         "label": "Meters van de telescoop",
         "battery": "Batterij",
         "temperature": "Temperatuur",
@@ -2555,11 +2566,13 @@
         "checks": {
           "link": {
             "title": "Verbinding met de telescoop",
-            "hint": "Nebulis kan de telescoop niet bereiken, of hij is niet verbonden. Druk hierboven op Verbinden."
+            "hint": "Nebulis kan de telescoop niet bereiken, of hij is niet verbonden. Druk hierboven op Verbinden.",
+            "hintUnreachable": "De telescoop antwoordt niet, dus Verbinden is nog niet beschikbaar. Controleer of hij aan staat en op hetzelfde netwerk als Nebulis zit. Als zijn beeld nog bijwerkt terwijl dit rood blijft, ziet Nebulis de telescoop maar kan er niet mee praten: de reden staat bovenaan onder Niet bereikbaar."
           },
           "control": {
             "title": "Besturingskanaal",
-            "hint": "Nodig voor de arm, de batterij, de pooluitlijning en de metingen op deze pagina. Importeer het Seestar-appbestand bij Instellen."
+            "hint": "Nodig voor de arm, de batterij, de pooluitlijning en de metingen op deze pagina. Importeer het Seestar-appbestand bij Instellen.",
+            "hintUnreachable": "Komt terug zodra de telescoop antwoordt: zie Verbinding met de telescoop."
           },
           "battery": {
             "title": "Batterij",

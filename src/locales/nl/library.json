@@ -4,6 +4,60 @@
     "hint": "Als dit de juiste schijf is, koppel hem dan aan deze telescoop en synchroniseer opnieuw."
   },
   "calibrations": {
+    "nearest": "Het dichtst in de bibliotheek: {{bundle}} ({{differs}})",
+    "differ": {
+      "camera": "camera {{set}} in plaats van {{light}}",
+      "telescope": "telescoop {{set}} in plaats van {{light}}",
+      "focalLength": "{{set}} mm in plaats van {{light}} mm",
+      "exposure": "{{set}} s in plaats van {{light}} s",
+      "gain": "gain {{set}} in plaats van {{light}}",
+      "offset": "offset {{set}} in plaats van {{light}}",
+      "binning": "bin {{set}} in plaats van {{light}}",
+      "temperature": "{{set}} °C in plaats van {{light}} °C",
+      "filter": "filter {{set}} in plaats van {{light}}",
+      "angle": "{{set}}° in plaats van {{light}}°"
+    },
+    "needs": {
+      "title": "Wat ontbreekt",
+      "lead": "Kalibratie waarvoor recente nachten geen set hebben, gekoppeld zoals een export om te stacken het zou doen. Neem deze sets op om de gaten te vullen.",
+      "periodLabel": "Periode",
+      "period_one": "Laatste dag",
+      "period_other": "Laatste {{count}} dagen",
+      "loading": "De recente nachten worden gecontroleerd…",
+      "error": "De recente nachten konden niet worden gecontroleerd.",
+      "noNights_one": "Geen nacht met subframes in de laatste dag.",
+      "noNights_other": "Geen nacht met subframes in de laatste {{count}} dagen.",
+      "allGood_one": "De nacht met subframes in deze periode heeft al zijn darks en flats.",
+      "allGood_other": "Alle {{count}} nachten met subframes in deze periode hebben hun darks en flats.",
+      "summary_one": "{{count}} set op te nemen, voor de {{nights}} nachten met subframes in deze periode.",
+      "summary_other": "{{count}} sets op te nemen, voor de {{nights}} nachten met subframes in deze periode.",
+      "kind": {
+        "dark": "Darks",
+        "flat": "Flats",
+        "flatCalibration": "Flat darks of bias"
+      },
+      "filter": "filter {{filter}}",
+      "noFilter": "geen filter",
+      "gain": "gain {{gain}}",
+      "offset": "offset {{offset}}",
+      "waiting_one": "{{count}} opname wacht",
+      "waiting_other": "{{count}} opnamen wachten",
+      "nights_one": "{{count}} nacht",
+      "nights_other": "{{count}} nachten",
+      "warnings_one": "{{count}} nacht heeft zijn kalibratie, met iets om na te kijken",
+      "warnings_other": "{{count}} nachten hebben hun kalibratie, met iets om na te kijken",
+      "warning": {
+        "dark_expired": "darks voorbij hun geldigheid",
+        "bias_expired": "bias voorbij zijn geldigheid",
+        "flat_other_night": "flats van een andere nacht",
+        "flat_other_angle": "flats onder een andere camerahoek",
+        "unknown_settings": "belichting onbekend",
+        "no_dark": "geen darks",
+        "dark_temp_far": "darks te ver in temperatuur",
+        "no_flat": "geen flats",
+        "no_flat_calibration": "niets om de flats te kalibreren"
+      }
+    },
     "linkedNote": "Rechtstreeks gelezen uit je gekoppelde map. Nebulis wijzigt of verwijdert deze bestanden nooit.",
     "pageTitle": "Kalibraties",
     "pageSubtitle": "Bias-, dark- en flatframes van je telescopen, gegroepeerd op belichtingstijd, binning, gain en temperatuur.",
@@ -76,6 +130,8 @@
       "confirmTitle": "Deze kalibratiebundel verwijderen?",
       "confirmMessage_one": "Hiermee wordt {{count}} bestand ({{size}}) definitief verwijderd uit het archief: {{bundle}}.\n\nDit kan niet ongedaan worden gemaakt.",
       "confirmMessage_other": "Hiermee worden {{count}} bestanden ({{size}}) definitief verwijderd uit het archief: {{bundle}}.\n\nDit kan niet ongedaan worden gemaakt.",
+      "confirmAttached_one": "Deze bundel is gekoppeld aan {{objects}}. Die koppeling wordt mee verwijderd.",
+      "confirmAttached_other": "Deze bundel is gekoppeld aan {{objects}}. Die koppelingen worden mee verwijderd.",
       "confirmButton": "Verwijderen"
     },
     "errors": {

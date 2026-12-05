@@ -111,6 +111,10 @@
       "q": "How do I find and remove bad frames?",
       "a": "Open a night's observation page and look at its Sub-frames list. Every raw frame has a score from 0 to 100 and a Good, Fair or Bad grade against the rest of its night. Select the bad ones and discard them, or mark frames Keep or Reject so they are left out when you export for stacking. See Frame quality and stacking."
     },
+    "deleteCalibration": {
+      "q": "How do I delete old calibration frames?",
+      "a": "Open Calibrations in the top menu and press the bin at the end of a set's row: bias, darks, flats or flat darks. The set's files are removed from the disk for good, after you confirm. Deleting flats also removes them from the objects they are attached to, and the dialog names those objects first. Frames read from a linked folder are never deleted, since they are your own files."
+    },
     "locationSharing": {
       "q": "Does Nebulis send my location anywhere?",
       "a": "Only to fetch conditions for your sky. Your observing site's coordinates go to Open-Meteo and 7Timer for the forecast, to DarkSkySites for your light pollution class, and to OpenStreetMap Nominatim for the name of the place. Those are the coordinates of the site you set up in Settings, not your device's location, and nothing else about you is included. Every service Nebulis uses is listed under Settings, Data Sources."
@@ -397,9 +401,13 @@
     "step4Alt": "The Analyze Frames dialog with a night picker and the frame list",
     "step4Caption": "Object page → Analyze Frames",
     "step5Title": "Export for stacking",
-    "step5Body": "Open the object's ... menu and choose Export for stacking. Pick the nights you want, and Nebulis builds a ZIP of the kept lights. It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download. Combine subs can leave out rejected and bad frames as well.",
+    "step5Body": "Open the object's ... menu and choose Export for stacking. Pick the nights you want, and Nebulis builds a ZIP of the kept lights. It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download. Combine subs can leave out rejected and bad frames as well. Flats are matched to the lights' camera angle. On a night with a meridian flip, the ASIAIR's angle turns by 180° while the camera stays put, so flats shot on either side calibrate the whole night.",
     "step5Alt": "The Export for stacking dialog, with nights chosen, the matching calibration frames and a list of what is missing",
     "step5Caption": "Object page → Export for stacking",
+    "step6Title": "See what calibration is missing",
+    "step6Body": "The Calibrations page opens with What's missing: the darks, flats, and flat darks or bias that the nights of the last 7, 30 or 90 days have no set for, matched the way Export for stacking matches them. Nights one set would cover share a line, so three nights at 300 s, gain 100 and −10 °C ask for one set of darks. Open a line to see its nights. When the library holds a set that comes close, the line says what keeps it out, for example gain 120 instead of 100, or the focal length of a 0.75x reducer. Hover over a night's Calibration column on the object page to read the same. Flats only match lights shot at the same focal length, so flats taken with a reducer never calibrate a night without it.",
+    "step6Alt": "The What's missing card on the Calibrations page, with darks and flats to shoot and the nights waiting for them",
+    "step6Caption": "Calibrations → What's missing",
     "note": "Frame scores are measured against the rest of the same night, so a Bad frame is one that is poor for that night, not one that fails a fixed standard."
   },
   "integration": {
@@ -536,7 +544,7 @@
     "step1Alt": "Settings → Alerts, with a channel list and the Add channel form",
     "step1Caption": "Settings → Alerts → Channels",
     "step2Title": "Choose the events",
-    "step2Body": "Pick events for each channel: a clear night is coming, an import finishes or fails, or an update is available. Channels can be paused. The clear-night check runs once each evening, at a time you choose. Messages come in English, French, German, Spanish and Dutch.",
+    "step2Body": "Pick events for each channel: a clear night is coming, an import finishes or fails, or an update is available. Channels can be paused. The clear-night check runs once each evening, at a time you choose. Messages come in English, French, German, Spanish and Dutch. Calibration missing for tonight lists, at the same evening time, the darks, flats and bias tonight's planned targets will need and your Calibration Library lacks, so you can shoot them first.",
     "step2Alt": "A channel's event switches and the clear-night time",
     "step2Caption": "Alerts → Events",
     "step3Title": "Push to iPhones",
@@ -836,7 +844,8 @@
     "bullet2": "An import is stuck or slow: weak Wi-Fi and large FITS files are the usual causes. Cancel and retry; it resumes where it stopped.",
     "bullet3": "A new session is not showing up: clear filters in the Library, check the import log on the Backup page, then re-run the import.",
     "bullet4": "The Planner is empty: almost always the location is unset or the minimum altitude is too high. Check Settings → Sky and lower it.",
-    "bullet5": "The library says it is unavailable: check the drive it is stored on is connected, or that the network share is reachable."
+    "bullet5": "The library says it is unavailable: check the drive it is stored on is connected, or that the network share is reachable.",
+    "bullet6": "The Control page says Unreachable while the telescope's picture still updates: the picture and the controls use two separate connections, and only the controls fail. Open the Unreachable notice to read why. If it says the connection closed, update Nebulis: a newer Seestar firmware can need a newer Nebulis. The server log says the same, once, in a line starting with [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Nebulis Mobile Apps",

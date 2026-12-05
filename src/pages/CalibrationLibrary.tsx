@@ -21,6 +21,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { AlertCircle, Aperture, ChevronRight, Download, File, Link2, Loader2, RotateCw, Telescope, Trash2, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import {
@@ -49,6 +50,7 @@ import { CalibrationHeader } from '../components/library/CalibrationHeader';
 import { Select } from '../components/ui/Select';
 import { AttachCalibrationModal } from '../components/AttachCalibrationModal';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { CalibrationNeedsCard } from '../components/calibrations/CalibrationNeedsCard';
 
 /** Only flats and their matching flat-darks are session-specific enough to
  *  need attaching to an object at all — bias/darks stay valid across
@@ -58,11 +60,9 @@ function isAttachableType(type: CalibrationFrameType): boolean {
   return type === 'flat' || type === 'flatDark';
 }
 
-/** Only bias/darks age out (Settings → Library → "Dark/bias validity") and
- *  can be permanently deleted from here — flats/flat-darks are managed by
- *  attaching them to an object instead. See calibrationScan.ts's
- *  isExpiredCalibration and deleteCalibrationBundle. */
-function isDeletableType(type: CalibrationFrameType): boolean {
+/** Only bias/darks age out (Settings → Library → "Dark/bias validity"), so only they show a validity status. See
+ *  calibrationScan.ts's isExpiredCalibration. Every type can be deleted. */
+function isAgingType(type: CalibrationFrameType): boolean {
   return type === 'bias' || type === 'dark';
 }
 
@@ -122,6 +122,15 @@ function bundleLabel(group: CalibrationGroup, set: CalibrationSettingsGroup): st
   const parts = [group.typeLabel, formatExposure(set.exposureSec), formatBinning(set.binning), `gain ${formatGain(set.gain)}`, formatTemp(set.sensorTempC)];
   if (set.cameraAngleDeg != null) parts.push(formatAngle(set.cameraAngleDeg));
   return parts.join(' · ');
+}
+
+/** The delete dialog's text: what goes, and the objects a flat set is attached to, which lose it. */
+function deleteMessage(t: TFunction, group: CalibrationGroup, set: CalibrationSettingsGroup): string {
+  const message = t('calibrations.delete.confirmMessage', { count: set.fileCount, size: formatBytes(set.bytes), bundle: bundleLabel(group, set) });
+  const attachments = set.attachments ?? [];
+  if (attachments.length === 0) return message;
+  const objects = [...new Set(attachments.map(a => (a.date ? `${a.objectName} (${a.date})` : a.objectName)))].join(', ');
+  return `${message}\n\n${t('calibrations.delete.confirmAttached', { count: attachments.length, objects })}`;
 }
 
 /** `cam_0` -> `Cam 0` — Dwarf 3 only, see CalibrationSettingsGroup.camera. */
@@ -194,7 +203,7 @@ function SettingsGroupTable({
   // group qualifies; which row actually gets content in them is decided
   // per-row below via resolveRowType.
   const showAttachedToColumn = group.settingsGroups.some(set => isAttachableType(resolveRowType(group, set)));
-  const showStatusColumn = group.settingsGroups.some(set => isDeletableType(resolveRowType(group, set)));
+  const showStatusColumn = group.settingsGroups.some(set => isAgingType(resolveRowType(group, set)));
 
   return (
     <div className="overflow-x-auto">
@@ -221,8 +230,9 @@ function SettingsGroupTable({
             const isDeleting = deletingKey === key;
             const rowType = resolveRowType(group, set);
             const rowAttachable = isAttachableType(rowType);
+            const rowAges = isAgingType(rowType);
             // Frames read from a linked folder are the user's own files: never offered for deletion.
-            const rowDeletable = isDeletableType(rowType) && !group.linked;
+            const rowDeletable = !group.linked;
             return (
               <Fragment key={key}>
                 <tr
@@ -318,7 +328,7 @@ function SettingsGroupTable({
                   )}
                   {showStatusColumn && (
                     <td className="px-4 py-3">
-                      {!rowDeletable ? null : set.isExpired ? (
+                      {!rowAges ? null : set.isExpired ? (
                         <span
                           title={t('calibrations.status.expiredTitle')}
                           className={`inline-flex items-center gap-1.5 text-xs font-medium ${
@@ -626,6 +636,9 @@ export function CalibrationLibrary() {
         filter={scopeFilter}
       />
 
+      {/* What to shoot first: the sets below are what the library has, this is what the recent nights lack. */}
+      <CalibrationNeedsCard isDark={isDark} />
+
       {(downloadError || attachError || deleteError) && (
         <div className={`max-w-2xl mx-auto flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm ${
           isDark ? 'bg-red-500/10 text-red-400' : 'bg-red-50 text-red-700'
@@ -731,11 +744,7 @@ export function CalibrationLibrary() {
       {deleteTarget && (
         <ConfirmModal
           title={t('calibrations.delete.confirmTitle')}
-          message={t('calibrations.delete.confirmMessage', {
-            count: deleteTarget.set.fileCount,
-            size: formatBytes(deleteTarget.set.bytes),
-            bundle: bundleLabel(deleteTarget.group, deleteTarget.set),
-          })}
+          message={deleteMessage(t, deleteTarget.group, deleteTarget.set)}
           confirmLabel={t('calibrations.delete.confirmButton')}
           pending={deletingKey === rowKeyFor(deleteTarget.group, deleteTarget.set)}
           onConfirm={handleConfirmDelete}

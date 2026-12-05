@@ -1790,6 +1790,13 @@
           "label": "Ziel heute Nacht erreichbar",
           "help": "Zur abendlichen Prüfzeit: die Ziele, deren Reststunden in die vorhergesagten klaren Stunden passen, in denen das Objekt heute Nacht oben ist, einmal je Ziel. Als klar gilt, was unter der Wolkengrenze der Meldung für klare Nächte liegt. Der Mond wird nicht berücksichtigt."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Kalibrierung fehlt",
+          "label": "Kalibrierung fehlt für heute Nacht",
+          "help": "Zur Uhrzeit der Abendprüfung die Darks, Flats und Flat-Darks oder Bias, die die für heute Nacht geplanten Ziele brauchen und die in der Kalibrierungsbibliothek fehlen. Abgeleitet aus der letzten aufgenommenen Nacht jedes Ziels, so wie der Export zum Stacken zuordnet; ein noch nie aufgenommenes Ziel bleibt außen vor. Einmal pro Nacht und nur, wenn etwas fehlt."
+        }
       }
     },
     "language": "Sprache der Meldungen",
@@ -2184,6 +2191,7 @@
       "seeingNote": "Eine grobe Schätzung des Wettermodells von 7Timer. Nimm sie als Richtwert, nicht als Messung.",
       "title": "Himmel jetzt",
       "clouds": "Wolken",
+      "cloudsTip": "Vorhersage für diese Stunde. Das Diagramm darunter mittelt die restlichen Stunden der Nacht.",
       "dew": "Tau",
       "dewRisk": {
         "none": "Keiner",
@@ -2508,6 +2516,9 @@
           "readiness": "Bereit",
           "toCheck": "prüfen"
         },
+        "tiny": {
+          "temperature": "Temp."
+        },
         "label": "Anzeigen des Teleskops",
         "battery": "Akku",
         "temperature": "Temperatur",
@@ -2555,11 +2566,13 @@
         "checks": {
           "link": {
             "title": "Verbindung zum Teleskop",
-            "hint": "Nebulis erreicht das Teleskop nicht, oder es ist nicht verbunden. Drücke oben auf Verbinden."
+            "hint": "Nebulis erreicht das Teleskop nicht, oder es ist nicht verbunden. Drücke oben auf Verbinden.",
+            "hintUnreachable": "Das Teleskop antwortet nicht, daher ist Verbinden noch nicht verfügbar. Prüfen Sie, ob es eingeschaltet und im selben Netzwerk wie Nebulis ist. Wenn sein Bild weiter aktualisiert wird, während dies rot bleibt, sieht Nebulis das Teleskop, kann aber nicht mit ihm sprechen: Der Grund steht oben unter Nicht erreichbar."
           },
           "control": {
             "title": "Steuerkanal",
-            "hint": "Nötig für Arm, Akku, Polausrichtung und die Messwerte auf dieser Seite. Importiere die Seestar-App-Datei in der Einrichtung."
+            "hint": "Nötig für Arm, Akku, Polausrichtung und die Messwerte auf dieser Seite. Importiere die Seestar-App-Datei in der Einrichtung.",
+            "hintUnreachable": "Kommt zurück, sobald das Teleskop antwortet: siehe Verbindung zum Teleskop."
           },
           "battery": {
             "title": "Akku",

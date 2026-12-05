@@ -4,6 +4,60 @@
     "hint": "If this is the right drive, pair it with this telescope, then sync again."
   },
   "calibrations": {
+    "nearest": "Closest in the library: {{bundle}} ({{differs}})",
+    "differ": {
+      "camera": "camera {{set}} instead of {{light}}",
+      "telescope": "telescope {{set}} instead of {{light}}",
+      "focalLength": "{{set}} mm instead of {{light}} mm",
+      "exposure": "{{set}} s instead of {{light}} s",
+      "gain": "gain {{set}} instead of {{light}}",
+      "offset": "offset {{set}} instead of {{light}}",
+      "binning": "bin {{set}} instead of {{light}}",
+      "temperature": "{{set}} °C instead of {{light}} °C",
+      "filter": "filter {{set}} instead of {{light}}",
+      "angle": "{{set}}° instead of {{light}}°"
+    },
+    "needs": {
+      "title": "What's missing",
+      "lead": "Calibration that recent nights have no set for, matched the way a stacking export would match it. Shoot these to fill the gaps.",
+      "periodLabel": "Period",
+      "period_one": "Last day",
+      "period_other": "Last {{count}} days",
+      "loading": "Checking the recent nights…",
+      "error": "The recent nights could not be checked.",
+      "noNights_one": "No night with sub-frames in the last day.",
+      "noNights_other": "No night with sub-frames in the last {{count}} days.",
+      "allGood_one": "The night with sub-frames in this period has all its darks and flats.",
+      "allGood_other": "All {{count}} nights with sub-frames in this period have their darks and flats.",
+      "summary_one": "{{count}} set to shoot, for the {{nights}} nights with sub-frames in this period.",
+      "summary_other": "{{count}} sets to shoot, for the {{nights}} nights with sub-frames in this period.",
+      "kind": {
+        "dark": "Darks",
+        "flat": "Flats",
+        "flatCalibration": "Flat darks or bias"
+      },
+      "filter": "filter {{filter}}",
+      "noFilter": "no filter",
+      "gain": "gain {{gain}}",
+      "offset": "offset {{offset}}",
+      "waiting_one": "{{count}} frame waiting",
+      "waiting_other": "{{count}} frames waiting",
+      "nights_one": "{{count}} night",
+      "nights_other": "{{count}} nights",
+      "warnings_one": "{{count}} night has its calibration, with something to check",
+      "warnings_other": "{{count}} nights have their calibration, with something to check",
+      "warning": {
+        "dark_expired": "darks past their validity",
+        "bias_expired": "bias past its validity",
+        "flat_other_night": "flats from another night",
+        "flat_other_angle": "flats at another camera angle",
+        "unknown_settings": "exposure unknown",
+        "no_dark": "no darks",
+        "dark_temp_far": "darks too far in temperature",
+        "no_flat": "no flats",
+        "no_flat_calibration": "nothing to calibrate the flats"
+      }
+    },
     "linkedNote": "Read from your linked folder where it is. Nebulis never changes or deletes these files.",
     "pageTitle": "Calibrations",
     "pageSubtitle": "Bias, dark and flat frames from your telescopes, grouped by exposure, binning, gain and temperature.",
@@ -76,6 +130,8 @@
       "confirmTitle": "Delete this calibration bundle?",
       "confirmMessage_one": "This permanently removes {{count}} file ({{size}}) from the archive: {{bundle}}.\n\nThis cannot be undone.",
       "confirmMessage_other": "This permanently removes {{count}} files ({{size}}) from the archive: {{bundle}}.\n\nThis cannot be undone.",
+      "confirmAttached_one": "It is attached to {{objects}}. That attachment is removed with it.",
+      "confirmAttached_other": "It is attached to {{objects}}. Those attachments are removed with it.",
       "confirmButton": "Delete"
     },
     "errors": {

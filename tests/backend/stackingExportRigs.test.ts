@@ -254,7 +254,10 @@ describe('two telescopes on one night, known only from the headers', () => {
     const [askar, redcat] = plan.groups;
     expect(askar.flat?.filter).toBe('L');
     expect(redcat.flat).toBeNull();
-    expect(redcat.issues).toContainEqual({ code: 'no_flat', severity: 'error', params: { filter: 'L' } });
+    expect(redcat.issues).toContainEqual({
+      code: 'no_flat', severity: 'error', params: { filter: 'L' },
+      nearest: { bundle: 'Flats_1s_Bin1_gain100_-10C', differs: [{ field: 'telescope', light: 'RedCat 51', set: 'Askar 91F' }] },
+    });
 
     const names = buildExportEntries(data, 'wbpp', 'out').map(e => e.name);
     expect(names.filter(n => n.includes('/Lights/')).sort()).toEqual([

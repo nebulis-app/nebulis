@@ -111,6 +111,10 @@
       "q": "Wie finde und entferne ich schlechte Frames?",
       "a": "Öffnen Sie die Beobachtungsseite einer Nacht und sehen Sie sich die Subframe-Liste an. Jeder Rohframe hat eine Bewertung von 0 bis 100 und eine Note „Gut“, „Mittel“ oder „Schlecht“ im Vergleich zum Rest seiner Nacht. Wählen Sie die schlechten aus und löschen Sie sie, oder markieren Sie Frames mit „Behalten“ oder „Verwerfen“, damit sie beim Export zum Stacken ausgelassen werden. Siehe Frame-Qualität und Stacking."
     },
+    "deleteCalibration": {
+      "q": "Wie lösche ich alte Kalibrierungsbilder?",
+      "a": "Öffnen Sie Kalibrierung im oberen Menü und tippen Sie auf den Papierkorb am Ende der Zeile eines Pakets: Bias, Darks, Flats oder Flat-Darks. Nach Ihrer Bestätigung werden die Dateien des Pakets endgültig von der Festplatte gelöscht. Beim Löschen von Flats werden sie auch von den Objekten entfernt, denen sie zugeordnet sind, und der Dialog nennt diese Objekte vorher. Bilder aus einem verknüpften Ordner werden nie gelöscht, da es Ihre eigenen Dateien sind."
+    },
     "locationSharing": {
       "q": "Sendet Nebulis meinen Standort irgendwohin?",
       "a": "Nur um Bedingungen für deinen Himmel abzurufen. Die Koordinaten deines Beobachtungsstandorts gehen an Open-Meteo und 7Timer für die Vorhersage, an DarkSkySites für deine Lichtverschmutzungsklasse und an OpenStreetMap Nominatim für den Ortsnamen. Das sind die Koordinaten des Standorts, den du in den Einstellungen angelegt hast, nicht der Standort deines Geräts, und sonst wird nichts übermittelt. Alle Dienste, die Nebulis nutzt, sind unter Einstellungen, Datenquellen aufgeführt."

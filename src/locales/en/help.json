@@ -111,6 +111,10 @@
       "q": "How do I find and remove bad frames?",
       "a": "Open a night's observation page and look at its Sub-frames list. Every raw frame has a score from 0 to 100 and a Good, Fair or Bad grade against the rest of its night. Select the bad ones and discard them, or mark frames Keep or Reject so they are left out when you export for stacking. See Frame quality and stacking."
     },
+    "deleteCalibration": {
+      "q": "How do I delete old calibration frames?",
+      "a": "Open Calibrations in the top menu and press the bin at the end of a set's row: bias, darks, flats or flat darks. The set's files are removed from the disk for good, after you confirm. Deleting flats also removes them from the objects they are attached to, and the dialog names those objects first. Frames read from a linked folder are never deleted, since they are your own files."
+    },
     "locationSharing": {
       "q": "Does Nebulis send my location anywhere?",
       "a": "Only to fetch conditions for your sky. Your observing site's coordinates go to Open-Meteo and 7Timer for the forecast, to DarkSkySites for your light pollution class, and to OpenStreetMap Nominatim for the name of the place. Those are the coordinates of the site you set up in Settings, not your device's location, and nothing else about you is included. Every service Nebulis uses is listed under Settings, Data Sources."

@@ -111,6 +111,10 @@
       "q": "Comment trouver et supprimer les mauvaises images ?",
       "a": "Ouvrez la page d'observation d'une nuit et regardez sa liste de sous-poses. Chaque image brute reçoit une note de 0 à 100 et un niveau Bonne, Moyenne ou Mauvaise par rapport au reste de sa nuit. Sélectionnez les mauvaises et supprimez-les, ou marquez les images Garder ou Rejeter pour qu'elles soient exclues lors de l'export pour empilement. Voir Qualité des images et empilement."
     },
+    "deleteCalibration": {
+      "q": "Comment supprimer d'anciennes images de calibration ?",
+      "a": "Ouvrez Calibrations dans le menu du haut et appuyez sur la corbeille au bout de la ligne d'un lot : bias, darks, flats ou flat darks. Après confirmation, les fichiers du lot sont supprimés définitivement du disque. Supprimer des flats les retire aussi des objets auxquels ils sont rattachés, et la fenêtre de confirmation nomme ces objets avant. Les images lues depuis un dossier lié ne sont jamais supprimées, car ce sont vos propres fichiers."
+    },
     "locationSharing": {
       "q": "Nebulis envoie-t-il ma position quelque part ?",
       "a": "Uniquement pour obtenir les conditions de votre ciel. Les coordonnées de votre lieu d'observation sont transmises à Open-Meteo et 7Timer pour la prévision, à DarkSkySites pour votre classe de pollution lumineuse, et à OpenStreetMap Nominatim pour le nom du lieu. Ce sont les coordonnées du lieu que vous avez défini dans les paramètres, pas la position de votre appareil, et rien d'autre vous concernant n'est inclus. Tous les services utilisés par Nebulis sont listés dans Paramètres, Sources de données."

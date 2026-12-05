@@ -291,12 +291,10 @@ export const detachCalibrationBundle = (attachmentId: string) =>
     { method: 'DELETE' },
   );
 
-/** Permanently deletes one bias/dark bundle's files from the archive —
- *  irreversible, meant for a set flagged `isExpired`. Rejected server-side
- *  (400 NOT_DELETABLE_HERE) for a flat/flat-dark bundle, which is managed by
- *  attaching it to an object instead. */
+/** Permanently deletes one bundle's files from the archive, whatever its type — irreversible. A flat or flat-dark
+ *  bundle's attachments to objects go with it (`detached`). Rejected server-side for a linked folder's frames. */
 export const deleteCalibrationBundle = (scope: string | null, folderName: string, key: string) =>
-  fetchJSON<{ deleted: number; failed: number }>(
+  fetchJSON<{ deleted: number; failed: number; detached: number }>(
     '/library/calibrations/bundle',
     { method: 'DELETE', body: JSON.stringify({ scope, folderName, key }) },
   );

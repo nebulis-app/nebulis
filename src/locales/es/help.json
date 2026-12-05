@@ -111,6 +111,10 @@
       "q": "¿Cómo encuentro y elimino los fotogramas malos?",
       "a": "Abre la página de observación de una noche y mira su lista de subtomas. Cada fotograma en bruto tiene una puntuación de 0 a 100 y una nota Bueno, Regular o Malo en comparación con el resto de su noche. Selecciona los malos y descártalos, o marca fotogramas como Conservar o Rechazar para que se dejen fuera al exportar para apilar. Consulta Calidad de fotogramas y apilado."
     },
+    "deleteCalibration": {
+      "q": "¿Cómo elimino fotogramas de calibración antiguos?",
+      "a": "Abra Calibraciones en el menú superior y pulse la papelera al final de la fila de un paquete: bias, darks, flats o flat darks. Tras confirmar, los archivos del paquete se borran del disco para siempre. Eliminar flats también los quita de los objetos a los que están vinculados, y el diálogo nombra esos objetos antes. Los fotogramas leídos desde una carpeta vinculada nunca se eliminan, porque son sus propios archivos."
+    },
     "locationSharing": {
       "q": "¿Nebulis envía mi ubicación a algún sitio?",
       "a": "Solo para obtener las condiciones de tu cielo. Las coordenadas de tu lugar de observación van a Open-Meteo y 7Timer para la previsión, a DarkSkySites para tu clase de contaminación lumínica, y a OpenStreetMap Nominatim para el nombre del lugar. Son las coordenadas del lugar que definiste en los ajustes, no la ubicación de tu dispositivo, y no se incluye nada más sobre ti. Todos los servicios que usa Nebulis están en Ajustes, Fuentes de datos."

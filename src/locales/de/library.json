@@ -76,6 +76,8 @@
       "confirmTitle": "Dieses Kalibrierungspaket löschen?",
       "confirmMessage_one": "Dies entfernt {{count}} Datei ({{size}}) dauerhaft aus dem Archiv: {{bundle}}.\n\nDies kann nicht rückgängig gemacht werden.",
       "confirmMessage_other": "Dies entfernt {{count}} Dateien ({{size}}) dauerhaft aus dem Archiv: {{bundle}}.\n\nDies kann nicht rückgängig gemacht werden.",
+      "confirmAttached_one": "Es ist {{objects}} zugeordnet. Diese Zuordnung wird mit entfernt.",
+      "confirmAttached_other": "Es ist {{objects}} zugeordnet. Diese Zuordnungen werden mit entfernt.",
       "confirmButton": "Löschen"
     },
     "errors": {

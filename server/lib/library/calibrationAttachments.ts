@@ -99,6 +99,11 @@ const upsertStmt = db.prepare<[string, string, string, string, string | null, st
 
 const deleteStmt = db.prepare<[string]>('DELETE FROM calibrationAttachments WHERE id = ?');
 
+// `scope IS ?` for the same NULL reason as selectForBundleStmt.
+const deleteForBundleStmt = db.prepare<[string | null, string, string]>(
+  'DELETE FROM calibrationAttachments WHERE scope IS ? AND folderName = ? AND settingsKey = ?',
+);
+
 /**
  * Attach a calibration bundle to one object, optionally scoped to one
  * specific session date. Attaching the same bundle again is a no-op that
@@ -143,6 +148,12 @@ export function attachCalibrationBundle(input: {
 /** True if a row was deleted. */
 export function detachCalibrationBundle(id: string): boolean {
   return deleteStmt.run(id).changes > 0;
+}
+
+/** Removes every attachment of one bundle, on every object and session: what deleting the bundle's files leaves
+ *  behind. Returns how many there were. */
+export function detachCalibrationBundleEverywhere(scope: string | null, folderName: string, settingsKey: string): number {
+  return deleteForBundleStmt.run(scope, folderName, settingsKey).changes;
 }
 
 export function getAttachment(id: string): CalibrationAttachment | null {

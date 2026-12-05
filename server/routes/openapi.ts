@@ -1986,8 +1986,12 @@ export const spec = {
       },
       LibraryCalibrationDeleteResult: {
         type: 'object',
-        required: ['deleted', 'failed'],
-        properties: { deleted: { type: 'integer' }, failed: { type: 'integer' } },
+        required: ['deleted', 'failed', 'detached'],
+        properties: {
+          deleted: { type: 'integer' },
+          failed: { type: 'integer' },
+          detached: { type: 'integer', description: 'Attachments to objects removed with the files' },
+        },
       },
       LibraryVariant: {
         type: 'object',
@@ -6229,13 +6233,13 @@ export const spec = {
     },
     '/library/calibrations/bundle': {
       delete: {
-        summary: 'Delete a bias or dark bundle',
+        summary: 'Delete a calibration bundle',
         tags: ['Library (Local)'],
-        description: 'Admin only and destructive. Deletes the files of one bias/dark bundle. Flats and flat-darks are detached instead.',
+        description: 'Admin only and destructive. Deletes the files of one bias, dark, flat or flat-dark bundle, and the attachments of a flat or flat-dark bundle to objects. A linked folder\'s files are never deleted.',
         requestBody: jsonBody('LibraryCalibrationDeleteInput'),
         responses: {
-          200: jsonResponse('Deleted and failed counts', 'LibraryCalibrationDeleteResult'),
-          400: { description: 'INVALID_BODY or NOT_DELETABLE_HERE' },
+          200: jsonResponse('Deleted, failed and detached counts', 'LibraryCalibrationDeleteResult'),
+          400: { description: 'INVALID_BODY or LINKED_NOT_DELETABLE' },
           403: { description: 'FORBIDDEN. Admin only.' },
           404: { description: 'BUNDLE_NOT_FOUND' },
         },

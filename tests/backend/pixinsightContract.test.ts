@@ -120,7 +120,7 @@ describe('connector → server contract: endpoint list', () => {
 
   it('only builds object sub-paths the server has (sessions, files, thumbnail, project-archives, subframes)', () => {
     const subs = [...SCRIPT.matchAll(/"\/api\/v1\/library\/(?:objects|download\/objects)\/" \+ [^;]*?\+ "(\/[a-z/-]+)"/g)].map(m => m[1]);
-    expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list']));
+    expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list', '/stacking-export/plan']));
   });
 
   it('does not put the API key on the command line or send passwords', () => {
@@ -258,6 +258,34 @@ describe('connector → server contract: response shapes', () => {
     expect(none.body.error?.code).toBe('NO_FILES');
   });
 
+  it('POST /library/objects/:id/stacking-export/plan → groups with the calibration sets the connector downloads', async () => {
+    const { status, body } = await api('POST', '/library/objects/M76/stacking-export/plan', { dates: ['2026-11-03'], includeNotKept: false });
+    expect(status).toBe(200);
+    expect(Array.isArray(body.data.groups)).toBe(true);
+    expect(body.data.groups.length).toBeGreaterThan(0);
+    for (const g of body.data.groups) {
+      expect(g.night).toBe('2026-11-03');
+      expect(g.filter === null || typeof g.filter === 'string').toBe(true);
+      expect(typeof g.precalibrated).toBe('boolean');
+      expect(Array.isArray(g.issues)).toBe(true);
+      for (const t of ['dark', 'flat', 'flatDark', 'bias']) {
+        const c = g[t];
+        if (c === null) continue;
+        for (const k of ['name', 'folderName', 'key']) expect(typeof c[k]).toBe('string');
+        expect(c.scope === null || typeof c.scope === 'string').toBe(true);
+        expect(typeof c.fileCount).toBe('number');
+      }
+      for (const i of g.issues) {
+        expect(typeof i.code).toBe('string');
+        expect(['error', 'warning']).toContain(i.severity);
+      }
+    }
+    // The script turns it into sets to fetch and problems to report without tripping on a real plan.
+    const match = loadScript().calibrationBundlesFor(body.data, []);
+    expect(match.groups).toBe(body.data.groups.length);
+    expect(match.problems.every((p: { text: string }) => p.text.startsWith('2026-11-03 / '))).toBe(true);
+  });
+
   it('GET /library/objects/:id/project-archives → array (the Project Sync list)', async () => {
     const { body } = await api('GET', '/library/objects/M31/project-archives');
     expect(Array.isArray(body.data)).toBe(true);
@@ -310,6 +338,15 @@ describe('connector script: loads outside PixInsight and parses real server resp
     const parsed = client.parseApiText(raw);
     expect(parsed.ok).toBe(false);
     expect(parsed.error).toMatch(/objectId/);
+  });
+
+  it('parseApiText explains a web page answer (the repository URL typed as the server address)', async () => {
+    const m = loadScript();
+    const client = new m.NebulisClient(new m.NebulisSettings());
+    const html = '<!DOCTYPE html>\n<html lang="en"><head><title>Error</title></head><body><pre>Cannot GET /plugins/pixinsight/api/v1/meta/version</pre></body></html>';
+    const parsed = client.parseApiText(html);
+    expect(parsed.ok).toBe(false);
+    expect(parsed.error).toMatch(/only the server's address/);
   });
 
   it('parseApiText flags auth failures as 401 and survives a non-JSON body', () => {
@@ -366,5 +403,41 @@ describe('connector script: choosing and placing sub-frames', () => {
     expect(plan.skip.map((x: { file: { name: string } }) => x.file.name)).toEqual(['a.fits']);
     expect(plan.fetch.map((x: { file: { name: string } }) => x.file.name)).toEqual(['b.fits', 'c.fits']);
     expect(plan.bytes).toBe(50);
+  });
+
+  it('takes the server address out of a repository or API URL typed in Settings', () => {
+    const m = loadScript();
+    expect(m.serverBaseUrl('http://host:5050/plugins/pixinsight/')).toBe('http://host:5050');
+    expect(m.serverBaseUrl('http://host:5050/plugins/pixinsight/updates.xri')).toBe('http://host:5050');
+    expect(m.serverBaseUrl('http://host:5050/api/v1/')).toBe('http://host:5050');
+    expect(m.serverBaseUrl(' http://host:5050/ ')).toBe('http://host:5050');
+    expect(m.serverBaseUrl('https://example.org/nebulis')).toBe('https://example.org/nebulis');
+    expect(m.serverBaseUrl('http://host/apiary')).toBe('http://host/apiary');
+    expect(m.serverBaseUrl('')).toBe('http://localhost:3002');
+  });
+
+  it('lists each matched calibration set once, keeps the ticked filters, and names what is missing', () => {
+    const m = loadScript();
+    const set = (name: string) => ({ name, scope: null, folderName: 'Elendil', key: name, fileCount: 1, bytes: 10 });
+    const plan = { groups: [
+      { night: '2026-09-04', filter: 'H', precalibrated: false, dark: set('D180'), flat: set('F-H'), flatDark: null, bias: set('B'), issues: [] },
+      { night: '2026-09-05', filter: 'H', precalibrated: false, dark: set('D180'), flat: null, flatDark: null, bias: set('B'),
+        issues: [{ code: 'no_flat', severity: 'error' }] },
+      { night: '2026-09-18', filter: 'SII', precalibrated: false, dark: set('D180'), flat: set('F-S'), flatDark: null, bias: set('B'), issues: [] },
+      { night: '2026-09-19', filter: 'SII', precalibrated: true, dark: null, flat: null, flatDark: null, bias: null, issues: [] },
+    ] };
+    const all = m.calibrationBundlesFor(plan, []);
+    expect(all.bundles.map((b: { type: string; name: string }) => `${b.type}:${b.name}`)).toEqual(['dark:D180', 'flat:F-H', 'bias:B', 'flat:F-S']);
+    expect(all.groups).toBe(3);
+    expect(all.problems).toEqual([{ severity: 'error', text: '2026-09-05 / H: no flat' }]);
+    const h = m.calibrationBundlesFor(plan, ['H']);
+    expect(h.bundles.map((b: { name: string }) => b.name)).toEqual(['D180', 'F-H', 'B']);
+  });
+
+  it('shows integration as hours and minutes', () => {
+    const m = loadScript();
+    expect(m.formatIntegration(0)).toBe('-');
+    expect(m.formatIntegration(1800)).toBe('30m');
+    expect(m.formatIntegration(9 * 3600 + 25 * 60)).toBe('9h 25m');
   });
 });

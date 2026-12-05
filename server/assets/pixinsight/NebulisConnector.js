@@ -110,6 +110,73 @@ function objectMatchesSearch(obj, term) {
    return false;
 }
 
+/**
+ * The server address from what was typed in Settings: people often paste the update repository's
+ * URL (`…/plugins/pixinsight/`) or an API URL, and the connector adds `/api/v1/…` itself.
+ */
+function serverBaseUrl(typed) {
+   var url = String(typed || "").trim() || "http://localhost:3002";
+   url = url.replace(/\/+$/, "");
+   url = url.replace(/\/plugins\/pixinsight(\/.*)?$/i, "");
+   url = url.replace(/\/api(\/v1)?(\/.*)?$/i, "");
+   return url.replace(/\/+$/, "");
+}
+
+/** Folder of each calibration type, inside the calibrations folder. */
+var CALIBRATION_FOLDERS = { dark: "darks", flat: "flats", flatDark: "flat-darks", bias: "bias" };
+
+var CALIBRATION_ISSUES = {
+   no_dark: "no dark",
+   dark_temp_far: "dark at another temperature",
+   dark_expired: "old dark",
+   no_flat: "no flat",
+   flat_other_night: "flat from another night",
+   flat_other_angle: "flat at another camera angle",
+   no_flat_calibration: "no dark or bias for the flat",
+   bias_expired: "old bias",
+   unknown_settings: "settings not in the headers"
+};
+
+/**
+ * The calibration sets the server matched to these lights (POST …/stacking-export/plan, the same
+ * matching as the web app's Export for stacking), each set once however many groups use it, and
+ * what is missing or doubtful. `filters` (empty: all) keeps the groups of the ticked filters.
+ */
+function calibrationBundlesFor(plan, filters) {
+   var out = { bundles: [], problems: [], groups: 0 };
+   var seen = {};
+   var groups = (plan && Array.isArray(plan.groups)) ? plan.groups : [];
+   var types = ["dark", "flat", "flatDark", "bias"];
+   for (var g = 0; g < groups.length; ++g) {
+      var grp = groups[g];
+      if (filters && filters.length > 0 && filters.indexOf(grp.filter) < 0) continue;
+      if (grp.precalibrated) continue;
+      out.groups++;
+      for (var t = 0; t < types.length; ++t) {
+         var cal = grp[types[t]];
+         if (!cal) continue;
+         var id = types[t] + "|" + (cal.scope || "") + "|" + cal.folderName + "|" + cal.key;
+         if (seen[id]) continue;
+         seen[id] = true;
+         out.bundles.push({ type: types[t], name: cal.name, scope: cal.scope, folderName: cal.folderName, key: cal.key,
+                            fileCount: cal.fileCount, bytes: cal.bytes });
+      }
+      var issues = Array.isArray(grp.issues) ? grp.issues : [];
+      for (var i = 0; i < issues.length; ++i) {
+         out.problems.push({ severity: issues[i].severity, text: grp.night + " / " + (grp.filter || "No filter") + ": " +
+                             (CALIBRATION_ISSUES[issues[i].code] || String(issues[i].code).replace(/_/g, " ")) });
+      }
+   }
+   return out;
+}
+
+/** Hours and minutes, e.g. "12h 30m", from seconds. */
+function formatIntegration(sec) {
+   if (!sec || sec <= 0) return "-";
+   var min = Math.round(sec / 60);
+   return min >= 60 ? (Math.floor(min / 60) + "h " + (min % 60) + "m") : (min + "m");
+}
+
 /** Every filter of these nights, sorted, each once. */
 function filtersOfSessions(sessions) {
    var seen = {};
@@ -365,8 +432,7 @@ function NebulisClient(config) {
    this.config = config;
 
    this.normalizeBaseUrl = function() {
-      var url = this.config.serverUrl || "http://localhost:3002";
-      return url.replace(/\/+$/, "");
+      return serverBaseUrl(this.config.serverUrl);
    };
 
    this.getHeaders = function() {
@@ -405,6 +471,10 @@ function NebulisClient(config) {
       try {
          parsed = JSON.parse(rawText);
       } catch (parseErr) {
+         if (/^\s*</.test(rawText)) {
+            return { ok: false, error: "This address answers with a web page, not the Nebulis API. In Settings, enter only " +
+                                      "the server's address, like http://192.168.1.10:3002 (not the /plugins/pixinsight/ URL).", statusCode: 0 };
+         }
          return { ok: false, error: "Unexpected response from server (not JSON): " + rawText.substring(0, 120), statusCode: 0 };
       }
       if (parsed && parsed.ok === true) {
@@ -761,6 +831,14 @@ function NebulisClient(config) {
       if (pick.filters && pick.filters.length > 0) body.filters = pick.filters;
       if (pick.keptOnly) body.keptOnly = true;
       return body;
+   };
+
+   /** The server's stacking plan for these nights: light groups, each with its matched calibration sets. */
+   this.fetchStackingPlan = function(objectId, dates, includeNotKept) {
+      var res = this.request("POST", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/stacking-export/plan",
+                             { dates: dates, includeNotKept: !!includeNotKept });
+      if (!res.ok) throw new Error(res.error || "The server could not match calibration frames");
+      return res.data;
    };
 
    /**
@@ -1651,9 +1729,20 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.zipCheck.toolTip = "Download one zip and unpack it, as before. Off: one file at a time, skipping the files " +
                            "already in the lights folder and resuming a cut transfer.";
 
+   this.calibrationCheck = new CheckBox(this);
+   this.calibrationCheck.text = "With matching darks, flats and bias";
+   this.calibrationCheck.checked = nebulisConfig.autoMatchCalibrations !== false;
+   this.calibrationCheck.toolTip = "Also download the calibration sets Nebulis matches to these lights (the same choice as " +
+                                   "Export for stacking in the web app), into the calibrations folder.";
+   this.calibrationCheck.onCheck = function(checked) {
+      nebulisConfig.autoMatchCalibrations = checked;
+      try { nebulisConfig.save(); } catch (e) { /* kept for this session only */ }
+   };
+
    var downloadOptionsSizer = new VerticalSizer;
    downloadOptionsSizer.spacing = 4;
    downloadOptionsSizer.add(this.keptOnlyCheck);
+   downloadOptionsSizer.add(this.calibrationCheck);
    downloadOptionsSizer.add(this.zipCheck);
    downloadOptionsSizer.addStretch();
 
@@ -2140,7 +2229,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          node.setText(1, constel);
          node.setText(2, type);
          node.setText(3, String(obj.sessionCount !== undefined ? obj.sessionCount : (obj.sessions ? obj.sessions.length : 1)));
-         node.setText(4, obj.totalExposure ? (Math.round(obj.totalExposure / 60) + " min") : (obj.integrationTime || "-"));
+         // Filled in when the object is selected (see onObjectSelected): the list does not carry it.
+         node.setText(4, obj.totalExposure ? formatIntegration(obj.totalExposure) : "");
       }
    };
 
@@ -2252,6 +2342,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       } catch (sessErr) {
          this.log("Sessions info: " + sessErr.message);
       }
+      // The object list carries no integration time: the nights do, so show it once they are loaded.
+      var totalSec = 0;
+      for (var it = 0; it < this.currentSessions.length; ++it) totalSec += this.currentSessions[it].integrationSec || 0;
+      var current = this.objectTree.currentNode;
+      if (current) current.setText(4, formatIntegration(totalSec));
+      this.infoBox.text += "<br/><b>Integration:</b> " + formatIntegration(totalSec);
       // The tick box takes room in the first column: fit it to the dates, or they show as "202...-22".
       if (typeof this.sessionsTree.adjustColumnWidthToContents === "function") {
          this.sessionsTree.adjustColumnWidthToContents(0);
@@ -2400,9 +2496,20 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             ? this.downloadLightsAsZip(objId, pick, lightsDir)
             : this.downloadLightsFileByFile(objId, pick, lightsDir);
 
+         var calSummary = "";
+         if (this.calibrationCheck.checked && !this.stopRequested) {
+            var calDir = nebulisConfig.getResolvedCalibrationsDir(objCleanName);
+            try {
+               calSummary = "\n\n" + this.downloadMatchingCalibrations(objId, pick, calDir) + "\n• Calibrations saved to:\n  " + calDir;
+            } catch (calErr) {
+               this.log("Calibration frames: " + calErr.message);
+               calSummary = "\n\nCalibration frames could not be fetched: " + calErr.message;
+            }
+         }
+
          var summaryMsg = summary + "\n\n" +
                           "• Target Object: " + (this.selectedObject.name || objId) + "\n" +
-                          "• Lights saved to:\n  " + lightsDir;
+                          "• Lights saved to:\n  " + lightsDir + calSummary;
          (new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok)).execute();
       } catch (err) {
          this.log("Download failed: " + err.message);
@@ -2448,6 +2555,63 @@ var NebulisDialog = (typeof Dialog !== "undefined")
                 "• Already here: " + plan.skip.length + " file(s)";
       if (failed.length > 0) msg += "\n• Failed: " + failed.length + " file(s)";
       if (failed.length > 0 || this.stopRequested) msg += "\n\nDownload again to fetch the rest: the files already here are skipped.";
+      return msg;
+   };
+
+   /**
+    * The darks, flats, flat-darks and bias the server matches to the ticked lights, one zip per set,
+    * unpacked into `<calibrations>/<type>/<set>/`. A set already unpacked there is not fetched again.
+    */
+   this.downloadMatchingCalibrations = function(objId, pick, calDir) {
+      this.log("Matching calibration frames on the server...");
+      processUIMessages();
+      var plan = this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly);
+      var match = calibrationBundlesFor(plan, pick.filters);
+      for (var p = 0; p < match.problems.length; ++p) {
+         this.log("Calibration " + match.problems[p].severity + ": " + match.problems[p].text);
+      }
+      if (match.groups === 0) return "No calibration needed: these lights are already calibrated.";
+
+      var fetched = 0;
+      var here = 0;
+      var failed = 0;
+      for (var b = 0; b < match.bundles.length; ++b) {
+         if (this.stopRequested) break;
+         var cal = match.bundles[b];
+         var typeDir = calDir + "/" + (CALIBRATION_FOLDERS[cal.type] || cal.type);
+         var setDir = typeDir + "/" + safePathPart(cal.name || cal.key);
+         if (File.directoryExists(setDir)) {
+            here++;
+            this.log("Calibration " + cal.type + " " + cal.name + ": already here.");
+            continue;
+         }
+         try {
+            var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key);
+            var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
+            this.log("Calibration " + cal.type + " " + cal.name + " (" + cal.fileCount + " file(s))...");
+            processUIMessages();
+            this.client.downloadFileToDisk(link.url || link.downloadUrl, zipPath, null);
+            File.createDirectory(setDir, true);
+            if (this.unzipInto(zipPath, setDir)) {
+               File.remove(zipPath);
+            } else {
+               this.log("Could not unpack " + zipPath + ": unzip it into " + setDir + ".");
+            }
+            fetched++;
+         } catch (e) {
+            failed++;
+            this.log("Calibration " + cal.type + " " + cal.name + " failed: " + e.message);
+         }
+         processUIMessages();
+      }
+
+      var errors = 0;
+      for (var q = 0; q < match.problems.length; ++q) if (match.problems[q].severity === "error") errors++;
+      var msg = "Calibration frames: " + fetched + " set(s) downloaded, " + here + " already here" +
+                (failed > 0 ? ", " + failed + " failed" : "") + ".";
+      if (match.problems.length > 0) {
+         msg += "\n• " + errors + " missing, " + (match.problems.length - errors) + " to check (see the log).";
+      }
       return msg;
    };
 
@@ -2568,6 +2732,9 @@ if (typeof module !== "undefined" && module.exports) {
       CalibrationMatcher: CalibrationMatcher,
       sessionFilterText: sessionFilterText,
       objectMatchesSearch: objectMatchesSearch,
+      serverBaseUrl: serverBaseUrl,
+      calibrationBundlesFor: calibrationBundlesFor,
+      formatIntegration: formatIntegration,
       filtersOfSessions: filtersOfSessions,
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,

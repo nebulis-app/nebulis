@@ -276,7 +276,7 @@ Running without root, Unraid and a separate library disk are covered in
 ### Forgot the admin password?
 
 ```bash
-docker compose exec nebulis npx tsx server/index.ts --reset-password <username>
+docker compose exec nebulis node server/index.js --reset-password <username>
 ```
 
 It prints a new password. The macOS and Windows commands are in [docs/ACCOUNT_RECOVERY.md](docs/ACCOUNT_RECOVERY.md).

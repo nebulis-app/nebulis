@@ -613,6 +613,8 @@ export interface PlanGroup {
   telescope: string | null;
   /** The mount, for ASIAIR lights, whose TELESCOP names it (`telescope` is then null). */
   mount?: string;
+  /** FOCALLEN of the lights, in mm, when the headers say: flats must share it. */
+  focalLengthMm?: number;
   /** Camera offset and camera angle of the lights, when known. */
   offset: number | null;
   cameraAngleDeg: number | null;
@@ -731,14 +733,15 @@ function planTotals(groups: PlanGroup[], lights: LightInfo[], includeNotKept: bo
 export async function buildStackingPlan(
   objectId: string,
   nights: string[],
-  opts: { includeNotKept?: boolean; precalibrated?: boolean } = {},
+  opts: { includeNotKept?: boolean; precalibrated?: boolean; candidates?: CandidateWithFiles[] } = {},
 ): Promise<StackingPlanWithFiles> {
   const includeNotKept = !!opts.includeNotKept;
   const allPrecalibrated = !!opts.precalibrated;
   const sortedNights = [...new Set(nights)].sort();
   const unmeasuredByNight: Record<string, number> = {};
   const normalize = filterNormalizer();
-  const candidateList = await listCalibrationCandidates(normalize);
+  // Read once by a caller planning many objects (calibrationNeeds.ts): every bundle's header is opened to list them.
+  const candidateList = opts.candidates ?? await listCalibrationCandidates(normalize);
   const candidates = new Map(candidateList.map(c => [candidateId(c), c]));
   const byBundle = new Map<string, CandidateWithFiles[]>();
   for (const c of candidateList) {
@@ -821,6 +824,7 @@ export async function buildStackingPlan(
         camera: rig?.camera ?? null,
         telescope: rig?.telescope ?? null,
         ...(rig?.mount ? { mount: rig.mount } : {}),
+        ...(rig?.focalLengthMm ? { focalLengthMm: rig.focalLengthMm } : {}),
         offset: input.offset ?? null,
         cameraAngleDeg: input.cameraAngleDeg ?? null,
         precalibrated,

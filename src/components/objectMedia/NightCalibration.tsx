@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { Tip } from '../ui/Tip';
 import type { StackingPlanGroup } from '../../lib/api/library';
+import { describeNearest } from '../../lib/calibrationDiff';
 import { CALIBRATION_KINDS, ISSUE_KIND, calibrationHref, groupStatus, nightStatus, type CalibrationKind, type CalibrationStatus } from '../../lib/nightCalibration';
 
 /**
@@ -13,6 +14,7 @@ import { CALIBRATION_KINDS, ISSUE_KIND, calibrationHref, groupStatus, nightStatu
  */
 export function NightCalibration({ groups, loading }: { groups: StackingPlanGroup[] | undefined; loading: boolean }) {
   const { t } = useTranslation('observations');
+  const { t: tLibrary } = useTranslation('library');
   const { isDark } = useTheme();
   const muted = isDark ? 'text-slate-500' : 'text-slate-400';
 
@@ -49,9 +51,13 @@ export function NightCalibration({ groups, loading }: { groups: StackingPlanGrou
       const status = groupStatus(g, kind);
       const head = several ? `${groupLabel(g)}: ` : '';
       const issues = g.issues.filter(i => ISSUE_KIND[i.code] === kind);
-      const issueText = issues.map(i => t(`stackingExport.issue.${i.code}`, {
-        ...i.params, exposure: g.exposureSec ?? '?', gain: g.gain ?? '?', bin: g.binning ?? '?', filter: g.filter ?? '?',
-      }));
+      // The issue, then the closest set the library has and what keeps it out.
+      const issueText = issues.flatMap(i => [
+        t(`stackingExport.issue.${i.code}`, {
+          ...i.params, exposure: g.exposureSec ?? '?', gain: g.gain ?? '?', bin: g.binning ?? '?', filter: g.filter ?? '?',
+        }),
+        ...(i.nearest ? [describeNearest(i.nearest, tLibrary)] : []),
+      ]);
       if (status === 'none') return `${head}${t(g.precalibrated ? 'stackingExport.precalibrated' : 'stackingExport.nightCalibration.notNeeded')}`;
       const pick = kind === 'dark' ? g.dark : kind === 'flat' ? g.flat : (g.flatDark ?? g.bias);
       const found = pick

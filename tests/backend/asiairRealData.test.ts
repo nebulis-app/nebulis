@@ -244,7 +244,10 @@ describe('Calibration matching with ASIAIR headers', () => {
       const dark30 = calibration('dark', 'dark', { set: { OFFSET: '30' } });
       const bias30 = calibration('bias', 'bias', { set: { OFFSET: '30' } });
       expect(dark30.offset).toBe(30);
-      expect(pickDark(lights120(), [dark30])).toEqual({ pick: null, issues: [{ code: 'no_dark', severity: 'error' }] });
+      expect(pickDark(lights120(), [dark30])).toEqual({
+        pick: null,
+        issues: [{ code: 'no_dark', severity: 'error', nearest: { bundle: dark30.name, differs: [{ field: 'offset', light: 15, set: 30 }] } }],
+      });
       expect(matchGroup(lights120(), [bias30], [], 1).bias).toBeNull();
       // The same offset matches.
       expect(pickDark(lights120(), [dark30, dark120]).pick?.candidate.key).toBe('dark');
@@ -271,7 +274,13 @@ describe('Calibration matching with ASIAIR headers', () => {
       // A 250 mm refractor on the same mount: TELESCOP still says ZWO AM3N.
       const wideFlat = calibration('flat', 'flat', { set: { FOCALLEN: '250' } });
       expect(wideFlat.rig).toMatchObject({ mount: 'ZWO AM3N', focalLengthMm: 250 });
-      expect(pickFlat(lights(), [wideFlat], [], 1)).toEqual({ pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: 'None' } }] });
+      expect(pickFlat(lights(), [wideFlat], [], 1)).toEqual({
+        pick: null,
+        issues: [{
+          code: 'no_flat', severity: 'error', params: { filter: 'None' },
+          nearest: { bundle: wideFlat.name, differs: [{ field: 'focalLength', light: 610, set: 250 }] },
+        }],
+      });
       expect(pickFlat(lights({ set: { FOCALLEN: '250' } }), [wideFlat, flat], [], 1).pick?.candidate.key).toBe('flat');
       // 609 mm flats for 610 mm lights: the same telescope, within 5 %.
       expect(pickFlat(lights(), [flat], [], 1).pick?.candidate.key).toBe('flat');
@@ -281,13 +290,17 @@ describe('Calibration matching with ASIAIR headers', () => {
       expect(pickFlat(lights({ drop: ['FOCALLEN'] }), [wideFlat], [], 1).pick).not.toBeNull();
     });
 
-    it('reads TELESCOP as the telescope for other capture apps, as before', () => {
-      // Not an ASIAIR: the focal length is not compared, the names are.
+    it('reads TELESCOP as the telescope for other capture apps, and compares the focal length too', () => {
+      // Not an ASIAIR: the names are compared, and the focal length when both headers have one (a reducer's flats
+      // do not fit a night without it).
       const other = { drop: ['CREATOR'] };
       const named = (telescope: string, focal: string) =>
         calibration('flat', 'flat', { drop: ['CREATOR'], set: { TELESCOP: `'${telescope}'`, FOCALLEN: focal } });
-      expect(pickFlat(lights(other), [named('ZWO AM3N', '250')], [], 1).pick).not.toBeNull();
+      expect(pickFlat(lights(other), [named('ZWO AM3N', '610')], [], 1).pick).not.toBeNull();
       expect(pickFlat(lights(other), [named('Askar 91F', '609')], [], 1).pick).toBeNull();
+      const reduced = pickFlat(lights(other), [named('ZWO AM3N', '458')], [], 1);
+      expect(reduced.pick).toBeNull();
+      expect(reduced.issues[0]?.nearest?.differs).toEqual([{ field: 'focalLength', light: 610, set: 458 }]);
     });
   });
 });

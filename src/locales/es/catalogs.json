@@ -61,6 +61,31 @@
       "label": "Cúmulos abiertos Berkeley",
       "tagline": "89 cúmulos abiertos antiguos y dispersos del catálogo Berkeley.",
       "blurb": "El catálogo Berkeley reúne cúmulos abiertos antiguos encontrados en placas Palomar, a menudo dispersos y débiles. Son objetivos visuales sutiles y proyectos de imagen poco habituales; Berkeley 17 es uno de los cúmulos abiertos más antiguos conocidos."
+    },
+    "vdb": {
+      "label": "Nebulosas de reflexión van den Bergh",
+      "tagline": "158 nebulosas de reflexión: polvo iluminado de azul por una estrella cercana.",
+      "blurb": "Sidney van den Bergh registró cada estrella que vio iluminar una nube de polvo en las placas del Palomar Sky Survey. Estas nebulosas azules se prestan a la imagen en banda ancha bajo cielos oscuros; la nebulosa del Iris (vdB 139), M78 (vdB 59) y la nebulosa del Fantasma (vdB 141) son las más vistosas."
+    },
+    "barnard": {
+      "label": "Nebulosas oscuras de Barnard",
+      "tagline": "349 nubes de polvo oscuras que tapan la Vía Láctea que hay detrás.",
+      "blurb": "E. E. Barnard catalogó estos objetos oscuros a partir de sus fotografías de gran campo de la Vía Láctea. La mayoría son extensos y piden una focal corta, un campo estelar rico y un cielo oscuro; la Cabeza de Caballo (B33), la Serpiente (B72) y la E de Barnard (B142 y B143) son los clásicos."
+    },
+    "arp": {
+      "label": "Galaxias peculiares de Arp",
+      "tagline": "338 galaxias deformadas, desgarradas o fusionadas por sus vecinas.",
+      "blurb": "Halton Arp reunió galaxias de formas extrañas, casi todas en interacción, para estudiar cómo se forman las galaxias. Muchas son pequeñas y piden una focal larga; el Remolino (Arp 85), las Antenas (Arp 244) y el Quinteto de Stephan (Arp 319) son las más famosas."
+    },
+    "ldn": {
+      "label": "Nebulosas oscuras de Lynds",
+      "tagline": "1.787 nubes oscuras cartografiadas en todo el Palomar Sky Survey.",
+      "blurb": "Beverly Lynds midió cada nube oscura que veía en las placas de Palomar y graduó su opacidad de 1 a 6. La mayoría son débiles y extensas, mejor en banda ancha y gran campo bajo un cielo oscuro; LDN 1622 en Orión y LDN 1251 en Cefeo son favoritas."
+    },
+    "lbn": {
+      "label": "Nebulosas brillantes de Lynds",
+      "tagline": "1.125 nubes de gas y polvo que brillan o reflejan la luz.",
+      "blurb": "El catálogo compañero de Beverly Lynds recoge las nebulosas brillantes de las placas de Palomar, graduadas de 1 (la más brillante) a 6. Muchas se conocen por otros números; el resto son manchas débiles que premian las exposiciones largas, como LBN 437 en Lacerta."
     }
   },
   "objectClass": {

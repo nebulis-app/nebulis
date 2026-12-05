@@ -61,6 +61,31 @@
       "label": "Berkeley Open Clusters",
       "tagline": "89 old, sparse open clusters from the Berkeley catalog.",
       "blurb": "The Berkeley catalog collects old open clusters found on Palomar plates, often loose and faint. They are subtle visual targets and unusual imaging projects, with Berkeley 17 among the oldest known open clusters."
+    },
+    "vdb": {
+      "label": "van den Bergh Reflection Nebulas",
+      "tagline": "158 reflection nebulas: dust lit blue by a nearby star.",
+      "blurb": "Sidney van den Bergh listed every star he found lighting up a dust cloud on the Palomar Sky Survey plates. These blue nebulas suit broadband imaging and dark skies; the Iris Nebula (vdB 139), M78 (vdB 59) and the Ghost Nebula (vdB 141) are the showpieces."
+    },
+    "barnard": {
+      "label": "Barnard Dark Nebulas",
+      "tagline": "349 dark clouds of dust that blot out the Milky Way behind them.",
+      "blurb": "E. E. Barnard catalogued these dark objects from his wide-field photographs of the Milky Way. Most are large and need a short focal length, a rich star field and a dark sky; the Horsehead (B33), the Snake (B72) and Barnard's E (B142 and B143) are the classics."
+    },
+    "arp": {
+      "label": "Arp Peculiar Galaxies",
+      "tagline": "338 galaxies bent, torn or merged by their neighbors.",
+      "blurb": "Halton Arp collected galaxies with odd shapes, most of them caught in interactions, to study how galaxies form. Many are small and want a long focal length; the Whirlpool (Arp 85), the Antennae (Arp 244) and Stephan's Quintet (Arp 319) are the famous ones."
+    },
+    "ldn": {
+      "label": "Lynds Dark Nebulas",
+      "tagline": "1,787 dark clouds mapped across the Palomar Sky Survey.",
+      "blurb": "Beverly Lynds measured every dark cloud she could see on the Palomar plates and graded its opacity from 1 to 6. Most are faint and large, best in broadband with a wide field under a dark sky; LDN 1622 in Orion and LDN 1251 in Cepheus are favorites."
+    },
+    "lbn": {
+      "label": "Lynds Bright Nebulas",
+      "tagline": "1,125 glowing and reflecting clouds of gas and dust.",
+      "blurb": "Beverly Lynds' companion catalog lists the bright nebulas of the Palomar plates, graded from 1 (brightest) to 6. Many are well known by other numbers; the rest are faint patches that reward long exposures, such as LBN 437 in Lacerta."
     }
   },
   "objectClass": {

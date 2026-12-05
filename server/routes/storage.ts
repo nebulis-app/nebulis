@@ -33,6 +33,7 @@ import {
 } from '../lib/archive/archiveDestination.js';
 import { isOnSameDevice, isWithinRoot } from '../lib/archive/archivePath.js';
 import { retireArchiveManifest } from '../lib/archive/archiveManifest.js';
+import { uploadSnapshotsToGdriveInBackground } from '../lib/archive/gdrive/driveArchive.js';
 import zlib from 'zlib';
 import { requireAdmin } from '../middleware/auth.js';
 import { strictRateLimiter } from '../middleware/rateLimit.js';
@@ -980,6 +981,8 @@ router.post('/db-backups', requireAdmin, strictRateLimiter, (req: Request, res: 
       ip: req.ip ?? req.socket.remoteAddress,
       metadata: { backupName: backup.name, sizeBytes: backup.sizeBytes, pruned },
     });
+    // Off the machine too, when the Google Drive backup is on. In the background.
+    uploadSnapshotsToGdriveInBackground('manual');
     res.apiSuccess({ backup, pruned });
   } catch (err) {
     console.error('[storage] manual db backup failed:', err instanceof Error ? err.message : err);

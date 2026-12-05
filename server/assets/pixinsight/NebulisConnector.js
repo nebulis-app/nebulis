@@ -182,6 +182,24 @@ function formatIntegration(sec) {
    return min >= 60 ? (Math.floor(min / 60) + "h " + (min % 60) + "m") : (min + "m");
 }
 
+/** The web app's colors (src/index.css): night blue slate, amber accent. */
+var NEBULIS_COLORS = {
+   night: 0xff0f1524, nightCss: "#0f1524",
+   amberCss: "#f59e0b",
+   mistCss: "#e8edf4",
+   slateCss: "#7b93b3"
+};
+
+/**
+ * The server's favicon.svg made readable by Qt's SVG renderer, which PixInsight uses for Bitmap:
+ * it takes an embedded picture only from `xlink:href`, not from the SVG 2 `href`.
+ */
+function svgForQt(svg) {
+   var out = String(svg || "");
+   if (out.indexOf("xmlns:xlink") < 0) out = out.replace("<svg ", "<svg xmlns:xlink=\"http://www.w3.org/1999/xlink\" ");
+   return out.replace(/(<image\b[^>]*?)\shref=/g, "$1 xlink:href=");
+}
+
 /** Every filter of these nights, sorted, each once. */
 function filtersOfSessions(sessions) {
    var seen = {};
@@ -1604,50 +1622,79 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.setScaledMinSize(920, 680);
 
    // Title & Branding Bar with Settings Tool Button
-   this.titleLabel = new Label(this);
-   this.titleLabel.useRichText = true;
-   this.titleLabel.text = "<b>Nebulis Astrophotography Library</b> &nbsp;<span style='font-size: 8.5pt; font-weight: bold; background-color: #0284c7; color: white; padding: 2px 8px; border-radius: 4px;'>v" + NEBULIS_VERSION + "</span>";
-   this.titleLabel.styleSheet = "font-size: 14pt; color: #0088cc;";
+   // Header in the Nebulis colors: night blue band, amber accent, the app's "N" icon.
+   this.headerControl = new Control(this);
+   this.headerControl.backgroundColor = NEBULIS_COLORS.night;
+   this.headerControl.styleSheet = "QWidget { background-color: " + NEBULIS_COLORS.nightCss + "; }";
 
-   this.subTitleLabel = new Label(this);
+   this.titleLabel = new Label(this.headerControl);
+   this.titleLabel.useRichText = true;
+   this.titleLabel.text = "<b>Nebulis</b> <span style='color: " + NEBULIS_COLORS.mistCss + ";'>Astrophotography Library</span> &nbsp;" +
+                          "<span style='font-size: 8.5pt; font-weight: bold; background-color: " + NEBULIS_COLORS.amberCss +
+                          "; color: " + NEBULIS_COLORS.nightCss + ";'>&nbsp;v" + NEBULIS_VERSION + "&nbsp;</span>";
+   this.titleLabel.styleSheet = "font-size: 14pt; color: " + NEBULIS_COLORS.amberCss + ";";
+
+   this.subTitleLabel = new Label(this.headerControl);
    this.subTitleLabel.text = "Seamless workspace and calibration sync for PixInsight";
-   this.subTitleLabel.styleSheet = "font-size: 9pt; color: #777;";
+   this.subTitleLabel.styleSheet = "font-size: 9pt; color: " + NEBULIS_COLORS.slateCss + ";";
 
    var titleLeftSizer = new VerticalSizer;
+   titleLeftSizer.addStretch();
    titleLeftSizer.add(this.titleLabel);
    titleLeftSizer.addSpacing(2);
    titleLeftSizer.add(this.subTitleLabel);
+   titleLeftSizer.addStretch();
 
-   this.settingsToolButton = new ToolButton(this);
+   this.settingsToolButton = new ToolButton(this.headerControl);
    this.settingsToolButton.text = "⚙ Settings";
+   this.settingsToolButton.styleSheet = "color: " + NEBULIS_COLORS.mistCss + ";";
    this.settingsToolButton.toolTip = "Configure Nebulis Server Connection and Local Download Directories";
    this.settingsToolButton.onClick = function() {
       self.openSettingsDialog();
    };
 
-   // The Nebulis logo, fetched from the server (a public file of the web app). Hidden if it can't be loaded.
-   this.logoControl = new DSOThumbnailControl(this);
-   this.logoControl.boxColor = 0x00000000;
-   this.logoControl.borderColor = 0x00000000;
-   this.logoControl.setScaledFixedSize(44, 44);
+   // The app's icon, from the server's favicon (public). Falls back to the older logo, then to none.
+   this.logoControl = new DSOThumbnailControl(this.headerControl);
+   this.logoControl.boxColor = NEBULIS_COLORS.night;
+   this.logoControl.borderColor = NEBULIS_COLORS.night;
+   this.logoControl.setScaledFixedSize(48, 48);
    this.logoControl.visible = false;
    this.loadLogo = function() {
+      var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";
       try {
-         var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";
-         var logoPath = tmpDir + "/neb_logo_64.png";
-         if (!File.exists(logoPath)) self.client.downloadFileToDisk("/nebulis-64.png", logoPath, null);
-         self.logoControl.visible = self.logoControl.loadFromFile(logoPath);
-      } catch (e) {
+         // PixInsight draws SVG through Qt, which reads an embedded picture only from `xlink:href`.
+         var svgPath = tmpDir + "/neb_icon_" + NEBULIS_VERSION + ".svg";
+         if (!File.exists(svgPath)) {
+            var rawPath = tmpDir + "/neb_favicon_download.svg";
+            self.client.downloadFileToDisk("/favicon.svg", rawPath, null);
+            var text = File.readTextFile(rawPath);
+            File.remove(rawPath);
+            var out = new File;
+            out.createForWriting(svgPath);
+            out.outText(svgForQt(text));
+            out.close();
+         }
+         if (self.logoControl.loadFromFile(svgPath)) {
+            self.logoControl.visible = true;
+            return;
+         }
+      } catch (e) { /* try the older logo */ }
+      try {
+         var pngPath = tmpDir + "/neb_logo_64.png";
+         if (!File.exists(pngPath)) self.client.downloadFileToDisk("/nebulis-64.png", pngPath, null);
+         self.logoControl.visible = self.logoControl.loadFromFile(pngPath);
+      } catch (e2) {
          self.logoControl.visible = false;
       }
    };
 
    var headerSizer = new HorizontalSizer;
-   headerSizer.margin = 6;
-   headerSizer.spacing = 10;
+   headerSizer.margin = 10;
+   headerSizer.spacing = 12;
    headerSizer.add(this.logoControl);
    headerSizer.add(titleLeftSizer, 100);
    headerSizer.add(this.settingsToolButton);
+   this.headerControl.sizer = headerSizer;
 
    // ==========================================
    // TAB 1: Library Download (Lights & Sessions)
@@ -2034,7 +2081,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    var mainSizer = new VerticalSizer;
    mainSizer.margin = 8;
    mainSizer.spacing = 6;
-   mainSizer.add(headerSizer);
+   mainSizer.add(this.headerControl);
    mainSizer.add(this.tabBox, 100);
    mainSizer.add(this.logView);
    mainSizer.add(bottomSizer);
@@ -2819,6 +2866,7 @@ if (typeof module !== "undefined" && module.exports) {
       calibrationBundlesFor: calibrationBundlesFor,
       formatIntegration: formatIntegration,
       calibrationSetId: calibrationSetId,
+      svgForQt: svgForQt,
       filtersOfSessions: filtersOfSessions,
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,

@@ -445,6 +445,16 @@ describe('connector script: choosing and placing sub-frames', () => {
     expect(h.bundles.map((b: { name: string }) => b.name)).toEqual(['D180', 'F-H', 'B']);
   });
 
+  it('makes the web app favicon readable by Qt (the header icon): xlink:href, still valid XML', () => {
+    const m = loadScript();
+    const svg = fs.readFileSync(path.join(process.cwd(), 'public', 'favicon.svg'), 'utf8');
+    const out = m.svgForQt(svg);
+    expect(out).toMatch(/<image\b[^>]*\sxlink:href="data:image\/png;base64,/);
+    expect(out).not.toMatch(/<image\b[^>]*\shref=/);
+    expect(out).toContain('xmlns:xlink="http://www.w3.org/1999/xlink"');
+    expect(m.svgForQt(out)).toBe(out);
+  });
+
   it('shows integration as hours and minutes', () => {
     const m = loadScript();
     expect(m.formatIntegration(0)).toBe('-');

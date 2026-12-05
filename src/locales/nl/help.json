@@ -818,16 +818,16 @@
   },
   "pixinsight": {
     "title": "PixInsight-integratie",
-    "lead": "Blader vanuit PixInsight door je bibliotheek, download de subframes van een nacht, vind bijpassende kalibratieframes en maak back-ups van je bewerkingsprojecten. Zet het eerst aan in Instellingen → Integraties.",
+    "lead": "Blader vanuit PixInsight door je bibliotheek, download de subframes van een nacht met hun kalibratieframes, publiceer je afgewerkte foto en maak back-ups van je bewerkingsprojecten. Zet het eerst aan in Instellingen → Integraties.",
     "step1Title": "Aanzetten",
     "step1Body": "Open Instellingen → Integraties, zet de PixInsight-integratie aan en sla op. Nebulis biedt de connector dan aan op zijn eigen adres.",
     "step2Title": "De Nebulis-repository toevoegen in PixInsight",
     "step2Body": "Kies in PixInsight Resources → Updates → Manage Repositories → Add en plak de repository-URL die onder de schakelaar staat (met de slash aan het eind). Voer daarna Resources → Updates → Check for Updates uit, pas de update toe en start PixInsight opnieuw. Na een Nebulis-upgrade houdt dezelfde controle de connector actueel.",
     "step3Title": "Een API-sleutel maken",
-    "step3Body": "Open Instellingen → API-sleutels, maak een sleutel met de naam van je computer en kopieer hem. Hij wordt maar één keer getoond. De sleutel heeft jouw rechten: een beheerderssleutel kan projectbestanden uploaden, een kijkersleutel alleen bekijken en downloaden.",
+    "step3Body": "Open Instellingen → API-sleutels, maak een sleutel met de naam van je computer en kopieer hem. Hij wordt maar één keer getoond. De sleutel heeft jouw rechten: een beheerderssleutel kan foto's publiceren en projectbestanden uploaden, een kijkersleutel alleen bekijken en downloaden.",
     "step4Title": "Koppelen en gebruiken",
-    "step4Body": "Open in PixInsight Script → Nebulis → Nebulis Connector, klik op Instellingen, vul het adres van deze server en de sleutel in en test de verbinding. “Library & Download” haalt de opnamen op van de nachten en filters die je aanvinkt, desgewenst alleen de behouden opnamen, in een map per nacht en filter. Start je het opnieuw, dan haalt het alleen op wat ontbreekt. Het haalt ook de passende darks, flats en bias op, zoals “Exporteren om te stacken” ze kiest. “Calibration Library” vindt passende darks, flats en bias, en “Project Sync” bewaart procesiconen en projectbestanden bij het object onder Projectarchieven.",
-    "troubleshooting": "Als de repository-URL niets toont, staat de functie uit. Voor het uploaden van projectbestanden is het commando curl nodig, dat bij Windows 10 en nieuwer, macOS en de meeste Linux-systemen zit."
+    "step4Body": "Open in PixInsight Script → Nebulis → Nebulis Connector en klik op Settings. “Find” zoekt deze server op je netwerk en vult het adres in, of typ het zelf. Plak de sleutel en test de verbinding. “Library & Download” haalt de opnamen op van de nachten en filters die je aanvinkt, desgewenst alleen de behouden opnamen, in een map per nacht en filter, met de passende darks, flats en bias zoals “Exporteren om te stacken” ze kiest. Al gedownloade nachten staan niet aangevinkt, en elke run haalt alleen op wat ontbreekt. Een object dat met meerdere opstellingen is opgenomen krijgt een map per opstelling, zodat WBPP ze nooit mengt. “Calibration Library” vindt passende darks, flats en bias. “Project Sync” publiceert de open foto bij het object, kan het als Bewerkt markeren en bewaart procesiconen en projectbestanden onder Projectarchieven.",
+    "troubleshooting": "Als de repository-URL niets toont, staat de functie uit. Downloads en uploads gaan via het commando curl, dat bij Windows 10 en nieuwer, macOS en de meeste Linux-systemen zit. “Find” heeft ook PowerShell (Windows), Perl of Python 3 nodig, en UDP-poort 47890 open naar de server."
   },
   "troubleshooting": {
     "title": "Problemen oplossen",

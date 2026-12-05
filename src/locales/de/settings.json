@@ -1790,6 +1790,13 @@
           "label": "Ziel heute Nacht erreichbar",
           "help": "Zur abendlichen Prüfzeit: die Ziele, deren Reststunden in die vorhergesagten klaren Stunden passen, in denen das Objekt heute Nacht oben ist, einmal je Ziel. Als klar gilt, was unter der Wolkengrenze der Meldung für klare Nächte liegt. Der Mond wird nicht berücksichtigt."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Kalibrierung fehlt",
+          "label": "Kalibrierung fehlt für heute Nacht",
+          "help": "Zur Uhrzeit der Abendprüfung die Darks, Flats und Flat-Darks oder Bias, die die für heute Nacht geplanten Ziele brauchen und die in der Kalibrierungsbibliothek fehlen. Abgeleitet aus der letzten aufgenommenen Nacht jedes Ziels, so wie der Export zum Stacken zuordnet; ein noch nie aufgenommenes Ziel bleibt außen vor. Einmal pro Nacht und nur, wenn etwas fehlt."
+        }
       }
     },
     "language": "Sprache der Meldungen",

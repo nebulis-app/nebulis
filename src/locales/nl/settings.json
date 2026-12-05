@@ -1790,6 +1790,13 @@
           "label": "Doel vannacht binnen bereik",
           "help": "Op de avondcontroletijd: de doelen waarvan de resterende uren passen in de voorspelde heldere uren waarin het object vanavond zichtbaar is, eenmaal per doel. Helder betekent binnen de wolkengrens van de melding voor een heldere nacht. Er wordt geen rekening gehouden met de maan."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Kalibratie ontbreekt",
+          "label": "Kalibratie ontbreekt voor vannacht",
+          "help": "Op het tijdstip van de avondcontrole de darks, flats en flat-darks of bias die de geplande doelen van vannacht nodig hebben en die in de kalibratiebibliotheek ontbreken. Afgeleid van de laatst gefotografeerde nacht van elk doel, zoals de export om te stacken koppelt; een doel dat nog nooit gefotografeerd is, wordt overgeslagen. Eén keer per nacht, en alleen als er iets ontbreekt."
+        }
       }
     },
     "language": "Taal van de meldingen",

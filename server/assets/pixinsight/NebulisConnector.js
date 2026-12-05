@@ -3193,9 +3193,14 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          var whereTo = rigs.length > 1
             ? "• Lights saved in one folder per rig, under:\n  " + targetObjDir + "\n  (" + rigs.join(", ") + "): run WBPP on each apart."
             : "• Lights saved to:\n  " + lightsDir;
+         // WBPP cannot be opened with files from a script (see docs/PIXINSIGHT.md): say what to do there.
+         // + Directory adds a folder's tree: not the object folder, which also holds processing_project.
+         var next = this.stopRequested ? "" : (rigs.length > 1
+            ? "\n\nNext, in WBPP, one rig at a time: + Directory with that RIG_ folder's lights, then its calibrations."
+            : "\n\nNext, in WBPP: + Directory with the lights folder" + (calPlan ? ", then the calibrations folder." : "."));
          var summaryMsg = summary + "\n\n" +
                           "• Target Object: " + (this.selectedObject.name || objId) + "\n" +
-                          whereTo + calSummary;
+                          whereTo + calSummary + next;
          resultBox = new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok);
       } catch (err) {
          this.log("Download failed: " + err.message);

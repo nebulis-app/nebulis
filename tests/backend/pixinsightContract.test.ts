@@ -328,6 +328,17 @@ describe('connector script: choosing and placing sub-frames', () => {
     expect(m.sessionFilterText({ filter: 'L', exposureSec: 300 })).toBe('L (300s)');
   });
 
+  it('finds an object by its catalog id, an alias or a nickname, whatever the spacing and case', () => {
+    const m = loadScript();
+    const crescent = { id: 'NGC6888', catalogId: 'NGC6888', folderName: 'NGC6888', name: 'Crescent Nebula',
+      constellation: 'Cygnus', type: 'Emission Nebula', aliases: ['Sh2-105', 'LBN 203'], nicknames: ['Crescent'] };
+    for (const term of ['NGC6888', 'ngc 6888', 'NGC-6888', '6888', 'Crescent', 'sh2 105', 'LBN203', 'cygnus', '', '  ']) {
+      expect(m.objectMatchesSearch(crescent, term)).toBe(true);
+    }
+    expect(m.objectMatchesSearch(crescent, 'M31')).toBe(false);
+    expect(m.objectMatchesSearch({ id: 'M31' }, 'm 31')).toBe(true);
+  });
+
   it('offers each filter of the ticked nights once', () => {
     const m = loadScript();
     expect(m.filtersOfSessions([{ filters: ['VIS', 'Astro'] }, { filters: ['Astro', 'HO'] }, {}])).toEqual(['Astro', 'HO', 'VIS']);

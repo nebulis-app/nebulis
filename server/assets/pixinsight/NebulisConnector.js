@@ -87,6 +87,29 @@ function sessionFilterText(sess) {
    return text;
 }
 
+/** Lower case, without spaces or punctuation: "NGC 6888", "ngc6888" and "NGC-6888" all read "ngc6888". */
+function searchKey(text) {
+   return String(text || "").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, "");
+}
+
+/**
+ * Whether an object from GET /library/objects answers a search: its name, catalog id, folder,
+ * aliases (other catalog ids), nicknames, constellation or type.
+ */
+function objectMatchesSearch(obj, term) {
+   var key = searchKey(term);
+   if (key.length === 0) return true;
+   var fields = [obj.name, obj.displayName, obj.id, obj.catalogId, obj.folderName, obj.constellation, obj.type];
+   var lists = [obj.aliases, obj.nicknames];
+   for (var l = 0; l < lists.length; ++l) {
+      if (Array.isArray(lists[l])) fields = fields.concat(lists[l]);
+   }
+   for (var i = 0; i < fields.length; ++i) {
+      if (searchKey(fields[i]).indexOf(key) !== -1) return true;
+   }
+   return false;
+}
+
 /** Every filter of these nights, sorted, each once. */
 function filtersOfSessions(sessions) {
    var seen = {};
@@ -1533,7 +1556,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.searchEdit = new Edit(this);
    this.searchEdit.minWidth = 240;
    this.searchEdit.setScaledMinSize(240, 24);
-   this.searchEdit.toolTip = "Filter objects by name (e.g. M42, NGC, Heart, IC 1805)";
+   this.searchEdit.toolTip = "Filter objects by name, catalog number or alias (e.g. M42, NGC 6888, Crescent, IC 1805)";
    this.searchEdit.onTextUpdated = function() {
       self.filterObjectList();
    };
@@ -2099,7 +2122,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
    this.filterObjectList = function() {
       this.objectTree.clear();
-      var term = this.searchEdit.text.toLowerCase().trim();
+      var term = this.searchEdit.text;
       this.filteredObjects = [];
 
       for (var i = 0; i < this.allObjects.length; ++i) {
@@ -2108,13 +2131,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          var constel = (obj.constellation || "").toString();
          var type = (obj.type || obj.classification || "Deep Sky").toString();
 
-         if (term.length > 0) {
-            if (name.toLowerCase().indexOf(term) === -1 &&
-                constel.toLowerCase().indexOf(term) === -1 &&
-                type.toLowerCase().indexOf(term) === -1) {
-               continue;
-            }
-         }
+         if (!objectMatchesSearch(obj, term)) continue;
 
          this.filteredObjects.push(obj);
 
@@ -2234,6 +2251,10 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          }
       } catch (sessErr) {
          this.log("Sessions info: " + sessErr.message);
+      }
+      // The tick box takes room in the first column: fit it to the dates, or they show as "202...-22".
+      if (typeof this.sessionsTree.adjustColumnWidthToContents === "function") {
+         this.sessionsTree.adjustColumnWidthToContents(0);
       }
       this.refreshFilterChoices();
 
@@ -2546,6 +2567,7 @@ if (typeof module !== "undefined" && module.exports) {
       NebulisClient: NebulisClient,
       CalibrationMatcher: CalibrationMatcher,
       sessionFilterText: sessionFilterText,
+      objectMatchesSearch: objectMatchesSearch,
       filtersOfSessions: filtersOfSessions,
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,

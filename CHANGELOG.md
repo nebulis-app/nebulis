@@ -8,6 +8,9 @@
 ### Updated
 - **Telescope editor tabs:** editing an ASIAIR or custom rig now has four tabs: **Telescope** (with the photo), **Connect**, **Import** and **Setup**. **Setup** holds the hardware, the mount and meridian flip pause, and the optical configurations. **What it shoots with** is gone: its camera and filters now come from the hardware. (thanks [@jjmartres](https://github.com/jjmartres))
 
+### Fixed
+- **PixInsight connector, Library & Download:** the nights list showed "No filter" and no exposure. It now shows each night's filters and exposures, and DWARF sub-frames get their exposure from their name. You can tick the nights and filters to download and leave out rejected frames. Files now come one at a time into a folder per night and filter, skipping those already there and resuming a cut transfer; the zip is still offered. The matching darks, flats and bias can come down with them, as Export for stacking picks them, and are ticked in the Calibration Library tab. Search also finds an object by catalog number, alias or nickname, and a repository URL typed as the server address now works. (thanks [@tomansi](https://github.com/tomansi) for the report)
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

@@ -161,6 +161,7 @@ type SectionId =
   | 'integration'
   | 'annotate'
   | 'sky-map'
+  | 'logbook'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -198,6 +199,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'integration', labelKey: 'nav.integration', icon: Hourglass },
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
+  { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
@@ -933,6 +935,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         <GuideCard icon={Orbit} title={t('skyMap.title')} lead={t('skyMap.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('skyMap', 3, t, [skyMapSkyShot, skyMapUniverseShot, skyMapPhoneShot])} />
           <Note isDark={isDark}>{t('skyMap.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'logbook':
+      return (
+        <GuideCard icon={NotebookPen} title={t('logbook.title')} lead={t('logbook.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('logbook', 3, t, [logbookNightShot, logbookNightsShot, logbookPageShot])} />
         </GuideCard>
       );
 

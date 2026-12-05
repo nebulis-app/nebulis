@@ -2233,6 +2233,27 @@ export const spec = {
         required: ['filters'],
         properties: { filters: { type: 'array', items: { type: 'string' } } },
       },
+      LibrarySubframeList: {
+        type: 'object',
+        required: ['files', 'totalBytes'],
+        properties: {
+          files: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['path', 'name', 'night', 'filter', 'size'],
+              properties: {
+                path: { type: 'string', description: 'Library path, for GET /library/file?path=' },
+                name: { type: 'string' },
+                night: { type: 'string', format: 'date' },
+                filter: { type: 'string', nullable: true },
+                size: { type: 'integer' },
+              },
+            },
+          },
+          totalBytes: { type: 'integer' },
+        },
+      },
       LibraryGalleryImageResult: {
         type: 'object',
         required: ['objectId', 'galleryImage'],
@@ -6943,6 +6964,20 @@ export const spec = {
         requestBody: jsonBody('LibrarySubframesInput'),
         responses: {
           200: jsonResponse('The job id and file count', 'LibraryDownloadStarted'),
+          400: { description: 'INVALID_DATES' },
+          404: { description: 'NOT_FOUND or NO_FILES' },
+        },
+      },
+    },
+    '/library/download/objects/{objectId}/subframes/list': {
+      post: {
+        summary: 'List the sub-frames a download would include',
+        tags: ['Library (Local)'],
+        description: 'Same body and same pick as the ZIP job, as a list of files to fetch one by one from /library/file (which answers Range requests). Used by the PixInsight connector.',
+        parameters: [subIdParam('objectId')],
+        requestBody: jsonBody('LibrarySubframesInput'),
+        responses: {
+          200: jsonResponse('The files', 'LibrarySubframeList'),
           400: { description: 'INVALID_DATES' },
           404: { description: 'NOT_FOUND or NO_FILES' },
         },

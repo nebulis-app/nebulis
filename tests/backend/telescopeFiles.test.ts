@@ -254,6 +254,18 @@ describe('parseFilename — Dwarf', () => {
     expect(result.extension).toBe('.fits');
   });
 
+  it('reads the exposure and filter of a Dwarf RAW TELE sub-frame name (#115)', () => {
+    // `60s60` is 60 s at gain 60: the gain is not an exposure.
+    const result = parseFilename('M 76_60s60_Astro_20261103-040052583_18C.fits');
+    expect(result.type).toBe('sub');
+    expect(result.target).toBe('M 76');
+    expect(result.exposure).toBe('60s');
+    expect(result.filter).toBe('Astro');
+    expect(result.date).toBe('2026-11-03');
+    expect(parseFilename('NGC 1647_15s60_VIS_20260318-201554115_26C.fits').exposure).toBe('15s');
+    expect(parseFilename('M 1_0.5s80_Astro_20260318-201554115_26C.fits').exposure).toBe('0.5s');
+  });
+
   it('audit 1.44: file date comes from the file timestamp, not the folder', () => {
     // Multi-night Dwarf session: folder named for 2026-05-12 contains files
     // captured after midnight UTC dated 2026-05-13. The file's `date` must

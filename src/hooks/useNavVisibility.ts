@@ -64,6 +64,8 @@ const DEFAULT_HIDDEN_SEEDS: { id: NavItemId; seededKey: string }[] = [
   { id: 'calibrations', seededKey: 'nebulis-nav-calibrations-default-seeded-v1' },
   // The sky map is also one click from the Gallery header, so the bar does not grow for everyone.
   { id: 'sky',          seededKey: 'nebulis-nav-sky-default-seeded-v1' },
+  // Each night's logbook is on its night page; the page of every night is for those who log a lot.
+  { id: 'logbook',      seededKey: 'nebulis-nav-logbook-default-seeded-v1' },
 ];
 
 /** The mirror case: an item whose default flipped the other way, from hidden

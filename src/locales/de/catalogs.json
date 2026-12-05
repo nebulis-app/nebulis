@@ -61,6 +61,31 @@
       "label": "Berkeley-Sternhaufen",
       "tagline": "89 alte, lockere offene Sternhaufen aus dem Berkeley-Katalog.",
       "blurb": "Der Berkeley-Katalog sammelt alte offene Sternhaufen, die auf Palomar-Platten gefunden wurden; oft sind sie locker und schwach. Sie sind subtile visuelle Ziele und ungewöhnliche Bildprojekte, wobei Berkeley 17 zu den ältesten bekannten offenen Sternhaufen zählt."
+    },
+    "vdb": {
+      "label": "Reflexionsnebel nach van den Bergh",
+      "tagline": "158 Reflexionsnebel: Staub, den ein naher Stern blau beleuchtet.",
+      "blurb": "Sidney van den Bergh verzeichnete jeden Stern, der auf den Platten des Palomar Sky Survey eine Staubwolke beleuchtet. Diese blauen Nebel eignen sich für Breitbandaufnahmen unter dunklem Himmel; der Irisnebel (vdB 139), M78 (vdB 59) und der Geisternebel (vdB 141) sind die Glanzstücke."
+    },
+    "barnard": {
+      "label": "Barnards Dunkelnebel",
+      "tagline": "349 dunkle Staubwolken, die die Milchstraße dahinter verdecken.",
+      "blurb": "E. E. Barnard katalogisierte diese dunklen Objekte auf seinen Weitwinkelaufnahmen der Milchstraße. Die meisten sind ausgedehnt und brauchen eine kurze Brennweite, ein reiches Sternfeld und einen dunklen Himmel; der Pferdekopf (B33), die Schlange (B72) und Barnards E (B142 und B143) sind die Klassiker."
+    },
+    "arp": {
+      "label": "Arps pekuliare Galaxien",
+      "tagline": "338 Galaxien, von ihren Nachbarn verbogen, zerrissen oder verschmolzen.",
+      "blurb": "Halton Arp sammelte Galaxien mit seltsamen Formen, meist in Wechselwirkung, um die Entstehung von Galaxien zu untersuchen. Viele sind klein und brauchen eine lange Brennweite; die Whirlpool-Galaxie (Arp 85), die Antennen (Arp 244) und Stephans Quintett (Arp 319) sind die berühmtesten."
+    },
+    "ldn": {
+      "label": "Lynds' Dunkelnebel",
+      "tagline": "1.787 Dunkelwolken, kartiert über den ganzen Palomar Sky Survey.",
+      "blurb": "Beverly Lynds vermaß jede Dunkelwolke, die sie auf den Palomar-Platten sah, und stufte ihre Dichte von 1 bis 6 ein. Die meisten sind schwach und ausgedehnt, am besten in Breitband mit großem Feld unter dunklem Himmel; LDN 1622 im Orion und LDN 1251 im Kepheus sind Favoriten."
+    },
+    "lbn": {
+      "label": "Lynds' helle Nebel",
+      "tagline": "1.125 leuchtende und reflektierende Wolken aus Gas und Staub.",
+      "blurb": "Beverly Lynds' Begleitkatalog verzeichnet die hellen Nebel der Palomar-Platten, eingestuft von 1 (am hellsten) bis 6. Viele sind unter anderen Nummern bekannt; der Rest sind schwache Flecken, die lange Belichtungen lohnen, etwa LBN 437 in der Eidechse."
     }
   },
   "objectClass": {

@@ -1,0 +1,32 @@
+/**
+ * van den Bergh Catalogue of Reflection Nebulae (1966) — all 158 entries, from VizieR VII/21 with SIMBAD positions of the illuminating stars. Entries that are an NGC, IC or Sharpless nebula carry their vdB number on that record.
+ */
+export const VDB_IDS: readonly string[] = [
+  'VDB1', 'VDB2', 'VDB3', 'VDB4', 'VDB5', 'VDB6',
+  'VDB7', 'VDB8', 'VDB9', 'VDB10', 'VDB11', 'VDB12',
+  'VDB13', 'VDB14', 'VDB15', 'VDB16', 'VDB17', 'VDB18',
+  'VDB19', 'VDB20', 'VDB21', 'VDB22', 'VDB23', 'VDB24',
+  'VDB25', 'VDB26', 'VDB27', 'VDB28', 'VDB29', 'VDB30',
+  'VDB31', 'VDB32', 'VDB33', 'VDB34', 'VDB35', 'VDB36',
+  'VDB37', 'VDB38', 'VDB39', 'VDB40', 'VDB41', 'VDB42',
+  'VDB43', 'VDB44', 'VDB45', 'VDB46', 'VDB47', 'VDB48',
+  'VDB49', 'VDB50', 'VDB51', 'VDB52', 'VDB53', 'VDB54',
+  'VDB55', 'VDB56', 'VDB57', 'VDB58', 'VDB59', 'VDB60',
+  'VDB61', 'VDB62', 'VDB63', 'VDB64', 'VDB65', 'VDB66',
+  'VDB67', 'VDB68', 'VDB69', 'VDB70', 'VDB71', 'VDB72',
+  'VDB73', 'VDB74', 'VDB75', 'VDB76', 'VDB77', 'VDB78',
+  'VDB79', 'VDB80', 'VDB81', 'VDB82', 'VDB83', 'VDB84',
+  'VDB85', 'VDB86', 'VDB87', 'VDB88', 'VDB89', 'VDB90',
+  'VDB91', 'VDB92', 'VDB93', 'VDB94', 'VDB95', 'VDB96',
+  'VDB97', 'VDB98', 'VDB99', 'VDB100', 'VDB101', 'VDB102',
+  'VDB103', 'VDB104', 'VDB105', 'VDB106', 'VDB107', 'VDB108',
+  'VDB109', 'VDB110', 'VDB111', 'VDB112', 'VDB113', 'VDB114',
+  'VDB115', 'VDB116', 'VDB117', 'VDB118', 'VDB119', 'VDB120',
+  'VDB121', 'VDB122', 'VDB123', 'VDB124', 'VDB125', 'VDB126',
+  'VDB127', 'VDB128', 'VDB129', 'VDB130', 'VDB131', 'VDB132',
+  'VDB133', 'VDB134', 'VDB135', 'VDB136', 'VDB137', 'VDB138',
+  'VDB139', 'VDB140', 'VDB141', 'VDB142', 'VDB143', 'VDB144',
+  'VDB145', 'VDB146', 'VDB147', 'VDB148', 'VDB149', 'VDB150',
+  'VDB151', 'VDB152', 'VDB153', 'VDB154', 'VDB155', 'VDB156',
+  'VDB157', 'VDB158',
+];

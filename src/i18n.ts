@@ -25,6 +25,7 @@ import enErrors from './locales/en/errors.json';
 import enHelp from './locales/en/help.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enTour from './locales/en/tour.json';
+import enBlog from './locales/en/blog.json';
 import deCommon from './locales/de/common.json';
 import deSettings from './locales/de/settings.json';
 import deLibrary from './locales/de/library.json';
@@ -36,6 +37,7 @@ import deErrors from './locales/de/errors.json';
 import deHelp from './locales/de/help.json';
 import deOnboarding from './locales/de/onboarding.json';
 import deTour from './locales/de/tour.json';
+import deBlog from './locales/de/blog.json';
 import esCommon from './locales/es/common.json';
 import esSettings from './locales/es/settings.json';
 import esLibrary from './locales/es/library.json';
@@ -47,6 +49,7 @@ import esErrors from './locales/es/errors.json';
 import esHelp from './locales/es/help.json';
 import esOnboarding from './locales/es/onboarding.json';
 import esTour from './locales/es/tour.json';
+import esBlog from './locales/es/blog.json';
 import frCommon from './locales/fr/common.json';
 import frSettings from './locales/fr/settings.json';
 import frLibrary from './locales/fr/library.json';
@@ -58,6 +61,7 @@ import frErrors from './locales/fr/errors.json';
 import frHelp from './locales/fr/help.json';
 import frOnboarding from './locales/fr/onboarding.json';
 import frTour from './locales/fr/tour.json';
+import frBlog from './locales/fr/blog.json';
 import nlCommon from './locales/nl/common.json';
 import nlSettings from './locales/nl/settings.json';
 import nlLibrary from './locales/nl/library.json';
@@ -69,6 +73,7 @@ import nlErrors from './locales/nl/errors.json';
 import nlHelp from './locales/nl/help.json';
 import nlOnboarding from './locales/nl/onboarding.json';
 import nlTour from './locales/nl/tour.json';
+import nlBlog from './locales/nl/blog.json';
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -99,6 +104,7 @@ void i18n
         help: enHelp,
         onboarding: enOnboarding,
         tour: enTour,
+        blog: enBlog,
       },
       de: {
         common: deCommon,
@@ -112,6 +118,7 @@ void i18n
         help: deHelp,
         onboarding: deOnboarding,
         tour: deTour,
+        blog: deBlog,
       },
       es: {
         common: esCommon,
@@ -125,6 +132,7 @@ void i18n
         help: esHelp,
         onboarding: esOnboarding,
         tour: esTour,
+        blog: esBlog,
       },
       fr: {
         common: frCommon,
@@ -138,6 +146,7 @@ void i18n
         help: frHelp,
         onboarding: frOnboarding,
         tour: frTour,
+        blog: frBlog,
       },
       nl: {
         common: nlCommon,
@@ -151,11 +160,12 @@ void i18n
         help: nlHelp,
         onboarding: nlOnboarding,
         tour: nlTour,
+        blog: nlBlog,
       },
     },
     fallbackLng: 'en',
     defaultNS: 'common',
-    ns: ['common', 'settings', 'library', 'planner', 'forecast', 'observations', 'catalogs', 'errors', 'help', 'onboarding', 'tour'],
+    ns: ['common', 'settings', 'library', 'planner', 'forecast', 'observations', 'catalogs', 'errors', 'help', 'onboarding', 'tour', 'blog'],
     interpolation: {
       escapeValue: false, // React already escapes interpolated values.
     },

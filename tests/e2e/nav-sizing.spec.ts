@@ -21,7 +21,7 @@ import { mockAllRoutes } from './fixtures/mocks';
  *  adds to these widths. */
 const ALL_NAV_IDS = [
   'library', 'gallery', 'observations', 'forecast', 'planner',
-  'explore', 'catalogs', 'calibrations',
+  'explore', 'catalogs', 'calibrations', 'blog',
 ];
 
 /** Seven items, every one except Calibrations and Explore. This is not the shipped default

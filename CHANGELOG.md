@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
 ### New
+- **Blog:** write about your pictures and nights on the new **Blog** page, or with **Write a post** in a processed image's menu, on a night's page or on an object's page. A post shows what your library knows (object, nights, integration, rig, Moon, weather), and you hide what you want. Nebulis builds the blog as plain pages you preview, then publishes it to GitHub Pages or Netlify with one button (it shows what will change first, sends only that, and keeps a history you can go back to), or download as a zip for any web space: your server never faces the internet. The blog has Atom and RSS feeds, and its links show a card with the picture on Mastodon, Bluesky or Discord. Gather processed images in blog series with **Add to blog series…** in an image's menu, then put a series on the blog, listed or unlisted. Pictures carry no metadata, and before anything goes out a privacy check lists what still looks private (coordinates, your site's name, network addresses, file paths), with the post it comes from. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Fixed

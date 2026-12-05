@@ -20,7 +20,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal,
-  PackageCheck, Pencil, Play, PlusCircle, RefreshCw, Shuffle, Star, Telescope, Trash2,
+  PackageCheck, Pencil, PenLine, Play, PlusCircle, RefreshCw, Shuffle, Star, Telescope, Trash2,
 } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
@@ -69,6 +69,8 @@ interface Props {
   /** Opens the picker that sets which image represents this object. Null for a
    *  viewer who may not change it. */
   onEditImage: (() => void) | null;
+  /** Starts a blog post about this object's latest picture. Null for a viewer, or with no picture to write about. */
+  onWritePost?: (() => void) | null;
 
   telescopes: HeroTelescope[];
   metrics: CaptureMetric[];
@@ -165,7 +167,7 @@ const PIC_MIN_ASPECT = 1;
 const MAX_DEMOTED = 2;
 
 export function ObjectHero({
-  displayName, eyebrow, imageSrc, imageFill = false, imageFailed, onImageError, onEditImage,
+  displayName, eyebrow, imageSrc, imageFill = false, imageFailed, onImageError, onEditImage, onWritePost = null,
   telescopes, metrics, integrationGoal = null, accent,
   facts = [], alsoKnownAs = [], description = null, onReadMore = null, aside = null,
   isFavorite, onToggleFavorite,
@@ -176,6 +178,7 @@ export function ObjectHero({
 }: Props) {
   const { t } = useTranslation('library');
   const { t: tObs } = useTranslation('observations');
+  const { t: tBlog } = useTranslation('blog');
   const { isNight, isDark } = useTheme();
   const [revealed, toggleReveal] = useRevealColour();
   // On the pale light-theme panel the dissolved corners show the panel through a black sky and read as an oval blot, so the picture keeps a
@@ -606,6 +609,9 @@ export function ObjectHero({
                 is where nobody looks for it. */}
             {hasPlanAction && onPlan && demoted < 2 && (
               <HeroAction onClick={onPlan} icon={CalendarDays} label={t('objectDetail.hero.plan')} title={t('objectDetail.hero.planANightTitle')} />
+            )}
+            {onWritePost && (
+              <HeroAction onClick={onWritePost} icon={PenLine} label={tBlog('writePost')} title={tBlog('writePost')} />
             )}
             {demoted < 1 && (
               <HeroAction onClick={downloadPending ? undefined : () => setShowDownloadConfirm(true)} icon={Download}

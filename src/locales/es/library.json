@@ -1,4 +1,56 @@
 {
+  "album": {
+    "addTitle": "Añadir a una serie del blog",
+    "addIntro": "“{{title}}” va al final de la serie del blog que elijas.",
+    "added": "Añadida a {{album}}",
+    "toAlbums": "Ver tus series del blog",
+    "already": "Ya está",
+    "newPlaceholder": "Nombre de la nueva serie del blog",
+    "create": "Crear",
+    "none": "Aún no hay series del blog.",
+    "failed": "No se pudo guardar la serie del blog.",
+    "close": "Cerrar",
+    "section": "Series del blog",
+    "sectionIntro": "Series de imágenes de cualquier objeto, con sus entradas. Edita una serie para ponerla en el blog, pública u oculta.",
+    "newAlbum": "Nueva serie del blog",
+    "empty": "Aún no hay series del blog. Ponle nombre a una arriba, o abre una imagen procesada y elige Añadir a una serie del blog… en su menú.",
+    "count_one": "{{count}} imagen",
+    "count_other": "{{count}} imágenes",
+    "edit": "Editar",
+    "delete": "Eliminar la serie del blog",
+    "confirmDelete": "Eliminar",
+    "editTitle": "Editar la serie del blog",
+    "titleLabel": "Título",
+    "descriptionLabel": "Descripción",
+    "imagesLabel": "Imágenes, en orden",
+    "noImages": "Aún no hay imágenes: abre una imagen procesada y elige Añadir a una serie del blog… en su menú.",
+    "up": "Subir",
+    "down": "Bajar",
+    "cover": "Usar como portada",
+    "isCover": "Portada",
+    "remove": "Quitar de la serie del blog",
+    "missing": "Imagen desaparecida",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "postCount_one": "{{count}} entrada",
+    "postCount_other": "{{count}} entradas",
+    "blogChip": {
+      "listed": "Serie pública en el blog",
+      "unlisted": "Serie oculta en el blog"
+    },
+    "blog": {
+      "off": "No está en el blog",
+      "listed": "Serie pública: en la página Series y para los buscadores",
+      "unlisted": "Serie oculta: solo para quien tenga su dirección"
+    },
+    "blogLabel": "En el blog",
+    "blogHint": "En el blog, una serie muestra su descripción, sus entradas y luego sus imágenes. Una serie oculta tiene una dirección que nadie puede adivinar y no está enlazada en ninguna parte del blog.",
+    "postsLabel": "Entradas del blog, en orden",
+    "noPosts": "Aún no hay entradas en esta serie.",
+    "postDraft": "borrador, no se muestra",
+    "removePost": "Quitar la entrada de la serie",
+    "addPost": "Añadir una entrada…"
+  },
   "driveMismatch": {
     "useDrive": "Usar esta unidad",
     "hint": "Si es la unidad correcta, vincúlala con este telescopio y vuelve a sincronizar."
@@ -1231,6 +1283,7 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
+    "addToAlbum": "Añadir a una serie del blog…",
     "fitsHeader": "Encabezado FITS",
     "editImage": "Editar imagen",
     "noPreviewTitle": "Sin vista previa para este formato",

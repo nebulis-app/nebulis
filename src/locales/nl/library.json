@@ -1,4 +1,56 @@
 {
+  "album": {
+    "addTitle": "Aan een blogreeks toevoegen",
+    "addIntro": "“{{title}}” komt achteraan in de gekozen blogreeks.",
+    "added": "Toegevoegd aan {{album}}",
+    "toAlbums": "Je blogreeksen bekijken",
+    "already": "Zit er al in",
+    "newPlaceholder": "Naam van de nieuwe blogreeks",
+    "create": "Maken",
+    "none": "Nog geen blogreeks.",
+    "failed": "De blogreeks kon niet worden opgeslagen.",
+    "close": "Sluiten",
+    "section": "Blogreeksen",
+    "sectionIntro": "Reeksen beelden van willekeurige objecten, met hun berichten. Bewerk een reeks om ze op de blog te zetten, openbaar of verborgen.",
+    "newAlbum": "Nieuwe blogreeks",
+    "empty": "Nog geen blogreeks. Geef er hierboven een naam, of open een bewerkte afbeelding en kies Aan blogreeks toevoegen… in het menu.",
+    "count_one": "{{count}} afbeelding",
+    "count_other": "{{count}} afbeeldingen",
+    "edit": "Bewerken",
+    "delete": "Blogreeks verwijderen",
+    "confirmDelete": "Verwijderen",
+    "editTitle": "Blogreeks bewerken",
+    "titleLabel": "Titel",
+    "descriptionLabel": "Beschrijving",
+    "imagesLabel": "Afbeeldingen, op volgorde",
+    "noImages": "Nog geen afbeelding: open een bewerkte afbeelding en kies Aan blogreeks toevoegen… in het menu.",
+    "up": "Omhoog",
+    "down": "Omlaag",
+    "cover": "Als omslag gebruiken",
+    "isCover": "Omslag",
+    "remove": "Uit de blogreeks verwijderen",
+    "missing": "Afbeelding verdwenen",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "postCount_one": "{{count}} bericht",
+    "postCount_other": "{{count}} berichten",
+    "blogChip": {
+      "listed": "Openbare serie op de blog",
+      "unlisted": "Verborgen serie op de blog"
+    },
+    "blog": {
+      "off": "Niet op de blog",
+      "listed": "Openbare serie: op de pagina Series en voor zoekmachines",
+      "unlisted": "Verborgen serie: alleen voor wie het adres heeft"
+    },
+    "blogLabel": "Op de blog",
+    "blogHint": "Op de blog toont een reeks de beschrijving, de berichten en dan de afbeeldingen. Een verborgen reeks heeft een adres dat niemand kan raden en wordt nergens op de blog gelinkt.",
+    "postsLabel": "Blogberichten, op volgorde",
+    "noPosts": "Nog geen bericht in deze serie.",
+    "postDraft": "concept, niet getoond",
+    "removePost": "Bericht uit de serie verwijderen",
+    "addPost": "Bericht toevoegen…"
+  },
   "driveMismatch": {
     "useDrive": "Deze schijf gebruiken",
     "hint": "Als dit de juiste schijf is, koppel hem dan aan deze telescoop en synchroniseer opnieuw."
@@ -1224,6 +1276,7 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
+    "addToAlbum": "Aan blogreeks toevoegen…",
     "fitsHeader": "FITS-header",
     "editImage": "Afbeelding bewerken",
     "noPreviewTitle": "Geen voorbeeld voor dit formaat",

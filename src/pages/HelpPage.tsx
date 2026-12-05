@@ -31,6 +31,7 @@ import {
   Gauge,
   Wrench,
   NotebookPen,
+  PenLine,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -103,6 +104,10 @@ import skyMapPhoneShot from '../assets/help/sky-map/phone.webp';
 import integrationGroupByRigShot from '../assets/help/integration/group-by-rig.webp';
 import annotateRingsShot from '../assets/help/annotate/rings.webp';
 import annotateDownloadShot from '../assets/help/annotate/download.webp';
+import blogEditorShot from '../assets/help/blog/editor.webp';
+import blogPageShot from '../assets/help/blog/blog-page.webp';
+import blogSiteShot from '../assets/help/blog/site-post.webp';
+import blogSeriesShot from '../assets/help/blog/series.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
 import mobileQrShot from '../assets/help/mobile/qr.webp';
 import mobileEnterCodeShot from '../assets/help/mobile/enter-code.webp';
@@ -159,6 +164,7 @@ type SectionId =
   | 'annotate'
   | 'sky-map'
   | 'logbook'
+  | 'blog'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -196,6 +202,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
   { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
+  { id: 'blog', labelKey: 'nav.blog', icon: PenLine },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
@@ -937,6 +944,14 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={NotebookPen} title={t('logbook.title')} lead={t('logbook.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('logbook', 3, t, [logbookNightShot, logbookNightsShot, logbookPageShot])} />
+        </GuideCard>
+      );
+
+    case 'blog':
+      return (
+        <GuideCard icon={PenLine} title={t('blog.title')} lead={t('blog.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('blog', 4, t, [blogEditorShot, blogPageShot, blogSiteShot, blogSeriesShot])} />
+          <Note isDark={isDark}>{t('blog.note')}</Note>
         </GuideCard>
       );
 

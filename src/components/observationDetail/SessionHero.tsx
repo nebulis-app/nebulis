@@ -39,7 +39,7 @@ import {
   NotebookPen,
   Pencil,
   Sparkles,
-  Trash2, Layers } from 'lucide-react';
+  Trash2, Layers, PenLine } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
 import { FitsPreview } from '../FitsPreview';
@@ -115,6 +115,8 @@ interface Props {
   onOpenNotes: (() => void) | null;
   /** Exports this night's lights with their calibration. Null when there are no sub-frames, or for a viewer. */
   onExport?: (() => void) | null;
+  /** Starts a blog post about this night. Null for a viewer. */
+  onWritePost?: (() => void) | null;
   /** Menu items standing in for a tab that is left out while empty (the Sun, Moon and planets). */
   emptyTabActions?: EmptyTabActions;
   /** What the night was like, where it was shot and the note, under the actions. */
@@ -151,9 +153,10 @@ export function SessionHero({
   media, badge, onOpenMedia, onResetCrown, emptyReason,
   telescope, telescopes, isAdmin, optics,
   captureMetrics, accent, sidePanel,
-  onOpenNotes, hasNote, onExport = null, emptyTabActions, details = null, onMove, onDelete,
+  onOpenNotes, hasNote, onExport = null, onWritePost = null, emptyTabActions, details = null, onMove, onDelete,
 }: Props) {
   const { t } = useTranslation('observations');
+  const { t: tb } = useTranslation('blog');
   const [showLocation, setShowLocation] = useState(false);
   /** A plain `<img>` reserves no space until it loads, so without a
    *  fixed-size placeholder the hero collapses to nothing and then jumps to
@@ -485,6 +488,10 @@ export function SessionHero({
 
             {onExport && (
               <HeroAction onClick={onExport} icon={Layers} label={t('observationDetail.hero.exportNight')} title={t('observationDetail.hero.exportNight')} />
+            )}
+
+            {onWritePost && (
+              <HeroAction onClick={onWritePost} icon={PenLine} label={tb('writePost')} title={tb('writePost')} />
             )}
 
             {/* Everything else here is either occasional (move) or neither

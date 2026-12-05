@@ -30,6 +30,7 @@
 #include <pjsr/DataType.jsh>
 
 var DT_Boolean = (typeof DataType_Boolean !== "undefined") ? DataType_Boolean : 0;
+var DT_Int32 = (typeof DataType_Int32 !== "undefined") ? DataType_Int32 : 5;
 var DT_Double = (typeof DataType_Double !== "undefined") ? DataType_Double : 10;
 var DT_String = (typeof DataType_String !== "undefined") ? DataType_String : 13;
 var DT_ByteArray = (typeof DataType_ByteArray !== "undefined") ? DataType_ByteArray : 14;
@@ -426,6 +427,7 @@ function NebulisSettings() {
    this.autoMatchCalibrations = true;
    this.organizeSubfolders = true;
    this.fastDownloadMode = true; // Use ExternalProcess (curl/powershell) if available
+   this.parallelDownloads = 2;   // Sub-frames fetched at once with curl (1 to 4)
 
    this.getResolvedWorkspaceDir = function(objectName) {
       var cleanName = (objectName || "target").replace(/[^a-zA-Z0-9_\-]/g, "_");
@@ -483,6 +485,9 @@ function NebulisSettings() {
 
             var fast = Settings.read(SETTINGS_MODULE + "/FastDownloadMode", DT_Boolean);
             if (typeof fast === "boolean") this.fastDownloadMode = fast;
+
+            var parallel = Settings.read(SETTINGS_MODULE + "/ParallelDownloads", DT_Int32);
+            if (typeof parallel === "number" && parallel >= 1 && parallel <= 4) this.parallelDownloads = parallel;
          }
       } catch (e) {
          console.writeln("[Nebulis] Warning reading settings: " + e.message);
@@ -503,6 +508,7 @@ function NebulisSettings() {
             Settings.write(SETTINGS_MODULE + "/AutoMatchCalibrations", DT_Boolean, this.autoMatchCalibrations);
             Settings.write(SETTINGS_MODULE + "/OrganizeSubfolders", DT_Boolean, this.organizeSubfolders);
             Settings.write(SETTINGS_MODULE + "/FastDownloadMode", DT_Boolean, this.fastDownloadMode);
+            Settings.write(SETTINGS_MODULE + "/ParallelDownloads", DT_Int32, this.parallelDownloads);
          }
       } catch (e) {
          console.writeln("[Nebulis] Warning saving settings: " + e.message);
@@ -962,7 +968,33 @@ function NebulisClient(config) {
     * `onProgress(bytes)`, when given, gets the size of the part file while it grows.
     */
    this.downloadLibraryFile = function(libPath, targetPath, expectedSize, onProgress) {
-      var endpoint = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+      var t = this.startLibraryFile(libPath, targetPath, expectedSize);
+      if (t === null) {
+         // No curl: PixInsight's own transfer, from the start (it cannot resume).
+         var partPath = targetPath + ".part";
+         this.downloadFileToDisk("/api/v1/library/file?path=" + encodeURIComponent(libPath), partPath, onProgress);
+         t = { target: targetPath, part: partPath, expected: expectedSize, proc: null, headerFile: "" };
+      } else {
+         var polledAt = 0;
+         while (this.transferRunning(t)) {
+            processUIMessages();
+            sleepMs(20);
+            if (onProgress && Date.now() - polledAt >= 250) {
+               polledAt = Date.now();
+               onProgress(File.exists(t.part) ? getFileSize(t.part) : 0);
+            }
+         }
+      }
+      this.finishLibraryFile(t);
+   };
+
+   /**
+    * Starts fetching one library file with curl and returns at once: a transfer to watch with
+    * `transferRunning`, then end with `finishLibraryFile` (or `stopLibraryFile`). Several can run
+    * side by side, each into its own `.part`. A `.part` already whole is not fetched again.
+    * Returns null when curl cannot run (fast download off, or no curl): use `downloadLibraryFile`.
+    */
+   this.startLibraryFile = function(libPath, targetPath, expectedSize) {
       var partPath = targetPath + ".part";
       var dir = File.extractDrive(targetPath) + File.extractDirectory(targetPath);
       if (!File.directoryExists(dir)) File.createDirectory(dir, true);
@@ -972,45 +1004,62 @@ function NebulisClient(config) {
          File.remove(partPath);
          have = 0;
       }
-      if (have < expectedSize || expectedSize === 0) {
-         var ranCurl = false;
-         if (this.config.fastDownloadMode && typeof ExternalProcess !== "undefined") {
-            var headerFile = this.writeCurlHeaderFile();
-            var args = ["-s", "-S", "-L", "--fail", this.normalizeBaseUrl() + endpoint, "-o", partPath];
-            if (have > 0) args.push("-C", "-");
-            if (headerFile) args.push("-H", "@" + headerFile);
-            var proc = new ExternalProcess;
-            try {
-               ranCurl = proc.start("curl", args);
-            } catch (e) {
-               ranCurl = false;
-            }
-            if (ranCurl) {
-               while (proc.isStarting) processUIMessages();
-               var polledAt = 0;
-               while (proc.isRunning) {
-                  processUIMessages();
-                  sleepMs(20);
-                  if (onProgress && Date.now() - polledAt >= 250) {
-                     polledAt = Date.now();
-                     onProgress(File.exists(partPath) ? getFileSize(partPath) : 0);
-                  }
-               }
-            }
-            if (headerFile && File.exists(headerFile)) File.remove(headerFile);
-            // The .part stays: the next attempt resumes it.
-            if (ranCurl && proc.exitCode !== 0) throw new Error("transfer stopped (curl exit code " + proc.exitCode + ")");
-         }
-         // No curl: PixInsight's own transfer, from the start (it cannot resume).
-         if (!ranCurl) this.downloadFileToDisk(endpoint, partPath, onProgress);
-      }
+      var t = { target: targetPath, part: partPath, expected: expectedSize, proc: null, headerFile: "" };
+      if (have === expectedSize && expectedSize > 0) return t;
+      if (!this.config.fastDownloadMode || typeof ExternalProcess === "undefined") return null;
 
-      var got = getFileSize(partPath);
-      if (got !== expectedSize) {
-         throw new Error("got " + got + " of " + expectedSize + " bytes");
+      var endpoint = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+      t.headerFile = this.writeCurlHeaderFile();
+      var args = ["-s", "-S", "-L", "--fail", this.normalizeBaseUrl() + endpoint, "-o", partPath];
+      if (have > 0) args.push("-C", "-");
+      if (t.headerFile) args.push("-H", "@" + t.headerFile);
+      var proc = new ExternalProcess;
+      var started = false;
+      try {
+         started = proc.start("curl", args);
+      } catch (e) {
+         started = false;
       }
-      if (File.exists(targetPath)) File.remove(targetPath);
-      File.move(partPath, targetPath);
+      if (!started) {
+         this.dropHeaderFile(t);
+         return null;
+      }
+      t.proc = proc;
+      return t;
+   };
+
+   this.transferRunning = function(t) {
+      return t.proc !== null && (t.proc.isStarting || t.proc.isRunning);
+   };
+
+   this.dropHeaderFile = function(t) {
+      if (t.headerFile && File.exists(t.headerFile)) File.remove(t.headerFile);
+      t.headerFile = "";
+   };
+
+   /** Ends a finished transfer: the file goes under its real name, or this throws (the `.part` stays, to resume). */
+   this.finishLibraryFile = function(t) {
+      this.dropHeaderFile(t);
+      if (t.proc !== null && t.proc.exitCode !== 0) throw new Error("transfer stopped (curl exit code " + t.proc.exitCode + ")");
+      var got = File.exists(t.part) ? getFileSize(t.part) : 0;
+      if (got !== t.expected) {
+         throw new Error("got " + got + " of " + t.expected + " bytes");
+      }
+      if (File.exists(t.target)) File.remove(t.target);
+      File.move(t.part, t.target);
+   };
+
+   /** Stops a transfer under way. Its `.part` stays: the next download resumes it. */
+   this.stopLibraryFile = function(t) {
+      if (this.transferRunning(t)) {
+         try { t.proc.terminate(); } catch (e) {}
+         var until = Date.now() + 5000;
+         while (this.transferRunning(t) && Date.now() < until) {
+            processUIMessages();
+            sleepMs(20);
+         }
+      }
+      this.dropHeaderFile(t);
    };
 
    /**
@@ -1311,11 +1360,32 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            this.fastDownloadCheck = new CheckBox(this);
            this.fastDownloadCheck.text = "Enable Fast Download Acceleration (curl via ExternalProcess)";
            this.fastDownloadCheck.checked = nebulisConfig.fastDownloadMode;
+           this.fastDownloadCheck.onCheck = function(checked) {
+              self.parallelSpin.enabled = checked;
+           };
+
+           // Several sub-frames at once fill a wired link or a fast NAS better; each still resumes.
+           var parallelLabel = new Label(this);
+           parallelLabel.text = "Sub-frames downloaded at once:";
+           parallelLabel.textAlignment = TextAlign_Left | TextAlign_VertCenter;
+           this.parallelSpin = new SpinBox(this);
+           this.parallelSpin.minValue = 1;
+           this.parallelSpin.maxValue = 4;
+           this.parallelSpin.value = nebulisConfig.parallelDownloads || 2;
+           this.parallelSpin.enabled = nebulisConfig.fastDownloadMode;
+           this.parallelSpin.toolTip = "1 to 4. More helps on a wired network or a fast NAS; on Wi-Fi, 1 or 2 is enough. " +
+                                       "Needs the fast download (curl).";
+           var parallelRow = new HorizontalSizer;
+           parallelRow.spacing = 6;
+           parallelRow.add(parallelLabel);
+           parallelRow.add(this.parallelSpin);
+           parallelRow.addStretch();
 
            var calOptSizer = new VerticalSizer;
            calOptSizer.margin = 8;
            calOptSizer.spacing = 6;
            calOptSizer.add(this.fastDownloadCheck);
+           calOptSizer.add(parallelRow);
            calOptionsGroup.sizer = calOptSizer;
 
            // Bottom Buttons (Save / Cancel)
@@ -1379,6 +1449,7 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
               nebulisConfig.projectSubfolder = this.projSubEdit.text.trim() || "processing_project";
 
               nebulisConfig.fastDownloadMode = this.fastDownloadCheck.checked;
+              nebulisConfig.parallelDownloads = Math.max(1, Math.min(4, Math.round(this.parallelSpin.value)));
 
               nebulisConfig.save();
 
@@ -2801,32 +2872,106 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       return plan;
    };
 
-   /** One file at a time from the library, as `planLights` chose them. */
+   /**
+    * The files `planLights` chose, up to `parallelDownloads` at once with curl (one at a time
+    * without it). Stop ends the transfers under way at once: their `.part` files stay, and the
+    * next download resumes them.
+    */
    this.fetchLights = function(plan) {
       var self2 = this;
+      var client = this.client;
+      var slots = Math.max(1, Math.min(4, nebulisConfig.parallelDownloads || 1));
+      var total = plan.fetch.length;
       var fetched = 0;
       var failed = [];
-      for (var i = 0; i < plan.fetch.length; ++i) {
-         if (this.stopRequested) break;
-         var item = plan.fetch[i];
-         try {
-            this.client.downloadLibraryFile(item.file.path, item.target, item.file.size, function(bytes) {
-               self2.progress.partial(bytes);
-            });
-            fetched++;
-            this.progress.fileDone(item.file.size);
-            this.log("[" + (i + 1) + "/" + plan.fetch.length + "] " + item.file.night + " / " + (item.file.filter || "No filter") + " / " + item.file.name);
-         } catch (e) {
-            failed.push(item.file.name);
-            this.progress.failed(item.file.size);
-            this.log("[" + (i + 1) + "/" + plan.fetch.length + "] " + item.file.name + " failed: " + e.message);
+      var cut = 0;
+      var next = 0;
+      var active = [];
+      var polledAt = 0;
+      if (slots > 1 && total > 1) this.log("Downloading " + slots + " sub-frames at once.");
+
+      var done = function(item) {
+         fetched++;
+         self2.progress.fileDone(item.file.size);
+         self2.log("[" + item.index + "/" + total + "] " + item.file.night + " / " + (item.file.filter || "No filter") + " / " + item.file.name);
+      };
+      var fail = function(item, e) {
+         failed.push(item.file.name);
+         self2.progress.failed(item.file.size);
+         self2.log("[" + item.index + "/" + total + "] " + item.file.name + " failed: " + e.message);
+      };
+      var showInFlight = function() {
+         var bytes = 0;
+         for (var k = 0; k < active.length; ++k) bytes += File.exists(active[k].part) ? getFileSize(active[k].part) : 0;
+         self2.progress.partial(bytes);
+         polledAt = Date.now();
+      };
+
+      while (active.length > 0 || (next < total && !this.stopRequested)) {
+         // Fill the free slots.
+         while (!this.stopRequested && active.length < slots && next < total) {
+            var item = plan.fetch[next];
+            item.index = ++next;
+            var t = null;
+            try {
+               t = client.startLibraryFile(item.file.path, item.target, item.file.size);
+            } catch (startErr) {
+               fail(item, startErr);
+               continue;
+            }
+            if (t === null) {
+               // No curl: this file alone, the old way.
+               try {
+                  client.downloadLibraryFile(item.file.path, item.target, item.file.size, function(bytes) {
+                     self2.progress.partial(bytes);
+                  });
+                  done(item);
+               } catch (e) {
+                  fail(item, e);
+               }
+               continue;
+            }
+            t.item = item;
+            active.push(t);
          }
+         if (this.stopRequested && active.length > 0) {
+            for (var a = 0; a < active.length; ++a) client.stopLibraryFile(active[a]);
+            cut = active.length;
+            this.log("Stopped " + cut + " transfer(s) under way: they resume where they stopped next time.");
+            active = [];
+            break;
+         }
+         if (active.length === 0) continue;
+
+         processUIMessages();
+         sleepMs(20);
+         var still = [];
+         var ended = false;
+         for (var j = 0; j < active.length; ++j) {
+            var tr = active[j];
+            if (client.transferRunning(tr)) {
+               still.push(tr);
+               continue;
+            }
+            ended = true;
+            try {
+               client.finishLibraryFile(tr);
+               done(tr.item);
+            } catch (finishErr) {
+               fail(tr.item, finishErr);
+            }
+         }
+         active = still;
+         if (ended || Date.now() - polledAt >= 250) showInFlight();
       }
 
       var msg = (this.stopRequested ? "Lights download stopped." : "Lights download completed.") + "\n\n" +
                 "• Downloaded: " + fetched + " file(s)\n" +
                 "• Already here: " + plan.skip.length + " file(s)";
-      if (this.stopRequested) msg += "\n• Not fetched: " + (plan.fetch.length - fetched - failed.length) + " file(s)";
+      if (this.stopRequested) {
+         msg += "\n• Not fetched: " + (total - fetched - failed.length) + " file(s)" +
+                (cut > 0 ? ", " + cut + " of them cut halfway (kept as .part, resumed next time)" : "");
+      }
       if (failed.length > 0) msg += "\n• Failed: " + failed.length + " file(s)";
       if (failed.length > 0 || this.stopRequested) msg += "\n\nDownload again to fetch the rest: the files already here are skipped.";
       return msg;

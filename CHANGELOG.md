@@ -9,6 +9,7 @@
 
 ### Fixed
 - **PixInsight connector, Library & Download:** the nights list showed "No filter" and no exposure. It now shows each night's filters and exposures, and DWARF sub-frames get their exposure from their name. You can tick the nights and filters to download and leave out rejected frames. Files now come one at a time into a folder per night and filter, skipping those already there and resuming a cut transfer; the zip is still offered. The matching darks, flats and bias can come down with them, as Export for stacking picks them, and are ticked in the Calibration Library tab. Search also finds an object by catalog number, alias or nickname, and a repository URL typed as the server address now works. (thanks [@tomansi](https://github.com/tomansi) for the report)
+- **Docker healthcheck on another port:** the image's healthcheck now asks the port the server listens on (`PORT`), so a container on a port other than 8080 is no longer reported unhealthy, and a compose file needs no healthcheck of its own. The image also runs a small init process that cleans up finished helper processes, and its server is now plain JavaScript: it starts in about half the time and uses less memory. To reset a password in Docker, run `node server/index.js --reset-password <username>` instead of `npx tsx server/index.ts`. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.1 (331) - November 30th, 2026
 ### New

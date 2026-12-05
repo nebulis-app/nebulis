@@ -116,8 +116,10 @@ unreachable address. If clients can't find the server automatically, set
 The image ships a built-in healthcheck against:
 
 ```
-GET http://127.0.0.1:3002/api/v1/health
+GET http://127.0.0.1:${PORT}/api/v1/health
 ```
+
+It follows `PORT` (8080 by default), so a compose file that changes the port needs no healthcheck of its own.
 
 Check status with `docker ps` (look for `healthy`) or `docker inspect`.
 

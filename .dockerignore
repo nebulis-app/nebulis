@@ -15,7 +15,9 @@ seestar-settings.json
 data
 **/*.local
 
-# Version control and editors
+# Version control, editors and assistants
+.worktrees
+.claude
 .git
 .gitignore
 .vscode

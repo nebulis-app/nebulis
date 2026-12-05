@@ -20,12 +20,17 @@ ENV npm_config_store_dir=/pnpm/store
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 
+# Install dependencies first (cache layer)
 COPY package.json pnpm-lock.yaml ./
 # The cache mount keeps pnpm's download store between builds, so a changed lockfile
 # only fetches the packages that changed.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile --config.strict-dep-builds=false
 
+# Only what the Vite build reads, so a change under server/ no longer rebuilds the web app.
+# vite.config.ts imports one server helper, and Vite reads every tsconfig the root one
+# references, server/tsconfig.json included. Type checking is not repeated here: CI runs
+# `pnpm run typecheck` and `typecheck:server` on every change (.github/workflows/ci-tests.yml).
 # ── Stage 2: Web app ────────────────────────────────────────────────
 # Only what the Vite build reads, so a change under server/ does not rebuild the web app.
 # vite.config.ts imports one server helper, and Vite reads every tsconfig the root one
@@ -39,6 +44,7 @@ COPY public/ ./public/
 COPY src/ ./src/
 RUN pnpm exec vite build
 
+# ── Stage 2: Production image ───────────────────────────────────────
 # ── Stage 3: Server JavaScript ──────────────────────────────────────
 # Each .ts file becomes a .js file in the same place, not one bundle: the server finds its
 # files (the PixInsight connector, catalog data, the frame-analysis worker) next to its own
@@ -80,6 +86,19 @@ RUN apt-get update \
 
 WORKDIR /app
 
+# Same store variable as stage 1: pnpm refuses to mix store locations within one install.
+ENV npm_config_store_dir=/pnpm/store
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+RUN corepack enable
+
+# Production dependencies only, exactly as locked (tsx, which runs the server, is one of them).
+COPY package.json pnpm-lock.yaml .npmrc ./
+RUN --mount=type=cache,id=pnpm-store-prod,target=/pnpm/store \
+  pnpm install --frozen-lockfile --prod --config.strict-dep-builds=false \
+  && pnpm rebuild better-sqlite3 sharp
+
+# Copy server source (tsx runs TypeScript directly) + bundled catalog data.
 # --chmod: the image runs as `node`, so a 600 file in the build context must not crash boot.
 COPY --chmod=a+r package.json ./
 COPY --from=prod-deps /app/node_modules ./node_modules
@@ -132,4 +151,5 @@ LABEL org.opencontainers.image.title="Nebulis" \
 COPY docker/entrypoint.sh /usr/local/bin/nebulis-entrypoint
 RUN chmod +x /usr/local/bin/nebulis-entrypoint
 ENTRYPOINT ["tini", "--", "nebulis-entrypoint"]
+CMD ["node", "--import", "tsx", "server/index.ts"]
 CMD ["node", "--enable-source-maps", "server/index.js"]

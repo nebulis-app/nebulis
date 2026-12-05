@@ -330,7 +330,7 @@ describe('connector script: loads outside PixInsight and parses real server resp
 
   it('exports its classes', () => {
     const m = loadScript();
-    for (const name of ['NebulisSettings', 'NebulisClient', 'CalibrationMatcher']) expect(typeof m[name]).toBe('function');
+    for (const name of ['NebulisSettings', 'NebulisClient']) expect(typeof m[name]).toBe('function');
   });
 
   it('parseApiText unwraps a success envelope the way the server sends it', async () => {

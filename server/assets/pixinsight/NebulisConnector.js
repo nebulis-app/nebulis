@@ -6,8 +6,8 @@
 //              Provides deep two-way integration between PixInsight and self-hosted
 //              Nebulis observatories:
 //              1. Catalog & Session Browser: Live search and inspection of imaged DSOs.
-//              2. Smart Calibration Auto-Matcher: Automatic scoring and selection of
-//                 compatible Master Darks, Flats, Bias, and Flat-Darks from Nebulis.
+//              2. Calibration: the Master Darks, Flats, Bias and Flat-Darks that the
+//                 Nebulis stacking plan matched to each group of lights.
 //              3. WBPP Workspace Generator: Automated download and organization of
 //                 light subframes and calibration masters ready for preprocessing.
 //              4. Project & Icon Sync: Exporting active workspace process icons (.xpsm)
@@ -349,8 +349,6 @@ function NebulisSettings() {
    this.calibrationsSubfolder = "calibrations";
    this.projectSubfolder = "processing_project";
    this.autoMatchCalibrations = true;
-   this.tempTolerance = 2.0;    // degrees Celsius
-   this.expTolerance = 0.15;    // 15% relative or 1s absolute
    this.organizeSubfolders = true;
    this.fastDownloadMode = true; // Use ExternalProcess (curl/powershell) if available
 
@@ -405,12 +403,6 @@ function NebulisSettings() {
             var auto = Settings.read(SETTINGS_MODULE + "/AutoMatchCalibrations", DT_Boolean);
             if (typeof auto === "boolean") this.autoMatchCalibrations = auto;
 
-            var tempTol = Settings.read(SETTINGS_MODULE + "/TempTolerance", DT_Double);
-            if (typeof tempTol === "number" && !isNaN(tempTol)) this.tempTolerance = tempTol;
-
-            var expTol = Settings.read(SETTINGS_MODULE + "/ExpTolerance", DT_Double);
-            if (typeof expTol === "number" && !isNaN(expTol)) this.expTolerance = expTol;
-
             var org = Settings.read(SETTINGS_MODULE + "/OrganizeSubfolders", DT_Boolean);
             if (typeof org === "boolean") this.organizeSubfolders = org;
 
@@ -434,8 +426,6 @@ function NebulisSettings() {
             Settings.write(SETTINGS_MODULE + "/CalibrationsSubfolder", DT_String, this.calibrationsSubfolder);
             Settings.write(SETTINGS_MODULE + "/ProjectSubfolder", DT_String, this.projectSubfolder);
             Settings.write(SETTINGS_MODULE + "/AutoMatchCalibrations", DT_Boolean, this.autoMatchCalibrations);
-            Settings.write(SETTINGS_MODULE + "/TempTolerance", DT_Double, this.tempTolerance);
-            Settings.write(SETTINGS_MODULE + "/ExpTolerance", DT_Double, this.expTolerance);
             Settings.write(SETTINGS_MODULE + "/OrganizeSubfolders", DT_Boolean, this.organizeSubfolders);
             Settings.write(SETTINGS_MODULE + "/FastDownloadMode", DT_Boolean, this.fastDownloadMode);
          }
@@ -1032,197 +1022,6 @@ function NebulisClient(config) {
 }
 
 // ----------------------------------------------------------------------------
-// Smart Calibration Matcher
-// ----------------------------------------------------------------------------
-
-/**
- * Intelligent matching and scoring engine for calibration frames.
- *
- * Compares target light frame session parameters (camera model, binning, gain/offset,
- * exposure time, sensor temperature, filter) against available calibration groups
- * in Nebulis. Attached calibrations receive top confidence (100%), while library
- * masters are scored according to strict compatibility criteria and configurable tolerances.
- *
- * @param {NebulisSettings} config - Active settings configuration instance.
- * @constructor
- */
-function CalibrationMatcher(config) {
-   this.config = config;
-
-   /**
-    * Matches available calibration groups against target light frames/sessions
-    */
-   this.findMatches = function(selectedObject, sessions, allCalibrations, attachedCalibrations) {
-      var matches = {
-         darks: [],
-         flats: [],
-         bias: [],
-         flatdarks: []
-      };
-
-      // Extract unique light parameters from sessions
-      var lightSpecs = [];
-      if (sessions && sessions.length > 0) {
-         for (var s = 0; s < sessions.length; ++s) {
-            var sess = sessions[s];
-            // The server lists every filter and per-frame exposure seen that night (`filters`, `exposures`).
-            var sessFilters = (sess.filters && sess.filters.length > 0) ? sess.filters : [sess.filter || "L"];
-            var sessExposures = (sess.exposures && sess.exposures.length > 0) ? sess.exposures : [sess.exposureSec !== undefined && sess.exposureSec !== null ? sess.exposureSec : null];
-            for (var fi2 = 0; fi2 < sessFilters.length; ++fi2) {
-               for (var ei = 0; ei < sessExposures.length; ++ei) {
-                  lightSpecs.push({
-                     camera: (sess.camera || (sess.equipment && sess.equipment.camera) || "").toLowerCase().trim(),
-                     telescope: (sess.telescopeName || sess.telescope || (sess.equipment && sess.equipment.telescope) || "").toLowerCase().trim(),
-                     gain: (sess.gain !== undefined && sess.gain !== null) ? Number(sess.gain) : null,
-                     exposure: sessExposures[ei] !== null ? Number(sessExposures[ei]) : null,
-                     temp: sess.sensorTempC !== undefined ? Number(sess.sensorTempC) : null,
-                     binning: sess.binning || "1x1",
-                     filter: String(sessFilters[fi2]).toUpperCase().trim()
-                  });
-               }
-            }
-         }
-      } else if (selectedObject) {
-         lightSpecs.push({
-            camera: (selectedObject.camera || "").toLowerCase().trim(),
-            telescope: "",
-            gain: null,
-            exposure: null,
-            temp: null,
-            binning: "1x1",
-            filter: "L"
-         });
-      }
-
-      // Check attached calibrations first (highest confidence)
-      var attachedKeys = {};
-      if (attachedCalibrations && attachedCalibrations.length > 0) {
-         for (var a = 0; a < attachedCalibrations.length; ++a) {
-            var att = attachedCalibrations[a];
-            var key = att.groupKey || (att.frameType + "_" + (att.filter || "") + "_" + (att.exposure || ""));
-            attachedKeys[key] = true;
-            this.addMatchItem(matches, att, 100, "Attached directly to " + selectedObject.name);
-         }
-      }
-
-      // Evaluate library calibration groups
-      if (allCalibrations && allCalibrations.length > 0) {
-         for (var i = 0; i < allCalibrations.length; ++i) {
-            var group = allCalibrations[i];
-            var gKey = group.groupKey || (group.frameType + "_" + (group.filter || "") + "_" + (group.exposure || ""));
-            if (attachedKeys[gKey]) continue; // Already added as attached
-
-            var gType = (group.frameType || "").toLowerCase().replace(/[^a-z]/g, "");
-            var gCamera = (group.camera || "").toLowerCase().trim();
-            var gGain = group.gain !== undefined ? Number(group.gain) : null;
-            var gExp = group.exposure !== undefined ? Number(group.exposure) : null;
-            var gTemp = group.sensorTempC !== undefined ? Number(group.sensorTempC) : null;
-            var gBin = group.binning || "1x1";
-            var gFilter = (group.filter || "").toUpperCase().trim();
-
-            for (var l = 0; l < lightSpecs.length; ++l) {
-               var spec = lightSpecs[l];
-               var score = 0;
-               var reasons = [];
-
-               // Camera match
-               if (spec.camera && gCamera) {
-                  if (spec.camera === gCamera || spec.camera.indexOf(gCamera) !== -1 || gCamera.indexOf(spec.camera) !== -1) {
-                     score += 40;
-                     reasons.push("Camera match (" + group.camera + ")");
-                  } else {
-                     continue; // Different camera, incompatible
-                  }
-               } else {
-                  score += 20; // Generic match
-               }
-
-               // Binning match
-               if (spec.binning === gBin) {
-                  score += 15;
-               } else {
-                  continue; // Different binning
-               }
-
-               // Gain match
-               if (spec.gain !== null && gGain !== null) {
-                  if (Math.abs(spec.gain - gGain) < 0.1) {
-                     score += 15;
-                     reasons.push("Gain " + gGain);
-                  } else {
-                     continue; // Different gain
-                  }
-               }
-
-               // Specific frame type rules
-               if (gType === "dark") {
-                  if (spec.exposure !== null && gExp !== null) {
-                     var expDiff = Math.abs(spec.exposure - gExp);
-                     var relDiff = spec.exposure > 0 ? (expDiff / spec.exposure) : 1;
-                     if (expDiff >= 0.5 && relDiff > this.config.expTolerance) {
-                        continue; // Incompatible dark exposure
-                     }
-                     score += 20;
-                     reasons.push("Exposure " + gExp + "s");
-                  }
-                  if (spec.temp !== null && gTemp !== null) {
-                     var tempDiff = Math.abs(spec.temp - gTemp);
-                     if (tempDiff > this.config.tempTolerance) {
-                        continue; // Outside temperature tolerance
-                     }
-                     score += 10;
-                     reasons.push("Temp " + gTemp + "°C");
-                  }
-                  if (score >= 50) {
-                     this.addMatchItem(matches, group, score, reasons.join(", "));
-                     break;
-                  }
-               } else if (gType === "flat") {
-                  if (spec.filter && gFilter && spec.filter === gFilter) {
-                     score += 30;
-                     reasons.push("Filter " + gFilter);
-                     this.addMatchItem(matches, group, score, reasons.join(", "));
-                     break;
-                  }
-               } else if (gType === "bias") {
-                  score += 20;
-                  reasons.push("Bias / Offset frame");
-                  this.addMatchItem(matches, group, score, reasons.join(", "));
-                  break;
-               } else if (gType === "flatdark") {
-                  this.addMatchItem(matches, group, score, reasons.join(", "));
-                  break;
-               }
-            }
-         }
-      }
-
-      return matches;
-   };
-
-   this.addMatchItem = function(matches, group, score, reason) {
-      var type = (group.frameType || "").toLowerCase().replace(/[^a-z]/g, "");
-      var item = {
-         group: group,
-         score: score,
-         reason: reason,
-         label: (group.name || group.frameType) + " (" + (group.filter || "No Filter") + 
-                ", Exp: " + (group.exposure !== undefined ? group.exposure + "s" : "-") + 
-                ", Gain: " + (group.gain !== undefined ? group.gain : "-") + 
-                ", Files: " + (group.fileCount || (group.files ? group.files.length : 1)) + ")"
-      };
-
-      if (type === "dark" || type === "masterdark") matches.darks.push(item);
-      else if (type === "flat" || type === "masterflat") matches.flats.push(item);
-      else if (type === "bias" || type === "masterbias") matches.bias.push(item);
-      else if (type === "flatdark") matches.flatdarks.push(item);
-      else matches.darks.push(item);
-   };
-}
-
-// ----------------------------------------------------------------------------
-// PixInsight Settings & Preferences Dialog
-// ----------------------------------------------------------------------------
 
 /**
  * Dedicated sub-window for Nebulis configuration and preferences.
@@ -1416,7 +1215,7 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            dirSizer.add(subfoldersRow);
            dirGroup.sizer = dirSizer;
 
-           // 3. Tolerances & Download Options
+           // 3. Download Options
            var calOptionsGroup = new GroupBox(this);
            calOptionsGroup.title = "Preferences & Download Acceleration";
 
@@ -1424,32 +1223,10 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            this.fastDownloadCheck.text = "Enable Fast Download Acceleration (curl via ExternalProcess)";
            this.fastDownloadCheck.checked = nebulisConfig.fastDownloadMode;
 
-           var tempTolLabel = new Label(this);
-           tempTolLabel.text = "Dark/Bias Temperature Tolerance (±°C):";
-           this.tempTolEdit = new Edit(this);
-           this.tempTolEdit.text = String(nebulisConfig.tempTolerance);
-           this.tempTolEdit.maxWidth = 60;
-
-           var expTolLabel = new Label(this);
-           expTolLabel.text = "Dark Exposure Tolerance (±%):";
-           this.expTolEdit = new Edit(this);
-           this.expTolEdit.text = String(Math.round(nebulisConfig.expTolerance * 100));
-           this.expTolEdit.maxWidth = 60;
-
-           var tolRow = new HorizontalSizer;
-           tolRow.spacing = 6;
-           tolRow.add(tempTolLabel);
-           tolRow.add(this.tempTolEdit);
-           tolRow.addSpacing(16);
-           tolRow.add(expTolLabel);
-           tolRow.add(this.expTolEdit);
-           tolRow.addStretch();
-
            var calOptSizer = new VerticalSizer;
            calOptSizer.margin = 8;
            calOptSizer.spacing = 6;
            calOptSizer.add(this.fastDownloadCheck);
-           calOptSizer.add(tolRow);
            calOptionsGroup.sizer = calOptSizer;
 
            // Bottom Buttons (Save / Cancel)
@@ -1512,10 +1289,6 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
               nebulisConfig.calibrationsSubfolder = this.calSubEdit.text.trim() || "calibrations";
               nebulisConfig.projectSubfolder = this.projSubEdit.text.trim() || "processing_project";
 
-              var t = parseFloat(this.tempTolEdit.text);
-              if (!isNaN(t)) nebulisConfig.tempTolerance = t;
-              var e = parseFloat(this.expTolEdit.text);
-              if (!isNaN(e)) nebulisConfig.expTolerance = e / 100.0;
               nebulisConfig.fastDownloadMode = this.fastDownloadCheck.checked;
 
               nebulisConfig.save();
@@ -1605,22 +1378,20 @@ var DSOThumbnailControl = (typeof Control !== "undefined")
  * Provides a tabbed interface with:
  * 1. Object & Session Browser: Filtering, session inspection, and calibration matching.
  * 2. Project Sync: Process icon (.xpsm) export, file upload, and project archive inspection.
- * 3. Settings & Connection: Server URL, API key, download destination, and tolerances.
+ * 3. Settings & Connection: Server URL, API key and download destination.
  *
  * @param {NebulisClient} client - Configured API client instance.
- * @param {CalibrationMatcher} matcher - Configured calibration matcher instance.
  * @constructor
  * @extends {Dialog}
  */
 var NebulisDialog = (typeof Dialog !== "undefined")
    ? class NebulisDialog extends Dialog {
-        constructor(client, matcher) {
+        constructor(client) {
            super();
            this.restyle();
 
            var self = this;
            this.client = client;
-           this.matcher = matcher;
 
    this.allObjects = [];
    this.filteredObjects = [];
@@ -2856,8 +2627,7 @@ function main() {
    console.writeln("<b>Nebulis Connector v" + NEBULIS_VERSION + " initialized.</b>");
 
    var client = new NebulisClient(nebulisConfig);
-   var matcher = new CalibrationMatcher(nebulisConfig);
-   var dialog = new NebulisDialog(client, matcher);
+   var dialog = new NebulisDialog(client);
 
    dialog.loadLogo();
    // Auto-load library data on opening dialog
@@ -2876,7 +2646,6 @@ if (typeof module !== "undefined" && module.exports) {
    module.exports = {
       NebulisSettings: NebulisSettings,
       NebulisClient: NebulisClient,
-      CalibrationMatcher: CalibrationMatcher,
       sessionFilterText: sessionFilterText,
       objectMatchesSearch: objectMatchesSearch,
       serverBaseUrl: serverBaseUrl,

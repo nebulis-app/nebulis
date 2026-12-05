@@ -27,6 +27,7 @@ import {
   getFolderName,
   resolveContainedObjectDir as resolveContainedObjectDirShared,
   LIBRARY_API_BASE,
+  syncProcessingStatus,
   type ProcessedImageRow,
   type ProcessedImageSource,
 } from './objects.js';
@@ -298,6 +299,7 @@ export function addProcessedImage(
 
   const uploadedAt = new Date().toISOString();
   stmts.insertProcessedImage.run(id, objectId, date, filename, originalName, title, notes, size, mimeType, uploadedAt, runId, source);
+  syncProcessingStatus(objectId);
 
   const folderName = getFolderName(objectId);
   const runDates = getRunDates(runId);
@@ -485,6 +487,7 @@ export function moveProcessedImageToLibrary(
     stmts.setSessionImage.run(newRel, row.objectId, row.date);
   }
   stmts.deleteProcessedImageRow.run(id);
+  syncProcessingStatus(row.objectId);
   moveImageFavorites(processedRel, newRel);
   // The picture kept its history and gained a new identity: a processed row's versions
   // follow the file to its library path, so what was recoverable still is.
@@ -505,6 +508,7 @@ export function deleteProcessedImage(id: string): void {
     if (!isErrnoException(err) || err.code !== 'ENOENT') throw err;
   }
   stmts.deleteProcessedImageRow.run(id);
+  syncProcessingStatus(row.objectId);
   dropImageFavorites(`${getFolderName(row.objectId)}/processed/${row.filename}`);
   // Its history serves a picture that no longer exists: drop it with the row, so the
   // versions dir never holds bytes nothing can restore.

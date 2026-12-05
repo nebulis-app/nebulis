@@ -19,7 +19,7 @@ export type FrameFilter = 'toDecide' | 'bad' | 'flagged' | 'kept' | 'rejected' |
 export const FRAME_FILTERS: FrameFilter[] = ['toDecide', 'bad', 'flagged', 'kept', 'rejected', 'all'];
 
 export type SortKey =
-  | 'time' | 'score' | 'flags' | 'stars' | 'fwhm' | 'round' | 'noise' | 'snr' | 'target' | 'sky' | 'file';
+  | 'time' | 'angle' | 'score' | 'flags' | 'stars' | 'fwhm' | 'round' | 'noise' | 'snr' | 'target' | 'sky' | 'file';
 
 export const SORT_KEYS: SortKey[] = ['time', 'score', 'stars', 'fwhm', 'round', 'noise', 'snr', 'target', 'sky', 'flags', 'file'];
 
@@ -148,6 +148,7 @@ export function orderRows(
   const value = (r: FrameAnalysisRow): number | null => {
     switch (sortKey) {
       case 'time': return captureTime(r.timestamp)?.getTime() ?? null;
+      case 'angle': return r.cameraAngleDeg ?? null;
       case 'score': return r.verdict?.score ?? null;
       case 'flags': return r.verdict ? GRADE_RANK[r.verdict.grade] * 10 - r.verdict.flags.length : null;
       case 'stars': return r.metrics?.starCount ?? null;

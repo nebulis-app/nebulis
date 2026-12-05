@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { setUiSetting } from '../lib/uiSettings';
 
 /**
  * Whether a page's hero banner is folded to its slim bar, remembered per page.
@@ -28,7 +29,7 @@ export function useCollapsedHero(page: string): [boolean, (next: boolean) => voi
   const [collapsed, setCollapsedState] = useState(() => read(page));
   const setCollapsed = useCallback((next: boolean) => {
     setCollapsedState(next);
-    try { localStorage.setItem(storageKey(page), next ? '1' : '0'); } catch { /* the choice just won't persist */ }
+    try { setUiSetting(storageKey(page), next ? '1' : '0'); } catch { /* the choice just won't persist */ }
   }, [page]);
   return [collapsed, setCollapsed];
 }

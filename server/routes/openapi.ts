@@ -121,6 +121,7 @@ import {
 } from '../lib/noteSchemas.js';
 import {
   LastSeenVersionBodySchema,
+  UiSettingsPatchSchema,
   WatermarkPresetsBodySchema,
   WatermarkPresetSchema,
 } from '../lib/userPreferences.js';
@@ -3410,6 +3411,12 @@ export const spec = {
         required: ['seenAt'],
         properties: { seenAt: nullable({ type: 'string', format: 'date-time' }) },
       },
+      PreferencesUiSettings: {
+        type: 'object',
+        description: 'Web UI settings keyed by browser storage key. Values are opaque strings owned by the web client.',
+        additionalProperties: { type: 'string' },
+      },
+      PreferencesUiSettingsPatch: jsonSchemaOf(UiSettingsPatchSchema, 'input'),
 
       // Device pairing and connected devices.
       PairStartBody: {
@@ -4803,6 +4810,25 @@ export const spec = {
         tags: ['Settings'],
         description: 'Takes no body. Idempotent: the first call keeps its date.',
         responses: { 200: jsonResponse('The instant it was first dismissed', 'PreferencesSupportAsk') },
+      },
+    },
+
+    '/preferences/ui': {
+      get: {
+        summary: "This user's saved web UI settings",
+        tags: ['Settings'],
+        description: 'An empty object when nothing was saved. The web client mirrors these into browser storage at sign-in.',
+        responses: { 200: jsonResponse('The settings', 'PreferencesUiSettings') },
+      },
+      patch: {
+        summary: 'Merge web UI settings',
+        tags: ['Settings'],
+        description: `A string value sets the key, null removes it; keys not sent are kept. Open to viewers. Keys match [A-Za-z0-9_.:-], up to 120 characters; values up to 20,000 characters; at most 200 keys stored.`,
+        requestBody: jsonBody('PreferencesUiSettingsPatch'),
+        responses: {
+          200: jsonResponse('The merged settings', 'PreferencesUiSettings'),
+          422: { description: 'VALIDATION_ERROR' },
+        },
       },
     },
 
@@ -8049,13 +8075,15 @@ export const spec = {
         description: [
           'What the user wrote about their nights: notes, checklists, comments on one picture, and attached files.',
           'Every entry has a `night`; `objectId` narrows it to one object imaged that night and `filePath` (library-relative) to one file of it.',
-          'Newest night first, and oldest entry first inside a night.',
+          'An entry can be a line of the night\'s logbook: `kind` (observation, problem, note) and `at`, when the event happened.',
+          'Newest night first; inside a night, in the order things happened (`at`, else when the entry was written).',
         ].join('\n'),
         parameters: [
           { name: 'night', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'objectId', in: 'query', schema: { type: 'string' } },
+          { name: 'kind', in: 'query', description: 'Only logbook entries of this kind', schema: { type: 'string', enum: ['observation', 'problem', 'note'] } },
         ],
         responses: { 200: jsonResponse('Array of entries, each with its attachments and checklist', 'JournalEntry', true) },
       },
@@ -9475,6 +9503,62 @@ export const spec = {
           { name: 'fov', in: 'query', schema: { type: 'number' }, description: 'Long side of the field in degrees; clamped to 0.5-20, default 3.' },
         ],
         responses: { 200: { description: 'The nearest object, or null' }, 400: { description: 'BAD_COORDINATES' } },
+      },
+    },
+    '/catalog/skydome': {
+      get: {
+        summary: 'Objects for the sky map',
+        tags: ['Catalog (Built-in)'],
+        description: [
+          'The catalog objects at or brighter than `magLimit` (and those with no magnitude that are at least 10 arcminutes across),',
+          'plus every object in the library or on the wishlist whatever its magnitude, each with a `status` of `imaged`, `wishlist` or `catalog`.',
+          'Positions are J2000 RA (hours) and Dec (degrees); the client places them in its own sky for any time, so the response does not depend on the site.',
+          '`distanceLy` is the distance from the Sun in light-years when the library or the curated catalog knows it, else null (the Universe view places objects with it).',
+          'Cached for a minute on the server and in the browser (`Cache-Control: private, max-age=60`).',
+        ].join('\n'),
+        parameters: [
+          { name: 'magLimit', in: 'query', schema: { type: 'number', minimum: 0, maximum: 16, default: 11.5 }, description: 'Faintest catalog magnitude to include.' },
+        ],
+        responses: {
+          200: {
+            description: 'The objects and how many there are of each status',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    magnitudeLimit: { type: 'number' },
+                    counts: {
+                      type: 'object',
+                      properties: { imaged: { type: 'integer' }, wishlist: { type: 'integer' }, catalog: { type: 'integer' } },
+                    },
+                    objects: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          name: { type: 'string' },
+                          type: { type: 'string' },
+                          typeCode: { type: 'string' },
+                          constellation: { type: 'string', nullable: true },
+                          ra: { type: 'number', description: 'Hours, J2000' },
+                          dec: { type: 'number', description: 'Degrees, J2000' },
+                          magnitude: { type: 'number', nullable: true },
+                          sizeArcmin: { type: 'number', nullable: true },
+                          status: { type: 'string', enum: ['imaged', 'wishlist', 'catalog'] },
+                          libraryObjectId: { type: 'string', nullable: true },
+                          thumbnailUrl: { type: 'string', nullable: true },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          400: { description: 'INVALID_QUERY' },
+        },
       },
     },
     '/catalog/{id}': {

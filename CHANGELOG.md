@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+### New
+- **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 ### Fixed
 - **Large uploads from the apps:** the server now accepts project archives and processed images in parts, so a 3 to 4 GB PixInsight project no longer fails from a Mac, and an interrupted upload resumes where it stopped. Nebulis checks the free space before the first part. (thanks [@jjmartres](https://github.com/jjmartres))
 

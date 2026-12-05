@@ -632,5 +632,119 @@
     "objectTitle": "Dónde está",
     "openPlanner": "Planificarlo",
     "ephemeris": "Efemérides de {{designation}} (JPL)"
+  },
+  "skyMap": {
+    "title": "Mapa del cielo",
+    "subtitle": "El cielo de esta noche sobre {{site}}: lo que has fotografiado, lo que está en tu lista de deseos y el resto del catálogo.",
+    "subtitleNoSite": "El cielo de esta noche: lo que has fotografiado, lo que está en tu lista de deseos y el resto del catálogo.",
+    "locationPrompt": "Indica tu ubicación para ver tu cielo.",
+    "loading": "Cargando el cielo…",
+    "loadFailed": "No se pudieron cargar tus objetos. Las estrellas siguen visibles.",
+    "filterLabel": "Mostrar en el mapa",
+    "status": {
+      "imaged": "Fotografiados",
+      "wishlist": "Lista de deseos",
+      "catalog": "Catálogo"
+    },
+    "resetView": "Restablecer la vista",
+    "canvasLabel": "Mapa del cielo de {{site}} a las {{time}}. La lista de tus objetos junto al mapa permite elegirlos con el teclado.",
+    "hint": "Arrastra para moverte, pellizca o usa la rueda para ampliar, toca un objeto para ver sus detalles.",
+    "time": {
+      "label": "Hora de la noche",
+      "now": "Ahora",
+      "shownAt": "Cielo a las {{time}}"
+    },
+    "marks": {
+      "sunset": "Puesta de sol",
+      "nightFalls": "Noche",
+      "nightEnds": "Alba",
+      "sunrise": "Salida del sol",
+      "imagingWindow": "Ventana de captura",
+      "imagingWindowRange": "Ventana de captura de {{from}} a {{to}}"
+    },
+    "moonUp": "Luna iluminada al {{percent}} %, a {{alt}}° de altura. El círculo sombreado a su alrededor es donde apaga un objetivo de banda ancha.",
+    "moonDown": "Luna iluminada al {{percent}} %, bajo el horizonte.",
+    "fov": {
+      "show": "Campo de visión",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Rotación {{deg}}°",
+      "columns": "Columnas del mosaico",
+      "rows": "Filas del mosaico"
+    },
+    "panel": {
+      "empty": "Toca un objeto en el mapa, o elige uno de la lista, para ver dónde está y encuadrarlo.",
+      "close": "Cerrar",
+      "type": "Tipo",
+      "magnitude": "Magnitud",
+      "altitude": "Altura",
+      "azimuth": "Acimut",
+      "status": "Estado",
+      "at": "A las",
+      "belowHorizon": "Bajo el horizonte a esta hora.",
+      "blocked": "Sobre el horizonte, pero detrás de tu horizonte local o fuera de tu cielo visible.",
+      "openObject": "Abrir la página del objeto",
+      "openCatalog": "Abrir la página del catálogo",
+      "distance": "Distancia"
+    },
+    "list": {
+      "title": "Tus objetos en el cielo a las {{time}}",
+      "empty": "Ninguno de tus objetos fotografiados o de tu lista de deseos está sobre el horizonte a esta hora.",
+      "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Vista",
+      "sky": "Cielo",
+      "universe": "Universo"
+    },
+    "tools": {
+      "play": "Reproducir la noche",
+      "pause": "Pausa",
+      "download": "Descargar como imagen",
+      "layers": "Capas",
+      "fullscreen": "Pantalla completa"
+    },
+    "search": {
+      "label": "Buscar un objetivo",
+      "placeholder": "Buscar un objetivo…"
+    },
+    "sky": {
+      "title": "El cielo de esta noche"
+    },
+    "universe": {
+      "galacticCenter": "Centro galáctico",
+      "sun": "Sol",
+      "youAreHere": "Usted está aquí",
+      "arms": {
+        "perseus": "Brazo de Perseo",
+        "sagittariusCarina": "Brazo de Sagitario–Carina",
+        "scutumCentaurus": "Brazo de Escudo–Centauro",
+        "norma": "Brazo de Norma",
+        "outer": "Brazo exterior",
+        "local": "Brazo local"
+      },
+      "canvasLabel": "La Vía Láctea vista desde arriba, con sus objetivos a su distancia",
+      "minimap": "Vía Láctea · desde arriba",
+      "wider": "Vista más amplia que la Galaxia",
+      "viewWidth": "Anchura de la vista",
+      "region": {
+        "neighbourhood": "Vecindario",
+        "milkyWay": "Vía Láctea",
+        "localGroup": "Grupo Local",
+        "deepSky": "Cielo profundo"
+      },
+      "title": {
+        "milkyWay": "La Vía Láctea",
+        "localGroup": "El Grupo Local",
+        "deepSky": "El cielo profundo"
+      },
+      "scale": "Escala real · vista de {{width}} · rueda para ampliar",
+      "noDistances": "Ninguno de los objetos mostrados tiene aún una distancia conocida.",
+      "unit": {
+        "ly": "al",
+        "kly": "kal",
+        "Mly": "Mal",
+        "Gly": "Gal"
+      }
+    }
   }
 }

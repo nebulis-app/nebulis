@@ -1,4 +1,96 @@
 {
+  "album": {
+    "addTitle": "Aan een album toevoegen",
+    "addIntro": "“{{title}}” komt achteraan in het gekozen album.",
+    "added": "Toegevoegd aan {{album}}",
+    "toShares": "Delen in Shares",
+    "already": "Zit er al in",
+    "newPlaceholder": "Naam van het nieuwe album",
+    "create": "Maken",
+    "none": "Nog geen album.",
+    "failed": "Het album kon niet worden opgeslagen.",
+    "close": "Sluiten",
+    "section": "Albums",
+    "sectionIntro": "Galerijen samengesteld uit afbeeldingen van alle objecten, elk gedeeld als één link met een pagina per afbeelding.",
+    "newAlbum": "Nieuw album",
+    "empty": "Nog geen album. Geef er hierboven een naam, of open een bewerkte afbeelding en kies Aan album toevoegen… in het menu.",
+    "count_one": "{{count}} afbeelding",
+    "count_other": "{{count}} afbeeldingen",
+    "edit": "Bewerken",
+    "share": "Delen",
+    "delete": "Album verwijderen",
+    "confirmDelete": "Verwijderen, met de links",
+    "editTitle": "Album bewerken",
+    "titleLabel": "Titel",
+    "descriptionLabel": "Beschrijving",
+    "imagesLabel": "Afbeeldingen, op volgorde",
+    "noImages": "Nog geen afbeelding: open een bewerkte afbeelding en kies Aan album toevoegen… in het menu.",
+    "up": "Omhoog",
+    "down": "Omlaag",
+    "cover": "Als omslag gebruiken",
+    "isCover": "Omslag",
+    "remove": "Uit het album halen",
+    "missing": "Afbeelding verdwenen",
+    "save": "Opslaan",
+    "cancel": "Annuleren"
+  },
+  "share": {
+    "title": "Link delen",
+    "intro": "Een alleen-lezen pagina voor \"{{title}}\" die iedereen met de link kan openen.",
+    "introAlbum": "Een alleen-lezen galerij “{{title}}”, met een pagina per afbeelding, die iedereen met de link kan openen.",
+    "blocksLabel": "Tonen",
+    "block": {
+      "acquisition": "Opname",
+      "gear": "Uitrusting",
+      "about": "Over het object",
+      "sky": "Hemel (plate solving)",
+      "processing": "Bewerking"
+    },
+    "sizeLabel": "Afbeelding",
+    "size": {
+      "screen": "Schermformaat (2048 px)",
+      "full": "Volledig formaat, met download"
+    },
+    "expiryLabel": "Geldigheid",
+    "expiry": {
+      "never": "Verloopt nooit",
+      "days_one": "{{count}} dag",
+      "days_other": "{{count}} dagen"
+    },
+    "titleLabel": "Titel van de pagina",
+    "noteLabel": "Notitie op de pagina",
+    "notePlaceholder": "Optioneel: een regel over deze afbeelding",
+    "privacy": "De pagina toont nooit de positie van je locatie, bestandsnamen of telescoopadressen, en de afbeelding bevat geen metadata. Iedereen met de link kan haar openen; zoekmachines wordt gevraagd haar niet te indexeren.",
+    "failed": "Delen mislukt",
+    "cancel": "Annuleren",
+    "create": "Link maken",
+    "linkLabel": "Deellink",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "open": "Openen",
+    "export": "Statische pagina (.zip)",
+    "exportHint": "De statische pagina opent zonder Nebulis: zet haar op GitHub Pages, Netlify of een andere webhost.",
+    "manage": "Mijn gedeelde links",
+    "done": "Klaar",
+    "revoke": "Intrekken",
+    "delete": "Verwijderen",
+    "status": {
+      "active": "Actief",
+      "revoked": "Ingetrokken",
+      "expired": "Verlopen",
+      "missing": "Album verdwenen of leeg"
+    },
+    "page": {
+      "title": "Mijn gedeelde links",
+      "links": "Koppelingen",
+      "intro": "Openbare links naar je albums: een galerij met een pagina per afbeelding, of de pagina van één afbeelding. Een ingetrokken of verwijderde link werkt meteen niet meer.",
+      "empty": "Nog niets gedeeld. Zet afbeeldingen in een album (Aan album toevoegen… in het menu van een afbeelding) en deel het album daarna hier.",
+      "created": "gemaakt op {{date}}",
+      "expires": "verloopt op {{date}}",
+      "views_one": "{{formatted}} weergave",
+      "views_other": "{{formatted}} weergaven"
+    }
+  },
   "driveMismatch": {
     "useDrive": "Deze schijf gebruiken",
     "hint": "Als dit de juiste schijf is, koppel hem dan aan deze telescoop en synchroniseer opnieuw."
@@ -1168,6 +1260,7 @@
     "dimensions": "{{width}} × {{height}} px"
   },
   "galleryModal": {
+    "addToAlbum": "Aan album toevoegen…",
     "fitsHeader": "FITS-header",
     "editImage": "Afbeelding bewerken",
     "noPreviewTitle": "Geen voorbeeld voor dit formaat",

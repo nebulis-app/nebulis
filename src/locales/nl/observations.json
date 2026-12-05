@@ -164,7 +164,7 @@
     "saveObservation": "Waarneming opslaan"
   },
   "observationDetail": {
-    "nightFacts": {"conditions": "Omstandigheden", "moon": "Maan", "location": "Locatie", "cloud": "{{label}}, {{percent}}% bewolking", "humidity": "{{percent}}% luchtvochtigheid", "wind": "Wind {{speed}}", "moonUp": "Maan {{percent}}% verlicht, {{degrees}}° van het doel", "moonDown": "Maan {{percent}}% verlicht, onder de horizon"},
+    "nightFacts": {"gear": "Apparatuur", "conditions": "Omstandigheden", "moon": "Maan", "location": "Locatie", "cloud": "{{label}}, {{percent}}% bewolking", "humidity": "{{percent}}% luchtvochtigheid", "wind": "Wind {{speed}}", "moonUp": "Maan {{percent}}% verlicht, {{degrees}}° van het doel", "moonDown": "Maan {{percent}}% verlicht, onder de horizon"},
     "scopeLog": {"stacked_one": "{{formatted}} opname gestapeld", "stacked_other": "{{formatted}} opnamen gestapeld", "dropped_one": "{{formatted}} afgewezen", "dropped_other": "{{formatted}} afgewezen", "openHistory": "Openen in de geschiedenis van Bediening"},
     "frameReview": {
       "action": {

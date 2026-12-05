@@ -164,7 +164,7 @@
     "saveObservation": "Guardar observación"
   },
   "observationDetail": {
-    "nightFacts": {"conditions": "Condiciones", "moon": "Luna", "location": "Ubicación", "cloud": "{{label}}, {{percent}} % de nubes", "humidity": "{{percent}} % de humedad", "wind": "Viento {{speed}}", "moonUp": "Luna iluminada al {{percent}} %, a {{degrees}}° del objetivo", "moonDown": "Luna iluminada al {{percent}} %, bajo el horizonte"},
+    "nightFacts": {"gear": "Equipo", "conditions": "Condiciones", "moon": "Luna", "location": "Ubicación", "cloud": "{{label}}, {{percent}} % de nubes", "humidity": "{{percent}} % de humedad", "wind": "Viento {{speed}}", "moonUp": "Luna iluminada al {{percent}} %, a {{degrees}}° del objetivo", "moonDown": "Luna iluminada al {{percent}} %, bajo el horizonte"},
     "scopeLog": {"stacked_one": "{{formatted}} toma apilada", "stacked_other": "{{formatted}} tomas apiladas", "dropped_one": "{{formatted}} descartada", "dropped_other": "{{formatted}} descartadas", "openHistory": "Abrir en el historial de Control"},
     "frameReview": {
       "action": {

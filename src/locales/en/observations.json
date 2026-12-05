@@ -164,7 +164,7 @@
     "saveObservation": "Save Observation"
   },
   "observationDetail": {
-    "nightFacts": {"conditions": "Conditions", "moon": "Moon", "location": "Location", "cloud": "{{label}}, {{percent}}% cloud", "humidity": "{{percent}}% humidity", "wind": "Wind {{speed}}", "moonUp": "Moon {{percent}}% lit, {{degrees}}° from the target", "moonDown": "Moon {{percent}}% lit, below the horizon"},
+    "nightFacts": {"gear": "Hardware", "conditions": "Conditions", "moon": "Moon", "location": "Location", "cloud": "{{label}}, {{percent}}% cloud", "humidity": "{{percent}}% humidity", "wind": "Wind {{speed}}", "moonUp": "Moon {{percent}}% lit, {{degrees}}° from the target", "moonDown": "Moon {{percent}}% lit, below the horizon"},
     "scopeLog": {"stacked_one": "{{formatted}} frame stacked", "stacked_other": "{{formatted}} frames stacked", "dropped_one": "{{formatted}} dropped", "dropped_other": "{{formatted}} dropped", "openHistory": "Open in Control History"},
     "frameReview": {
       "action": {

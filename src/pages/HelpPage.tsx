@@ -31,6 +31,8 @@ import {
   Gauge,
   Wrench,
   NotebookPen,
+  Cpu,
+  Images,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -102,6 +104,13 @@ import skyMapPhoneShot from '../assets/help/sky-map/phone.webp';
 import integrationGroupByRigShot from '../assets/help/integration/group-by-rig.webp';
 import annotateRingsShot from '../assets/help/annotate/rings.webp';
 import annotateDownloadShot from '../assets/help/annotate/download.webp';
+import rigSetupHardwareShot from '../assets/help/rig-setup/tab-setup.webp';
+import rigSetupReducerShot from '../assets/help/rig-setup/optical-configs-edit.webp';
+import rigSetupNightShot from '../assets/help/rig-setup/night.webp';
+import sharingAddShot from '../assets/help/sharing/add-to-album.webp';
+import sharingSharesShot from '../assets/help/sharing/shares-page.webp';
+import sharingEditorShot from '../assets/help/sharing/album-editor.webp';
+import sharingGalleryShot from '../assets/help/sharing/gallery.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
 import mobileQrShot from '../assets/help/mobile/qr.webp';
 import mobileEnterCodeShot from '../assets/help/mobile/enter-code.webp';
@@ -158,9 +167,11 @@ type SectionId =
   | 'annotate'
   | 'sky-map'
   | 'logbook'
+  | 'sharing'
   | 'control'
   | 'control-setup'
   | 'telescopes'
+  | 'rig-setup'
   | 'custom-smb'
   | 'importing'
   | 'uploading'
@@ -195,7 +206,9 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
   { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
+  { id: 'sharing', labelKey: 'nav.sharing', icon: Images },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
+  { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
   { id: 'uploading', labelKey: 'nav.uploading', icon: Upload },
@@ -939,6 +952,14 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         </GuideCard>
       );
 
+    case 'sharing':
+      return (
+        <GuideCard icon={Images} title={t('sharing.title')} lead={t('sharing.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('sharing', 4, t, [sharingAddShot, sharingSharesShot, sharingEditorShot, sharingGalleryShot])} />
+          <Note isDark={isDark}>{t('sharing.note')}</Note>
+        </GuideCard>
+      );
+
     case 'control':
       return (
         <GuideCard icon={Gauge} title={t('control.title')} lead={t('control.lead')} isDark={isDark}>
@@ -989,6 +1010,14 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             ]}
           />
           <Note isDark={isDark}>{t('controlSetup.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'rig-setup':
+      return (
+        <GuideCard icon={Cpu} title={t('rigSetup.title')} lead={t('rigSetup.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('rigSetup', 3, t, [rigSetupHardwareShot, rigSetupReducerShot, rigSetupNightShot])} />
+          <Note isDark={isDark}>{t('rigSetup.note')}</Note>
         </GuideCard>
       );
 

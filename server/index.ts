@@ -22,6 +22,9 @@ import { settingsRouter } from './routes/settings.js';
 import { openapiRouter } from './routes/openapi.js';
 import { storageRouter } from './routes/storage.js';
 import { notesRouter } from './routes/notes.js';
+import { sharesRouter } from './routes/shares.js';
+import { albumsRouter } from './routes/albums.js';
+import { sharePublicRouter } from './routes/sharePublic.js';
 import { objectNotesRouter } from './routes/objectNotes.js';
 import { telescopesRouter } from './routes/telescopes.js';
 import { telescopeControlRouter } from './routes/telescopeControl.js';
@@ -421,6 +424,8 @@ v1.use('/settings', settingsRouter);
 // Feature routes
 v1.use('/storage', storageRouter);
 v1.use('/notes', notesRouter);
+v1.use('/shares', sharesRouter);
+v1.use('/albums', albumsRouter);
 v1.use('/object-notes', objectNotesRouter);
 v1.use('/telescopes/:id/control', telescopeControlRouter);
 v1.use('/telescopes/:id/scope', telescopeScopeRouter);
@@ -472,6 +477,11 @@ const pixinsightAlias = (target: string) => (req: express.Request, res: express.
 app.get('/plugins/pixinsightupdates.xri', pixinsightAlias('/updates.xri'));
 app.get('/plugins/NebulisConnector.tar.gz', pixinsightAlias('/NebulisConnector.tar.gz'));
 app.get('/plugins/NebulisConnector.zip', pixinsightAlias('/NebulisConnector.zip'));
+
+// --- Public share pages (sharing, fork epic #3) ---
+// `/s/<token>`: one processed image, read-only, no session (the token is the credential). Before the static files
+// and the SPA fallback, which would otherwise answer it with the app.
+app.use('/s', sharePublicRouter);
 
 // --- Serve static frontend in production ---
 // When running as a pkg-bundled exe, the frontend dist/ lives beside the exe

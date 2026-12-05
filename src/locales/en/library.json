@@ -130,6 +130,8 @@
       "confirmTitle": "Delete this calibration bundle?",
       "confirmMessage_one": "This permanently removes {{count}} file ({{size}}) from the archive: {{bundle}}.\n\nThis cannot be undone.",
       "confirmMessage_other": "This permanently removes {{count}} files ({{size}}) from the archive: {{bundle}}.\n\nThis cannot be undone.",
+      "confirmAttached_one": "It is attached to {{objects}}. That attachment is removed with it.",
+      "confirmAttached_other": "It is attached to {{objects}}. Those attachments are removed with it.",
       "confirmButton": "Delete"
     },
     "errors": {

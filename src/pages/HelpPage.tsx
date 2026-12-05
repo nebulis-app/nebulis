@@ -1668,6 +1668,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               <>{t('troubleshooting.bullet3')}</>,
               <>{t('troubleshooting.bullet4')}</>,
               <>{t('troubleshooting.bullet5')}</>,
+              <>{t('troubleshooting.bullet6')}</>,
             ]}
           />
         </GuideCard>
@@ -2147,6 +2148,7 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
     { key: 'findTarget', q: t('quickAnswers.findTarget.q'), a: t('quickAnswers.findTarget.a') },
     { key: 'bestTonight', q: t('quickAnswers.bestTonight.q'), a: t('quickAnswers.bestTonight.a') },
     { key: 'badFrames', q: t('quickAnswers.badFrames.q'), a: t('quickAnswers.badFrames.a') },
+    { key: 'deleteCalibration', q: t('quickAnswers.deleteCalibration.q'), a: t('quickAnswers.deleteCalibration.a') },
     { key: 'classicPage', q: t('quickAnswers.classicPage.q'), a: t('quickAnswers.classicPage.a') },
     { key: 'viewOnPhone', q: t('quickAnswers.viewOnPhone.q'), a: t('quickAnswers.viewOnPhone.a') },
     // Reference rather than "how do I start", so it sits last: the answer is a

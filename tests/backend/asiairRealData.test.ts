@@ -16,7 +16,7 @@ import { parseCalibrationFilename } from '../../server/lib/library/calibrationFo
 import { parseFitsHeader } from '../../server/lib/fitsParser';
 import { cameraAngleOf, offsetFromHeader, readLightSettings, rigFromHeader } from '../../server/lib/library/stackingExport';
 import { deriveFromFits } from '../../server/lib/library/dateDerivation';
-import { angleGroups, matchGroup, pickDark, pickFlat, type CalCandidate, type LightGroupInput } from '../../server/lib/stackingMatch';
+import { angleGroups, flippedAngle, matchGroup, pickDark, pickFlat, type CalCandidate, type LightGroupInput } from '../../server/lib/stackingMatch';
 import { ASIAIR_FRAMES, writeAsiairFits, type AsiairFrame } from './helpers/asiairFixtures';
 
 /**
@@ -201,6 +201,33 @@ describe('Calibration matching with ASIAIR headers', () => {
       const { pick, issues } = pickFlat(lightsAt(184), [flatAt(4)], [], 1);
       expect(pick).toMatchObject({ source: 'matched', candidate: { cameraAngleDeg: 4 } });
       expect(issues).toEqual([{ code: 'flat_other_angle', severity: 'warning', params: { bundle: ASIAIR_FRAMES.flat, delta: 180 } }]);
+    });
+
+    it('takes a flat 180° away with no warning on a night whose lights sit at both angles', () => {
+      // The real night of 2026-11-07: 10 lights at 185deg before the flip, 86 at 4deg after, and flats at 4deg.
+      const before = { ...lightsAt(185), flippedAngleDeg: flippedAngle(185, [185, 185, 4, 4]) };
+      expect(before.flippedAngleDeg).toBe(4);
+      const { pick, issues } = pickFlat(before, [flatAt(4)], [], 1);
+      expect(pick).toMatchObject({ source: 'matched', candidate: { cameraAngleDeg: 4 } });
+      expect(issues).toEqual([]);
+      // Attached, it is taken as attached.
+      expect(pickFlat(before, [], [flatAt(4)], 1)).toMatchObject({ pick: { source: 'attached' }, issues: [] });
+      // Flats at the lights' own angle still come first.
+      const at185 = { ...flatAt(185), key: 'at185' };
+      expect(pickFlat(before, [flatAt(4), at185], [], 1).pick?.candidate.key).toBe('at185');
+    });
+
+    it('finds the flipped angle only within the tolerance of 180°', () => {
+      expect(flippedAngle(4, [4, 185])).toBe(185);
+      expect(flippedAngle(185, [4, 185])).toBe(4);
+      expect(flippedAngle(359, [178, 359])).toBe(178);
+      expect(flippedAngle(4, [4, 190])).toBeNull();
+      expect(flippedAngle(4, [4, 94])).toBeNull();
+      expect(flippedAngle(4, [4, null])).toBeNull();
+      expect(flippedAngle(null, [4, 185])).toBeNull();
+      // A night that did not flip keeps the warning.
+      const { issues } = pickFlat({ ...lightsAt(184), flippedAngleDeg: flippedAngle(184, [184, 184]) }, [flatAt(4)], [], 1);
+      expect(issues[0]).toMatchObject({ code: 'flat_other_angle' });
     });
 
     it('allows a rotator landing within the tolerance, not past it', () => {

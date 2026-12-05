@@ -137,6 +137,8 @@
       "confirmTitle": "¿Eliminar este paquete de calibración?",
       "confirmMessage_one": "Esto elimina permanentemente {{count}} archivo ({{size}}) del archivo: {{bundle}}.\n\nEsta acción no se puede deshacer.",
       "confirmMessage_other": "Esto elimina permanentemente {{count}} archivos ({{size}}) del archivo: {{bundle}}.\n\nEsta acción no se puede deshacer.",
+      "confirmAttached_one": "Está vinculado a {{objects}}. Ese vínculo se elimina con él.",
+      "confirmAttached_other": "Está vinculado a {{objects}}. Esos vínculos se eliminan con él.",
       "confirmButton": "Eliminar"
     },
     "errors": {

@@ -2191,6 +2191,7 @@
       "seeingNote": "Une estimation approximative du modèle météo de 7Timer. À prendre comme une indication, pas comme une mesure.",
       "title": "Ciel maintenant",
       "clouds": "Nuages",
+      "cloudsTip": "Prévision pour l'heure en cours. Le graphique ci-dessous fait la moyenne des heures restantes de la nuit.",
       "dew": "Rosée",
       "dewRisk": {
         "none": "Aucune",
@@ -2515,6 +2516,9 @@
           "readiness": "Prêt",
           "toCheck": "à vérifier"
         },
+        "tiny": {
+          "temperature": "Temp."
+        },
         "label": "Indicateurs du télescope",
         "battery": "Batterie",
         "temperature": "Température",
@@ -2562,11 +2566,13 @@
         "checks": {
           "link": {
             "title": "Connexion au télescope",
-            "hint": "Nebulis n'atteint pas le télescope, ou il n'est pas connecté. Appuyez sur Connecter plus haut."
+            "hint": "Nebulis n'atteint pas le télescope, ou il n'est pas connecté. Appuyez sur Connecter plus haut.",
+            "hintUnreachable": "Le télescope ne répond pas : Connecter n'est donc pas encore disponible. Vérifiez qu'il est allumé et sur le même réseau que Nebulis. Si son image se met encore à jour alors que ce point reste rouge, Nebulis voit le télescope mais ne peut pas lui parler : la raison est indiquée sous Injoignable, en haut."
           },
           "control": {
             "title": "Canal de contrôle",
-            "hint": "Nécessaire pour le bras, la batterie, la mise en station et les mesures de cette page. Importez le fichier de l'application Seestar dans la configuration."
+            "hint": "Nécessaire pour le bras, la batterie, la mise en station et les mesures de cette page. Importez le fichier de l'application Seestar dans la configuration.",
+            "hintUnreachable": "Revient dès que le télescope répond : voir Connexion au télescope."
           },
           "battery": {
             "title": "Batterie",

@@ -111,6 +111,10 @@
       "q": "Wie finde und entferne ich schlechte Frames?",
       "a": "Öffnen Sie die Beobachtungsseite einer Nacht und sehen Sie sich die Subframe-Liste an. Jeder Rohframe hat eine Bewertung von 0 bis 100 und eine Note „Gut“, „Mittel“ oder „Schlecht“ im Vergleich zum Rest seiner Nacht. Wählen Sie die schlechten aus und löschen Sie sie, oder markieren Sie Frames mit „Behalten“ oder „Verwerfen“, damit sie beim Export zum Stacken ausgelassen werden. Siehe Frame-Qualität und Stacking."
     },
+    "deleteCalibration": {
+      "q": "Wie lösche ich alte Kalibrierungsbilder?",
+      "a": "Öffnen Sie Kalibrierung im oberen Menü und tippen Sie auf den Papierkorb am Ende der Zeile eines Pakets: Bias, Darks, Flats oder Flat-Darks. Nach Ihrer Bestätigung werden die Dateien des Pakets endgültig von der Festplatte gelöscht. Beim Löschen von Flats werden sie auch von den Objekten entfernt, denen sie zugeordnet sind, und der Dialog nennt diese Objekte vorher. Bilder aus einem verknüpften Ordner werden nie gelöscht, da es Ihre eigenen Dateien sind."
+    },
     "locationSharing": {
       "q": "Sendet Nebulis meinen Standort irgendwohin?",
       "a": "Nur um Bedingungen für deinen Himmel abzurufen. Die Koordinaten deines Beobachtungsstandorts gehen an Open-Meteo und 7Timer für die Vorhersage, an DarkSkySites für deine Lichtverschmutzungsklasse und an OpenStreetMap Nominatim für den Ortsnamen. Das sind die Koordinaten des Standorts, den du in den Einstellungen angelegt hast, nicht der Standort deines Geräts, und sonst wird nichts übermittelt. Alle Dienste, die Nebulis nutzt, sind unter Einstellungen, Datenquellen aufgeführt."
@@ -397,7 +401,7 @@
     "step4Alt": "Der Dialog „Bilder analysieren“ mit Nachtauswahl und Frame-Liste",
     "step4Caption": "Objektseite → Bilder analysieren",
     "step5Title": "Export zum Stacken",
-    "step5Body": "Öffnen Sie das ...-Menü des Objekts und wählen Sie „Export zum Stacken“. Wählen Sie die gewünschten Nächte, und Nebulis erstellt eine ZIP-Datei mit den behaltenen Lights. Es fügt die passenden Darks, Flats, Flat-Darks und Bias aus Ihrer Kalibrierungsbibliothek hinzu, angeordnet für PixInsight WBPP oder Siril, und listet vor dem Download auf, was fehlt. „Subs kombinieren“ kann verworfene und schlechte Frames ebenfalls auslassen.",
+    "step5Body": "Öffnen Sie das ...-Menü des Objekts und wählen Sie „Export zum Stacken“. Wählen Sie die gewünschten Nächte, und Nebulis erstellt eine ZIP-Datei mit den behaltenen Lights. Es fügt die passenden Darks, Flats, Flat-Darks und Bias aus Ihrer Kalibrierungsbibliothek hinzu, angeordnet für PixInsight WBPP oder Siril, und listet vor dem Download auf, was fehlt. „Subs kombinieren“ kann verworfene und schlechte Frames ebenfalls auslassen. Flats werden nach dem Kamerawinkel der Lights zugeordnet. In einer Nacht mit Meridian-Flip dreht sich der Winkel der ASIAIR um 180°, während die Kamera bleibt, wie sie ist: Flats von beiden Seiten kalibrieren die ganze Nacht.",
     "step5Alt": "Der Dialog „Export zum Stacken“ mit gewählten Nächten, den passenden Kalibrierungsframes und einer Liste dessen, was fehlt",
     "step5Caption": "Objektseite → Export zum Stacken",
     "step6Title": "Sehen, welche Kalibrierung fehlt",
@@ -840,7 +844,8 @@
     "bullet2": "Ein Import hängt oder ist langsam: Schwaches Wi-Fi und große FITS-Dateien sind die üblichen Ursachen. Abbrechen und erneut versuchen; er setzt dort fort, wo er aufgehört hat.",
     "bullet3": "Eine neue Sitzung erscheint nicht: Löschen Sie Filter in der Bibliothek, prüfen Sie das Importprotokoll auf der Sicherungsseite, und führen Sie den Import dann erneut aus.",
     "bullet4": "Der Planer ist leer: Fast immer ist der Standort nicht gesetzt oder die Mindesthöhe zu hoch. Prüfen Sie Einstellungen → Himmel und senken Sie sie.",
-    "bullet5": "Die Bibliothek sagt, sie sei nicht verfügbar: Prüfen Sie, ob das Laufwerk, auf dem sie gespeichert ist, angeschlossen ist, oder ob die Netzwerkfreigabe erreichbar ist."
+    "bullet5": "Die Bibliothek sagt, sie sei nicht verfügbar: Prüfen Sie, ob das Laufwerk, auf dem sie gespeichert ist, angeschlossen ist, oder ob die Netzwerkfreigabe erreichbar ist.",
+    "bullet6": "Die Seite Steuerung zeigt Nicht erreichbar, während das Bild des Teleskops sich weiter aktualisiert: Bild und Steuerung nutzen zwei getrennte Verbindungen, und nur die Steuerung schlägt fehl. Öffnen Sie den Hinweis Nicht erreichbar, um den Grund zu lesen. Steht dort, dass die Verbindung geschlossen wurde, aktualisieren Sie Nebulis: Eine neuere Seestar-Firmware kann ein neueres Nebulis erfordern. Das Server-Log sagt dasselbe, einmal, in einer Zeile, die mit [control] telescope status could not be read beginnt."
   },
   "mobileAppsPromo": {
     "title": "Nebulis Mobile Apps",

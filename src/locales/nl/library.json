@@ -130,6 +130,8 @@
       "confirmTitle": "Deze kalibratiebundel verwijderen?",
       "confirmMessage_one": "Hiermee wordt {{count}} bestand ({{size}}) definitief verwijderd uit het archief: {{bundle}}.\n\nDit kan niet ongedaan worden gemaakt.",
       "confirmMessage_other": "Hiermee worden {{count}} bestanden ({{size}}) definitief verwijderd uit het archief: {{bundle}}.\n\nDit kan niet ongedaan worden gemaakt.",
+      "confirmAttached_one": "Deze bundel is gekoppeld aan {{objects}}. Die koppeling wordt mee verwijderd.",
+      "confirmAttached_other": "Deze bundel is gekoppeld aan {{objects}}. Die koppelingen worden mee verwijderd.",
       "confirmButton": "Verwijderen"
     },
     "errors": {

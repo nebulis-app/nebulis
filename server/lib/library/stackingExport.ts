@@ -29,6 +29,7 @@ import {
   type CalPick,
   type CalType,
   type LightGroupInput,
+  flippedAngle,
   type MatchIssue,
   type RigInfo,
   sameCamera,
@@ -809,6 +810,8 @@ export async function buildStackingPlan(
         rig: first.rig,
         offset: first.offset,
         cameraAngleDeg: first.cameraAngleDeg,
+        // The same rig's lights at the angle a meridian flip turns this one into: the night flipped.
+        flippedAngleDeg: flippedAngle(first.cameraAngleDeg, nightFrames.filter(f => f.rigSet === first.rigSet).map(f => f.cameraAngleDeg)),
         timeZone: activeSiteTimeZone(),
       };
       const precalibrated = allPrecalibrated || frames.every(f => f.precalibrated);
@@ -818,6 +821,7 @@ export async function buildStackingPlan(
       const included = frames.filter(f => includeNotKept || f.kept);
       const { rig, ...settings } = input;
       delete settings.timeZone; // an input to the match, not part of the group the client gets
+      delete settings.flippedAngleDeg;
       groups.push({
         id: `${night}|${k}`,
         ...settings,

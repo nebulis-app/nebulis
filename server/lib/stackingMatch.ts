@@ -29,8 +29,11 @@
  * BLKLEVEL), since it shifts every pixel's level. Flats need the lights'
  * camera angle on a rotator (ROTATOR) within FLAT_ANGLE_TOLERANCE_DEG: a flat
  * holds the dust and vignetting of the rotation it was shot at, and turning
- * the camera turns them too. 0° and 180° are different angles: after a
- * meridian flip the dust sits on the other side of the frame.
+ * the camera turns them too. 0° and 180° are different angles, except on a
+ * night that flipped: an ASIAIR reads its angle against the sky, so a
+ * meridian flip turns it by 180° while the camera stays put on the
+ * telescope. When the night's own lights sit at both angles
+ * (`flippedAngleDeg`), a flat at either one fits them all.
  *
  * "Same" for a setting means equal when both sides know it: a field missing
  * from a filename or header never blocks a match on its own (that is how the
@@ -102,6 +105,9 @@ export interface LightGroupInput {
   offset?: number | null;
   /** Camera angle on a rotator, in degrees. */
   cameraAngleDeg?: number | null;
+  /** The same camera on the other side of a meridian flip: the night's other lights' angle, 180° from this one's
+   *  (see `flippedAngle`). Null when the night did not flip. */
+  flippedAngleDeg?: number | null;
   /** The observing site's zone, which says when the night's noon was. The server's own zone is never right for this:
    *  a Docker host runs on UTC. */
   timeZone?: string | null;
@@ -211,6 +217,16 @@ export function angleGroups(angles: readonly (number | null)[]): (number | null)
   return angles.map(a => (a === null ? null : reps.find(r => angleBetween(r, a) <= FLAT_ANGLE_TOLERANCE_DEG)!));
 }
 
+/**
+ * The angle, among a night's lights, that `angle` turns into at a meridian flip: one within FLAT_ANGLE_TOLERANCE_DEG
+ * of `angle` + 180°. Frames at both angles on one night are the image turning on the sky at the flip, with the camera
+ * still on the telescope as it was: a rotator turned by hand would not leave both. Null when there is none.
+ */
+export function flippedAngle(angle: number | null | undefined, nightAngles: readonly (number | null)[]): number | null {
+  if (angle === null || angle === undefined) return null;
+  return nightAngles.find((a): a is number => a !== null && angleBetween(a, (angle + 180) % 360) <= FLAT_ANGLE_TOLERANCE_DEG) ?? null;
+}
+
 /** 1 when both the night and the bundle name a telescope folder and they differ. */
 const otherFolder = (group: LightGroupInput, c: CalCandidate) => (group.scope && c.scope && group.scope !== c.scope ? 1 : 0);
 
@@ -297,7 +313,8 @@ function pickBias(group: LightGroupInput, all: CalCandidate[]): CalPick | null {
  * Flats for the group's filter. `attached` are the bundles attached to this
  * session (or the whole object); one without a filter label is taken when
  * the night has a single filter, since nothing else could tell them apart.
- * Flats at the lights' camera angle come first, attached or not. When none is
+ * Flats at the lights' camera angle come first, attached or not; on a night
+ * that flipped, the other side's angle counts as the lights' own. When none is
  * within the tolerance, the nearest angle is still used, with a
  * flat_other_angle warning: an ASIAIR's angle is read against the sky, so it
  * moves by 180° at a meridian flip while the camera stays put on the
@@ -313,7 +330,16 @@ export function pickFlat(
   const angleGap = (c: CalCandidate) => {
     const a = group.cameraAngleDeg ?? null;
     const b = c.cameraAngleDeg ?? null;
-    return a === null || b === null ? 0 : round1(angleBetween(a, b));
+    if (a === null || b === null) return 0;
+    // On a night that flipped, the other side's angle is the same camera too.
+    const flipped = group.flippedAngleDeg ?? null;
+    return round1(Math.min(angleBetween(a, b), flipped === null ? Infinity : angleBetween(flipped, b)));
+  };
+  // Between two flats that fit, the one shot on the lights' own side of the flip.
+  const otherSide = (c: CalCandidate) => {
+    const a = group.cameraAngleDeg ?? null;
+    const b = c.cameraAngleDeg ?? null;
+    return a === null || b === null || angleBetween(a, b) <= FLAT_ANGLE_TOLERANCE_DEG ? 0 : 1;
   };
   const fitsBesidesAngle = (c: CalCandidate) => c.type === 'flat'
     && sameSetting(c.binning, group.binning)
@@ -322,7 +348,7 @@ export function pickFlat(
     && (normFilter(c.filter) === filter || (c.filter === null && nightFilterCount <= 1));
   const fits = (c: CalCandidate) => fitsBesidesAngle(c) && angleGap(c) <= FLAT_ANGLE_TOLERANCE_DEG;
 
-  const att = best(attached.filter(fits), c => [normFilter(c.filter) === filter ? 0 : 1, angleGap(c), otherFolder(group, c), timeScore(c)]);
+  const att = best(attached.filter(fits), c => [normFilter(c.filter) === filter ? 0 : 1, otherSide(c), angleGap(c), otherFolder(group, c), timeScore(c)]);
   if (att) {
     return { pick: { candidate: att, source: 'attached', deltaDays: daysFromNight(group.night, att.capturedAt, group.timeZone) ?? undefined }, issues: [] };
   }
@@ -331,7 +357,7 @@ export function pickFlat(
   // filter): guessing a filter for a mixed night would pair the wrong flats.
   const pool = all.filter(fits);
   const withDays = pool.map(c => ({ c, days: daysFromNight(group.night, c.capturedAt, group.timeZone) }));
-  const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, angleGap(c), otherFolder(group, c), timeScore(c)]);
+  const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, otherSide(c), angleGap(c), otherFolder(group, c), timeScore(c)]);
   if (!chosen) {
     const turned = best([...attached, ...all].filter(fitsBesidesAngle), c => [angleGap(c), timeScore(c)]);
     if (!turned) return { pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: group.filter ?? '' } }] };

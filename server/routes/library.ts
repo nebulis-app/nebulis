@@ -79,6 +79,7 @@ import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
 import { buildStackingPlan, buildExportEntries, exportFileName } from '../lib/library/stackingExport.js';
+import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
 import { normalizeCatalogId, mimeTypeForExtension } from '../lib/telescopeFiles.js';
 import {
@@ -1501,6 +1502,29 @@ router.get('/calibrations', (_req: Request, res: Response) => {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to list the calibration library';
     res.apiError(500, 'CALIBRATIONS_LIST_FAILED', message);
+  }
+});
+
+/**
+ * What the calibration library is missing for the nights of the last `days` (default 30, at most a year): the
+ * darks, flats and flat calibration to shoot, each with the nights waiting for it. The same match as the stacking
+ * export (see calibrationNeeds.ts).
+ */
+const CalibrationNeedsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(366).default(30),
+});
+
+router.get('/calibrations/needs', async (req: Request, res: Response) => {
+  const parsed = CalibrationNeedsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(400, 'INVALID_QUERY', parsed.error.issues[0]?.message ?? 'Invalid query');
+    return;
+  }
+  try {
+    res.apiSuccess(await calibrationNeeds(parsed.data.days));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to read what the calibration library is missing';
+    res.apiError(500, 'CALIBRATION_NEEDS_FAILED', message);
   }
 });
 

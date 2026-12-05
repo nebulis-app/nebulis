@@ -1934,6 +1934,75 @@ export const spec = {
         required: ['groups'],
         properties: { groups: { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationGroup' } } },
       },
+      LibraryCalibrationNeedNight: {
+        type: 'object',
+        required: ['objectId', 'objectName', 'night', 'frames'],
+        properties: {
+          objectId:   { type: 'string' },
+          objectName: nullable({ type: 'string' }),
+          night:      { type: 'string', format: 'date' },
+          frames:     { type: 'integer', description: 'Light frames of that night left without the set' },
+        },
+      },
+      LibraryCalibrationNeed: {
+        type: 'object',
+        required: ['kind', 'camera', 'telescope', 'focalLengthMm', 'binning', 'exposureSec', 'gain', 'offset', 'sensorTempC', 'filter', 'cameraAngleDeg', 'nights', 'frames'],
+        properties: {
+          kind:           { type: 'string', enum: ['dark', 'flat', 'flatCalibration'], description: 'flatCalibration: flat darks or bias for the flats' },
+          camera:         nullable({ type: 'string' }),
+          telescope:      nullable({ type: 'string' }),
+          focalLengthMm:  nullable({ type: 'number' }),
+          binning:        nullable({ type: 'integer' }),
+          exposureSec:    nullable({ type: 'number', description: 'Darks: the lights. Flat calibration: the flats' }),
+          gain:           nullable({ type: 'number' }),
+          offset:         nullable({ type: 'number' }),
+          sensorTempC:    nullable({ type: 'number', description: 'Darks: the temperature to shoot at' }),
+          filter:         nullable({ type: 'string' }),
+          cameraAngleDeg: nullable({ type: 'number' }),
+          nights:         { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationNeedNight' } },
+          frames:         { type: 'integer' },
+          nearest: {
+            type: 'object',
+            description: 'The closest set in the library and what keeps it out',
+            required: ['bundle', 'differs'],
+            properties: {
+              bundle: { type: 'string' },
+              differs: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['field', 'light', 'set'],
+                  properties: {
+                    field: { type: 'string', enum: ['camera', 'telescope', 'focalLength', 'exposure', 'gain', 'offset', 'binning', 'temperature', 'filter', 'angle'] },
+                    light: { description: 'What the lights have: a number, or a name for the camera, telescope and filter. Null when unknown' },
+                    set:   { description: 'What the set has, the same way' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      LibraryCalibrationNeeds: {
+        type: 'object',
+        required: ['since', 'days', 'nights', 'needs', 'warnings'],
+        properties: {
+          since:  { type: 'string', format: 'date' },
+          days:   { type: 'integer' },
+          nights: { type: 'integer', description: 'Nights with sub-frames in the period' },
+          needs:  { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationNeed' } },
+          warnings: {
+            type: 'array',
+            description: 'Nights with complete calibration that has something to check',
+            items: {
+              allOf: [
+                { $ref: '#/components/schemas/LibraryCalibrationNeedNight' },
+                { type: 'object', required: ['codes'], properties: { codes: { type: 'array', items: { type: 'string' } } } },
+              ],
+            },
+          },
+        },
+      },
       LibraryCalibrationAttachment: {
         type: 'object',
         required: ['id', 'objectId', 'date', 'calibrationType', 'scope', 'folderName', 'settingsKey', 'createdAt'],
@@ -6186,6 +6255,19 @@ export const spec = {
         responses: {
           200: jsonResponse('The calibration groups', 'LibraryCalibrations'),
           500: { description: 'CALIBRATIONS_LIST_FAILED' },
+        },
+      },
+    },
+    '/library/calibrations/needs': {
+      get: {
+        summary: 'What the calibration library is missing',
+        tags: ['Library (Local)'],
+        description: 'Matches every night with sub-frames in the last `days` as a stacking export would, and folds the holes into the darks, flats and flat calibration to shoot, each with the nights waiting for it. Cached for a minute.',
+        parameters: [{ name: 'days', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 366, default: 30 } }],
+        responses: {
+          200: jsonResponse('What to shoot', 'LibraryCalibrationNeeds'),
+          400: { description: 'INVALID_QUERY' },
+          500: { description: 'CALIBRATION_NEEDS_FAILED' },
         },
       },
     },

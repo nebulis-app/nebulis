@@ -404,6 +404,10 @@
     "step5Body": "Öffnen Sie das ...-Menü des Objekts und wählen Sie „Export zum Stacken“. Wählen Sie die gewünschten Nächte, und Nebulis erstellt eine ZIP-Datei mit den behaltenen Lights. Es fügt die passenden Darks, Flats, Flat-Darks und Bias aus Ihrer Kalibrierungsbibliothek hinzu, angeordnet für PixInsight WBPP oder Siril, und listet vor dem Download auf, was fehlt. „Subs kombinieren“ kann verworfene und schlechte Frames ebenfalls auslassen. Flats werden nach dem Kamerawinkel der Lights zugeordnet. In einer Nacht mit Meridian-Flip dreht sich der Winkel der ASIAIR um 180°, während die Kamera bleibt, wie sie ist: Flats von beiden Seiten kalibrieren die ganze Nacht.",
     "step5Alt": "Der Dialog „Export zum Stacken“ mit gewählten Nächten, den passenden Kalibrierungsframes und einer Liste dessen, was fehlt",
     "step5Caption": "Objektseite → Export zum Stacken",
+    "step6Title": "Sehen, welche Kalibrierung fehlt",
+    "step6Body": "Die Seite Kalibrierung beginnt mit „Was fehlt“: die Darks, Flats und Flat-Darks oder Bias, für die den Nächten der letzten 7, 30 oder 90 Tage ein Satz fehlt, so zugeordnet wie beim „Export zum Stacken“. Nächte, die ein einziger Satz abdecken würde, teilen sich eine Zeile: Drei Nächte mit 300 s, Gain 100 und −10 °C brauchen nur einen Satz Darks. Öffnen Sie eine Zeile, um ihre Nächte zu sehen. Hat die Bibliothek einen ähnlichen Satz, nennt die Zeile, was ihn ausschließt, zum Beispiel Gain 120 statt 100 oder die Brennweite eines 0,75x-Reducers. Fahren Sie auf der Objektseite über die Spalte Kalibrierung einer Nacht, um dasselbe zu lesen. Flats passen nur zu Aufnahmen mit derselben Brennweite: Mit einem Reducer aufgenommene Flats kalibrieren nie eine Nacht ohne ihn.",
+    "step6Alt": "Die Karte „Was fehlt“ auf der Seite Kalibrierung, mit aufzunehmenden Darks und Flats und den Nächten, die darauf warten",
+    "step6Caption": "Kalibrierung → Was fehlt",
     "note": "Frame-Bewertungen werden im Vergleich zum Rest derselben Nacht gemessen. Ein schlechter Frame ist also einer, der für diese Nacht schwach ist, nicht einer, der einen festen Maßstab verfehlt."
   },
   "integration": {

@@ -50,6 +50,7 @@ import { CalibrationHeader } from '../components/library/CalibrationHeader';
 import { Select } from '../components/ui/Select';
 import { AttachCalibrationModal } from '../components/AttachCalibrationModal';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { CalibrationNeedsCard } from '../components/calibrations/CalibrationNeedsCard';
 
 /** Only flats and their matching flat-darks are session-specific enough to
  *  need attaching to an object at all — bias/darks stay valid across
@@ -634,6 +635,9 @@ export function CalibrationLibrary() {
         frameTypeCount={groupsByType.size}
         filter={scopeFilter}
       />
+
+      {/* What to shoot first: the sets below are what the library has, this is what the recent nights lack. */}
+      <CalibrationNeedsCard isDark={isDark} />
 
       {(downloadError || attachError || deleteError) && (
         <div className={`max-w-2xl mx-auto flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm ${

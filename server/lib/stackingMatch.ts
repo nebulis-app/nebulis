@@ -21,8 +21,10 @@
  * Every frame must also come from the same camera as the lights (INSTRUME,
  * sensor size and pixel size, see `sameCamera`), and flats from the same
  * telescope too (the TELESCOP header, or the focal length on an ASIAIR, see
- * `sameTelescope`): another rig's frames are never a fallback, the group gets
- * no_dark / no_flat instead. The library's telescope folder only breaks ties
+ * `sameTelescope`, and the same focal length whenever both headers have one, so
+ * flats shot with a reducer never calibrate a night without it): another
+ * rig's frames are never a fallback, the group gets no_dark / no_flat instead,
+ * with the nearest set and what differs (`nearest`). The library's telescope folder only breaks ties
  * between flats that fit.
  *
  * Darks, flat darks and bias also need the lights' camera offset (OFFSET or
@@ -133,12 +135,30 @@ export type IssueCode =
   | 'bias_expired'
   | 'unknown_settings';
 
+/** A setting a calibration set needs to share with the lights. */
+export type SetField = 'camera' | 'telescope' | 'focalLength' | 'exposure' | 'gain' | 'offset' | 'binning' | 'temperature' | 'filter' | 'angle';
+
+/** One way a set differs from the lights: what the lights have, and what the set has. */
+export interface SetDifference {
+  field: SetField;
+  light: string | number | null;
+  set: string | number | null;
+}
+
+/** The set that came closest when none fits, and why it does not. */
+export interface NearestSet {
+  bundle: string;
+  differs: SetDifference[];
+}
+
 export interface MatchIssue {
   code: IssueCode;
   /** 'error' leaves a hole in the calibration; 'warning' is usable but worth a look. */
   severity: 'error' | 'warning';
   /** Values for the message (temperature gap, days, bundle name…). */
   params?: Record<string, string | number>;
+  /** no_dark, no_flat: the closest set of that type in the library and what keeps it out. */
+  nearest?: NearestSet;
 }
 
 export interface GroupMatch {
@@ -182,21 +202,24 @@ export function sameCamera(a: RigInfo | null | undefined, b: RigInfo | null | un
   return true;
 }
 
-/** Same telescope, for flats: the TELESCOP keyword agrees wherever both sides
- *  know it. An ASIAIR writes the mount there, so two telescopes on one mount
- *  would look like one: when either side comes from an ASIAIR, the focal
- *  lengths must agree too. The library's telescope folder is not a filter (a
+/** Same telescope name, for flats: the TELESCOP keyword agrees wherever both
+ *  sides know it. The library's telescope folder is not a filter (a
  *  calibration library filed under another profile name still holds the
  *  right flats); it only ranks, see `otherFolder`. */
-function sameTelescope(group: LightGroupInput, c: CalCandidate): boolean {
-  const a = group.rig;
-  const b = c.rig;
-  if (!sameName(a?.telescope ?? null, b?.telescope ?? null)) return false;
-  if (!a?.mount && !b?.mount) return true;
-  const x = a?.focalLengthMm ?? null;
-  const y = b?.focalLengthMm ?? null;
+const sameTelescopeName = (group: LightGroupInput, c: CalCandidate) => sameName(group.rig?.telescope ?? null, c.rig?.telescope ?? null);
+
+/** Same optical configuration, for flats: the focal lengths agree wherever both
+ *  headers have one. A reducer or a Barlow changes the vignetting a flat
+ *  holds, so flats shot with one never calibrate a night without it. It also
+ *  tells two telescopes on one ASIAIR apart, since an ASIAIR writes the mount
+ *  in TELESCOP. */
+function sameFocalLength(group: LightGroupInput, c: CalCandidate): boolean {
+  const x = group.rig?.focalLengthMm ?? null;
+  const y = c.rig?.focalLengthMm ?? null;
   return x === null || y === null || Math.abs(x - y) <= FOCAL_LENGTH_TOLERANCE * Math.max(x, y);
 }
+
+const sameTelescope = (group: LightGroupInput, c: CalCandidate) => sameTelescopeName(group, c) && sameFocalLength(group, c);
 
 /** Degrees between two camera angles, the short way round (359° and 1° are 2° apart). */
 export function angleBetween(a: number, b: number): number {
@@ -268,6 +291,63 @@ function compare(a: Score, b: Score): number {
 
 const timeScore = (c: CalCandidate) => -(c.capturedAt ? new Date(c.capturedAt).getTime() : 0);
 
+/** The set of `type` that differs from the lights in the fewest settings, then the closest in temperature or angle,
+ *  then the newest. Undefined when the library has no set of that type at all. */
+function nearestSet(
+  sets: CalCandidate[],
+  differences: (c: CalCandidate) => SetDifference[],
+  gap: (c: CalCandidate) => number,
+): NearestSet | undefined {
+  const scored = sets.map(c => ({ c, differs: differences(c) }));
+  const chosen = best(scored, ({ c, differs }) => [differs.length, round1(gap(c)), timeScore(c)]);
+  return chosen ? { bundle: chosen.c.name, differs: chosen.differs } : undefined;
+}
+
+/** The camera as a difference names it: its model, and its sensor size and pixel size when the models agree, since
+ *  then that is what differs. */
+function cameraDifference(light: RigInfo | null | undefined, set: RigInfo | null | undefined): SetDifference {
+  const sensor = (r: RigInfo | null | undefined) => [
+    r?.sensorPx ? `${r.sensorPx[0]}×${r.sensorPx[1]} px` : null,
+    r?.pixelUm != null ? `${round1(r.pixelUm)} µm` : null,
+  ].filter(Boolean).join(', ');
+  const label = (r: RigInfo | null | undefined) => {
+    if (!sameName(light?.camera ?? null, set?.camera ?? null)) return r?.camera ?? null;
+    const s = sensor(r);
+    return [r?.camera, s ? `(${s})` : null].filter(Boolean).join(' ') || null;
+  };
+  return { field: 'camera', light: label(light), set: label(set) };
+}
+
+/** What keeps a dark from these lights: camera, exposure, gain, offset, binning, then a temperature out of tolerance. */
+function darkDifferences(group: LightGroupInput, c: CalCandidate): SetDifference[] {
+  const out: SetDifference[] = [];
+  if (!sameCamera(c.rig, group.rig)) out.push(cameraDifference(group.rig, c.rig));
+  if (!sameExposure(c.exposureSec, group.exposureSec)) out.push({ field: 'exposure', light: group.exposureSec, set: c.exposureSec });
+  if (!sameSetting(c.gain, group.gain)) out.push({ field: 'gain', light: group.gain, set: c.gain });
+  if (!sameOffset(c, group)) out.push({ field: 'offset', light: group.offset ?? null, set: c.offset ?? null });
+  if (!sameSetting(c.binning, group.binning)) out.push({ field: 'binning', light: group.binning, set: c.binning });
+  if (c.sensorTempC !== null && group.sensorTempC !== null && Math.abs(c.sensorTempC - group.sensorTempC) > DARK_TEMP_TOLERANCE_C) {
+    out.push({ field: 'temperature', light: group.sensorTempC, set: c.sensorTempC });
+  }
+  return out;
+}
+
+/** What keeps a flat from these lights: camera, telescope, focal length, binning, filter, then the camera angle. */
+function flatDifferences(group: LightGroupInput, c: CalCandidate, nightFilterCount: number): SetDifference[] {
+  const out: SetDifference[] = [];
+  if (!sameCamera(c.rig, group.rig)) out.push(cameraDifference(group.rig, c.rig));
+  if (!sameTelescopeName(group, c)) out.push({ field: 'telescope', light: group.rig?.telescope ?? null, set: c.rig?.telescope ?? null });
+  if (!sameFocalLength(group, c)) out.push({ field: 'focalLength', light: group.rig?.focalLengthMm ?? null, set: c.rig?.focalLengthMm ?? null });
+  if (!sameSetting(c.binning, group.binning)) out.push({ field: 'binning', light: group.binning, set: c.binning });
+  if (!(normFilter(c.filter) === normFilter(group.filter) || (c.filter === null && nightFilterCount <= 1))) {
+    out.push({ field: 'filter', light: group.filter, set: c.filter });
+  }
+  const a = group.cameraAngleDeg ?? null;
+  const b = c.cameraAngleDeg ?? null;
+  if (a !== null && b !== null && angleBetween(a, b) > FLAT_ANGLE_TOLERANCE_DEG) out.push({ field: 'angle', light: a, set: b });
+  return out;
+}
+
 export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: CalPick | null; issues: MatchIssue[] } {
   const settings = all.filter(c =>
     c.type === 'dark'
@@ -286,7 +366,7 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
       pick: null,
       issues: nearest
         ? [{ code: 'dark_temp_far', severity: 'error', params: { bundle: nearest.name, delta: round1(delta(nearest)) } }]
-        : [{ code: 'no_dark', severity: 'error' }],
+        : [{ code: 'no_dark', severity: 'error', ...withNearest(nearestSet(all.filter(c => c.type === 'dark'), c => darkDifferences(group, c), delta)) }],
     };
   }
   const chosen = best(inTolerance, c => [
@@ -360,7 +440,10 @@ export function pickFlat(
   const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, otherSide(c), angleGap(c), otherFolder(group, c), timeScore(c)]);
   if (!chosen) {
     const turned = best([...attached, ...all].filter(fitsBesidesAngle), c => [angleGap(c), timeScore(c)]);
-    if (!turned) return { pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: group.filter ?? '' } }] };
+    if (!turned) {
+      const nearest = nearestSet([...attached, ...all].filter(c => c.type === 'flat'), c => flatDifferences(group, c, nightFilterCount), angleGap);
+      return { pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: group.filter ?? '' }, ...withNearest(nearest) }] };
+    }
     return {
       pick: {
         candidate: turned,
@@ -419,6 +502,8 @@ export function matchGroup(
 
   return { dark: dark.pick, flat: flat.pick, flatDark, bias, issues };
 }
+
+const withNearest = (nearest: NearestSet | undefined): { nearest?: NearestSet } => (nearest ? { nearest } : {});
 
 function round1(v: number): number {
   return Math.round(v * 10) / 10;

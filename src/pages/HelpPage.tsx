@@ -93,6 +93,7 @@ import framesPreviewShot from '../assets/help/frames/preview.webp';
 import framesSelectShot from '../assets/help/frames/select.webp';
 import framesAnalyzeShot from '../assets/help/frames/analyze.webp';
 import framesExportShot from '../assets/help/frames/export-stacking.webp';
+import framesNeedsShot from '../assets/help/frames/calibration-needs.webp';
 import integrationCardShot from '../assets/help/integration/card.webp';
 import integrationAliasesShot from '../assets/help/integration/filter-aliases.webp';
 import integrationRigShot from '../assets/help/integration/rig.webp';
@@ -904,7 +905,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'frames':
       return (
         <GuideCard icon={Activity} title={t('frames.title')} lead={t('frames.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('frames', 5, t, [framesListShot, framesPreviewShot, framesSelectShot, framesAnalyzeShot, framesExportShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('frames', 6, t, [framesListShot, framesPreviewShot, framesSelectShot, framesAnalyzeShot, framesExportShot, framesNeedsShot])} />
           <Note isDark={isDark}>{t('frames.note')}</Note>
         </GuideCard>
       );

@@ -253,6 +253,12 @@ var NEBULIS_COLORS = {
  * properties, like the buttons PixInsight draws well: rounded corners, `border: none` or :hover rules
  * make its style paint the background as a dotted grid.
  */
+/**
+ * The height of a row made only of plain buttons. Without it the row is laid out shorter than PixInsight
+ * draws the buttons, and a list stretching above runs over them.
+ */
+var NEBULIS_BUTTON_HEIGHT = 30;
+
 var NEBULIS_PRIMARY_BUTTON = "font-weight: bold; font-size: 10pt; padding: 7px 28px; " +
    "background-color: " + NEBULIS_COLORS.amberCss + "; color: " + NEBULIS_COLORS.nightCss + ";";
 
@@ -1383,6 +1389,7 @@ var NebulisServerPickDialog = (typeof Dialog !== "undefined")
 
            var ok = new PushButton(this);
            ok.text = "Use this server";
+           ok.styleSheet = NEBULIS_PRIMARY_BUTTON;
            ok.onClick = function() {
               self.useCurrent();
            };
@@ -1435,19 +1442,30 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            this.userResizable = true;
            this.setScaledMinSize(660, 520);
 
-           var titleLabel = new Label(this);
-           titleLabel.useRichText = true;
-           titleLabel.text = "<b>Nebulis Settings & Preferences</b>";
-           titleLabel.styleSheet = "font-size: 13pt; color: #0088cc;";
+           // The main window's header band: night blue, amber title, slate subtitle.
+           var header = new Control(this);
+           header.backgroundColor = NEBULIS_COLORS.night;
+           header.styleSheet = "QWidget { background-color: " + NEBULIS_COLORS.nightCss + "; }";
 
-           var subLabel = new Label(this);
-           subLabel.useRichText = true;
-           subLabel.text = "Configure server connection credentials, download folders, and workspace preferences.";
-           subLabel.styleSheet = "font-size: 8.5pt; color: #777;";
+           var titleLabel = new Label(header);
+           titleLabel.useRichText = true;
+           titleLabel.text = "<b>Nebulis</b> <span style='color: " + NEBULIS_COLORS.mistCss + ";'>Settings</span>";
+           titleLabel.styleSheet = "font-size: 13pt; color: " + NEBULIS_COLORS.amberCss + ";";
+
+           var subLabel = new Label(header);
+           subLabel.text = "Server connection, download folders and download preferences.";
+           subLabel.styleSheet = "font-size: 9pt; color: " + NEBULIS_COLORS.slateCss + ";";
+
+           var headerSizer = new VerticalSizer;
+           headerSizer.margin = 10;
+           headerSizer.spacing = 2;
+           headerSizer.add(titleLabel);
+           headerSizer.add(subLabel);
+           header.sizer = headerSizer;
 
            // 1. Connection GroupBox
            var connGroup = new GroupBox(this);
-           connGroup.title = "Server Connection & Authentication";
+           connGroup.title = "Server Connection && Authentication";
 
            var serverLabel = new Label(this);
            serverLabel.text = "Server URL:";
@@ -1513,7 +1531,7 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
 
            // 2. Default Save Directories GroupBox (Download directory stays here!)
            var dirGroup = new GroupBox(this);
-           dirGroup.title = "Local Download & Storage Directories";
+           dirGroup.title = "Local Download && Storage Directories";
 
            var mainDirLabel = new Label(this);
            mainDirLabel.text = "Download Directory / Projects Root:";
@@ -1617,7 +1635,7 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
 
            // 3. Download Options
            var calOptionsGroup = new GroupBox(this);
-           calOptionsGroup.title = "Preferences & Download Acceleration";
+           calOptionsGroup.title = "Preferences && Download Acceleration";
 
            this.fastDownloadCheck = new CheckBox(this);
            this.fastDownloadCheck.text = "Enable Fast Download Acceleration (curl via ExternalProcess)";
@@ -1653,7 +1671,7 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            // Bottom Buttons (Save / Cancel)
            this.saveButton = new PushButton(this);
            this.saveButton.text = "Save Settings";
-           this.saveButton.styleSheet = "font-weight: bold; background-color: #0088cc; color: white; padding: 6px 14px;";
+           this.saveButton.styleSheet = NEBULIS_PRIMARY_BUTTON;
            this.saveButton.onClick = function() {
               self.saveSettings();
            };
@@ -1673,8 +1691,7 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            var mainSizer = new VerticalSizer;
            mainSizer.margin = 8;
            mainSizer.spacing = 8;
-           mainSizer.add(titleLabel);
-           mainSizer.add(subLabel);
+           mainSizer.add(header);
            mainSizer.add(connGroup);
            mainSizer.add(dirGroup);
            mainSizer.add(calOptionsGroup);
@@ -2025,7 +2042,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
    // Target Details & Preview Group
    this.detailGroupBox = new GroupBox(this);
-   this.detailGroupBox.title = "Target Object Details & Preview";
+   this.detailGroupBox.title = "Target Object Details && Preview";
 
    this.dsoThumbnail = new DSOThumbnailControl(this);
 
@@ -2092,18 +2109,6 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       try { nebulisConfig.save(); } catch (e) { /* kept for this session only */ }
    };
 
-   var downloadOptionsSizer = new VerticalSizer;
-   downloadOptionsSizer.spacing = 4;
-   downloadOptionsSizer.add(this.keptOnlyCheck);
-   downloadOptionsSizer.add(this.calibrationCheck);
-   downloadOptionsSizer.add(this.zipCheck);
-   downloadOptionsSizer.addStretch();
-
-   var pickSizer = new HorizontalSizer;
-   pickSizer.spacing = 8;
-   pickSizer.add(this.filterTree, 40);
-   pickSizer.add(downloadOptionsSizer, 60);
-
    // The nights already on disk come unticked: these put the ticks back, or take them off again.
    this.tickAllButton = new PushButton(this);
    this.tickAllButton.text = "Tick all";
@@ -2122,11 +2127,27 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    tickSizer.add(this.tickAllButton);
    tickSizer.add(this.tickNewButton);
    tickSizer.addStretch();
+   this.tickAllButton.setScaledMinHeight(NEBULIS_BUTTON_HEIGHT);
+   this.tickNewButton.setScaledMinHeight(NEBULIS_BUTTON_HEIGHT);
+
+   var downloadOptionsSizer = new VerticalSizer;
+   downloadOptionsSizer.spacing = 4;
+   downloadOptionsSizer.add(tickSizer);
+   downloadOptionsSizer.addSpacing(4);
+   downloadOptionsSizer.add(this.keptOnlyCheck);
+   downloadOptionsSizer.add(this.calibrationCheck);
+   downloadOptionsSizer.add(this.zipCheck);
+   downloadOptionsSizer.addStretch();
+
+   var pickSizer = new HorizontalSizer;
+   pickSizer.spacing = 8;
+   pickSizer.add(this.filterTree, 40);
+   pickSizer.add(downloadOptionsSizer, 60);
+
 
    var sessionsSizer = new VerticalSizer;
    sessionsSizer.spacing = 6;
    sessionsSizer.add(this.sessionsTree, 65);
-   sessionsSizer.add(tickSizer);
    sessionsSizer.add(pickSizer, 35);
 
    var sessionDetailSizer = new HorizontalSizer;
@@ -2333,6 +2354,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    projActionSizer.add(this.saveIconsButton);
    projActionSizer.add(this.uploadProjectFileButton);
    projActionSizer.addStretch();
+   this.refreshProjFilesButton.setScaledMinHeight(NEBULIS_BUTTON_HEIGHT);
+   this.saveIconsButton.setScaledMinHeight(NEBULIS_BUTTON_HEIGHT);
+   this.uploadProjectFileButton.setScaledMinHeight(NEBULIS_BUTTON_HEIGHT);
 
    // Publish the finished picture: the active image window, as a processed image of the object.
    var publishGroup = new GroupBox(this);
@@ -2390,7 +2414,10 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    publishSide.add(publishRow);
    publishSide.add(this.markProcessedCheck);
    publishSide.addStretch();
-   publishSide.add(this.publishButton);
+   var publishButtonRow = new HorizontalSizer;
+   publishButtonRow.addStretch();
+   publishButtonRow.add(this.publishButton);
+   publishSide.add(publishButtonRow);
 
    var publishSizer = new HorizontalSizer;
    publishSizer.margin = 8;
@@ -2410,7 +2437,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
    // Main Tab Box (exactly 3 tabs)
    this.tabBox = new TabBox(this);
-   this.tabBox.addPage(browseControl, "Library & Download");
+   this.tabBox.addPage(browseControl, "Library && Download");
    this.tabBox.addPage(calLibControl, "Calibration Library");
    this.tabBox.addPage(projectControl, "Project Sync");
    this.tabBox.onPageSelected = function(index) {
@@ -2431,14 +2458,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.progressBar = new NebulisProgressBar(this);
    this.progressBar.visible = false;
 
-   // Dialog Bottom Buttons (Settings sub-window button + Close)
-   this.settingsDialogButton = new PushButton(this);
-   this.settingsDialogButton.text = "⚙ Settings & Preferences...";
-   this.settingsDialogButton.toolTip = "Open Nebulis Settings & Preferences dialog";
-   this.settingsDialogButton.onClick = function() {
-      self.openSettingsDialog();
-   };
-
+   // Bottom: Close. Settings is the header's button.
    this.closeButton = new PushButton(this);
    this.closeButton.text = "Close";
    this.closeButton.onClick = function() {
@@ -2447,7 +2467,6 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
    var bottomSizer = new HorizontalSizer;
    bottomSizer.spacing = 8;
-   bottomSizer.add(this.settingsDialogButton);
    bottomSizer.addStretch();
    bottomSizer.add(this.closeButton);
 
@@ -2959,7 +2978,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
                var file = archives[f];
                var fNode = new TreeBoxNode(this.projFilesTree);
                fNode.setText(0, file.originalName || file.filename);
-               fNode.setText(1, Math.round(file.size / 1024) + " KB");
+               fNode.setText(1, formatBytes(file.size));
                fNode.setText(2, file.uploadedAt ? String(file.uploadedAt).substring(0, 16).replace("T", " ") : "-");
             }
          } else {

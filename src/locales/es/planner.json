@@ -436,7 +436,7 @@
     "replaceMessage_one": "Esto elimina el {{count}} objetivo ya programado para {{nightLabel}} y lo sustituye por estos {{newCount}}.",
     "replaceMessage_other": "Esto elimina los {{count}} objetivos ya programados para {{nightLabel}} y los sustituye por estos {{newCount}}.",
     "replace": "Sustituir",
-    "favorGoals": "Dar prioridad a los objetos con tiempo pendiente para sus objetivos",
+    "favorGoals": "Favorecer los objetos con objetivos pendientes, primero los más cerca de un apilado limpio",
     "goalsComplete": "Objetivos alcanzados, excluidos: {{names}}",
     "goalFilterTitle": "Filtro {{filter}}: quedan {{duration}} antes de este bloque",
     "avoidClouds": "Saltar las horas nubladas (previsión)",

@@ -436,7 +436,7 @@
     "replaceMessage_one": "This clears the {{count}} target already scheduled for {{nightLabel}} and replaces it with these {{newCount}}.",
     "replaceMessage_other": "This clears the {{count}} targets already scheduled for {{nightLabel}} and replaces them with these {{newCount}}.",
     "replace": "Replace",
-    "favorGoals": "Favor objects with time left toward their goals",
+    "favorGoals": "Favor objects with goals left, those closest to a clean stack first",
     "goalsComplete": "Goals reached, left out: {{names}}",
     "goalFilterTitle": "Shot through {{filter}}: {{duration}} left before this block",
     "avoidClouds": "Skip cloudy hours (forecast)",

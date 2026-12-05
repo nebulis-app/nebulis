@@ -6,10 +6,13 @@ import { Hourglass, ChevronRight, ChevronDown, Pencil, Plus, X, Loader2, AlertTr
 import { useTheme } from '../../hooks/useTheme';
 import {
   getIntegrationByFilter,
+  getObjectSignalToNoise,
   saveIntegrationGoals,
   type FilterIntegration,
+  type FilterSignalToNoise,
   type IntegrationGoal,
 } from '../../lib/api/library';
+import { Tip } from '../ui/Tip';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import type { SuggestedFilter } from '../../lib/integrationSuggestion';
@@ -83,6 +86,15 @@ export function ObjectIntegrationSection({
 
   const filters = data?.filters ?? [];
   const hasContent = filters.length > 0;
+  // Signal-to-noise reached per filter: read only once the integration is, and only where there are frames.
+  const { data: snr } = useQuery({
+    queryKey: ['object-snr', objectId],
+    queryFn: () => getObjectSignalToNoise(objectId),
+    enabled: !!objectId && hasContent,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const snrOf = (filter: string | null) => snr?.filters.find(f => f.filter === filter);
 
   // Same null-means-follow-default / reset-on-object-change pattern as
   // ObjectProcessedSection.
@@ -250,6 +262,7 @@ export function ObjectIntegrationSection({
                 <FilterRow
                   key={rowKey(f.filter)}
                   row={f}
+                  snr={snrOf(f.filter)}
                   label={filterLabel(f.filter)}
                   isDark={isDark}
                   compact={compact}
@@ -353,6 +366,7 @@ export function ObjectIntegrationSection({
 
 function FilterRow({
   row,
+  snr,
   label,
   isDark,
   compact,
@@ -360,6 +374,7 @@ function FilterRow({
   onToggle,
 }: {
   row: FilterIntegration;
+  snr?: FilterSignalToNoise;
   label: string;
   isDark: boolean;
   compact: boolean;
@@ -416,6 +431,7 @@ function FilterRow({
           </>
         )}
       </button>
+      {snr && snr.measuredFrames > 0 && <SnrLine snr={snr} isDark={isDark} />}
       {open && hasNights && (
         <ul className={`mt-2 space-y-0.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
           {row.nights.map(n => (
@@ -432,5 +448,40 @@ function FilterRow({
         </ul>
       )}
     </div>
+  );
+}
+
+/** Past this, hours left say more about the estimate than about the night: the filter is very faint here, or the object
+ *  fills the frame and barely stands out of what surrounds it. */
+const FAR_HOURS = 100;
+
+/** Hours as the row shows them, to the nearest 10 minutes and never under 10. */
+function hoursText(hours: number): string {
+  return formatDuration(Math.max(600, Math.round(hours * 3600 / 600) * 600));
+}
+
+/**
+ * How far this filter's stack is from a clean result: the signal-to-noise reached against the goal, and the hours of
+ * exposure still needed at the rate this filter's frames bring. The tooltip says how it is worked out.
+ */
+function SnrLine({ snr, isDark }: { snr: FilterSignalToNoise; isDark: boolean }) {
+  const { t } = useTranslation('library');
+  const reached = snr.hoursLeft === 0;
+  const tip = [
+    t('objectDetail.integrationSection.snr.how', { measured: snr.measuredFrames, frames: snr.frames }),
+    snr.perHour !== null ? t('objectDetail.integrationSection.snr.rate', { perHour: Math.round(Math.sqrt(snr.perHour)) }) : null,
+    t('objectDetail.integrationSection.snr.goalWhere', { goal: snr.goal }),
+    snr.hoursLeft !== null && snr.hoursLeft > FAR_HOURS ? t('objectDetail.integrationSection.snr.farWhy') : null,
+  ].filter(Boolean).join(' ');
+  return (
+    <Tip text={tip} focusable className={`mt-1 block text-[0.6875rem] ${reached ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : (isDark ? 'text-slate-400' : 'text-slate-500')}`}>
+      {reached
+        ? t('objectDetail.integrationSection.snr.reached', { snr: Math.round(snr.snr), goal: snr.goal })
+        : snr.hoursLeft !== null && snr.hoursLeft > FAR_HOURS
+          ? t('objectDetail.integrationSection.snr.far', { snr: Math.round(snr.snr), goal: snr.goal, hours: FAR_HOURS })
+          : snr.hoursLeft !== null
+          ? t('objectDetail.integrationSection.snr.left', { snr: Math.round(snr.snr), goal: snr.goal, duration: hoursText(snr.hoursLeft) })
+          : t('objectDetail.integrationSection.snr.only', { snr: Math.round(snr.snr), goal: snr.goal })}
+    </Tip>
   );
 }

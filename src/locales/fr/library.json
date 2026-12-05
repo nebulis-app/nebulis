@@ -527,7 +527,17 @@
       },
       "notMeasured": "Non mesuré. Aucune brute synchronisée.",
       "summaryFromStacks": "{{total}} d’après les fichiers empilés",
-      "setGoal": "Définir un objectif"
+      "setGoal": "Définir un objectif",
+      "snr": {
+        "reached": "Rapport signal/bruit {{snr}} : propre (objectif {{goal}})",
+        "left": "Rapport signal/bruit {{snr}} sur {{goal}} · encore {{duration}} environ",
+        "only": "Rapport signal/bruit {{snr}} sur {{goal}}",
+        "how": "Estimé à partir de {{measured}} des {{frames}} images mesurées par l'analyse des images : chaque image dit de combien la partie la plus brillante de l'objet ressort du bruit du ciel, et un empilement les additionne comme la racine de la somme de leurs carrés. Les images rejetées ne comptent pas.",
+        "rate": "Une heure de plus avec ce filtre apporte à elle seule environ {{perHour}}.",
+        "goalWhere": "L'objectif, {{goal}}, se règle dans Paramètres → Bibliothèque.",
+        "far": "Rapport signal/bruit {{snr}} sur {{goal}} · plus de {{hours}} h encore",
+        "farWhy": "Plus de 100 heures signifie le plus souvent que l'objet est très faible dans ce filtre, ou plus grand que le champ : il ressort alors à peine de ce qui l'entoure."
+      }
     },
     "projectArchivesSection": {
       "heading": "Projets de traitement",

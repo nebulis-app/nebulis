@@ -527,7 +527,17 @@
       },
       "notMeasured": "Not measured. No sub-frames synced.",
       "summaryFromStacks": "{{total}} from the stacked files",
-      "setGoal": "Set a goal"
+      "setGoal": "Set a goal",
+      "snr": {
+        "reached": "Signal-to-noise {{snr}}: clean (goal {{goal}})",
+        "left": "Signal-to-noise {{snr}} of {{goal}} · about {{duration}} more",
+        "only": "Signal-to-noise {{snr}} of {{goal}}",
+        "how": "Estimated from {{measured}} of {{frames}} frames measured by Frame Analysis: each frame says how far the object's brighter part stands out of the sky's noise, and a stack adds them as the root of the sum of their squares. Rejected frames are left out.",
+        "rate": "One more hour with this filter brings about {{perHour}} on its own.",
+        "goalWhere": "The goal, {{goal}}, is set in Settings → Library.",
+        "far": "Signal-to-noise {{snr}} of {{goal}} · over {{hours}} h more",
+        "farWhy": "Over 100 hours usually means the object is very faint in this filter, or larger than the frame, where it barely stands out of what surrounds it."
+      }
     },
     "projectArchivesSection": {
       "heading": "Processing Projects",

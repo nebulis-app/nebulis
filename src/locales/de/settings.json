@@ -1691,6 +1691,13 @@
     "secretClear": "Schlüssel entfernen",
     "eventsLabel": "Ereignisse",
     "event": {
+      "asiair": {
+        "trouble": {
+          "short": "ASIAIR-Problem",
+          "label": "ASIAIR-Nacht läuft schief",
+          "help": "Während ein ASIAIR aufnimmt: Guiding verloren oder gestoppt während der Lights, Autofokus fehlgeschlagen oder Fokus driftet (Autofokus-Sterne deutlich größer als beim ersten der Nacht), und erneut, wenn es vorbei ist. Nebulis hört dem ASIAIR nachts nur zu, solange dies aktiv ist; es wird nichts an ihn gesendet."
+        }
+      },
       "night": {
         "clear": {
           "short": "Klare Nacht",

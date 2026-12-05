@@ -7,7 +7,7 @@
  * parity test in tests/backend/alertMessages.test.ts keeps it that way.
  */
 import type {
-  AlertDetails, AlertEvent, AlertLanguage, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData, WatchdogAlertData,
+  AlertDetails, AlertEvent, AlertLanguage, AsiairTroubleAlertData, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData, WatchdogAlertData,
 } from './types.js';
 
 export interface AlertMessage {
@@ -113,6 +113,21 @@ const STRINGS = {
     watchdogLastFrame: 'Last frame: {frame}',
     watchdogRecoveredTitle: '{object}: back to normal',
     watchdogRecoveredBody: 'The last {window} frames are good again: no more {problem}.',
+    asiairGuiding: 'guiding lost',
+    asiairAutofocus: 'autofocus failed',
+    asiairFocusDrift: 'focus drifting',
+    asiairTitle: '{telescope}: {trouble}',
+    asiairGuidingStopped: 'Not guiding for {minutes} min while taking light frames ({state}).',
+    asiairGuidingLosses: 'The guide star was lost {count} times in the last 10 minutes.',
+    asiairGuidingAdvice: 'Clouds, the guide star, or the mount?',
+    asiairAutofocusBody: 'The last autofocus did not find focus. Frames may be soft until the next one.',
+    asiairDriftBody: 'Autofocus star size {hfd} against {first} at the first autofocus tonight with this filter.',
+    asiairDriftAdvice: 'Dew on the optics, or the focuser slipping?',
+    asiairTarget: 'Target: {target}',
+    asiairRecoveredTitle: '{telescope}: back to normal',
+    asiairGuidingBack: 'Guiding again.',
+    asiairAutofocusBack: 'An autofocus succeeded again.',
+    asiairDriftBack: 'Autofocus star size {hfd}, close to {first} again.',
     seeing1: 'excellent', seeing2: 'good', seeing3: 'average', seeing4: 'poor', seeing5: 'bad',
     updateTitle: 'Nebulis {version} is available',
     updateBody: 'You are on {current}. Open Settings to update.',
@@ -204,6 +219,21 @@ const STRINGS = {
     watchdogLastFrame: 'Dernière image : {frame}',
     watchdogRecoveredTitle: '{object} : retour à la normale',
     watchdogRecoveredBody: 'Les {window} dernières images sont de nouveau bonnes : plus de {problem}.',
+    asiairGuiding: 'guidage perdu',
+    asiairAutofocus: 'autofocus en échec',
+    asiairFocusDrift: 'mise au point qui dérive',
+    asiairTitle: '{telescope} : {trouble}',
+    asiairGuidingStopped: 'Pas de guidage depuis {minutes} min pendant les poses de lights ({state}).',
+    asiairGuidingLosses: 'Étoile guide perdue {count} fois ces 10 dernières minutes.',
+    asiairGuidingAdvice: 'Nuages, étoile guide ou monture ?',
+    asiairAutofocusBody: 'Le dernier autofocus n’a pas trouvé la mise au point. Les images peuvent être floues jusqu’au prochain.',
+    asiairDriftBody: 'Taille des étoiles à l’autofocus : {hfd} contre {first} au premier autofocus de la nuit avec ce filtre.',
+    asiairDriftAdvice: 'Buée sur l’optique, ou focuser qui glisse ?',
+    asiairTarget: 'Cible : {target}',
+    asiairRecoveredTitle: '{telescope} : retour à la normale',
+    asiairGuidingBack: 'Le guidage a repris.',
+    asiairAutofocusBack: 'Un autofocus a de nouveau réussi.',
+    asiairDriftBack: 'Taille des étoiles à l’autofocus : {hfd}, de nouveau proche de {first}.',
     seeing1: 'excellent', seeing2: 'bon', seeing3: 'moyen', seeing4: 'médiocre', seeing5: 'mauvais',
     updateTitle: 'Nebulis {version} est disponible',
     updateBody: 'Version installée : {current}. Ouvrez les paramètres pour mettre à jour.',
@@ -295,6 +325,21 @@ const STRINGS = {
     watchdogLastFrame: 'Letzte Aufnahme: {frame}',
     watchdogRecoveredTitle: '{object}: wieder normal',
     watchdogRecoveredBody: 'Die letzten {window} Aufnahmen sind wieder gut. Problem behoben: {problem}.',
+    asiairGuiding: 'Guiding verloren',
+    asiairAutofocus: 'Autofokus fehlgeschlagen',
+    asiairFocusDrift: 'Fokus driftet',
+    asiairTitle: '{telescope}: {trouble}',
+    asiairGuidingStopped: 'Seit {minutes} min kein Guiding während der Light-Aufnahmen ({state}).',
+    asiairGuidingLosses: 'Leitstern in den letzten 10 Minuten {count}-mal verloren.',
+    asiairGuidingAdvice: 'Wolken, der Leitstern oder die Montierung?',
+    asiairAutofocusBody: 'Der letzte Autofokus hat keinen Fokus gefunden. Aufnahmen können bis zum nächsten unscharf sein.',
+    asiairDriftBody: 'Sterngröße beim Autofokus {hfd} gegenüber {first} beim ersten Autofokus der Nacht mit diesem Filter.',
+    asiairDriftAdvice: 'Tau auf der Optik, oder rutscht der Fokussierer?',
+    asiairTarget: 'Ziel: {target}',
+    asiairRecoveredTitle: '{telescope}: wieder normal',
+    asiairGuidingBack: 'Guiding läuft wieder.',
+    asiairAutofocusBack: 'Ein Autofokus war wieder erfolgreich.',
+    asiairDriftBack: 'Sterngröße beim Autofokus {hfd}, wieder nahe {first}.',
     seeing1: 'ausgezeichnet', seeing2: 'gut', seeing3: 'mittel', seeing4: 'schlecht', seeing5: 'sehr schlecht',
     updateTitle: 'Nebulis {version} ist verfügbar',
     updateBody: 'Installiert ist {current}. Öffnen Sie die Einstellungen zum Aktualisieren.',
@@ -386,6 +431,21 @@ const STRINGS = {
     watchdogLastFrame: 'Última toma: {frame}',
     watchdogRecoveredTitle: '{object}: todo normal de nuevo',
     watchdogRecoveredBody: 'Las últimas {window} tomas vuelven a ser buenas: ya no hay {problem}.',
+    asiairGuiding: 'guiado perdido',
+    asiairAutofocus: 'autoenfoque fallido',
+    asiairFocusDrift: 'enfoque a la deriva',
+    asiairTitle: '{telescope}: {trouble}',
+    asiairGuidingStopped: 'Sin guiado desde hace {minutes} min mientras se toman lights ({state}).',
+    asiairGuidingLosses: 'Estrella guía perdida {count} veces en los últimos 10 minutos.',
+    asiairGuidingAdvice: '¿Nubes, la estrella guía o la montura?',
+    asiairAutofocusBody: 'El último autoenfoque no encontró el foco. Las tomas pueden salir blandas hasta el siguiente.',
+    asiairDriftBody: 'Tamaño de estrella en el autoenfoque {hfd} frente a {first} en el primer autoenfoque de la noche con este filtro.',
+    asiairDriftAdvice: '¿Rocío en la óptica, o el enfocador se desliza?',
+    asiairTarget: 'Objetivo: {target}',
+    asiairRecoveredTitle: '{telescope}: todo normal de nuevo',
+    asiairGuidingBack: 'El guiado se ha reanudado.',
+    asiairAutofocusBack: 'Un autoenfoque ha vuelto a funcionar.',
+    asiairDriftBack: 'Tamaño de estrella en el autoenfoque {hfd}, de nuevo cerca de {first}.',
     seeing1: 'excelente', seeing2: 'bueno', seeing3: 'medio', seeing4: 'malo', seeing5: 'muy malo',
     updateTitle: 'Nebulis {version} está disponible',
     updateBody: 'Versión instalada: {current}. Abre Configuración para actualizar.',
@@ -477,6 +537,21 @@ const STRINGS = {
     watchdogLastFrame: 'Laatste opname: {frame}',
     watchdogRecoveredTitle: '{object}: weer normaal',
     watchdogRecoveredBody: 'De laatste {window} opnames zijn weer goed: geen {problem} meer.',
+    asiairGuiding: 'guiding kwijt',
+    asiairAutofocus: 'autofocus mislukt',
+    asiairFocusDrift: 'focus verloopt',
+    asiairTitle: '{telescope}: {trouble}',
+    asiairGuidingStopped: 'Al {minutes} min geen guiding tijdens light-opnamen ({state}).',
+    asiairGuidingLosses: 'Gidsster de laatste 10 minuten {count} keer kwijt.',
+    asiairGuidingAdvice: 'Wolken, de gidsster of de montering?',
+    asiairAutofocusBody: 'De laatste autofocus vond geen focus. Opnamen kunnen tot de volgende onscherp zijn.',
+    asiairDriftBody: 'Stergrootte bij autofocus {hfd} tegen {first} bij de eerste autofocus van de nacht met dit filter.',
+    asiairDriftAdvice: 'Dauw op de optiek, of slipt de focuser?',
+    asiairTarget: 'Doel: {target}',
+    asiairRecoveredTitle: '{telescope}: weer normaal',
+    asiairGuidingBack: 'Guiding loopt weer.',
+    asiairAutofocusBack: 'Een autofocus is weer gelukt.',
+    asiairDriftBack: 'Stergrootte bij autofocus {hfd}, weer dicht bij {first}.',
     seeing1: 'uitstekend', seeing2: 'goed', seeing3: 'gemiddeld', seeing4: 'slecht', seeing5: 'zeer slecht',
     updateTitle: 'Nebulis {version} is beschikbaar',
     updateBody: 'Geïnstalleerd: {current}. Open Instellingen om bij te werken.',
@@ -691,6 +766,35 @@ function watchdogMessage(d: WatchdogAlertData, s: (typeof STRINGS)[AlertLanguage
   return { title: fill(s.watchdogTitle, { object: d.objectName, problem }), body: lines.join('\n'), tags: [keys.tag], url: null, lead: lines[0] ?? null };
 }
 
+const ASIAIR_TROUBLE_KEYS = {
+  guiding: { name: 'asiairGuiding', back: 'asiairGuidingBack', tag: 'dart' },
+  autofocus: { name: 'asiairAutofocus', back: 'asiairAutofocusBack', tag: 'eyeglasses' },
+  focusDrift: { name: 'asiairFocusDrift', back: 'asiairDriftBack', tag: 'eyeglasses' },
+} as const;
+
+function asiairTroubleMessage(d: AsiairTroubleAlertData, s: (typeof STRINGS)[AlertLanguage]): AlertMessage {
+  const keys = ASIAIR_TROUBLE_KEYS[d.trouble];
+  const trouble = s[keys.name];
+  const hfd = (v: number | null) => (v === null ? '?' : v.toFixed(2));
+  const target = d.target ? fill(s.asiairTarget, { target: d.target }) : null;
+  if (d.kind === 'recovered') {
+    const body = [fill(s[keys.back], { hfd: hfd(d.hfd), first: hfd(d.firstHfd) }), target].filter((l): l is string => l !== null).join('\n');
+    return { title: fill(s.asiairRecoveredTitle, { telescope: d.telescopeName, trouble }), body, tags: ['white_check_mark'], url: null, lead: null };
+  }
+  const lines: string[] = [];
+  if (d.trouble === 'guiding') {
+    if (d.minutes !== null) lines.push(fill(s.asiairGuidingStopped, { minutes: d.minutes, state: d.guiderState ?? '?' }));
+    if (d.losses !== null) lines.push(fill(s.asiairGuidingLosses, { count: d.losses }));
+    lines.push(s.asiairGuidingAdvice);
+  } else if (d.trouble === 'autofocus') {
+    lines.push(s.asiairAutofocusBody);
+  } else {
+    lines.push(fill(s.asiairDriftBody, { hfd: hfd(d.hfd), first: hfd(d.firstHfd) }), s.asiairDriftAdvice);
+  }
+  if (target) lines.push(target);
+  return { title: fill(s.asiairTitle, { telescope: d.telescopeName, trouble }), body: lines.join('\n'), tags: [keys.tag], url: null, lead: lines[0] ?? null };
+}
+
 /** One of eight compass points for an azimuth, from a comma list in the message language (N first, clockwise). */
 export function compassPoint(azimuth: number, points: string): string {
   const names = points.split(',');
@@ -771,6 +875,8 @@ export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: Ale
     }
     case 'night.watchdog':
       return watchdogMessage(event.data, s);
+    case 'asiair.trouble':
+      return asiairTroubleMessage(event.data, s);
     case 'goal.reached': {
       const d = event.data;
       const lines = d.filters.map(f => fill(f.filter === null ? s.goalReachedLineNoFilter : s.goalReachedLine, {

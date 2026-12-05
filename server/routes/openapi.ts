@@ -5707,6 +5707,43 @@ export const spec = {
         responses: { 200: { description: 'The sessions, empty when the night was not logged' } },
       },
     },
+    '/telescopes/{id}/asiair/conditions': {
+      get: {
+        summary: 'The sky now at the observing site, for an ASIAIR',
+        tags: ['Telescopes'],
+        description: "Cloud, dew, wind, seeing and the Moon now at the active observing site, as a Seestar's Control page reads them. Null when the site has no coordinates.",
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'The conditions, or null' }, 404: { description: 'NOT_FOUND' } },
+      },
+    },
+    '/telescopes/{id}/asiair/live': {
+      get: {
+        summary: "An ASIAIR's night as it happens",
+        tags: ['Telescopes'],
+        description: "Listening only, nothing is sent to the device. The first ask opens connections to the ASIAIR's imager (port 4700: sensor temperature, cooler power, Wi-Fi) and guider (port 4400, PHD2 event protocol: guide steps, star lost, settling, app state); they close 90 seconds after the last ask. The plan (target, batch progress, last autofocus, flips, problems, recent events) comes from the night's Autorun log, read again at most once a minute while asked. Guide offsets are in arc-seconds when the guide camera's pixel scale is known from a guide log, else in pixels.",
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'The live state' },
+          404: { description: 'NOT_FOUND' },
+          409: { description: 'NOT_ASIAIR' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/sessions/{date}/capture-log': {
+      get: {
+        summary: "An ASIAIR's own record of a night",
+        tags: ['Library (Local)'],
+        description: "What the ASIAIR logs of this observing night say, one entry per ASIAIR that logged it: the plan's targets with their light frames, events oldest first (targets, centering, autofocus with position, temperature and curve, meridian flips, rotator, guiding starts, stops and losses, filter changes, problems), and every guiding run with its RA, Dec and total RMS in arc-seconds and up to 400 samples. Read from the `log` folder of the ASIAIR's storage on each sync. The whole night, not only this object's part.",
+        parameters: [
+          { $ref: '#/components/parameters/objectId' },
+          { name: 'date', in: 'path', required: true, schema: { type: 'string' }, description: 'Observing night YYYY-MM-DD' },
+        ],
+        responses: {
+          200: { description: '`{ nights: [...] }`, empty when no ASIAIR logged that night' },
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
+    },
     '/library/objects/{objectId}/sessions/{date}/files': {
       get: {
         summary: 'List files in a local session',

@@ -76,6 +76,8 @@ export const OBJECT_ID_TABLES = [
   'projectArchives',
   'catalogCache',
   'catalogOverrides',
+  // The ASIAIR capture log's events name the object they were shot for; a renamed or merged object keeps them.
+  'asiairEvents',
 ] as const;
 
 function rewriteManifest(objectId: string, folderName: string): void {

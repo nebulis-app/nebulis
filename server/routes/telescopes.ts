@@ -18,6 +18,8 @@ import {
 } from '../lib/telescopes.js';
 import { reassignAllSessionsTelescope } from '../lib/library/observations.js';
 import { forgetScopeLink } from '../lib/seestar/scopeLink.js';
+import { asiairLive } from '../lib/asiair/live.js';
+import { getSkyConditions } from '../lib/seestar/skyConditions.js';
 import { dropLiveStack } from '../lib/liveStack/session.js';
 import { dropHealthTracker } from '../lib/seestar/sessionHealth.js';
 import { smbListDir } from '../lib/smb.js';
@@ -431,6 +433,32 @@ router.get('/:id/night-rate', (req: Request, res: Response) => {
     return;
   }
   res.apiSuccess(getTelescopeNightRate(id));
+});
+
+// GET /api/v1/telescopes/:id/asiair/live   An ASIAIR's night as it happens (lib/asiair/live.ts). Listening only: asking
+// opens the connections to its imager and guider events, and they close a minute and a half after the last ask.
+router.get('/:id/asiair/live', (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  if (!getProfileById(id)) {
+    res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
+    return;
+  }
+  const live = asiairLive(id);
+  if (!live) {
+    res.apiError(409, 'NOT_ASIAIR', 'This telescope is not an ASIAIR');
+    return;
+  }
+  res.apiSuccess(live);
+});
+
+// GET /api/v1/telescopes/:id/asiair/conditions   The sky now at the observing site, as a Seestar's Control page shows it.
+router.get('/:id/asiair/conditions', async (req: Request, res: Response) => {
+  const profile = getProfileById(String(req.params.id));
+  if (!profile || profile.kind !== 'asiair') {
+    res.apiError(404, 'NOT_FOUND', 'ASIAIR not found');
+    return;
+  }
+  res.apiSuccess(await getSkyConditions({ pointing: null }));
 });
 
 router.get('/:id/photo', (req: Request, res: Response) => {

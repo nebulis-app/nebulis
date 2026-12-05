@@ -85,6 +85,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'alerts', labelKey: 'alerts.language', keywords: 'notification language locale' },
   { group: 'alerts', labelKey: 'alerts.event.night.dew.label', keywords: 'dew heater' },
   { group: 'alerts', labelKey: 'alerts.event.night.watchdog.label', keywords: 'night watchdog frames focus clouds trails dew spots' },
+  { group: 'alerts', labelKey: 'alerts.event.asiair.trouble.label', keywords: 'asiair guiding guide star lost autofocus focus drift live' },
   { group: 'alerts', labelKey: 'alerts.event.iss.pass.label', keywords: 'iss space station satellite pass visible' },
   { group: 'alerts', labelKey: 'alerts.event.iss.transit.label', keywords: 'iss space station transit moon sun' },
   { group: 'alerts', labelKey: 'alerts.event.imaging.stalled.label', keywords: 'seestar stopped capturing clouds tracking frames' },

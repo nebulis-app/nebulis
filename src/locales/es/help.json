@@ -45,7 +45,8 @@
     "troubleshooting": "Solución de problemas",
     "control": "Centro de control",
     "controlSetup": "Configuración de Control",
-    "logbook": "Bitácora"
+    "logbook": "Bitácora",
+    "asiairNight": "Una noche ASIAIR"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -471,6 +472,30 @@
     "step3Body": "La página Bitácora muestra las entradas de cada noche con los objetos fotografiados esa noche. Filtra por tipo, busca en el texto o añade una entrada para cualquier noche. Su elemento de menú está oculto al principio: actívalo en Configuración → General → Barra de navegación.",
     "step3Alt": "La página Bitácora con las entradas de una noche bajo su fecha",
     "step3Caption": "Bitácora"
+  },
+  "asiairNight": {
+    "title": "Una noche ASIAIR",
+    "lead": "Nebulis lee lo que el ASIAIR escribe y anuncia durante un plan: sigues la noche en directo y la revisas después, sin enviar nada al ASIAIR.",
+    "step1Title": "Lee el registro del telescopio",
+    "step1Body": "Cada sincronización copia los registros nuevos del ASIAIR. En la página de la noche, la pestaña Registro del telescopio muestra las tomas por objetivo, los autoenfoques con la posición del enfocador y la temperatura, los cambios de meridiano y el error de guiado en una curva con las estrellas perdidas marcadas. Los problemas, como una resolución de placa fallida o una estrella guía perdida, también van una vez a la bitácora de la noche.",
+    "step1Alt": "La pestaña Registro del telescopio de una noche con tomas, autoenfoque, RMS de guiado y la curva de error",
+    "step1Caption": "Página de la noche → Registro del telescopio",
+    "step2Title": "Sigue la noche en directo",
+    "step2Body": "Abre Control y elige el ASIAIR. La página muestra el plan: el objetivo, el avance de la serie, la exposición en curso, las tomas de la noche, el último autoenfoque y los cambios de meridiano, con los últimos eventos al lado. Es de solo lectura: la app del ASIAIR conserva los controles.",
+    "step2Alt": "La página Control de un ASIAIR fotografiando M 31, con la barra de exposición y los últimos eventos",
+    "step2Caption": "Página Control → ASIAIR",
+    "step3Title": "Ve lo que hace el equipo",
+    "step3Body": "Cuando el ASIAIR centra un objetivo, enfoca o cambia de meridiano, la página lo indica, y los problemas aparecen en rojo. La tarjeta Equipo sigue la montura, el enfocador, la rueda de filtros y el rotador.",
+    "step3Alt": "La página Control mientras centra el objetivo, con resoluciones de placa fallidas en rojo",
+    "step3Caption": "Página Control → ASIAIR",
+    "step4Title": "Vigila el guiado",
+    "step4Body": "La tarjeta Guiado muestra el estado del guiado, el RMS de los últimos diez minutos y las estrellas perdidas, leídos de los eventos del guiador. La temperatura y la refrigeración de la cámara, el rotador, el Wi-Fi y la temperatura del ASIAIR están arriba.",
+    "step4Alt": "La página Control durante un cambio de meridiano, con el guiado y el estado del equipo",
+    "step4Caption": "Página Control → ASIAIR",
+    "step5Title": "Recibir un aviso cuando la noche va mal",
+    "step5Body": "En Configuración → Alertas, marca Noche ASIAIR que va mal en un canal o un iPhone. Mientras el Sol está bajo el horizonte, Nebulis escucha entonces al ASIAIR como la página Control y envía un mensaje cuando el guiado se pierde o se detiene durante los lights, cuando falla un autoenfoque o cuando el enfoque deriva (estrellas del autoenfoque bastante mayores que en el primero de la noche con el mismo filtro), y otra vez cuando pasa. Nunca se envía nada al ASIAIR, y solo se le escucha mientras esta alerta está marcada.",
+    "step5Alt": "La alerta Noche ASIAIR que va mal en la lista de eventos de un canal",
+    "step5Caption": "Configuración → Alertas"
   },
   "control": {
     "title": "Centro de control",

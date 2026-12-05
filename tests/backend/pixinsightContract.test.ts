@@ -463,4 +463,33 @@ describe('connector script: choosing and placing sub-frames', () => {
     expect(m.formatIntegration(1800)).toBe('30m');
     expect(m.formatIntegration(9 * 3600 + 25 * 60)).toBe('9h 25m');
   });
+
+  it('describes a download in progress: files, calibration sets, size, speed and time left', () => {
+    const m = loadScript();
+    const MB = 1024 * 1024;
+    expect(m.formatBytes(0)).toBe('0 MB');
+    expect(m.formatBytes(300 * 1024)).toBe('300 KB');
+    expect(m.formatBytes(12.4 * MB)).toBe('12.4 MB');
+    expect(m.formatBytes(3.2 * 1024 * MB)).toBe('3.20 GB');
+    expect(m.formatDuration(40)).toBe('40 s');
+    expect(m.formatDuration(12 * 60)).toBe('12 min');
+    expect(m.formatDuration(2 * 3600 + 5 * 60)).toBe('2 h 05 min');
+
+    // 25 of 100 frames (500 MB of 2000 MB) in 10 s: 50 MB/s, 30 s to go.
+    const p = { filesDone: 25, filesTotal: 100, setsDone: 0, setsTotal: 2, bytesDone: 500 * MB, bytesTotal: 2000 * MB };
+    expect(m.progressText(p, 10)).toEqual({
+      fraction: 0.25,
+      text: '25 / 100 files  ·  0 / 2 calibration sets  ·  500.0 MB of 1.95 GB  ·  50.0 MB/s  ·  about 30 s left',
+    });
+    // Before a second has passed there is no speed to tell.
+    expect(m.progressText(p, 0.5).text).toBe('25 / 100 files  ·  0 / 2 calibration sets  ·  500.0 MB of 1.95 GB');
+    // Sizes unknown: the count drives the bar.
+    expect(m.progressText({ filesDone: 0, filesTotal: 0, setsDone: 1, setsTotal: 4, bytesDone: 0, bytesTotal: 0 }, 5))
+      .toEqual({ fraction: 0.25, text: '1 / 4 calibration sets' });
+    // A failed file is told, and leaves what is left to fetch.
+    expect(m.progressText({ filesDone: 1, filesTotal: 3, setsDone: 0, setsTotal: 0, failed: 1, bytesDone: 0, bytesTotal: 0 }, 5))
+      .toEqual({ fraction: 0.5, text: '1 / 3 files  ·  1 failed' });
+    expect(m.progressText({ filesDone: 0, filesTotal: 0, setsDone: 0, setsTotal: 0, bytesDone: 0, bytesTotal: 0 }, 0).text)
+      .toBe('Preparing the download...');
+  });
 });

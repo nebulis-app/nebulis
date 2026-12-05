@@ -428,7 +428,11 @@
     "step4Title": "Groeperen en filteren op opstelling",
     "step4Body": "De objectpagina kan nachten groeperen op opstelling. De lijst met waarnemingen heeft een kolom Opstelling en een filter Opstelling.",
     "step4Alt": "Een objectpagina met nachten gegroepeerd op opstelling",
-    "step4Caption": "Objectpagina → Groeperen op opstelling"
+    "step4Caption": "Objectpagina → Groeperen op opstelling",
+    "step5Title": "Zien hoe ver elk filter van een schoon resultaat is",
+    "step5Body": "Onder de tijd van elk filter geeft de kaart Integratie de signaal-ruisverhouding: hoe ver het heldere deel van het object in de stack boven de ruis van de hemel uitsteekt, geschat uit de opnamen die de frame-analyse heeft gemeten. Daarna volgen de uren die nog nodig zijn om het doel te halen dat je instelt onder Instellingen → Bibliotheek → Doel voor de signaal-ruisverhouding (standaard 100). Ga erover met de muis om te zien uit hoeveel opnamen het komt en wat een uur meer oplevert. Afgekeurde opnamen tellen niet, en een wazige telt weinig, zoals in een gewogen stack. Met de optie die openstaande doelen voorrang geeft, neemt Plan mijn nacht eerst het filter op dat het dichtst bij zijn doel is, en laat een filter weg waarvan de stack al schoon is.",
+    "step5Alt": "De kaart Integratie met de signaal-ruisverhouding van elk filter en de uren tot het doel",
+    "step5Caption": "Objectpagina → Integratie → Signaal-ruisverhouding"
   },
   "skyMap": {
     "title": "Hemelkaart",

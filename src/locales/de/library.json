@@ -583,7 +583,17 @@
       },
       "notMeasured": "Nicht gemessen. Keine Einzelbilder synchronisiert.",
       "summaryFromStacks": "{{total}} aus den gestackten Dateien",
-      "setGoal": "Ziel setzen"
+      "setGoal": "Ziel setzen",
+      "snr": {
+        "reached": "Signal-Rausch-Verhältnis {{snr}}: sauber (Ziel {{goal}})",
+        "left": "Signal-Rausch-Verhältnis {{snr}} von {{goal}} · noch etwa {{duration}}",
+        "only": "Signal-Rausch-Verhältnis {{snr}} von {{goal}}",
+        "how": "Geschätzt aus {{measured}} von {{frames}} Aufnahmen, die die Frame-Analyse gemessen hat: Jede Aufnahme sagt, wie weit der hellere Teil des Objekts aus dem Rauschen des Himmels heraussticht, und ein Stack addiert sie als Wurzel der Summe ihrer Quadrate. Verworfene Aufnahmen zählen nicht.",
+        "rate": "Eine weitere Stunde mit diesem Filter bringt allein etwa {{perHour}}.",
+        "goalWhere": "Das Ziel, {{goal}}, legen Sie unter Einstellungen → Bibliothek fest.",
+        "far": "Signal-Rausch-Verhältnis {{snr}} von {{goal}} · noch über {{hours}} h",
+        "farWhy": "Über 100 Stunden bedeutet meist, dass das Objekt in diesem Filter sehr schwach ist oder größer als das Bildfeld, wo es sich kaum von seiner Umgebung abhebt."
+      }
     },
     "projectArchivesSection": {
       "heading": "Bearbeitungsprojekte",

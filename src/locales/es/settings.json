@@ -354,6 +354,10 @@
         "label": "Analizar fotogramas tras importar",
         "description": "Puntúa en segundo plano cada fotograma en bruto nuevo cuando termina una importación, para que la lista de subfotogramas ya esté completa al abrir una noche. Lee cada archivo FITS, por eso viene desactivado. Abrir una noche sigue analizándola bajo demanda."
       },
+      "snrGoal": {
+        "label": "Objetivo de relación señal/ruido",
+        "description": "La relación señal/ruido apilada de la parte más brillante de un objeto que cuenta como un resultado limpio. La página del objeto muestra las horas que faltan por filtro para alcanzarla, y Planificar mi noche favorece los filtros más cercanos. Medida por el análisis de fotogramas: súbela para nebulosas débiles."
+      },
       "solarSystem": {
         "label": "Asteroides y cometas",
         "description": "Anotar puede mostrar los asteroides y cometas que había en una imagen cuando se tomó. Consulta al servicio gratuito SkyBoT del IMCCE (París) la posición en el cielo y la hora de captura de la imagen, solo cuando activa la capa en el visor, y guarda la respuesta. Requiere una imagen con resolución astrométrica y hora de captura conocida."

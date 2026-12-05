@@ -428,7 +428,11 @@
     "step4Title": "Group and filter by rig",
     "step4Body": "The object page can group nights by rig. The Observations list has a Rig column and a Rig filter.",
     "step4Alt": "An object page with nights grouped by rig",
-    "step4Caption": "Object page → Group by rig"
+    "step4Caption": "Object page → Group by rig",
+    "step5Title": "See how far each filter is from a clean result",
+    "step5Body": "Under each filter's time, the Integration card gives its signal-to-noise: how far the object's brighter part stands out of the sky's noise in the stack, estimated from the frames Frame Analysis measured. It is followed by the hours still needed to reach the goal set under Settings → Library → Signal-to-noise goal (100 by default). Hover over it to see how many frames it comes from and what one more hour brings. Rejected frames do not count, and a hazy frame counts for little, as in a weighted stack. With Favor objects with goals left on, Plan My Night shoots the filter closest to its goal first, and leaves out a filter whose stack is already clean.",
+    "step5Alt": "The Integration card with each filter's signal-to-noise and the hours left to the goal",
+    "step5Caption": "Object page → Integration → Signal-to-noise"
   },
   "skyMap": {
     "title": "Sky map",

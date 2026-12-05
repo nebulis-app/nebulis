@@ -583,7 +583,17 @@
       },
       "notMeasured": "Niet gemeten. Geen subframes gesynchroniseerd.",
       "summaryFromStacks": "{{total}} volgens de gestackte bestanden",
-      "setGoal": "Doel instellen"
+      "setGoal": "Doel instellen",
+      "snr": {
+        "reached": "Signaal-ruisverhouding {{snr}}: schoon (doel {{goal}})",
+        "left": "Signaal-ruisverhouding {{snr}} van {{goal}} · nog ongeveer {{duration}}",
+        "only": "Signaal-ruisverhouding {{snr}} van {{goal}}",
+        "how": "Geschat uit {{measured}} van {{frames}} opnamen gemeten door de frame-analyse: elke opname zegt hoe ver het heldere deel van het object boven de ruis van de hemel uitsteekt, en een stack telt ze op als de wortel van de som van hun kwadraten. Afgekeurde opnamen tellen niet mee.",
+        "rate": "Eén uur meer met dit filter brengt op zichzelf ongeveer {{perHour}}.",
+        "goalWhere": "Het doel, {{goal}}, stel je in onder Instellingen → Bibliotheek.",
+        "far": "Signaal-ruisverhouding {{snr}} van {{goal}} · nog meer dan {{hours}} u",
+        "farWhy": "Meer dan 100 uur betekent meestal dat het object in dit filter erg zwak is, of groter dan het beeldveld, waar het nauwelijks boven zijn omgeving uitkomt."
+      }
     },
     "projectArchivesSection": {
       "heading": "Bewerkingsprojecten",

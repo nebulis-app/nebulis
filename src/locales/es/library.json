@@ -590,7 +590,17 @@
       },
       "notMeasured": "Sin medir. No hay subexposiciones sincronizadas.",
       "summaryFromStacks": "{{total}} según los archivos apilados",
-      "setGoal": "Fijar un objetivo"
+      "setGoal": "Fijar un objetivo",
+      "snr": {
+        "reached": "Relación señal/ruido {{snr}}: limpia (objetivo {{goal}})",
+        "left": "Relación señal/ruido {{snr}} de {{goal}} · unas {{duration}} más",
+        "only": "Relación señal/ruido {{snr}} de {{goal}}",
+        "how": "Estimada a partir de {{measured}} de {{frames}} fotogramas medidos por el análisis de fotogramas: cada fotograma dice cuánto destaca la parte más brillante del objeto sobre el ruido del cielo, y un apilado las suma como la raíz de la suma de sus cuadrados. Los fotogramas rechazados no cuentan.",
+        "rate": "Una hora más con este filtro aporta por sí sola unos {{perHour}}.",
+        "goalWhere": "El objetivo, {{goal}}, se ajusta en Configuración → Biblioteca.",
+        "far": "Relación señal/ruido {{snr}} de {{goal}} · más de {{hours}} h",
+        "farWhy": "Más de 100 horas suele significar que el objeto es muy débil en este filtro, o más grande que el campo, donde apenas destaca de lo que lo rodea."
+      }
     },
     "projectArchivesSection": {
       "heading": "Proyectos de procesado",

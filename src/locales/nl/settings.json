@@ -354,6 +354,10 @@
         "label": "Frames analyseren na import",
         "description": "Beoordeelt elke nieuwe ruwe frame op de achtergrond zodra een import klaar is, zodat de lijst met subframes al gevuld is als je een nacht opent. Elk FITS-bestand wordt gelezen, daarom staat dit standaard uit. Een nacht openen analyseert hem nog steeds op aanvraag."
       },
+      "snrGoal": {
+        "label": "Doel voor de signaal-ruisverhouding",
+        "description": "De gestackte signaal-ruisverhouding van het heldere deel van een object die als schoon resultaat telt. De objectpagina toont per filter de resterende uren om die te halen, en Plan mijn nacht geeft voorrang aan de filters die er het dichtst bij zijn. Gemeten door de frame-analyse: verhoog het voor zwakke nevels."
+      },
       "solarSystem": {
         "label": "Planetoïden en kometen",
         "description": "Annoteren kan de planetoïden en kometen tonen die bij de opname in beeld stonden. Daarvoor wordt de gratis dienst SkyBoT van het IMCCE (Parijs) gevraagd naar de hemelpositie en opnametijd van de foto, alleen als u de laag in de viewer aanzet, en het antwoord wordt bewaard. Vereist een astrometrisch opgeloste foto met bekende opnametijd."

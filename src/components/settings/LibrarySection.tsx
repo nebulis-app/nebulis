@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Settings as SettingsType } from '../../types';
-import { Sec, Row, Toggle, Seg } from './SettingsUI';
+import { Sec, Row, Toggle, Seg, getInputClass } from './SettingsUI';
 import { FilterAliasesSection } from './FilterAliasesSection';
 
 export type LibraryPane = 'display' | 'gallery' | 'slideshow' | 'organization' | 'processing';
@@ -128,6 +128,25 @@ export function LibrarySection({
             checked={form.autoMeasureFrames ?? false}
             onChange={v => setForm(f => ({ ...f, autoMeasureFrames: v }))}
             label={t('librarySection.organization.autoMeasure.label')}
+          />
+        </Row>
+        <Row
+          label={t('librarySection.organization.snrGoal.label')}
+          description={t('librarySection.organization.snrGoal.description')}
+          isDark={isDark}
+        >
+          <input
+            type="number"
+            min={5}
+            max={1000}
+            step={5}
+            value={form.snrGoal ?? 100}
+            onChange={e => {
+              const n = parseInt(e.target.value, 10);
+              setForm(f => ({ ...f, snrGoal: Number.isFinite(n) && n >= 5 ? Math.min(n, 1000) : 100 }));
+            }}
+            aria-label={t('librarySection.organization.snrGoal.label')}
+            className={`w-24 ${getInputClass(isDark)}`}
           />
         </Row>
         <Row

@@ -41,6 +41,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'library', section: 'organization', labelKey: 'librarySection.filterAliases.title', keywords: 'filter names narrowband' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoSolve.label', keywords: 'plate solve astrometry' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoMeasure.label', keywords: 'fwhm hfr quality analyze' },
+  { group: 'library', section: 'processing', labelKey: 'librarySection.organization.snrGoal.label', keywords: 'snr signal noise goal hours left integration' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.solarSystem.label', keywords: 'asteroid comet skybot imcce minor planet annotate' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.comets.label', keywords: 'comet asteroid jpl horizons ephemeris planner' },
 

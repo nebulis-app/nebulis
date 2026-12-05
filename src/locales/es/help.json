@@ -428,7 +428,11 @@
     "step4Title": "Agrupar y filtrar por equipo",
     "step4Body": "La página de objeto puede agrupar las noches por equipo. La lista de observaciones tiene una columna Equipo y un filtro Equipo.",
     "step4Alt": "Una página de objeto con las noches agrupadas por equipo",
-    "step4Caption": "Página de objeto → Agrupar por equipo"
+    "step4Caption": "Página de objeto → Agrupar por equipo",
+    "step5Title": "Ver cuánto le falta a cada filtro para un resultado limpio",
+    "step5Body": "Bajo el tiempo de cada filtro, la tarjeta Integración da su relación señal/ruido: cuánto destaca la parte más brillante del objeto sobre el ruido del cielo en el apilado, estimada a partir de los fotogramas medidos por el análisis de fotogramas. Le siguen las horas que aún faltan para alcanzar el objetivo fijado en Configuración → Biblioteca → Objetivo de relación señal/ruido (100 por defecto). Pasa el cursor por encima para ver de cuántos fotogramas sale y qué aporta una hora más. Los fotogramas rechazados no cuentan, y uno con bruma cuenta poco, como en un apilado ponderado. Con la opción que favorece los objetivos pendientes, Planificar mi noche fotografía primero el filtro más cercano a su objetivo y deja fuera un filtro cuyo apilado ya está limpio.",
+    "step5Alt": "La tarjeta Integración con la relación señal/ruido de cada filtro y las horas que faltan hasta el objetivo",
+    "step5Caption": "Página del objeto → Integración → Relación señal/ruido"
   },
   "skyMap": {
     "title": "Mapa del cielo",

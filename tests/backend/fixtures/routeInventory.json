@@ -1485,6 +1485,13 @@
   },
   {
     "method": "GET",
+    "path": "/library/objects/:objectId/integration/snr",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/objects/:objectId/linked-files",
     "guards": [
       "requireAdmin",

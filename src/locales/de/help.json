@@ -428,7 +428,11 @@
     "step4Title": "Nach Setup gruppieren und filtern",
     "step4Body": "Die Objektseite kann Nächte nach Setup gruppieren. Die Beobachtungsliste hat eine Spalte „Setup“ und einen Setup-Filter.",
     "step4Alt": "Eine Objektseite mit nach Setup gruppierten Nächten",
-    "step4Caption": "Objektseite → Nach Setup gruppieren"
+    "step4Caption": "Objektseite → Nach Setup gruppieren",
+    "step5Title": "Sehen, wie weit jeder Filter von einem sauberen Ergebnis entfernt ist",
+    "step5Body": "Unter der Zeit jedes Filters zeigt die Karte Integration sein Signal-Rausch-Verhältnis: wie weit der hellere Teil des Objekts im Stack aus dem Rauschen des Himmels heraussticht, geschätzt aus den Aufnahmen, die die Frame-Analyse gemessen hat. Danach folgen die Stunden, die noch bis zum Ziel unter Einstellungen → Bibliothek → Ziel für das Signal-Rausch-Verhältnis fehlen (standardmäßig 100). Fahren Sie darüber, um zu sehen, aus wie vielen Aufnahmen es stammt und was eine weitere Stunde bringt. Verworfene Aufnahmen zählen nicht, und eine dunstige zählt wenig, wie in einem gewichteten Stack. Mit der Option für offene Ziele nimmt „Meine Nacht planen“ zuerst den Filter auf, der seinem Ziel am nächsten ist, und lässt einen Filter aus, dessen Stack schon sauber ist.",
+    "step5Alt": "Die Karte Integration mit dem Signal-Rausch-Verhältnis jedes Filters und den Stunden bis zum Ziel",
+    "step5Caption": "Objektseite → Integration → Signal-Rausch-Verhältnis"
   },
   "skyMap": {
     "title": "Himmelskarte",

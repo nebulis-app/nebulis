@@ -111,6 +111,10 @@
       "q": "Wie finde und entferne ich schlechte Frames?",
       "a": "Öffnen Sie die Beobachtungsseite einer Nacht und sehen Sie sich die Subframe-Liste an. Jeder Rohframe hat eine Bewertung von 0 bis 100 und eine Note „Gut“, „Mittel“ oder „Schlecht“ im Vergleich zum Rest seiner Nacht. Wählen Sie die schlechten aus und löschen Sie sie, oder markieren Sie Frames mit „Behalten“ oder „Verwerfen“, damit sie beim Export zum Stacken ausgelassen werden. Siehe Frame-Qualität und Stacking."
     },
+    "deleteCalibration": {
+      "q": "Wie lösche ich alte Kalibrierungsbilder?",
+      "a": "Öffnen Sie Kalibrierung im oberen Menü und tippen Sie auf den Papierkorb am Ende der Zeile eines Pakets: Bias, Darks, Flats oder Flat-Darks. Nach Ihrer Bestätigung werden die Dateien des Pakets endgültig von der Festplatte gelöscht. Beim Löschen von Flats werden sie auch von den Objekten entfernt, denen sie zugeordnet sind, und der Dialog nennt diese Objekte vorher. Bilder aus einem verknüpften Ordner werden nie gelöscht, da es Ihre eigenen Dateien sind."
+    },
     "locationSharing": {
       "q": "Sendet Nebulis meinen Standort irgendwohin?",
       "a": "Nur um Bedingungen für deinen Himmel abzurufen. Die Koordinaten deines Beobachtungsstandorts gehen an Open-Meteo und 7Timer für die Vorhersage, an DarkSkySites für deine Lichtverschmutzungsklasse und an OpenStreetMap Nominatim für den Ortsnamen. Das sind die Koordinaten des Standorts, den du in den Einstellungen angelegt hast, nicht der Standort deines Geräts, und sonst wird nichts übermittelt. Alle Dienste, die Nebulis nutzt, sind unter Einstellungen, Datenquellen aufgeführt."
@@ -397,9 +401,13 @@
     "step4Alt": "Der Dialog „Bilder analysieren“ mit Nachtauswahl und Frame-Liste",
     "step4Caption": "Objektseite → Bilder analysieren",
     "step5Title": "Export zum Stacken",
-    "step5Body": "Öffnen Sie das ...-Menü des Objekts und wählen Sie „Export zum Stacken“. Wählen Sie die gewünschten Nächte, und Nebulis erstellt eine ZIP-Datei mit den behaltenen Lights. Es fügt die passenden Darks, Flats, Flat-Darks und Bias aus Ihrer Kalibrierungsbibliothek hinzu, angeordnet für PixInsight WBPP oder Siril, und listet vor dem Download auf, was fehlt. „Subs kombinieren“ kann verworfene und schlechte Frames ebenfalls auslassen.",
+    "step5Body": "Öffnen Sie das ...-Menü des Objekts und wählen Sie „Export zum Stacken“. Wählen Sie die gewünschten Nächte, und Nebulis erstellt eine ZIP-Datei mit den behaltenen Lights. Es fügt die passenden Darks, Flats, Flat-Darks und Bias aus Ihrer Kalibrierungsbibliothek hinzu, angeordnet für PixInsight WBPP oder Siril, und listet vor dem Download auf, was fehlt. „Subs kombinieren“ kann verworfene und schlechte Frames ebenfalls auslassen. Flats werden nach dem Kamerawinkel der Lights zugeordnet. In einer Nacht mit Meridian-Flip dreht sich der Winkel der ASIAIR um 180°, während die Kamera bleibt, wie sie ist: Flats von beiden Seiten kalibrieren die ganze Nacht.",
     "step5Alt": "Der Dialog „Export zum Stacken“ mit gewählten Nächten, den passenden Kalibrierungsframes und einer Liste dessen, was fehlt",
     "step5Caption": "Objektseite → Export zum Stacken",
+    "step6Title": "Sehen, welche Kalibrierung fehlt",
+    "step6Body": "Die Seite Kalibrierung beginnt mit „Was fehlt“: die Darks, Flats und Flat-Darks oder Bias, für die den Nächten der letzten 7, 30 oder 90 Tage ein Satz fehlt, so zugeordnet wie beim „Export zum Stacken“. Nächte, die ein einziger Satz abdecken würde, teilen sich eine Zeile: Drei Nächte mit 300 s, Gain 100 und −10 °C brauchen nur einen Satz Darks. Öffnen Sie eine Zeile, um ihre Nächte zu sehen. Hat die Bibliothek einen ähnlichen Satz, nennt die Zeile, was ihn ausschließt, zum Beispiel Gain 120 statt 100 oder die Brennweite eines 0,75x-Reducers. Fahren Sie auf der Objektseite über die Spalte Kalibrierung einer Nacht, um dasselbe zu lesen. Flats passen nur zu Aufnahmen mit derselben Brennweite: Mit einem Reducer aufgenommene Flats kalibrieren nie eine Nacht ohne ihn.",
+    "step6Alt": "Die Karte „Was fehlt“ auf der Seite Kalibrierung, mit aufzunehmenden Darks und Flats und den Nächten, die darauf warten",
+    "step6Caption": "Kalibrierung → Was fehlt",
     "note": "Frame-Bewertungen werden im Vergleich zum Rest derselben Nacht gemessen. Ein schlechter Frame ist also einer, der für diese Nacht schwach ist, nicht einer, der einen festen Maßstab verfehlt."
   },
   "integration": {
@@ -540,7 +548,7 @@
     "step1Alt": "Einstellungen → Benachrichtigungen mit einer Kanalliste und dem Formular zum Hinzufügen eines Kanals",
     "step1Caption": "Einstellungen → Benachrichtigungen → Kanäle",
     "step2Title": "Die Ereignisse wählen",
-    "step2Body": "Wählen Sie für jeden Kanal die Ereignisse: eine klare Nacht naht, ein Import ist fertig oder fehlgeschlagen, oder ein Update ist verfügbar. Kanäle lassen sich pausieren. Die Prüfung auf klare Nächte läuft einmal jeden Abend zu einer Zeit, die Sie festlegen. Nachrichten gibt es auf Englisch, Französisch, Deutsch, Spanisch und Niederländisch.",
+    "step2Body": "Wählen Sie für jeden Kanal die Ereignisse: eine klare Nacht naht, ein Import ist fertig oder fehlgeschlagen, oder ein Update ist verfügbar. Kanäle lassen sich pausieren. Die Prüfung auf klare Nächte läuft einmal jeden Abend zu einer Zeit, die Sie festlegen. Nachrichten gibt es auf Englisch, Französisch, Deutsch, Spanisch und Niederländisch. „Kalibrierung fehlt für heute Nacht“ nennt zur selben Abendzeit die Darks, Flats und Bias, die die geplanten Ziele brauchen und die in Ihrer Kalibrierungsbibliothek fehlen, damit Sie sie vorher aufnehmen können.",
     "step2Alt": "Die Ereignisschalter eines Kanals und die Uhrzeit für klare Nächte",
     "step2Caption": "Benachrichtigungen → Ereignisse",
     "step3Title": "Push an iPhones",
@@ -822,16 +830,16 @@
   },
   "pixinsight": {
     "title": "PixInsight-Integration",
-    "lead": "Durchsuchen Sie Ihre Bibliothek direkt in PixInsight, laden Sie die Subframes einer Nacht herunter, finden Sie passende Kalibrierungsframes und sichern Sie Ihre Bearbeitungsprojekte. Schalten Sie die Integration zuerst unter Einstellungen → Integrationen ein.",
+    "lead": "Durchsuchen Sie Ihre Bibliothek direkt in PixInsight, laden Sie die Subframes einer Nacht mit ihren Kalibrierungsframes herunter, veröffentlichen Sie Ihr fertiges Bild und sichern Sie Ihre Bearbeitungsprojekte. Schalten Sie die Integration zuerst unter Einstellungen → Integrationen ein.",
     "step1Title": "Einschalten",
     "step1Body": "Öffnen Sie Einstellungen → Integrationen, schalten Sie die PixInsight-Integration ein und speichern Sie. Nebulis stellt den Connector dann unter seiner eigenen Adresse bereit.",
     "step2Title": "Nebulis-Repository in PixInsight hinzufügen",
-    "step2Body": "Wähle in PixInsight Resources → Updates → Manage Repositories → Add und füge die unter dem Schalter angezeigte Repository-URL ein (mit abschließendem Schrägstrich). Führe dann Resources → Updates → Check for Updates aus, wende das Update an und starte PixInsight neu. Nach einem Nebulis-Upgrade hält dieselbe Prüfung den Connector aktuell.",
+    "step2Body": "Wählen Sie in PixInsight Resources → Updates → Manage Repositories → Add und fügen Sie die unter dem Schalter angezeigte Repository-URL ein (mit abschließendem Schrägstrich). Führen Sie dann Resources → Updates → Check for Updates aus, wenden Sie das Update an und starten Sie PixInsight neu. Nach einem Nebulis-Upgrade hält dieselbe Prüfung den Connector aktuell.",
     "step3Title": "API-Schlüssel erstellen",
-    "step3Body": "Öffne Einstellungen → API-Schlüssel, erstelle einen nach deinem Computer benannten Schlüssel und kopiere ihn. Er wird nur einmal angezeigt. Der Schlüssel hat deine Rechte: Ein Admin-Schlüssel kann Projektdateien hochladen, ein Betrachter-Schlüssel nur durchsuchen und herunterladen.",
+    "step3Body": "Öffnen Sie Einstellungen → API-Schlüssel, erstellen Sie einen nach Ihrem Computer benannten Schlüssel und kopieren Sie ihn. Er wird nur einmal angezeigt. Der Schlüssel hat Ihre Rechte: Ein Admin-Schlüssel kann Bilder veröffentlichen und Projektdateien hochladen, ein Betrachter-Schlüssel nur durchsuchen und herunterladen.",
     "step4Title": "Verbinden und nutzen",
-    "step4Body": "Öffne in PixInsight Script → Nebulis → Nebulis Connector, klicke auf Einstellungen, gib die Adresse dieses Servers und den Schlüssel ein und teste die Verbindung. „Library & Download“ lädt die Einzelbilder der angehakten Nächte und Filter, auf Wunsch nur die behaltenen, in einen Ordner pro Nacht und Filter. Ein zweiter Lauf lädt nur, was noch fehlt. Dazu lädt es die passenden Darks, Flats und Bias, wie sie „Export zum Stacken“ auswählt. „Calibration Library“ findet passende Darks, Flats und Bias, und „Project Sync“ legt Prozess-Icons und Projektdateien beim Objekt unter Projektarchive ab.",
-    "troubleshooting": "Unter der Repository-URL erscheint nichts, wenn die Funktion ausgeschaltet ist. Zum Hochladen von Projektdateien wird der Befehl curl benötigt, der in Windows 10 und neuer, macOS und den meisten Linux-Systemen enthalten ist."
+    "step4Body": "Öffnen Sie in PixInsight Script → Nebulis → Nebulis Connector und klicken Sie auf Settings. „Find“ sucht diesen Server in Ihrem Netzwerk und trägt seine Adresse ein, oder Sie geben sie selbst ein. Fügen Sie den Schlüssel ein und testen Sie die Verbindung. „Library & Download“ lädt die Einzelbilder der angehakten Nächte und Filter, auf Wunsch nur die behaltenen, in einen Ordner pro Nacht und Filter, mit den passenden Darks, Flats und Bias, wie sie „Export zum Stacken“ auswählt. Bereits heruntergeladene Nächte sind nicht angehakt, und jeder Lauf lädt nur, was noch fehlt. Ein Objekt, das mit mehreren Ausrüstungen aufgenommen wurde, bekommt einen Ordner pro Ausrüstung, damit WBPP sie nie vermischt. „Calibration Library“ findet passende Darks, Flats und Bias. „Project Sync“ veröffentlicht das geöffnete Bild beim Objekt, kann es als Bearbeitet markieren und legt Prozess-Icons und Projektdateien unter Projektarchive ab.",
+    "troubleshooting": "Unter der Repository-URL erscheint nichts, wenn die Funktion ausgeschaltet ist. Downloads und Uploads laufen über den Befehl curl, der in Windows 10 und neuer, macOS und den meisten Linux-Systemen enthalten ist. „Find“ braucht zusätzlich PowerShell (Windows), Perl oder Python 3 und den UDP-Port 47890 offen zum Server."
   },
   "troubleshooting": {
     "title": "Fehlerbehebung",
@@ -840,7 +848,8 @@
     "bullet2": "Ein Import hängt oder ist langsam: Schwaches Wi-Fi und große FITS-Dateien sind die üblichen Ursachen. Abbrechen und erneut versuchen; er setzt dort fort, wo er aufgehört hat.",
     "bullet3": "Eine neue Sitzung erscheint nicht: Löschen Sie Filter in der Bibliothek, prüfen Sie das Importprotokoll auf der Sicherungsseite, und führen Sie den Import dann erneut aus.",
     "bullet4": "Der Planer ist leer: Fast immer ist der Standort nicht gesetzt oder die Mindesthöhe zu hoch. Prüfen Sie Einstellungen → Himmel und senken Sie sie.",
-    "bullet5": "Die Bibliothek sagt, sie sei nicht verfügbar: Prüfen Sie, ob das Laufwerk, auf dem sie gespeichert ist, angeschlossen ist, oder ob die Netzwerkfreigabe erreichbar ist."
+    "bullet5": "Die Bibliothek sagt, sie sei nicht verfügbar: Prüfen Sie, ob das Laufwerk, auf dem sie gespeichert ist, angeschlossen ist, oder ob die Netzwerkfreigabe erreichbar ist.",
+    "bullet6": "Die Seite Steuerung zeigt Nicht erreichbar, während das Bild des Teleskops sich weiter aktualisiert: Bild und Steuerung nutzen zwei getrennte Verbindungen, und nur die Steuerung schlägt fehl. Öffnen Sie den Hinweis Nicht erreichbar, um den Grund zu lesen. Steht dort, dass die Verbindung geschlossen wurde, aktualisieren Sie Nebulis: Eine neuere Seestar-Firmware kann ein neueres Nebulis erfordern. Das Server-Log sagt dasselbe, einmal, in einer Zeile, die mit [control] telescope status could not be read beginnt."
   },
   "mobileAppsPromo": {
     "title": "Nebulis Mobile Apps",

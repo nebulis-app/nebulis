@@ -50,6 +50,18 @@ describe('scope readiness', () => {
     expect(levelOf(run(null, { keyPresent: true }).checks, 'control')).toBe('fail');
   });
 
+  it('explains a telescope that does not answer, not a button that cannot help (#99)', () => {
+    const away = { reachable: false, mount: { connected: false } } as unknown as SeestarStatus;
+    const { checks } = run(null, { status: away, keyPresent: true });
+    expect(checks.find(c => c.id === 'link')).toMatchObject({ level: 'fail', hint: 'unreachable' });
+    // The key is there: the channel is down because the telescope is, not because a file is missing.
+    expect(checks.find(c => c.id === 'control')).toMatchObject({ level: 'fail', hint: 'unreachable' });
+    // Reachable but not connected: the usual hint (press Connect).
+    const idle = { reachable: true, mount: { connected: false } } as unknown as SeestarStatus;
+    expect(run(null, { status: idle, keyPresent: true }).checks.find(c => c.id === 'link')).toEqual({ id: 'link', level: 'warn', value: null });
+    expect(run(null, { status: idle, keyPresent: true }).checks.find(c => c.id === 'control')?.hint).toBeUndefined();
+  });
+
   it('judges the battery by level, and by whether it is charging', () => {
     const level = (percent: number, charging: boolean) => levelOf(run(telemetry({ power: { ...telemetry().power, batteryPercent: percent, charging } })).checks, 'battery');
     expect(level(80, false)).toBe('ok');

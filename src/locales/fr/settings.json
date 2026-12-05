@@ -1794,6 +1794,13 @@
           "label": "Objectif à portée ce soir",
           "help": "À l’heure de la vérification du soir, les objectifs dont les heures restantes tiennent dans les heures de ciel dégagé prévues pendant que l’objet est visible ce soir, une fois par objectif. Dégagé signifie sous la limite de nuages de l’alerte de nuit claire. La Lune n’est pas prise en compte."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Calibration manquante",
+          "label": "Calibration manquante pour cette nuit",
+          "help": "À l’heure du contrôle du soir, les darks, flats et flat-darks ou bias dont les cibles planifiées de la nuit auront besoin et qui manquent dans la bibliothèque de calibration. Déduit de la dernière nuit imagée de chaque cible, comme l’appariement de l’export pour l’empilement ; une cible jamais imagée est ignorée. Une fois par nuit, seulement s’il manque quelque chose."
+        }
       }
     },
     "language": "Langue des messages",
@@ -2188,6 +2195,7 @@
       "seeingNote": "Une estimation approximative du modèle météo de 7Timer. À prendre comme une indication, pas comme une mesure.",
       "title": "Ciel maintenant",
       "clouds": "Nuages",
+      "cloudsTip": "Prévision pour l'heure en cours. Le graphique ci-dessous fait la moyenne des heures restantes de la nuit.",
       "dew": "Rosée",
       "dewRisk": {
         "none": "Aucune",
@@ -2512,6 +2520,9 @@
           "readiness": "Prêt",
           "toCheck": "à vérifier"
         },
+        "tiny": {
+          "temperature": "Temp."
+        },
         "label": "Indicateurs du télescope",
         "battery": "Batterie",
         "temperature": "Température",
@@ -2559,11 +2570,13 @@
         "checks": {
           "link": {
             "title": "Connexion au télescope",
-            "hint": "Nebulis n'atteint pas le télescope, ou il n'est pas connecté. Appuyez sur Connecter plus haut."
+            "hint": "Nebulis n'atteint pas le télescope, ou il n'est pas connecté. Appuyez sur Connecter plus haut.",
+            "hintUnreachable": "Le télescope ne répond pas : Connecter n'est donc pas encore disponible. Vérifiez qu'il est allumé et sur le même réseau que Nebulis. Si son image se met encore à jour alors que ce point reste rouge, Nebulis voit le télescope mais ne peut pas lui parler : la raison est indiquée sous Injoignable, en haut."
           },
           "control": {
             "title": "Canal de contrôle",
-            "hint": "Nécessaire pour le bras, la batterie, la mise en station et les mesures de cette page. Importez le fichier de l'application Seestar dans la configuration."
+            "hint": "Nécessaire pour le bras, la batterie, la mise en station et les mesures de cette page. Importez le fichier de l'application Seestar dans la configuration.",
+            "hintUnreachable": "Revient dès que le télescope répond : voir Connexion au télescope."
           },
           "battery": {
             "title": "Batterie",

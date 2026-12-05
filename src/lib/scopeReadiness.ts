@@ -17,6 +17,9 @@ export interface ReadinessCheck {
   level: CheckLevel;
   /** A short figure to show beside the name, already formatted (a percentage, a distance). Null when there is nothing to add. */
   value: string | null;
+  /** Which hint explains it: the check's own, or the one for a telescope that does not answer, where "press Connect"
+   *  or "import the app file" would send the reader to a button that cannot help. */
+  hint?: 'unreachable';
 }
 
 export type Verdict = 'ready' | 'check' | 'blocked' | 'unknown';
@@ -72,16 +75,18 @@ const round1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
 export function evaluateReadiness({ telemetry: t, status, keyPresent, site, imaging = false }: ReadinessInput): { verdict: Verdict; checks: ReadinessCheck[] } {
   const checks: ReadinessCheck[] = [];
-  const add = (id: CheckId, level: CheckLevel, value: string | null = null) => checks.push({ id, level, value });
+  const add = (id: CheckId, level: CheckLevel, value: string | null = null, hint?: ReadinessCheck['hint']) =>
+    checks.push({ id, level, value, ...(hint ? { hint } : {}) });
+  const unreachable = !!status && !status.reachable;
 
   // The two links to the telescope.
   if (status) {
-    if (!status.reachable) add('link', 'fail');
+    if (!status.reachable) add('link', 'fail', null, 'unreachable');
     else if (!status.mount.connected) add('link', 'warn');
     else add('link', 'ok');
   }
   if (keyPresent === false && !t) add('control', 'warn');
-  else if (keyPresent === true && !t) add('control', 'fail');
+  else if (keyPresent === true && !t) add('control', 'fail', null, unreachable ? 'unreachable' : undefined);
   else if (t) add('control', 'ok');
 
   if (t) {

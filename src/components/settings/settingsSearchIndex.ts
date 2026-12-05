@@ -96,6 +96,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'alerts', labelKey: 'alerts.event.goal.reached.label', keywords: 'integration goal hours filter done complete' },
   { group: 'alerts', labelKey: 'alerts.event.goal.close.label', keywords: 'integration goal hours left tonight finish' },
   { group: 'alerts', labelKey: 'alerts.event.night.poor.label', keywords: 'frame quality kept score bad night analysis' },
+  { group: 'alerts', labelKey: 'alerts.event.calibration.missing.label', keywords: 'dark flat bias calibration missing plan tonight' },
   { group: 'alerts', labelKey: 'alerts.event.import.finished.label' },
   { group: 'alerts', labelKey: 'alerts.event.import.failed.label' },
   { group: 'alerts', labelKey: 'alerts.event.update.available.label' },

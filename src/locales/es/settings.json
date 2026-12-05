@@ -1790,6 +1790,13 @@
           "label": "Objetivo al alcance esta noche",
           "help": "A la hora de la comprobación vespertina, los objetivos cuyas horas pendientes caben en las horas despejadas previstas mientras el objeto está visible esta noche, una vez por objetivo. Despejado significa dentro del límite de nubes del aviso de noche despejada. No se tiene en cuenta la Luna."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Falta calibración",
+          "label": "Falta calibración para esta noche",
+          "help": "A la hora de la comprobación de la tarde, los darks, flats y flat darks o bias que necesitarán los objetivos planificados de esta noche y que faltan en la biblioteca de calibración. Se deduce de la última noche fotografiada de cada objetivo, como empareja la exportación para apilar; un objetivo nunca fotografiado se omite. Una vez por noche y solo si falta algo."
+        }
       }
     },
     "language": "Idioma de los mensajes",

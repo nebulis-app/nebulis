@@ -540,7 +540,7 @@
     "step1Alt": "Einstellungen → Benachrichtigungen mit einer Kanalliste und dem Formular zum Hinzufügen eines Kanals",
     "step1Caption": "Einstellungen → Benachrichtigungen → Kanäle",
     "step2Title": "Die Ereignisse wählen",
-    "step2Body": "Wählen Sie für jeden Kanal die Ereignisse: eine klare Nacht naht, ein Import ist fertig oder fehlgeschlagen, oder ein Update ist verfügbar. Kanäle lassen sich pausieren. Die Prüfung auf klare Nächte läuft einmal jeden Abend zu einer Zeit, die Sie festlegen. Nachrichten gibt es auf Englisch, Französisch, Deutsch, Spanisch und Niederländisch.",
+    "step2Body": "Wählen Sie für jeden Kanal die Ereignisse: eine klare Nacht naht, ein Import ist fertig oder fehlgeschlagen, oder ein Update ist verfügbar. Kanäle lassen sich pausieren. Die Prüfung auf klare Nächte läuft einmal jeden Abend zu einer Zeit, die Sie festlegen. Nachrichten gibt es auf Englisch, Französisch, Deutsch, Spanisch und Niederländisch. „Kalibrierung fehlt für heute Nacht“ nennt zur selben Abendzeit die Darks, Flats und Bias, die die geplanten Ziele brauchen und die in Ihrer Kalibrierungsbibliothek fehlen, damit Sie sie vorher aufnehmen können.",
     "step2Alt": "Die Ereignisschalter eines Kanals und die Uhrzeit für klare Nächte",
     "step2Caption": "Benachrichtigungen → Ereignisse",
     "step3Title": "Push an iPhones",

@@ -45,7 +45,8 @@
     "troubleshooting": "Troubleshooting",
     "control": "Control center",
     "controlSetup": "Control setup",
-    "logbook": "Logbook"
+    "logbook": "Logbook",
+    "season": "Retrospective"
   },
   "whatIsNebulis": {
     "title": "What is Nebulis",
@@ -471,6 +472,22 @@
     "step3Body": "The Logbook page lists every night's entries with the objects imaged that night. Filter by kind, search the text, or log something for any night. Its menu item is hidden at first: turn it on under Settings → General → Navigation bar.",
     "step3Alt": "The Logbook page with a night's entries grouped under its date",
     "step3Caption": "Logbook"
+  },
+  "season": {
+    "title": "Retrospective",
+    "lead": "Look back on a year, or any stretch of your imaging: the hours, the nights against the weather, the objects and the pictures. Everything comes from your library; there is nothing to type in.",
+    "step1Title": "Pick the period",
+    "step1Body": "Open Retrospective from the Observations page, beside the totals, or turn on its menu item under Settings → General → Navigation bar. Choose this year, last year or the last 12 months, or set your own dates: a season that runs from autumn to spring works too. Nights count by the evening's date.",
+    "step1Alt": "The Retrospective page with its totals and the hours by month",
+    "step1Caption": "Observations → Retrospective",
+    "step2Title": "Read the hours and the weather",
+    "step2Body": "The hours are the same as on the object pages, added up by month, telescope and filter. Nights and weather sets each night against its cloud at your active site: clear, partly cloudy or cloudy, imaged or not. Nights before Nebulis was keeping the forecast are filled in from the Open-Meteo weather archive the first time you open a period; the last six nights wait for the archive to catch up. Best nights ranks the imaged nights by the same night score as the Forecast.",
+    "step2Alt": "Hours by telescope and by filter, then the nights against the weather",
+    "step2Caption": "Retrospective → Nights and weather",
+    "step3Title": "See what came of it",
+    "step3Body": "Every object imaged in the range is listed by hours, marked New when it had no night before the period and Finished when a processed picture was added to it. The pictures added during the period follow. Print keeps the page as it is, to paper or to a PDF; it shows no site name or position.",
+    "step3Alt": "The objects of the period with their hours, then the pictures added",
+    "step3Caption": "Retrospective → Objects"
   },
   "control": {
     "title": "Control center",

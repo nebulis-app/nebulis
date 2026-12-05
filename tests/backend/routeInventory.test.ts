@@ -13,6 +13,7 @@ import { exploreRouter } from '../../server/routes/explore';
 import { forecastRouter } from '../../server/routes/forecast';
 import { gearRouter } from '../../server/routes/gear';
 import { journalRouter } from '../../server/routes/journal';
+import { seasonRouter } from '../../server/routes/season';
 import { libraryRouter } from '../../server/routes/library';
 import { metaRouter } from '../../server/routes/meta';
 import { notesRouter } from '../../server/routes/notes';
@@ -91,6 +92,7 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/sky-events', 'skyEventsRouter'],
   ['/gear', 'gearRouter'],
   ['/journal', 'journalRouter'],
+  ['/season', 'seasonRouter'],
   ['/dso', 'plannerRouter'], // alias mounted alongside /planner
   ['/wishlist', 'wishlistRouter'],
   ['/planned-sessions', 'plannedSessionsRouter'],
@@ -122,6 +124,7 @@ const ROUTERS: Record<string, Router> = {
   forecastRouter,
   gearRouter,
   journalRouter,
+  seasonRouter,
   libraryRouter,
   metaRouter,
   notesRouter,

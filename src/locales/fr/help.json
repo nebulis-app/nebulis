@@ -45,7 +45,8 @@
     "troubleshooting": "Dépannage",
     "control": "Centre de pilotage",
     "controlSetup": "Configuration du pilotage",
-    "logbook": "Journal de bord"
+    "logbook": "Journal de bord",
+    "season": "Rétrospective"
   },
   "whatIsNebulis": {
     "title": "Qu'est-ce que Nebulis",
@@ -471,6 +472,22 @@
     "step3Body": "La page Journal de bord liste les entrées de chaque nuit avec les objets photographiés. Filtrez par type, cherchez dans le texte, ou ajoutez une entrée pour n'importe quelle nuit. Son entrée de menu est masquée au départ : activez-la dans Paramètres → Général → Barre de navigation.",
     "step3Alt": "La page Journal de bord avec les entrées d'une nuit regroupées sous sa date",
     "step3Caption": "Journal de bord"
+  },
+  "season": {
+    "title": "Rétrospective",
+    "lead": "Faites le bilan d'une année, ou de n'importe quelle période d'imagerie : les heures, les nuits face à la météo, les objets et les images. Tout vient de votre bibliothèque, il n'y a rien à saisir.",
+    "step1Title": "Choisissez la période",
+    "step1Body": "Ouvrez Rétrospective depuis la page Observations, à côté des totaux, ou activez son entrée de menu dans Paramètres → Général → Barre de navigation. Choisissez cette année, l'an dernier ou les 12 derniers mois, ou vos propres dates : une saison de l'automne au printemps fonctionne aussi. Les nuits comptent à la date du soir.",
+    "step1Alt": "La page Rétrospective avec ses totaux et les heures par mois",
+    "step1Caption": "Observations → Rétrospective",
+    "step2Title": "Lisez les heures et la météo",
+    "step2Body": "Les heures sont les mêmes que sur les pages des objets, additionnées par mois, par télescope et par filtre. Nuits et météo compare chaque nuit à sa couverture nuageuse au site actif : dégagée, partiellement nuageuse ou nuageuse, imagée ou non. Les nuits d'avant l'enregistrement des prévisions par Nebulis sont complétées depuis l'archive météo Open-Meteo à la première ouverture d'une période ; les six dernières nuits attendent que l'archive soit à jour. Meilleures nuits classe les nuits imagées avec le même score que les Prévisions.",
+    "step2Alt": "Les heures par télescope et par filtre, puis les nuits face à la météo",
+    "step2Caption": "Rétrospective → Nuits et météo",
+    "step3Title": "Voyez ce qu'elle a donné",
+    "step3Body": "Chaque objet imagé sur la période est listé par heures, marqué Nouveau s'il n'avait aucune nuit avant la période et Terminé si une image traitée lui a été ajoutée. Les images ajoutées pendant la période suivent. Imprimer garde la page telle quelle, sur papier ou en PDF ; elle ne montre ni nom ni position de site.",
+    "step3Alt": "Les objets de la période avec leurs heures, puis les images ajoutées",
+    "step3Caption": "Rétrospective → Objets"
   },
   "control": {
     "title": "Centre de pilotage",

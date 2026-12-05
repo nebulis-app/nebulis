@@ -45,7 +45,8 @@
     "troubleshooting": "Solución de problemas",
     "control": "Centro de control",
     "controlSetup": "Configuración de Control",
-    "logbook": "Bitácora"
+    "logbook": "Bitácora",
+    "season": "Retrospectiva"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -471,6 +472,22 @@
     "step3Body": "La página Bitácora muestra las entradas de cada noche con los objetos fotografiados esa noche. Filtra por tipo, busca en el texto o añade una entrada para cualquier noche. Su elemento de menú está oculto al principio: actívalo en Configuración → General → Barra de navegación.",
     "step3Alt": "La página Bitácora con las entradas de una noche bajo su fecha",
     "step3Caption": "Bitácora"
+  },
+  "season": {
+    "title": "Retrospectiva",
+    "lead": "Repasa un año, o cualquier periodo de tu astrofotografía: las horas, las noches frente al tiempo, los objetos y las imágenes. Todo sale de tu biblioteca; no hay nada que escribir.",
+    "step1Title": "Elige el periodo",
+    "step1Body": "Abre Retrospectiva desde la página Observaciones, junto a los totales, o activa su elemento de menú en Configuración → General → Barra de navegación. Elige este año, el año pasado o los últimos 12 meses, o tus propias fechas: una temporada de otoño a primavera también sirve. Las noches cuentan por la fecha de la tarde.",
+    "step1Alt": "La página Retrospectiva con sus totales y las horas por mes",
+    "step1Caption": "Observaciones → Retrospectiva",
+    "step2Title": "Lee las horas y el tiempo",
+    "step2Body": "Las horas son las mismas que en las páginas de los objetos, sumadas por mes, telescopio y filtro. Noches y tiempo compara cada noche con su nubosidad en el sitio activo: despejada, parcialmente nublada o nublada, fotografiada o no. Las noches anteriores a que Nebulis guardara el pronóstico se completan desde el archivo meteorológico de Open-Meteo la primera vez que abres un periodo; las seis últimas noches esperan a que el archivo se ponga al día. Mejores noches ordena las noches fotografiadas con la misma puntuación que el Pronóstico.",
+    "step2Alt": "Horas por telescopio y por filtro, después las noches frente al tiempo",
+    "step2Caption": "Retrospectiva → Noches y tiempo",
+    "step3Title": "Mira lo que dio",
+    "step3Body": "Cada objeto fotografiado en el periodo aparece por horas, marcado Nuevo si no tenía ninguna noche antes del periodo y Terminado si se le añadió una imagen procesada. Después vienen las imágenes añadidas durante el periodo. Imprimir guarda la página tal cual, en papel o en PDF; no muestra el nombre ni la posición del sitio.",
+    "step3Alt": "Los objetos del periodo con sus horas, después las imágenes añadidas",
+    "step3Caption": "Retrospectiva → Objetos"
   },
   "control": {
     "title": "Centro de control",

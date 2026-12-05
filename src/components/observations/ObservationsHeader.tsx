@@ -2,6 +2,7 @@
  * Page header for the observing record: the title and its totals (nights,
  * objects, sessions, files, over what stretch of time) on one plain row.
  */
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ObservationTotals } from '../../lib/observationStats';
 import { formatDate, formatNumber } from '../../lib/formatLocale';
@@ -43,11 +44,20 @@ export function ObservationsHeader({ pending, totals, isDark, filteredLabel }: P
   ];
   if (totals.files > 0) stats.push({ value: formatNumber(totals.files), label: t('hero.files') });
 
-  const note = (span || filteredLabel) && (
+  const note = (span || filteredLabel || hasData) && (
     <>
       {span}
       {span && filteredLabel && ' · '}
       {filteredLabel}
+      {hasData && (
+        <>
+          {(span || filteredLabel) && ' · '}
+          {/* The season page: these nights added up by month, telescope and filter, against the weather. */}
+          <Link to="/season" className={isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-600 hover:text-accent-700'}>
+            {t('season.fromObservations')}
+          </Link>
+        </>
+      )}
     </>
   );
 

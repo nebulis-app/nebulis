@@ -897,5 +897,78 @@
   "libraryIndexNotice": {
     "indexing": "Bibliothek wird indiziert: {{done}} von {{total}} Ordnern",
     "unreachable": "Bibliotheksordner nicht erreichbar. Es wird der zuletzt bekannte Inhalt angezeigt."
+  },
+  "season": {
+    "pageTitle": "Rückblick",
+    "pageTitleYear": "Jahresrückblick {{year}}",
+    "pageSubtitle": "Ihre Astrofotografie im Rückblick: die Stunden, die Nächte, die Objekte und die Bilder.",
+    "print": "Drucken",
+    "rangeLabel": "Zeitraum",
+    "from": "Von",
+    "to": "Bis",
+    "presets": {
+      "thisYear": "{{year}}",
+      "lastYear": "{{year}}",
+      "last12": "Letzte 12 Monate"
+    },
+    "printRange": "Nächte vom {{from}} bis {{to}}",
+    "loading": "Der Zeitraum wird zusammengezählt…",
+    "error": "Der Rückblick konnte nicht berechnet werden.",
+    "empty": "In diesem Zeitraum wurde nichts aufgenommen.",
+    "tiles": {
+      "hours": "Stunden Belichtung",
+      "frames_one": "{{formatted}} Aufnahme",
+      "frames_other": "{{formatted}} Aufnahmen",
+      "nights_one": "Nacht draußen",
+      "nights_other": "Nächte draußen",
+      "objects_one": "Objekt aufgenommen",
+      "objects_other": "Objekte aufgenommen",
+      "newObjects_one": "{{count}} zum ersten Mal",
+      "newObjects_other": "{{count}} zum ersten Mal",
+      "finished_one": "Objekt fertig",
+      "finished_other": "Objekte fertig",
+      "images_one": "{{count}} bearbeitetes Bild hinzugefügt",
+      "images_other": "{{count}} bearbeitete Bilder hinzugefügt"
+    },
+    "highlights": {
+      "busiestMonth": "Stärkster Monat: {{month}}, {{hours}} h",
+      "topObject_one": "Die meiste Zeit auf {{name}}: {{hours}} h in {{count}} Nacht",
+      "topObject_other": "Die meiste Zeit auf {{name}}: {{hours}} h in {{count}} Nächten"
+    },
+    "byMonth": "Stunden pro Monat",
+    "byTelescope": "Nach Teleskop",
+    "byFilter": "Nach Filter",
+    "monthBar_one": "{{month}}: {{hours}} h, {{count}} Nacht",
+    "monthBar_other": "{{month}}: {{hours}} h, {{count}} Nächte",
+    "hoursShort": "{{hours}} h",
+    "nightsCount_one": "{{count}} Nacht",
+    "nightsCount_other": "{{count}} Nächte",
+    "framesCount_one": "{{formatted}} Aufnahme",
+    "framesCount_other": "{{formatted}} Aufnahmen",
+    "unknownTelescope": "Teleskop unbekannt",
+    "noFilter": "Kein Filter",
+    "bestNights": "Beste Nächte",
+    "bestNightsHint": "Aufgenommene Nächte nach ihrer Nachtwertung (Wolken, Mond und Feuchte, wie in der Vorhersage), dann nach Stunden.",
+    "scoreTitle": "Nachtwertung",
+    "objects_one": "{{count}} Objekt",
+    "objects_other": "{{count}} Objekte",
+    "new": "Neu",
+    "finished": "Fertig",
+    "images_one": "{{count}} Bild",
+    "images_other": "{{count}} Bilder",
+    "weather": {
+      "title": "Nächte und Wetter",
+      "coverage_one": "Wetter bekannt für {{known}} von {{count}} Nacht, am aktiven Standort.",
+      "coverage_other": "Wetter bekannt für {{known}} von {{count}} Nächten, am aktiven Standort.",
+      "clearImaged": "Klar, aufgenommen",
+      "clearMissed": "Klar, nicht aufgenommen",
+      "mixedImaged": "Teils bewölkt, aufgenommen",
+      "mixedMissed": "Teils bewölkt, nicht aufgenommen",
+      "cloudyImaged": "Bewölkt, trotzdem aufgenommen",
+      "cloudy": "An Wolken verloren",
+      "imagedUnknown_one": "Für {{count}} aufgenommene Nacht ist kein Wetter gespeichert.",
+      "imagedUnknown_other": "Für {{count}} aufgenommene Nächte ist kein Wetter gespeichert."
+    },
+    "fromObservations": "Rückblick"
   }
 }

@@ -31,6 +31,7 @@ import {
   Gauge,
   Wrench,
   NotebookPen,
+  CalendarRange,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -127,6 +128,9 @@ import archiveRestoreShot from '../assets/help/archive/restore.webp';
 import logbookNightShot from '../assets/help/logbook/night-logbook.webp';
 import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
 import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
+import seasonPageShot from '../assets/help/season/season-page.webp';
+import seasonWeatherShot from '../assets/help/season/season-weather.webp';
+import seasonObjectsShot from '../assets/help/season/season-objects.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -158,6 +162,7 @@ type SectionId =
   | 'annotate'
   | 'sky-map'
   | 'logbook'
+  | 'season'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -195,6 +200,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
   { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
+  { id: 'season', labelKey: 'nav.season', icon: CalendarRange },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
@@ -936,6 +942,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={NotebookPen} title={t('logbook.title')} lead={t('logbook.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('logbook', 3, t, [logbookNightShot, logbookNightsShot, logbookPageShot])} />
+        </GuideCard>
+      );
+
+    case 'season':
+      return (
+        <GuideCard icon={CalendarRange} title={t('season.title')} lead={t('season.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('season', 3, t, [seasonPageShot, seasonWeatherShot, seasonObjectsShot])} />
         </GuideCard>
       );
 

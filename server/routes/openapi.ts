@@ -7984,6 +7984,23 @@ export const spec = {
       get: { summary: 'An attached file', tags: ['Journal'], description: 'Pictures, PDFs and plain text are served inline; anything else, or any file with `download=1`, as a download.', parameters: [idParam], responses: { 200: { description: 'The file' }, 404: { description: 'Not found' } } },
       delete: { summary: 'Remove an attached file', tags: ['Journal'], description: 'Admin only.', parameters: [idParam], responses: { 200: { description: 'Deleted' }, 404: { description: 'Not found' } } },
     },
+    // ── Season ────────────────────────────────────────────────────────
+    '/season': {
+      get: {
+        summary: 'A season looked back on',
+        tags: ['Observations'],
+        description: [
+          'A range of observing nights (the evening\'s date) added up from the library: hours, frames and nights by month, telescope and filter (the same breakdown as the object pages); every object imaged, with `isNew` (no night before `from`) and `finished` (a processed picture added in the range); the processed pictures added; and the best imaged nights.',
+          '`weather` counts the nights of the range so far as clear (average cloud at or under 30%), partly cloudy or cloudy (70% or more), imaged or not, at the active site. Nights the server has no record of are filled in from the Open-Meteo archive on the first request, except the last six, which the archive does not have yet.',
+          'Nothing in the response says where the site is. Ranges span at most ten years.',
+        ].join('\n'),
+        parameters: [
+          { name: 'from', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+        ],
+        responses: { 200: { description: 'The season: totals, months, byTelescope, byFilter, objects, bestNights, weather, images' }, 400: { description: 'INVALID_RANGE' } },
+      },
+    },
     // ── Alerts ────────────────────────────────────────────────────────
     '/alerts': {
       get: {

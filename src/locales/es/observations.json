@@ -897,5 +897,78 @@
   "libraryIndexNotice": {
     "indexing": "Indexando la biblioteca: {{done}} de {{total}} carpetas",
     "unreachable": "Carpeta de la biblioteca no accesible. Se muestra el último contenido conocido."
+  },
+  "season": {
+    "pageTitle": "Retrospectiva",
+    "pageTitleYear": "Resumen del año {{year}}",
+    "pageSubtitle": "Tu astrofotografía en retrospectiva: las horas, las noches, los objetos y las imágenes.",
+    "print": "Imprimir",
+    "rangeLabel": "Periodo",
+    "from": "Desde",
+    "to": "Hasta",
+    "presets": {
+      "thisYear": "{{year}}",
+      "lastYear": "{{year}}",
+      "last12": "Últimos 12 meses"
+    },
+    "printRange": "Noches del {{from}} al {{to}}",
+    "loading": "Sumando el periodo…",
+    "error": "No se pudo calcular la retrospectiva.",
+    "empty": "No se tomó nada en este periodo.",
+    "tiles": {
+      "hours": "horas de integración",
+      "frames_one": "{{formatted}} toma",
+      "frames_other": "{{formatted}} tomas",
+      "nights_one": "noche fuera",
+      "nights_other": "noches fuera",
+      "objects_one": "objeto fotografiado",
+      "objects_other": "objetos fotografiados",
+      "newObjects_one": "{{count}} por primera vez",
+      "newObjects_other": "{{count}} por primera vez",
+      "finished_one": "objeto terminado",
+      "finished_other": "objetos terminados",
+      "images_one": "{{count}} imagen procesada añadida",
+      "images_other": "{{count}} imágenes procesadas añadidas"
+    },
+    "highlights": {
+      "busiestMonth": "Mes con más actividad: {{month}}, {{hours}} h",
+      "topObject_one": "Más tiempo en {{name}}: {{hours}} h en {{count}} noche",
+      "topObject_other": "Más tiempo en {{name}}: {{hours}} h en {{count}} noches"
+    },
+    "byMonth": "Horas por mes",
+    "byTelescope": "Por telescopio",
+    "byFilter": "Por filtro",
+    "monthBar_one": "{{month}}: {{hours}} h, {{count}} noche",
+    "monthBar_other": "{{month}}: {{hours}} h, {{count}} noches",
+    "hoursShort": "{{hours}} h",
+    "nightsCount_one": "{{count}} noche",
+    "nightsCount_other": "{{count}} noches",
+    "framesCount_one": "{{formatted}} toma",
+    "framesCount_other": "{{formatted}} tomas",
+    "unknownTelescope": "Telescopio desconocido",
+    "noFilter": "Sin filtro",
+    "bestNights": "Mejores noches",
+    "bestNightsHint": "Noches fotografiadas según su puntuación (nubes, Luna y humedad, como en el Pronóstico), después por horas.",
+    "scoreTitle": "Puntuación de la noche",
+    "objects_one": "{{count}} objeto",
+    "objects_other": "{{count}} objetos",
+    "new": "Nuevo",
+    "finished": "Terminado",
+    "images_one": "{{count}} imagen",
+    "images_other": "{{count}} imágenes",
+    "weather": {
+      "title": "Noches y tiempo",
+      "coverage_one": "Tiempo conocido para {{known}} de {{count}} noche, en el sitio activo.",
+      "coverage_other": "Tiempo conocido para {{known}} de {{count}} noches, en el sitio activo.",
+      "clearImaged": "Despejada, fotografiada",
+      "clearMissed": "Despejada, sin fotografiar",
+      "mixedImaged": "Parcialmente nublada, fotografiada",
+      "mixedMissed": "Parcialmente nublada, sin fotografiar",
+      "cloudyImaged": "Nublada, fotografiada igualmente",
+      "cloudy": "Perdida por las nubes",
+      "imagedUnknown_one": "{{count}} noche fotografiada no tiene tiempo registrado.",
+      "imagedUnknown_other": "{{count}} noches fotografiadas no tienen tiempo registrado."
+    },
+    "fromObservations": "Retrospectiva"
   }
 }

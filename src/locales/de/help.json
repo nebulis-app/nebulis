@@ -45,7 +45,8 @@
     "troubleshooting": "Fehlerbehebung",
     "control": "Steuerung",
     "controlSetup": "Steuerung einrichten",
-    "logbook": "Logbuch"
+    "logbook": "Logbuch",
+    "season": "Rückblick"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -471,6 +472,22 @@
     "step3Body": "Die Seite Logbuch zeigt die Einträge jeder Nacht mit den in dieser Nacht aufgenommenen Objekten. Filtern Sie nach Art, durchsuchen Sie den Text oder tragen Sie etwas für eine beliebige Nacht ein. Der Menüpunkt ist zunächst ausgeblendet: Aktivieren Sie ihn unter Einstellungen → Allgemein → Navigationsleiste.",
     "step3Alt": "Die Logbuch-Seite mit den Einträgen einer Nacht unter ihrem Datum",
     "step3Caption": "Logbuch"
+  },
+  "season": {
+    "title": "Rückblick",
+    "lead": "Blicken Sie auf ein Jahr oder einen beliebigen Zeitraum Ihrer Astrofotografie zurück: die Stunden, die Nächte gegen das Wetter, die Objekte und die Bilder. Alles kommt aus Ihrer Bibliothek, es gibt nichts einzutippen.",
+    "step1Title": "Wählen Sie den Zeitraum",
+    "step1Body": "Öffnen Sie Rückblick auf der Seite Beobachtungen neben den Summen, oder schalten Sie den Menüpunkt unter Einstellungen → Allgemein → Navigationsleiste ein. Wählen Sie dieses Jahr, letztes Jahr oder die letzten 12 Monate, oder eigene Daten: eine Saison von Herbst bis Frühling geht auch. Nächte zählen nach dem Datum des Abends.",
+    "step1Alt": "Die Seite Rückblick mit ihren Summen und den Stunden pro Monat",
+    "step1Caption": "Beobachtungen → Rückblick",
+    "step2Title": "Lesen Sie Stunden und Wetter",
+    "step2Body": "Die Stunden sind dieselben wie auf den Objektseiten, zusammengezählt nach Monat, Teleskop und Filter. Nächte und Wetter stellt jede Nacht ihrer Bewölkung am aktiven Standort gegenüber: klar, teils bewölkt oder bewölkt, aufgenommen oder nicht. Nächte, bevor Nebulis die Vorhersage aufbewahrt hat, werden beim ersten Öffnen eines Zeitraums aus dem Wetterarchiv von Open-Meteo ergänzt; die letzten sechs Nächte warten, bis das Archiv nachgezogen hat. Beste Nächte ordnet die aufgenommenen Nächte nach derselben Nachtwertung wie die Vorhersage.",
+    "step2Alt": "Stunden nach Teleskop und nach Filter, dann die Nächte gegen das Wetter",
+    "step2Caption": "Rückblick → Nächte und Wetter",
+    "step3Title": "Sehen Sie, was daraus wurde",
+    "step3Body": "Jedes im Zeitraum aufgenommene Objekt steht nach Stunden in der Liste, als Neu markiert, wenn es vor dem Zeitraum keine Nacht hatte, und als Fertig, wenn ein bearbeitetes Bild hinzugefügt wurde. Danach folgen die im Zeitraum hinzugefügten Bilder. Drucken behält die Seite, wie sie ist, auf Papier oder als PDF; sie zeigt weder Standortnamen noch Position.",
+    "step3Alt": "Die Objekte des Zeitraums mit ihren Stunden, dann die hinzugefügten Bilder",
+    "step3Caption": "Rückblick → Objekte"
   },
   "control": {
     "title": "Steuerung",

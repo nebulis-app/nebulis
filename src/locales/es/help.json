@@ -827,7 +827,7 @@
     "step3Title": "Crea una clave de API",
     "step3Body": "Abre Ajustes → Claves de API, crea una clave con el nombre de tu equipo y cópiala. Solo se muestra una vez. La clave tiene tu acceso: una de admin puede subir archivos de proyecto, una de lector solo explorar y descargar.",
     "step4Title": "Conecta y úsala",
-    "step4Body": "En PixInsight abre Script → Nebulis → Nebulis Connector, pulsa Ajustes, introduce la dirección de este servidor y la clave, y prueba la conexión. «Library & Download» descarga las tomas de una noche, «Calibration Library» encuentra darks, flats y bias que encajan, y «Project Sync» guarda iconos de proceso y archivos de proyecto junto al objeto en Archivos de proyecto.",
+    "step4Body": "En PixInsight abre Script → Nebulis → Nebulis Connector, pulsa Ajustes, introduce la dirección de este servidor y la clave, y prueba la conexión. «Library & Download» descarga las tomas de las noches y filtros que marques, solo las conservadas si quieres, en una carpeta por noche y filtro. Si lo vuelves a lanzar, solo descarga lo que falta. También descarga los darks, flats y bias que encajan, como los elige «Exportar para apilar». «Calibration Library» encuentra darks, flats y bias que encajan, y «Project Sync» guarda iconos de proceso y archivos de proyecto junto al objeto en Archivos de proyecto.",
     "troubleshooting": "Si la URL del repositorio no muestra nada, la función está desactivada. Subir archivos de proyecto necesita el comando curl, que incluyen Windows 10 y posteriores, macOS y la mayoría de sistemas Linux."
   },
   "troubleshooting": {

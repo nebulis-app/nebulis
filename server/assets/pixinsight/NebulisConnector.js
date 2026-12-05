@@ -71,6 +71,190 @@ function getFileSize(filePath) {
 }
 
 // ----------------------------------------------------------------------------
+// Sub-frame download helpers (pure: tests/backend/pixinsightContract.test.ts runs them in Node)
+// ----------------------------------------------------------------------------
+
+/** "Astro, HO (60s, 120s)" for a night from GET /library/objects/:id/sessions (`filters[]`, `exposures[]`). */
+function sessionFilterText(sess) {
+   var filters = (Array.isArray(sess.filters) && sess.filters.length > 0) ? sess.filters : (sess.filter ? [sess.filter] : []);
+   var exposures = Array.isArray(sess.exposures) ? sess.exposures : (sess.exposureSec ? [sess.exposureSec] : []);
+   var text = filters.length > 0 ? filters.join(", ") : "No filter";
+   if (exposures.length > 0) {
+      var parts = [];
+      for (var i = 0; i < exposures.length; ++i) parts.push(exposures[i] + "s");
+      text += " (" + parts.join(", ") + ")";
+   }
+   return text;
+}
+
+/** Lower case, without spaces or punctuation: "NGC 6888", "ngc6888" and "NGC-6888" all read "ngc6888". */
+function searchKey(text) {
+   return String(text || "").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, "");
+}
+
+/**
+ * Whether an object from GET /library/objects answers a search: its name, catalog id, folder,
+ * aliases (other catalog ids), nicknames, constellation or type.
+ */
+function objectMatchesSearch(obj, term) {
+   var key = searchKey(term);
+   if (key.length === 0) return true;
+   var fields = [obj.name, obj.displayName, obj.id, obj.catalogId, obj.folderName, obj.constellation, obj.type];
+   var lists = [obj.aliases, obj.nicknames];
+   for (var l = 0; l < lists.length; ++l) {
+      if (Array.isArray(lists[l])) fields = fields.concat(lists[l]);
+   }
+   for (var i = 0; i < fields.length; ++i) {
+      if (searchKey(fields[i]).indexOf(key) !== -1) return true;
+   }
+   return false;
+}
+
+/**
+ * The server address from what was typed in Settings: people often paste the update repository's
+ * URL (`…/plugins/pixinsight/`) or an API URL, and the connector adds `/api/v1/…` itself.
+ */
+function serverBaseUrl(typed) {
+   var url = String(typed || "").trim() || "http://localhost:3002";
+   url = url.replace(/\/+$/, "");
+   url = url.replace(/\/plugins\/pixinsight(\/.*)?$/i, "");
+   url = url.replace(/\/api(\/v1)?(\/.*)?$/i, "");
+   return url.replace(/\/+$/, "");
+}
+
+/** Folder of each calibration type, inside the calibrations folder. */
+var CALIBRATION_FOLDERS = { dark: "darks", flat: "flats", flatDark: "flat-darks", bias: "bias" };
+
+var CALIBRATION_ISSUES = {
+   no_dark: "no dark",
+   dark_temp_far: "dark at another temperature",
+   dark_expired: "old dark",
+   no_flat: "no flat",
+   flat_other_night: "flat from another night",
+   flat_other_angle: "flat at another camera angle",
+   no_flat_calibration: "no dark or bias for the flat",
+   bias_expired: "old bias",
+   unknown_settings: "settings not in the headers"
+};
+
+/**
+ * The calibration sets the server matched to these lights (POST …/stacking-export/plan, the same
+ * matching as the web app's Export for stacking), each set once however many groups use it, and
+ * what is missing or doubtful. `filters` (empty: all) keeps the groups of the ticked filters.
+ */
+function calibrationBundlesFor(plan, filters) {
+   var out = { bundles: [], problems: [], groups: 0 };
+   var seen = {};
+   var groups = (plan && Array.isArray(plan.groups)) ? plan.groups : [];
+   var types = ["dark", "flat", "flatDark", "bias"];
+   for (var g = 0; g < groups.length; ++g) {
+      var grp = groups[g];
+      if (filters && filters.length > 0 && filters.indexOf(grp.filter) < 0) continue;
+      if (grp.precalibrated) continue;
+      out.groups++;
+      for (var t = 0; t < types.length; ++t) {
+         var cal = grp[types[t]];
+         if (!cal) continue;
+         var id = types[t] + "|" + (cal.scope || "") + "|" + cal.folderName + "|" + cal.key;
+         if (seen[id]) continue;
+         seen[id] = true;
+         out.bundles.push({ type: types[t], name: cal.name, scope: cal.scope, folderName: cal.folderName, key: cal.key,
+                            fileCount: cal.fileCount, bytes: cal.bytes });
+      }
+      // Several groups of one night and filter (another gain, another rig) can raise the same issue: say it once.
+      var issues = Array.isArray(grp.issues) ? grp.issues : [];
+      for (var i = 0; i < issues.length; ++i) {
+         var text = grp.night + " / " + (grp.filter || "No filter") + ": " +
+                    (CALIBRATION_ISSUES[issues[i].code] || String(issues[i].code).replace(/_/g, " "));
+         if (seen["issue|" + issues[i].severity + "|" + text]) continue;
+         seen["issue|" + issues[i].severity + "|" + text] = true;
+         out.problems.push({ severity: issues[i].severity, text: text });
+      }
+   }
+   return out;
+}
+
+/** Identifies a calibration set the same way in the plan and in the Calibration Library list. */
+function calibrationSetId(cal) {
+   return (cal.scope || "") + "::" + (cal.folderName || "") + "::" + (cal.key || "");
+}
+
+/** Hours and minutes, e.g. "12h 30m", from seconds. */
+function formatIntegration(sec) {
+   if (!sec || sec <= 0) return "-";
+   var min = Math.round(sec / 60);
+   return min >= 60 ? (Math.floor(min / 60) + "h " + (min % 60) + "m") : (min + "m");
+}
+
+/** The web app's colors (src/index.css): night blue slate, amber accent. */
+var NEBULIS_COLORS = {
+   night: 0xff0f1524, nightCss: "#0f1524",
+   amberCss: "#f59e0b",
+   mistCss: "#e8edf4",
+   slateCss: "#7b93b3"
+};
+
+/**
+ * The main action buttons, as the web app's primary buttons: amber with night blue text. Kept to plain
+ * properties, like the buttons PixInsight draws well: rounded corners, `border: none` or :hover rules
+ * make its style paint the background as a dotted grid.
+ */
+var NEBULIS_PRIMARY_BUTTON = "font-weight: bold; font-size: 10pt; padding: 7px 28px; " +
+   "background-color: " + NEBULIS_COLORS.amberCss + "; color: " + NEBULIS_COLORS.nightCss + ";";
+
+/**
+ * The server's favicon.svg made readable by Qt's SVG renderer, which PixInsight uses for Bitmap:
+ * it takes an embedded picture only from `xlink:href`, not from the SVG 2 `href`.
+ */
+function svgForQt(svg) {
+   var out = String(svg || "");
+   if (out.indexOf("xmlns:xlink") < 0) out = out.replace("<svg ", "<svg xmlns:xlink=\"http://www.w3.org/1999/xlink\" ");
+   return out.replace(/(<image\b[^>]*?)\shref=/g, "$1 xlink:href=");
+}
+
+/** Every filter of these nights, sorted, each once. */
+function filtersOfSessions(sessions) {
+   var seen = {};
+   var out = [];
+   for (var i = 0; i < sessions.length; ++i) {
+      var list = Array.isArray(sessions[i].filters) ? sessions[i].filters : [];
+      for (var j = 0; j < list.length; ++j) {
+         if (list[j] && !seen[list[j]]) { seen[list[j]] = true; out.push(list[j]); }
+      }
+   }
+   return out.sort();
+}
+
+/** A file or folder name safe on every system PixInsight runs on. */
+function safePathPart(name) {
+   var clean = String(name || "").replace(/[\\\/:*?"<>|]/g, "_").replace(/^\.+/, "_").trim();
+   return clean.length > 0 ? clean : "_";
+}
+
+/** Where a listed sub-frame goes: `<lightsDir>/<night>/<filter>/<file name>`. */
+function subframeLocalPath(lightsDir, file) {
+   return lightsDir + "/" + safePathPart(file.night) + "/" + safePathPart(file.filter || "No filter") + "/" + safePathPart(file.name);
+}
+
+/**
+ * Splits a sub-frame list into the files to fetch and the ones already on disk at the same size.
+ * `sizeOf(path)` returns the local size, or -1 when the file is not there.
+ */
+function planSubframeFiles(files, lightsDir, sizeOf) {
+   var plan = { fetch: [], skip: [], bytes: 0 };
+   for (var i = 0; i < files.length; ++i) {
+      var target = subframeLocalPath(lightsDir, files[i]);
+      if (sizeOf(target) === files[i].size) {
+         plan.skip.push({ file: files[i], target: target });
+      } else {
+         plan.fetch.push({ file: files[i], target: target });
+         plan.bytes += files[i].size;
+      }
+   }
+   return plan;
+}
+
+// ----------------------------------------------------------------------------
 // NetworkTransfer PJSR Compatibility Helpers
 // ----------------------------------------------------------------------------
 function configureNetworkTransfer(transfer, url, headers) {
@@ -283,8 +467,7 @@ function NebulisClient(config) {
    this.config = config;
 
    this.normalizeBaseUrl = function() {
-      var url = this.config.serverUrl || "http://localhost:3002";
-      return url.replace(/\/+$/, "");
+      return serverBaseUrl(this.config.serverUrl);
    };
 
    this.getHeaders = function() {
@@ -323,6 +506,10 @@ function NebulisClient(config) {
       try {
          parsed = JSON.parse(rawText);
       } catch (parseErr) {
+         if (/^\s*</.test(rawText)) {
+            return { ok: false, error: "This address answers with a web page, not the Nebulis API. In Settings, enter only " +
+                                      "the server's address, like http://192.168.1.10:3002 (not the /plugins/pixinsight/ URL).", statusCode: 0 };
+         }
          return { ok: false, error: "Unexpected response from server (not JSON): " + rawText.substring(0, 120), statusCode: 0 };
       }
       if (parsed && parsed.ok === true) {
@@ -673,13 +860,92 @@ function NebulisClient(config) {
       return res.data;
    };
 
+   /** The body both sub-frame downloads send: the nights, and the filters and kept frames when chosen. */
+   this.subframesBody = function(pick) {
+      var body = { dates: pick.dates, includeVariants: true };
+      if (pick.filters && pick.filters.length > 0) body.filters = pick.filters;
+      if (pick.keptOnly) body.keptOnly = true;
+      return body;
+   };
+
+   /** The server's stacking plan for these nights: light groups, each with its matched calibration sets. */
+   this.fetchStackingPlan = function(objectId, dates, includeNotKept) {
+      var res = this.request("POST", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/stacking-export/plan",
+                             { dates: dates, includeNotKept: !!includeNotKept });
+      if (!res.ok) throw new Error(res.error || "The server could not match calibration frames");
+      return res.data;
+   };
+
    /**
-    * Builds a zip of the chosen nights' raw sub-frames on the server, waits for it, and downloads
-    * it to `destZip`. Returns the file size. The job/token flow is the same one the web app uses.
+    * The raw sub-frames of `pick` ({ dates, filters, keptOnly }) as a list of
+    * { path, name, night, filter, size }, to fetch one at a time with `downloadLibraryFile`.
     */
-   this.downloadSubframes = function(objectId, dates, destZip, onStatus) {
+   this.listSubframes = function(objectId, pick) {
+      var res = this.request("POST", "/api/v1/library/download/objects/" + encodeURIComponent(objectId) + "/subframes/list",
+                             this.subframesBody(pick));
+      if (!res.ok) throw new Error(res.error || "The server could not list the sub-frames");
+      return Array.isArray(res.data.files) ? res.data.files : [];
+   };
+
+   /**
+    * Fetches one library file to `targetPath`, through `<targetPath>.part` so a cut transfer never
+    * leaves a short file under the real name. With curl, a `.part` left by an earlier attempt is
+    * resumed (the server answers Range requests). Throws unless the file ends up `expectedSize` long.
+    */
+   this.downloadLibraryFile = function(libPath, targetPath, expectedSize) {
+      var endpoint = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+      var partPath = targetPath + ".part";
+      var dir = File.extractDrive(targetPath) + File.extractDirectory(targetPath);
+      if (!File.directoryExists(dir)) File.createDirectory(dir, true);
+
+      var have = File.exists(partPath) ? getFileSize(partPath) : 0;
+      if (have > expectedSize) {
+         File.remove(partPath);
+         have = 0;
+      }
+      if (have < expectedSize || expectedSize === 0) {
+         var ranCurl = false;
+         if (this.config.fastDownloadMode && typeof ExternalProcess !== "undefined") {
+            var headerFile = this.writeCurlHeaderFile();
+            var args = ["-s", "-S", "-L", "--fail", this.normalizeBaseUrl() + endpoint, "-o", partPath];
+            if (have > 0) args.push("-C", "-");
+            if (headerFile) args.push("-H", "@" + headerFile);
+            var proc = new ExternalProcess;
+            try {
+               ranCurl = proc.start("curl", args);
+            } catch (e) {
+               ranCurl = false;
+            }
+            if (ranCurl) {
+               while (proc.isStarting) processUIMessages();
+               while (proc.isRunning) {
+                  processUIMessages();
+                  sleepMs(20);
+               }
+            }
+            if (headerFile && File.exists(headerFile)) File.remove(headerFile);
+            // The .part stays: the next attempt resumes it.
+            if (ranCurl && proc.exitCode !== 0) throw new Error("transfer stopped (curl exit code " + proc.exitCode + ")");
+         }
+         // No curl: PixInsight's own transfer, from the start (it cannot resume).
+         if (!ranCurl) this.downloadFileToDisk(endpoint, partPath, null);
+      }
+
+      var got = getFileSize(partPath);
+      if (got !== expectedSize) {
+         throw new Error("got " + got + " of " + expectedSize + " bytes");
+      }
+      if (File.exists(targetPath)) File.remove(targetPath);
+      File.move(partPath, targetPath);
+   };
+
+   /**
+    * Builds a zip of the chosen raw sub-frames on the server, waits for it, and downloads it to
+    * `destZip`. Returns the file size. The job/token flow is the same one the web app uses.
+    */
+   this.downloadSubframes = function(objectId, pick, destZip, onStatus) {
       var start = this.request("POST", "/api/v1/library/download/objects/" + encodeURIComponent(objectId) + "/subframes",
-                               { dates: dates, includeVariants: true });
+                               this.subframesBody(pick));
       if (!start.ok) throw new Error(start.error || "The server could not prepare the sub-frames");
       var jobId = start.data.jobId;
       var token = null;
@@ -1368,31 +1634,79 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.setScaledMinSize(920, 680);
 
    // Title & Branding Bar with Settings Tool Button
-   this.titleLabel = new Label(this);
-   this.titleLabel.useRichText = true;
-   this.titleLabel.text = "<b>Nebulis Astrophotography Library</b> &nbsp;<span style='font-size: 8.5pt; font-weight: bold; background-color: #0284c7; color: white; padding: 2px 8px; border-radius: 4px;'>v" + NEBULIS_VERSION + "</span>";
-   this.titleLabel.styleSheet = "font-size: 14pt; color: #0088cc;";
+   // Header in the Nebulis colors: night blue band, amber accent, the app's "N" icon.
+   this.headerControl = new Control(this);
+   this.headerControl.backgroundColor = NEBULIS_COLORS.night;
+   this.headerControl.styleSheet = "QWidget { background-color: " + NEBULIS_COLORS.nightCss + "; }";
 
-   this.subTitleLabel = new Label(this);
+   this.titleLabel = new Label(this.headerControl);
+   this.titleLabel.useRichText = true;
+   this.titleLabel.text = "<b>Nebulis</b> <span style='color: " + NEBULIS_COLORS.mistCss + ";'>Astrophotography Library</span> &nbsp;" +
+                          "<span style='font-size: 8.5pt; font-weight: bold; background-color: " + NEBULIS_COLORS.amberCss +
+                          "; color: " + NEBULIS_COLORS.nightCss + ";'>&nbsp;v" + NEBULIS_VERSION + "&nbsp;</span>";
+   this.titleLabel.styleSheet = "font-size: 14pt; color: " + NEBULIS_COLORS.amberCss + ";";
+
+   this.subTitleLabel = new Label(this.headerControl);
    this.subTitleLabel.text = "Seamless workspace and calibration sync for PixInsight";
-   this.subTitleLabel.styleSheet = "font-size: 9pt; color: #777;";
+   this.subTitleLabel.styleSheet = "font-size: 9pt; color: " + NEBULIS_COLORS.slateCss + ";";
 
    var titleLeftSizer = new VerticalSizer;
+   titleLeftSizer.addStretch();
    titleLeftSizer.add(this.titleLabel);
    titleLeftSizer.addSpacing(2);
    titleLeftSizer.add(this.subTitleLabel);
+   titleLeftSizer.addStretch();
 
-   this.settingsToolButton = new ToolButton(this);
+   this.settingsToolButton = new ToolButton(this.headerControl);
    this.settingsToolButton.text = "⚙ Settings";
+   this.settingsToolButton.styleSheet = "color: " + NEBULIS_COLORS.mistCss + ";";
    this.settingsToolButton.toolTip = "Configure Nebulis Server Connection and Local Download Directories";
    this.settingsToolButton.onClick = function() {
       self.openSettingsDialog();
    };
 
+   // The app's icon, from the server's favicon (public). Falls back to the older logo, then to none.
+   this.logoControl = new DSOThumbnailControl(this.headerControl);
+   this.logoControl.boxColor = NEBULIS_COLORS.night;
+   this.logoControl.borderColor = NEBULIS_COLORS.night;
+   this.logoControl.setScaledFixedSize(48, 48);
+   this.logoControl.visible = false;
+   this.loadLogo = function() {
+      var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";
+      try {
+         // PixInsight draws SVG through Qt, which reads an embedded picture only from `xlink:href`.
+         var svgPath = tmpDir + "/neb_icon_" + NEBULIS_VERSION + ".svg";
+         if (!File.exists(svgPath)) {
+            var rawPath = tmpDir + "/neb_favicon_download.svg";
+            self.client.downloadFileToDisk("/favicon.svg", rawPath, null);
+            var text = File.readTextFile(rawPath);
+            File.remove(rawPath);
+            var out = new File;
+            out.createForWriting(svgPath);
+            out.outText(svgForQt(text));
+            out.close();
+         }
+         if (self.logoControl.loadFromFile(svgPath)) {
+            self.logoControl.visible = true;
+            return;
+         }
+      } catch (e) { /* try the older logo */ }
+      try {
+         var pngPath = tmpDir + "/neb_logo_64.png";
+         if (!File.exists(pngPath)) self.client.downloadFileToDisk("/nebulis-64.png", pngPath, null);
+         self.logoControl.visible = self.logoControl.loadFromFile(pngPath);
+      } catch (e2) {
+         self.logoControl.visible = false;
+      }
+   };
+
    var headerSizer = new HorizontalSizer;
-   headerSizer.margin = 6;
+   headerSizer.margin = 10;
+   headerSizer.spacing = 12;
+   headerSizer.add(this.logoControl);
    headerSizer.add(titleLeftSizer, 100);
    headerSizer.add(this.settingsToolButton);
+   this.headerControl.sizer = headerSizer;
 
    // ==========================================
    // TAB 1: Library Download (Lights & Sessions)
@@ -1403,7 +1717,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.searchEdit = new Edit(this);
    this.searchEdit.minWidth = 240;
    this.searchEdit.setScaledMinSize(240, 24);
-   this.searchEdit.toolTip = "Filter objects by name (e.g. M42, NGC, Heart, IC 1805)";
+   this.searchEdit.toolTip = "Filter objects by name, catalog number or alias (e.g. M42, NGC 6888, Crescent, IC 1805)";
    this.searchEdit.onTextUpdated = function() {
       self.filterObjectList();
    };
@@ -1470,12 +1784,65 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.sessionsTree.setHeaderText(1, "Filter & Exposure");
    this.sessionsTree.setHeaderText(2, "Subframes");
    this.sessionsTree.setHeaderText(3, "Camera / Telescope");
-   this.sessionsTree.setScaledMinSize(480, 160);
+   this.sessionsTree.setScaledMinSize(480, 120);
+   this.sessionsTree.toolTip = "Tick the nights to download";
+   // Ticking a night changes the filters on offer.
+   this.sessionsTree.onNodeUpdated = function() {
+      self.refreshFilterChoices();
+   };
+
+   // Filters of the ticked nights
+   this.filterTree = new TreeBox(this);
+   this.filterTree.headerVisible = true;
+   this.filterTree.numberOfColumns = 1;
+   this.filterTree.setHeaderText(0, "Filters");
+   this.filterTree.rootDecoration = false;
+   this.filterTree.setScaledMinSize(160, 80);
+   this.filterTree.toolTip = "Tick the filters to download";
+
+   this.keptOnlyCheck = new CheckBox(this);
+   this.keptOnlyCheck.text = "Kept sub-frames only";
+   this.keptOnlyCheck.checked = true;
+   this.keptOnlyCheck.toolTip = "Leave out the sub-frames rejected in Nebulis (your own reject, or graded bad by Frame Analysis). " +
+                                "Frames not measured yet are kept.";
+
+   this.zipCheck = new CheckBox(this);
+   this.zipCheck.text = "As one zip (built on the server)";
+   this.zipCheck.checked = false;
+   this.zipCheck.toolTip = "Download one zip and unpack it, as before. Off: one file at a time, skipping the files " +
+                           "already in the lights folder and resuming a cut transfer.";
+
+   this.calibrationCheck = new CheckBox(this);
+   this.calibrationCheck.text = "With matching darks, flats and bias";
+   this.calibrationCheck.checked = nebulisConfig.autoMatchCalibrations !== false;
+   this.calibrationCheck.toolTip = "Also download the calibration sets Nebulis matches to these lights (the same choice as " +
+                                   "Export for stacking in the web app), into the calibrations folder.";
+   this.calibrationCheck.onCheck = function(checked) {
+      nebulisConfig.autoMatchCalibrations = checked;
+      try { nebulisConfig.save(); } catch (e) { /* kept for this session only */ }
+   };
+
+   var downloadOptionsSizer = new VerticalSizer;
+   downloadOptionsSizer.spacing = 4;
+   downloadOptionsSizer.add(this.keptOnlyCheck);
+   downloadOptionsSizer.add(this.calibrationCheck);
+   downloadOptionsSizer.add(this.zipCheck);
+   downloadOptionsSizer.addStretch();
+
+   var pickSizer = new HorizontalSizer;
+   pickSizer.spacing = 8;
+   pickSizer.add(this.filterTree, 40);
+   pickSizer.add(downloadOptionsSizer, 60);
+
+   var sessionsSizer = new VerticalSizer;
+   sessionsSizer.spacing = 6;
+   sessionsSizer.add(this.sessionsTree, 65);
+   sessionsSizer.add(pickSizer, 35);
 
    var sessionDetailSizer = new HorizontalSizer;
    sessionDetailSizer.spacing = 8;
    sessionDetailSizer.add(this.detailGroupBox, 48);
-   sessionDetailSizer.add(this.sessionsTree, 52);
+   sessionDetailSizer.add(sessionsSizer, 52);
 
    // Download Action Area (Download directory field is kept in Settings window!)
    this.pathPreviewLabel = new Label(this);
@@ -1490,10 +1857,18 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.updateWorkspacePathPreview();
 
    this.downloadButton = new PushButton(this);
-   this.downloadButton.text = "Download Light Subframes (Sessions)";
-   this.downloadButton.styleSheet = "font-weight: bold; background-color: #0088cc; color: white; padding: 7px 18px; font-size: 10pt;";
-   this.downloadButton.toolTip = "Download all light subframes for this object into your local lights folder";
+   this.downloadButton.text = "Download";
+   this.downloadButton.styleSheet = NEBULIS_PRIMARY_BUTTON;
+   this.downloadButton.toolTip = "Download the ticked nights' light sub-frames into your local lights folder";
+   this.downloading = false;
+   this.stopRequested = false;
    this.downloadButton.onClick = function() {
+      // While a download runs, the same button stops it after the current file.
+      if (self.downloading) {
+         self.stopRequested = true;
+         self.downloadButton.text = "Stopping...";
+         return;
+      }
       self.startWorkspaceDownload();
    };
 
@@ -1502,6 +1877,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.openCalTabButton.toolTip = "Switch to Calibration Library tab to browse and download Darks, Flats, and Bias";
    this.openCalTabButton.onClick = function() {
       if (self.tabBox) self.tabBox.currentPageIndex = 1;
+      self.updateCalPathPreview();
+      self.tickMatchedCalibrations();
    };
 
    var actionSizer = new HorizontalSizer;
@@ -1579,7 +1956,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.calDestNoteLabel = new Label(this);
    this.calDestNoteLabel.useRichText = true;
    this.updateCalPathPreview = function() {
-      var calPath = nebulisConfig.getResolvedCalibrationsDir();
+      var objName = self.selectedObject ? (self.selectedObject.name || self.selectedObject.id) : "Target";
+      var calPath = nebulisConfig.getResolvedCalibrationsDir(objName);
       self.calDestNoteLabel.text = "<small style='color: #888;'>Destination: <b>" + calPath + "</b> &nbsp; <i>(configure directory in ⚙ Settings)</i></small>";
    };
    this.updateCalPathPreview();
@@ -1598,8 +1976,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    this.downloadCalLibButton = new PushButton(this);
-   this.downloadCalLibButton.text = "Download Selected Calibrations";
-   this.downloadCalLibButton.styleSheet = "font-weight: bold; background-color: #0088cc; color: white; padding: 7px 18px; font-size: 10pt;";
+   this.downloadCalLibButton.text = "Download";
+   this.downloadCalLibButton.styleSheet = NEBULIS_PRIMARY_BUTTON;
+   this.downloadCalLibButton.toolTip = "Download the ticked calibration sets into the calibrations folder";
    this.downloadCalLibButton.onClick = function() {
       self.downloadSelectedCalibrations();
    };
@@ -1678,6 +2057,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.tabBox.addPage(browseControl, "Library & Download");
    this.tabBox.addPage(calLibControl, "Calibration Library");
    this.tabBox.addPage(projectControl, "Project Sync");
+   this.tabBox.onPageSelected = function(index) {
+      if (index === 1) {
+         self.updateCalPathPreview();
+         self.tickMatchedCalibrations();
+      }
+   };
 
    // Bottom Status & Log Box
    this.logView = new Edit(this);
@@ -1709,7 +2094,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    var mainSizer = new VerticalSizer;
    mainSizer.margin = 8;
    mainSizer.spacing = 6;
-   mainSizer.add(headerSizer);
+   mainSizer.add(this.headerControl);
    mainSizer.add(this.tabBox, 100);
    mainSizer.add(this.logView);
    mainSizer.add(bottomSizer);
@@ -1794,6 +2179,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    this.filterCalLibraryTree = function() {
+      // Searching rebuilds the list: keep what was ticked.
+      if (!this.calChecked) this.calChecked = {};
+      for (var c = 0; c < this.allCalTree.numberOfChildren; ++c) {
+         var prev = this.allCalTree.child(c);
+         if (prev.calGroup) this.calChecked[calibrationSetId(prev.calGroup)] = prev.checked;
+      }
       this.allCalTree.clear();
       var query = (this.calSearchEdit.text || "").toLowerCase().trim();
       var filterIdx = this.calTypeCombo ? this.calTypeCombo.currentItem : 0;
@@ -1821,7 +2212,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
          var groupNode = new TreeBoxNode(this.allCalTree);
          groupNode.checkable = true;
-         groupNode.checked = false;
+         groupNode.checked = !!(this.calChecked && this.calChecked[calibrationSetId(grp)]);
          groupNode.setText(0, grp.name || grp.typeLabel);
          groupNode.setText(1, grp.typeLabel || grp.frameType);
          groupNode.setText(2, grp.scopeLabel || "Default");
@@ -1850,12 +2241,54 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             }
          }
       }
+      if (typeof this.allCalTree.adjustColumnWidthToContents === "function") this.allCalTree.adjustColumnWidthToContents(0);
    };
 
    this.setAllCalChecked = function(checked) {
+      if (!this.calChecked) this.calChecked = {};
       for (var i = 0; i < this.allCalTree.numberOfChildren; ++i) {
          var node = this.allCalTree.child(i);
          node.checked = checked;
+         if (node.calGroup) this.calChecked[calibrationSetId(node.calGroup)] = checked;
+      }
+   };
+
+   /**
+    * With "With matching darks, flats and bias" on, ticks in this list the sets Nebulis matches to the
+    * ticked nights and filters of the selected object (and only those). Done once per object and
+    * choice of nights, filters and kept frames, so ticks changed by hand afterwards stay.
+    */
+   this.tickMatchedCalibrations = function() {
+      if (!this.selectedObject || !this.calibrationCheck.checked) return;
+      var pick = this.downloadPick();
+      if (!pick) return;
+      var objId = this.selectedObject.id || this.selectedObject.name;
+      var context = objId + "|" + JSON.stringify(pick);
+      if (this.calTickContext === context) return;
+      this.calTickContext = context;
+      try {
+         this.log("Matching calibration frames for " + (this.selectedObject.name || objId) + "...");
+         processUIMessages();
+         var match = calibrationBundlesFor(this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly), pick.filters);
+         this.calChecked = {};
+         for (var b = 0; b < match.bundles.length; ++b) this.calChecked[calibrationSetId(match.bundles[b])] = true;
+         var ticked = 0;
+         for (var i = 0; i < this.allCalTree.numberOfChildren; ++i) {
+            var node = this.allCalTree.child(i);
+            if (!node.calGroup) continue;
+            node.checked = !!this.calChecked[calibrationSetId(node.calGroup)];
+            if (node.checked) ticked++;
+         }
+         var errors = 0;
+         for (var q = 0; q < match.problems.length; ++q) {
+            if (match.problems[q].severity === "error") errors++;
+            this.log("Calibration " + match.problems[q].severity + ": " + match.problems[q].text);
+         }
+         this.log("Ticked " + ticked + " calibration set(s) matched to " + (this.selectedObject.name || objId) +
+                  (errors > 0 ? " (" + errors + " missing, see above)." : "."));
+      } catch (e) {
+         this.calTickContext = null;
+         this.log("Calibration matching: " + e.message);
       }
    };
 
@@ -1919,7 +2352,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
    this.filterObjectList = function() {
       this.objectTree.clear();
-      var term = this.searchEdit.text.toLowerCase().trim();
+      var term = this.searchEdit.text;
       this.filteredObjects = [];
 
       for (var i = 0; i < this.allObjects.length; ++i) {
@@ -1928,13 +2361,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          var constel = (obj.constellation || "").toString();
          var type = (obj.type || obj.classification || "Deep Sky").toString();
 
-         if (term.length > 0) {
-            if (name.toLowerCase().indexOf(term) === -1 &&
-                constel.toLowerCase().indexOf(term) === -1 &&
-                type.toLowerCase().indexOf(term) === -1) {
-               continue;
-            }
-         }
+         if (!objectMatchesSearch(obj, term)) continue;
 
          this.filteredObjects.push(obj);
 
@@ -1943,7 +2370,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          node.setText(1, constel);
          node.setText(2, type);
          node.setText(3, String(obj.sessionCount !== undefined ? obj.sessionCount : (obj.sessions ? obj.sessions.length : 1)));
-         node.setText(4, obj.totalExposure ? (Math.round(obj.totalExposure / 60) + " min") : (obj.integrationTime || "-"));
+         // Filled in when the object is selected (see onObjectSelected): the list does not carry it.
+         node.setText(4, obj.totalExposure ? formatIntegration(obj.totalExposure) : "");
       }
    };
 
@@ -2025,17 +2453,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          for (var s = 0; s < this.currentSessions.length; ++s) {
             var sess = this.currentSessions[s];
             var sNode = new TreeBoxNode(this.sessionsTree);
+            sNode.checkable = true;
+            sNode.checked = true;
+            sNode.session = sess;
 
             // Col 0: Session Date
             var dateStr = sess.sessionDate || sess.date || "Unknown Date";
             sNode.setText(0, dateStr);
 
-            // Col 1: Filter & Exposure
-            var filterVal = sess.filter || "No filter";
-            var expVal = sess.exposure ? String(sess.exposure) : (sess.exposureSec ? (sess.exposureSec + "s") : "");
-            if (expVal && !expVal.toLowerCase().endsWith("s")) expVal += "s";
-            var filterCol = filterVal + (expVal ? (" (" + expVal + ")") : "");
-            sNode.setText(1, filterCol);
+            // Col 1: every filter and exposure of the night
+            sNode.setText(1, sessionFilterText(sess));
 
             // Col 2: Subframes count
             var subframeCount = (sess.subFrameCount !== undefined && sess.subFrameCount !== null)
@@ -2056,12 +2483,24 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       } catch (sessErr) {
          this.log("Sessions info: " + sessErr.message);
       }
+      // The object list carries no integration time: the nights do, so show it once they are loaded.
+      var totalSec = 0;
+      for (var it = 0; it < this.currentSessions.length; ++it) totalSec += this.currentSessions[it].integrationSec || 0;
+      var current = this.objectTree.currentNode;
+      if (current) current.setText(4, formatIntegration(totalSec));
+      this.infoBox.text += "<br/><b>Integration:</b> " + formatIntegration(totalSec);
+      // The tick box takes room in the first column: fit it to the dates, or they show as "202...-22".
+      if (typeof this.sessionsTree.adjustColumnWidthToContents === "function") {
+         this.sessionsTree.adjustColumnWidthToContents(0);
+      }
+      this.refreshFilterChoices();
 
       // Load processing project summary
       this.loadProcessingProject();
 
       // Update workspace path preview for the selected object
       this.updateWorkspacePathPreview();
+      this.updateCalPathPreview();
    };
 
    this.loadProcessingProject = function() {
@@ -2107,9 +2546,63 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       return false;
    };
 
+   /** The ticked nights' sessions. */
+   this.checkedSessions = function() {
+      var out = [];
+      for (var i = 0; i < this.sessionsTree.numberOfChildren; ++i) {
+         var node = this.sessionsTree.child(i);
+         if (node.checked && node.session) out.push(node.session);
+      }
+      return out;
+   };
+
+   /** Lists the ticked nights' filters, keeping each one's tick (a new filter comes ticked). */
+   this.refreshFilterChoices = function() {
+      var was = {};
+      for (var i = 0; i < this.filterTree.numberOfChildren; ++i) {
+         var old = this.filterTree.child(i);
+         was[old.text(0)] = old.checked;
+      }
+      this.filterTree.clear();
+      var filters = filtersOfSessions(this.checkedSessions());
+      for (var f = 0; f < filters.length; ++f) {
+         var node = new TreeBoxNode(this.filterTree);
+         node.checkable = true;
+         node.checked = was[filters[f]] !== undefined ? was[filters[f]] : true;
+         node.setText(0, filters[f]);
+      }
+   };
+
+   /**
+    * What to download: { dates, filters, keptOnly }. `filters` is empty when every filter is
+    * ticked, so frames with no filter in their name still come down. Null when nothing is ticked.
+    */
+   this.downloadPick = function() {
+      var sessions = this.checkedSessions();
+      var dates = [];
+      for (var d = 0; d < sessions.length; ++d) {
+         if (sessions[d].date && dates.indexOf(sessions[d].date) < 0) dates.push(sessions[d].date);
+      }
+      if (dates.length === 0) return null;
+      var filters = [];
+      var all = true;
+      for (var i = 0; i < this.filterTree.numberOfChildren; ++i) {
+         var node = this.filterTree.child(i);
+         if (node.checked) filters.push(node.text(0));
+         else all = false;
+      }
+      if (!all && filters.length === 0) return null;
+      return { dates: dates, filters: all ? [] : filters, keptOnly: this.keptOnlyCheck.checked };
+   };
+
    this.startWorkspaceDownload = function() {
       if (!this.selectedObject) {
          (new MessageBox("Please select an object first.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
+         return;
+      }
+      var pick = this.downloadPick();
+      if (!pick) {
+         (new MessageBox("Tick at least one night and one filter to download.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
          return;
       }
 
@@ -2120,10 +2613,18 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       var lightsDir = nebulisConfig.getResolvedLightsDir(objCleanName);
       var projDir = nebulisConfig.getResolvedProjectDir(objCleanName);
 
-      this.log("Starting lights download for " + objCleanName);
+      this.log("Starting lights download for " + objCleanName + ": " + pick.dates.length + " night(s)" +
+               (pick.filters.length > 0 ? ", filters " + pick.filters.join(", ") : ", all filters") +
+               (pick.keptOnly ? ", kept sub-frames only" : ""));
       this.log("Target Directory: " + lightsDir);
       processUIMessages();
 
+      this.downloading = true;
+      this.stopRequested = false;
+      var buttonText = this.downloadButton.text;
+      this.downloadButton.text = "Stop";
+      // The message comes up once the button is back to Download: shown inside the try, it said Stop until OK.
+      var resultBox = null;
       try {
          if (!File.directoryExists(targetObjDir)) {
             File.createDirectory(targetObjDir, true);
@@ -2135,35 +2636,146 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             File.createDirectory(projDir, true);
          }
 
-         // Every session's raw sub-frames, built into one zip by the server.
-         var sessions = this.client.fetchSessions(objId);
-         var dates = [];
-         for (var d = 0; d < sessions.length; ++d) {
-            if (sessions[d].date && dates.indexOf(sessions[d].date) < 0) dates.push(sessions[d].date);
+         var summary = this.zipCheck.checked
+            ? this.downloadLightsAsZip(objId, pick, lightsDir)
+            : this.downloadLightsFileByFile(objId, pick, lightsDir);
+
+         var calSummary = "";
+         if (this.calibrationCheck.checked && !this.stopRequested) {
+            var calDir = nebulisConfig.getResolvedCalibrationsDir(objCleanName);
+            try {
+               calSummary = "\n\n" + this.downloadMatchingCalibrations(objId, pick, calDir) + "\n• Calibrations saved to:\n  " + calDir;
+            } catch (calErr) {
+               this.log("Calibration frames: " + calErr.message);
+               calSummary = "\n\nCalibration frames could not be fetched: " + calErr.message;
+            }
          }
-         if (dates.length === 0) throw new Error("This object has no sessions to download.");
 
-         var zipDest = lightsDir + "/subframes.zip";
-         var self2 = this;
-         this.log("Preparing sub-frames from " + dates.length + " session(s) on the server...");
-         processUIMessages();
-         var zipBytes = this.client.downloadSubframes(objId, dates, zipDest, function(done, total) {
-            self2.log("Server is packing sub-frames: " + done + " / " + total);
-         });
-         this.log("Downloaded " + zipBytes + " bytes. Unpacking...");
-         processUIMessages();
-         var unpacked = this.unzipInto(zipDest, lightsDir);
-         if (unpacked) File.remove(zipDest);
-
-         var summaryMsg = "Lights download completed successfully!\n\n" +
+         var summaryMsg = summary + "\n\n" +
                           "• Target Object: " + (this.selectedObject.name || objId) + "\n" +
-                          "• Lights saved to:\n  " + lightsDir +
-                          (unpacked ? "" : "\n\nThe archive could not be unpacked automatically. Unzip subframes.zip in that folder.");
-         (new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok)).execute();
+                          "• Lights saved to:\n  " + lightsDir + calSummary;
+         resultBox = new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok);
       } catch (err) {
          this.log("Download failed: " + err.message);
-         (new MessageBox("Download failed: " + err.message, "Nebulis Error", StdIcon_Error, StdButton_Ok)).execute();
+         resultBox = new MessageBox("Download failed: " + err.message, "Nebulis Error", StdIcon_Error, StdButton_Ok);
+      } finally {
+         this.downloading = false;
+         this.stopRequested = false;
+         this.downloadButton.text = buttonText;
       }
+      processUIMessages();
+      if (resultBox) resultBox.execute();
+   };
+
+   /**
+    * One file at a time from the library, into `<lights>/<night>/<filter>/`. A file already there at
+    * the same size is skipped, so running it again only fetches what is missing or was cut.
+    */
+   this.downloadLightsFileByFile = function(objId, pick, lightsDir) {
+      var files = this.client.listSubframes(objId, pick);
+      var plan = planSubframeFiles(files, lightsDir, function(p) {
+         return File.exists(p) ? getFileSize(p) : -1;
+      });
+      this.log(files.length + " sub-frame(s): " + plan.skip.length + " already here, " + plan.fetch.length +
+               " to download (" + Math.round(plan.bytes / (1024 * 1024)) + " MB).");
+      processUIMessages();
+
+      var fetched = 0;
+      var failed = [];
+      for (var i = 0; i < plan.fetch.length; ++i) {
+         if (this.stopRequested) break;
+         var item = plan.fetch[i];
+         try {
+            this.client.downloadLibraryFile(item.file.path, item.target, item.file.size);
+            fetched++;
+            this.log("[" + (i + 1) + "/" + plan.fetch.length + "] " + item.file.night + " / " + (item.file.filter || "No filter") + " / " + item.file.name);
+         } catch (e) {
+            failed.push(item.file.name);
+            this.log("[" + (i + 1) + "/" + plan.fetch.length + "] " + item.file.name + " failed: " + e.message);
+         }
+         processUIMessages();
+      }
+
+      var msg = (this.stopRequested ? "Lights download stopped." : "Lights download completed.") + "\n\n" +
+                "• Downloaded: " + fetched + " file(s)\n" +
+                "• Already here: " + plan.skip.length + " file(s)";
+      if (failed.length > 0) msg += "\n• Failed: " + failed.length + " file(s)";
+      if (failed.length > 0 || this.stopRequested) msg += "\n\nDownload again to fetch the rest: the files already here are skipped.";
+      return msg;
+   };
+
+   /**
+    * The darks, flats, flat-darks and bias the server matches to the ticked lights, one zip per set,
+    * unpacked into `<calibrations>/<type>/<set>/`. A set already unpacked there is not fetched again.
+    */
+   this.downloadMatchingCalibrations = function(objId, pick, calDir) {
+      this.log("Matching calibration frames on the server...");
+      processUIMessages();
+      var plan = this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly);
+      var match = calibrationBundlesFor(plan, pick.filters);
+      for (var p = 0; p < match.problems.length; ++p) {
+         this.log("Calibration " + match.problems[p].severity + ": " + match.problems[p].text);
+      }
+      if (match.groups === 0) return "No calibration needed: these lights are already calibrated.";
+
+      var fetched = 0;
+      var here = 0;
+      var failed = 0;
+      for (var b = 0; b < match.bundles.length; ++b) {
+         if (this.stopRequested) break;
+         var cal = match.bundles[b];
+         var typeDir = calDir + "/" + (CALIBRATION_FOLDERS[cal.type] || cal.type);
+         var setDir = typeDir + "/" + safePathPart(cal.name || cal.key);
+         if (File.directoryExists(setDir)) {
+            here++;
+            this.log("Calibration " + cal.type + " " + cal.name + ": already here.");
+            continue;
+         }
+         try {
+            var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key);
+            var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
+            this.log("Calibration " + cal.type + " " + cal.name + " (" + cal.fileCount + " file(s))...");
+            processUIMessages();
+            this.client.downloadFileToDisk(link.url || link.downloadUrl, zipPath, null);
+            File.createDirectory(setDir, true);
+            if (this.unzipInto(zipPath, setDir)) {
+               File.remove(zipPath);
+            } else {
+               this.log("Could not unpack " + zipPath + ": unzip it into " + setDir + ".");
+            }
+            fetched++;
+         } catch (e) {
+            failed++;
+            this.log("Calibration " + cal.type + " " + cal.name + " failed: " + e.message);
+         }
+         processUIMessages();
+      }
+
+      var errors = 0;
+      for (var q = 0; q < match.problems.length; ++q) if (match.problems[q].severity === "error") errors++;
+      var msg = "Calibration frames: " + fetched + " set(s) downloaded, " + here + " already here" +
+                (failed > 0 ? ", " + failed + " failed" : "") + ".";
+      if (match.problems.length > 0) {
+         msg += "\n• " + errors + " missing, " + (match.problems.length - errors) + " to check (see the log).";
+      }
+      return msg;
+   };
+
+   /** The server zips the frames, the connector downloads and unpacks the zip (the older way, kept for slow links). */
+   this.downloadLightsAsZip = function(objId, pick, lightsDir) {
+      var zipDest = lightsDir + "/subframes.zip";
+      var self2 = this;
+      this.log("Preparing sub-frames from " + pick.dates.length + " session(s) on the server...");
+      processUIMessages();
+      var zipBytes = this.client.downloadSubframes(objId, pick, zipDest, function(done, total) {
+         self2.log("Server is packing sub-frames: " + done + " / " + total);
+      });
+      this.log("Downloaded " + zipBytes + " bytes. Unpacking...");
+      processUIMessages();
+      var unpacked = this.unzipInto(zipDest, lightsDir);
+      if (unpacked) File.remove(zipDest);
+      return "Lights download completed." +
+             (unpacked ? "" : "\n\nThe archive could not be unpacked automatically. Unzip subframes.zip in that folder.");
    };
 
    this.exportWorkspaceIcons = function() {
@@ -2247,6 +2859,7 @@ function main() {
    var matcher = new CalibrationMatcher(nebulisConfig);
    var dialog = new NebulisDialog(client, matcher);
 
+   dialog.loadLogo();
    // Auto-load library data on opening dialog
    dialog.loadLibraryData();
 
@@ -2264,6 +2877,16 @@ if (typeof module !== "undefined" && module.exports) {
       NebulisSettings: NebulisSettings,
       NebulisClient: NebulisClient,
       CalibrationMatcher: CalibrationMatcher,
+      sessionFilterText: sessionFilterText,
+      objectMatchesSearch: objectMatchesSearch,
+      serverBaseUrl: serverBaseUrl,
+      calibrationBundlesFor: calibrationBundlesFor,
+      formatIntegration: formatIntegration,
+      calibrationSetId: calibrationSetId,
+      svgForQt: svgForQt,
+      filtersOfSessions: filtersOfSessions,
+      subframeLocalPath: subframeLocalPath,
+      planSubframeFiles: planSubframeFiles,
       DSOThumbnailControl: DSOThumbnailControl,
       NebulisSettingsDialog: NebulisSettingsDialog,
       NebulisDialog: NebulisDialog

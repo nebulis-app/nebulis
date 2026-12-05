@@ -827,7 +827,7 @@
     "step3Title": "Create an API key",
     "step3Body": "Open Settings → API keys, create a key named for your computer and copy it. It is shown only once. The key has your access: an admin key can upload project files, a viewer key can only browse and download.",
     "step4Title": "Connect and use it",
-    "step4Body": "In PixInsight open Script → Nebulis → Nebulis Connector, click Settings, enter this server's address and the key, and test the connection. Library & Download fetches a night's sub-frames, Calibration Library finds matching darks, flats and bias, and Project Sync stores process icons and project files with the object under Project archives.",
+    "step4Body": "In PixInsight open Script → Nebulis → Nebulis Connector, click Settings, enter this server's address and the key, and test the connection. Library & Download fetches the sub-frames of the nights and filters you tick, kept frames only if you like, into a folder per night and filter. Run it again and it only fetches what is missing. It also fetches the matching darks, flats and bias, as Export for stacking chooses them. Calibration Library finds matching darks, flats and bias, and Project Sync stores process icons and project files with the object under Project archives.",
     "troubleshooting": "Nothing at the repository URL means the feature is switched off. Uploading project files needs the curl command, which Windows 10 and later, macOS and most Linux systems include."
   },
   "troubleshooting": {

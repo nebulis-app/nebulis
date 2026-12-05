@@ -13,6 +13,7 @@ import { applyDefaultSeeds, applyWishlistMerge, type NavItemId } from '../../src
 const FORECAST_SEED = 'nebulis-nav-forecast-default-seeded-v1';
 const CALIBRATIONS_SEED = 'nebulis-nav-calibrations-default-seeded-v1';
 const SKY_SEED = 'nebulis-nav-sky-default-seeded-v1';
+const LOGBOOK_SEED = 'nebulis-nav-logbook-default-seeded-v1';
 const WISHLIST_MERGE_SEED = 'nebulis-nav-wishlist-merged-into-explore-v1';
 
 /** Stand-in for localStorage. */
@@ -30,11 +31,11 @@ function ids(hidden: Set<NavItemId>): NavItemId[] {
 }
 
 describe('top nav visibility defaults', () => {
-  it('hides Forecast, Calibrations and the sky map on a browser with no storage', () => {
+  it('hides Forecast, Calibrations, the sky map and Logbook on a browser with no storage', () => {
     const store = fakeStore();
     const { hidden } = applyDefaultSeeds(new Set(), store);
 
-    expect(ids(hidden)).toEqual(['calibrations', 'forecast', 'sky']);
+    expect(ids(hidden)).toEqual(['calibrations', 'forecast', 'logbook', 'sky']);
   });
 
   it('seeds each flag once, so a second pass changes nothing', () => {
@@ -50,7 +51,7 @@ describe('top nav visibility defaults', () => {
   it('does not re-hide an item the user turned back on after its seed ran', () => {
     // Calibrations seeded off, then turned on by hand: the seed flag is set and
     // the stored list no longer carries the id. Seeding must not re-add it.
-    const store = fakeStore({ [CALIBRATIONS_SEED]: '1', [FORECAST_SEED]: '1', [SKY_SEED]: '1' });
+    const store = fakeStore({ [CALIBRATIONS_SEED]: '1', [FORECAST_SEED]: '1', [SKY_SEED]: '1', [LOGBOOK_SEED]: '1' });
     const { hidden, changed } = applyDefaultSeeds(new Set(['forecast']), store);
 
     expect(changed).toBe(false);

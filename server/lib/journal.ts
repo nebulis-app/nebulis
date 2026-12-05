@@ -8,7 +8,8 @@
  *
  * An entry can also be one line of the night's logbook: `kind` says what it records (something seen, a problem met, a
  * note) and `at` when it happened, which is not when it was written down. Both are optional: an entry without them is a
- * plain note, as every entry was before.
+ * plain note, as every entry was before. `source` names what wrote an entry when the user did not: 'asiair' for a problem
+ * read from an ASIAIR's own logs (lib/asiair/captureLog.ts). Such an entry is the user's like any other once written.
  *
  * Attachments live on disk under DATA_DIR/journal/<entryId>/, named by their own id, never by the uploaded name, so a name
  * can't reach outside the folder. The original name is kept in the row for display and download.
@@ -51,6 +52,8 @@ export interface JournalEntry {
   kind: JournalKind | null;
   /** When the event happened (ISO), or null: then it sits at the time it was written. */
   at: string | null;
+  /** What wrote the entry when the user did not ('asiair'), else null. */
+  source: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -95,13 +98,13 @@ export function isInlineType(mime: string): boolean {
 
 interface EntryRow {
   id: string; night: string; objectId: string | null; filePath: string | null; title: string; body: string
-  checklistJson: string; kind: string | null; at: string | null; createdAt: string; updatedAt: string
+  checklistJson: string; kind: string | null; at: string | null; source: string | null; createdAt: string; updatedAt: string
 }
 interface AttachmentRow { id: string; entryId: string; fileName: string; mimeType: string; size: number; storedName: string; createdAt: string }
 
 const stmts = {
-  insert: db.prepare(`INSERT INTO journalEntries (id, night, objectId, filePath, title, body, checklistJson, kind, at, createdAt, updatedAt)
-                      VALUES (@id, @night, @objectId, @filePath, @title, @body, @checklistJson, @kind, @at, @createdAt, @updatedAt)`),
+  insert: db.prepare(`INSERT INTO journalEntries (id, night, objectId, filePath, title, body, checklistJson, kind, at, source, createdAt, updatedAt)
+                      VALUES (@id, @night, @objectId, @filePath, @title, @body, @checklistJson, @kind, @at, @source, @createdAt, @updatedAt)`),
   update: db.prepare(`UPDATE journalEntries SET night = @night, objectId = @objectId, filePath = @filePath, title = @title, body = @body,
                       checklistJson = @checklistJson, kind = @kind, at = @at, updatedAt = @updatedAt WHERE id = @id`),
   get: db.prepare<[string], EntryRow>('SELECT * FROM journalEntries WHERE id = ?'),
@@ -135,7 +138,7 @@ function entry(r: EntryRow): JournalEntry {
   return {
     id: r.id, night: r.night, objectId: r.objectId, filePath: r.filePath, title: r.title, body: r.body,
     checklist: parseChecklist(r.checklistJson), attachments: stmts.attachmentsFor.all(r.id).map(attachment),
-    kind: isJournalKind(r.kind) ? r.kind : null, at: r.at,
+    kind: isJournalKind(r.kind) ? r.kind : null, at: r.at, source: r.source ?? null,
     createdAt: r.createdAt, updatedAt: r.updatedAt,
   };
 }
@@ -223,11 +226,12 @@ export function getEntry(id: string): JournalEntry | null {
   return r ? entry(r) : null;
 }
 
-export function createEntry(input: JournalEntryInput, now = new Date()): JournalEntry {
+/** `source` is for the server's own writers only; the API never takes it. */
+export function createEntry(input: JournalEntryInput, now = new Date(), source: string | null = null): JournalEntry {
   const c = clean(input);
   const stamp = now.toISOString();
   const id = randomUUID();
-  stmts.insert.run({ id, ...c, checklistJson: JSON.stringify(c.checklist), createdAt: stamp, updatedAt: stamp });
+  stmts.insert.run({ id, ...c, checklistJson: JSON.stringify(c.checklist), source, createdAt: stamp, updatedAt: stamp });
   return getEntry(id) as JournalEntry;
 }
 

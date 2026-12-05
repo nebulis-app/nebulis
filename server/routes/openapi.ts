@@ -9,6 +9,7 @@ import {
   JournalEntryResponseSchema, JournalAttachmentResponseSchema,
 } from '../lib/journalSchemas.js';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
+import { MAINTENANCE_KINDS, MaintenanceBodySchema } from '../lib/telescopeMaintenanceSchemas.js';
 import { geometryEditSchema } from '../lib/annotate/geometryEditSchema.js';
 import { imageEditRequestSchema } from '../lib/library/imageEditSchema.js';
 import {
@@ -3012,6 +3013,20 @@ export const spec = {
       TelescopeOpticalConfigInput: jsonSchemaOf(OpticalConfigBodySchema, 'input'),
       TelescopeRig: jsonSchemaOf(TelescopeRigResponseSchema),
       TelescopeRigInput: jsonSchemaOf(RigBodySchema, 'input'),
+      TelescopeMaintenanceInput: jsonSchemaOf(MaintenanceBodySchema, 'input'),
+      TelescopeMaintenance: {
+        type: 'object',
+        required: ['id', 'telescopeId', 'date', 'kind', 'note', 'night', 'createdAt'],
+        properties: {
+          id:          { type: 'string' },
+          telescopeId: { type: 'string' },
+          date:        { type: 'string', format: 'date' },
+          kind:        { type: 'string', enum: [...MAINTENANCE_KINDS] },
+          note:        { type: 'string' },
+          night:       nullable({ type: 'string', format: 'date' }),
+          createdAt:   { type: 'string', format: 'date-time' },
+        },
+      },
       TelescopeReassignInput: jsonSchemaOf(ReassignBodySchema, 'input'),
       TelescopeTestConnectionInput: jsonSchemaOf(TestConnectionBodySchema, 'input'),
       TelescopeProbeIdentityInput: jsonSchemaOf(ProbeIdentityBodySchema, 'input'),
@@ -5490,6 +5505,56 @@ export const spec = {
         responses: { 200: jsonResponse('Saved rig', 'TelescopeRig'), 404: notFound, 422: { description: 'Validation error' } },
       },
     },
+    '/telescopes/{id}/trends': {
+      get: {
+        summary: 'The rig across nights',
+        tags: ['Telescope'],
+        description: 'Per night and optical configuration: median star size (arcsec), elongation, star count and Frame Analysis score, frames graded bad and flagged soft, spots, clouds or trails, the night\u2019s weather, and the ASIAIR guiding RMS and losses. Also every autofocus (position, temperature): from the log of an ASIAIR, or from the sessions a Seestar logged on its Control page, with the forecast air temperature with a least-squares fit of position on temperature for each optical configuration, and the maintenance log. Read from the database; nothing is measured.',
+        parameters: [idParam],
+        responses: {
+          200: {
+            description: 'The trends',
+            content: { 'application/json': { schema: { type: 'object', properties: {
+              ok: { type: 'boolean' },
+              data: {
+                type: 'object',
+                required: ['telescopeId', 'configs', 'nights', 'focus', 'maintenance'],
+                properties: {
+                  telescopeId: { type: 'string' },
+                  configs: { type: 'array', items: { type: 'object' } },
+                  nights: { type: 'array', items: { type: 'object' } },
+                  focus: { type: 'object', properties: { points: { type: 'array', items: { type: 'object' } }, fit: nullable({ type: 'object' }) } },
+                  maintenance: { type: 'array', items: { $ref: '#/components/schemas/TelescopeMaintenance' } },
+                },
+              },
+            } } } },
+          },
+          404: notFound,
+        },
+      },
+    },
+    '/telescopes/{id}/maintenance': {
+      get: { summary: 'The maintenance log', tags: ['Telescope'], description: 'Newest first.', parameters: [idParam], responses: { 200: jsonResponse('Entries', 'TelescopeMaintenance', true), 404: notFound } },
+      post: {
+        summary: 'Add a maintenance entry',
+        tags: ['Telescope'],
+        description: 'Admin only. Cleaning, collimation, a filter or camera change, rebalancing, the focuser, or other.',
+        parameters: [idParam],
+        requestBody: jsonBody('TelescopeMaintenanceInput'),
+        responses: { 200: jsonResponse('New entry', 'TelescopeMaintenance'), 404: notFound, 422: { description: 'Validation error' } },
+      },
+    },
+    '/telescopes/{id}/maintenance/{mid}': {
+      put: {
+        summary: 'Update a maintenance entry',
+        tags: ['Telescope'],
+        description: 'Admin only. Fields left out keep their value.',
+        parameters: [idParam, subIdParam('mid')],
+        requestBody: jsonBody('TelescopeMaintenanceInput'),
+        responses: { 200: jsonResponse('Updated entry', 'TelescopeMaintenance'), 404: { description: 'Profile or entry not found' }, 422: { description: 'Validation error' } },
+      },
+      delete: { summary: 'Delete a maintenance entry', tags: ['Telescope'], description: 'Admin only.', parameters: [idParam, subIdParam('mid')], responses: { 200: deleted, 404: { description: 'Profile or entry not found' } } },
+    },
     '/telescopes/{id}/night-rate': {
       get: {
         summary: 'What the telescope gathers in a night',
@@ -5705,6 +5770,21 @@ export const spec = {
           { name: 'date', in: 'path', required: true, schema: { type: 'string' }, description: 'Session date YYYY-MM-DD' },
         ],
         responses: { 200: { description: 'The sessions, empty when the night was not logged' } },
+      },
+    },
+    '/library/objects/{objectId}/sessions/{date}/capture-log': {
+      get: {
+        summary: "An ASIAIR's own record of a night",
+        tags: ['Library (Local)'],
+        description: "What the ASIAIR logs of this observing night say, one entry per ASIAIR that logged it: the plan's targets with their light frames, events oldest first (targets, centering, autofocus with position, temperature and curve, meridian flips, rotator, guiding starts, stops and losses, filter changes, problems), and every guiding run with its RA, Dec and total RMS in arc-seconds and up to 400 samples. Read from the `log` folder of the ASIAIR's storage on each sync. The whole night, not only this object's part.",
+        parameters: [
+          { $ref: '#/components/parameters/objectId' },
+          { name: 'date', in: 'path', required: true, schema: { type: 'string' }, description: 'Observing night YYYY-MM-DD' },
+        ],
+        responses: {
+          200: { description: '`{ nights: [...] }`, empty when no ASIAIR logged that night' },
+          422: { description: 'VALIDATION_ERROR' },
+        },
       },
     },
     '/library/objects/{objectId}/sessions/{date}/files': {

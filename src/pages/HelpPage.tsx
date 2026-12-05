@@ -31,6 +31,8 @@ import {
   Gauge,
   Wrench,
   NotebookPen,
+  ScrollText,
+  LineChart,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -127,6 +129,11 @@ import archiveRestoreShot from '../assets/help/archive/restore.webp';
 import logbookNightShot from '../assets/help/logbook/night-logbook.webp';
 import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
 import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
+import asiairNightLogShot from '../assets/help/asiair-night/telescope-log.webp';
+import rigTrendsPageShot from '../assets/help/rig-trends/trends-page.webp';
+import rigTrendsDiagnosisShot from '../assets/help/rig-trends/diagnosis.webp';
+import rigTrendsMaintenanceShot from '../assets/help/rig-trends/maintenance.webp';
+import rigTrendsNightShot from '../assets/help/rig-trends/night-maintenance.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -158,6 +165,8 @@ type SectionId =
   | 'annotate'
   | 'sky-map'
   | 'logbook'
+  | 'asiair-night'
+  | 'rig-trends'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -195,6 +204,8 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
   { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
+  { id: 'asiair-night', labelKey: 'nav.asiairNight', icon: ScrollText },
+  { id: 'rig-trends', labelKey: 'nav.rigTrends', icon: LineChart },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
@@ -936,6 +947,20 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={NotebookPen} title={t('logbook.title')} lead={t('logbook.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('logbook', 3, t, [logbookNightShot, logbookNightsShot, logbookPageShot])} />
+        </GuideCard>
+      );
+
+    case 'asiair-night':
+      return (
+        <GuideCard icon={ScrollText} title={t('asiairNight.title')} lead={t('asiairNight.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('asiairNight', 1, t, [asiairNightLogShot])} />
+        </GuideCard>
+      );
+
+    case 'rig-trends':
+      return (
+        <GuideCard icon={LineChart} title={t('rigTrends.title')} lead={t('rigTrends.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('rigTrends', 4, t, [rigTrendsPageShot, rigTrendsDiagnosisShot, rigTrendsMaintenanceShot, rigTrendsNightShot])} />
         </GuideCard>
       );
 

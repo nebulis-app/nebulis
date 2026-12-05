@@ -166,6 +166,7 @@
   "observationDetail": {
     "nightFacts": {"conditions": "Condiciones", "moon": "Luna", "location": "Ubicación", "cloud": "{{label}}, {{percent}} % de nubes", "humidity": "{{percent}} % de humedad", "wind": "Viento {{speed}}", "moonUp": "Luna iluminada al {{percent}} %, a {{degrees}}° del objetivo", "moonDown": "Luna iluminada al {{percent}} %, bajo el horizonte"},
     "scopeLog": {"stacked_one": "{{formatted}} toma apilada", "stacked_other": "{{formatted}} tomas apiladas", "dropped_one": "{{formatted}} descartada", "dropped_other": "{{formatted}} descartadas", "openHistory": "Abrir en el historial de Control"},
+    "captureLog": {"trends": "Tendencias", "ra": "AR", "dec": "Dec", "lights": "Lights", "autofocus": "Autoenfoque", "autofocusFailed": "{{count}} ({{failed}} fallidos)", "flips": "Giros de meridiano", "guiding": "Guiado (RMS)", "starLost": "Tomas de guiado sin estrella", "problems": "Problemas", "autofocusRuns": "Autoenfoques", "focusPosition": "Posición {{position}}", "timeline_one": "Cronología ({{count}} evento)", "timeline_other": "Cronología ({{count}} eventos)", "source": "Según los registros del propio ASIAIR, leídos en cada sincronización. Sus problemas también están en el cuaderno de la noche.", "guidingChart": "Error de guiado", "starLostShort": "Estrella perdida", "arcsec": "{{value}}″", "event": {"target": "Objetivo {{name}}", "shooting": "Captura de {{count}} × {{exposure}}", "shootingFlats": "Captura de {{count}} flats", "center_failed": "Centrado fallido: {{reason}}", "autofocus": "Autoenfoque en {{position}}", "autofocus_failed": "Autoenfoque fallido", "autofocus_cancelled": "Autoenfoque cancelado", "flip": "Giro de meridiano", "flip_failed": "Giro de meridiano fallido", "rotate": "Rotador {{from}}° → {{to}}°", "rotate_failed": "Rotador fallido: {{reason}}", "guide_lost": "Estrella guía perdida", "guide_no_star": "No se encontró estrella guía", "guide_calibrated": "Guiado calibrado", "filter": "Filtro {{from}} → {{to}}", "run_end_finished": "Secuencia terminada", "run_end_paused": "Secuencia en pausa", "run_end_stopped": "Secuencia detenida", "shutdown": "ASIAIR apagado"}},
     "frameReview": {
       "action": {
         "label": "Acciones",
@@ -449,6 +450,7 @@
       "addNotes": "Añadir notas",
       "editSessionNotesTitle": "Editar notas de la sesión",
       "exportNight": "Exportar esta noche",
+      "logMaintenance": "Anotar mantenimiento…",
       "addSessionNotesTitle": "Añadir notas de la sesión",
       "viewSessionNotesTitle": "Ver notas de la sesión",
       "move": "Mover a otro objeto",
@@ -897,5 +899,177 @@
   "libraryIndexNotice": {
     "indexing": "Indexando la biblioteca: {{done}} de {{total}} carpetas",
     "unreachable": "Carpeta de la biblioteca no accesible. Se muestra el último contenido conocido."
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} a lo largo de las noches",
+    "pageTitleBare": "El equipo a lo largo de las noches",
+    "pageSubtitle": "Tamaño y forma de las estrellas, tomas señaladas, guiado y enfoque noche tras noche, con el registro de mantenimiento en cada gráfico.",
+    "back": "Ajustes",
+    "telescope": "Telescopio",
+    "train": "Configuración óptica",
+    "allTrains": "Todas las configuraciones",
+    "unknownTrain": "Configuración desconocida",
+    "range": "Periodo",
+    "ranges": {
+      "90": "3 meses",
+      "365": "12 meses",
+      "all": "Todo"
+    },
+    "nights_one": "{{count}} noche",
+    "nights_other": "{{count}} noches",
+    "loading": "Cargando",
+    "loadFailed": "No se pudieron cargar las tendencias.",
+    "notEnough": "Todavía no hay datos suficientes.",
+    "open": "Ver las tendencias",
+    "close": "Cerrar",
+    "charts": {
+      "fwhm": "Tamaño de las estrellas (FWHM)",
+      "elongation": "Elongación de las estrellas",
+      "flagged": "Tomas malas o señaladas",
+      "guiding": "RMS del guiado",
+      "dew": "Tomas blandas o con manchas según la humedad",
+      "focus": "Posición de enfoque según la temperatura"
+    },
+    "series": {
+      "bad": "Malas",
+      "soft": "Blandas",
+      "spots": "Manchas",
+      "clouds": "Nubes",
+      "rms": "RMS total"
+    },
+    "axis": {
+      "humidity": "humedad (%)",
+      "softSpots": "tomas blandas o con manchas (%)",
+      "temperature": "temperatura (°C)",
+      "position": "posición del enfocador"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ en {{count}} tomas",
+      "frames": "{{count}} de {{total}} tomas ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} pérdidas de estrella · {{dropped}} tomas sin estrella",
+      "dew": "{{night}} · {{humidity}} % de humedad · {{gap}} °C sobre el punto de rocío · {{percent}} % blandas o con manchas",
+      "focus": "{{when}} · posición {{position}} a {{temperature}} °C",
+      "focusForecast": "{{when}} · posición {{position}} a {{temperature}} °C (temperatura del aire prevista)"
+    },
+    "focusFit": "{{slope}} pasos por °C (R² {{r2}}, {{count}} autoenfoques)",
+    "source": "Leído de las mediciones del análisis de tomas, el tiempo de las noches y, en un ASIAIR, sus propios registros. Aquí una noche se juzga respecto a sí misma, así que una nota puede diferir algo de la de la página de la noche.",
+    "maintenance": {
+      "title": "Mantenimiento",
+      "intro": "Lo que se hizo al equipo y cuándo. Cada entrada es una línea discontinua en los gráficos, para ver su efecto.",
+      "date": "Fecha",
+      "kind": "Intervención",
+      "note": "Nota",
+      "notePlaceholder": "Detalles (opcional)",
+      "add": "Añadir",
+      "failed": "No se pudo guardar la entrada.",
+      "none": "Todavía no hay entradas.",
+      "delete": "Eliminar esta entrada",
+      "fromNight": "Anotada desde la noche del {{night}}",
+      "dialogTitle": "Anotar mantenimiento",
+      "dialogIntro": "Anota lo que se hizo al equipo esta noche. Aparece en sus tendencias.",
+      "saved": "Guardado.",
+      "kinds": {
+        "cleaning": "Limpieza",
+        "collimation": "Colimación",
+        "filter": "Cambio de filtro",
+        "camera": "Cambio de cámara",
+        "balance": "Reequilibrado",
+        "focuser": "Enfocador",
+        "other": "Otro"
+      }
+    },
+    "ifWorse": "Si empeora:",
+    "help": {
+      "fwhm": {
+        "about": "El tamaño mediano de las estrellas cada noche, en segundos de arco. Varía con el seeing de una noche a otra: lo que importa es una subida lenta durante semanas.",
+        "check": "Limpia el objetivo y los filtros, revisa la colimación y que el autoenfoque se ejecute a menudo. Las noches tras una entrada de mantenimiento muestran si ayudó."
+      },
+      "elongation": {
+        "about": "Cuánto se estiran las estrellas: 1 es redonda, hasta 1,2 aproximadamente es lo habitual.",
+        "check": "Por encima de 1,25 noche tras noche: revisa el equilibrado y el guiado, cables que tiran y el viento. Si solo se estiran las esquinas, es inclinación del sensor o la distancia del reductor."
+      },
+      "flagged": {
+        "about": "La parte de las tomas de cada noche que el análisis juzga malas o señala como blandas, con manchas o con nubes.",
+        "check": "Blandas: enfoque o rocío. Manchas: rocío, o polvo en la ventana del sensor o en un filtro. Nubes: el cielo, no el equipo."
+      },
+      "guiding": {
+        "about": "Cuánto se desvió la estrella guía cada noche: RMS total en segundos de arco durante el guiado estable (ASIAIR).",
+        "check": "Reequilibra, repite la puesta en estación, busca cables que tiren o un tubo guía flojo, y compara con las noches de viento. Como regla, mantenlo por debajo de los segundos de arco por píxel de la imagen."
+      },
+      "dew": {
+        "about": "Cada punto es una noche: su humedad frente a la parte de tomas blandas o con manchas.",
+        "check": "Si los puntos suben a la derecha (noches húmedas), se forma rocío en la óptica: enciende o sube la calefacción antirrocío y añade un parasol."
+      },
+      "focus": {
+        "about": "Cada punto es un autoenfoque: la posición del enfocador hallada frente a la temperatura. En un ASIAIR, la temperatura del enfocador; en un Seestar, las noches registradas desde su página Control, con la temperatura del aire prevista. La línea discontinua es el ajuste: su pendiente indica cuántos pasos se mueve el foco por grado.",
+        "check": "Con una pendiente clara, lanza el autoenfoque cada 1 a 2 °C de cambio o, con un EAF de ZWO, ajusta su compensación de temperatura a ese valor. Puntos dispersos a la misma temperatura suelen ser desfases entre filtros."
+      }
+    },
+    "insights": {
+      "title": "Diagnóstico",
+      "intro": "Lo que dicen los gráficos en el periodo mostrado, comparando las 5 últimas noches con las anteriores. Una pista, no un veredicto.",
+      "none": "Todavía no hay noches suficientes para comparar.",
+      "todo": "Qué hacer:",
+      "starsGrowing": {
+        "title": "Las estrellas crecen",
+        "body": "Últimamente {{recent}}″ frente a {{earlier}}″ antes: {{percent}} % más grandes.",
+        "advice": "Limpia el objetivo y los filtros, revisa la colimación y asegúrate de que el autoenfoque se ejecute a menudo (en cada cambio de filtro y cada 1 a 2 °C)."
+      },
+      "starsShrinking": {
+        "title": "Las estrellas se reducen",
+        "body": "Últimamente {{recent}}″ frente a {{earlier}}″ antes: {{percent}} % más pequeñas.",
+        "advice": "Nada: lo que cambió funciona. Si fuiste tú, anótalo en el registro de mantenimiento."
+      },
+      "elongated": {
+        "title": "Las estrellas están estiradas",
+        "body": "Elongación mediana de {{value}} en las últimas noches (1 es redonda).",
+        "advice": "Revisa el equilibrado y el guiado, cables que tiran y el viento. Si solo se estiran las esquinas, es inclinación del sensor o la distancia del reductor."
+      },
+      "dew": {
+        "title": "Las noches húmedas estropean tomas",
+        "body": "{{humid}} % de tomas blandas o con manchas en noches por encima del {{threshold}} % de humedad, frente al {{dry}} % en noches más secas.",
+        "advice": "Se forma rocío en la óptica: enciende o sube la calefacción antirrocío, añade un parasol y calienta también el tubo guía."
+      },
+      "spots": {
+        "title": "Manchas en muchas tomas",
+        "body": "El {{percent}} % de las tomas recientes tiene manchas redondas oscuras que la humedad no explica.",
+        "advice": "Polvo en la ventana del sensor o en un filtro: límpialos y luego toma flats nuevos."
+      },
+      "guidingWorse": {
+        "title": "El guiado empeora",
+        "body": "Últimamente {{recent}}″ RMS frente a {{earlier}}″ antes.",
+        "advice": "Reequilibra (algo más pesado al este), repite la puesta en estación, busca cables que tiren o un tubo guía flojo, y compara con las noches de viento."
+      },
+      "starLosses": {
+        "title": "La estrella guía se pierde a menudo",
+        "body": "{{count}} pérdidas en las últimas {{nights}} noches guiadas.",
+        "advice": "Las nubes son la causa habitual. Si no, enfoca la cámara guía, alarga su exposición o elige una estrella más brillante."
+      },
+      "focusTemp": {
+        "title": "El foco sigue la temperatura",
+        "body": "{{slope}} pasos por °C (R² {{r2}}, {{points}} autoenfoques).",
+        "advice": "Lanza el autoenfoque cada 1 a 2 °C de cambio o, con un EAF de ZWO, ajusta su compensación de temperatura a unos {{slope}} pasos por °C."
+      },
+      "focusNoTrend": {
+        "title": "El foco apenas sigue la temperatura",
+        "body": "{{points}} autoenfoques, R² {{r2}}: la posición no se alinea con la temperatura.",
+        "advice": "Suelen ser desfases entre filtros: compara autoenfoques con el mismo filtro. Si no, puede que el enfocador se deslice: revisa su tensión y el bloqueo."
+      },
+      "maintenanceBetter": {
+        "title": "{{kind}} del {{date}}: ayudó",
+        "body": "Estrellas de {{before}}″ antes y {{after}}″ después: {{percent}} % más pequeñas.",
+        "advice": "Nada más. Conviene recordarlo para la próxima vez."
+      },
+      "maintenanceWorse": {
+        "title": "{{kind}} del {{date}}: estrellas más grandes",
+        "body": "Estrellas de {{before}}″ antes y {{after}}″ después: {{percent}} % más grandes.",
+        "advice": "Revisa qué cambió: colimación, distancias, un filtro vuelto a montar o el enfoque tras un cambio de cámara."
+      },
+      "steady": {
+        "title": "Nada preocupante",
+        "body": "Tamaño y forma de las estrellas y guiado son estables en el periodo.",
+        "advice": "Sigue anotando el mantenimiento para ver aquí su efecto."
+      }
+    }
   }
 }

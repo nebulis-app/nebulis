@@ -804,7 +804,8 @@
     "pillPinned": "{{detail}}: manuell als zu verwendende Verbindung festgelegt",
     "pillActive": "{{detail}}: aktive Verbindung für dieses {{noun}} gerade jetzt",
     "pillInactive": "{{detail}}: konfiguriert, aber gerade nicht die aktive Verbindung",
-    "controlTelescope": "Dieses Teleskop steuern"
+    "controlTelescope": "Dieses Teleskop steuern",
+    "trends": "Verlauf über die Nächte"
   },
   "addTelescopeModal": {
     "editTitle": "{{name}} bearbeiten",

@@ -166,6 +166,7 @@
   "observationDetail": {
     "nightFacts": {"conditions": "Omstandigheden", "moon": "Maan", "location": "Locatie", "cloud": "{{label}}, {{percent}}% bewolking", "humidity": "{{percent}}% luchtvochtigheid", "wind": "Wind {{speed}}", "moonUp": "Maan {{percent}}% verlicht, {{degrees}}° van het doel", "moonDown": "Maan {{percent}}% verlicht, onder de horizon"},
     "scopeLog": {"stacked_one": "{{formatted}} opname gestapeld", "stacked_other": "{{formatted}} opnamen gestapeld", "dropped_one": "{{formatted}} afgewezen", "dropped_other": "{{formatted}} afgewezen", "openHistory": "Openen in de geschiedenis van Bediening"},
+    "captureLog": {"trends": "Verloop", "ra": "RA", "dec": "Dec", "lights": "Lights", "autofocus": "Autofocus", "autofocusFailed": "{{count}} ({{failed}} mislukt)", "flips": "Meridiaanflips", "guiding": "Guiding (RMS)", "starLost": "Guidingopnamen zonder ster", "problems": "Problemen", "autofocusRuns": "Autofocusrondes", "focusPosition": "Positie {{position}}", "timeline_one": "Tijdlijn ({{count}} gebeurtenis)", "timeline_other": "Tijdlijn ({{count}} gebeurtenissen)", "source": "Uit de eigen logboeken van de ASIAIR, bij elke synchronisatie gelezen. De problemen staan ook in het logboek van de nacht.", "guidingChart": "Guidingfout", "starLostShort": "Ster kwijt", "arcsec": "{{value}}″", "event": {"target": "Doel {{name}}", "shooting": "Opname {{count}} × {{exposure}}", "shootingFlats": "Opname {{count}} flats", "center_failed": "Centreren mislukt: {{reason}}", "autofocus": "Autofocus op {{position}}", "autofocus_failed": "Autofocus mislukt", "autofocus_cancelled": "Autofocus geannuleerd", "flip": "Meridiaanflip", "flip_failed": "Meridiaanflip mislukt", "rotate": "Rotator {{from}}° → {{to}}°", "rotate_failed": "Rotator mislukt: {{reason}}", "guide_lost": "Gidsster kwijt", "guide_no_star": "Geen gidsster gevonden", "guide_calibrated": "Guiding gekalibreerd", "filter": "Filter {{from}} → {{to}}", "run_end_finished": "Reeks voltooid", "run_end_paused": "Reeks gepauzeerd", "run_end_stopped": "Reeks gestopt", "shutdown": "ASIAIR uitgeschakeld"}},
     "frameReview": {
       "action": {
         "label": "Acties",
@@ -449,6 +450,7 @@
       "addNotes": "Notities toevoegen",
       "editSessionNotesTitle": "Sessienotities bewerken",
       "exportNight": "Deze nacht exporteren",
+      "logMaintenance": "Onderhoud noteren…",
       "addSessionNotesTitle": "Sessienotities toevoegen",
       "viewSessionNotesTitle": "Bekijk sessienotities",
       "move": "Verplaatsen naar een ander object",
@@ -897,5 +899,177 @@
   "libraryIndexNotice": {
     "indexing": "Bibliotheek indexeren: {{done}} van {{total}} mappen",
     "unreachable": "Bibliotheekmap niet bereikbaar. De laatst bekende inhoud wordt getoond."
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} over de nachten",
+    "pageTitleBare": "Opstelling over de nachten",
+    "pageSubtitle": "Stergrootte en -vorm, gemarkeerde opnamen, guiding en focus nacht na nacht, met het onderhoudslogboek in elke grafiek.",
+    "back": "Instellingen",
+    "telescope": "Telescoop",
+    "train": "Optische configuratie",
+    "allTrains": "Alle configuraties",
+    "unknownTrain": "Onbekende configuratie",
+    "range": "Periode",
+    "ranges": {
+      "90": "3 maanden",
+      "365": "12 maanden",
+      "all": "Alles"
+    },
+    "nights_one": "{{count}} nacht",
+    "nights_other": "{{count}} nachten",
+    "loading": "Laden",
+    "loadFailed": "Het verloop kon niet worden geladen.",
+    "notEnough": "Nog niet genoeg gegevens.",
+    "open": "Verloop openen",
+    "close": "Sluiten",
+    "charts": {
+      "fwhm": "Stergrootte (FWHM)",
+      "elongation": "Sterelongatie",
+      "flagged": "Slecht beoordeelde of gemarkeerde opnamen",
+      "guiding": "Guiding-RMS",
+      "dew": "Onscherpe en vlekkerige opnamen naar luchtvochtigheid",
+      "focus": "Focuspositie naar temperatuur"
+    },
+    "series": {
+      "bad": "Slecht",
+      "soft": "Onscherp",
+      "spots": "Vlekken",
+      "clouds": "Wolken",
+      "rms": "Totale RMS"
+    },
+    "axis": {
+      "humidity": "luchtvochtigheid (%)",
+      "softSpots": "onscherpe of vlekkerige opnamen (%)",
+      "temperature": "temperatuur (°C)",
+      "position": "focuserpositie"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ over {{count}} opnamen",
+      "frames": "{{count}} van {{total}} opnamen ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} keer ster kwijt · {{dropped}} opnamen zonder ster",
+      "dew": "{{night}} · {{humidity}} % luchtvochtigheid · {{gap}} °C boven het dauwpunt · {{percent}} % onscherp of vlekkerig",
+      "focus": "{{when}} · positie {{position}} bij {{temperature}} °C",
+      "focusForecast": "{{when}} · positie {{position}} bij {{temperature}} °C (verwachte luchttemperatuur)"
+    },
+    "focusFit": "{{slope}} stappen per °C (R² {{r2}}, {{count}} autofocusrondes)",
+    "source": "Gelezen uit de metingen van de opnameanalyse, het weer van de nachten en, bij een ASIAIR, zijn eigen logs. Een nacht wordt hier alleen met zichzelf vergeleken, dus een beoordeling kan iets afwijken van die op de pagina van de nacht.",
+    "maintenance": {
+      "title": "Onderhoud",
+      "intro": "Wat er aan de opstelling is gedaan en wanneer. Elke regel is een stippellijn in de grafieken, zodat het effect zichtbaar wordt.",
+      "date": "Datum",
+      "kind": "Ingreep",
+      "note": "Notitie",
+      "notePlaceholder": "Details (optioneel)",
+      "add": "Toevoegen",
+      "failed": "De regel kon niet worden opgeslagen.",
+      "none": "Nog geen regels.",
+      "delete": "Deze regel verwijderen",
+      "fromNight": "Genoteerd vanuit de nacht van {{night}}",
+      "dialogTitle": "Onderhoud noteren",
+      "dialogIntro": "Noteer wat er deze nacht aan de opstelling is gedaan. Het verschijnt in het verloop ervan.",
+      "saved": "Opgeslagen.",
+      "kinds": {
+        "cleaning": "Reiniging",
+        "collimation": "Collimatie",
+        "filter": "Filter gewisseld",
+        "camera": "Camera gewisseld",
+        "balance": "Opnieuw gebalanceerd",
+        "focuser": "Focuser",
+        "other": "Overig"
+      }
+    },
+    "ifWorse": "Als het slechter wordt:",
+    "help": {
+      "fwhm": {
+        "about": "De mediane stergrootte per nacht, in boogseconden. Die schommelt met de seeing van nacht tot nacht: het gaat om een langzame stijging over weken.",
+        "check": "Maak het objectief en de filters schoon, controleer de collimatie en of de autofocus vaak genoeg loopt. De nachten na een onderhoudsregel laten zien of het hielp."
+      },
+      "elongation": {
+        "about": "Hoe uitgerekt de sterren zijn: 1 is rond, tot ongeveer 1,2 is gewoon.",
+        "check": "Boven 1,25 nacht na nacht: controleer balans en guiding, trekkende kabels en wind. Zijn alleen de hoeken uitgerekt, dan is het sensorkanteling of de afstand tot de reducer."
+      },
+      "flagged": {
+        "about": "Het deel van de opnamen per nacht dat de opnameanalyse slecht beoordeelt of als onscherp, vlekkerig of bewolkt markeert.",
+        "check": "Onscherp: focus of dauw. Vlekken: dauw, of stof op het sensorvenster of een filter. Wolken: de lucht, niet de opstelling."
+      },
+      "guiding": {
+        "about": "Hoe ver de gidsster per nacht afdwaalde: totale RMS in boogseconden over de stabiele guiding (ASIAIR).",
+        "check": "Opnieuw balanceren, de poolopstelling overdoen, zoeken naar trekkende kabels of een losse gidskijker, en vergelijken met winderige nachten. Vuistregel: onder de boogseconden per pixel van het beeld blijven."
+      },
+      "dew": {
+        "about": "Elke stip is een nacht: de luchtvochtigheid tegen het deel onscherpe of vlekkerige opnamen.",
+        "check": "Lopen de stippen rechts op (vochtige nachten), dan vormt zich dauw op de optiek: zet de dauwverwarming aan of hoger en voeg een dauwkap toe."
+      },
+      "focus": {
+        "about": "Elke stip is een autofocus: de gevonden focuserpositie tegen de temperatuur. Bij een ASIAIR de temperatuur van de focuser; bij een Seestar de nachten gelogd vanaf de Control-pagina, met de verwachte luchttemperatuur. De stippellijn is de fit: de helling zegt hoeveel stappen de focus per graad verschuift.",
+        "check": "Bij een duidelijke helling: autofocus bij elke 1 tot 2 °C verandering, of zet bij een ZWO EAF de temperatuurcompensatie op die waarde. Stippen verspreid bij één temperatuur zijn vaak filteroffsets."
+      }
+    },
+    "insights": {
+      "title": "Diagnose",
+      "intro": "Wat de grafieken zeggen over de getoonde periode, met de laatste 5 nachten tegen de eerdere. Een aanwijzing, geen oordeel.",
+      "none": "Nog niet genoeg nachten om te vergelijken.",
+      "todo": "Wat te doen:",
+      "starsGrowing": {
+        "title": "De sterren worden groter",
+        "body": "Recent {{recent}}″ tegen {{earlier}}″ eerder: {{percent}} % groter.",
+        "advice": "Maak het objectief en de filters schoon, controleer de collimatie en zorg dat de autofocus vaak genoeg loopt (bij elke filterwissel en elke 1 tot 2 °C)."
+      },
+      "starsShrinking": {
+        "title": "De sterren worden kleiner",
+        "body": "Recent {{recent}}″ tegen {{earlier}}″ eerder: {{percent}} % kleiner.",
+        "advice": "Niets: wat veranderd is, werkt. Was jij het, noteer het dan in het onderhoudslogboek."
+      },
+      "elongated": {
+        "title": "De sterren zijn uitgerekt",
+        "body": "Mediane elongatie {{value}} de laatste nachten (1 is rond).",
+        "advice": "Controleer balans en guiding, trekkende kabels en wind. Zijn alleen de hoeken uitgerekt, dan is het sensorkanteling of de afstand tot de reducer."
+      },
+      "dew": {
+        "title": "Vochtige nachten bederven opnamen",
+        "body": "{{humid}} % onscherpe of vlekkerige opnamen in nachten boven {{threshold}} % luchtvochtigheid, tegen {{dry}} % in drogere nachten.",
+        "advice": "Er vormt zich dauw op de optiek: zet de dauwverwarming aan of hoger, voeg een dauwkap toe en verwarm ook de gidskijker."
+      },
+      "spots": {
+        "title": "Vlekken op veel opnamen",
+        "body": "{{percent}} % van de recente opnamen heeft donkere ronde vlekken die de luchtvochtigheid niet verklaart.",
+        "advice": "Stof op het sensorvenster of een filter: maak ze schoon en neem daarna nieuwe flats."
+      },
+      "guidingWorse": {
+        "title": "De guiding wordt slechter",
+        "body": "Recent {{recent}}″ RMS tegen {{earlier}}″ eerder.",
+        "advice": "Opnieuw balanceren (iets oostzwaar), de poolopstelling overdoen, zoeken naar trekkende kabels of een losse gidskijker, en vergelijken met winderige nachten."
+      },
+      "starLosses": {
+        "title": "De gidsster raakt vaak kwijt",
+        "body": "{{count}} keer kwijt in de laatste {{nights}} gegidste nachten.",
+        "advice": "Meestal zijn het wolken. Anders: focus de gidscamera, verleng de belichting of kies een helderdere ster."
+      },
+      "focusTemp": {
+        "title": "De focus volgt de temperatuur",
+        "body": "{{slope}} stappen per °C (R² {{r2}}, {{points}} autofocusrondes).",
+        "advice": "Laat de autofocus lopen bij elke 1 tot 2 °C verandering, of zet bij een ZWO EAF de temperatuurcompensatie op ongeveer {{slope}} stappen per °C."
+      },
+      "focusNoTrend": {
+        "title": "De focus volgt de temperatuur nauwelijks",
+        "body": "{{points}} autofocusrondes, R² {{r2}}: de positie loopt niet gelijk met de temperatuur.",
+        "advice": "Vaak filteroffsets: vergelijk rondes met hetzelfde filter. Anders slipt de focuser misschien: controleer de spanning en de vergrendeling."
+      },
+      "maintenanceBetter": {
+        "title": "{{kind}} op {{date}} hielp",
+        "body": "Sterren {{before}}″ ervoor, {{after}}″ erna: {{percent}} % kleiner.",
+        "advice": "Niets meer. Goed om te onthouden voor de volgende keer."
+      },
+      "maintenanceWorse": {
+        "title": "{{kind}} op {{date}}: grotere sterren",
+        "body": "Sterren {{before}}″ ervoor, {{after}}″ erna: {{percent}} % groter.",
+        "advice": "Controleer wat er veranderd is: collimatie, afstand, een teruggeplaatst filter of de focus na een camerawissel."
+      },
+      "steady": {
+        "title": "Niets verontrustends",
+        "body": "Stergrootte, stervorm en guiding zijn stabiel over de periode.",
+        "advice": "Blijf onderhoud noteren, zodat het effect hier te zien is."
+      }
+    }
   }
 }

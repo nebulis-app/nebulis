@@ -45,7 +45,9 @@
     "troubleshooting": "Fehlerbehebung",
     "control": "Steuerung",
     "controlSetup": "Steuerung einrichten",
-    "logbook": "Logbuch"
+    "logbook": "Logbuch",
+    "asiairNight": "Eine ASIAIR-Nacht",
+    "rigTrends": "Verlauf der Ausrüstung"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -471,6 +473,34 @@
     "step3Body": "Die Seite Logbuch zeigt die Einträge jeder Nacht mit den in dieser Nacht aufgenommenen Objekten. Filtern Sie nach Art, durchsuchen Sie den Text oder tragen Sie etwas für eine beliebige Nacht ein. Der Menüpunkt ist zunächst ausgeblendet: Aktivieren Sie ihn unter Einstellungen → Allgemein → Navigationsleiste.",
     "step3Alt": "Die Logbuch-Seite mit den Einträgen einer Nacht unter ihrem Datum",
     "step3Caption": "Logbuch"
+  },
+  "asiairNight": {
+    "title": "Eine ASIAIR-Nacht",
+    "lead": "Nebulis liest die Protokolle, die das ASIAIR während eines Plans schreibt: Sie sehen, wie die Nacht verlief, ohne etwas an das ASIAIR zu senden.",
+    "step1Title": "Das Teleskop-Protokoll der Nacht lesen",
+    "step1Body": "Jede Synchronisierung kopiert die neuen Protokolle des ASIAIR. Auf der Seite der Nacht zeigt der Tab Teleskop-Protokoll die Lights pro Ziel, die Autofokus-Läufe mit Fokussierposition und Temperatur, die Meridianflips und den Guiding-Fehler als Kurve mit verlorenen Sternen. Probleme, etwa ein fehlgeschlagenes Plate Solving oder ein verlorener Leitstern, landen auch einmal im Logbuch der Nacht.",
+    "step1Alt": "Der Tab Teleskop-Protokoll einer Nacht mit Aufnahmen, Autofokus, Guiding-RMS und Fehlerkurve",
+    "step1Caption": "Nachtseite → Teleskop-Protokoll"
+  },
+  "rigTrends": {
+    "title": "Verlauf der Ausrüstung und Wartung",
+    "lead": "Verfolgen Sie Ihre Ausrüstung über die Nächte, um schleichende Probleme zu erkennen: verschmutzte Optik, Kollimation, Tau, Balance oder Fokus. Alles stammt aus dem, was Nebulis bereits gemessen hat.",
+    "step1Title": "Den Verlauf eines Teleskops öffnen",
+    "step1Body": "In Einstellungen → Teleskope öffnet die Diagramm-Schaltfläche eines Teleskops seinen Verlauf, ebenso der Link Verlauf im ASIAIR-Log einer Nacht. Nacht für Nacht und je optischer Konfiguration: Sterngröße und Elongation, schlecht bewertete oder als unscharf, fleckig oder bewölkt markierte Aufnahmen, Guiding-RMS, unscharfe und fleckige Aufnahmen nach Luftfeuchte und jede Autofokus-Position nach Temperatur mit den Schritten pro °C (ein ASIAIR, oder ein Seestar in Nächten, die über seine Control-Seite aufgezeichnet wurden). Unter jedem Diagramm sagen zwei Zeilen, was es zeigt und was zu prüfen ist, wenn es schlechter wird.",
+    "step1Alt": "Die Verlaufsseite mit Diagrammen zu Sterngröße, Elongation, markierten Aufnahmen, Guiding, Luftfeuchte und Fokus",
+    "step1Caption": "Einstellungen → Teleskope → Verlauf",
+    "step2Title": "Die Diagnose lesen",
+    "step2Body": "Über den Diagrammen vergleicht die Karte Diagnose die letzten 5 Nächte mit den früheren und nennt, was Handeln lohnt, und was zu tun ist: größer werdende Sterne (Optik reinigen, Kollimation prüfen), gestreckte Sterne (Balance, Verkippung), Tau in feuchten Nächten, Staubflecken, schlechter werdendes Guiding, die Schritte pro °C für die Temperaturkompensation eines EAF und was jeder Wartungseintrag an den Sternen bewirkt hat. Ein Hinweis, kein Urteil.",
+    "step2Alt": "Die Karte Diagnose: Guiding wird schlechter, Leitstern oft verloren, Fokus folgt der Temperatur kaum",
+    "step2Caption": "Verlauf → Diagnose",
+    "step3Title": "Ein Wartungsprotokoll führen",
+    "step3Body": "Tragen Sie unter den Diagrammen eine Reinigung, eine Kollimation, einen Filter- oder Kamerawechsel, ein Neuausbalancieren oder Arbeiten am Fokussierer ein. Jeder Eintrag ist eine gestrichelte Linie in jedem Diagramm, so sehen Sie, ob die Sterne danach kleiner oder das Guiding besser wurde.",
+    "step3Alt": "Das Wartungsprotokoll mit zwei Einträgen unter den Diagrammen",
+    "step3Caption": "Verlauf → Wartung",
+    "step4Title": "Aus einer Nacht eintragen",
+    "step4Body": "Auf der Seite einer Nacht bietet das Menü … Wartung eintragen… an: Teleskop und Datum der Nacht sind bereits ausgefüllt.",
+    "step4Alt": "Der Dialog Wartung eintragen, aus einer Nacht geöffnet",
+    "step4Caption": "Seite der Nacht → … → Wartung eintragen"
   },
   "control": {
     "title": "Steuerung",

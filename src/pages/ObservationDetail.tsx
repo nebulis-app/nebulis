@@ -40,6 +40,9 @@ import { buildCaptureMetrics } from '../lib/captureMetrics';
 import { NightReviewBar } from '../components/observationDetail/NightReviewBar';
 import { NightFacts } from '../components/observationDetail/NightFacts';
 import { ScopeLogPanel } from '../components/observationDetail/ScopeLogPanel';
+import { CaptureLogPanel } from '../components/observationDetail/CaptureLogPanel';
+import { getNightCaptureLog } from '../lib/api/captureLog';
+import { MaintenanceDialog } from '../components/rigTrends/MaintenanceForm';
 import { StackingExportModal } from '../components/StackingExportModal';
 import { ObjectPanel } from '../components/observationDetail/ObjectPanel';
 import { ConditionsPanel } from '../components/observationDetail/ConditionsPanel';
@@ -171,6 +174,7 @@ function ObservationDetailPage() {
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [notesModalOpen, setNotesModalOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [maintenanceOpen, setMaintenanceOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(() => {
     try { return localStorage.getItem('nebulis.observationDetails') === 'open'; } catch { return false; }
   });
@@ -356,6 +360,16 @@ function ObservationDetailPage() {
     staleTime: 60 * 1000,
   });
   const logSessions = nightScopeLog?.sessions ?? [];
+  // What an ASIAIR's own logs say about the night. Shown on the same tab; an older server answers 404 and it stays empty.
+  const { data: nightCaptureLog } = useQuery({
+    queryKey: ['night-capture-log', objectId, date],
+    queryFn: () => getNightCaptureLog(objectId, date),
+    enabled: !!objectId && !!date,
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+  const captureNights = nightCaptureLog?.nights ?? [];
+  const logCount = logSessions.length + captureNights.length;
 
   const stackedImages = files.filter(f => f.fileType === 'stacked' && f.type === 'image');
   const stackedImage = pickStackedHero(stackedImages);
@@ -369,7 +383,7 @@ function ObservationDetailPage() {
       : processedImages.length > 0 ? 'processed'
       : subFrames.length > 0 ? 'subframes'
       : videoFiles.length > 0 ? 'videos'
-      : logSessions.length > 0 ? 'log'
+      : logCount > 0 ? 'log'
       : 'images'
   );
 
@@ -828,6 +842,7 @@ if (isLoading) {
         onOpenNotes={observation && (isAdmin || !!existingNote) ? () => setNotesModalOpen(true) : null}
         hasNote={!!existingNote}
         onExport={isAdmin && subFrames.length > 0 ? () => setExportOpen(true) : null}
+        onMaintenance={isAdmin && date ? () => setMaintenanceOpen(true) : null}
         emptyTabActions={disc && isAdmin ? {
           syncSubframes: subFrames.length === 0 && objectId && date ? { run: () => openSync(objectId, date), online: telescopeOnline } : null,
           addProcessed: processedImages.length === 0 ? () => { setPendingUploadFile(null); setShowUploadModal(true); } : null,
@@ -897,7 +912,7 @@ if (isLoading) {
             subframes: subFrames.length,
             processed: processedImages.length,
             videos: videoFiles.length,
-            log: logSessions.length,
+            log: logCount,
             logbook: logbookCount,
           }}
         />
@@ -943,7 +958,12 @@ if (isLoading) {
         <VideoPanel videos={videoFiles} date={date} />
         )}
 
-        {activeTab === 'log' && <ScopeLogPanel sessions={logSessions} />}
+        {activeTab === 'log' && (
+          <div className="space-y-4">
+            {captureNights.length > 0 && <CaptureLogPanel nights={captureNights} objectId={objectId} />}
+            {logSessions.length > 0 && <ScopeLogPanel sessions={logSessions} />}
+          </div>
+        )}
 
         {activeTab === 'logbook' && <NightLogbook night={date} objectId={objectId} objectName={displayName} isAdmin={isAdmin} />}
 
@@ -1062,6 +1082,9 @@ if (isLoading) {
         formattedDate={formattedDate}
       />
 
+      {date && (
+        <MaintenanceDialog isOpen={maintenanceOpen} onClose={() => setMaintenanceOpen(false)} night={date} telescopeId={observation?.telescopeId ?? null} />
+      )}
       {exportOpen && (
         <StackingExportModal objectId={objectId} initialNights={[date]} onClose={() => setExportOpen(false)} />
       )}

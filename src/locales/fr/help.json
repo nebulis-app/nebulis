@@ -45,7 +45,9 @@
     "troubleshooting": "Dépannage",
     "control": "Centre de pilotage",
     "controlSetup": "Configuration du pilotage",
-    "logbook": "Journal de bord"
+    "logbook": "Journal de bord",
+    "asiairNight": "Une nuit ASIAIR",
+    "rigTrends": "Tendances du setup"
   },
   "whatIsNebulis": {
     "title": "Qu'est-ce que Nebulis",
@@ -471,6 +473,34 @@
     "step3Body": "La page Journal de bord liste les entrées de chaque nuit avec les objets photographiés. Filtrez par type, cherchez dans le texte, ou ajoutez une entrée pour n'importe quelle nuit. Son entrée de menu est masquée au départ : activez-la dans Paramètres → Général → Barre de navigation.",
     "step3Alt": "La page Journal de bord avec les entrées d'une nuit regroupées sous sa date",
     "step3Caption": "Journal de bord"
+  },
+  "asiairNight": {
+    "title": "Une nuit ASIAIR",
+    "lead": "Nebulis lit les journaux que l'ASIAIR écrit pendant un plan : vous voyez comment s'est passée la nuit, sans rien envoyer à l'ASIAIR.",
+    "step1Title": "Lisez le journal du télescope",
+    "step1Body": "Chaque synchronisation copie les nouveaux journaux de l'ASIAIR. Sur la page de la nuit, l'onglet Journal du télescope montre les poses par cible, les autofocus avec la position du focuser et la température, les retournements au méridien, et l'erreur d'autoguidage en courbe avec les étoiles perdues. Les problèmes, comme une résolution astrométrique ratée ou une étoile guide perdue, vont aussi dans le journal de bord de la nuit, une fois chacun.",
+    "step1Alt": "L'onglet Journal du télescope d'une nuit avec les poses, l'autofocus, le RMS et la courbe d'autoguidage",
+    "step1Caption": "Page de la nuit → Journal du télescope"
+  },
+  "rigTrends": {
+    "title": "Tendances du setup et maintenance",
+    "lead": "Suivez votre setup au fil des nuits pour repérer ce qui se dégrade lentement : optique sale, collimation, rosée, équilibrage ou mise au point. Tout vient de ce que Nebulis a déjà mesuré.",
+    "step1Title": "Ouvrir les tendances d'un télescope",
+    "step1Body": "Dans Paramètres → Télescopes, le bouton graphique d'un télescope ouvre ses tendances, tout comme le lien Tendances du journal ASIAIR d'une nuit. Nuit après nuit, par configuration optique : taille et élongation des étoiles, images jugées mauvaises ou signalées floues, tachées ou nuageuses, RMS du guidage, images floues ou tachées selon l'humidité, et chaque position d'autofocus selon la température avec les pas par °C (un ASIAIR, ou un Seestar les nuits suivies depuis sa page Control). Sous chaque graphique, deux lignes disent ce qu'il montre et quoi vérifier s'il se dégrade.",
+    "step1Alt": "La page des tendances avec les graphiques de taille d'étoile, élongation, images signalées, guidage, humidité et mise au point",
+    "step1Caption": "Paramètres → Télescopes → Tendances",
+    "step2Title": "Lire le diagnostic",
+    "step2Body": "Au-dessus des graphiques, l'encart Diagnostic compare les 5 dernières nuits aux précédentes et dit ce qui mérite d'agir, et quoi faire : étoiles qui grossissent (nettoyer l'optique, vérifier la collimation), étoiles étirées (équilibrage, tilt), buée les nuits humides, taches de poussière, guidage qui se dégrade, les pas par °C pour la compensation en température d'un EAF, et l'effet de chaque maintenance sur les étoiles. C'est une piste, pas un verdict.",
+    "step2Alt": "L'encart Diagnostic : guidage qui se dégrade, étoile guide souvent perdue, mise au point qui suit peu la température",
+    "step2Caption": "Tendances → Diagnostic",
+    "step3Title": "Tenir un journal de maintenance",
+    "step3Body": "Notez sous les graphiques un nettoyage, une collimation, un changement de filtre ou de caméra, un équilibrage ou une intervention sur le focuser. Chaque entrée est une ligne pointillée sur tous les graphiques : on voit si les étoiles ont rapetissé ou si le guidage s'est amélioré ensuite.",
+    "step3Alt": "Le journal de maintenance avec deux entrées sous les graphiques",
+    "step3Caption": "Tendances → Maintenance",
+    "step4Title": "La noter depuis une nuit",
+    "step4Body": "Sur la page d'une nuit, le menu … propose Noter une maintenance… : le télescope et la date de la nuit sont déjà remplis.",
+    "step4Alt": "La fenêtre Noter une maintenance ouverte depuis une nuit",
+    "step4Caption": "Page de la nuit → … → Noter une maintenance"
   },
   "control": {
     "title": "Centre de pilotage",

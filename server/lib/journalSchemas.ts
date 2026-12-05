@@ -42,6 +42,7 @@ export const JournalEntryResponseSchema = z.object({
   attachments: z.array(JournalAttachmentResponseSchema),
   kind: z.enum(JOURNAL_KINDS).nullable().describe('Logbook kind, null for a plain note'),
   at: z.string().nullable().describe('When the logged event happened, null when not given'),
+  source: z.string().nullable().describe("What wrote the entry when the user did not: 'asiair' for a problem read from an ASIAIR's logs. Read-only"),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

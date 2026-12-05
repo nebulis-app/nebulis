@@ -45,7 +45,9 @@
     "troubleshooting": "Problemen oplossen",
     "control": "Bedieningscentrum",
     "controlSetup": "Bediening instellen",
-    "logbook": "Logboek"
+    "logbook": "Logboek",
+    "asiairNight": "Een ASIAIR-nacht",
+    "rigTrends": "Verloop van de opstelling"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -471,6 +473,34 @@
     "step3Body": "De pagina Logboek toont de notities van elke nacht met de objecten die die nacht zijn gefotografeerd. Filter op soort, zoek in de tekst, of voeg een notitie toe voor een willekeurige nacht. Het menu-item is eerst verborgen: zet het aan via Instellingen → Algemeen → Navigatiebalk.",
     "step3Alt": "De pagina Logboek met de notities van een nacht onder de datum",
     "step3Caption": "Logboek"
+  },
+  "asiairNight": {
+    "title": "Een ASIAIR-nacht",
+    "lead": "Nebulis leest de logboeken die de ASIAIR tijdens een plan schrijft: je ziet hoe de nacht verliep, zonder iets naar de ASIAIR te sturen.",
+    "step1Title": "Lees het telescooplogboek van de nacht",
+    "step1Body": "Elke synchronisatie kopieert de nieuwe logboeken van de ASIAIR. Op de pagina van de nacht toont het tabblad Telescooplogboek de lights per doel, de autofocusrondes met focuserpositie en temperatuur, de meridiaanflips, en de guidingfout als curve met verloren sterren gemarkeerd. Problemen, zoals een mislukte plate solve of een verloren gidsster, komen ook één keer in het logboek van de nacht.",
+    "step1Alt": "Het tabblad Telescooplogboek van een nacht met opnamen, autofocus, guiding-RMS en de foutcurve",
+    "step1Caption": "Nachtpagina → Telescooplogboek"
+  },
+  "rigTrends": {
+    "title": "Verloop van de opstelling en onderhoud",
+    "lead": "Volg je opstelling over de nachten om te zien wat langzaam achteruitgaat: vuile optiek, collimatie, dauw, balans of focus. Alles komt uit wat Nebulis al heeft gemeten.",
+    "step1Title": "Het verloop van een telescoop openen",
+    "step1Body": "In Instellingen → Telescopen opent de grafiekknop van een telescoop zijn verloop, net als de link Verloop in het ASIAIR-log van een nacht. Nacht na nacht en per optische configuratie: stergrootte en elongatie, opnamen die slecht zijn beoordeeld of als onscherp, vlekkerig of bewolkt gemarkeerd, de guiding-RMS, onscherpe en vlekkerige opnamen naar luchtvochtigheid en elke autofocuspositie naar temperatuur met de stappen per °C (een ASIAIR, of een Seestar in nachten gelogd vanaf de Control-pagina). Onder elke grafiek zeggen twee regels wat ze toont en wat te controleren als het slechter wordt.",
+    "step1Alt": "De verlooppagina met grafieken van stergrootte, elongatie, gemarkeerde opnamen, guiding, luchtvochtigheid en focus",
+    "step1Caption": "Instellingen → Telescopen → Verloop",
+    "step2Title": "De diagnose lezen",
+    "step2Body": "Boven de grafieken vergelijkt de kaart Diagnose de laatste 5 nachten met de eerdere en noemt wat actie verdient, en wat te doen: groter wordende sterren (optiek reinigen, collimatie controleren), uitgerekte sterren (balans, kanteling), dauw in vochtige nachten, stofvlekken, slechter wordende guiding, de stappen per °C voor de temperatuurcompensatie van een EAF en wat elk onderhoud met de sterren deed. Een aanwijzing, geen oordeel.",
+    "step2Alt": "De kaart Diagnose: guiding wordt slechter, gidsster vaak kwijt, focus volgt de temperatuur nauwelijks",
+    "step2Caption": "Verloop → Diagnose",
+    "step3Title": "Een onderhoudslogboek bijhouden",
+    "step3Body": "Noteer onder de grafieken een reiniging, een collimatie, een filter- of camerawissel, opnieuw balanceren of werk aan de focuser. Elke regel is een stippellijn in elke grafiek, zodat je ziet of de sterren daarna kleiner werden of de guiding beter.",
+    "step3Alt": "Het onderhoudslogboek met twee regels onder de grafieken",
+    "step3Caption": "Verloop → Onderhoud",
+    "step4Title": "Vanuit een nacht noteren",
+    "step4Body": "Op de pagina van een nacht biedt het menu … Onderhoud noteren… aan: de telescoop en datum van de nacht zijn al ingevuld.",
+    "step4Alt": "Het venster Onderhoud noteren, geopend vanuit een nacht",
+    "step4Caption": "Pagina van de nacht → … → Onderhoud noteren"
   },
   "control": {
     "title": "Bedieningscentrum",

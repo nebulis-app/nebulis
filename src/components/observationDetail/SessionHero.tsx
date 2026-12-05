@@ -39,7 +39,7 @@ import {
   NotebookPen,
   Pencil,
   Sparkles,
-  Trash2, Layers } from 'lucide-react';
+  Trash2, Layers, Wrench } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
 import { FitsPreview } from '../FitsPreview';
@@ -115,6 +115,8 @@ interface Props {
   onOpenNotes: (() => void) | null;
   /** Exports this night's lights with their calibration. Null when there are no sub-frames, or for a viewer. */
   onExport?: (() => void) | null;
+  /** Writes a maintenance entry for the night's rig. Null for a viewer. */
+  onMaintenance?: (() => void) | null;
   /** Menu items standing in for a tab that is left out while empty (the Sun, Moon and planets). */
   emptyTabActions?: EmptyTabActions;
   /** What the night was like, where it was shot and the note, under the actions. */
@@ -151,7 +153,7 @@ export function SessionHero({
   media, badge, onOpenMedia, onResetCrown, emptyReason,
   telescope, telescopes, isAdmin, optics,
   captureMetrics, accent, sidePanel,
-  onOpenNotes, hasNote, onExport = null, emptyTabActions, details = null, onMove, onDelete,
+  onOpenNotes, hasNote, onExport = null, onMaintenance = null, emptyTabActions, details = null, onMove, onDelete,
 }: Props) {
   const { t } = useTranslation('observations');
   const [showLocation, setShowLocation] = useState(false);
@@ -493,6 +495,7 @@ export function SessionHero({
                 Matches ObjectHero's OverflowMenu deliberately. */}
             <OverflowMenu
               emptyTabActions={emptyTabActions}
+              onMaintenance={onMaintenance}
               onShowLocation={() => setShowLocation(true)}
               onMove={onMove}
               onDelete={onDelete}
@@ -544,9 +547,10 @@ function Badge({ badge }: { badge: NonNullable<HeroBadge> }) {
  *  Drops back onto a solid surface once open, same as ObjectHero's menu:
  *  a translucent menu over a photograph is unreadable. */
 function OverflowMenu({
-  onShowLocation, onMove, onDelete, emptyTabActions,
+  onShowLocation, onMove, onDelete, emptyTabActions, onMaintenance,
 }: {
   emptyTabActions?: EmptyTabActions;
+  onMaintenance: (() => void) | null;
   onShowLocation: () => void;
   onMove: (() => void) | null;
   onDelete: (() => void) | null;
@@ -619,6 +623,16 @@ function OverflowMenu({
             >
               <ImagePlus className="h-3.5 w-3.5 text-slate-400" />
               {t('observationDetail.hero.addProcessed')}
+            </button>
+          )}
+          {onMaintenance && (
+            <button
+              role="menuitem"
+              onClick={() => { setOpen(false); onMaintenance(); }}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+            >
+              <Wrench className="h-3.5 w-3.5 text-slate-400" />
+              {t('observationDetail.hero.logMaintenance')}
             </button>
           )}
           <button

@@ -120,7 +120,15 @@ describe('connector → server contract: endpoint list', () => {
 
   it('only builds object sub-paths the server has (sessions, files, thumbnail, project-archives, subframes)', () => {
     const subs = [...SCRIPT.matchAll(/"\/api\/v1\/library\/(?:objects|download\/objects)\/" \+ [^;]*?\+ "(\/[a-z/-]+)"/g)].map(m => m[1]);
-    expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list', '/stacking-export/plan']));
+    expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list', '/stacking-export/plan',
+      '/processing-runs', '/processed-images', '/processing-status', '/sessions/']));
+    // `/sessions/` + date + `/processed-images`: the per-night upload.
+    expect(SCRIPT).toContain('"/sessions/" + encodeURIComponent(date) + "/processed-images"');
+  });
+
+  it('sends text fields as text: a title starting with @ is never read as a file', () => {
+    expect(SCRIPT).toContain('args.push("--form-string", key + "=" + fields[key])');
+    expect(SCRIPT).not.toMatch(/"-F", "(title|runId|software)=/);
   });
 
   it('does not put the API key on the command line or send passwords', () => {
@@ -301,6 +309,40 @@ describe('connector → server contract: response shapes', () => {
       (g: { scope: string | null; folderName: string; settingsGroups: { key: string }[] }) =>
         g.settingsGroups.map(sg => m.calibrationSetId({ scope: g.scope, folderName: g.folderName, key: sg.key })));
     for (const b of matched) expect(library).toContain(m.calibrationSetId(b));
+  });
+
+  it('Publish: POST …/processing-runs → { id }, then POST …/sessions/:date/processed-images (multipart "image", title, runId)', async () => {
+    const run = await api('POST', '/library/objects/M31/processing-runs', { dates: ['2024-10-08', '2024-10-09'], title: 'M31 HaRGB', software: 'PixInsight' });
+    expect(run.status).toBe(200);
+    expect(typeof run.body.data.id).toBe('string');
+
+    const form = new FormData();
+    form.append('image', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xd9])]), 'M31_final_1.jpg');
+    form.append('title', 'M31 HaRGB');
+    form.append('runId', run.body.data.id);
+    const res = await fetch(`${baseUrl}/api/v1/library/objects/M31/sessions/2024-10-09/processed-images`, { method: 'POST', body: form });
+    expect(res.status).toBe(200);
+    const listed = (await api('GET', '/library/objects/M31/processed-images')).body.data as { title: string }[];
+    expect(listed.map(p => p.title)).toContain('M31 HaRGB');
+  });
+
+  it('Publish with no night: POST …/processed-images on the object', async () => {
+    const form = new FormData();
+    form.append('image', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xd9])]), 'M31_final_2.jpg');
+    form.append('title', 'Object only');
+    const res = await fetch(`${baseUrl}/api/v1/library/objects/M31/processed-images`, { method: 'POST', body: form });
+    expect(res.status).toBe(200);
+  });
+
+  it('Publish → mark Processed: PUT …/processing-status { status } → { processingStatus }', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/library/objects/M31/processing-status`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'processed' }),
+    });
+    const body = await res.json() as Env;
+    expect(res.status).toBe(200);
+    expect(body.data.processingStatus).toBe('processed');
+    const m31 = (await api('GET', '/library/objects')).body.data.find((o: { id: string }) => o.id === 'M31');
+    expect(m31.processingStatus).toBe('processed');
   });
 
   it('GET /library/objects/:id/project-archives → array (the Project Sync list)', async () => {

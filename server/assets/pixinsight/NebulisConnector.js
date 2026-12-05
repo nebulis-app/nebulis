@@ -28,6 +28,7 @@
 #include <pjsr/StdIcon.jsh>
 #include <pjsr/StdButton.jsh>
 #include <pjsr/DataType.jsh>
+#include <pjsr/UndoFlag.jsh>
 
 var DT_Boolean = (typeof DataType_Boolean !== "undefined") ? DataType_Boolean : 0;
 var DT_Int32 = (typeof DataType_Int32 !== "undefined") ? DataType_Int32 : 5;
@@ -608,7 +609,9 @@ function NebulisClient(config) {
          curlArgs.push("-H", "Accept: application/json");
          if (headerFile) curlArgs.push("-H", "@" + headerFile);
 
-         if (method.toUpperCase() === "POST" && body) {
+         var verb = method.toUpperCase();
+         if (verb !== "GET" && verb !== "POST") curlArgs.push("-X", verb);
+         if ((verb === "POST" || verb === "PUT") && body) {
             curlArgs.push("-H", "Content-Type: application/json");
             var bodyStr = typeof body === "string" ? body : JSON.stringify(body);
             curlArgs.push("-d", bodyStr);
@@ -659,8 +662,11 @@ function NebulisClient(config) {
          return curlRes;
       }
 
-      // 2. Native PJSR NetworkTransfer fallback
+      // 2. Native PJSR NetworkTransfer fallback: GET and POST only.
       var fullUrl = this.normalizeBaseUrl() + endpoint;
+      if (method.toUpperCase() !== "GET" && method.toUpperCase() !== "POST") {
+         return { ok: false, error: "This needs the curl command, which was not found on this system.", statusCode: 0 };
+      }
       var headers = this.getHeaders();
 
       if (typeof NetworkTransfer === "undefined") {
@@ -891,18 +897,27 @@ function NebulisClient(config) {
     * in PixInsight's memory. Requires an admin key (same rule as the web upload).
     */
    this.uploadProjectArchive = function(objectId, filePath, title) {
+      return this.uploadFile("/api/v1/library/objects/" + encodeURIComponent(objectId) + "/project-archives",
+                             "archive", filePath, { software: "PixInsight", title: title || "" });
+   };
+
+   /**
+    * Posts one file as multipart (`field`), with plain text `fields` sent as they are (never read
+    * as a file name, whatever they start with). Returns the API data, or throws with its message.
+    */
+   this.uploadFile = function(endpoint, field, filePath, fields) {
       if (typeof ExternalProcess === "undefined") {
-         throw new Error("Uploading project files needs the curl command, which was not found on this system.");
+         throw new Error("Uploading needs the curl command, which was not found on this system.");
       }
       var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";
       var outFile = tmpDir + "/neb_up_" + Date.now() + "_" + Math.floor(Math.random() * 100000) + ".json";
       var headerFile = this.writeCurlHeaderFile();
       var quoted = String(filePath).replace(/\\/g, "/").replace(/"/g, "");
-      var url = this.normalizeBaseUrl() + "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/project-archives";
-      var args = ["-s", "-S", "-X", "POST", url, "-o", outFile,
-                  "-F", "archive=@\"" + quoted + "\"",
-                  "-F", "software=PixInsight"];
-      if (title) args.push("-F", "title=" + title);
+      var args = ["-s", "-S", "-X", "POST", this.normalizeBaseUrl() + endpoint, "-o", outFile,
+                  "-F", field + "=@\"" + quoted + "\""];
+      for (var key in fields) {
+         if (fields[key]) args.push("--form-string", key + "=" + fields[key]);
+      }
       if (headerFile) args.push("-H", "@" + headerFile);
 
       var proc = new ExternalProcess;
@@ -927,7 +942,45 @@ function NebulisClient(config) {
       }
       if (text.length === 0) throw new Error("No response from the Nebulis server (curl exit code " + proc.exitCode + ").");
       var res = this.parseApiText(text);
-      if (!res.ok) throw new Error(res.error);
+      if (!res.ok) {
+         var err = new Error(res.error);
+         err.code = res.code;
+         throw err;
+      }
+      return res.data;
+   };
+
+   /** Which nights one picture draws on, when there are several (the web app's "combine nights"). Returns the run id. */
+   this.createProcessingRun = function(objectId, dates, title) {
+      var res = this.request("POST", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/processing-runs",
+                             { dates: dates, title: title || "", software: "PixInsight" });
+      if (!res.ok) {
+         var err = new Error(res.error || "The server could not record the nights");
+         err.code = res.code;
+         throw err;
+      }
+      return res.data.id;
+   };
+
+   /**
+    * A finished picture as a processed image of the object: under the night `date`, or of the
+    * object itself when `date` is null. `runId` ties it to several nights.
+    */
+   this.uploadProcessedImage = function(objectId, date, filePath, title, runId) {
+      var endpoint = date
+         ? "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/sessions/" + encodeURIComponent(date) + "/processed-images"
+         : "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/processed-images";
+      return this.uploadFile(endpoint, "image", filePath, { title: title || "", runId: runId || "" });
+   };
+
+   /** Unprocessed, processing or processed, as on the object page. */
+   this.setProcessingStatus = function(objectId, status) {
+      var res = this.request("PUT", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/processing-status", { status: status });
+      if (!res.ok) {
+         var err = new Error(res.error || "The server could not change the status");
+         err.code = res.code;
+         throw err;
+      }
       return res.data;
    };
 
@@ -2039,9 +2092,75 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    projActionSizer.add(this.uploadProjectFileButton);
    projActionSizer.addStretch();
 
+   // Publish the finished picture: the active image window, as a processed image of the object.
+   var publishGroup = new GroupBox(this);
+   publishGroup.title = "Publish the finished picture";
+
+   this.activeImageLabel = new Label(this);
+   this.activeImageLabel.useRichText = true;
+   this.activeImageLabel.wordWrapping = true;
+
+   var publishTitleLabel = new Label(this);
+   publishTitleLabel.text = "Title:";
+   publishTitleLabel.textAlignment = TextAlign_Left | TextAlign_VertCenter;
+   this.publishTitleEdit = new Edit(this);
+   this.publishTitleEdit.toolTip = "Shown with the picture in Nebulis (optional)";
+
+   var publishFormatLabel = new Label(this);
+   publishFormatLabel.text = "As:";
+   publishFormatLabel.textAlignment = TextAlign_Left | TextAlign_VertCenter;
+   this.publishFormatCombo = new ComboBox(this);
+   this.publishFormatCombo.addItem("JPEG (for display)");
+   this.publishFormatCombo.addItem("TIFF 16-bit (full quality, larger)");
+   this.publishFormatCombo.currentItem = 0;
+
+   var publishRow = new HorizontalSizer;
+   publishRow.spacing = 6;
+   publishRow.add(publishTitleLabel);
+   publishRow.add(this.publishTitleEdit, 100);
+   publishRow.addSpacing(12);
+   publishRow.add(publishFormatLabel);
+   publishRow.add(this.publishFormatCombo);
+
+   this.publishNightsTree = new TreeBox(this);
+   this.publishNightsTree.headerVisible = true;
+   this.publishNightsTree.numberOfColumns = 1;
+   this.publishNightsTree.setHeaderText(0, "Nights it was made from");
+   this.publishNightsTree.rootDecoration = false;
+   this.publishNightsTree.setScaledMinSize(220, 90);
+   this.publishNightsTree.toolTip = "The picture shows under these nights in Nebulis. None ticked: under the object only.";
+
+   this.markProcessedCheck = new CheckBox(this);
+   this.markProcessedCheck.text = "Mark the object as Processed";
+   this.markProcessedCheck.toolTip = "Set the object's status to Processed in Nebulis, as the web app offers after an upload";
+
+   this.publishButton = new PushButton(this);
+   this.publishButton.text = "Publish to Nebulis";
+   this.publishButton.styleSheet = NEBULIS_PRIMARY_BUTTON;
+   this.publishButton.toolTip = "Export the active image and upload it as a processed image of this object. Needs an admin API key.";
+   this.publishButton.onClick = function() {
+      self.publishActiveImage();
+   };
+
+   var publishSide = new VerticalSizer;
+   publishSide.spacing = 6;
+   publishSide.add(this.activeImageLabel);
+   publishSide.add(publishRow);
+   publishSide.add(this.markProcessedCheck);
+   publishSide.addStretch();
+   publishSide.add(this.publishButton);
+
+   var publishSizer = new HorizontalSizer;
+   publishSizer.margin = 8;
+   publishSizer.spacing = 10;
+   publishSizer.add(publishSide, 100);
+   publishSizer.add(this.publishNightsTree);
+   publishGroup.sizer = publishSizer;
+
    var tab2Sizer = new VerticalSizer;
    tab2Sizer.spacing = 8;
    tab2Sizer.margin = 6;
+   tab2Sizer.add(publishGroup);
    tab2Sizer.add(projInfo);
    tab2Sizer.add(this.projFilesTree, 100);
    tab2Sizer.add(projActionSizer);
@@ -2057,6 +2176,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          self.updateCalPathPreview();
          self.tickMatchedCalibrations();
       }
+      if (index === 2) self.refreshPublishChoices();
    };
 
    // Bottom log: every message in full, scrolled to the latest line.
@@ -2578,6 +2698,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
       // Load processing project summary
       this.loadProcessingProject();
+      this.refreshPublishChoices();
 
       // Update workspace path preview for the selected object
       this.updateWorkspacePathPreview();
@@ -3097,6 +3218,139 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             (new MessageBox("Upload failed: " + e.message, "Nebulis Error", StdIcon_Error, StdButton_Ok)).execute();
          }
       }
+   };
+
+   /**
+    * What Publish works on: the active image window, the object's nights (the ones ticked for
+    * download come ticked), and Processed offered unless the object already is.
+    */
+   this.refreshPublishChoices = function() {
+      var win = (typeof ImageWindow !== "undefined") ? ImageWindow.activeWindow : null;
+      if (win && !win.isNull) {
+         var img = win.mainView.image;
+         this.activeImageLabel.text = "Active image: <b>" + win.mainView.id + "</b> (" + img.width + " × " + img.height +
+                                      (img.isColor ? ", color" : ", mono") + ")";
+      } else {
+         this.activeImageLabel.text = "<i>No image open in PixInsight: open the finished picture, then come back here.</i>";
+      }
+      if (!this.selectedObject) {
+         this.publishButton.enabled = false;
+         return;
+      }
+      this.publishButton.enabled = true;
+      if (this.publishTitleEdit.text.trim().length === 0) this.publishTitleEdit.text = this.selectedObject.name || this.selectedObject.id;
+      this.markProcessedCheck.checked = this.selectedObject.processingStatus !== "processed";
+      this.markProcessedCheck.enabled = this.selectedObject.processingStatus !== "processed";
+
+      var ticked = this.checkedSessions();
+      var tickedDates = [];
+      for (var t = 0; t < ticked.length; ++t) tickedDates.push(ticked[t].date);
+      var was = {};
+      for (var w = 0; w < this.publishNightsTree.numberOfChildren; ++w) {
+         var old = this.publishNightsTree.child(w);
+         was[old.text(0)] = old.checked;
+      }
+      this.publishNightsTree.clear();
+      var sessions = this.currentSessions || [];
+      for (var i = 0; i < sessions.length; ++i) {
+         if (!sessions[i].date) continue;
+         var node = new TreeBoxNode(this.publishNightsTree);
+         node.checkable = true;
+         node.setText(0, sessions[i].date);
+         node.checked = was[sessions[i].date] !== undefined ? was[sessions[i].date] : tickedDates.indexOf(sessions[i].date) >= 0;
+      }
+   };
+
+   /**
+    * A copy of `view`'s image in a temporary file: JPEG 8-bit, or TIFF 16-bit. The copy goes
+    * through a hidden window, so the user's own window keeps its file and its history.
+    */
+   this.exportImageForUpload = function(view, asTiff) {
+      var img = view.image;
+      var tmpDir = File.systemTempDirectory || "/tmp";
+      var path = tmpDir + "/" + safePathPart(view.id) + "_" + Date.now() + (asTiff ? ".tif" : ".jpg");
+      var copy = new ImageWindow(img.width, img.height, img.numberOfChannels, asTiff ? 16 : 8, false, img.isColor, "NebulisExport");
+      try {
+         if (typeof UndoFlag_NoSwapFile !== "undefined") copy.mainView.beginProcess(UndoFlag_NoSwapFile);
+         else copy.mainView.beginProcess();
+         copy.mainView.image.assign(img);
+         copy.mainView.endProcess();
+         if (!copy.saveAs(path, false, false, false, false)) throw new Error("PixInsight could not write " + path);
+      } finally {
+         copy.forceClose();
+      }
+      return path;
+   };
+
+   this.publishActiveImage = function() {
+      if (!this.selectedObject) {
+         (new MessageBox("Please select an object first.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
+         return;
+      }
+      var win = ImageWindow.activeWindow;
+      if (!win || win.isNull) {
+         (new MessageBox("Open the finished picture in PixInsight first: Publish sends the active image window.",
+                         "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
+         return;
+      }
+      var view = win.mainView;
+      // A linear image only looks right through the screen stretch: as a file it comes out almost black.
+      var median = 1;
+      try { median = view.image.median(); } catch (e) {}
+      if (median < 0.01) {
+         var linear = new MessageBox("\"" + view.id + "\" looks linear (not stretched yet): saved as a picture it will look almost black " +
+                                     "in Nebulis.\n\nPublish it anyway?", "Nebulis", StdIcon_Question, StdButton_Yes, StdButton_No);
+         if (linear.execute() !== StdButton_Yes) return;
+      }
+
+      var objId = this.selectedObject.id || this.selectedObject.name;
+      var title = this.publishTitleEdit.text.trim();
+      var asTiff = this.publishFormatCombo.currentItem === 1;
+      var dates = [];
+      for (var i = 0; i < this.publishNightsTree.numberOfChildren; ++i) {
+         var node = this.publishNightsTree.child(i);
+         if (node.checked) dates.push(node.text(0));
+      }
+      dates.sort();
+
+      var file = null;
+      var box = null;
+      this.publishButton.enabled = false;
+      try {
+         this.log("Exporting " + view.id + " as " + (asTiff ? "TIFF 16-bit" : "JPEG") + "...");
+         file = this.exportImageForUpload(view, asTiff);
+         this.log("Uploading " + formatBytes(getFileSize(file)) + " to " + (this.selectedObject.name || objId) +
+                  (dates.length > 0 ? " (" + dates.join(", ") + ")" : "") + "...");
+         var runId = dates.length > 1 ? this.client.createProcessingRun(objId, dates, title) : null;
+         // Several nights: filed under the last one and tied to all of them, as the web app does.
+         this.client.uploadProcessedImage(objId, dates.length > 0 ? dates[dates.length - 1] : null, file, title, runId);
+         this.log("Published " + view.id + " to Nebulis.");
+         var status = "";
+         if (this.markProcessedCheck.checked && this.markProcessedCheck.enabled) {
+            try {
+               this.client.setProcessingStatus(objId, "processed");
+               this.selectedObject.processingStatus = "processed";
+               status = "\n\nThe object is now marked Processed.";
+            } catch (stErr) {
+               status = "\n\nThe status could not be changed: " + stErr.message;
+            }
+         }
+         box = new MessageBox("Published \"" + view.id + "\" to " + (this.selectedObject.name || objId) + " in Nebulis" +
+                              (dates.length > 0 ? ", for " + dates.join(", ") : "") + "." + status,
+                              "Nebulis", StdIcon_Information, StdButton_Ok);
+      } catch (err) {
+         var msg = err.code === "FORBIDDEN"
+            ? "Publishing needs an admin API key, and the key in the connector's Settings is a viewer key (read-only).\n\n" +
+              "Signed in to Nebulis as an admin, create a key in Settings → API keys, then paste it in ⚙ Settings here."
+            : "Publishing failed: " + err.message;
+         this.log(msg.split("\n")[0]);
+         box = new MessageBox(msg, "Nebulis Error", StdIcon_Error, StdButton_Ok);
+      } finally {
+         if (file && File.exists(file)) File.remove(file);
+         this.publishButton.enabled = true;
+         this.refreshPublishChoices();
+      }
+      if (box) box.execute();
    };
 
    this.uploadLocalProjectFile = function() {

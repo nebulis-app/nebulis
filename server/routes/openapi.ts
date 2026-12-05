@@ -2226,6 +2226,7 @@ export const spec = {
           keptOnly:        { type: 'boolean', description: 'Leave out frames the user rejected or graded bad' },
           includeVariants: { type: 'boolean' },
           sirilLayout:     { type: 'boolean', description: 'Flatten every frame into <object>/lights/' },
+          byRig:           { type: 'boolean', description: 'The list only: give each file its rig set folder (rig) when the stacking plan has several' },
         },
       },
       LibrarySubframeFilters: {
@@ -2248,6 +2249,7 @@ export const spec = {
                 night: { type: 'string', format: 'date' },
                 filter: { type: 'string', nullable: true },
                 size: { type: 'integer' },
+                rig: { type: 'string', description: 'With byRig, when the stacking plan has several rigs: the set folder, e.g. RIG_Askar-91F (RIG_unknown for a file in none)' },
               },
             },
           },

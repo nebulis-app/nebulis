@@ -239,6 +239,12 @@ describe('connector → server contract: response shapes', () => {
     }
     expect(body.data.totalBytes).toBe(body.data.files.reduce((n: number, f: { size: number }) => n + f.size, 0));
 
+    // One rig: asked to split by rig, the list stays one tree (no `rig`).
+    const byRig = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], includeVariants: true, byRig: true });
+    expect(byRig.status).toBe(200);
+    expect(byRig.body.data.files.map((f: { name: string }) => f.name)).toEqual(body.data.files.map((f: { name: string }) => f.name));
+    expect(byRig.body.data.files.some((f: { rig?: string }) => 'rig' in f)).toBe(false);
+
     // Every listed path is one GET /library/file serves, byte for byte, and in parts (resume).
     const first = body.data.files.find((f: { name: string }) => f.name.includes('210052583'));
     const whole = await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(first.path)}`);
@@ -463,6 +469,31 @@ describe('connector script: choosing and placing sub-frames', () => {
     expect(all.problems).toEqual([{ severity: 'error', text: '2026-09-05 / H: no flat' }]);
     const h = m.calibrationBundlesFor(plan, ['H']);
     expect(h.bundles.map((b: { name: string }) => b.name)).toEqual(['D180', 'F-H', 'B']);
+  });
+
+  it('with several rigs, gives each set its rig folder and repeats a shared dark in each rig', () => {
+    const m = loadScript();
+    const set = (name: string) => ({ name, scope: null, folderName: 'Elendil', key: name, fileCount: 1, bytes: 10 });
+    const plan = {
+      rigs: [{ id: 'a', folder: 'RIG_Elendil-Native' }, { id: 'b', folder: 'RIG_Elendil-Reducer-0-75x' }],
+      groups: [
+        { rig: 'a', night: '2026-09-12', filter: 'H', precalibrated: false, dark: set('D180'), flat: set('F80'), flatDark: null, bias: null, issues: [] },
+        { rig: 'b', night: '2026-09-14', filter: 'H', precalibrated: false, dark: set('D180'), flat: set('F50'), flatDark: null, bias: null, issues: [] },
+      ],
+    };
+    expect(m.calibrationBundlesFor(plan, []).bundles.map((b: { name: string; rig: string }) => `${b.rig}:${b.name}`)).toEqual([
+      'RIG_Elendil-Native:D180', 'RIG_Elendil-Native:F80', 'RIG_Elendil-Reducer-0-75x:D180', 'RIG_Elendil-Reducer-0-75x:F50',
+    ]);
+    // One rig: no folder of its own.
+    expect(m.calibrationBundlesFor({ ...plan, rigs: [plan.rigs[0]] }, []).bundles.every((b: { rig: unknown }) => b.rig === null)).toBe(true);
+  });
+
+  it('puts each rig\'s lights in its own folder when the list gives one', () => {
+    const m = loadScript();
+    const dirOf = (rig: string | null) => (rig ? `/w/${rig}/lights` : '/w/lights');
+    expect(m.subframeLocalPath(dirOf, { night: '2026-09-12', filter: 'H', name: 'a.fit', rig: 'RIG_Elendil-Native' }))
+      .toBe('/w/RIG_Elendil-Native/lights/2026-09-12/H/a.fit');
+    expect(m.subframeLocalPath(dirOf, { night: '2026-09-12', filter: 'H', name: 'a.fit' })).toBe('/w/lights/2026-09-12/H/a.fit');
   });
 
   it('makes the web app favicon readable by Qt (the header icon): xlink:href, still valid XML', () => {

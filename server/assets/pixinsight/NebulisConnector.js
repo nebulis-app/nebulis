@@ -141,10 +141,15 @@ var CALIBRATION_ISSUES = {
  * The calibration sets the server matched to these lights (POST …/stacking-export/plan, the same
  * matching as the web app's Export for stacking), each set once however many groups use it, and
  * what is missing or doubtful. `filters` (empty: all) keeps the groups of the ticked filters.
+ * When the plan splits the lights into several rigs, each set carries its rig's folder (`rig`)
+ * and a set two rigs share comes once per rig, so each rig's folder stands on its own.
  */
 function calibrationBundlesFor(plan, filters) {
    var out = { bundles: [], problems: [], groups: 0 };
    var seen = {};
+   var rigFolders = {};
+   var rigs = (plan && Array.isArray(plan.rigs) && plan.rigs.length > 1) ? plan.rigs : [];
+   for (var r = 0; r < rigs.length; ++r) rigFolders[rigs[r].id] = rigs[r].folder;
    var groups = (plan && Array.isArray(plan.groups)) ? plan.groups : [];
    var types = ["dark", "flat", "flatDark", "bias"];
    for (var g = 0; g < groups.length; ++g) {
@@ -155,11 +160,12 @@ function calibrationBundlesFor(plan, filters) {
       for (var t = 0; t < types.length; ++t) {
          var cal = grp[types[t]];
          if (!cal) continue;
-         var id = types[t] + "|" + (cal.scope || "") + "|" + cal.folderName + "|" + cal.key;
+         var rig = (grp.rig && rigFolders[grp.rig]) || null;
+         var id = types[t] + "|" + (cal.scope || "") + "|" + cal.folderName + "|" + cal.key + "|" + (rig || "");
          if (seen[id]) continue;
          seen[id] = true;
          out.bundles.push({ type: types[t], name: cal.name, scope: cal.scope, folderName: cal.folderName, key: cal.key,
-                            fileCount: cal.fileCount, bytes: cal.bytes });
+                            fileCount: cal.fileCount, bytes: cal.bytes, rig: rig });
       }
       // Several groups of one night and filter (another gain, another rig) can raise the same issue: say it once.
       var issues = Array.isArray(grp.issues) ? grp.issues : [];
@@ -277,9 +283,13 @@ function safePathPart(name) {
    return clean.length > 0 ? clean : "_";
 }
 
-/** Where a listed sub-frame goes: `<lightsDir>/<night>/<filter>/<file name>`. */
+/**
+ * Where a listed sub-frame goes: `<lightsDir>/<night>/<filter>/<file name>`. `lightsDir` is a folder,
+ * or a function giving the lights folder of a rig (`file.rig`, null with one rig).
+ */
 function subframeLocalPath(lightsDir, file) {
-   return lightsDir + "/" + safePathPart(file.night) + "/" + safePathPart(file.filter || "No filter") + "/" + safePathPart(file.name);
+   var base = typeof lightsDir === "function" ? lightsDir(file.rig || null) : lightsDir;
+   return base + "/" + safePathPart(file.night) + "/" + safePathPart(file.filter || "No filter") + "/" + safePathPart(file.name);
 }
 
 /**
@@ -916,10 +926,12 @@ function NebulisClient(config) {
    };
 
    /** The body both sub-frame downloads send: the nights, and the filters and kept frames when chosen. */
-   this.subframesBody = function(pick) {
+   this.subframesBody = function(pick, forList) {
       var body = { dates: pick.dates, includeVariants: true };
       if (pick.filters && pick.filters.length > 0) body.filters = pick.filters;
       if (pick.keptOnly) body.keptOnly = true;
+      // The file list only: each file's rig folder when the object was shot through several rigs.
+      if (forList) body.byRig = true;
       return body;
    };
 
@@ -933,11 +945,12 @@ function NebulisClient(config) {
 
    /**
     * The raw sub-frames of `pick` ({ dates, filters, keptOnly }) as a list of
-    * { path, name, night, filter, size }, to fetch one at a time with `downloadLibraryFile`.
+    * { path, name, night, filter, size, rig? }, to fetch one at a time with `downloadLibraryFile`.
+    * `rig` is the file's rig folder (e.g. RIG_Askar-91F), only when the object has several rigs.
     */
    this.listSubframes = function(objectId, pick) {
       var res = this.request("POST", "/api/v1/library/download/objects/" + encodeURIComponent(objectId) + "/subframes/list",
-                             this.subframesBody(pick));
+                             this.subframesBody(pick, true));
       if (!res.ok) throw new Error(res.error || "The server could not list the sub-frames");
       return Array.isArray(res.data.files) ? res.data.files : [];
    };
@@ -2546,8 +2559,36 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    /** The ticked nights' sessions. */
    /** Where the selected object's lights go: the same folder the download writes to. */
    this.lightsDirOf = function(obj) {
-      var objId = obj.id || obj.name;
-      return nebulisConfig.getResolvedLightsDir((obj.name || objId).replace(/[^a-zA-Z0-9_\-]/g, "_"));
+      return nebulisConfig.getResolvedLightsDir(this.folderNameOf(obj));
+   };
+
+   this.folderNameOf = function(obj) {
+      return (obj.name || obj.id).replace(/[^a-zA-Z0-9_\-]/g, "_");
+   };
+
+   /**
+    * The lights folder of a rig (`file.rig`): `<object>/<RIG_…>/lights` when the object was shot
+    * through several rigs, the usual lights folder otherwise. Each rig's folder runs in WBPP alone.
+    */
+   this.rigLightsDirs = function(obj) {
+      var name = this.folderNameOf(obj);
+      var single = nebulisConfig.getResolvedLightsDir(name);
+      return function(rig) {
+         if (!rig) return single;
+         return nebulisConfig.getResolvedWorkspaceDir(name) + "/" + safePathPart(rig) + "/" + (nebulisConfig.lightsSubfolder || "lights");
+      };
+   };
+
+   /** The calibrations folder of a rig, the same way: `<object>/<RIG_…>/calibrations`, or `<shared folder>/<RIG_…>`. */
+   this.rigCalibrationDirs = function(obj) {
+      var name = this.folderNameOf(obj);
+      var single = nebulisConfig.getResolvedCalibrationsDir(name);
+      var shared = nebulisConfig.useDedicatedCalibrationsDir && nebulisConfig.calibrationsDir && nebulisConfig.calibrationsDir.trim().length > 0;
+      return function(rig) {
+         if (!rig) return single;
+         if (shared) return single + "/" + safePathPart(rig);
+         return nebulisConfig.getResolvedWorkspaceDir(name) + "/" + safePathPart(rig) + "/" + (nebulisConfig.calibrationsSubfolder || "calibrations");
+      };
    };
 
    /**
@@ -2565,7 +2606,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       try {
          var files = this.client.listSubframes(this.selectedObject.id || this.selectedObject.name,
                                                { dates: dates, filters: [], keptOnly: this.keptOnlyCheck.checked });
-         done = downloadedNights(files, this.lightsDirOf(this.selectedObject), function(p) {
+         done = downloadedNights(files, this.rigLightsDirs(this.selectedObject), function(p) {
             return File.exists(p) ? getFileSize(p) : -1;
          });
       } catch (e) {
@@ -2671,7 +2712,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       this.log("Starting lights download for " + objCleanName + ": " + pick.dates.length + " night(s)" +
                (pick.filters.length > 0 ? ", filters " + pick.filters.join(", ") : ", all filters") +
                (pick.keptOnly ? ", kept sub-frames only" : ""));
-      this.log("Target Directory: " + lightsDir);
+      this.log("Object folder: " + targetObjDir);
 
       this.downloading = true;
       this.stopRequested = false;
@@ -2692,12 +2733,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          }
 
          // Everything to fetch is counted first, so the bar knows the whole run from the start.
-         var lightsPlan = this.zipCheck.checked ? null : this.planLights(objId, pick, lightsDir);
+         var lightsPlan = this.zipCheck.checked ? null : this.planLights(objId, pick, this.rigLightsDirs(this.selectedObject));
          var calPlan = null;
          var calError = null;
          if (this.calibrationCheck.checked) {
             try {
-               calPlan = this.planCalibrations(objId, pick, calDir);
+               calPlan = this.planCalibrations(objId, pick, this.rigCalibrationDirs(this.selectedObject));
             } catch (planErr) {
                calError = planErr;
             }
@@ -2710,12 +2751,17 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             this.log("Calibration frames: " + calError.message);
             calSummary = "\n\nCalibration frames could not be fetched: " + calError.message;
          } else if (calPlan) {
-            calSummary = "\n\n" + this.fetchCalibrations(calPlan) + "\n• Calibrations saved to:\n  " + calDir;
+            calSummary = "\n\n" + this.fetchCalibrations(calPlan) +
+                         (calPlan.byRig ? "\n• Calibrations saved in each rig's folder." : "\n• Calibrations saved to:\n  " + calDir);
          }
 
+         var rigs = lightsPlan ? lightsPlan.rigs : [];
+         var whereTo = rigs.length > 1
+            ? "• Lights saved in one folder per rig, under:\n  " + targetObjDir + "\n  (" + rigs.join(", ") + "): run WBPP on each apart."
+            : "• Lights saved to:\n  " + lightsDir;
          var summaryMsg = summary + "\n\n" +
                           "• Target Object: " + (this.selectedObject.name || objId) + "\n" +
-                          "• Lights saved to:\n  " + lightsDir + calSummary;
+                          whereTo + calSummary;
          resultBox = new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok);
       } catch (err) {
          this.log("Download failed: " + err.message);
@@ -2733,7 +2779,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    /**
-    * Which sub-frames to fetch into `<lights>/<night>/<filter>/`: a file already there at the same
+    * Which sub-frames to fetch into `<lights>/<night>/<filter>/` (one lights folder per rig when
+    * there are several, see rigLightsDirs): a file already there at the same
     * size is skipped, so running it again only fetches what is missing or was cut.
     */
    this.planLights = function(objId, pick, lightsDir) {
@@ -2741,6 +2788,13 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       var plan = planSubframeFiles(files, lightsDir, function(p) {
          return File.exists(p) ? getFileSize(p) : -1;
       });
+      plan.rigs = [];
+      for (var r = 0; r < files.length; ++r) {
+         if (files[r].rig && plan.rigs.indexOf(files[r].rig) < 0) plan.rigs.push(files[r].rig);
+      }
+      if (plan.rigs.length > 1) {
+         this.log("Shot through " + plan.rigs.length + " rigs: one folder each, so WBPP never mixes them (" + plan.rigs.join(", ") + ").");
+      }
       this.log(files.length + " sub-frame(s): " + plan.skip.length + " already here, " + plan.fetch.length +
                " to download (" + formatBytes(plan.bytes) + ").");
       this.progress.add(plan.fetch.length, 0, plan.bytes);
@@ -2782,21 +2836,22 @@ var NebulisDialog = (typeof Dialog !== "undefined")
     * The darks, flats, flat-darks and bias the server matches to the ticked lights. A set already
     * unpacked in `<calibrations>/<type>/<set>/` is not fetched again.
     */
-   this.planCalibrations = function(objId, pick, calDir) {
+   this.planCalibrations = function(objId, pick, calDirOf) {
       this.log("Matching calibration frames on the server...");
       var plan = this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly);
       var match = calibrationBundlesFor(plan, pick.filters);
       for (var p = 0; p < match.problems.length; ++p) {
          this.log("Calibration " + match.problems[p].severity + ": " + match.problems[p].text);
       }
-      var out = { calDir: calDir, match: match, fetch: [], here: 0 };
+      var out = { match: match, fetch: [], here: 0, byRig: false };
       for (var b = 0; b < match.bundles.length; ++b) {
          var cal = match.bundles[b];
-         var typeDir = calDir + "/" + (CALIBRATION_FOLDERS[cal.type] || cal.type);
+         if (cal.rig) out.byRig = true;
+         var typeDir = calDirOf(cal.rig) + "/" + (CALIBRATION_FOLDERS[cal.type] || cal.type);
          var setDir = typeDir + "/" + safePathPart(cal.name || cal.key);
          if (File.directoryExists(setDir)) {
             out.here++;
-            this.log("Calibration " + cal.type + " " + cal.name + ": already here.");
+            this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " (" + cal.rig + ")" : "") + ": already here.");
             continue;
          }
          out.fetch.push({ cal: cal, typeDir: typeDir, setDir: setDir });
@@ -2821,7 +2876,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          try {
             var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key);
             var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
-            this.log("Calibration " + cal.type + " " + cal.name + " (" + cal.fileCount + " file(s))...");
+            this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " for " + cal.rig : "") + " (" + cal.fileCount + " file(s))...");
             this.client.downloadFileToDisk(link.url || link.downloadUrl, zipPath, function(bytes) {
                self2.progress.partial(bytes);
             });

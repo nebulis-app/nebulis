@@ -78,7 +78,7 @@ import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibra
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
-import { buildStackingPlan, buildExportEntries, exportFileName } from '../lib/library/stackingExport.js';
+import { buildStackingPlan, buildExportEntries, exportFileName, rigFolderByPath } from '../lib/library/stackingExport.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
 import { normalizeCatalogId, mimeTypeForExtension } from '../lib/telescopeFiles.js';
 import {
@@ -408,6 +408,9 @@ const SubframesBodySchema = z.object({
   // folder, not the base object's, so combining "all of M31" requires pulling
   // dates from every variant folder in the family.
   includeVariants: z.boolean().optional(),
+  // The file list only: give each file the folder of its rig set (`rig`, e.g. `RIG_Askar-91F`) when the stacking plan
+  // splits the object into several, so a file-by-file download lays the rigs apart as the stacking export does.
+  byRig: z.boolean().optional(),
   // When true, every sub-frame is flattened into a single `<objectFolder>/lights/`
   // directory inside the zip instead of keeping the per-session / per-variant
   // folder structure. Makes the archive drop-in ready for Siril's sequence
@@ -3515,10 +3518,23 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
 // The same pick as the ZIP below, as a list to fetch one file at a time from `/library/file` (the PixInsight
 // connector). Nothing is built on the server, a file already on the client can be skipped, and `/file` answers Range
 // requests, so a cut transfer picks up where it stopped.
-router.post('/download/objects/:objectId/subframes/list', strictRateLimiter, (req: Request, res: Response) => {
+router.post('/download/objects/:objectId/subframes/list', strictRateLimiter, async (req: Request, res: Response) => {
   const picked = pickSubFrames(req, res);
   if (!picked) return;
-  const files = picked.frames.map(f => ({ path: f.libPath, name: f.name, night: f.night, filter: f.filter, size: f.size }));
+  const { objectId, body } = picked;
+  let rigOf: Map<string, string> | null = null;
+  if (body.byRig) {
+    try {
+      rigOf = rigFolderByPath(await buildStackingPlan(objectId, body.dates, { includeNotKept: !body.keptOnly }));
+    } catch (err) {
+      // Without the plan the files still come, in one tree: better than no download.
+      log.warn({ err, objectId }, '[library] sub-frame list: could not split by rig');
+    }
+  }
+  const files = picked.frames.map(f => ({
+    path: f.libPath, name: f.name, night: f.night, filter: f.filter, size: f.size,
+    ...(rigOf ? { rig: rigOf.get(f.libPath) ?? 'RIG_unknown' } : {}),
+  }));
   res.apiSuccess({ files, totalBytes: files.reduce((n, f) => n + f.size, 0) });
 });
 

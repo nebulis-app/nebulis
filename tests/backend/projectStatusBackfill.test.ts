@@ -61,5 +61,7 @@ describe('one-off status for objects that already have a processing project', ()
       expect(db.prepare<[], { s: string }>("SELECT processingStatus AS s FROM libraryObjects WHERE objectId = 'M31'").get()?.s).toBe('unprocessed');
       db.close();
     }
-  });
+  // Three fresh loads of the database module, each creating the schema and running every migration: about 2 s
+  // each, so the 5 s default timed out on CI runners.
+  }, 30_000);
 });

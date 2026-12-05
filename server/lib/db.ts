@@ -856,6 +856,62 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_journalAttachments_entry ON journalAttachments(entryId);
 
+  -- ─── ASIAIR capture log ──────────────────────────────────────
+  -- What an ASIAIR's own logs say about a night (see lib/asiair/captureLog.ts). Every row comes from one log file and is
+  -- rewritten when that file is read again, so a log still growing during the night is simply read once more.
+  CREATE TABLE IF NOT EXISTS asiairLogFiles (
+    telescopeId   TEXT NOT NULL,
+    name          TEXT NOT NULL,
+    size          INTEGER NOT NULL,
+    parserVersion INTEGER NOT NULL,
+    readAt        TEXT NOT NULL,
+    PRIMARY KEY (telescopeId, name)
+  );
+  CREATE TABLE IF NOT EXISTS asiairEvents (
+    telescopeId TEXT NOT NULL,
+    file        TEXT NOT NULL,
+    seq         INTEGER NOT NULL,
+    night       TEXT NOT NULL,
+    at          TEXT NOT NULL,
+    type        TEXT NOT NULL,
+    target      TEXT,
+    objectId    TEXT,
+    message     TEXT NOT NULL,
+    dataJson    TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (telescopeId, file, seq)
+  );
+  CREATE INDEX IF NOT EXISTS idx_asiairEvents_night ON asiairEvents(night);
+  CREATE TABLE IF NOT EXISTS asiairGuideRuns (
+    telescopeId TEXT NOT NULL,
+    file        TEXT NOT NULL,
+    seq         INTEGER NOT NULL,
+    night       TEXT NOT NULL,
+    startAt     TEXT NOT NULL,
+    endAt       TEXT,
+    pixelScale  REAL,
+    exposureMs  INTEGER,
+    pierSide    TEXT,
+    frames      INTEGER NOT NULL,
+    dropped     INTEGER NOT NULL,
+    counted     INTEGER NOT NULL,
+    rmsRa       REAL,
+    rmsDec      REAL,
+    rmsTotal    REAL,
+    peakRa      REAL,
+    peakDec     REAL,
+    samplesJson TEXT NOT NULL DEFAULT '[]',
+    PRIMARY KEY (telescopeId, file, seq)
+  );
+  CREATE INDEX IF NOT EXISTS idx_asiairGuideRuns_night ON asiairGuideRuns(night);
+  -- The problems already written to the logbook, so an entry the user deleted is not written again.
+  CREATE TABLE IF NOT EXISTS asiairLogbookPosted (
+    telescopeId TEXT NOT NULL,
+    key         TEXT NOT NULL,
+    entryId     TEXT,
+    count       INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (telescopeId, key)
+  );
+
   -- ─── Weather on the night (logbook) ──────────────────────────
   -- One row per forecast grid cell and observing night: the hourly weather from
   -- sunset to sunrise as it was predicted, kept so the logbook can set a past
@@ -1123,6 +1179,8 @@ db.exec(`
   const journalCols = db.prepare<[], { name: string }>('PRAGMA table_info(journalEntries)').all();
   if (!journalCols.some(c => c.name === 'kind')) db.prepare('ALTER TABLE journalEntries ADD COLUMN kind TEXT').run();
   if (!journalCols.some(c => c.name === 'at')) db.prepare('ALTER TABLE journalEntries ADD COLUMN at TEXT').run();
+  // Who wrote an entry when it was not the user: 'asiair' for a problem read from the ASIAIR's logs (lib/asiair/captureLog.ts).
+  if (!journalCols.some(c => c.name === 'source')) db.prepare('ALTER TABLE journalEntries ADD COLUMN source TEXT').run();
 }
 {
   // A site's imaging window (see lib/imagingWindow.ts): the twilight it starts from and how many minutes either end
@@ -2513,6 +2571,10 @@ export const RESET_LIBRARY_TABLES = [
   'catalogCache',
   'libraryObjects',
   'libraryMeta',
+  // Read again from the ASIAIR on the next sync. asiairLogbookPosted stays, so the logbook does not get its problems twice.
+  'asiairLogFiles',
+  'asiairEvents',
+  'asiairGuideRuns',
 ] as const;
 
 /** Purges every library-data table (keeps settings, users, telescope

@@ -45,7 +45,8 @@
     "troubleshooting": "Fehlerbehebung",
     "control": "Steuerung",
     "controlSetup": "Steuerung einrichten",
-    "logbook": "Logbuch"
+    "logbook": "Logbuch",
+    "asiairNight": "Eine ASIAIR-Nacht"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -471,6 +472,14 @@
     "step3Body": "Die Seite Logbuch zeigt die Einträge jeder Nacht mit den in dieser Nacht aufgenommenen Objekten. Filtern Sie nach Art, durchsuchen Sie den Text oder tragen Sie etwas für eine beliebige Nacht ein. Der Menüpunkt ist zunächst ausgeblendet: Aktivieren Sie ihn unter Einstellungen → Allgemein → Navigationsleiste.",
     "step3Alt": "Die Logbuch-Seite mit den Einträgen einer Nacht unter ihrem Datum",
     "step3Caption": "Logbuch"
+  },
+  "asiairNight": {
+    "title": "Eine ASIAIR-Nacht",
+    "lead": "Nebulis liest die Protokolle, die das ASIAIR während eines Plans schreibt: Sie sehen, wie die Nacht verlief, ohne etwas an das ASIAIR zu senden.",
+    "step1Title": "Das Teleskop-Protokoll der Nacht lesen",
+    "step1Body": "Jede Synchronisierung kopiert die neuen Protokolle des ASIAIR. Auf der Seite der Nacht zeigt der Tab Teleskop-Protokoll die Lights pro Ziel, die Autofokus-Läufe mit Fokussierposition und Temperatur, die Meridianflips und den Guiding-Fehler als Kurve mit verlorenen Sternen. Probleme, etwa ein fehlgeschlagenes Plate Solving oder ein verlorener Leitstern, landen auch einmal im Logbuch der Nacht.",
+    "step1Alt": "Der Tab Teleskop-Protokoll einer Nacht mit Aufnahmen, Autofokus, Guiding-RMS und Fehlerkurve",
+    "step1Caption": "Nachtseite → Teleskop-Protokoll"
   },
   "control": {
     "title": "Steuerung",

@@ -2184,6 +2184,7 @@
       "seeingNote": "Una estimación aproximada del modelo meteorológico de 7Timer. Tómala como orientación, no como una medición.",
       "title": "Cielo ahora",
       "clouds": "Nubes",
+      "cloudsTip": "Previsión para esta hora. El gráfico de abajo promedia las horas que quedan esta noche.",
       "dew": "Rocío",
       "dewRisk": {
         "none": "Ninguno",
@@ -2508,6 +2509,9 @@
           "readiness": "Listo",
           "toCheck": "revisar"
         },
+        "tiny": {
+          "temperature": "Temp."
+        },
         "label": "Indicadores del telescopio",
         "battery": "Batería",
         "temperature": "Temperatura",
@@ -2555,11 +2559,13 @@
         "checks": {
           "link": {
             "title": "Conexión con el telescopio",
-            "hint": "Nebulis no llega al telescopio, o no está conectado. Pulsa Conectar arriba."
+            "hint": "Nebulis no llega al telescopio, o no está conectado. Pulsa Conectar arriba.",
+            "hintUnreachable": "El telescopio no responde, así que Conectar aún no está disponible. Comprueba que está encendido y en la misma red que Nebulis. Si su imagen sigue actualizándose mientras esto sigue en rojo, Nebulis ve el telescopio pero no puede hablar con él: el motivo aparece bajo No accesible, arriba."
           },
           "control": {
             "title": "Canal de control",
-            "hint": "Hace falta para el brazo, la batería, la alineación polar y las lecturas de esta página. Importa el archivo de la app Seestar en Configuración."
+            "hint": "Hace falta para el brazo, la batería, la alineación polar y las lecturas de esta página. Importa el archivo de la app Seestar en Configuración.",
+            "hintUnreachable": "Vuelve en cuanto el telescopio responda: ver Conexión con el telescopio."
           },
           "battery": {
             "title": "Batería",

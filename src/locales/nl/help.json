@@ -836,7 +836,8 @@
     "bullet2": "Een import loopt vast of is traag: meestal komt dit door zwakke wifi of grote FITS-bestanden. Annuleer en probeer opnieuw. De import gaat verder waar die is gestopt.",
     "bullet3": "Er verschijnt geen nieuwe sessie: wis de filters in de bibliotheek, controleer het importlogboek op de back-uppagina en voer de import opnieuw uit.",
     "bullet4": "De Planner is leeg: meestal is de locatie niet ingesteld of staat de minimale hoogte te hoog. Controleer dit bij Instellingen → Hemel en verlaag zo nodig de minimale hoogte.",
-    "bullet5": "De bibliotheek zegt dat deze niet beschikbaar is: controleer of de schijf waarop deze is opgeslagen, is aangesloten of dat de netwerkshare bereikbaar is."
+    "bullet5": "De bibliotheek zegt dat deze niet beschikbaar is: controleer of de schijf waarop deze is opgeslagen, is aangesloten of dat de netwerkshare bereikbaar is.",
+    "bullet6": "De pagina Bediening toont Niet bereikbaar terwijl het beeld van de telescoop nog bijwerkt: beeld en besturing gebruiken twee aparte verbindingen, en alleen de besturing faalt. Open de melding Niet bereikbaar om de reden te lezen. Staat er dat de verbinding is gesloten, werk Nebulis dan bij: een nieuwere Seestar-firmware kan een nieuwere Nebulis nodig hebben. Het serverlog zegt hetzelfde, één keer, in een regel die begint met [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Mobiele apps van Nebulis",

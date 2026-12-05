@@ -9,7 +9,7 @@
  * All ids here are canonical (resolveCanonicalId), uppercase, no spaces: the
  * same form catalogs.ts keys its boards by.
  */
-import table from '../data/catalog-companions.json';
+import table from '../data/catalog-companions.json' with { type: 'json' };
 import { frameRadiusDeg } from './companionGeometry.js';
 import { isRecord } from './typeGuards.js';
 

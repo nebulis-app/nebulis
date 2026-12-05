@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
 ### New
+- **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Your rig's hardware:** for an ASIAIR or custom rig, the new **Setup** tab of a telescope in **Settings -> Telescopes** holds its telescope, camera, filter wheel and filters, mount, focuser and rotator, typed once. The camera keeps the name its frames give it and whether it is colour or mono, and each filter is linked to the name your frames carry, such as H or SII. **Link automatically** fills in what the frames tell. A night's page shows the hardware it was shot with, and the planner reads colour or mono and the filters from it. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Optical configurations add their reducer:** each optical configuration, such as Native or Reducer 0.75x, now only adds its reducer to the telescope's hardware, beside its focal length and sensor. (thanks [@jjmartres](https://github.com/jjmartres))
 

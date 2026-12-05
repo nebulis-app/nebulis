@@ -24,6 +24,8 @@ import { magnitudesBrighter, median as medianOf, skyFromDark } from './skyBackgr
 import { log } from '../logger.js';
 import { measureOffThread } from './measureOffThread.js';
 import { isDiscTarget } from '../discTargets.js';
+import { cameraAngleFromName, cameraAngleOf } from '../cameraAngle.js';
+import { savedHeaderValues } from '../library/fitsHeaderCache.js';
 import { rankNight, isFrameKept, type FrameReference, type FrameVerdict, type NightFrame } from './ranking.js';
 
 export class FrameFileError extends Error {
@@ -339,6 +341,15 @@ export interface FrameAnalysisRow {
   review: FrameReview | null;
   /** Whether the frame belongs in a stack: the review if there is one, else not graded bad. */
   kept: boolean;
+  /** Camera angle on a rotator, when the frame says: its saved header's ROTATOR, else the ASIAIR name's angle. */
+  cameraAngleDeg: number | null;
+}
+
+/** A frame's camera angle without opening it: the header the stacking export already saved, else its name. */
+function frameCameraAngle(relPath: string, name: string): number | null {
+  const abs = resolveLibraryFile(relPath)?.abs;
+  const saved = abs ? savedHeaderValues(abs) : null;
+  return saved ? cameraAngleOf(saved, name) : cameraAngleFromName(name);
 }
 
 /** The sky background of the night's main set, against the other nights of the same set (same filter, exposure, rig). */
@@ -567,7 +578,7 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
         // A file that cannot be read has nothing to show; it stays unmeasured and the measure call explains why.
       }
     }
-    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, review: null, kept: true };
+    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, review: null, kept: true, cameraAngleDeg: frameCameraAngle(f.path, f.name) };
   });
 
   const measuredRows = frames.filter(r => r.metrics !== null);

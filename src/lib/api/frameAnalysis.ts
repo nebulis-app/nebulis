@@ -90,6 +90,8 @@ export interface FrameAnalysisRow {
   review: 'keep' | 'reject' | null;
   /** Whether the frame belongs in a stack: the review if there is one, else not graded bad. */
   kept: boolean;
+  /** Camera angle on a rotator, when the frame says. Absent on older servers. */
+  cameraAngleDeg?: number | null;
 }
 
 export interface FrameAnalysisReport {

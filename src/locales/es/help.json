@@ -31,6 +31,7 @@
     "frames": "Calidad de fotogramas y apilado",
     "integration": "Integración y equipos",
     "annotate": "Anotar",
+    "skyMap": "Mapa del cielo",
     "telescopes": "Añadir un telescopio o una fuente",
     "rigSetup": "El equipo de tu rig",
     "customSmb": "Fuentes SMB personalizadas",
@@ -44,7 +45,8 @@
     "pixinsight": "Integración con PixInsight",
     "troubleshooting": "Solución de problemas",
     "control": "Centro de control",
-    "controlSetup": "Configuración de Control"
+    "controlSetup": "Configuración de Control",
+    "logbook": "Bitácora"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -421,6 +423,23 @@
     "step4Alt": "Una página de objeto con las noches agrupadas por equipo",
     "step4Caption": "Página de objeto → Agrupar por equipo"
   },
+  "skyMap": {
+    "title": "Mapa del cielo",
+    "lead": "El cielo de esta noche desde tu lugar, con lo que has fotografiado, lo que está en tu lista de deseos y el resto del catálogo.",
+    "step1Title": "Abrir el mapa del cielo",
+    "step1Body": "Pulsa Mapa del cielo junto a Presentación en la Galería, o añade Mapa del cielo a la barra de navegación en Configuración → General → Barra de navegación. La vista Cielo muestra las estrellas, las constelaciones y tu horizonte, con tus objetos como fotografiados, en tu lista de deseos o aún en el catálogo. La lista de al lado muestra los que están sobre el horizonte. Desliza la barra bajo el mapa a lo largo de la noche y toca un objeto para ver su altura, un enlace a él y el campo de tu telescopio encima.",
+    "step1Alt": "El mapa del cielo: la bóveda de esta noche con los objetos fotografiados, la lista de los que están arriba y la barra de tiempo de la noche",
+    "step1Caption": "Galería → Mapa del cielo",
+    "step2Title": "Ver a qué distancia están",
+    "step2Body": "Universo coloca los mismos objetos donde están en la Vía Láctea y más allá, a escala real. Desplázate o pellizca para pasar de la vecindad del Sol al cielo profundo; la barra de abajo muestra sus distancias.",
+    "step2Alt": "La vista Universo: la Vía Láctea vista desde arriba, con el Sol y los objetos fotografiados",
+    "step2Caption": "Mapa del cielo → Universo",
+    "step3Title": "En un teléfono",
+    "step3Body": "El mapa ocupa la pantalla. Arrastra para moverte, pellizca para hacer zoom y toca un objeto para ver sus detalles.",
+    "step3Alt": "El mapa del cielo en un teléfono",
+    "step3Caption": "Mapa del cielo en el teléfono",
+    "note": "Todo se calcula en tu servidor: no se llama a ningún servicio externo."
+  },
   "annotate": {
     "title": "Anotar",
     "lead": "Dibuja anillos y nombres sobre los objetos de una imagen, cada uno con una tarjeta de detalles.",
@@ -437,6 +456,22 @@
     "step3Alt": "El cuadro de descarga que pregunta si conservar el original o guardar un JPEG con los anillos",
     "step3Caption": "Visor → Descargar",
     "note": "Anotar ya está en la aplicación web. Actualiza las aplicaciones de iPhone, iPad y Android para tenerlo también allí."
+  },
+  "logbook": {
+    "title": "Bitácora",
+    "lead": "Anota lo que pasa mientras fotografías, en el orden en que pasa: lo que viste, los problemas que encontraste y cualquier otra cosa.",
+    "step1Title": "Anota a lo largo de la noche",
+    "step1Body": "En la página de una noche, abre la pestaña Bitácora. Elige Observación, Problema o Nota, conserva la hora o cámbiala, escribe una línea y pulsa Intro. Una entrada se refiere a toda la noche y aparece en cada objeto fotografiado esa noche, salvo que marques Solo con el nombre del objeto.",
+    "step1Alt": "La pestaña Bitácora de una noche con problemas listados por hora",
+    "step1Caption": "Página de la noche → Bitácora",
+    "step2Title": "Localiza las noches con problemas",
+    "step2Body": "En la pestaña Noches de un objeto, una marca junto a una noche cuenta sus entradas, en rojo cuando una es un problema. Haz clic para abrir la bitácora de esa noche.",
+    "step2Alt": "La pestaña Noches con marcas rojas de problemas junto a tres noches",
+    "step2Caption": "Página del objeto → Noches",
+    "step3Title": "Lee todas las noches en un solo lugar",
+    "step3Body": "La página Bitácora muestra las entradas de cada noche con los objetos fotografiados esa noche. Filtra por tipo, busca en el texto o añade una entrada para cualquier noche. Su elemento de menú está oculto al principio: actívalo en Configuración → General → Barra de navegación.",
+    "step3Alt": "La página Bitácora con las entradas de una noche bajo su fecha",
+    "step3Caption": "Bitácora"
   },
   "control": {
     "title": "Centro de control",

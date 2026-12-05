@@ -1,19 +1,22 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChevronDown, ImageOff } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ChevronDown, ImageOff, NotebookPen } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import type { MediaGroup, MediaItem } from '../../lib/api/library';
+import { listJournal, type JournalEntry } from '../../lib/api/journal';
+import { entriesFor } from '../../lib/logbook';
 import { NightQuality } from './SubframeNights';
 import type { NightsLayout } from './MediaToolbar';
 
-/** Thumbnail, night, pictures, frames, integration, quality and the way in. Below `md` the figures fold into one line.
- *  Quality has a column only when a night has sub-frames to measure; without any, a column of dashes said "broken"
- *  for every Seestar library. */
-const COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_minmax(8rem,1.3fr)_2rem]';
+/** Thumbnail, night, pictures, frames, integration, quality, calibration and the way in. Below `md` the figures fold
+ *  into one line. Quality and calibration have a column only when a night has sub-frames; without any, a column of
+ *  dashes said "broken" for every Seestar library. */
+const COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(4rem,0.8fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_minmax(8rem,1.3fr)_minmax(10.5rem,1.4fr)_2rem]';
 const COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_2rem]';
 
 const NO_INTEGRATION_COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_2rem]';
@@ -109,6 +112,17 @@ export function NightsList({ objectId, observations, items, solar = false, layou
   // Left out at the source, so no row, card or total can show one.
   const nights = nightsOf(showIntegration ? observations : observations.map(g => ({ ...g, integrationSec: null })));
   const anySubs = nights.some(n => n.groups.some(g => g.subCount > 0));
+  // The logbook of every night listed, in one request: a mark on the nights where something was logged.
+  const dates = nights.map(n => n.date).sort();
+  const journal = useQuery({
+    queryKey: ['journal', 'range', dates[0] ?? '', dates[dates.length - 1] ?? ''],
+    queryFn: () => listJournal({ from: dates[0], to: dates[dates.length - 1] }),
+    enabled: dates.length > 0,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const logbookOf = (date: string, ids: string[]): JournalEntry[] =>
+    entriesFor((journal.data ?? []).filter(e => e.night === date), ids);
   const columns = showIntegration
     ? anySubs ? COLUMNS_WITH_QUALITY : COLUMNS
     : anySubs ? NO_INTEGRATION_COLUMNS_WITH_QUALITY : NO_INTEGRATION_COLUMNS;
@@ -202,6 +216,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
           <span>{t('objectMedia.nights.col.frames')}</span>
           {showIntegration && <span>{t('objectMedia.nights.col.integration')}</span>}
           {anySubs && <span>{t('objectMedia.nights.col.quality')}</span>}
+          {showCalibration && <span>{t('objectMedia.nights.col.calibration')}</span>}
           <span />
         </div>
         <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-200'}`}>
@@ -222,6 +237,8 @@ export function NightsList({ objectId, observations, items, solar = false, layou
               integration ? t('objectMedia.group.integration', { time: integration }) : null,
             ].filter(Boolean).join(' · ');
             const nightHref = `/observations/${encodeURIComponent(home)}/${encodeURIComponent(n.date)}`;
+            const logged = logbookOf(n.date, [objectId, home]);
+            const problems = logged.filter(e => e.kind === 'problem').length;
             return (
               <li key={n.date}>
                 <div className={rowClass}>
@@ -243,6 +260,26 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                         {telescope?.name}
                         <span className="md:hidden">{telescope && summary ? ' · ' : ''}{summary}</span>
                       </span>
+                      {logged.length > 0 && (
+                        // Above the row's own link, to the night's Logbook tab.
+                        <Link
+                          to={`${nightHref}?tab=logbook`}
+                          title={problems > 0
+                            ? t('objectMedia.nights.logbookProblems', { count: logged.length, problems })
+                            : t('objectMedia.nights.logbook', { count: logged.length })}
+                          className={`relative z-10 inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-medium ${
+                            problems > 0
+                              ? isDark ? 'bg-red-500/10 text-red-300' : 'bg-red-50 text-red-700'
+                              : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {problems > 0 ? <AlertTriangle className="h-3 w-3" aria-hidden="true" /> : <NotebookPen className="h-3 w-3" aria-hidden="true" />}
+                          {logged.length}
+                          <span className="sr-only">{problems > 0
+                            ? t('objectMedia.nights.logbookProblems', { count: logged.length, problems })
+                            : t('objectMedia.nights.logbook', { count: logged.length })}</span>
+                        </Link>
+                      )}
                     </span>
                   </span>
                   {/* Stacks and finished pictures told apart, since "2 images" never said which. */}
@@ -272,6 +309,13 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                   {anySubs && (
                     <span className="hidden md:block">
                       {totals.subCount > 0 ? <NightQuality objectId={home} date={n.date} /> : <span className={`text-sm ${faint}`}>–</span>}
+                    </span>
+                  )}
+                  {showCalibration && (
+                    <span className="hidden md:block">
+                      {totals.subCount > 0
+                        ? <NightCalibration groups={calibrationOf(n.date)} loading={calibration.isLoading} />
+                        : <span className={`text-sm ${faint}`}>–</span>}
                     </span>
                   )}
                   {/* The arrow shows on hover and focus: six "Open night" labels down a column said nothing six times. */}
@@ -318,6 +362,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                             {cell(g.frames > 0 ? framesText(g.frames, exposureOf(g)) : null, quiet ? fromStacksTitle : undefined, quiet)}
                             {showIntegration && cell(settingIntegration, quiet ? fromStacksTitle : undefined, quiet)}
                             {anySubs && cell(null)}
+                            {showCalibration && cell(null)}
                             <span className="w-8" />
                           </Link>
                         </li>
@@ -337,6 +382,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
             <span>{grand.frames > 0 ? t('objectMedia.group.frames', { count: grand.frames }) : ''}</span>
             {showIntegration && <span>{grand.integrationSec > 0 ? formatDuration(grand.integrationSec) : ''}</span>}
             {anySubs && <span />}
+            {showCalibration && <span />}
             <span />
           </div>
         )}

@@ -14,8 +14,10 @@ import { useEffect, useMemo, useRef } from 'react';
 import SunCalc from 'suncalc';
 import { useTranslation } from 'react-i18next';
 import { altAz } from '../../lib/altaz';
+import { separationDeg } from '../../lib/skyProjection';
 import { useTheme } from '../../hooks/useTheme';
 import { moonThresholdForIllumination } from '../../lib/moonProximity';
+import { drawMoonGlyph } from '../skyMap/moonGlyph';
 import {
   SKY_STARS,
   SKY_CONSTELLATION_LINES,
@@ -61,74 +63,6 @@ function azToCompass(az: number, t: TFunc): string {
   return t(`compass8.${key}`, { ns: 'common' });
 }
 
-/** Angular separation (degrees) between two alt/az points. */
-function separationDeg(alt1: number, az1: number, alt2: number, az2: number): number {
-  const D = Math.PI / 180;
-  const c =
-    Math.sin(alt1 * D) * Math.sin(alt2 * D) +
-    Math.cos(alt1 * D) * Math.cos(alt2 * D) * Math.cos((az1 - az2) * D);
-  return Math.acos(Math.max(-1, Math.min(1, c))) / D;
-}
-
-/**
- * Draw a Moon glyph with phase shading at (mx, my), radius R. `fraction` is the
- * illuminated fraction (0-1), `phase` is SunCalc's 0-1 phase (0 new, 0.5 full).
- * The lit area is bounded by the lit limb (a semicircle) and the terminator (a
- * half-ellipse whose width tracks the phase). Waning phases mirror horizontally.
- * Orientation of the bright limb isn't modeled — at finder-chart scale only the
- * crescent/gibbous read matters.
- */
-function drawMoonGlyph(
-  ctx: CanvasRenderingContext2D,
-  mx: number,
-  my: number,
-  R: number,
-  fraction: number,
-  phase: number,
-  isDark: boolean,
-  isNight: boolean,
-) {
-  const lit = isNight ? '#cc3333' : '#eef2f8';
-  const dark = isNight ? 'rgba(0,0,0,0.92)' : isDark ? 'rgba(15,23,42,0.92)' : 'rgba(51,65,85,0.9)';
-
-  ctx.save();
-  ctx.translate(mx, my);
-
-  // Soft glow scaled by how lit the Moon is — it's the brightest thing up there.
-  const glow = ctx.createRadialGradient(0, 0, R, 0, 0, R * 2.6);
-  glow.addColorStop(0, isNight ? `rgba(204,51,51,${0.18 + 0.22 * fraction})` : `rgba(226,232,240,${0.18 + 0.22 * fraction})`);
-  glow.addColorStop(1, isNight ? 'rgba(204,51,51,0)' : 'rgba(226,232,240,0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(0, 0, R * 2.6, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Dark base disc, then the lit lune on top.
-  ctx.beginPath();
-  ctx.arc(0, 0, R, 0, Math.PI * 2);
-  ctx.fillStyle = dark;
-  ctx.fill();
-
-  const waning = phase > 0.5;
-  if (waning) ctx.scale(-1, 1); // draw as if lit-on-right, mirror for waning
-  const c = 2 * Math.max(0, Math.min(1, fraction)) - 1; // -1 new .. +1 full
-  ctx.beginPath();
-  ctx.arc(0, 0, R, -Math.PI / 2, Math.PI / 2, false);                  // lit limb (right)
-  ctx.ellipse(0, 0, R * Math.abs(c), R, 0, Math.PI / 2, -Math.PI / 2, c > 0 ? false : true); // terminator
-  ctx.closePath();
-  ctx.fillStyle = lit;
-  ctx.fill();
-
-  ctx.restore();
-
-  // Outline so the full disc always reads, even at new moon.
-  ctx.beginPath();
-  ctx.arc(mx, my, R, 0, Math.PI * 2);
-  ctx.strokeStyle = isNight ? 'rgba(153,42,42,0.6)' : 'rgba(203,213,225,0.6)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-}
-
 export function SkyChart({ objectName, ra, dec, lat, lon, time, isDark }: SkyChartProps) {
   const { t } = useTranslation('planner');
   const { isNight } = useTheme();
@@ -154,7 +88,7 @@ export function SkyChart({ objectName, ra, dec, lat, lon, time, isDark }: SkyCha
 
   // Separation from the target, and the phase-scaled "too close" threshold
   // (same heuristic the planner uses for moon-proximity warnings).
-  const moonSeparation = separationDeg(target.alt, target.az, moon.alt, moon.az);
+  const moonSeparation = separationDeg(target, moon);
   const moonThreshold = moonThresholdForIllumination(moon.fraction * 100);
 
   useEffect(() => {

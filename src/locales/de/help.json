@@ -31,6 +31,7 @@
     "frames": "Frame-Qualität und Stacking",
     "integration": "Integration und Setups",
     "annotate": "Annotieren",
+    "skyMap": "Himmelskarte",
     "telescopes": "Ein Teleskop oder eine Quelle hinzufügen",
     "rigSetup": "Die Ausrüstung deines Rigs",
     "customSmb": "Benutzerdefinierte SMB-Quellen",
@@ -44,7 +45,8 @@
     "pixinsight": "PixInsight-Integration",
     "troubleshooting": "Fehlerbehebung",
     "control": "Steuerung",
-    "controlSetup": "Steuerung einrichten"
+    "controlSetup": "Steuerung einrichten",
+    "logbook": "Logbuch"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -421,6 +423,23 @@
     "step4Alt": "Eine Objektseite mit nach Setup gruppierten Nächten",
     "step4Caption": "Objektseite → Nach Setup gruppieren"
   },
+  "skyMap": {
+    "title": "Himmelskarte",
+    "lead": "Der Himmel dieser Nacht von deinem Standort aus, mit dem, was du fotografiert hast, was auf deiner Wunschliste steht, und dem übrigen Katalog.",
+    "step1Title": "Die Himmelskarte öffnen",
+    "step1Body": "Klicke in der Galerie neben Diashow auf Himmelskarte, oder nimm Himmelskarte unter Einstellungen → Allgemein → Navigationsleiste in die Leiste auf. Die Ansicht Himmel zeigt Sterne, Sternbilder und deinen Horizont, mit deinen Objekten als fotografiert, auf der Wunschliste oder noch im Katalog. Die Liste daneben zeigt, was gerade aufgegangen ist. Zieh die Leiste unter der Karte durch die Nacht, und tippe auf ein Objekt für seine Höhe, einen Link dorthin und das Bildfeld deines Teleskops darauf.",
+    "step1Alt": "Die Himmelskarte: der Himmel dieser Nacht mit den fotografierten Objekten, der Liste der aufgegangenen und der Zeitleiste der Nacht",
+    "step1Caption": "Galerie → Himmelskarte",
+    "step2Title": "Sehen, wie weit sie entfernt sind",
+    "step2Body": "Universum zeigt dieselben Objekte maßstabsgetreu dort, wo sie in der Milchstraße und darüber hinaus liegen. Scrolle oder ziehe mit zwei Fingern von der Nachbarschaft der Sonne bis zum tiefen Himmel; die Leiste unten zeigt ihre Entfernungen.",
+    "step2Alt": "Die Ansicht Universum: die Milchstraße von oben, mit der Sonne und den fotografierten Objekten",
+    "step2Caption": "Himmelskarte → Universum",
+    "step3Title": "Auf dem Telefon",
+    "step3Body": "Die Karte füllt den Bildschirm. Ziehen zum Verschieben, mit zwei Fingern zoomen, und auf ein Objekt tippen für seine Details.",
+    "step3Alt": "Die Himmelskarte auf einem Telefon",
+    "step3Caption": "Himmelskarte auf dem Telefon",
+    "note": "Alles wird auf deinem Server berechnet: kein externer Dienst wird aufgerufen."
+  },
   "annotate": {
     "title": "Annotieren",
     "lead": "Zeichnen Sie Ringe und Namen über die Objekte in einem Bild, jeweils mit einer Detailkarte.",
@@ -437,6 +456,22 @@
     "step3Alt": "Der Download-Dialog mit der Frage, ob das Original behalten oder ein JPEG mit den Ringen gespeichert werden soll",
     "step3Caption": "Betrachter → Herunterladen",
     "note": "Annotieren gibt es jetzt in der Web-App. Aktualisieren Sie die Apps für iPhone, iPad und Android, um es auch dort zu nutzen."
+  },
+  "logbook": {
+    "title": "Logbuch",
+    "lead": "Notieren Sie, was beim Aufnehmen passiert, in der Reihenfolge, in der es passiert: was Sie gesehen haben, welche Probleme auftraten, und alles andere.",
+    "step1Title": "Im Laufe der Nacht notieren",
+    "step1Body": "Öffnen Sie auf der Seite einer Nacht den Tab Logbuch. Wählen Sie Beobachtung, Problem oder Notiz, behalten oder ändern Sie die Uhrzeit, tippen Sie eine Zeile und drücken Sie Enter. Ein Eintrag gilt für die ganze Nacht und erscheint bei jedem in dieser Nacht aufgenommenen Objekt, außer Sie aktivieren Nur mit dem Namen des Objekts.",
+    "step1Alt": "Der Logbuch-Tab einer Nacht mit Problemen nach Uhrzeit",
+    "step1Caption": "Nachtseite → Logbuch",
+    "step2Title": "Nächte mit Problemen erkennen",
+    "step2Body": "Im Tab Nächte eines Objekts zählt eine Markierung neben einer Nacht ihre Einträge, rot, wenn einer ein Problem ist. Ein Klick öffnet das Logbuch dieser Nacht.",
+    "step2Alt": "Der Tab Nächte mit roten Problem-Markierungen neben drei Nächten",
+    "step2Caption": "Objektseite → Nächte",
+    "step3Title": "Alle Nächte an einem Ort lesen",
+    "step3Body": "Die Seite Logbuch zeigt die Einträge jeder Nacht mit den in dieser Nacht aufgenommenen Objekten. Filtern Sie nach Art, durchsuchen Sie den Text oder tragen Sie etwas für eine beliebige Nacht ein. Der Menüpunkt ist zunächst ausgeblendet: Aktivieren Sie ihn unter Einstellungen → Allgemein → Navigationsleiste.",
+    "step3Alt": "Die Logbuch-Seite mit den Einträgen einer Nacht unter ihrem Datum",
+    "step3Caption": "Logbuch"
   },
   "control": {
     "title": "Steuerung",

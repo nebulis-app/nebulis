@@ -1,5 +1,41 @@
 {
-  "monthYearMenu": {
+  "logbook": {
+    "kind": {
+      "observation": "Waarneming",
+      "problem": "Probleem",
+      "note": "Notitie"
+    },
+    "kindLabel": "Soort gebeurtenis",
+    "time": "Tijd",
+    "onlyObject": "Alleen {{name}}",
+    "placeholder": {
+      "observation": "Wat je zag: helder en rustig, koud, dauw op de tubus…",
+      "problem": "Wat misging: rotator vast bij de meridiaan, pooluitlijning twee keer gedaan…",
+      "note": "Een notitie over de nacht"
+    },
+    "text": "Wat er gebeurde",
+    "save": "Opslaan",
+    "add": "Noteren",
+    "cancel": "Annuleren",
+    "saveFailed": "De notitie kon niet worden opgeslagen",
+    "writtenAt": "Geen tijd opgegeven: wanneer het werd geschreven",
+    "keptTo": "Alleen {{name}}",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "confirmDelete": "Deze notitie verwijderen?",
+    "emptyAdmin": "Nog niets genoteerd voor deze nacht. Noteer wat je ziet en wat misgaat, terwijl het gebeurt.",
+    "empty": "Niets genoteerd voor deze nacht.",
+    "allNights": "Logboek van alle nachten",
+    "pageTitle": "Logboek",
+    "pageSubtitle": "Wat je zag en wat misging, nacht na nacht",
+    "night": "Nacht",
+    "allKinds": "Alles",
+    "imaged": "Gefotografeerd:",
+    "search": "Zoeken in het logboek",
+    "noMatch": "Geen notitie komt overeen.",
+    "emptyAll": "Nog niets genoteerd. Elke nacht heeft een tab Logboek, en hier kun je elke nacht noteren."
+  },
+"monthYearMenu": {
     "jumpToMonth": "Ga naar een maand",
     "showYear": "Toon {{year}}"
   },
@@ -233,6 +269,7 @@
     },
     "tabs": {
       "telescopeLog": "Telescooplogboek",
+      "logbook": "Logboek",
       "sessionFiles": "Sessiebestanden",
       "images": "Afbeeldingen",
       "subframes": "Subframes",
@@ -648,6 +685,7 @@
       "notMeasured": "Niet gemeten",
       "column": {
         "time": "Tijd",
+        "angle": "Hoek",
         "score": "Score",
         "flags": "Markeringen",
         "stars": "Sterren",
@@ -683,6 +721,7 @@
       "timelineLabel": "Eén streepje per opname door de nacht, gekleurd naar cijfer",
       "sortHint": {
         "time": "Sorteren op opnametijd",
+        "angle": "Sorteren op camerahoek op de rotator. Flats corrigeren alleen opnamen met dezelfde hoek.",
         "score": "Sorteren op score, slechtste eerst",
         "flags": "Sorteren op hoeveel er mis is met de opname",
         "stars": "Sorteren op gevonden sterren",
@@ -776,6 +815,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} gepland. Openen in de planner."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Kalibratiebeelden zoeken",
+      "precalibrated": "Al gekalibreerd",
+      "notNeeded": "Niet nodig: geen flats om te kalibreren",
+      "status": {
+        "ok": "gevonden",
+        "warn": "gevonden, even nakijken",
+        "missing": "ontbreken",
+        "none": "niet nodig"
+      }
+    },
     "title": "Exporteren om te stacken",
     "close": "Sluiten",
     "intro": "De lights die je bewaart, met de darks, flats, flat darks en bias uit de kalibratiebibliotheek die erbij passen, in één ZIP klaar voor je stacksoftware.",

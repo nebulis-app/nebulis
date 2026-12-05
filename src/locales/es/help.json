@@ -400,6 +400,10 @@
     "step5Body": "Abre el menú ... del objeto y elige Exportar para apilar. Elige las noches que quieras y Nebulis crea un ZIP con los lights conservados. Añade los darks, flats, flat darks y bias correspondientes de tu biblioteca de calibración, organizados para PixInsight WBPP o Siril, y enumera lo que falta antes de descargar. Combinar subtomas también puede dejar fuera los fotogramas rechazados y malos.",
     "step5Alt": "La ventana Exportar para apilar, con las noches elegidas, los fotogramas de calibración correspondientes y una lista de lo que falta",
     "step5Caption": "Página de objeto → Exportar para apilar",
+    "step6Title": "Ver la calibración que falta",
+    "step6Body": "La página Calibraciones empieza con Lo que falta: los darks, los flats, y los flat darks o bias que les faltan a las noches de los últimos 7, 30 o 90 días, emparejados como lo hace Exportar para apilar. Las noches que cubriría una misma serie comparten una línea, así que tres noches a 300 s, ganancia 100 y −10 °C piden una sola serie de darks. Abre una línea para ver sus noches. Cuando la biblioteca tiene una serie parecida, la línea dice qué la deja fuera, por ejemplo ganancia 120 en lugar de 100, o la focal de un reductor 0,75x. Pasa el cursor por la columna Calibración de una noche en la página del objeto para leer lo mismo. Los flats solo sirven para tomas hechas a la misma focal, así que unos flats tomados con reductor nunca calibran una noche sin él.",
+    "step6Alt": "La tarjeta Lo que falta de la página Calibraciones, con los darks y flats que tomar y las noches que los esperan",
+    "step6Caption": "Calibraciones → Lo que falta",
     "note": "Las puntuaciones se miden respecto al resto de la misma noche, así que un fotograma Malo es uno que es pobre para esa noche, no uno que incumpla un estándar fijo."
   },
   "integration": {
@@ -536,7 +540,7 @@
     "step1Alt": "Configuración → Alertas, con una lista de canales y el formulario para añadir un canal",
     "step1Caption": "Configuración → Alertas → Canales",
     "step2Title": "Elegir los eventos",
-    "step2Body": "Elige los eventos de cada canal: se acerca una noche despejada, termina o falla una importación, o hay una actualización disponible. Los canales se pueden pausar. La comprobación de noches despejadas se ejecuta una vez cada tarde, a la hora que elijas. Los mensajes están en inglés, francés, alemán, español y neerlandés.",
+    "step2Body": "Elige los eventos de cada canal: se acerca una noche despejada, termina o falla una importación, o hay una actualización disponible. Los canales se pueden pausar. La comprobación de noches despejadas se ejecuta una vez cada tarde, a la hora que elijas. Los mensajes están en inglés, francés, alemán, español y neerlandés. Falta calibración para esta noche indica, a la misma hora de la tarde, los darks, flats y bias que necesitarán los objetivos planificados y que faltan en tu biblioteca de calibración, para que puedas tomarlos antes.",
     "step2Alt": "Los interruptores de eventos de un canal y la hora de la noche despejada",
     "step2Caption": "Alertas → Eventos",
     "step3Title": "Notificaciones push al iPhone",

@@ -400,6 +400,10 @@
     "step5Body": "Ouvrez le menu ... de l'objet et choisissez Export pour empilement. Choisissez les nuits voulues, et Nebulis construit un ZIP des lights conservées. Il y ajoute les darks, flats, flat darks et bias correspondants de votre bibliothèque de calibration, organisés pour PixInsight WBPP ou Siril, et indique ce qui manque avant le téléchargement. Combiner les sous-poses peut aussi exclure les images rejetées et mauvaises.",
     "step5Alt": "La fenêtre Export pour empilement, avec les nuits choisies, les images de calibration correspondantes et la liste de ce qui manque",
     "step5Caption": "Page d'objet → Export pour empilement",
+    "step6Title": "Voir la calibration qui manque",
+    "step6Body": "La page Calibrations commence par Ce qui manque : les darks, les flats, et les flat darks ou bias qui manquent aux nuits des 7, 30 ou 90 derniers jours, appariés comme le fait Export pour empilement. Les nuits qu'une même série couvrirait partagent une ligne : trois nuits à 300 s, gain 100 et −10 °C demandent une seule série de darks. Ouvrez une ligne pour voir ses nuits. Quand la bibliothèque contient une série proche, la ligne dit ce qui l'écarte, par exemple un gain de 120 au lieu de 100, ou la focale d'un réducteur 0,75x. Survolez la colonne Calibration d'une nuit sur la page de l'objet pour lire la même chose. Les flats ne servent qu'aux poses prises à la même focale : des flats pris avec un réducteur ne calibrent jamais une nuit sans lui.",
+    "step6Alt": "La carte Ce qui manque de la page Calibrations, avec les darks et les flats à prendre et les nuits qui les attendent",
+    "step6Caption": "Calibrations → Ce qui manque",
     "note": "Les notes sont mesurées par rapport au reste de la même nuit : une image Mauvaise est donc mauvaise pour cette nuit, et non une image qui échoue à une norme fixe."
   },
   "integration": {
@@ -536,7 +540,7 @@
     "step1Alt": "Paramètres → Alertes, avec une liste de canaux et le formulaire d'ajout d'un canal",
     "step1Caption": "Paramètres → Alertes → Canaux",
     "step2Title": "Choisir les événements",
-    "step2Body": "Choisissez les événements de chaque canal : une nuit dégagée approche, un import se termine ou échoue, ou une mise à jour est disponible. Les canaux peuvent être mis en pause. La vérification des nuits dégagées s'exécute une fois chaque soir, à l'heure de votre choix. Les messages existent en anglais, français, allemand, espagnol et néerlandais.",
+    "step2Body": "Choisissez les événements de chaque canal : une nuit dégagée approche, un import se termine ou échoue, ou une mise à jour est disponible. Les canaux peuvent être mis en pause. La vérification des nuits dégagées s'exécute une fois chaque soir, à l'heure de votre choix. Les messages existent en anglais, français, allemand, espagnol et néerlandais. Calibration manquante pour cette nuit liste, à la même heure du soir, les darks, flats et bias dont les cibles planifiées auront besoin et qui manquent dans votre bibliothèque de calibration, pour que vous puissiez les faire avant.",
     "step2Alt": "Les interrupteurs d'événements d'un canal et l'heure de la vérification des nuits dégagées",
     "step2Caption": "Alertes → Événements",
     "step3Title": "Notifications push sur iPhone",

@@ -259,6 +259,45 @@ export interface CalibrationGroup {
 export const getCalibrationLibrary = () =>
   fetchJSON<{ groups: CalibrationGroup[] }>('/library/calibrations');
 
+export type CalibrationNeedKind = 'dark' | 'flat' | 'flatCalibration';
+
+export interface CalibrationNeedNight {
+  objectId: string;
+  objectName: string | null;
+  night: string;
+  frames: number;
+}
+
+/** A calibration set to shoot, and the nights waiting for it (server/lib/library/calibrationNeeds.ts). */
+export interface CalibrationNeed {
+  kind: CalibrationNeedKind;
+  camera: string | null;
+  telescope: string | null;
+  focalLengthMm: number | null;
+  binning: number | null;
+  exposureSec: number | null;
+  gain: number | null;
+  offset: number | null;
+  sensorTempC: number | null;
+  filter: string | null;
+  cameraAngleDeg: number | null;
+  nights: CalibrationNeedNight[];
+  frames: number;
+  nearest?: NearestCalibrationSet;
+}
+
+export interface CalibrationNeeds {
+  since: string;
+  days: number;
+  nights: number;
+  needs: CalibrationNeed[];
+  warnings: (CalibrationNeedNight & { codes: StackingIssueCode[] })[];
+}
+
+/** What the calibration library is missing for the nights of the last `days`. */
+export const getCalibrationNeeds = (days: number) =>
+  fetchJSON<CalibrationNeeds>(`/library/calibrations/needs?days=${days}`);
+
 /** Mints a short-lived signed URL for one calibration bundle's ZIP — same
  *  two-step flow `requestObjectDownloadUrl` uses (a plain `<a download>`
  *  click can't send an Authorization header): call this first, then point a
@@ -1739,10 +1778,21 @@ export type StackingIssueCode =
   | 'no_dark' | 'dark_temp_far' | 'dark_expired' | 'no_flat' | 'flat_other_night' | 'flat_other_angle'
   | 'no_flat_calibration' | 'bias_expired' | 'unknown_settings';
 
+/** A setting a calibration set needs to share with the lights. */
+export type CalibrationSetField = 'camera' | 'telescope' | 'focalLength' | 'exposure' | 'gain' | 'offset' | 'binning' | 'temperature' | 'filter' | 'angle';
+
+/** The set that came closest when none fits, and each setting that keeps it out (the lights', then the set's). */
+export interface NearestCalibrationSet {
+  bundle: string;
+  differs: { field: CalibrationSetField; light: string | number | null; set: string | number | null }[];
+}
+
 export interface StackingIssue {
   code: StackingIssueCode;
   severity: 'error' | 'warning';
   params?: Record<string, string | number>;
+  /** no_dark, no_flat: the closest set in the library and why it does not fit. */
+  nearest?: NearestCalibrationSet;
 }
 
 export interface StackingCalibration {

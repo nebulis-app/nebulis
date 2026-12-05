@@ -400,6 +400,10 @@
     "step5Body": "Open het ...-menu van het object en kies Exporteren om te stacken. Kies de gewenste nachten en Nebulis bouwt een ZIP van de behouden lights. Het voegt de bijpassende darks, flats, flat darks en bias uit je kalibratiebibliotheek toe, ingedeeld voor PixInsight WBPP of Siril, en toont wat ontbreekt voordat je downloadt. Subframes combineren kan ook afgekeurde en slechte frames weglaten.",
     "step5Alt": "Het venster Exporteren om te stacken, met gekozen nachten, de bijpassende kalibratieframes en een lijst van wat ontbreekt",
     "step5Caption": "Objectpagina → Exporteren om te stacken",
+    "step6Title": "Zien welke kalibratie ontbreekt",
+    "step6Body": "De pagina Kalibraties begint met Wat ontbreekt: de darks, flats, en flat darks of bias waarvoor de nachten van de laatste 7, 30 of 90 dagen geen set hebben, gekoppeld zoals Exporteren om te stacken dat doet. Nachten die één set zou dekken delen een regel, dus drie nachten op 300 s, gain 100 en −10 °C vragen om één set darks. Open een regel om de nachten te zien. Als de bibliotheek een set heeft die dichtbij komt, zegt de regel wat die buitensluit, bijvoorbeeld gain 120 in plaats van 100, of de brandpuntsafstand van een 0,75x-reducer. Ga op de objectpagina met de muis over de kolom Kalibratie van een nacht om hetzelfde te lezen. Flats passen alleen bij opnamen op dezelfde brandpuntsafstand, dus flats met een reducer kalibreren nooit een nacht zonder.",
+    "step6Alt": "De kaart Wat ontbreekt op de pagina Kalibraties, met de darks en flats om op te nemen en de nachten die erop wachten",
+    "step6Caption": "Kalibraties → Wat ontbreekt",
     "note": "Framescores worden gemeten ten opzichte van de rest van dezelfde nacht, dus een Slecht frame is slecht voor die nacht, en niet een frame dat aan een vaste norm niet voldoet."
   },
   "integration": {
@@ -536,7 +540,7 @@
     "step1Alt": "Instellingen → Meldingen, met een lijst van kanalen en het formulier Kanaal toevoegen",
     "step1Caption": "Instellingen → Meldingen → Kanalen",
     "step2Title": "De gebeurtenissen kiezen",
-    "step2Body": "Kies de gebeurtenissen per kanaal: er komt een heldere nacht aan, een import is klaar of mislukt, of er is een update beschikbaar. Kanalen kunnen worden gepauzeerd. De controle op heldere nachten draait elke avond één keer, op een tijdstip dat je kiest. Berichten zijn er in het Engels, Frans, Duits, Spaans en Nederlands.",
+    "step2Body": "Kies de gebeurtenissen per kanaal: er komt een heldere nacht aan, een import is klaar of mislukt, of er is een update beschikbaar. Kanalen kunnen worden gepauzeerd. De controle op heldere nachten draait elke avond één keer, op een tijdstip dat je kiest. Berichten zijn er in het Engels, Frans, Duits, Spaans en Nederlands. Kalibratie ontbreekt voor vannacht noemt op hetzelfde avondtijdstip de darks, flats en bias die de geplande doelen nodig hebben en die in je kalibratiebibliotheek ontbreken, zodat je ze eerst kunt opnemen.",
     "step2Alt": "De gebeurtenisschakelaars van een kanaal en het tijdstip voor heldere nachten",
     "step2Caption": "Meldingen → Gebeurtenissen",
     "step3Title": "Push naar iPhones",

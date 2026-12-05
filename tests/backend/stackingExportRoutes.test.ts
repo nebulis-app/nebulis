@@ -198,7 +198,10 @@ describe('stacking export plan', () => {
     expect(h1.issues).toEqual([]);
     // No O flats anywhere.
     expect(o1.flat).toBeNull();
-    expect(o1.issues).toEqual([{ code: 'no_flat', severity: 'error', params: { filter: 'O' } }]);
+    expect(o1.issues).toEqual([{
+      code: 'no_flat', severity: 'error', params: { filter: 'O' },
+      nearest: { bundle: 'Flats_1.5s_Bin1_gain200_-10C', differs: [{ field: 'filter', light: 'O', set: 'H' }] },
+    }]);
     // The H flats were shot after night 1; for night 2 they are a day off.
     expect(h2.issues).toEqual([expect.objectContaining({ code: 'flat_other_night', severity: 'warning' })]);
   });
@@ -211,8 +214,8 @@ describe('stacking export plan', () => {
     const remote = byCamera['FLI ProLine PL9000'];
     expect(remote).toMatchObject({ frames: 2, precalibrated: false, dark: null, flat: null, bias: null });
     expect(remote.issues).toEqual([
-      { code: 'no_dark', severity: 'error' },
-      { code: 'no_flat', severity: 'error', params: { filter: 'SII' } },
+      { code: 'no_dark', severity: 'error', nearest: expect.objectContaining({ differs: expect.arrayContaining([{ field: 'camera', light: 'FLI ProLine PL9000', set: 'ZWO ASI585MC' }]) }) },
+      { code: 'no_flat', severity: 'error', params: { filter: 'SII' }, nearest: expect.objectContaining({ bundle: 'Flats_1.5s_Bin1_gain200_-10C' }) },
     ]);
 
     const own = byCamera['ZWO ASI585MC'];

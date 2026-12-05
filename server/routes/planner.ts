@@ -608,6 +608,8 @@ const PlanCandidateSchema = z.object({
     filter: z.string().max(100).nullable().optional().transform(v => v ?? null),
     goalSec: z.number().min(0),
     remainingSec: z.number().min(0),
+    /** Hours left to the signal-to-noise goal; when present it decides over remainingSec. */
+    snrHoursLeft: z.number().min(0).nullable().optional(),
   })).max(50).optional(),
   /** How the object fills the shooting telescope's field (client `classifyFit`). Omitted: no effect. */
   frameFit: z.enum(['fits', 'tight', 'tiny', 'mosaic']).nullable().optional(),

@@ -32,6 +32,7 @@ import { rekeyLibraryObject } from '../../server/lib/library/libraryRekey';
 import { stmts } from '../../server/lib/library/objects';
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import db from '../../server/lib/db';
+import { invalidateSignalToNoise } from '../../server/lib/library/signalToNoise';
 
 const OBJECT_ID = 'Sh2-105';
 const FOLDER = 'Sh2-105';
@@ -323,10 +324,23 @@ describe('getIntegrationProgressForGoalObjects', () => {
       objectId: OBJECT_ID,
       complete: false,
       filters: [
-        { filter: 'D1', goalSec: 3600, exposureSec: 7200, remainingSec: 0 },
-        { filter: 'D2', goalSec: 18000, exposureSec: 3600, remainingSec: 14400 },
+        // No frame measured by Frame Analysis: no signal-to-noise to judge by.
+        { filter: 'D1', goalSec: 3600, exposureSec: 7200, remainingSec: 0, snrHoursLeft: null },
+        { filter: 'D2', goalSec: 18000, exposureSec: 3600, remainingSec: 14400, snrHoursLeft: null },
       ],
     }]);
+  });
+
+  it('carries the hours left to the signal-to-noise goal for the Planner', () => {
+    const measured = (rel: string, snr: number) =>
+      db.prepare('INSERT OR REPLACE INTO frameMetrics (relPath, size, mtimeMs, version, metricsJson, measuredAt) VALUES (?, 0, 0, 1, ?, ?)')
+        .run(rel, JSON.stringify({ target: { x: 0, y: 0, radius: 1, signal: 1, snr } }), new Date().toISOString());
+    // Two 1 h frames at 30 each: 30²·2 = 1800 reached (√ ≈ 42), 900 per hour; goal 100 needs 10000: 9.1 h more.
+    measured(addSub('s1.fits', '2026-09-20', [['FILTER', 'Ha'], ['EXPTIME', 3600]]), 30);
+    measured(addSub('s2.fits', '2026-09-21', [['FILTER', 'Ha'], ['EXPTIME', 3600]]), 30);
+    setIntegrationGoals(OBJECT_ID, [{ filter: 'Ha', goalSec: 4 * 3600 }]);
+    invalidateSignalToNoise();
+    expect(getIntegrationProgressForGoalObjects()[0].filters[0]).toMatchObject({ filter: 'Ha', remainingSec: 7200, snrHoursLeft: 9.1 });
   });
 
   it('marks an object complete when every goal is reached', () => {

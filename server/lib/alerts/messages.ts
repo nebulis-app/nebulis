@@ -7,7 +7,8 @@
  * parity test in tests/backend/alertMessages.test.ts keeps it that way.
  */
 import type {
-  AlertDetails, AlertEvent, AlertLanguage, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData, WatchdogAlertData,
+  AlertDetails, AlertEvent, AlertLanguage, CalibrationMissingSet, ClearNightAlertData, GoalCloseAlertData, ImportAlertData, PoorNightAlertData,
+  WatchdogAlertData,
 } from './types.js';
 
 export interface AlertMessage {
@@ -93,6 +94,14 @@ const STRINGS = {
     goalCloseLine: '{object}: {left} {filter} left, {up} clear tonight',
     goalCloseLineNoFilter: '{object}: {left} left, {up} clear tonight',
     poorTitle: 'Poor night: {object}',
+    calTitle: 'Calibration missing for tonight',
+    calTitleOne: 'Calibration missing for {object} tonight',
+    calDark: 'Darks',
+    calFlat: 'Flats',
+    calFlatCal: 'Flat darks or bias for the flats',
+    calGain: 'gain {v}',
+    calOffset: 'offset {v}',
+    calFor: 'for {objects}',
     poorKept: '{date}: {kept}% of {frames} frames kept, against {usual}% on its other nights',
     poorScore: 'Frame score {score}, usually {usual}.',
     thisTelescope: 'the telescope',
@@ -184,6 +193,14 @@ const STRINGS = {
     goalCloseLine: '{object} : encore {left} en {filter}, {up} de ciel dégagé ce soir',
     goalCloseLineNoFilter: '{object} : encore {left}, {up} de ciel dégagé ce soir',
     poorTitle: 'Nuit médiocre : {object}',
+    calTitle: 'Calibration manquante pour cette nuit',
+    calTitleOne: 'Calibration manquante pour {object} cette nuit',
+    calDark: 'Darks',
+    calFlat: 'Flats',
+    calFlatCal: 'Flat-darks ou bias pour les flats',
+    calGain: 'gain {v}',
+    calOffset: 'offset {v}',
+    calFor: 'pour {objects}',
     poorKept: '{date} : {kept} % des {frames} images gardées, contre {usual} % les autres nuits',
     poorScore: 'Score des images {score}, habituellement {usual}.',
     thisTelescope: 'le télescope',
@@ -275,6 +292,14 @@ const STRINGS = {
     goalCloseLine: '{object}: noch {left} {filter}, heute Nacht {up} klar',
     goalCloseLineNoFilter: '{object}: noch {left}, heute Nacht {up} klar',
     poorTitle: 'Schwache Nacht: {object}',
+    calTitle: 'Kalibrierung fehlt für heute Nacht',
+    calTitleOne: 'Kalibrierung für {object} fehlt heute Nacht',
+    calDark: 'Darks',
+    calFlat: 'Flats',
+    calFlatCal: 'Flat-Darks oder Bias für die Flats',
+    calGain: 'Gain {v}',
+    calOffset: 'Offset {v}',
+    calFor: 'für {objects}',
     poorKept: '{date}: {kept} % von {frames} Bildern behalten, in den anderen Nächten {usual} %',
     poorScore: 'Bildbewertung {score}, sonst {usual}.',
     thisTelescope: 'das Teleskop',
@@ -366,6 +391,14 @@ const STRINGS = {
     goalCloseLine: '{object}: faltan {left} en {filter}, {up} despejadas esta noche',
     goalCloseLineNoFilter: '{object}: faltan {left}, {up} despejadas esta noche',
     poorTitle: 'Mala noche: {object}',
+    calTitle: 'Falta calibración para esta noche',
+    calTitleOne: 'Falta calibración para {object} esta noche',
+    calDark: 'Darks',
+    calFlat: 'Flats',
+    calFlatCal: 'Flat darks o bias para los flats',
+    calGain: 'ganancia {v}',
+    calOffset: 'offset {v}',
+    calFor: 'para {objects}',
     poorKept: '{date}: se conserva el {kept} % de {frames} fotogramas, frente al {usual} % de sus otras noches',
     poorScore: 'Puntuación de los fotogramas {score}, normalmente {usual}.',
     thisTelescope: 'el telescopio',
@@ -457,6 +490,14 @@ const STRINGS = {
     goalCloseLine: '{object}: nog {left} {filter}, vannacht {up} helder',
     goalCloseLineNoFilter: '{object}: nog {left}, vannacht {up} helder',
     poorTitle: 'Slechte nacht: {object}',
+    calTitle: 'Kalibratie ontbreekt voor vannacht',
+    calTitleOne: 'Kalibratie ontbreekt vannacht voor {object}',
+    calDark: 'Darks',
+    calFlat: 'Flats',
+    calFlatCal: 'Flat-darks of bias voor de flats',
+    calGain: 'gain {v}',
+    calOffset: 'offset {v}',
+    calFor: 'voor {objects}',
     poorKept: '{date}: {kept}% van {frames} beelden behouden, tegen {usual}% op de andere nachten',
     poorScore: 'Beeldscore {score}, normaal {usual}.',
     thisTelescope: 'de telescoop',
@@ -786,6 +827,13 @@ export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: Ale
         : fill(s.goalCloseTitleMany, { count: d.goals.length });
       return { title, body: goalCloseBody(d, lang), tags: ['dart'], url: null, lead: null };
     }
+    case 'calibration.missing': {
+      const d = event.data;
+      const lines = d.sets.map(set => calibrationSetLine(set, s));
+      const objects = [...new Set(d.sets.flatMap(set => set.objects))];
+      const title = objects.length === 1 ? fill(s.calTitleOne, { object: objects[0]! }) : s.calTitle;
+      return { title, body: lines.join('\n'), tags: ['warning'], url: null, lead: lines[0] ?? null };
+    }
     case 'night.poor': {
       const body = poorNightBody(event.data, lang);
       return { title: fill(s.poorTitle, { object: event.data.objectName }), body, tags: ['chart_with_downwards_trend'], url: null, lead: body.split('\n')[0] ?? null };
@@ -832,4 +880,23 @@ export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: Ale
     case 'test':
       return { title: s.testTitle, body: s.testBody, tags: ['bell'], url: null, lead: null };
   }
+}
+
+/** One set to shoot: "Darks: 300 s, gain 100, offset 50, −10 °C, ZWO ASI2600MM Pro (for NGC 7000, IC 5070)". */
+function calibrationSetLine(set: CalibrationMissingSet, s: (typeof STRINGS)['en']): string {
+  const parts: string[] = [];
+  if (set.kind === 'flat') {
+    if (set.filter) parts.push(set.filter);
+    if (set.cameraAngleDeg !== null) parts.push(`${Math.round(set.cameraAngleDeg)}°`);
+    if (set.telescope) parts.push(set.telescope);
+  } else {
+    if (set.exposureSec !== null) parts.push(`${set.exposureSec} s`);
+    if (set.gain !== null) parts.push(fill(s.calGain, { v: set.gain }));
+    if (set.offset !== null) parts.push(fill(s.calOffset, { v: set.offset }));
+    if (set.kind === 'dark' && set.sensorTempC !== null) parts.push(`${Math.round(set.sensorTempC)} °C`);
+  }
+  if (set.camera) parts.push(set.camera);
+  if (set.binning !== null && set.binning !== 1) parts.push(`bin ${set.binning}`);
+  const kind = set.kind === 'dark' ? s.calDark : set.kind === 'flat' ? s.calFlat : s.calFlatCal;
+  return `${kind}: ${parts.join(', ')} (${fill(s.calFor, { objects: set.objects.join(', ') })})`;
 }

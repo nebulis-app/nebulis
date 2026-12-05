@@ -37,6 +37,7 @@ import { authRouter } from './routes/auth.js';
 import { oidcRouter } from './routes/oidc.js';
 import { observationsRouter } from './routes/observations.js';
 import { libraryRouter } from './routes/library.js';
+import { uploadsRouter } from './routes/uploads.js';
 import { annotateRouter } from './routes/annotate.js';
 import { restoreSpaceStrippedFolders, repairAliasDirectories, sweepStaleTmpFiles } from './lib/library/objects.js';
 import { backfillLibraryFiles, migrateLinkedCaptureDates, rebuildFromManifests } from './lib/library/libraryFiles.js';
@@ -73,6 +74,7 @@ import { startForecastRefresh } from './lib/forecastCache.js';
 import { startLinkedSourceScheduler } from './lib/library/linkedSourceScheduler.js';
 import { startAutoSolveScheduler } from './lib/annotate/autoSolve.js';
 import { startAutoMeasureScheduler } from './lib/frameAnalysis/autoMeasure.js';
+import { startUploadExpiryScheduler } from './lib/library/chunkedUploads.js';
 import { startAlerts } from './lib/alerts/index.js';
 import { startScopeRecorder } from './lib/seestar/scopeRecorder.js';
 import { startScopeAutoSync } from './lib/seestar/scopeAutoSync.js';
@@ -433,6 +435,7 @@ v1.use('/sites', sitesRouter);
 v1.use('/forecast', forecastRouter);
 v1.use('/observations', observationsRouter);
 v1.use('/library', libraryRouter);
+v1.use('/uploads', uploadsRouter);
 v1.use('/annotate', annotateRouter);
 v1.use('/planner', plannerRouter);
 v1.use('/sky-events', skyEventsRouter);
@@ -833,6 +836,8 @@ function onListening(): void {
     startScopeAutoSync();
     startArmCloseWatcher();
     startRunAdoption();
+    // Drop chunked uploads left unfinished past their expiry.
+    startUploadExpiryScheduler();
   }
 
   // Library-wide sweep of the post-import pipeline (session thumbnails and

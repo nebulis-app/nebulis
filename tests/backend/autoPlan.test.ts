@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateNightPlan, generateNightPlanDetailed, goalBonus, MAX_GOAL_ALT_DEFICIT, type PlanCandidate } from '../../server/lib/autoPlan';
+import { generateNightPlan, generateNightPlanDetailed, goalBonus, MAX_GOAL_ALT_DEFICIT, pickGoal, SNR_NEAR_HOURS, type PlanCandidate } from '../../server/lib/autoPlan';
 import { altAz } from '../../server/lib/astroCalc';
 
 /**
@@ -324,6 +324,27 @@ describe('generateNightPlan — integration goals', () => {
     expect(run(projectBelow(MAX_GOAL_ALT_DEFICIT + 15))).toBe('popular');
   });
 
+  it('with signal-to-noise known, shoots the filter closest to its goal and skips one already clean', () => {
+    const measured = {
+      ...project,
+      goals: [
+        { filter: 'L', goalSec: h(10), remainingSec: h(8), snrHoursLeft: 0 },
+        { filter: 'Ha', goalSec: h(10), remainingSec: h(3), snrHoursLeft: 6 },
+        { filter: 'OIII', goalSec: h(10), remainingSec: h(9), snrHoursLeft: 2 },
+      ],
+    };
+    const [block] = generateNightPlan({ ...base, targets: [popular, measured], favorGoals: true });
+    // L has time left but its stack is already clean: OIII, two hours from its goal, gets the night.
+    expect(block).toMatchObject({ target: { id: 'project' }, filter: 'OIII' });
+  });
+
+  it('treats an object whose every filter is clean as done, whatever time its goals still ask for', () => {
+    const clean = { ...project, goals: project.goals!.map(g => ({ ...g, snrHoursLeft: 0 })) };
+    const { blocks, goalsComplete } = generateNightPlanDetailed({ ...base, targets: [popular, clean], favorGoals: true });
+    expect(blocks[0]?.target.id).toBe('popular');
+    expect(goalsComplete.map(t => t.id)).toContain('project');
+  });
+
   it('plans exactly as before when the switch is off', () => {
     const [block] = generateNightPlan({ ...base, targets: [popular, project] });
     expect(block?.target.id).toBe('popular');
@@ -380,6 +401,24 @@ describe('goalBonus', () => {
     expect(goalBonus([{ filter: 'L', goalSec: 100, remainingSec: 0 }])).toBe(0);
     expect(goalBonus([{ filter: 'L', goalSec: 100, remainingSec: 100 }])).toBe(45);
     expect(goalBonus([{ filter: 'L', goalSec: 100, remainingSec: 50 }, { filter: 'R', goalSec: 100, remainingSec: 0 }])).toBe(35.25);
+  });
+
+  it('with signal-to-noise known, grows as the nearest filter gets close to its goal', () => {
+    const g = (snrHoursLeft: number | null) => ({ filter: 'L', goalSec: 100, remainingSec: 50, snrHoursLeft });
+    expect(goalBonus([g(SNR_NEAR_HOURS)])).toBe(32);
+    expect(goalBonus([g(SNR_NEAR_HOURS * 3)])).toBe(32);
+    expect(goalBonus([g(SNR_NEAR_HOURS / 2)])).toBe(38.5);
+    expect(goalBonus([g(SNR_NEAR_HOURS * 2), g(1)])).toBeCloseTo(43.7);
+    // Not measured: the time-based bonus, as before.
+    expect(goalBonus([g(null)])).toBe(38.5);
+  });
+
+  it('picks the filter closest to its goal, or the one with most time left without a measure', () => {
+    expect(pickGoal([
+      { filter: 'L', goalSec: 1, remainingSec: 9, snrHoursLeft: 4 },
+      { filter: 'Ha', goalSec: 1, remainingSec: 1, snrHoursLeft: 1.5 },
+    ]).filter).toBe('Ha');
+    expect(pickGoal([{ filter: 'L', goalSec: 1, remainingSec: 9 }, { filter: 'Ha', goalSec: 1, remainingSec: 1 }]).filter).toBe('L');
   });
 });
 

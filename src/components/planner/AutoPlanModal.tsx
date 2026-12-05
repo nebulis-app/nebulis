@@ -204,7 +204,7 @@ export function AutoPlanModal({
       if (!progress) return target;
       return {
         ...target,
-        goals: progress.filters.map(f => ({ filter: f.filter, goalSec: f.goalSec, remainingSec: f.remainingSec })),
+        goals: progress.filters.map(f => ({ filter: f.filter, goalSec: f.goalSec, remainingSec: f.remainingSec, snrHoursLeft: f.snrHoursLeft ?? null })),
       };
     }),
     [fittedTargets, progressFor],

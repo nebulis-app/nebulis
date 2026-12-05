@@ -41,6 +41,7 @@ import { creditStacks, longerRecord } from './stackCredit.js';
 import { picturedNights } from './observations.js';
 import { resolveLibraryFile } from './fileResolver.js';
 import { getCaptureInfoForObject, summarizeSessionCapture } from './captureInfo.js';
+import { objectSignalToNoise } from './signalToNoise.js';
 
 /** FITS headers are 2880-byte blocks; 10 blocks = 360 cards, far beyond any
  *  capture app's header, while keeping a single bounded read per file. */
@@ -325,7 +326,7 @@ const objectStmts = {
   deletedSessions: db.prepare<[string], { date: string }>('SELECT date FROM libraryDeletedSessions WHERE objectId = ?'),
 };
 
-interface SubFrameRef {
+export interface SubFrameRef {
   /** Library-relative path (`<folder>/…` or `@src/<id>/…`), as fileResolver expects. */
   relPath: string;
   night: string;
@@ -340,7 +341,7 @@ interface SubFrameRef {
  * before the per-file table, or files dropped in by hand), which made the
  * integration total disagree with the object's sub-frame count.
  */
-function listSubFrames(objectId: string): SubFrameRef[] {
+export function listSubFrames(objectId: string): SubFrameRef[] {
   const out: SubFrameRef[] = [];
   for (const { relPath, fileName, night, role } of listObjectFiles(objectId)) {
     if (!isFits(fileName)) continue;
@@ -687,6 +688,9 @@ export interface FilterRemaining {
   exposureSec: number;
   /** goalSec − exposureSec, floored at 0. */
   remainingSec: number;
+  /** Hours of exposure still needed to reach the signal-to-noise goal (signalToNoise.ts); 0 once reached, null when
+   *  the filter has no measured frame to judge by. */
+  snrHoursLeft: number | null;
 }
 
 export interface ObjectIntegrationProgress {
@@ -726,6 +730,7 @@ export function getIntegrationProgressForGoalObjects(): ObjectIntegrationProgres
 function computeIntegrationProgressForGoalObjects(): ObjectIntegrationProgress[] {
   const out: ObjectIntegrationProgress[] = [];
   for (const { objectId } of goalObjectsStmt.all()) {
+    const snr = new Map(objectSignalToNoise(objectId).filters.map(f => [f.filter ?? NO_FILTER, f.hoursLeft]));
     const filters: FilterRemaining[] = getIntegrationBreakdown(objectId).filters
       .filter((f): f is FilterIntegration & { goalSec: number } => f.goalSec !== null)
       .map(f => ({
@@ -733,6 +738,7 @@ function computeIntegrationProgressForGoalObjects(): ObjectIntegrationProgress[]
         goalSec: f.goalSec,
         exposureSec: f.exposureSec,
         remainingSec: Math.max(0, f.goalSec - f.exposureSec),
+        snrHoursLeft: snr.get(f.filter ?? NO_FILTER) ?? null,
       }));
     if (filters.length === 0) continue;
     out.push({ objectId, filters, complete: filters.every(f => f.remainingSec === 0) });

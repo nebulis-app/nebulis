@@ -93,6 +93,7 @@ import framesPreviewShot from '../assets/help/frames/preview.webp';
 import framesSelectShot from '../assets/help/frames/select.webp';
 import framesAnalyzeShot from '../assets/help/frames/analyze.webp';
 import framesExportShot from '../assets/help/frames/export-stacking.webp';
+import framesNeedsShot from '../assets/help/frames/calibration-needs.webp';
 import integrationCardShot from '../assets/help/integration/card.webp';
 import integrationAliasesShot from '../assets/help/integration/filter-aliases.webp';
 import integrationRigShot from '../assets/help/integration/rig.webp';
@@ -100,6 +101,7 @@ import skyMapSkyShot from '../assets/help/sky-map/sky.webp';
 import skyMapUniverseShot from '../assets/help/sky-map/universe.webp';
 import skyMapPhoneShot from '../assets/help/sky-map/phone.webp';
 import integrationGroupByRigShot from '../assets/help/integration/group-by-rig.webp';
+import integrationSnrShot from '../assets/help/integration/snr.webp';
 import annotateRingsShot from '../assets/help/annotate/rings.webp';
 import annotateDownloadShot from '../assets/help/annotate/download.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
@@ -904,7 +906,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'frames':
       return (
         <GuideCard icon={Activity} title={t('frames.title')} lead={t('frames.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('frames', 5, t, [framesListShot, framesPreviewShot, framesSelectShot, framesAnalyzeShot, framesExportShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('frames', 6, t, [framesListShot, framesPreviewShot, framesSelectShot, framesAnalyzeShot, framesExportShot, framesNeedsShot])} />
           <Note isDark={isDark}>{t('frames.note')}</Note>
         </GuideCard>
       );
@@ -912,7 +914,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'integration':
       return (
         <GuideCard icon={Hourglass} title={t('integration.title')} lead={t('integration.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('integration', 4, t, [integrationCardShot, integrationAliasesShot, integrationRigShot, integrationGroupByRigShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('integration', 5, t, [integrationCardShot, integrationAliasesShot, integrationRigShot, integrationGroupByRigShot, integrationSnrShot])} />
         </GuideCard>
       );
 
@@ -1667,6 +1669,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               <>{t('troubleshooting.bullet3')}</>,
               <>{t('troubleshooting.bullet4')}</>,
               <>{t('troubleshooting.bullet5')}</>,
+              <>{t('troubleshooting.bullet6')}</>,
             ]}
           />
         </GuideCard>
@@ -2146,6 +2149,7 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
     { key: 'findTarget', q: t('quickAnswers.findTarget.q'), a: t('quickAnswers.findTarget.a') },
     { key: 'bestTonight', q: t('quickAnswers.bestTonight.q'), a: t('quickAnswers.bestTonight.a') },
     { key: 'badFrames', q: t('quickAnswers.badFrames.q'), a: t('quickAnswers.badFrames.a') },
+    { key: 'deleteCalibration', q: t('quickAnswers.deleteCalibration.q'), a: t('quickAnswers.deleteCalibration.a') },
     { key: 'classicPage', q: t('quickAnswers.classicPage.q'), a: t('quickAnswers.classicPage.a') },
     { key: 'viewOnPhone', q: t('quickAnswers.viewOnPhone.q'), a: t('quickAnswers.viewOnPhone.a') },
     // Reference rather than "how do I start", so it sits last: the answer is a

@@ -436,7 +436,7 @@
     "replaceMessage_one": "Dies löscht das {{count}} bereits für {{nightLabel}} geplante Ziel und ersetzt es durch diese {{newCount}}.",
     "replaceMessage_other": "Dies löscht die {{count}} bereits für {{nightLabel}} geplanten Ziele und ersetzt sie durch diese {{newCount}}.",
     "replace": "Ersetzen",
-    "favorGoals": "Objekte mit offener Belichtungszeit bevorzugen",
+    "favorGoals": "Objekte mit offenen Zielen bevorzugen, zuerst die, die einem sauberen Stack am nächsten sind",
     "goalsComplete": "Ziele erreicht, ausgelassen: {{names}}",
     "goalFilterTitle": "Filter {{filter}}: noch {{duration}} vor diesem Block",
     "avoidClouds": "Bewölkte Stunden auslassen (Vorhersage)",

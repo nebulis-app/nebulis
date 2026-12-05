@@ -830,10 +830,10 @@ export interface DeleteBundleResult {
  * Permanently removes every file in one bundle from the archive on disk —
  * unlike detaching a flat/flat-dark (calibrationAttachments.ts), which only
  * removes a database pointer, this deletes the actual bytes. Meant for
- * expired bias/dark sets a user wants to reclaim disk space from once
- * they've re-shot fresh ones; the route layer restricts this to bias/dark
- * bundles only (flats/flat-darks are managed by attaching them to an
- * object, not by deleting them here).
+ * sets a user wants to reclaim disk space from: expired bias/darks once
+ * they've re-shot fresh ones, flats once their night is processed. The
+ * route layer then drops the bundle's attachments, since this module has
+ * no database.
  *
  * Re-derives the file list from a fresh scan via `findCalibrationBundle`
  * rather than trusting anything client-supplied — same reasoning as the

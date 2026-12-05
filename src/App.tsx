@@ -45,14 +45,36 @@ const CatalogsHub = lazyRoute(() => import('./pages/CatalogsHub').then(m => ({ d
 const CatalogBoard = lazyRoute(() => import('./pages/CatalogBoard').then(m => ({ default: m.CatalogBoard })));
 const MyCatalogWall = lazyRoute(() => import('./pages/MyCatalogWall').then(m => ({ default: m.MyCatalogWall })));
 const CalibrationLibrary = lazyRoute(() => import('./pages/CalibrationLibrary').then(m => ({ default: m.CalibrationLibrary })));
+const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: m.Logbook })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
+const SkyMapPage = lazyRoute(() => import('./pages/SkyMapPage').then(m => ({ default: m.SkyMapPage })));
 import { LoginModal } from './components/LoginModal';
 import { ConnectionErrorScreen } from './components/ConnectionErrorScreen';
 import { SyncSubframesProvider } from './contexts/SyncSubframesContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { getAuthStatus } from './lib/api/auth';
 import { getSettings } from './lib/api/settings';
+import { hydrateUiSettings } from './lib/uiSettings';
+
+/** How long the app shell waits for the saved UI settings before rendering with this browser's own copy. */
+const UI_SETTINGS_WAIT_MS = 3000;
+
+/** True once the signed-in user's UI settings are in localStorage (or the wait gave up), so pages mounted after it
+ *  read the user's settings on their first render. Signed out there is nothing to load. */
+function useUiSettingsReady(hasToken: boolean): boolean {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (!hasToken) return;
+    let cancelled = false;
+    const timeout = new Promise<void>(resolve => setTimeout(resolve, UI_SETTINGS_WAIT_MS));
+    void Promise.race([hydrateUiSettings(), timeout]).then(() => {
+      if (!cancelled) setLoaded(true);
+    });
+    return () => { cancelled = true; };
+  }, [hasToken]);
+  return !hasToken || loaded;
+}
 
 // Shown while a lazily-loaded route chunk is being fetched. Kept intentionally
 // minimal so it doesn't flash heavy chrome for the usually-instant local load.
@@ -83,6 +105,7 @@ function AppInner() {
   const queryClient = useQueryClient();
   const { refresh: refreshAuth, hasToken } = useAuth();
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+  const uiSettingsReady = useUiSettingsReady(hasToken);
 
   const { data: authStatus, isError: authStatusFailed, refetch: retryAuthStatus } = useQuery({
     queryKey: ['auth-status'],
@@ -135,6 +158,10 @@ function AppInner() {
     return <LoginModal onLogin={handleLogin} />;
   }
 
+  if (!uiSettingsReady) {
+    return <RouteFallback />;
+  }
+
   return (
     <WhatsNewGateProvider>
       <AppShell onboardingDismissed={onboardingDismissed} />
@@ -165,6 +192,7 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/storage" element={<StorageDashboard />} />
                 <Route path="/forecast" element={<ForecastPage />} />
                 <Route path="/planner" element={<PlannerPage />} />
+                <Route path="/sky" element={<SkyMapPage />} />
                 {/* The wishlist is a tab on Explore now; old links and bookmarks still land on it. */}
                 <Route path="/wishlist" element={<Navigate to="/explore?tab=wishlist" replace />} />
                 <Route path="/explore" element={<ExplorePage />} />
@@ -173,6 +201,7 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/catalogs/:catalog" element={<CatalogBoard />} />
                 <Route path="/catalogs/:catalog/mine" element={<MyCatalogWall />} />
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
+                <Route path="/logbook" element={<Logbook />} />
                 <Route path="/backup" element={<BackupStatus />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/control" element={<ControlCenter />} />

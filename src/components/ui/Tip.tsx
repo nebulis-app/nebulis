@@ -80,7 +80,7 @@ export function Tip({ text, children, className = '', focusable = false, describ
       {children}
       {describe && <span id={id} className="sr-only">{text}</span>}
       {open && createPortal(
-        <div ref={bubble} role="tooltip" style={style} className="pointer-events-none z-[110] max-w-[min(20rem,calc(100vw-1rem))] rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-left text-xs font-normal normal-case leading-snug tracking-normal text-slate-100 shadow-xl">
+        <div ref={bubble} role="tooltip" style={style} className="pointer-events-none z-[110] max-w-[min(20rem,calc(100vw-1rem))] rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-left text-xs font-normal normal-case leading-snug tracking-normal text-slate-100 shadow-xl whitespace-pre-line">
           {text}
         </div>,
         document.body,

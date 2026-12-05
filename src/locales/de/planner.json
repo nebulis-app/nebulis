@@ -632,5 +632,119 @@
     "objectTitle": "Wo er steht",
     "openPlanner": "Einplanen",
     "ephemeris": "Ephemeriden von {{designation}} (JPL)"
+  },
+  "skyMap": {
+    "title": "Himmelskarte",
+    "subtitle": "Der Himmel heute Nacht über {{site}}: was du fotografiert hast, was auf deiner Wunschliste steht und der Rest des Katalogs.",
+    "subtitleNoSite": "Der Himmel heute Nacht: was du fotografiert hast, was auf deiner Wunschliste steht und der Rest des Katalogs.",
+    "locationPrompt": "Lege deinen Standort fest, um deinen Himmel zu sehen.",
+    "loading": "Himmel wird geladen…",
+    "loadFailed": "Deine Objekte konnten nicht geladen werden. Die Sterne werden weiter angezeigt.",
+    "filterLabel": "Auf der Karte zeigen",
+    "status": {
+      "imaged": "Fotografiert",
+      "wishlist": "Wunschliste",
+      "catalog": "Katalog"
+    },
+    "resetView": "Ansicht zurücksetzen",
+    "canvasLabel": "Himmelskarte von {{site}} um {{time}}. Mit der Liste deiner Objekte neben der Karte wählst du sie per Tastatur aus.",
+    "hint": "Ziehen zum Verschieben, mit zwei Fingern oder dem Mausrad zoomen, ein Objekt antippen für Details.",
+    "time": {
+      "label": "Uhrzeit in der Nacht",
+      "now": "Jetzt",
+      "shownAt": "Himmel um {{time}}"
+    },
+    "marks": {
+      "sunset": "Sonnenuntergang",
+      "nightFalls": "Dunkel",
+      "nightEnds": "Morgen",
+      "sunrise": "Sonnenaufgang",
+      "imagingWindow": "Aufnahmefenster",
+      "imagingWindowRange": "Aufnahmefenster von {{from}} bis {{to}}"
+    },
+    "moonUp": "Mond zu {{percent}} % beleuchtet, {{alt}}° hoch. Der schattierte Kreis um ihn zeigt, wo er ein Breitbandziel überstrahlt.",
+    "moonDown": "Mond zu {{percent}} % beleuchtet, unter dem Horizont.",
+    "fov": {
+      "show": "Bildfeld",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Drehung {{deg}}°",
+      "columns": "Mosaikspalten",
+      "rows": "Mosaikzeilen"
+    },
+    "panel": {
+      "empty": "Tippe ein Objekt auf der Karte an oder wähle eines aus der Liste, um zu sehen, wo es steht, und es einzurahmen.",
+      "close": "Schließen",
+      "type": "Typ",
+      "magnitude": "Helligkeit",
+      "altitude": "Höhe",
+      "azimuth": "Azimut",
+      "status": "Status",
+      "at": "Um",
+      "belowHorizon": "Zu dieser Zeit unter dem Horizont.",
+      "blocked": "Aufgegangen, aber hinter deinem Horizont oder außerhalb deines sichtbaren Himmels.",
+      "openObject": "Objektseite öffnen",
+      "openCatalog": "Katalogseite öffnen",
+      "distance": "Entfernung"
+    },
+    "list": {
+      "title": "Deine Objekte am Himmel um {{time}}",
+      "empty": "Keines deiner fotografierten Objekte oder Wunschziele steht zu dieser Zeit über dem Horizont.",
+      "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Ansicht",
+      "sky": "Himmel",
+      "universe": "Universum"
+    },
+    "tools": {
+      "play": "Die Nacht abspielen",
+      "pause": "Pause",
+      "download": "Als Bild herunterladen",
+      "layers": "Ebenen",
+      "fullscreen": "Vollbild"
+    },
+    "search": {
+      "label": "Ziel finden",
+      "placeholder": "Ziel finden…"
+    },
+    "sky": {
+      "title": "Der Himmel heute Nacht"
+    },
+    "universe": {
+      "galacticCenter": "Galaktisches Zentrum",
+      "sun": "Sonne",
+      "youAreHere": "Sie sind hier",
+      "arms": {
+        "perseus": "Perseus-Arm",
+        "sagittariusCarina": "Sagittarius-Carina-Arm",
+        "scutumCentaurus": "Scutum-Centaurus-Arm",
+        "norma": "Norma-Arm",
+        "outer": "Äußerer Arm",
+        "local": "Lokaler Arm"
+      },
+      "canvasLabel": "Die Milchstraße von oben, mit Ihren Zielen in ihrer Entfernung",
+      "minimap": "Milchstraße · von oben",
+      "wider": "Ansicht größer als die Galaxis",
+      "viewWidth": "Breite der Ansicht",
+      "region": {
+        "neighbourhood": "Nachbarschaft",
+        "milkyWay": "Milchstraße",
+        "localGroup": "Lokale Gruppe",
+        "deepSky": "Deep Sky"
+      },
+      "title": {
+        "milkyWay": "Die Milchstraße",
+        "localGroup": "Die Lokale Gruppe",
+        "deepSky": "Der tiefe Himmel"
+      },
+      "scale": "Maßstabsgetreu · Ansicht {{width}} breit · scrollen zum Zoomen",
+      "noDistances": "Für keines der gezeigten Objekte ist eine Entfernung bekannt.",
+      "unit": {
+        "ly": "Lj",
+        "kly": "kLj",
+        "Mly": "Mio. Lj",
+        "Gly": "Mrd. Lj"
+      }
+    }
   }
 }

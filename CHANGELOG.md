@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
 ### New
+- **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Google Drive backup:** **Settings -> Storage -> Google Drive** copies your library, the gallery's finished images and the Nebulis database to a folder in your own Google Drive, on a schedule or with **Back up now**. It only adds files, and checks each one after upload. The Help page walks you through connecting your Google account. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.1 (331) - November 30th, 2026

@@ -1140,6 +1140,13 @@ db.exec(`
   }
 }
 {
+  // Journal entries as a night's logbook: what kind of event an entry records and when it happened, both optional so the
+  // notes written before keep reading as they did (see lib/journal.ts).
+  const journalCols = db.prepare<[], { name: string }>('PRAGMA table_info(journalEntries)').all();
+  if (!journalCols.some(c => c.name === 'kind')) db.prepare('ALTER TABLE journalEntries ADD COLUMN kind TEXT').run();
+  if (!journalCols.some(c => c.name === 'at')) db.prepare('ALTER TABLE journalEntries ADD COLUMN at TEXT').run();
+}
+{
   // A site's imaging window (see lib/imagingWindow.ts): the twilight it starts from and how many minutes either end
   // is moved. The defaults are the window every site had before: astronomical dusk to dawn.
   const siteCols = db.prepare<[], { name: string }>('PRAGMA table_info(observingSites)').all();
@@ -1515,6 +1522,12 @@ db.exec(`
   if (!upCols.some(c => c.name === 'controlIntroSeenAt')) {
     db.prepare('ALTER TABLE userPreferences ADD COLUMN controlIntroSeenAt TEXT').run();
   }
+  // The web client's UI settings (theme, sort orders, view modes, …) as a JSON object of string values keyed by the
+  // browser storage key. The browser keeps its own copy for a flicker-free first paint; this one survives clearing
+  // site data and follows the user to other browsers. See src/lib/uiSettings.ts.
+  if (!upCols.some(c => c.name === 'uiSettings')) {
+    db.prepare("ALTER TABLE userPreferences ADD COLUMN uiSettings TEXT NOT NULL DEFAULT '{}'").run();
+  }
 
   // Version of the curated-description backfill that has been applied to
   // libraryObjects. curated-descriptions.json was merged into the one catalog
@@ -1531,6 +1544,11 @@ db.exec(`
   // Whether objects that already had a processing project have been moved to 'processing' (objects.ts, once).
   if (!asColsForCurated.some(c => c.name === 'projectStatusBackfillDone')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN projectStatusBackfillDone INTEGER NOT NULL DEFAULT 0').run();
+  }
+
+  // Whether every object's status has been set once from what it holds (objects.ts, `syncProcessingStatus`).
+  if (!asColsForCurated.some(c => c.name === 'processingStatusContentSyncDone')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN processingStatusContentSyncDone INTEGER NOT NULL DEFAULT 0').run();
   }
 
   const lsCols = db.prepare<[], { name: string }>('PRAGMA table_info(librarySessions)').all();

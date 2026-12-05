@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { z } from 'zod';
 import { requireAdmin } from '../middleware/auth.js';
 import { strictRateLimiter } from '../middleware/rateLimit.js';
 import fs from 'fs';
@@ -56,6 +57,7 @@ import { getOverride, saveOverride, deleteOverride, getOverrideRecord } from '..
 import { getCuratedDescription, getSiblingDescription } from '../lib/curatedDescriptions.js';
 import { lookupTimeZoneForCoordinates } from '../lib/observerTimezone.js';
 import { catalogImageCacheControl } from '../lib/catalogImageCache.js';
+import { getSkyDome, SKY_DOME_DEFAULT_MAGNITUDE } from '../lib/skyDome.js';
 
 /** Max requested thumbnail size — caps Sharp work and disk usage. */
 const MAX_REQUEST_DIMENSION = 1920;
@@ -136,6 +138,27 @@ router.get('/nearest', (req: Request, res: Response) => {
   }
   const record = recordFor(near.id);
   res.apiSuccess(record ? { id: record.id, name: record.name, type: record.type } : { id: near.id, name: near.label, type: null });
+});
+
+// What the sky map draws: the catalog to a magnitude limit, plus every imaged and wishlisted object, with status.
+// Registered before `/:id`, which would otherwise take "skydome" for an object id.
+const SkyDomeQuerySchema = z.object({
+  magLimit: z.coerce.number().min(0).max(16).default(SKY_DOME_DEFAULT_MAGNITUDE),
+});
+router.get('/skydome', (req: Request, res: Response) => {
+  const parsed = SkyDomeQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(400, 'INVALID_QUERY', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
+    return;
+  }
+  try {
+    // Private: the statuses come from this user's library. A minute matches the server's own cache, so a reload
+    // inside it is served by the browser without asking.
+    res.setHeader('Cache-Control', 'private, max-age=60');
+    res.apiSuccess(getSkyDome(parsed.data.magLimit));
+  } catch (err) {
+    res.apiError(500, 'SKYDOME_FAILED', err instanceof Error ? err.message : 'Failed to build the sky map');
+  }
 });
 
 // In-flight resize lock — prevents duplicate Sharp work and clobbering writes

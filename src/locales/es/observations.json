@@ -1,5 +1,41 @@
 {
-  "monthYearMenu": {
+  "logbook": {
+    "kind": {
+      "observation": "Observación",
+      "problem": "Problema",
+      "note": "Nota"
+    },
+    "kindLabel": "Tipo de evento",
+    "time": "Hora",
+    "onlyObject": "Solo {{name}}",
+    "placeholder": {
+      "observation": "Lo que viste: cielo claro y estable, frío, rocío en el tubo…",
+      "problem": "Lo que falló: rotador atascado en el meridiano, alineación polar repetida dos veces…",
+      "note": "Una nota sobre la noche"
+    },
+    "text": "Lo que pasó",
+    "save": "Guardar",
+    "add": "Anotar",
+    "cancel": "Cancelar",
+    "saveFailed": "No se pudo guardar la entrada",
+    "writtenAt": "Sin hora: cuando se escribió",
+    "keptTo": "Solo {{name}}",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar esta entrada?",
+    "emptyAdmin": "Nada anotado esta noche todavía. Anota lo que ves y lo que falla, a medida que ocurre.",
+    "empty": "Nada anotado esta noche.",
+    "allNights": "La bitácora de todas las noches",
+    "pageTitle": "Bitácora",
+    "pageSubtitle": "Lo que viste y lo que falló, noche a noche",
+    "night": "Noche",
+    "allKinds": "Todo",
+    "imaged": "Fotografiados:",
+    "search": "Buscar en la bitácora",
+    "noMatch": "Ninguna entrada coincide.",
+    "emptyAll": "Nada anotado todavía. Cada noche tiene una pestaña Bitácora, y desde aquí puedes anotar cualquier noche."
+  },
+"monthYearMenu": {
     "jumpToMonth": "Ir a un mes",
     "showYear": "Mostrar {{year}}"
   },
@@ -233,6 +269,7 @@
     },
     "tabs": {
       "telescopeLog": "Registro del telescopio",
+      "logbook": "Bitácora",
       "sessionFiles": "Archivos de la sesión",
       "images": "Imágenes",
       "subframes": "Subtomas",
@@ -648,6 +685,7 @@
       "notMeasured": "Sin medir",
       "column": {
         "time": "Hora",
+        "angle": "Ángulo",
         "score": "Puntuación",
         "flags": "Marcas",
         "stars": "Estrellas",
@@ -683,6 +721,7 @@
       "timelineLabel": "Una marca por fotograma a lo largo de la noche, coloreada por nota",
       "sortHint": {
         "time": "Ordenar por hora de captura",
+        "angle": "Ordenar por ángulo de la cámara en el rotador. Los flats solo corrigen tomas hechas con el mismo ángulo.",
         "score": "Ordenar por puntuación, peor primero",
         "flags": "Ordenar por cuánto falla el fotograma",
         "stars": "Ordenar por estrellas encontradas",
@@ -776,6 +815,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} previstos. Abrir en el planificador."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Buscando imágenes de calibración",
+      "precalibrated": "Ya calibradas",
+      "notNeeded": "No hace falta: no hay flats que calibrar",
+      "status": {
+        "ok": "encontrados",
+        "warn": "encontrados, conviene revisar",
+        "missing": "faltan",
+        "none": "no hace falta"
+      }
+    },
     "title": "Exportar para apilar",
     "close": "Cerrar",
     "intro": "Los lights que conservas, con los darks, flats, flat darks y bias de la biblioteca de calibración que les corresponden, en un ZIP listo para tu software de apilado.",

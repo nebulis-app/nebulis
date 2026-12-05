@@ -31,6 +31,7 @@
     "frames": "Frame quality and stacking",
     "integration": "Integration and rigs",
     "annotate": "Annotate",
+    "skyMap": "Sky map",
     "telescopes": "Adding a telescope or source",
     "customSmb": "Custom SMB sources",
     "importing": "Importing and syncing images",
@@ -44,7 +45,8 @@
     "pixinsight": "PixInsight integration",
     "troubleshooting": "Troubleshooting",
     "control": "Control center",
-    "controlSetup": "Control setup"
+    "controlSetup": "Control setup",
+    "logbook": "Logbook"
   },
   "whatIsNebulis": {
     "title": "What is Nebulis",
@@ -421,6 +423,23 @@
     "step4Alt": "An object page with nights grouped by rig",
     "step4Caption": "Object page → Group by rig"
   },
+  "skyMap": {
+    "title": "Sky map",
+    "lead": "Tonight's sky from your site, with what you have imaged, what is on your wishlist and the rest of the catalog.",
+    "step1Title": "Open the sky map",
+    "step1Body": "Press Sky map next to Slideshow in the Gallery, or add Sky map to the navigation bar in Settings → General → Navigation bar. The Sky view shows the stars, constellations and your horizon, with your objects as imaged, on your wishlist or still in the catalog. The list beside it shows those that are up. Scrub the bar under the map through the night, and tap an object for its altitude, a link to it and your telescope's frame on it.",
+    "step1Alt": "The sky map: the dome of tonight's sky with the objects you imaged, the list of those that are up and the night's time bar",
+    "step1Caption": "Gallery → Sky map",
+    "step2Title": "See how far away they are",
+    "step2Body": "Universe places the same objects where they sit in the Milky Way and beyond, at true scale. Scroll or pinch to go from the Sun's neighbourhood to the deep sky; the bar at the bottom shows their distances.",
+    "step2Alt": "The Universe view: the Milky Way seen from above, with the Sun and the objects you imaged",
+    "step2Caption": "Sky map → Universe",
+    "step3Title": "On a phone",
+    "step3Body": "The map fills the screen. Drag to move, pinch to zoom, and tap an object for its details.",
+    "step3Alt": "The sky map on a phone",
+    "step3Caption": "Sky map on a phone",
+    "note": "Everything is computed on your server: no outside service is called."
+  },
   "annotate": {
     "title": "Annotate",
     "lead": "Draw rings and names over the objects in a picture, each with a details card.",
@@ -437,6 +456,22 @@
     "step3Alt": "The Download dialog asking whether to keep the original or save a JPEG with the rings",
     "step3Caption": "Viewer → Download",
     "note": "Annotate is in the web app now. Update the iPhone, iPad and Android apps to get it there too."
+  },
+  "logbook": {
+    "title": "Logbook",
+    "lead": "Note what happened while imaging, in the order it happened: what you saw, the problems you met, and anything else.",
+    "step1Title": "Log as the night goes",
+    "step1Body": "On a night's page, open the Logbook tab. Pick Observation, Problem or Note, keep the time or change it, type a line and press Enter. An entry is about the whole night and shows on every object imaged that night, unless you tick Only followed by the object's name.",
+    "step1Alt": "A night's Logbook tab with problems listed by time",
+    "step1Caption": "Night page → Logbook",
+    "step2Title": "Spot the nights with a problem",
+    "step2Body": "On an object's Nights tab, a mark beside a night counts its entries, in red when one is a problem. Click it to open that night's Logbook tab.",
+    "step2Alt": "The Nights tab with red problem marks beside three nights",
+    "step2Caption": "Object page → Nights",
+    "step3Title": "Read every night in one place",
+    "step3Body": "The Logbook page lists every night's entries with the objects imaged that night. Filter by kind, search the text, or log something for any night. Its menu item is hidden at first: turn it on under Settings → General → Navigation bar.",
+    "step3Alt": "The Logbook page with a night's entries grouped under its date",
+    "step3Caption": "Logbook"
   },
   "control": {
     "title": "Control center",

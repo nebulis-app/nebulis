@@ -39,6 +39,7 @@ import { canMarkAsProcessed, canUnmarkAsProcessed, TILE_DEFAULT, opensInViewer, 
 import { useObjectMedia } from './useObjectMedia';
 import type { ProcessedImage } from '../../types';
 import { useOfferMarkProcessed } from '../../hooks/useOfferMarkProcessed';
+import { setUiSetting } from '../../lib/uiSettings';
 
 const SIZE_KEY = 'nebulis_media_tile_size';
 const HIDE_FITS_KEY = 'nebulis_media_hide_fits';
@@ -129,7 +130,7 @@ export function ObjectMediaView({
   const toggleHideFits = useCallback(() => {
     setHideFits(prev => {
       const next = !prev;
-      try { localStorage.setItem(HIDE_FITS_KEY, next ? '1' : '0'); } catch { /* per-viewer convenience only */ }
+      try { setUiSetting(HIDE_FITS_KEY, next ? '1' : '0'); } catch { /* per-viewer convenience only */ }
       return next;
     });
   }, []);
@@ -137,13 +138,13 @@ export function ObjectMediaView({
   const [nightsLayout, setNightsLayout] = useState<NightsLayout>(readNightsLayout);
   const changeNightsLayout = useCallback((next: NightsLayout) => {
     setNightsLayout(next);
-    try { localStorage.setItem(NIGHTS_LAYOUT_KEY, next); } catch { /* per-viewer convenience only */ }
+    try { setUiSetting(NIGHTS_LAYOUT_KEY, next); } catch { /* per-viewer convenience only */ }
   }, []);
 
   const [size, setSize] = useState<TileSize>(readSize);
   const changeSize = useCallback((next: TileSize) => {
     setSize(next);
-    try { localStorage.setItem(SIZE_KEY, String(next)); } catch { /* per-viewer convenience only */ }
+    try { setUiSetting(SIZE_KEY, String(next)); } catch { /* per-viewer convenience only */ }
   }, []);
 
   const refresh = useCallback(() => {

@@ -33,6 +33,7 @@
     "annotate": "Annoter",
     "skyMap": "Carte du ciel",
     "telescopes": "Ajouter un télescope ou une source",
+    "rigSetup": "Le matériel de ton rig",
     "customSmb": "Sources SMB personnalisées",
     "importing": "Importer et synchroniser des images",
     "uploading": "Téléverser des images",
@@ -45,7 +46,8 @@
     "troubleshooting": "Dépannage",
     "control": "Centre de pilotage",
     "controlSetup": "Configuration du pilotage",
-    "logbook": "Journal de bord"
+    "logbook": "Journal de bord",
+    "reports": "Rapports imprimables"
   },
   "whatIsNebulis": {
     "title": "Qu'est-ce que Nebulis",
@@ -472,6 +474,22 @@
     "step3Alt": "La page Journal de bord avec les entrées d'une nuit regroupées sous sa date",
     "step3Caption": "Journal de bord"
   },
+  "reports": {
+    "title": "Rapports imprimables",
+    "lead": "Imprimez une nuit, un objet ou le journal de bord sur une feuille A4 propre, ou enregistrez-les en PDF avec la boîte d'impression du navigateur.",
+    "step1Title": "Le rapport d'une nuit",
+    "step1Body": "Sur la page d'une nuit, ouvrez le menu … et choisissez Imprimer / PDF. La feuille donne l'intégration par filtre, les poses gardées et rejetées, la calibration de chaque groupe de lights, les conditions, vos notes et le journal de bord de la nuit. Si le matériel du télescope est renseigné, elle nomme aussi le rig, et chaque filtre par le filtre réel, avec entre parenthèses le nom que lui donnent les poses, par exemple Askar D1 (H).",
+    "step1Alt": "Un rapport de nuit imprimable avec résumé, qualité des poses, calibration, conditions et journal",
+    "step1Caption": "Page de la nuit → … → Imprimer / PDF",
+    "step2Title": "Le rapport d'un objet",
+    "step2Body": "Sur la page d'un objet, le menu … propose aussi Imprimer / PDF : l'intégration par filtre face à vos objectifs, et chaque nuit avec son intégration, ses poses gardées, sa calibration et ses entrées de journal.",
+    "step2Alt": "Un rapport d'objet imprimable listant ses nuits",
+    "step2Caption": "Page de l'objet → … → Imprimer / PDF",
+    "step3Title": "Imprimer le journal de bord",
+    "step3Body": "Sur la page Journal de bord, Imprimer / PDF imprime les entrées telles qu'elles y sont filtrées. Dans la boîte d'impression, choisissez Enregistrer au format PDF pour un fichier.",
+    "step3Alt": "Le journal de bord en feuille imprimable, nuit par nuit",
+    "step3Caption": "Journal de bord → Imprimer / PDF"
+  },
   "control": {
     "title": "Centre de pilotage",
     "lead": "Beta. Pilote un Seestar depuis Nebulis : le pointage, l'imagerie, un plan, le chauffage anti-buée et le journal de la nuit.",
@@ -564,6 +582,23 @@
     "step3Body": "Appuyez sur Trouver l'appareil pour rechercher des appareils SeeStar, ASIAIR et Dwarf sur votre réseau. Choisissez-en un, et Nebulis renseigne son adresse et son type de télescope. Laissez Synchroniser les images de calibration activé, ce qui est le réglage par défaut, pour copier aussi le dossier darklibrary d'un SeeStar, CALI_FRAME d'un Dwarf et Dark, Flat et Bias d'un ASIAIR. Ils apparaissent dans la page Calibrations.",
     "note": "Vous pouvez ajouter plusieurs télescopes. Chacun importe indépendamment, et l'icône dans la barre supérieure indique combien sont en ligne.",
     "altAddSmartTelescope": "La boîte de dialogue Ajouter un télescope intelligent avec le menu déroulant Type de télescope réglé sur ZWO SeeStar S50"
+  },
+  "rigSetup": {
+    "title": "Le matériel de ton rig",
+    "lead": "Indique une fois à Nebulis de quoi est fait un ASIAIR ou un rig personnalisé. Il nomme la caméra et les filtres de chaque nuit, et le planificateur s'en sert.",
+    "step1Title": "Renseigne le matériel",
+    "step1Body": "Modifie le télescope dans Réglages -> Télescopes et ouvre l'onglet Équipement. Saisis la lunette, la caméra, la roue à filtres, la monture, le focuser et le rotateur : un nom relie un équipement que tu as déjà ou l'ajoute, une correction le renomme, un champ vide le retire. Chaque nom de filtre de tes poses, comme H ou SII, est associé au filtre correspondant. Associer automatiquement remplit ce que disent les poses, et tu corriges le reste.",
+    "step1Alt": "L'onglet Équipement avec la lunette, la caméra, la roue à filtres, le focuser, le rotateur et deux filtres associés à H et SII",
+    "step1Caption": "Réglages -> Télescopes -> Équipement",
+    "step2Title": "Ajoute le réducteur à une configuration optique",
+    "step2Body": "Le matériel est le même quel que soit le train optique monté. Chaque configuration optique, comme Natif ou Réducteur 0,75x, n'ajoute que son réducteur, à côté de sa focale et de son capteur.",
+    "step2Alt": "Une configuration optique en cours de modification, avec son réducteur",
+    "step2Caption": "Équipement -> Configurations optiques",
+    "step3Title": "Retrouve-le sur chaque nuit",
+    "step3Body": "La page d'une nuit montre, sous le titre, la lunette, le réducteur et la caméra utilisés, et ses filtres par leur nom. Le planificateur lit la couleur ou le mono et les filtres dans le matériel.",
+    "step3Alt": "Une page de nuit avec la lunette, la caméra et le filtre sous le titre",
+    "step3Caption": "Observation -> ligne du matériel",
+    "note": "Quand tu ne le précises pas, couleur ou mono se déduit du modèle de la caméra : MC est couleur, MM est mono."
   },
   "customSmb": {
     "title": "Sources SMB personnalisées",

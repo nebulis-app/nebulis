@@ -46,6 +46,9 @@ const CatalogBoard = lazyRoute(() => import('./pages/CatalogBoard').then(m => ({
 const MyCatalogWall = lazyRoute(() => import('./pages/MyCatalogWall').then(m => ({ default: m.MyCatalogWall })));
 const CalibrationLibrary = lazyRoute(() => import('./pages/CalibrationLibrary').then(m => ({ default: m.CalibrationLibrary })));
 const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: m.Logbook })));
+const NightReport = lazyRoute(() => import('./pages/print/NightReport').then(m => ({ default: m.NightReport })));
+const ObjectReport = lazyRoute(() => import('./pages/print/ObjectReport').then(m => ({ default: m.ObjectReport })));
+const LogbookReport = lazyRoute(() => import('./pages/print/LogbookReport').then(m => ({ default: m.LogbookReport })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
 const SkyMapPage = lazyRoute(() => import('./pages/SkyMapPage').then(m => ({ default: m.SkyMapPage })));
@@ -202,6 +205,9 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/catalogs/:catalog/mine" element={<MyCatalogWall />} />
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
                 <Route path="/logbook" element={<Logbook />} />
+                <Route path="/print/night/:objectId/:date" element={<NightReport />} />
+                <Route path="/print/object/:objectId" element={<ObjectReport />} />
+                <Route path="/print/logbook" element={<LogbookReport />} />
                 <Route path="/backup" element={<BackupStatus />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/control" element={<ControlCenter />} />

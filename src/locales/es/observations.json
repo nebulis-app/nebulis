@@ -1,5 +1,48 @@
 {
-  "logbook": {
+  "printReport": {
+    "night": {
+      "kind": "Noche",
+      "summary": "Resumen"
+    },
+    "object": {
+      "kind": "Objeto",
+      "summary": "Integración",
+      "nights": "Noches",
+      "printTitle": "Un informe imprimible de este objeto, para imprimir o guardar en PDF"
+    },
+    "integration": "Integración",
+    "frames": "Tomas",
+    "time": "Horario",
+    "site": "Lugar",
+    "hardware": "Equipo",
+    "filter": "Filtro",
+    "quality": "Calidad de las tomas",
+    "kept": "Conservadas",
+    "rejected": "Descartadas",
+    "gradedBad": "Valoradas malas",
+    "measured": "Medidas",
+    "lights": "Lights",
+    "calibration": "Calibración",
+    "conditions": "Condiciones",
+    "temperature": "Temperatura",
+    "dewPoint": "Punto de rocío",
+    "humidity": "Humedad",
+    "cloudCover": "Nubosidad",
+    "wind": "Viento",
+    "notes": "Notas",
+    "logbook": "Bitácora",
+    "nights": "Noches",
+    "goal": "Objetivo",
+    "problems_one": "{{count}} problema",
+    "problems_other": "{{count}} problemas",
+    "state": {
+      "ok": "encontrados",
+      "warn": "revisar",
+      "missing": "faltan",
+      "none": "no hace falta"
+    }
+  },
+"logbook": {
     "kind": {
       "observation": "Observación",
       "problem": "Problema",
@@ -164,7 +207,7 @@
     "saveObservation": "Guardar observación"
   },
   "observationDetail": {
-    "nightFacts": {"conditions": "Condiciones", "moon": "Luna", "location": "Ubicación", "cloud": "{{label}}, {{percent}} % de nubes", "humidity": "{{percent}} % de humedad", "wind": "Viento {{speed}}", "moonUp": "Luna iluminada al {{percent}} %, a {{degrees}}° del objetivo", "moonDown": "Luna iluminada al {{percent}} %, bajo el horizonte"},
+    "nightFacts": {"gear": "Equipo", "conditions": "Condiciones", "moon": "Luna", "location": "Ubicación", "cloud": "{{label}}, {{percent}} % de nubes", "humidity": "{{percent}} % de humedad", "wind": "Viento {{speed}}", "moonUp": "Luna iluminada al {{percent}} %, a {{degrees}}° del objetivo", "moonDown": "Luna iluminada al {{percent}} %, bajo el horizonte"},
     "scopeLog": {"stacked_one": "{{formatted}} toma apilada", "stacked_other": "{{formatted}} tomas apiladas", "dropped_one": "{{formatted}} descartada", "dropped_other": "{{formatted}} descartadas", "openHistory": "Abrir en el historial de Control"},
     "frameReview": {
       "action": {
@@ -449,6 +492,7 @@
       "addNotes": "Añadir notas",
       "editSessionNotesTitle": "Editar notas de la sesión",
       "exportNight": "Exportar esta noche",
+      "print": "Imprimir / PDF",
       "addSessionNotesTitle": "Añadir notas de la sesión",
       "viewSessionNotesTitle": "Ver notas de la sesión",
       "move": "Mover a otro objeto",

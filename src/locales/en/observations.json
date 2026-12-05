@@ -1,5 +1,48 @@
 {
-  "logbook": {
+  "printReport": {
+    "night": {
+      "kind": "Night",
+      "summary": "Summary"
+    },
+    "object": {
+      "kind": "Object",
+      "summary": "Integration",
+      "nights": "Nights",
+      "printTitle": "A printable report of this object, to print or save as PDF"
+    },
+    "integration": "Integration",
+    "frames": "Frames",
+    "time": "Time",
+    "site": "Site",
+    "hardware": "Hardware",
+    "filter": "Filter",
+    "quality": "Frame quality",
+    "kept": "Kept",
+    "rejected": "Rejected",
+    "gradedBad": "Graded bad",
+    "measured": "Measured",
+    "lights": "Lights",
+    "calibration": "Calibration",
+    "conditions": "Conditions",
+    "temperature": "Temperature",
+    "dewPoint": "Dew point",
+    "humidity": "Humidity",
+    "cloudCover": "Cloud cover",
+    "wind": "Wind",
+    "notes": "Notes",
+    "logbook": "Logbook",
+    "nights": "Nights",
+    "goal": "Goal",
+    "problems_one": "{{count}} problem",
+    "problems_other": "{{count}} problems",
+    "state": {
+      "ok": "found",
+      "warn": "check",
+      "missing": "missing",
+      "none": "not needed"
+    }
+  },
+"logbook": {
     "kind": {
       "observation": "Observation",
       "problem": "Problem",
@@ -164,7 +207,7 @@
     "saveObservation": "Save Observation"
   },
   "observationDetail": {
-    "nightFacts": {"conditions": "Conditions", "moon": "Moon", "location": "Location", "cloud": "{{label}}, {{percent}}% cloud", "humidity": "{{percent}}% humidity", "wind": "Wind {{speed}}", "moonUp": "Moon {{percent}}% lit, {{degrees}}° from the target", "moonDown": "Moon {{percent}}% lit, below the horizon"},
+    "nightFacts": {"gear": "Hardware", "conditions": "Conditions", "moon": "Moon", "location": "Location", "cloud": "{{label}}, {{percent}}% cloud", "humidity": "{{percent}}% humidity", "wind": "Wind {{speed}}", "moonUp": "Moon {{percent}}% lit, {{degrees}}° from the target", "moonDown": "Moon {{percent}}% lit, below the horizon"},
     "scopeLog": {"stacked_one": "{{formatted}} frame stacked", "stacked_other": "{{formatted}} frames stacked", "dropped_one": "{{formatted}} dropped", "dropped_other": "{{formatted}} dropped", "openHistory": "Open in Control History"},
     "frameReview": {
       "action": {
@@ -449,6 +492,7 @@
       "addNotes": "Add notes",
       "editSessionNotesTitle": "Edit session notes",
       "exportNight": "Export this night",
+      "print": "Print / PDF",
       "addSessionNotesTitle": "Add session notes",
       "viewSessionNotesTitle": "View session notes",
       "move": "Move to another object",

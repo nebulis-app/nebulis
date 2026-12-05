@@ -33,6 +33,7 @@
     "annotate": "Anotar",
     "skyMap": "Mapa del cielo",
     "telescopes": "Añadir un telescopio o una fuente",
+    "rigSetup": "El equipo de tu rig",
     "customSmb": "Fuentes SMB personalizadas",
     "importing": "Importar y sincronizar imágenes",
     "uploading": "Subir imágenes",
@@ -45,7 +46,8 @@
     "troubleshooting": "Solución de problemas",
     "control": "Centro de control",
     "controlSetup": "Configuración de Control",
-    "logbook": "Bitácora"
+    "logbook": "Bitácora",
+    "reports": "Informes imprimibles"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -472,6 +474,22 @@
     "step3Alt": "La página Bitácora con las entradas de una noche bajo su fecha",
     "step3Caption": "Bitácora"
   },
+  "reports": {
+    "title": "Informes imprimibles",
+    "lead": "Imprime una noche, un objeto o la bitácora en una hoja A4 limpia, o guárdalos como PDF con el diálogo de impresión del navegador.",
+    "step1Title": "Informe de una noche",
+    "step1Body": "En la página de una noche, abre el menú … y elige Imprimir / PDF. La hoja muestra la integración por filtro, las tomas conservadas y rechazadas, la calibración de cada grupo de lights, las condiciones, tus notas y la bitácora de la noche. Si el equipo del telescopio está indicado, también nombra el equipo y cada filtro por el filtro real, con entre paréntesis el nombre de las tomas, por ejemplo Askar D1 (H).",
+    "step1Alt": "Un informe de noche imprimible con resumen, calidad, calibración, condiciones y bitácora",
+    "step1Caption": "Página de la noche → … → Imprimir / PDF",
+    "step2Title": "Informe de un objeto",
+    "step2Body": "En la página de un objeto, el menú … también tiene Imprimir / PDF: la integración por filtro frente a tus objetivos, y cada noche con su integración, tomas conservadas, calibración y entradas de bitácora.",
+    "step2Alt": "Un informe de objeto imprimible con sus noches",
+    "step2Caption": "Página del objeto → … → Imprimir / PDF",
+    "step3Title": "Imprimir la bitácora",
+    "step3Body": "En la página Bitácora, Imprimir / PDF imprime las entradas tal como están filtradas allí. En el diálogo de impresión, elige Guardar como PDF para obtener un archivo.",
+    "step3Alt": "La bitácora como hoja imprimible, noche a noche",
+    "step3Caption": "Bitácora → Imprimir / PDF"
+  },
   "control": {
     "title": "Centro de control",
     "lead": "Beta. Maneja un Seestar desde Nebulis: apuntado, captura, un plan, el calefactor anti-rocío y el registro de la noche.",
@@ -564,6 +582,23 @@
     "step3Body": "Pulsa Buscar dispositivo para buscar dispositivos SeeStar, ASIAIR y Dwarf en tu red. Elige uno y Nebulis rellena su dirección y su tipo de telescopio. Deja activado Sincronizar fotogramas de calibración, que lo está por defecto, para copiar también la carpeta darklibrary de un SeeStar, CALI_FRAME de un Dwarf y Dark, Flat y Bias de un ASIAIR. Aparecen en la página Calibraciones.",
     "note": "Puedes añadir más de un telescopio. Cada uno importa por su cuenta, y el icono en la barra superior muestra cuántos están en línea.",
     "altAddSmartTelescope": "El diálogo Añadir telescopio inteligente con el desplegable Tipo de telescopio en ZWO SeeStar S50"
+  },
+  "rigSetup": {
+    "title": "El equipo de tu rig",
+    "lead": "Dile a Nebulis una sola vez de qué está hecho un ASIAIR o un rig propio. Nombra la cámara y los filtros de cada noche, y el planificador los usa.",
+    "step1Title": "Rellena el equipo",
+    "step1Body": "Edita el telescopio en Ajustes -> Telescopios y abre la pestaña Equipo. Escribe el telescopio, la cámara, la rueda de filtros, la montura, el enfocador y el rotador: un nombre enlaza un equipo que ya tienes o lo añade, una corrección lo renombra y un campo vacío lo quita. Cada nombre de filtro de tus tomas, como H o SII, se asocia con su filtro. Asociar automáticamente rellena lo que dicen las tomas, y tú corriges el resto.",
+    "step1Alt": "La pestaña Equipo con el telescopio, la cámara, la rueda de filtros, el enfocador, el rotador y dos filtros asociados a H y SII",
+    "step1Caption": "Ajustes -> Telescopios -> Equipo",
+    "step2Title": "Añade el reductor a una configuración óptica",
+    "step2Body": "El equipo es el mismo sea cual sea el tren óptico montado. Cada configuración óptica, como Nativa o Reductor 0,75x, solo añade su reductor, junto a su focal y su sensor.",
+    "step2Alt": "Una configuración óptica en edición, con su reductor",
+    "step2Caption": "Equipo -> Configuraciones ópticas",
+    "step3Title": "Míralo en cada noche",
+    "step3Body": "La página de una noche muestra bajo el título el telescopio, el reductor y la cámara usados, y sus filtros por nombre. El planificador lee color o mono y los filtros del equipo.",
+    "step3Alt": "Una página de noche con el telescopio, la cámara y el filtro bajo el título",
+    "step3Caption": "Observación -> línea del equipo",
+    "note": "Si no lo indicas, color o mono se deduce del modelo de la cámara: MC es color, MM es mono."
   },
   "customSmb": {
     "title": "Fuentes SMB personalizadas",

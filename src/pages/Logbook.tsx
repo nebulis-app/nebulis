@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { NotebookPen, Loader2 } from 'lucide-react';
+import { NotebookPen, Loader2, Printer } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { PageHeader } from '../components/ui/PageHeader';
+import { Button } from '../components/ui/Button';
 import { getInputClass } from '../components/ui/formClasses';
 import { formatDate } from '../lib/formatLocale';
 import { JOURNAL_KINDS, listJournal, type JournalKind } from '../lib/api/journal';
@@ -26,6 +27,13 @@ export function Logbook() {
   const [kind, setKind] = useState<JournalKind | 'all'>('all');
   const [search, setSearch] = useState('');
   const [night, setNight] = useState(() => nightOf(new Date()));
+  const navigate = useNavigate();
+  const printHref = () => {
+    const p = new URLSearchParams();
+    if (kind !== 'all') p.set('kind', kind);
+    if (search.trim()) p.set('q', search.trim());
+    return `/print/logbook${p.size ? `?${p}` : ''}`;
+  };
   const query = useQuery({
     queryKey: [...JOURNAL_QUERY_KEY, 'all', kind],
     queryFn: () => listJournal(kind === 'all' ? {} : { kind }),
@@ -51,7 +59,18 @@ export function Logbook() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('logbook.pageTitle')} subtitle={t('logbook.pageSubtitle')} icon={NotebookPen} />
+      <PageHeader
+        title={t('logbook.pageTitle')}
+        subtitle={t('logbook.pageSubtitle')}
+        icon={NotebookPen}
+        actions={(
+          // The logbook as it is filtered here, on paper or as a PDF.
+          <Button variant="secondary" onClick={() => navigate(printHref())}>
+            <Printer className="h-4 w-4" />
+            {t('observationDetail.hero.print')}
+          </Button>
+        )}
+      />
 
       {isAdmin && (
         <div className={`space-y-2 rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>

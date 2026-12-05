@@ -61,6 +61,7 @@ import { listObjectFiles, getObjectLayout, setObjectLayout } from './libraryLayo
 import { factsOf, isObjectIndexed, listIndexedEntries, objectFolderPresent, rowStat } from './libraryIndex.js';
 import {
   collectFitsFocalCandidates,
+  fileCameraForSession,
   fitsFocalForSession,
   opticalConfigsByProfile,
   resolveSessionOptics,
@@ -1876,7 +1877,12 @@ export function getLocalObservationDetail(objectId: string, date: string) {
       // telescope's only configuration.
       const optics = resolveSessionOptics(
         telescopeId,
-        row ? { opticalConfigId: row.opticalConfigId, fileFocalMm: fitsFocalForSession(objectId, date, row) } : null,
+        row ? {
+          opticalConfigId: row.opticalConfigId,
+          fileFocalMm: fitsFocalForSession(objectId, date, row),
+          // Read after the focal length: a first look at the night reads both from the same header.
+          fileCamera: fileCameraForSession(objectId, date),
+        } : null,
         opticalConfigsByProfile(),
       );
       return { telescopeId, optics, rigKey: rigKey(telescopeId, optics) };

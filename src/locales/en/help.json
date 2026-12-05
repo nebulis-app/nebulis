@@ -33,6 +33,7 @@
     "annotate": "Annotate",
     "skyMap": "Sky map",
     "telescopes": "Adding a telescope or source",
+    "rigSetup": "Your rig's hardware",
     "customSmb": "Custom SMB sources",
     "importing": "Importing and syncing images",
     "uploading": "Uploading images",
@@ -45,7 +46,8 @@
     "troubleshooting": "Troubleshooting",
     "control": "Control center",
     "controlSetup": "Control setup",
-    "logbook": "Logbook"
+    "logbook": "Logbook",
+    "reports": "Printable reports"
   },
   "whatIsNebulis": {
     "title": "What is Nebulis",
@@ -472,6 +474,22 @@
     "step3Alt": "The Logbook page with a night's entries grouped under its date",
     "step3Caption": "Logbook"
   },
+  "reports": {
+    "title": "Printable reports",
+    "lead": "Print a night, an object or the logbook as a clean A4 sheet, or save it as a PDF with your browser's print dialog.",
+    "step1Title": "Report a night",
+    "step1Body": "On a night's page, open the … menu and choose Print / PDF. The sheet has the integration per filter, the frames kept and rejected, the calibration each group of lights gets, the conditions, your notes and the night's logbook. With the telescope's hardware set up, it also names the rig, and each filter by the filter it is, with the name the frames give it in brackets, such as Askar D1 (H).",
+    "step1Alt": "A printable night report with summary, frame quality, calibration, conditions and logbook",
+    "step1Caption": "Night page → … → Print / PDF",
+    "step2Title": "Report an object",
+    "step2Body": "On an object's page, the … menu has Print / PDF too: the integration per filter against your goals, and every night with its integration, frames kept, calibration and logbook entries.",
+    "step2Alt": "A printable object report listing its nights",
+    "step2Caption": "Object page → … → Print / PDF",
+    "step3Title": "Print the logbook",
+    "step3Body": "On the Logbook page, Print / PDF prints the entries as they are filtered there. In the print dialog, choose Save as PDF for a file.",
+    "step3Alt": "The logbook as a printable sheet, night by night",
+    "step3Caption": "Logbook → Print / PDF"
+  },
   "control": {
     "title": "Control center",
     "lead": "Beta. Runs a Seestar from Nebulis: aiming, imaging, a plan, the dew heater and the log of the night.",
@@ -564,6 +582,23 @@
     "step3Body": "Press Find device to look for SeeStar, ASIAIR and Dwarf devices on your network. Pick one and Nebulis fills in its address and telescope type. Leave Sync calibration frames on, its default, to also copy a SeeStar's darklibrary folder, Dwarf CALI_FRAME and ASIAIR Dark, Flat and Bias. They show on the Calibrations page.",
     "note": "You can add more than one telescope. Each imports on its own, and the icon in the top bar shows how many are online.",
     "altAddSmartTelescope": "The Add Smart Telescope dialog with the Telescope Type dropdown set to ZWO SeeStar S50"
+  },
+  "rigSetup": {
+    "title": "Your rig's hardware",
+    "lead": "Tell Nebulis what an ASIAIR or custom rig is built from, once. It names the camera and filters on each night, and the planner uses them.",
+    "step1Title": "Fill in the hardware",
+    "step1Body": "Edit the telescope in Settings -> Telescopes and open the Setup tab. Type the telescope, camera, filter wheel, mount, focuser and rotator: a name links gear you already have or adds it, a correction renames it, an empty box takes it off. Each filter name your frames carry, such as H or SII, is linked to the filter it is. Link automatically fills in what the frames tell, and you correct the rest.",
+    "step1Alt": "The Setup tab with the telescope, camera, filter wheel, focuser, rotator and two filters linked to H and SII",
+    "step1Caption": "Settings -> Telescopes -> Setup",
+    "step2Title": "Add the reducer to an optical configuration",
+    "step2Body": "The hardware is the same whichever optical train is mounted. Each optical configuration, such as Native or Reducer 0.75x, only adds its reducer, beside its focal length and sensor.",
+    "step2Alt": "An optical configuration being edited, with its reducer",
+    "step2Caption": "Setup -> Optical configurations",
+    "step3Title": "See it on each night",
+    "step3Body": "A night's page shows the telescope, reducer and camera it was shot with, and its filters by name, under the title. The planner reads colour or mono and the filters from the hardware.",
+    "step3Alt": "A night page with the telescope, camera and filter under the title",
+    "step3Caption": "Observation -> hardware line",
+    "note": "The camera's colour or mono setting comes from its model when you do not set it: MC is colour, MM is mono."
   },
   "customSmb": {
     "title": "Custom SMB sources",

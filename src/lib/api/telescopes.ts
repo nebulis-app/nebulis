@@ -135,7 +135,19 @@ export interface TelescopeOpticalConfig {
   /** Pixel pitch in microns. Optional — only drives the arcsec/pixel readout. */
   pixelSizeUm: number | null;
   createdAt: string;
+  /** The reducer or flattener this train puts in (gear, src/lib/api/gear.ts), or null for the native train. The rest
+   *  of the rig is gear attached to the telescope (GearItem.telescopeId). */
+  reducerGearId: string | null;
 }
+
+/** The cameras and filters a telescope's frames name (server/lib/library/seenGear.ts). */
+export interface SeenGear {
+  cameras: { name: string; focalMm: number | null; nights: number }[];
+  filters: { name: string; frames: number }[];
+}
+
+export const getSeenGear = (profileId: string) =>
+  fetchJSON<SeenGear>(`/telescopes/${encodeURIComponent(profileId)}/seen-gear`);
 
 /** One way to reach a telescope. A profile can have several (e.g. one Seestar
  *  configured over both SMB and USB) — the import pipeline picks the active
@@ -399,7 +411,8 @@ export interface TelescopeNightRate {
 export const getTelescopeNightRate = (profileId: string) =>
   fetchJSON<TelescopeNightRate>(`/telescopes/${encodeURIComponent(profileId)}/night-rate`);
 
-export const saveTelescopeRig = (profileId: string, rig: TelescopeRig) =>
+/** Saves what is given and keeps the rest. The telescope's hardware (gear) answers first for the sensor and filters. */
+export const saveTelescopeRig = (profileId: string, rig: Partial<TelescopeRig>) =>
   fetchJSON<TelescopeRig>(`/telescopes/${encodeURIComponent(profileId)}/rig`, {
     method: 'PUT',
     body: JSON.stringify(rig),

@@ -11,6 +11,7 @@
  */
 import db from './db.js';
 import { getFilterAliasMap, normalizeFilterName } from './library/integration.js';
+import { listGear, type GearItem } from './gear.js';
 
 export type SensorType = 'color' | 'mono';
 export type MountType = 'equatorial' | 'altaz';
@@ -72,7 +73,36 @@ export function cleanRigFilters(filters: readonly string[]): string[] {
   return out;
 }
 
+/** "ZWO ASI585MC Air" is a colour camera, "ASI2600MM Pro" a mono one: ZWO and most makers say so in the model. */
+export function sensorTypeOfCamera(camera: Pick<GearItem, 'name' | 'model' | 'specs'>): SensorType | null {
+  const said = camera.specs.sensorType;
+  if (said === 'color' || said === 'mono') return said;
+  const text = `${camera.name} ${camera.model} ${typeof camera.specs.frameName === 'string' ? camera.specs.frameName : ''}`;
+  if (/\d+\s?MM\b/i.test(text)) return 'mono';
+  if (/\d+\s?MC\b/i.test(text)) return 'color';
+  return null;
+}
+
+/**
+ * The rig as the planner reads it. The telescope's hardware (gear attached to it, lib/gear.ts) answers first: the
+ * camera says colour or mono, and the filters are the names the frames give them. What was saved here answers for
+ * the rest, and for a telescope with no hardware said, so nothing changes for it.
+ */
 export function getRig(profileId: string): TelescopeRig {
+  const stored = storedRig(profileId);
+  const attached = listGear().filter(g => g.telescopeId === profileId);
+  const cameraType = attached.filter(g => g.kind === 'camera').map(sensorTypeOfCamera).find(t => t !== null) ?? null;
+  const filterNames = [...new Set(attached.filter(g => g.kind === 'filter')
+    .map(g => (typeof g.specs.frameName === 'string' && g.specs.frameName.trim() ? g.specs.frameName.trim() : g.name)))];
+  return {
+    ...stored,
+    sensorType: cameraType ?? stored.sensorType,
+    filters: filterNames.length > 0 ? filterNames : stored.filters,
+  };
+}
+
+/** The rig as saved in telescopeRigSettings, without the telescope's hardware. */
+function storedRig(profileId: string): TelescopeRig {
   const row = stmts.get.get(profileId);
   if (!row) return { ...EMPTY_RIG, filters: [] };
   const mount = row.mount === 'equatorial' || row.mount === 'altaz' ? row.mount : null;
@@ -86,15 +116,16 @@ export function getRig(profileId: string): TelescopeRig {
 }
 
 /**
- * Saves the rig. `sensorType`, `mount` and `flipPauseMinutes` are optional so a caller that edits only part of it
- * (an older client, or a Swift one, which leaves a nil out) keeps what was saved for the rest.
+ * Saves the rig. Every field is optional so a caller that edits only part of it (the Setup tab's mount block, an
+ * older client, or a Swift one, which leaves a nil out) keeps what was saved for the rest. Returns the rig as read,
+ * with the telescope's hardware.
  */
 export function setRig(
   profileId: string,
-  rig: Pick<TelescopeRig, 'filters'> & Partial<Pick<TelescopeRig, 'sensorType' | 'mount' | 'flipPauseMinutes'>>,
+  rig: Partial<Pick<TelescopeRig, 'filters' | 'sensorType' | 'mount' | 'flipPauseMinutes'>>,
 ): TelescopeRig {
-  const filters = cleanRigFilters(rig.filters);
-  const before = getRig(profileId);
+  const before = storedRig(profileId);
+  const filters = rig.filters !== undefined ? cleanRigFilters(rig.filters) : before.filters;
   const sensorType = rig.sensorType !== undefined ? rig.sensorType : before.sensorType;
   const mount = rig.mount !== undefined ? rig.mount : before.mount;
   const pause = rig.flipPauseMinutes !== undefined ? rig.flipPauseMinutes : before.flipPauseMinutes;
@@ -102,7 +133,7 @@ export function setRig(
     throw new RangeError(`The flip pause is a whole number of minutes from 0 to ${MAX_FLIP_PAUSE_MINUTES}`);
   }
   stmts.upsert.run(profileId, sensorType, JSON.stringify(filters), mount, pause, new Date().toISOString());
-  return { sensorType, filters, mount, flipPauseMinutes: pause };
+  return getRig(profileId);
 }
 
 /**

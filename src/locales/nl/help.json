@@ -33,6 +33,7 @@
     "annotate": "Annoteren",
     "skyMap": "Hemelkaart",
     "telescopes": "Een telescoop of bron toevoegen",
+    "rigSetup": "De apparatuur van je rig",
     "customSmb": "Aangepaste SMB-bronnen",
     "importing": "Afbeeldingen importeren en synchroniseren",
     "uploading": "Afbeeldingen uploaden",
@@ -45,7 +46,8 @@
     "troubleshooting": "Problemen oplossen",
     "control": "Bedieningscentrum",
     "controlSetup": "Bediening instellen",
-    "logbook": "Logboek"
+    "logbook": "Logboek",
+    "reports": "Afdrukbare rapporten"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -472,6 +474,22 @@
     "step3Alt": "De pagina Logboek met de notities van een nacht onder de datum",
     "step3Caption": "Logboek"
   },
+  "reports": {
+    "title": "Afdrukbare rapporten",
+    "lead": "Druk een nacht, een object of het logboek af als een net A4-vel, of bewaar het als pdf met het afdrukvenster van je browser.",
+    "step1Title": "Rapport van een nacht",
+    "step1Body": "Open op de pagina van een nacht het menu … en kies Afdrukken / PDF. Het vel toont de integratie per filter, de bewaarde en afgekeurde opnamen, de kalibratie van elke groep lights, de omstandigheden, je notities en het logboek van de nacht. Als de apparatuur van de telescoop is ingevuld, noemt het ook de opstelling, en elk filter met het echte filter, met tussen haakjes de naam uit de opnamen, bijvoorbeeld Askar D1 (H).",
+    "step1Alt": "Een afdrukbaar nachtrapport met samenvatting, kwaliteit, kalibratie, omstandigheden en logboek",
+    "step1Caption": "Nachtpagina → … → Afdrukken / PDF",
+    "step2Title": "Rapport van een object",
+    "step2Body": "Ook op de pagina van een object heeft het menu … Afdrukken / PDF: de integratie per filter tegenover je doelen, en elke nacht met integratie, bewaarde opnamen, kalibratie en logboeknotities.",
+    "step2Alt": "Een afdrukbaar objectrapport met zijn nachten",
+    "step2Caption": "Objectpagina → … → Afdrukken / PDF",
+    "step3Title": "Het logboek afdrukken",
+    "step3Body": "Op de pagina Logboek drukt Afdrukken / PDF de notities af zoals ze daar gefilterd zijn. Kies in het afdrukvenster Opslaan als pdf voor een bestand.",
+    "step3Alt": "Het logboek als afdrukbaar vel, nacht na nacht",
+    "step3Caption": "Logboek → Afdrukken / PDF"
+  },
   "control": {
     "title": "Bedieningscentrum",
     "lead": "Beta. Bedient een Seestar vanuit Nebulis: richten, opnemen, een plan, de dauwverwarming en het logboek van de nacht.",
@@ -564,6 +582,23 @@
     "step3Body": "Druk op Apparaat zoeken om te zoeken naar SeeStar-, ASIAIR- en Dwarf-apparaten op je netwerk. Kies er een en Nebulis vult het adres en het telescooptype in. Laat Kalibratieframes synchroniseren aan staan, de standaardinstelling, om ook de map darklibrary van een SeeStar, CALI_FRAME van een Dwarf en Dark, Flat en Bias van een ASIAIR te kopiëren. Ze verschijnen op de pagina Kalibraties.",
     "note": "Je kunt meerdere telescopen toevoegen. Elke telescoop wordt afzonderlijk geïmporteerd. Het pictogram in de bovenbalk toont hoeveel telescopen online zijn.",
     "altAddSmartTelescope": "Het dialoogvenster Slimme telescoop toevoegen met de vervolgkeuzelijst Telescooptype ingesteld op ZWO SeeStar S50"
+  },
+  "rigSetup": {
+    "title": "De apparatuur van je rig",
+    "lead": "Vertel Nebulis één keer waaruit een ASIAIR- of eigen rig bestaat. Het noemt de camera en filters van elke nacht, en de planner gebruikt ze.",
+    "step1Title": "Vul de apparatuur in",
+    "step1Body": "Bewerk de telescoop in Instellingen -> Telescopen en open het tabblad Opstelling. Typ de telescoop, camera, filterwiel, montering, focusser en rotator: een naam koppelt apparatuur die je al hebt of voegt die toe, een correctie hernoemt hem, een leeg vak haalt hem weg. Elke filternaam uit je opnamen, zoals H of SII, wordt gekoppeld aan het juiste filter. Automatisch koppelen vult in wat de opnamen vertellen, de rest corrigeer je zelf.",
+    "step1Alt": "Het tabblad Opstelling met telescoop, camera, filterwiel, focusser, rotator en twee filters gekoppeld aan H en SII",
+    "step1Caption": "Instellingen -> Telescopen -> Opstelling",
+    "step2Title": "Voeg de reducer toe aan een optische configuratie",
+    "step2Body": "De apparatuur is dezelfde, welke lichtweg er ook gemonteerd is. Elke optische configuratie, zoals Native of Reducer 0,75x, voegt alleen haar reducer toe, naast brandpuntsafstand en sensor.",
+    "step2Alt": "Een optische configuratie die wordt bewerkt, met haar reducer",
+    "step2Caption": "Opstelling -> Optische configuraties",
+    "step3Title": "Zie het bij elke nacht",
+    "step3Body": "De pagina van een nacht toont onder de titel de telescoop, reducer en camera, en de filters bij naam. De planner leest kleur of mono en de filters uit de apparatuur.",
+    "step3Alt": "Een nachtpagina met telescoop, camera en filter onder de titel",
+    "step3Caption": "Waarneming -> regel met apparatuur",
+    "note": "Zonder eigen keuze volgt kleur of mono uit het cameramodel: MC is kleur, MM is mono."
   },
   "customSmb": {
     "title": "Aangepaste SMB-bronnen",

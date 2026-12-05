@@ -300,6 +300,25 @@ function planSubframeFiles(files, lightsDir, sizeOf) {
    return plan;
 }
 
+/**
+ * The nights whose sub-frames are all on disk already, at the same size: nothing left to fetch.
+ * A night with no file in the list is not one of them.
+ */
+function downloadedNights(files, lightsDir, sizeOf) {
+   var plan = planSubframeFiles(files, lightsDir, sizeOf);
+   var missing = {};
+   var seen = {};
+   for (var f = 0; f < plan.fetch.length; ++f) missing[plan.fetch[f].file.night] = true;
+   var out = [];
+   for (var k = 0; k < plan.skip.length; ++k) {
+      var night = plan.skip[k].file.night;
+      if (missing[night] || seen[night]) continue;
+      seen[night] = true;
+      out.push(night);
+   }
+   return out.sort();
+}
+
 // ----------------------------------------------------------------------------
 // NetworkTransfer PJSR Compatibility Helpers
 // ----------------------------------------------------------------------------
@@ -927,10 +946,7 @@ function NebulisClient(config) {
     * Fetches one library file to `targetPath`, through `<targetPath>.part` so a cut transfer never
     * leaves a short file under the real name. With curl, a `.part` left by an earlier attempt is
     * resumed (the server answers Range requests). Throws unless the file ends up `expectedSize` long.
-    */
-   /**
-    * One library file to `targetPath`, through `targetPath.part` (resumed by curl when it is there).
-    * `onProgress(bytes)`, when given, gets the size of the part file while curl runs.
+    * `onProgress(bytes)`, when given, gets the size of the part file while it grows.
     */
    this.downloadLibraryFile = function(libPath, targetPath, expectedSize, onProgress) {
       var endpoint = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
@@ -1676,6 +1692,10 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.keptOnlyCheck.checked = true;
    this.keptOnlyCheck.toolTip = "Leave out the sub-frames rejected in Nebulis (your own reject, or graded bad by Frame Analysis). " +
                                 "Frames not measured yet are kept.";
+   // What counts as downloaded depends on it: the rejected frames are in the list or not.
+   this.keptOnlyCheck.onCheck = function() {
+      self.markDownloadedNights(false);
+   };
 
    this.zipCheck = new CheckBox(this);
    this.zipCheck.text = "As one zip (built on the server)";
@@ -1705,9 +1725,29 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    pickSizer.add(this.filterTree, 40);
    pickSizer.add(downloadOptionsSizer, 60);
 
+   // The nights already on disk come unticked: these put the ticks back, or take them off again.
+   this.tickAllButton = new PushButton(this);
+   this.tickAllButton.text = "Tick all";
+   this.tickAllButton.toolTip = "Tick every night, the ones already downloaded too";
+   this.tickAllButton.onClick = function() {
+      self.tickNights(function() { return true; });
+   };
+   this.tickNewButton = new PushButton(this);
+   this.tickNewButton.text = "Tick new only";
+   this.tickNewButton.toolTip = "Tick only the nights not downloaded yet";
+   this.tickNewButton.onClick = function() {
+      self.tickNights(function(node) { return !node.downloaded; });
+   };
+   var tickSizer = new HorizontalSizer;
+   tickSizer.spacing = 6;
+   tickSizer.add(this.tickAllButton);
+   tickSizer.add(this.tickNewButton);
+   tickSizer.addStretch();
+
    var sessionsSizer = new VerticalSizer;
    sessionsSizer.spacing = 6;
    sessionsSizer.add(this.sessionsTree, 65);
+   sessionsSizer.add(tickSizer);
    sessionsSizer.add(pickSizer, 35);
 
    var sessionDetailSizer = new HorizontalSizer;
@@ -2428,6 +2468,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
                      ? sess.fileCount
                      : (sess.frameCount || "-")));
             sNode.setText(2, String(subframeCount));
+            sNode.subframeText = String(subframeCount);
 
             // Col 3: Camera / Telescope Rig
             var rigStr = sess.telescopeName || sess.telescope || (sess.equipment && (sess.equipment.telescope || sess.equipment.camera)) || sess.camera || "Rig";
@@ -2445,6 +2486,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       if (current) current.setText(4, formatIntegration(totalSec));
       this.infoBox.text += "<br/><b>Integration:</b> " + formatIntegration(totalSec);
       // The tick box takes room in the first column: fit it to the dates, or they show as "202...-22".
+      this.markDownloadedNights(true);
       if (typeof this.sessionsTree.adjustColumnWidthToContents === "function") {
          this.sessionsTree.adjustColumnWidthToContents(0);
       }
@@ -2502,6 +2544,63 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    /** The ticked nights' sessions. */
+   /** Where the selected object's lights go: the same folder the download writes to. */
+   this.lightsDirOf = function(obj) {
+      var objId = obj.id || obj.name;
+      return nebulisConfig.getResolvedLightsDir((obj.name || objId).replace(/[^a-zA-Z0-9_\-]/g, "_"));
+   };
+
+   /**
+    * Marks the nights whose sub-frames are all in the lights folder already ("downloaded"). With
+    * `retick`, only the other nights stay ticked: the usual run is "the new nights, then WBPP again".
+    */
+   this.markDownloadedNights = function(retick) {
+      if (!this.selectedObject || !this.currentSessions || this.currentSessions.length === 0) return;
+      var dates = [];
+      for (var d = 0; d < this.currentSessions.length; ++d) {
+         var date = this.currentSessions[d].date;
+         if (date && dates.indexOf(date) < 0) dates.push(date);
+      }
+      var done = [];
+      try {
+         var files = this.client.listSubframes(this.selectedObject.id || this.selectedObject.name,
+                                               { dates: dates, filters: [], keptOnly: this.keptOnlyCheck.checked });
+         done = downloadedNights(files, this.lightsDirOf(this.selectedObject), function(p) {
+            return File.exists(p) ? getFileSize(p) : -1;
+         });
+      } catch (e) {
+         this.log("Could not check which nights are downloaded: " + e.message);
+         return;
+      }
+      var unticked = 0;
+      for (var i = 0; i < this.sessionsTree.numberOfChildren; ++i) {
+         var node = this.sessionsTree.child(i);
+         if (!node.session) continue;
+         node.downloaded = done.indexOf(node.session.date) >= 0;
+         node.setText(2, (node.subframeText || "") + (node.downloaded ? "  · downloaded" : ""));
+         if (typeof node.setToolTip === "function") {
+            node.setToolTip(2, node.downloaded ? "Every sub-frame of this night is in the lights folder already" : "");
+         }
+         if (retick && node.downloaded && node.checked) {
+            node.checked = false;
+            unticked++;
+         }
+      }
+      if (unticked > 0) {
+         this.log(unticked + " night(s) already downloaded, left unticked: \"Tick all\" ticks them again.");
+      }
+      if (retick) this.refreshFilterChoices();
+   };
+
+   /** Ticks the nights `wanted(node)` says yes to, and unticks the others. */
+   this.tickNights = function(wanted) {
+      for (var i = 0; i < this.sessionsTree.numberOfChildren; ++i) {
+         var node = this.sessionsTree.child(i);
+         if (node.session) node.checked = wanted(node);
+      }
+      this.refreshFilterChoices();
+   };
+
    this.checkedSessions = function() {
       var out = [];
       for (var i = 0; i < this.sessionsTree.numberOfChildren; ++i) {
@@ -2565,7 +2664,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       var objCleanName = (this.selectedObject.name || objId).replace(/[^a-zA-Z0-9_\-]/g, "_");
 
       var targetObjDir = nebulisConfig.getResolvedWorkspaceDir(objCleanName);
-      var lightsDir = nebulisConfig.getResolvedLightsDir(objCleanName);
+      var lightsDir = this.lightsDirOf(this.selectedObject);
       var projDir = nebulisConfig.getResolvedProjectDir(objCleanName);
       var calDir = nebulisConfig.getResolvedCalibrationsDir(objCleanName);
 
@@ -2627,6 +2726,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          this.downloadButton.text = buttonText;
          this.progress.end();
       }
+      // The nights just fetched now show as downloaded; the ticks stay as they were.
+      if (!this.zipCheck.checked) this.markDownloadedNights(false);
       processUIMessages();
       if (resultBox) resultBox.execute();
    };
@@ -2877,6 +2978,7 @@ if (typeof module !== "undefined" && module.exports) {
       filtersOfSessions: filtersOfSessions,
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,
+      downloadedNights: downloadedNights,
       DSOThumbnailControl: DSOThumbnailControl,
       NebulisProgressBar: NebulisProgressBar,
       NebulisSettingsDialog: NebulisSettingsDialog,

@@ -402,6 +402,24 @@ describe('connector script: choosing and placing sub-frames', () => {
       .toBe('/w/2026-11-03/__x/__.._evil.fits');
   });
 
+  it('tells the nights already downloaded: every sub-frame there at the same size', () => {
+    const m = loadScript();
+    const files = [
+      { night: '2026-11-20', filter: 'Ha', name: 'a.fits', size: 10 },
+      { night: '2026-11-20', filter: 'OIII', name: 'b.fits', size: 10 },
+      { night: '2026-11-21', filter: 'Ha', name: 'c.fits', size: 10 },
+      { night: '2026-11-21', filter: 'Ha', name: 'd.fits', size: 10 },
+      { night: '2026-11-22', filter: 'Ha', name: 'e.fits', size: 10 },
+    ];
+    // 20th complete; 21st has a short file; 22nd has nothing yet.
+    const onDisk: Record<string, number> = {
+      '/L/2026-11-20/Ha/a.fits': 10, '/L/2026-11-20/OIII/b.fits': 10,
+      '/L/2026-11-21/Ha/c.fits': 10, '/L/2026-11-21/Ha/d.fits': 4,
+    };
+    expect(m.downloadedNights(files, '/L', (p: string) => onDisk[p] ?? -1)).toEqual(['2026-11-20']);
+    expect(m.downloadedNights([], '/L', () => -1)).toEqual([]);
+  });
+
   it('skips the files already there at the same size, and fetches the missing and the short ones', () => {
     const m = loadScript();
     const files = [

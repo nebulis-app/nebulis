@@ -7,6 +7,7 @@ import {
   discoverAsiairObjects,
   listAsiairObjectFiles,
   asiairLocalName,
+  asiairMosaicTarget,
   resolveAsiairRoot,
   clearAsiairRootCache,
   ASIAIR_CALIBRATION_PATHS,
@@ -149,5 +150,61 @@ describe('ASIAIR walker', () => {
 
     const objects = await discoverAsiairObjects(profile);
     expect(objects).toEqual([]);
+  });
+
+  describe('mosaic panels', () => {
+    // Names as a real ASIAIR mosaic plan wrote them (2026-12-02): folder
+    // `M 31_1-1`, frame `Light_M 31_1-1_120.0s_Bin1_None_gain100_20261202-210634_56.6deg_-8.0C_0012.fit`.
+    const panelFrame = (panel: string, seq: string) =>
+      `Light_NGC 7000_${panel}_300.0s_Bin1_Ha_gain100_20241015-221500_56.6deg_-10.0C_${seq}.fit`;
+
+    it('names the mosaic a panel belongs to', () => {
+      expect(asiairMosaicTarget('M 31_1-1')).toBe('M 31_mosaic');
+      expect(asiairMosaicTarget('NGC 7000_1-2')).toBe('NGC 7000_mosaic');
+      expect(asiairMosaicTarget('M31_2-10')).toBe('M31_mosaic');
+      expect(asiairMosaicTarget('M42')).toBeNull();
+    });
+
+    it('does not mistake a designation with a dash for a panel', () => {
+      // Planetary nebulae and Sharpless regions carry a dash of their own.
+      expect(asiairMosaicTarget('M 2-9')).toBeNull();
+      expect(asiairMosaicTarget('Hu 1-2')).toBeNull();
+      expect(asiairMosaicTarget('Sh2-129')).toBeNull();
+      expect(asiairMosaicTarget('_1-2')).toBeNull();
+      expect(asiairMosaicTarget('M31_0-1')).toBeNull();
+    });
+
+    it('unions every panel folder into one mosaic object across Plan, Autorun and Live', async () => {
+      write(`Plan/Light/NGC 7000_1-1/${panelFrame('1-1', '0001')}`);
+      write(`Plan/Light/NGC 7000_1-2/${panelFrame('1-2', '0001')}`);
+      write(`Autorun/Light/NGC 7000_2-1/${panelFrame('2-1', '0001')}`);
+      write('Live/NGC 7000_1-1/Live_Stack_NGC_7000_1-1.fit');
+
+      const objects = await discoverAsiairObjects(profile);
+      expect(objects.map(o => o.folderName)).toEqual(['NGC 7000_mosaic']);
+
+      const { files, subFiles } = await listAsiairObjectFiles(profile, objects[0]);
+      expect(subFiles.map(f => asiairLocalName(f.name)).sort()).toEqual([
+        panelFrame('1-1', '0001'),
+        panelFrame('1-2', '0001'),
+        panelFrame('2-1', '0001'),
+      ]);
+      expect(files.map(f => asiairLocalName(f.name))).toEqual(['Live_Stack_NGC_7000_1-1.fit']);
+    });
+
+    it('keeps the plain target apart from its mosaic', async () => {
+      write('Autorun/Light/NGC 7000/Light_NGC_7000_300_0s_Bin1_Ha_gain100_20241014-221500_-10_0C_0001.fit');
+      write(`Plan/Light/NGC 7000_1-1/${panelFrame('1-1', '0001')}`);
+
+      const objects = await discoverAsiairObjects(profile);
+      expect(objects.map(o => o.folderName).sort()).toEqual(['NGC 7000', 'NGC 7000_mosaic']);
+    });
+
+    it('leaves a target folder with a dashed designation as its own object', async () => {
+      write('Autorun/Light/M 2-9/Light_M_2-9_120_0s_Bin1_None_gain100_20240601-010000_-10_0C_0001.fit');
+
+      const objects = await discoverAsiairObjects(profile);
+      expect(objects.map(o => o.folderName)).toEqual(['M 2-9']);
+    });
   });
 });

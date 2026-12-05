@@ -594,6 +594,7 @@
     "bullet3": "Eerste import: alle bestanden worden gekopieerd, dus geef dit even de tijd. Bij volgende imports worden alleen nieuwe bestanden overgezet.",
     "bullet4": "Mapimports: een mapimport toont Afronden zodra alle bestanden zijn gekopieerd, terwijl de miniaturen worden gemaakt. Hij heeft de keuze Optische opstelling, die de nacht koppelt aan een van de configuraties van de telescoop, zoals Native of Reducer 0,75x.",
     "bullet5": "Darkbibliotheek: de map darklibrary van een SeeStar wordt bij elke synchronisatie gekopieerd. Bouwt de telescoop hem opnieuw op, dan vervangen de nieuwe bestanden de kopieën en gaan de oude naar een verborgen map.",
+    "bullet6": "Mozaïeken: de panelen van een SeeStar-, Dwarf- of ASIAIR-mozaïek komen in één object met de naam van het doel plus _mosaic, zoals M31_mosaic. De nachten tonen Mozaïek met het aantal panelen, en de frames van elk paneel worden alleen onderling beoordeeld.",
     "altSyncDropdown": "Het geopende telescoopmenu in de bovenbalk, met Synchroniseren per telescoop en de optie Alles synchroniseren",
     "altBackupStatus": "De pagina Back-upstatus, met de synchronisatiestatus per telescoop en een geschiedenis van eerdere synchronisaties",
     "captionTopBarTelescopes": "Bovenbalk → Telescopen",

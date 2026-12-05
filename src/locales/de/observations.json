@@ -167,6 +167,7 @@
     "nightFacts": {"conditions": "Bedingungen", "moon": "Mond", "location": "Standort", "cloud": "{{label}}, {{percent}} % Wolken", "humidity": "{{percent}} % Luftfeuchte", "wind": "Wind {{speed}}", "moonUp": "Mond zu {{percent}} % beleuchtet, {{degrees}}° vom Ziel", "moonDown": "Mond zu {{percent}} % beleuchtet, unter dem Horizont"},
     "scopeLog": {"stacked_one": "{{formatted}} Bild gestapelt", "stacked_other": "{{formatted}} Bilder gestapelt", "dropped_one": "{{formatted}} verworfen", "dropped_other": "{{formatted}} verworfen", "openHistory": "Im Verlauf der Steuerung öffnen"},
     "frameReview": {
+      "panel": {"label": "Mosaikkachel", "all": "Alle Kacheln", "one": "Kachel {{panel}}"},
       "action": {
         "label": "Aktionen",
         "keep": "Behalten",

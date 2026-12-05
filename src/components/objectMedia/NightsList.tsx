@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowRight, ChevronDown, ImageOff, NotebookPen } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ChevronDown, ImageOff, Layers, NotebookPen } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
+import { variantBadgeClass, variantLabelOf } from '../../lib/variantLabel';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import { getStackingPlan, type MediaGroup, type MediaItem, type StackingPlanGroup } from '../../lib/api/library';
@@ -22,6 +23,22 @@ const COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7r
 
 const NO_INTEGRATION_COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_2rem]';
 const NO_INTEGRATION_COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_2rem]';
+
+/** The variant a night's files sit under (a mosaic, a filter run), as the Nights cards badge it; nothing for the object itself. */
+function VariantBadge({ home, objectId, panels }: { home: string; objectId: string; panels: number }) {
+  const { t } = useTranslation('library');
+  const label = home !== objectId ? variantLabelOf(home) : null;
+  if (!label && panels === 0) return null;
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none ${variantBadgeClass(label ?? 'Mosaic')}`}>
+      {(label ?? 'mosaic').toLowerCase().includes('mosaic') && <Layers className="h-3 w-3" aria-hidden="true" />}
+      {[label, panels > 0 ? t('objectMedia.nights.panels', { count: panels }) : null].filter(Boolean).join(' · ')}
+    </span>
+  );
+}
+
+/** The mosaic panels a night's frames were shot for, across its exposure settings. */
+const panelsOf = (settings: MediaGroup[]) => new Set(settings.flatMap(g => g.panels ?? [])).size;
 
 /** The picture that stands for a night: a finished one, else the telescope's own, never a raw frame. */
 function coverFor(items: MediaItem[]): MediaItem | undefined {
@@ -196,7 +213,9 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                     isDark ? 'border-slate-800 bg-slate-900/60 hover:bg-slate-800/60' : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
-                  <span className={`block aspect-video w-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                  <span className={`relative block aspect-video w-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                    {/* On the picture, as on the Nights cards, so the night's date keeps the whole line. */}
+                    <span className="absolute left-2 top-2 z-10"><VariantBadge home={home} objectId={objectId} panels={panelsOf(n.settings)} /></span>
                     {cover?.thumbUrl
                       ? <img src={cover.thumbUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
                       : <span className="flex h-full w-full items-center justify-center"><ImageOff className={`h-5 w-5 ${faint}`} aria-hidden="true" /></span>}
@@ -263,9 +282,12 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                       : <ImageOff className={`h-4 w-4 ${faint}`} aria-hidden="true" />}
                   </span>
                   <span className="min-w-0">
-                    <Link to={nightHref} className={`block truncate text-sm font-semibold ${stretchedLink} ${isDark ? 'text-slate-100' : 'text-slate-900'}`} aria-label={`${openLabel}: ${nightTitle(n.date)}`}>
-                      {nightTitle(n.date)}
-                    </Link>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Link to={nightHref} className={`block truncate text-sm font-semibold ${stretchedLink} ${isDark ? 'text-slate-100' : 'text-slate-900'}`} aria-label={`${openLabel}: ${nightTitle(n.date)}`}>
+                        {nightTitle(n.date)}
+                      </Link>
+                      <VariantBadge home={home} objectId={objectId} panels={panelsOf(n.settings)} />
+                    </span>
                     <span className={`flex items-center gap-1.5 truncate text-xs ${muted}`}>
                       {telescope && (
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(telescope.color, isNight) }} />

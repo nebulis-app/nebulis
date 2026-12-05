@@ -22,6 +22,7 @@ function item(over: Partial<MediaItem>): MediaItem {
     telescope: SEESTAR,
     exposure: '10s',
     filter: null,
+    panel: null,
     frameCount: null,
     format: 'JPEG',
     size: 1000,
@@ -290,3 +291,19 @@ describe('buildObjectMedia', () => {
     });
   });
 });
+
+describe('mosaic panels', () => {
+  const frames = (panel: string, count: number) => Array.from({ length: count }, () =>
+    item({ kind: 'sub', objectId: 'M31_mosaic', format: 'FITS', isImage: false, isFits: true, date: '2026-12-02', exposure: '120.0s', frameCount: 1, panel }));
+
+  it('groups sub-frames by panel in reading order, and lists the panels of each group', () => {
+    const items = [...frames('2-1', 2), ...frames('1-1', 3), ...frames('1-2', 1), item({ kind: 'sub', format: 'FITS', date: '2026-11-30' })];
+    const byPanel = buildObjectMedia(items, q({ kind: 'sub', group: 'panel' }));
+    expect(byPanel.groups.map(g => [g.key, g.count])).toEqual([['1-1', 3], ['1-2', 1], ['2-1', 2], ['_none', 1]]);
+    expect(byPanel.facets.panels).toEqual([{ value: '1-1', count: 3 }, { value: '1-2', count: 1 }, { value: '2-1', count: 2 }]);
+    const byNight = buildObjectMedia(items, q({ kind: 'sub', group: 'night' }));
+    expect(byNight.groups.find(g => g.date === '2026-12-02')?.panels).toEqual(['1-1', '1-2', '2-1']);
+    expect(byNight.groups.find(g => g.date === '2026-11-30')?.panels).toEqual([]);
+  });
+});
+

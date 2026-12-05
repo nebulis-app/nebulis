@@ -1505,6 +1505,8 @@
   },
   "objectMedia": {
     "nights": {
+      "panels_one": "{{count}} panel",
+      "panels_other": "{{count}} paneles",
       "col": {
         "night": "Noche",
         "day": "Día",
@@ -1576,6 +1578,7 @@
       "video": "Vídeo"
     },
     "groupBy": {
+      "panel": "Panel",
       "night": "Noche",
       "night_sun": "Día",
       "telescope": "Telescopio",
@@ -1636,6 +1639,8 @@
       "noNight_sun": "Sin día",
       "noTelescope": "Telescopio desconocido",
       "noFilter": "Sin filtro",
+      "noPanel": "Fuera de un panel de mosaico",
+      "panel": "Panel {{panel}}",
       "openNight": "Detalles de la noche",
       "openNight_sun": "Detalles del día",
       "showAllSubs": "Mostrar todas",

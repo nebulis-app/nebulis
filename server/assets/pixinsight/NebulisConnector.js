@@ -187,16 +187,16 @@ var NEBULIS_COLORS = {
    night: 0xff0f1524, nightCss: "#0f1524",
    amberCss: "#f59e0b",
    mistCss: "#e8edf4",
-   amberLightCss: "#fbbf24", amberDarkCss: "#d97706",
    slateCss: "#7b93b3"
 };
 
-/** The main action buttons, as the web app's primary buttons: amber with night blue text. */
-var NEBULIS_PRIMARY_BUTTON =
-   "QPushButton { font-weight: bold; font-size: 10pt; padding: 7px 28px; border: none; border-radius: 4px; " +
-   "background-color: " + NEBULIS_COLORS.amberCss + "; color: " + NEBULIS_COLORS.nightCss + "; } " +
-   "QPushButton:hover { background-color: " + NEBULIS_COLORS.amberLightCss + "; } " +
-   "QPushButton:pressed { background-color: " + NEBULIS_COLORS.amberDarkCss + "; }";
+/**
+ * The main action buttons, as the web app's primary buttons: amber with night blue text. Kept to plain
+ * properties, like the buttons PixInsight draws well: rounded corners, `border: none` or :hover rules
+ * make its style paint the background as a dotted grid.
+ */
+var NEBULIS_PRIMARY_BUTTON = "font-weight: bold; font-size: 10pt; padding: 7px 28px; " +
+   "background-color: " + NEBULIS_COLORS.amberCss + "; color: " + NEBULIS_COLORS.nightCss + ";";
 
 /**
  * The server's favicon.svg made readable by Qt's SVG renderer, which PixInsight uses for Bitmap:

@@ -911,6 +911,20 @@ export interface ExportEntry {
 const safe = (s: string) => s.replace(/[^\w.+-]+/g, '_').replace(/^_+|_+$/g, '') || 'unknown';
 const fmtExp = (e: number | null) => (e === null ? 'unk' : `${e}s`);
 
+/** Each light's set folder (`RIG_<label>`) by library path, when the plan has several rigs; null with one. The
+ *  PixInsight connector downloads file by file and puts each light in its set's folder, as the export does. */
+export function rigFolderByPath(data: StackingPlanWithFiles): Map<string, string> | null {
+  const rigs = data.plan.rigs;
+  if (!rigs || rigs.length < 2) return null;
+  const folderOf = new Map(rigs.map(r => [r.id, r.folder]));
+  const out = new Map<string, string>();
+  for (const light of data.lights) {
+    const folder = light.rigSet ? folderOf.get(light.rigSet) : undefined;
+    if (folder) out.set(light.relPath, folder);
+  }
+  return out;
+}
+
 /**
  * WBPP: one tree, `NIGHT_<date>` folders for anything per night (lights,
  * flats, flat darks) and shared darks/bias once, so a multi-night export

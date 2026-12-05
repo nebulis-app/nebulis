@@ -826,16 +826,16 @@
   },
   "pixinsight": {
     "title": "Intégration PixInsight",
-    "lead": "Parcourez votre bibliothèque depuis PixInsight, téléchargez les sous-poses d'une nuit, trouvez les images de calibration correspondantes et sauvegardez vos projets de traitement. Activez d'abord la fonction dans Paramètres → Intégrations.",
+    "lead": "Parcourez votre bibliothèque depuis PixInsight, téléchargez les sous-poses d'une nuit avec leurs images de calibration, publiez votre image finie et sauvegardez vos projets de traitement. Activez d'abord la fonction dans Paramètres → Intégrations.",
     "step1Title": "L’activer",
     "step1Body": "Ouvrez Paramètres → Intégrations, activez l'intégration PixInsight et enregistrez. Nebulis sert alors le connecteur depuis sa propre adresse.",
     "step2Title": "Ajouter le dépôt Nebulis dans PixInsight",
     "step2Body": "Dans PixInsight, choisissez Resources → Updates → Manage Repositories → Add et collez l’URL du dépôt affichée sous l’interrupteur (avec la barre oblique finale). Lancez ensuite Resources → Updates → Check for Updates, appliquez la mise à jour et redémarrez PixInsight. Après une mise à jour de Nebulis, la même vérification garde le connecteur à jour.",
     "step3Title": "Créer une clé d’API",
-    "step3Body": "Ouvrez Réglages → Clés d’API, créez une clé portant le nom de votre ordinateur et copiez-la. Elle n’est affichée qu’une fois. La clé a vos droits : une clé admin peut téléverser des fichiers de projet, une clé lecteur peut seulement parcourir et télécharger.",
+    "step3Body": "Ouvrez Paramètres → Clés d’API, créez une clé portant le nom de votre ordinateur et copiez-la. Elle n’est affichée qu’une fois. La clé a vos droits : une clé admin peut publier des images et téléverser des fichiers de projet, une clé lecteur peut seulement parcourir et télécharger.",
     "step4Title": "Se connecter et l’utiliser",
-    "step4Body": "Dans PixInsight, ouvrez Script → Nebulis → Nebulis Connector, cliquez sur Réglages, saisissez l’adresse de ce serveur et la clé, puis testez la connexion. « Library & Download » récupère les poses des nuits et des filtres que vous cochez, seulement les poses gardées si vous le souhaitez, dans un dossier par nuit et par filtre. Relancé, il ne récupère que ce qui manque. Il récupère aussi les darks, flats et bias adaptés, comme les choisit « Exporter pour l'empilement ». « Calibration Library » trouve les darks, flats et bias adaptés, et « Project Sync » range les icônes de processus et fichiers de projet avec l’objet, dans Archives de projet.",
-    "troubleshooting": "Si l’URL du dépôt n’affiche rien, la fonctionnalité est désactivée. Le téléversement de fichiers de projet nécessite la commande curl, fournie avec Windows 10 et ultérieur, macOS et la plupart des systèmes Linux."
+    "step4Body": "Dans PixInsight, ouvrez Script → Nebulis → Nebulis Connector et cliquez sur Settings. « Find » cherche ce serveur sur votre réseau et remplit son adresse, ou saisissez-la. Collez la clé et testez la connexion. « Library & Download » récupère les poses des nuits et des filtres que vous cochez, seulement les poses gardées si vous le souhaitez, dans un dossier par nuit et par filtre, avec les darks, flats et bias adaptés, comme les choisit « Exporter pour l'empilement ». Les nuits déjà téléchargées arrivent décochées, et chaque lancement ne récupère que ce qui manque. Un objet photographié avec plusieurs équipements a un dossier par équipement, pour que WBPP ne les mélange jamais. « Calibration Library » trouve les darks, flats et bias adaptés. « Project Sync » publie l’image ouverte sur l’objet, peut le marquer Traité, et range les icônes de processus et fichiers de projet dans Archives de projet.",
+    "troubleshooting": "Si l’URL du dépôt n’affiche rien, la fonctionnalité est désactivée. Les téléchargements et téléversements passent par la commande curl, fournie avec Windows 10 et ultérieur, macOS et la plupart des systèmes Linux. « Find » demande aussi PowerShell (Windows), Perl ou Python 3, et le port UDP 47890 ouvert vers le serveur."
   },
   "troubleshooting": {
     "title": "Dépannage",

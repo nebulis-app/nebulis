@@ -8,6 +8,7 @@
 # arm64 build under QEMU got stuck for six hours in vite's "rendering chunks" step
 # (v2.2.0-beta run 41141817614). The native modules the server needs are installed per-arch
 # in the prod-deps stage.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS deps
 FROM --platform=$BUILDPLATFORM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS deps
 
 WORKDIR /app
@@ -62,6 +63,7 @@ RUN pnpm exec tsc -p server/tsconfig.json --noCheck --sourceMap --outDir /app/ou
 # on a different platform; the glibc prebuilt that ships in the standard
 # @img/sharp-linux-{arch} package "just works" on Debian. Built for the target
 # architecture; only its node_modules goes into the image, so pnpm does not.
+FROM node:24-bookworm-slim AS prod-deps
 FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS prod-deps
 WORKDIR /app
 ENV npm_config_store_dir=/pnpm/store
@@ -71,6 +73,10 @@ COPY package.json pnpm-lock.yaml .npmrc ./
 RUN --mount=type=cache,id=pnpm-store-prod,target=/pnpm/store \
   pnpm install --frozen-lockfile --prod --config.strict-dep-builds=false \
   && pnpm rebuild better-sqlite3 sharp
+
+# ── Stage 5: Production image ───────────────────────────────────────
+FROM node:24-bookworm-slim
+
 
 # ── Stage 5: Production image ───────────────────────────────────────
 FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f

@@ -170,6 +170,11 @@ function calibrationBundlesFor(plan, filters) {
    return out;
 }
 
+/** Identifies a calibration set the same way in the plan and in the Calibration Library list. */
+function calibrationSetId(cal) {
+   return (cal.scope || "") + "::" + (cal.folderName || "") + "::" + (cal.key || "");
+}
+
 /** Hours and minutes, e.g. "12h 30m", from seconds. */
 function formatIntegration(sec) {
    if (!sec || sec <= 0) return "-";
@@ -1620,8 +1625,27 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       self.openSettingsDialog();
    };
 
+   // The Nebulis logo, fetched from the server (a public file of the web app). Hidden if it can't be loaded.
+   this.logoControl = new DSOThumbnailControl(this);
+   this.logoControl.boxColor = 0x00000000;
+   this.logoControl.borderColor = 0x00000000;
+   this.logoControl.setScaledFixedSize(44, 44);
+   this.logoControl.visible = false;
+   this.loadLogo = function() {
+      try {
+         var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";
+         var logoPath = tmpDir + "/neb_logo_64.png";
+         if (!File.exists(logoPath)) self.client.downloadFileToDisk("/nebulis-64.png", logoPath, null);
+         self.logoControl.visible = self.logoControl.loadFromFile(logoPath);
+      } catch (e) {
+         self.logoControl.visible = false;
+      }
+   };
+
    var headerSizer = new HorizontalSizer;
    headerSizer.margin = 6;
+   headerSizer.spacing = 10;
+   headerSizer.add(this.logoControl);
    headerSizer.add(titleLeftSizer, 100);
    headerSizer.add(this.settingsToolButton);
 
@@ -1794,6 +1818,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.openCalTabButton.toolTip = "Switch to Calibration Library tab to browse and download Darks, Flats, and Bias";
    this.openCalTabButton.onClick = function() {
       if (self.tabBox) self.tabBox.currentPageIndex = 1;
+      self.updateCalPathPreview();
+      self.tickMatchedCalibrations();
    };
 
    var actionSizer = new HorizontalSizer;
@@ -1871,7 +1897,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.calDestNoteLabel = new Label(this);
    this.calDestNoteLabel.useRichText = true;
    this.updateCalPathPreview = function() {
-      var calPath = nebulisConfig.getResolvedCalibrationsDir();
+      var objName = self.selectedObject ? (self.selectedObject.name || self.selectedObject.id) : "Target";
+      var calPath = nebulisConfig.getResolvedCalibrationsDir(objName);
       self.calDestNoteLabel.text = "<small style='color: #888;'>Destination: <b>" + calPath + "</b> &nbsp; <i>(configure directory in ⚙ Settings)</i></small>";
    };
    this.updateCalPathPreview();
@@ -1970,6 +1997,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.tabBox.addPage(browseControl, "Library & Download");
    this.tabBox.addPage(calLibControl, "Calibration Library");
    this.tabBox.addPage(projectControl, "Project Sync");
+   this.tabBox.onPageSelected = function(index) {
+      if (index === 1) {
+         self.updateCalPathPreview();
+         self.tickMatchedCalibrations();
+      }
+   };
 
    // Bottom Status & Log Box
    this.logView = new Edit(this);
@@ -2086,6 +2119,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    this.filterCalLibraryTree = function() {
+      // Searching rebuilds the list: keep what was ticked.
+      if (!this.calChecked) this.calChecked = {};
+      for (var c = 0; c < this.allCalTree.numberOfChildren; ++c) {
+         var prev = this.allCalTree.child(c);
+         if (prev.calGroup) this.calChecked[calibrationSetId(prev.calGroup)] = prev.checked;
+      }
       this.allCalTree.clear();
       var query = (this.calSearchEdit.text || "").toLowerCase().trim();
       var filterIdx = this.calTypeCombo ? this.calTypeCombo.currentItem : 0;
@@ -2113,7 +2152,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
          var groupNode = new TreeBoxNode(this.allCalTree);
          groupNode.checkable = true;
-         groupNode.checked = false;
+         groupNode.checked = !!(this.calChecked && this.calChecked[calibrationSetId(grp)]);
          groupNode.setText(0, grp.name || grp.typeLabel);
          groupNode.setText(1, grp.typeLabel || grp.frameType);
          groupNode.setText(2, grp.scopeLabel || "Default");
@@ -2142,12 +2181,54 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             }
          }
       }
+      if (typeof this.allCalTree.adjustColumnWidthToContents === "function") this.allCalTree.adjustColumnWidthToContents(0);
    };
 
    this.setAllCalChecked = function(checked) {
+      if (!this.calChecked) this.calChecked = {};
       for (var i = 0; i < this.allCalTree.numberOfChildren; ++i) {
          var node = this.allCalTree.child(i);
          node.checked = checked;
+         if (node.calGroup) this.calChecked[calibrationSetId(node.calGroup)] = checked;
+      }
+   };
+
+   /**
+    * With "With matching darks, flats and bias" on, ticks in this list the sets Nebulis matches to the
+    * ticked nights and filters of the selected object (and only those). Done once per object and
+    * choice of nights, filters and kept frames, so ticks changed by hand afterwards stay.
+    */
+   this.tickMatchedCalibrations = function() {
+      if (!this.selectedObject || !this.calibrationCheck.checked) return;
+      var pick = this.downloadPick();
+      if (!pick) return;
+      var objId = this.selectedObject.id || this.selectedObject.name;
+      var context = objId + "|" + JSON.stringify(pick);
+      if (this.calTickContext === context) return;
+      this.calTickContext = context;
+      try {
+         this.log("Matching calibration frames for " + (this.selectedObject.name || objId) + "...");
+         processUIMessages();
+         var match = calibrationBundlesFor(this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly), pick.filters);
+         this.calChecked = {};
+         for (var b = 0; b < match.bundles.length; ++b) this.calChecked[calibrationSetId(match.bundles[b])] = true;
+         var ticked = 0;
+         for (var i = 0; i < this.allCalTree.numberOfChildren; ++i) {
+            var node = this.allCalTree.child(i);
+            if (!node.calGroup) continue;
+            node.checked = !!this.calChecked[calibrationSetId(node.calGroup)];
+            if (node.checked) ticked++;
+         }
+         var errors = 0;
+         for (var q = 0; q < match.problems.length; ++q) {
+            if (match.problems[q].severity === "error") errors++;
+            this.log("Calibration " + match.problems[q].severity + ": " + match.problems[q].text);
+         }
+         this.log("Ticked " + ticked + " calibration set(s) matched to " + (this.selectedObject.name || objId) +
+                  (errors > 0 ? " (" + errors + " missing, see above)." : "."));
+      } catch (e) {
+         this.calTickContext = null;
+         this.log("Calibration matching: " + e.message);
       }
    };
 
@@ -2359,6 +2440,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
       // Update workspace path preview for the selected object
       this.updateWorkspacePathPreview();
+      this.updateCalPathPreview();
    };
 
    this.loadProcessingProject = function() {
@@ -2713,6 +2795,7 @@ function main() {
    var matcher = new CalibrationMatcher(nebulisConfig);
    var dialog = new NebulisDialog(client, matcher);
 
+   dialog.loadLogo();
    // Auto-load library data on opening dialog
    dialog.loadLibraryData();
 
@@ -2735,6 +2818,7 @@ if (typeof module !== "undefined" && module.exports) {
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,
       formatIntegration: formatIntegration,
+      calibrationSetId: calibrationSetId,
       filtersOfSessions: filtersOfSessions,
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,

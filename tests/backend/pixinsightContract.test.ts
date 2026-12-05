@@ -286,6 +286,17 @@ describe('connector → server contract: response shapes', () => {
     expect(match.problems.every((p: { text: string }) => p.text.startsWith('2026-11-03 / '))).toBe(true);
   });
 
+  it('a set the plan matches is found in GET /library/calibrations by scope, folder and key (to tick it there)', async () => {
+    const m = loadScript();
+    const plan = (await api('POST', '/library/objects/M31/stacking-export/plan', { dates: ['2024-10-08'] })).body.data;
+    const matched = m.calibrationBundlesFor(plan, []).bundles;
+    expect(matched.length).toBeGreaterThan(0);
+    const library = (await api('GET', '/library/calibrations')).body.data.groups.flatMap(
+      (g: { scope: string | null; folderName: string; settingsGroups: { key: string }[] }) =>
+        g.settingsGroups.map(sg => m.calibrationSetId({ scope: g.scope, folderName: g.folderName, key: sg.key })));
+    for (const b of matched) expect(library).toContain(m.calibrationSetId(b));
+  });
+
   it('GET /library/objects/:id/project-archives → array (the Project Sync list)', async () => {
     const { body } = await api('GET', '/library/objects/M31/project-archives');
     expect(Array.isArray(body.data)).toBe(true);

@@ -436,7 +436,7 @@
     "replaceMessage_one": "Cela efface la {{count}} cible déjà programmée pour {{nightLabel}} et la remplace par ces {{newCount}}.",
     "replaceMessage_other": "Cela efface les {{count}} cibles déjà programmées pour {{nightLabel}} et les remplace par ces {{newCount}}.",
     "replace": "Remplacer",
-    "favorGoals": "Privilégier les objets qui n'ont pas atteint leurs objectifs",
+    "favorGoals": "Privilégier les objets aux objectifs non atteints, en commençant par les plus proches d'une pile propre",
     "goalsComplete": "Objectifs atteints, laissés de côté : {{names}}",
     "goalFilterTitle": "Filtre {{filter}} : {{duration}} restantes avant ce bloc",
     "avoidClouds": "Éviter les heures nuageuses (prévision)",

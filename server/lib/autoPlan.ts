@@ -87,6 +87,9 @@ export interface GoalProgress {
   filter: string | null;
   goalSec: number;
   remainingSec: number;
+  /** Hours still needed to reach the signal-to-noise goal with this filter: 0 once reached, null or absent when not
+   *  known. When known it decides over the time goal, since it says what the stack lacks rather than what was shot. */
+  snrHoursLeft?: number | null;
 }
 
 export interface AutoPlanParams {
@@ -188,14 +191,30 @@ function meanAltitude(
   return samples.reduce((a, b) => a + b, 0) / samples.length;
 }
 
-/** Goals with time left; [] when there are none or all are reached. */
+/** A goal still open: its signal-to-noise goal not reached when that is known, else time left. */
+const goalOpen = (g: GoalProgress) => (g.snrHoursLeft != null ? g.snrHoursLeft > 0 : g.remainingSec > 0);
+
+/** Goals still open; [] when there are none or all are reached. */
 function openGoals(t: PlanCandidate): GoalProgress[] {
-  return (t.goals ?? []).filter(g => g.goalSec > 0 && g.remainingSec > 0);
+  return (t.goals ?? []).filter(g => g.goalSec > 0 && goalOpen(g));
 }
 
 function goalsComplete(t: PlanCandidate): boolean {
   const goals = (t.goals ?? []).filter(g => g.goalSec > 0);
-  return goals.length > 0 && goals.every(g => g.remainingSec <= 0);
+  return goals.length > 0 && goals.every(g => !goalOpen(g));
+}
+
+/** Past this many hours left, a filter counts as far from its signal-to-noise goal, whatever the exact figure. */
+export const SNR_NEAR_HOURS = 10;
+
+/**
+ * The goal a block shoots: with signal-to-noise known, the filter closest to its goal, since that is where an hour
+ * brings the object nearest a clean result; else the filter with the most time left, as before.
+ */
+export function pickGoal(allowed: GoalProgress[]): GoalProgress {
+  const measured = allowed.filter(g => g.snrHoursLeft != null && g.snrHoursLeft > 0);
+  if (measured.length > 0) return measured.reduce((a, b) => (b.snrHoursLeft! < a.snrHoursLeft! ? b : a));
+  return allowed.reduce((a, b) => (b.remainingSec > a.remainingSec ? b : a));
 }
 
 /** A filter's band by its name; unknown names count as broadband, the
@@ -214,6 +233,10 @@ function bandOfGoal(g: GoalProgress): FilterBand {
  * bounds how far below the best-placed target a boosted one may still win.
  */
 export function goalBonus(goals: GoalProgress[]): number {
+  // Signal-to-noise known: the closer the nearest filter is to its goal, the larger the bonus, so tonight's hours go
+  // where they finish something. Same 32..45 range as the time-based bonus.
+  const nearest = goals.reduce<number | null>((m, g) => (g.snrHoursLeft != null && g.snrHoursLeft > 0 && (m === null || g.snrHoursLeft < m) ? g.snrHoursLeft : m), null);
+  if (nearest !== null) return 32 + 13 * (1 - Math.min(nearest, SNR_NEAR_HOURS) / SNR_NEAR_HOURS);
   const total = goals.reduce((a, g) => a + Math.max(0, g.goalSec), 0);
   if (total <= 0) return 0;
   const left = goals.reduce((a, g) => a + Math.min(Math.max(0, g.remainingSec), Math.max(0, g.goalSec)), 0);
@@ -328,7 +351,7 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
           return moonFor(bandOfGoal(g)).verdict !== 'warning';
         });
         if (allowed.length === 0) continue; // the Moon rules out every filter with time left
-        goal = allowed.reduce((a, b) => (b.remainingSec > a.remainingSec ? b : a));
+        goal = pickGoal(allowed);
         band = bandOfGoal(goal);
         moon = moonFor(band);
       } else {

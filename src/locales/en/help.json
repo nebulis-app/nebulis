@@ -111,6 +111,10 @@
       "q": "How do I find and remove bad frames?",
       "a": "Open a night's observation page and look at its Sub-frames list. Every raw frame has a score from 0 to 100 and a Good, Fair or Bad grade against the rest of its night. Select the bad ones and discard them, or mark frames Keep or Reject so they are left out when you export for stacking. See Frame quality and stacking."
     },
+    "deleteCalibration": {
+      "q": "How do I delete old calibration frames?",
+      "a": "Open Calibrations in the top menu and press the bin at the end of a set's row: bias, darks, flats or flat darks. The set's files are removed from the disk for good, after you confirm. Deleting flats also removes them from the objects they are attached to, and the dialog names those objects first. Frames read from a linked folder are never deleted, since they are your own files."
+    },
     "locationSharing": {
       "q": "Does Nebulis send my location anywhere?",
       "a": "Only to fetch conditions for your sky. Your observing site's coordinates go to Open-Meteo and 7Timer for the forecast, to DarkSkySites for your light pollution class, and to OpenStreetMap Nominatim for the name of the place. Those are the coordinates of the site you set up in Settings, not your device's location, and nothing else about you is included. Every service Nebulis uses is listed under Settings, Data Sources."
@@ -397,9 +401,13 @@
     "step4Alt": "The Analyze Frames dialog with a night picker and the frame list",
     "step4Caption": "Object page → Analyze Frames",
     "step5Title": "Export for stacking",
-    "step5Body": "Open the object's ... menu and choose Export for stacking. Pick the nights you want, and Nebulis builds a ZIP of the kept lights. It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download. Combine subs can leave out rejected and bad frames as well.",
+    "step5Body": "Open the object's ... menu and choose Export for stacking. Pick the nights you want, and Nebulis builds a ZIP of the kept lights. It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download. Combine subs can leave out rejected and bad frames as well. Flats are matched to the lights' camera angle. On a night with a meridian flip, the ASIAIR's angle turns by 180° while the camera stays put, so flats shot on either side calibrate the whole night.",
     "step5Alt": "The Export for stacking dialog, with nights chosen, the matching calibration frames and a list of what is missing",
     "step5Caption": "Object page → Export for stacking",
+    "step6Title": "See what calibration is missing",
+    "step6Body": "The Calibrations page opens with What's missing: the darks, flats, and flat darks or bias that the nights of the last 7, 30 or 90 days have no set for, matched the way Export for stacking matches them. Nights one set would cover share a line, so three nights at 300 s, gain 100 and −10 °C ask for one set of darks. Open a line to see its nights. When the library holds a set that comes close, the line says what keeps it out, for example gain 120 instead of 100, or the focal length of a 0.75x reducer. Hover over a night's Calibration column on the object page to read the same. Flats only match lights shot at the same focal length, so flats taken with a reducer never calibrate a night without it.",
+    "step6Alt": "The What's missing card on the Calibrations page, with darks and flats to shoot and the nights waiting for them",
+    "step6Caption": "Calibrations → What's missing",
     "note": "Frame scores are measured against the rest of the same night, so a Bad frame is one that is poor for that night, not one that fails a fixed standard."
   },
   "integration": {
@@ -420,7 +428,11 @@
     "step4Title": "Group and filter by rig",
     "step4Body": "The object page can group nights by rig. The Observations list has a Rig column and a Rig filter.",
     "step4Alt": "An object page with nights grouped by rig",
-    "step4Caption": "Object page → Group by rig"
+    "step4Caption": "Object page → Group by rig",
+    "step5Title": "See how far each filter is from a clean result",
+    "step5Body": "Under each filter's time, the Integration card gives its signal-to-noise: how far the object's brighter part stands out of the sky's noise in the stack, estimated from the frames Frame Analysis measured. It is followed by the hours still needed to reach the goal set under Settings → Library → Signal-to-noise goal (100 by default). Hover over it to see how many frames it comes from and what one more hour brings. Rejected frames do not count, and a hazy frame counts for little, as in a weighted stack. With Favor objects with goals left on, Plan My Night shoots the filter closest to its goal first, and leaves out a filter whose stack is already clean.",
+    "step5Alt": "The Integration card with each filter's signal-to-noise and the hours left to the goal",
+    "step5Caption": "Object page → Integration → Signal-to-noise"
   },
   "skyMap": {
     "title": "Sky map",
@@ -536,7 +548,7 @@
     "step1Alt": "Settings → Alerts, with a channel list and the Add channel form",
     "step1Caption": "Settings → Alerts → Channels",
     "step2Title": "Choose the events",
-    "step2Body": "Pick events for each channel: a clear night is coming, an import finishes or fails, or an update is available. Channels can be paused. The clear-night check runs once each evening, at a time you choose. Messages come in English, French, German, Spanish and Dutch.",
+    "step2Body": "Pick events for each channel: a clear night is coming, an import finishes or fails, or an update is available. Channels can be paused. The clear-night check runs once each evening, at a time you choose. Messages come in English, French, German, Spanish and Dutch. Calibration missing for tonight lists, at the same evening time, the darks, flats and bias tonight's planned targets will need and your Calibration Library lacks, so you can shoot them first.",
     "step2Alt": "A channel's event switches and the clear-night time",
     "step2Caption": "Alerts → Events",
     "step3Title": "Push to iPhones",
@@ -818,16 +830,16 @@
   },
   "pixinsight": {
     "title": "PixInsight integration",
-    "lead": "Browse your library from inside PixInsight, download a night's sub-frames, find matching calibration frames, and back up your processing projects. Turn it on first in Settings → Integrations.",
+    "lead": "Browse your library from inside PixInsight, download a night's sub-frames with their calibration frames, publish your finished picture, and back up your processing projects. Turn it on first in Settings → Integrations.",
     "step1Title": "Turn it on",
     "step1Body": "Open Settings → Integrations, switch on PixInsight integration and save. Nebulis then serves the connector from its own address.",
     "step2Title": "Add the Nebulis repository in PixInsight",
     "step2Body": "In PixInsight choose Resources → Updates → Manage Repositories → Add and paste the repository URL shown under the switch (keep the trailing slash). Then run Resources → Updates → Check for Updates, apply the update and restart PixInsight. After a Nebulis upgrade, the same check keeps the connector current.",
     "step3Title": "Create an API key",
-    "step3Body": "Open Settings → API keys, create a key named for your computer and copy it. It is shown only once. The key has your access: an admin key can upload project files, a viewer key can only browse and download.",
+    "step3Body": "Open Settings → API keys, create a key named for your computer and copy it. It is shown only once. The key has your access: an admin key can publish pictures and upload project files, a viewer key can only browse and download.",
     "step4Title": "Connect and use it",
-    "step4Body": "In PixInsight open Script → Nebulis → Nebulis Connector, click Settings, enter this server's address and the key, and test the connection. Library & Download fetches the sub-frames of the nights and filters you tick, kept frames only if you like, into a folder per night and filter. Run it again and it only fetches what is missing. It also fetches the matching darks, flats and bias, as Export for stacking chooses them. Calibration Library finds matching darks, flats and bias, and Project Sync stores process icons and project files with the object under Project archives.",
-    "troubleshooting": "Nothing at the repository URL means the feature is switched off. Uploading project files needs the curl command, which Windows 10 and later, macOS and most Linux systems include."
+    "step4Body": "In PixInsight open Script → Nebulis → Nebulis Connector and click Settings. Find looks for this server on your network and fills in its address, or type it. Paste the key and test the connection. Library & Download fetches the sub-frames of the nights and filters you tick, kept frames only if you like, into a folder per night and filter, with the matching darks, flats and bias as Export for stacking chooses them. Nights already downloaded come unticked, and a run only fetches what is missing. An object shot through several rigs gets one folder per rig, so WBPP never mixes them. Calibration Library finds matching darks, flats and bias. Project Sync publishes the open picture to the object, can mark it Processed, and stores process icons and project files under Project archives.",
+    "troubleshooting": "Nothing at the repository URL means the feature is switched off. Downloads and uploads use the curl command, which Windows 10 and later, macOS and most Linux systems include. Find also needs PowerShell (Windows), Perl or Python 3, and UDP port 47890 open to the server."
   },
   "troubleshooting": {
     "title": "Troubleshooting",
@@ -836,7 +848,8 @@
     "bullet2": "An import is stuck or slow: weak Wi-Fi and large FITS files are the usual causes. Cancel and retry; it resumes where it stopped.",
     "bullet3": "A new session is not showing up: clear filters in the Library, check the import log on the Backup page, then re-run the import.",
     "bullet4": "The Planner is empty: almost always the location is unset or the minimum altitude is too high. Check Settings → Sky and lower it.",
-    "bullet5": "The library says it is unavailable: check the drive it is stored on is connected, or that the network share is reachable."
+    "bullet5": "The library says it is unavailable: check the drive it is stored on is connected, or that the network share is reachable.",
+    "bullet6": "The Control page says Unreachable while the telescope's picture still updates: the picture and the controls use two separate connections, and only the controls fail. Open the Unreachable notice to read why. If it says the connection closed, update Nebulis: a newer Seestar firmware can need a newer Nebulis. The server log says the same, once, in a line starting with [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Nebulis Mobile Apps",

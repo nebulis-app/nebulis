@@ -120,7 +120,15 @@ describe('connector → server contract: endpoint list', () => {
 
   it('only builds object sub-paths the server has (sessions, files, thumbnail, project-archives, subframes)', () => {
     const subs = [...SCRIPT.matchAll(/"\/api\/v1\/library\/(?:objects|download\/objects)\/" \+ [^;]*?\+ "(\/[a-z/-]+)"/g)].map(m => m[1]);
-    expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list', '/stacking-export/plan']));
+    expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list', '/stacking-export/plan',
+      '/processing-runs', '/processed-images', '/processing-status', '/sessions/']));
+    // `/sessions/` + date + `/processed-images`: the per-night upload.
+    expect(SCRIPT).toContain('"/sessions/" + encodeURIComponent(date) + "/processed-images"');
+  });
+
+  it('sends text fields as text: a title starting with @ is never read as a file', () => {
+    expect(SCRIPT).toContain('args.push("--form-string", key + "=" + fields[key])');
+    expect(SCRIPT).not.toMatch(/"-F", "(title|runId|software)=/);
   });
 
   it('does not put the API key on the command line or send passwords', () => {
@@ -239,6 +247,12 @@ describe('connector → server contract: response shapes', () => {
     }
     expect(body.data.totalBytes).toBe(body.data.files.reduce((n: number, f: { size: number }) => n + f.size, 0));
 
+    // One rig: asked to split by rig, the list stays one tree (no `rig`).
+    const byRig = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], includeVariants: true, byRig: true });
+    expect(byRig.status).toBe(200);
+    expect(byRig.body.data.files.map((f: { name: string }) => f.name)).toEqual(body.data.files.map((f: { name: string }) => f.name));
+    expect(byRig.body.data.files.some((f: { rig?: string }) => 'rig' in f)).toBe(false);
+
     // Every listed path is one GET /library/file serves, byte for byte, and in parts (resume).
     const first = body.data.files.find((f: { name: string }) => f.name.includes('210052583'));
     const whole = await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(first.path)}`);
@@ -297,6 +311,40 @@ describe('connector → server contract: response shapes', () => {
     for (const b of matched) expect(library).toContain(m.calibrationSetId(b));
   });
 
+  it('Publish: POST …/processing-runs → { id }, then POST …/sessions/:date/processed-images (multipart "image", title, runId)', async () => {
+    const run = await api('POST', '/library/objects/M31/processing-runs', { dates: ['2024-10-08', '2024-10-09'], title: 'M31 HaRGB', software: 'PixInsight' });
+    expect(run.status).toBe(200);
+    expect(typeof run.body.data.id).toBe('string');
+
+    const form = new FormData();
+    form.append('image', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xd9])]), 'M31_final_1.jpg');
+    form.append('title', 'M31 HaRGB');
+    form.append('runId', run.body.data.id);
+    const res = await fetch(`${baseUrl}/api/v1/library/objects/M31/sessions/2024-10-09/processed-images`, { method: 'POST', body: form });
+    expect(res.status).toBe(200);
+    const listed = (await api('GET', '/library/objects/M31/processed-images')).body.data as { title: string }[];
+    expect(listed.map(p => p.title)).toContain('M31 HaRGB');
+  });
+
+  it('Publish with no night: POST …/processed-images on the object', async () => {
+    const form = new FormData();
+    form.append('image', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xd9])]), 'M31_final_2.jpg');
+    form.append('title', 'Object only');
+    const res = await fetch(`${baseUrl}/api/v1/library/objects/M31/processed-images`, { method: 'POST', body: form });
+    expect(res.status).toBe(200);
+  });
+
+  it('Publish → mark Processed: PUT …/processing-status { status } → { processingStatus }', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/library/objects/M31/processing-status`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'processed' }),
+    });
+    const body = await res.json() as Env;
+    expect(res.status).toBe(200);
+    expect(body.data.processingStatus).toBe('processed');
+    const m31 = (await api('GET', '/library/objects')).body.data.find((o: { id: string }) => o.id === 'M31');
+    expect(m31.processingStatus).toBe('processed');
+  });
+
   it('GET /library/objects/:id/project-archives → array (the Project Sync list)', async () => {
     const { body } = await api('GET', '/library/objects/M31/project-archives');
     expect(Array.isArray(body.data)).toBe(true);
@@ -330,7 +378,7 @@ describe('connector script: loads outside PixInsight and parses real server resp
 
   it('exports its classes', () => {
     const m = loadScript();
-    for (const name of ['NebulisSettings', 'NebulisClient', 'CalibrationMatcher']) expect(typeof m[name]).toBe('function');
+    for (const name of ['NebulisSettings', 'NebulisClient']) expect(typeof m[name]).toBe('function');
   });
 
   it('parseApiText unwraps a success envelope the way the server sends it', async () => {
@@ -402,6 +450,24 @@ describe('connector script: choosing and placing sub-frames', () => {
       .toBe('/w/2026-11-03/__x/__.._evil.fits');
   });
 
+  it('tells the nights already downloaded: every sub-frame there at the same size', () => {
+    const m = loadScript();
+    const files = [
+      { night: '2026-11-20', filter: 'Ha', name: 'a.fits', size: 10 },
+      { night: '2026-11-20', filter: 'OIII', name: 'b.fits', size: 10 },
+      { night: '2026-11-21', filter: 'Ha', name: 'c.fits', size: 10 },
+      { night: '2026-11-21', filter: 'Ha', name: 'd.fits', size: 10 },
+      { night: '2026-11-22', filter: 'Ha', name: 'e.fits', size: 10 },
+    ];
+    // 20th complete; 21st has a short file; 22nd has nothing yet.
+    const onDisk: Record<string, number> = {
+      '/L/2026-11-20/Ha/a.fits': 10, '/L/2026-11-20/OIII/b.fits': 10,
+      '/L/2026-11-21/Ha/c.fits': 10, '/L/2026-11-21/Ha/d.fits': 4,
+    };
+    expect(m.downloadedNights(files, '/L', (p: string) => onDisk[p] ?? -1)).toEqual(['2026-11-20']);
+    expect(m.downloadedNights([], '/L', () => -1)).toEqual([]);
+  });
+
   it('skips the files already there at the same size, and fetches the missing and the short ones', () => {
     const m = loadScript();
     const files = [
@@ -447,6 +513,31 @@ describe('connector script: choosing and placing sub-frames', () => {
     expect(h.bundles.map((b: { name: string }) => b.name)).toEqual(['D180', 'F-H', 'B']);
   });
 
+  it('with several rigs, gives each set its rig folder and repeats a shared dark in each rig', () => {
+    const m = loadScript();
+    const set = (name: string) => ({ name, scope: null, folderName: 'Elendil', key: name, fileCount: 1, bytes: 10 });
+    const plan = {
+      rigs: [{ id: 'a', folder: 'RIG_Elendil-Native' }, { id: 'b', folder: 'RIG_Elendil-Reducer-0-75x' }],
+      groups: [
+        { rig: 'a', night: '2026-09-12', filter: 'H', precalibrated: false, dark: set('D180'), flat: set('F80'), flatDark: null, bias: null, issues: [] },
+        { rig: 'b', night: '2026-09-14', filter: 'H', precalibrated: false, dark: set('D180'), flat: set('F50'), flatDark: null, bias: null, issues: [] },
+      ],
+    };
+    expect(m.calibrationBundlesFor(plan, []).bundles.map((b: { name: string; rig: string }) => `${b.rig}:${b.name}`)).toEqual([
+      'RIG_Elendil-Native:D180', 'RIG_Elendil-Native:F80', 'RIG_Elendil-Reducer-0-75x:D180', 'RIG_Elendil-Reducer-0-75x:F50',
+    ]);
+    // One rig: no folder of its own.
+    expect(m.calibrationBundlesFor({ ...plan, rigs: [plan.rigs[0]] }, []).bundles.every((b: { rig: unknown }) => b.rig === null)).toBe(true);
+  });
+
+  it('puts each rig\'s lights in its own folder when the list gives one', () => {
+    const m = loadScript();
+    const dirOf = (rig: string | null) => (rig ? `/w/${rig}/lights` : '/w/lights');
+    expect(m.subframeLocalPath(dirOf, { night: '2026-09-12', filter: 'H', name: 'a.fit', rig: 'RIG_Elendil-Native' }))
+      .toBe('/w/RIG_Elendil-Native/lights/2026-09-12/H/a.fit');
+    expect(m.subframeLocalPath(dirOf, { night: '2026-09-12', filter: 'H', name: 'a.fit' })).toBe('/w/lights/2026-09-12/H/a.fit');
+  });
+
   it('makes the web app favicon readable by Qt (the header icon): xlink:href, still valid XML', () => {
     const m = loadScript();
     const svg = fs.readFileSync(path.join(process.cwd(), 'public', 'favicon.svg'), 'utf8');
@@ -462,5 +553,34 @@ describe('connector script: choosing and placing sub-frames', () => {
     expect(m.formatIntegration(0)).toBe('-');
     expect(m.formatIntegration(1800)).toBe('30m');
     expect(m.formatIntegration(9 * 3600 + 25 * 60)).toBe('9h 25m');
+  });
+
+  it('describes a download in progress: files, calibration sets, size, speed and time left', () => {
+    const m = loadScript();
+    const MB = 1024 * 1024;
+    expect(m.formatBytes(0)).toBe('0 MB');
+    expect(m.formatBytes(300 * 1024)).toBe('300 KB');
+    expect(m.formatBytes(12.4 * MB)).toBe('12.4 MB');
+    expect(m.formatBytes(3.2 * 1024 * MB)).toBe('3.20 GB');
+    expect(m.formatDuration(40)).toBe('40 s');
+    expect(m.formatDuration(12 * 60)).toBe('12 min');
+    expect(m.formatDuration(2 * 3600 + 5 * 60)).toBe('2 h 05 min');
+
+    // 25 of 100 frames (500 MB of 2000 MB) in 10 s: 50 MB/s, 30 s to go.
+    const p = { filesDone: 25, filesTotal: 100, setsDone: 0, setsTotal: 2, bytesDone: 500 * MB, bytesTotal: 2000 * MB };
+    expect(m.progressText(p, 10)).toEqual({
+      fraction: 0.25,
+      text: '25 / 100 files  ·  0 / 2 calibration sets  ·  500.0 MB of 1.95 GB  ·  50.0 MB/s  ·  about 30 s left',
+    });
+    // Before a second has passed there is no speed to tell.
+    expect(m.progressText(p, 0.5).text).toBe('25 / 100 files  ·  0 / 2 calibration sets  ·  500.0 MB of 1.95 GB');
+    // Sizes unknown: the count drives the bar.
+    expect(m.progressText({ filesDone: 0, filesTotal: 0, setsDone: 1, setsTotal: 4, bytesDone: 0, bytesTotal: 0 }, 5))
+      .toEqual({ fraction: 0.25, text: '1 / 4 calibration sets' });
+    // A failed file is told, and leaves what is left to fetch.
+    expect(m.progressText({ filesDone: 1, filesTotal: 3, setsDone: 0, setsTotal: 0, failed: 1, bytesDone: 0, bytesTotal: 0 }, 5))
+      .toEqual({ fraction: 0.5, text: '1 / 3 files  ·  1 failed' });
+    expect(m.progressText({ filesDone: 0, filesTotal: 0, setsDone: 0, setsTotal: 0, bytesDone: 0, bytesTotal: 0 }, 0).text)
+      .toBe('Preparing the download...');
   });
 });

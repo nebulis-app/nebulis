@@ -29,6 +29,7 @@ import {
   type CalPick,
   type CalType,
   type LightGroupInput,
+  flippedAngle,
   type MatchIssue,
   type RigInfo,
   sameCamera,
@@ -613,6 +614,8 @@ export interface PlanGroup {
   telescope: string | null;
   /** The mount, for ASIAIR lights, whose TELESCOP names it (`telescope` is then null). */
   mount?: string;
+  /** FOCALLEN of the lights, in mm, when the headers say: flats must share it. */
+  focalLengthMm?: number;
   /** Camera offset and camera angle of the lights, when known. */
   offset: number | null;
   cameraAngleDeg: number | null;
@@ -731,14 +734,15 @@ function planTotals(groups: PlanGroup[], lights: LightInfo[], includeNotKept: bo
 export async function buildStackingPlan(
   objectId: string,
   nights: string[],
-  opts: { includeNotKept?: boolean; precalibrated?: boolean } = {},
+  opts: { includeNotKept?: boolean; precalibrated?: boolean; candidates?: CandidateWithFiles[] } = {},
 ): Promise<StackingPlanWithFiles> {
   const includeNotKept = !!opts.includeNotKept;
   const allPrecalibrated = !!opts.precalibrated;
   const sortedNights = [...new Set(nights)].sort();
   const unmeasuredByNight: Record<string, number> = {};
   const normalize = filterNormalizer();
-  const candidateList = await listCalibrationCandidates(normalize);
+  // Read once by a caller planning many objects (calibrationNeeds.ts): every bundle's header is opened to list them.
+  const candidateList = opts.candidates ?? await listCalibrationCandidates(normalize);
   const candidates = new Map(candidateList.map(c => [candidateId(c), c]));
   const byBundle = new Map<string, CandidateWithFiles[]>();
   for (const c of candidateList) {
@@ -806,6 +810,8 @@ export async function buildStackingPlan(
         rig: first.rig,
         offset: first.offset,
         cameraAngleDeg: first.cameraAngleDeg,
+        // The same rig's lights at the angle a meridian flip turns this one into: the night flipped.
+        flippedAngleDeg: flippedAngle(first.cameraAngleDeg, nightFrames.filter(f => f.rigSet === first.rigSet).map(f => f.cameraAngleDeg)),
         timeZone: activeSiteTimeZone(),
       };
       const precalibrated = allPrecalibrated || frames.every(f => f.precalibrated);
@@ -815,12 +821,14 @@ export async function buildStackingPlan(
       const included = frames.filter(f => includeNotKept || f.kept);
       const { rig, ...settings } = input;
       delete settings.timeZone; // an input to the match, not part of the group the client gets
+      delete settings.flippedAngleDeg;
       groups.push({
         id: `${night}|${k}`,
         ...settings,
         camera: rig?.camera ?? null,
         telescope: rig?.telescope ?? null,
         ...(rig?.mount ? { mount: rig.mount } : {}),
+        ...(rig?.focalLengthMm ? { focalLengthMm: rig.focalLengthMm } : {}),
         offset: input.offset ?? null,
         cameraAngleDeg: input.cameraAngleDeg ?? null,
         precalibrated,
@@ -902,6 +910,20 @@ export interface ExportEntry {
 
 const safe = (s: string) => s.replace(/[^\w.+-]+/g, '_').replace(/^_+|_+$/g, '') || 'unknown';
 const fmtExp = (e: number | null) => (e === null ? 'unk' : `${e}s`);
+
+/** Each light's set folder (`RIG_<label>`) by library path, when the plan has several rigs; null with one. The
+ *  PixInsight connector downloads file by file and puts each light in its set's folder, as the export does. */
+export function rigFolderByPath(data: StackingPlanWithFiles): Map<string, string> | null {
+  const rigs = data.plan.rigs;
+  if (!rigs || rigs.length < 2) return null;
+  const folderOf = new Map(rigs.map(r => [r.id, r.folder]));
+  const out = new Map<string, string>();
+  for (const light of data.lights) {
+    const folder = light.rigSet ? folderOf.get(light.rigSet) : undefined;
+    if (folder) out.set(light.relPath, folder);
+  }
+  return out;
+}
 
 /**
  * WBPP: one tree, `NIGHT_<date>` folders for anything per night (lights,

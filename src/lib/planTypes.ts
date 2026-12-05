@@ -32,6 +32,8 @@ export interface PlanGoal {
   filter: string | null;
   goalSec: number;
   remainingSec: number;
+  /** Hours left to the signal-to-noise goal; decides over remainingSec when present. */
+  snrHoursLeft?: number | null;
 }
 
 export interface PlanBlock {

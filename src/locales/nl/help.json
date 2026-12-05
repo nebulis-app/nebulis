@@ -111,6 +111,10 @@
       "q": "Hoe vind en verwijder ik slechte frames?",
       "a": "Open de waarnemingspagina van een nacht en bekijk de lijst met subframes. Elk ruw frame heeft een score van 0 tot 100 en een cijfer Goed, Matig of Slecht ten opzichte van de rest van de nacht. Selecteer de slechte en gooi ze weg, of markeer frames als Behouden of Afkeuren zodat ze worden weggelaten bij het exporteren om te stacken. Zie Framekwaliteit en stacken."
     },
+    "deleteCalibration": {
+      "q": "Hoe verwijder ik oude kalibratieframes?",
+      "a": "Open Kalibraties in het bovenste menu en druk op de prullenbak aan het einde van de rij van een bundel: bias, darks, flats of flat darks. Na bevestiging worden de bestanden van de bundel definitief van de schijf verwijderd. Flats verwijderen haalt ze ook weg bij de objecten waaraan ze gekoppeld zijn, en het venster noemt die objecten eerst. Frames uit een gekoppelde map worden nooit verwijderd, omdat het uw eigen bestanden zijn."
+    },
     "locationSharing": {
       "q": "Stuurt Nebulis mijn locatie ergens naartoe?",
       "a": "Alleen om de waarneemomstandigheden op te halen. De coördinaten van je waarneemlocatie worden naar Open-Meteo en 7Timer gestuurd voor de weersverwachting, naar DarkSkySites voor de lichtvervuilingsklasse, en naar OpenStreetMap Nominatim voor de plaatsnaam. Dit is de locatie die je bij Instellingen hebt opgegeven, niet de locatie van je apparaat. Er worden geen andere gegevens over je meegestuurd. Alle diensten die Nebulis gebruikt, staan vermeld bij Instellingen → Gegevensbronnen."
@@ -397,9 +401,13 @@
     "step4Alt": "Het venster Opnames analyseren met een nachtkiezer en de framelijst",
     "step4Caption": "Objectpagina → Opnames analyseren",
     "step5Title": "Exporteren om te stacken",
-    "step5Body": "Open het ...-menu van het object en kies Exporteren om te stacken. Kies de gewenste nachten en Nebulis bouwt een ZIP van de behouden lights. Het voegt de bijpassende darks, flats, flat darks en bias uit je kalibratiebibliotheek toe, ingedeeld voor PixInsight WBPP of Siril, en toont wat ontbreekt voordat je downloadt. Subframes combineren kan ook afgekeurde en slechte frames weglaten.",
+    "step5Body": "Open het ...-menu van het object en kies Exporteren om te stacken. Kies de gewenste nachten en Nebulis bouwt een ZIP van de behouden lights. Het voegt de bijpassende darks, flats, flat darks en bias uit je kalibratiebibliotheek toe, ingedeeld voor PixInsight WBPP of Siril, en toont wat ontbreekt voordat je downloadt. Subframes combineren kan ook afgekeurde en slechte frames weglaten. Flats worden gekoppeld op de camerahoek van de lights. In een nacht met een meridiaanflip draait de hoek van de ASIAIR 180° terwijl de camera blijft zitten, dus flats van beide kanten kalibreren de hele nacht.",
     "step5Alt": "Het venster Exporteren om te stacken, met gekozen nachten, de bijpassende kalibratieframes en een lijst van wat ontbreekt",
     "step5Caption": "Objectpagina → Exporteren om te stacken",
+    "step6Title": "Zien welke kalibratie ontbreekt",
+    "step6Body": "De pagina Kalibraties begint met Wat ontbreekt: de darks, flats, en flat darks of bias waarvoor de nachten van de laatste 7, 30 of 90 dagen geen set hebben, gekoppeld zoals Exporteren om te stacken dat doet. Nachten die één set zou dekken delen een regel, dus drie nachten op 300 s, gain 100 en −10 °C vragen om één set darks. Open een regel om de nachten te zien. Als de bibliotheek een set heeft die dichtbij komt, zegt de regel wat die buitensluit, bijvoorbeeld gain 120 in plaats van 100, of de brandpuntsafstand van een 0,75x-reducer. Ga op de objectpagina met de muis over de kolom Kalibratie van een nacht om hetzelfde te lezen. Flats passen alleen bij opnamen op dezelfde brandpuntsafstand, dus flats met een reducer kalibreren nooit een nacht zonder.",
+    "step6Alt": "De kaart Wat ontbreekt op de pagina Kalibraties, met de darks en flats om op te nemen en de nachten die erop wachten",
+    "step6Caption": "Kalibraties → Wat ontbreekt",
     "note": "Framescores worden gemeten ten opzichte van de rest van dezelfde nacht, dus een Slecht frame is slecht voor die nacht, en niet een frame dat aan een vaste norm niet voldoet."
   },
   "integration": {
@@ -420,7 +428,11 @@
     "step4Title": "Groeperen en filteren op opstelling",
     "step4Body": "De objectpagina kan nachten groeperen op opstelling. De lijst met waarnemingen heeft een kolom Opstelling en een filter Opstelling.",
     "step4Alt": "Een objectpagina met nachten gegroepeerd op opstelling",
-    "step4Caption": "Objectpagina → Groeperen op opstelling"
+    "step4Caption": "Objectpagina → Groeperen op opstelling",
+    "step5Title": "Zien hoe ver elk filter van een schoon resultaat is",
+    "step5Body": "Onder de tijd van elk filter geeft de kaart Integratie de signaal-ruisverhouding: hoe ver het heldere deel van het object in de stack boven de ruis van de hemel uitsteekt, geschat uit de opnamen die de frame-analyse heeft gemeten. Daarna volgen de uren die nog nodig zijn om het doel te halen dat je instelt onder Instellingen → Bibliotheek → Doel voor de signaal-ruisverhouding (standaard 100). Ga erover met de muis om te zien uit hoeveel opnamen het komt en wat een uur meer oplevert. Afgekeurde opnamen tellen niet, en een wazige telt weinig, zoals in een gewogen stack. Met de optie die openstaande doelen voorrang geeft, neemt Plan mijn nacht eerst het filter op dat het dichtst bij zijn doel is, en laat een filter weg waarvan de stack al schoon is.",
+    "step5Alt": "De kaart Integratie met de signaal-ruisverhouding van elk filter en de uren tot het doel",
+    "step5Caption": "Objectpagina → Integratie → Signaal-ruisverhouding"
   },
   "skyMap": {
     "title": "Hemelkaart",
@@ -536,7 +548,7 @@
     "step1Alt": "Instellingen → Meldingen, met een lijst van kanalen en het formulier Kanaal toevoegen",
     "step1Caption": "Instellingen → Meldingen → Kanalen",
     "step2Title": "De gebeurtenissen kiezen",
-    "step2Body": "Kies de gebeurtenissen per kanaal: er komt een heldere nacht aan, een import is klaar of mislukt, of er is een update beschikbaar. Kanalen kunnen worden gepauzeerd. De controle op heldere nachten draait elke avond één keer, op een tijdstip dat je kiest. Berichten zijn er in het Engels, Frans, Duits, Spaans en Nederlands.",
+    "step2Body": "Kies de gebeurtenissen per kanaal: er komt een heldere nacht aan, een import is klaar of mislukt, of er is een update beschikbaar. Kanalen kunnen worden gepauzeerd. De controle op heldere nachten draait elke avond één keer, op een tijdstip dat je kiest. Berichten zijn er in het Engels, Frans, Duits, Spaans en Nederlands. Kalibratie ontbreekt voor vannacht noemt op hetzelfde avondtijdstip de darks, flats en bias die de geplande doelen nodig hebben en die in je kalibratiebibliotheek ontbreken, zodat je ze eerst kunt opnemen.",
     "step2Alt": "De gebeurtenisschakelaars van een kanaal en het tijdstip voor heldere nachten",
     "step2Caption": "Meldingen → Gebeurtenissen",
     "step3Title": "Push naar iPhones",
@@ -818,16 +830,16 @@
   },
   "pixinsight": {
     "title": "PixInsight-integratie",
-    "lead": "Blader vanuit PixInsight door je bibliotheek, download de subframes van een nacht, vind bijpassende kalibratieframes en maak back-ups van je bewerkingsprojecten. Zet het eerst aan in Instellingen → Integraties.",
+    "lead": "Blader vanuit PixInsight door je bibliotheek, download de subframes van een nacht met hun kalibratieframes, publiceer je afgewerkte foto en maak back-ups van je bewerkingsprojecten. Zet het eerst aan in Instellingen → Integraties.",
     "step1Title": "Aanzetten",
     "step1Body": "Open Instellingen → Integraties, zet de PixInsight-integratie aan en sla op. Nebulis biedt de connector dan aan op zijn eigen adres.",
     "step2Title": "De Nebulis-repository toevoegen in PixInsight",
     "step2Body": "Kies in PixInsight Resources → Updates → Manage Repositories → Add en plak de repository-URL die onder de schakelaar staat (met de slash aan het eind). Voer daarna Resources → Updates → Check for Updates uit, pas de update toe en start PixInsight opnieuw. Na een Nebulis-upgrade houdt dezelfde controle de connector actueel.",
     "step3Title": "Een API-sleutel maken",
-    "step3Body": "Open Instellingen → API-sleutels, maak een sleutel met de naam van je computer en kopieer hem. Hij wordt maar één keer getoond. De sleutel heeft jouw rechten: een beheerderssleutel kan projectbestanden uploaden, een kijkersleutel alleen bekijken en downloaden.",
+    "step3Body": "Open Instellingen → API-sleutels, maak een sleutel met de naam van je computer en kopieer hem. Hij wordt maar één keer getoond. De sleutel heeft jouw rechten: een beheerderssleutel kan foto's publiceren en projectbestanden uploaden, een kijkersleutel alleen bekijken en downloaden.",
     "step4Title": "Koppelen en gebruiken",
-    "step4Body": "Open in PixInsight Script → Nebulis → Nebulis Connector, klik op Instellingen, vul het adres van deze server en de sleutel in en test de verbinding. “Library & Download” haalt de opnamen op van de nachten en filters die je aanvinkt, desgewenst alleen de behouden opnamen, in een map per nacht en filter. Start je het opnieuw, dan haalt het alleen op wat ontbreekt. Het haalt ook de passende darks, flats en bias op, zoals “Exporteren om te stacken” ze kiest. “Calibration Library” vindt passende darks, flats en bias, en “Project Sync” bewaart procesiconen en projectbestanden bij het object onder Projectarchieven.",
-    "troubleshooting": "Als de repository-URL niets toont, staat de functie uit. Voor het uploaden van projectbestanden is het commando curl nodig, dat bij Windows 10 en nieuwer, macOS en de meeste Linux-systemen zit."
+    "step4Body": "Open in PixInsight Script → Nebulis → Nebulis Connector en klik op Settings. “Find” zoekt deze server op je netwerk en vult het adres in, of typ het zelf. Plak de sleutel en test de verbinding. “Library & Download” haalt de opnamen op van de nachten en filters die je aanvinkt, desgewenst alleen de behouden opnamen, in een map per nacht en filter, met de passende darks, flats en bias zoals “Exporteren om te stacken” ze kiest. Al gedownloade nachten staan niet aangevinkt, en elke run haalt alleen op wat ontbreekt. Een object dat met meerdere opstellingen is opgenomen krijgt een map per opstelling, zodat WBPP ze nooit mengt. “Calibration Library” vindt passende darks, flats en bias. “Project Sync” publiceert de open foto bij het object, kan het als Bewerkt markeren en bewaart procesiconen en projectbestanden onder Projectarchieven.",
+    "troubleshooting": "Als de repository-URL niets toont, staat de functie uit. Downloads en uploads gaan via het commando curl, dat bij Windows 10 en nieuwer, macOS en de meeste Linux-systemen zit. “Find” heeft ook PowerShell (Windows), Perl of Python 3 nodig, en UDP-poort 47890 open naar de server."
   },
   "troubleshooting": {
     "title": "Problemen oplossen",
@@ -836,7 +848,8 @@
     "bullet2": "Een import loopt vast of is traag: meestal komt dit door zwakke wifi of grote FITS-bestanden. Annuleer en probeer opnieuw. De import gaat verder waar die is gestopt.",
     "bullet3": "Er verschijnt geen nieuwe sessie: wis de filters in de bibliotheek, controleer het importlogboek op de back-uppagina en voer de import opnieuw uit.",
     "bullet4": "De Planner is leeg: meestal is de locatie niet ingesteld of staat de minimale hoogte te hoog. Controleer dit bij Instellingen → Hemel en verlaag zo nodig de minimale hoogte.",
-    "bullet5": "De bibliotheek zegt dat deze niet beschikbaar is: controleer of de schijf waarop deze is opgeslagen, is aangesloten of dat de netwerkshare bereikbaar is."
+    "bullet5": "De bibliotheek zegt dat deze niet beschikbaar is: controleer of de schijf waarop deze is opgeslagen, is aangesloten of dat de netwerkshare bereikbaar is.",
+    "bullet6": "De pagina Bediening toont Niet bereikbaar terwijl het beeld van de telescoop nog bijwerkt: beeld en besturing gebruiken twee aparte verbindingen, en alleen de besturing faalt. Open de melding Niet bereikbaar om de reden te lezen. Staat er dat de verbinding is gesloten, werk Nebulis dan bij: een nieuwere Seestar-firmware kan een nieuwere Nebulis nodig hebben. Het serverlog zegt hetzelfde, één keer, in een regel die begint met [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Mobiele apps van Nebulis",

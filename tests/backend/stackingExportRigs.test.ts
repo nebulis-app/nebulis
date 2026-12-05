@@ -18,7 +18,7 @@ import { stmts } from '../../server/lib/library/objects';
 import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
 import { createProfile, updateSettingsData } from '../../server/lib/telescopes';
 import { addOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
-import { assignRigSets, buildExportEntries, buildStackingPlan, type LightTrain, type StackingPlan } from '../../server/lib/library/stackingExport';
+import { assignRigSets, buildExportEntries, buildStackingPlan, rigFolderByPath, type LightTrain, type StackingPlan } from '../../server/lib/library/stackingExport';
 import { ASIAIR_FRAMES, writeAsiairFits } from './helpers/asiairFixtures';
 
 /**
@@ -215,6 +215,16 @@ describe('an object shot through two optical trains of one telescope', () => {
     expect((JSON.parse(content('out/manifest.json')) as StackingPlan).rigs).toHaveLength(2);
   });
 
+  it('tells the file-by-file download (PixInsight) which set folder each light goes to', async () => {
+    const byPath = rigFolderByPath(await buildStackingPlan('NGC6888', [NATIVE_NIGHT, REDUCER_NIGHT]));
+    const folders = [...byPath!.entries()].map(([p, folder]) => [p.includes(NATIVE_NIGHT.replaceAll('-', '')) ? 'native' : 'reducer', folder]);
+    expect(folders.sort()).toEqual([
+      ['native', 'RIG_Elendil-Native'], ['native', 'RIG_Elendil-Native'],
+      ['reducer', 'RIG_Elendil-Reducer-0-75x'], ['reducer', 'RIG_Elendil-Reducer-0-75x'],
+    ]);
+    expect([...byPath!.keys()].every(p => p.startsWith('NGC6888/'))).toBe(true);
+  });
+
   it('gives Siril one folder per night and filter inside each set', async () => {
     const data = await buildStackingPlan('NGC6888', [NATIVE_NIGHT, REDUCER_NIGHT]);
     const folders = [...new Set(buildExportEntries(data, 'siril', 'out').map(e => e.name.split('/'))
@@ -244,7 +254,10 @@ describe('two telescopes on one night, known only from the headers', () => {
     const [askar, redcat] = plan.groups;
     expect(askar.flat?.filter).toBe('L');
     expect(redcat.flat).toBeNull();
-    expect(redcat.issues).toContainEqual({ code: 'no_flat', severity: 'error', params: { filter: 'L' } });
+    expect(redcat.issues).toContainEqual({
+      code: 'no_flat', severity: 'error', params: { filter: 'L' },
+      nearest: { bundle: 'Flats_1s_Bin1_gain100_-10C', differs: [{ field: 'telescope', light: 'RedCat 51', set: 'Askar 91F' }] },
+    });
 
     const names = buildExportEntries(data, 'wbpp', 'out').map(e => e.name);
     expect(names.filter(n => n.includes('/Lights/')).sort()).toEqual([
@@ -257,6 +270,10 @@ describe('two telescopes on one night, known only from the headers', () => {
 });
 
 describe('a single rig', () => {
+  it('gives the file-by-file download no set folder', async () => {
+    expect(rigFolderByPath(await buildStackingPlan('NGC891', [SINGLE_NIGHT]))).toBeNull();
+  });
+
   it('exports exactly as before: no set, no RIG_ folder, the same manifest and README', async () => {
     // One night of NGC6888: one train only, so the export is the one Nebulis made before sets existed.
     const data = await buildStackingPlan('NGC6888', [NATIVE_NIGHT]);

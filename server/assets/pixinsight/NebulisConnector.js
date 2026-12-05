@@ -332,6 +332,144 @@ function downloadedNights(files, lightsDir, sizeOf) {
 }
 
 // ----------------------------------------------------------------------------
+// LAN discovery (UDP 47890): PJSR has no UDP socket, so a small program does the
+// asking: PowerShell on Windows, Perl on macOS and Linux, Python 3 as a fallback.
+// Each prints one line per answer: "<sender address>\t<JSON reply>".
+// ----------------------------------------------------------------------------
+var NEBULIS_DISCOVERY_PORT = 47890;
+
+var DISCOVERY_PERL =
+   'use IO::Socket::INET; use IO::Select; use Socket; use Time::HiRes qw(time); $|=1;' +
+   'my $s=IO::Socket::INET->new(Proto=>"udp",Broadcast=>1) or exit 2;' +
+   'my $m=q({"service":"nebulis"});' +
+   'for my $h (INADDR_BROADCAST, inet_aton("127.0.0.1")) { $s->send($m,0,pack_sockaddr_in(' + NEBULIS_DISCOVERY_PORT + ',$h)); }' +
+   'my $sel=IO::Select->new($s); my $end=time+2;' +
+   'while ((my $left=$end-time)>0) { last unless $sel->can_read($left); my $b; my $f=$s->recv($b,4096) or next;' +
+   ' my ($p,$a)=unpack_sockaddr_in($f); $b=~s/[\r\n]+/ /g; print inet_ntoa($a),"\t",$b,"\n"; }';
+
+var DISCOVERY_PYTHON =
+   'import socket,time\n' +
+   's=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)\n' +
+   's.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1)\n' +
+   'm=b\'{"service":"nebulis"}\'\n' +
+   'for h in ("255.255.255.255","127.0.0.1"):\n' +
+   '  try: s.sendto(m,(h,' + NEBULIS_DISCOVERY_PORT + '))\n' +
+   '  except OSError: pass\n' +
+   'end=time.time()+2\n' +
+   'while time.time()<end:\n' +
+   '  s.settimeout(max(0.05,end-time.time()))\n' +
+   '  try: b,a=s.recvfrom(4096)\n' +
+   '  except OSError: break\n' +
+   '  print(a[0]+"\\t"+b.decode("utf-8","replace").replace("\\n"," "),flush=True)\n';
+
+var DISCOVERY_POWERSHELL =
+   '$u=New-Object System.Net.Sockets.UdpClient; $u.EnableBroadcast=$true; $u.Client.ReceiveTimeout=300;' +
+   '$m=[Text.Encoding]::UTF8.GetBytes(\'{"service":"nebulis"}\');' +
+   'foreach($h in @(\'255.255.255.255\',\'127.0.0.1\')){ try { [void]$u.Send($m,$m.Length,$h,' + NEBULIS_DISCOVERY_PORT + ') } catch {} };' +
+   '$end=(Get-Date).AddSeconds(2);' +
+   'while((Get-Date) -lt $end){ try { $ep=New-Object System.Net.IPEndPoint([Net.IPAddress]::Any,0); $r=$u.Receive([ref]$ep);' +
+   ' Write-Output ($ep.Address.ToString()+"`t"+[Text.Encoding]::UTF8.GetString($r)) } catch {} }';
+
+/** Base64 of a string as UTF-16LE: what PowerShell's -EncodedCommand takes, so no quoting can break the script. */
+function powershellEncoded(text) {
+   var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+   var bytes = [];
+   for (var i = 0; i < text.length; ++i) {
+      var c = text.charCodeAt(i);
+      bytes.push(c & 0xff, (c >> 8) & 0xff);
+   }
+   var out = "";
+   for (var j = 0; j < bytes.length; j += 3) {
+      var n = (bytes[j] << 16) | ((bytes[j + 1] || 0) << 8) | (bytes[j + 2] || 0);
+      out += chars.charAt((n >> 18) & 63) + chars.charAt((n >> 12) & 63) +
+             (j + 1 < bytes.length ? chars.charAt((n >> 6) & 63) : "=") +
+             (j + 2 < bytes.length ? chars.charAt(n & 63) : "=");
+   }
+   return out;
+}
+
+/** The programs to try for a discovery, in order, on `platform` (PJSR's corePlatform). */
+function discoveryCommands(platform) {
+   if (platform === "MSWindows") {
+      return [{ program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(DISCOVERY_POWERSHELL)] }];
+   }
+   return [
+      { program: "perl", args: ["-e", DISCOVERY_PERL] },
+      { program: "python3", args: ["-c", DISCOVERY_PYTHON] }
+   ];
+}
+
+/**
+ * The servers in a discovery's output, one per Nebulis instance: { name, url, version }. The
+ * address is the one the answer came from (a server in Docker does not know its LAN address);
+ * the same server answering on the LAN and on this computer is listed once, by its LAN address.
+ */
+function parseDiscoveryReplies(text) {
+   var byId = {};
+   var order = [];
+   var lines = String(text || "").split(/\r?\n/);
+   for (var i = 0; i < lines.length; ++i) {
+      var tab = lines[i].indexOf("\t");
+      if (tab <= 0) continue;
+      var from = lines[i].substring(0, tab).trim();
+      var reply = null;
+      try { reply = JSON.parse(lines[i].substring(tab + 1)); } catch (e) { continue; }
+      if (!reply || reply.service !== "nebulis" || !/^\d+\.\d+\.\d+\.\d+$/.test(from)) continue;
+      var port = parseInt(reply.port, 10);
+      if (!(port > 0 && port < 65536)) continue;
+      var id = reply.instanceId || (from + ":" + port);
+      var server = { name: reply.hostname || from, url: "http://" + from + ":" + port, version: reply.version || "", local: from.indexOf("127.") === 0 };
+      if (!byId[id]) {
+         byId[id] = server;
+         order.push(id);
+      } else if (byId[id].local && !server.local) {
+         byId[id] = server;
+      }
+   }
+   var out = [];
+   for (var k = 0; k < order.length; ++k) {
+      var srv = byId[order[k]];
+      out.push({ name: srv.name, url: srv.url, version: srv.version });
+   }
+   return out;
+}
+
+/**
+ * Asks the network for Nebulis servers: { ran, servers }. `ran` is false when no helper program
+ * could run here (then the address is typed by hand, as before). A program that is missing fails
+ * at once; one that ran waits about two seconds for answers.
+ */
+function discoverNebulisServers() {
+   if (typeof ExternalProcess === "undefined") return { ran: false, servers: [] };
+   var commands = discoveryCommands(typeof corePlatform !== "undefined" ? corePlatform : "");
+   for (var i = 0; i < commands.length; ++i) {
+      var proc = new ExternalProcess;
+      var started = false;
+      var t0 = Date.now();
+      try {
+         started = proc.start(commands[i].program, commands[i].args);
+      } catch (e) {
+         started = false;
+      }
+      if (!started) continue;
+      while ((proc.isStarting || proc.isRunning) && Date.now() - t0 < 6000) {
+         processUIMessages();
+         sleepMs(50);
+      }
+      if (proc.isRunning) {
+         try { proc.terminate(); } catch (e2) {}
+      }
+      var text = "";
+      try { text = proc.stdout.utf8ToString(); } catch (e3) { text = ""; }
+      var servers = parseDiscoveryReplies(text);
+      if (servers.length > 0 || (proc.exitCode === 0 && Date.now() - t0 >= 1500)) {
+         return { ran: true, servers: servers };
+      }
+   }
+   return { ran: false, servers: [] };
+}
+
+// ----------------------------------------------------------------------------
 // NetworkTransfer PJSR Compatibility Helpers
 // ----------------------------------------------------------------------------
 function configureNetworkTransfer(transfer, url, headers) {
@@ -1214,6 +1352,68 @@ function NebulisClient(config) {
 
 // ----------------------------------------------------------------------------
 
+/** Picks one of several servers that answered a discovery (Find in Settings). `choice` is its index. */
+var NebulisServerPickDialog = (typeof Dialog !== "undefined")
+   ? class NebulisServerPickDialog extends Dialog {
+        constructor(servers) {
+           super();
+           var self = this;
+           this.windowTitle = "Nebulis servers on this network";
+           this.choice = 0;
+
+           var info = new Label(this);
+           info.text = "Several Nebulis servers answered. Pick the one to connect to:";
+
+           this.list = new TreeBox(this);
+           this.list.headerVisible = true;
+           this.list.numberOfColumns = 2;
+           this.list.setHeaderText(0, "Server");
+           this.list.setHeaderText(1, "Address");
+           this.list.rootDecoration = false;
+           this.list.setScaledMinSize(420, 140);
+           for (var i = 0; i < servers.length; ++i) {
+              var node = new TreeBoxNode(this.list);
+              node.setText(0, servers[i].name);
+              node.setText(1, servers[i].url);
+              node.index = i;
+           }
+           this.list.onNodeDoubleClicked = function() {
+              self.useCurrent();
+           };
+
+           var ok = new PushButton(this);
+           ok.text = "Use this server";
+           ok.onClick = function() {
+              self.useCurrent();
+           };
+           var cancel = new PushButton(this);
+           cancel.text = "Cancel";
+           cancel.onClick = function() {
+              self.cancel();
+           };
+           var buttons = new HorizontalSizer;
+           buttons.spacing = 6;
+           buttons.addStretch();
+           buttons.add(ok);
+           buttons.add(cancel);
+
+           this.sizer = new VerticalSizer;
+           this.sizer.margin = 8;
+           this.sizer.spacing = 6;
+           this.sizer.add(info);
+           this.sizer.add(this.list, 100);
+           this.sizer.add(buttons);
+        }
+
+        useCurrent() {
+           var node = this.list.currentNode;
+           if (!node) return;
+           this.choice = node.index;
+           this.ok();
+        }
+     }
+   : function NebulisServerPickDialogMock() {};
+
 /**
  * Dedicated sub-window for Nebulis configuration and preferences.
  * Callable from traditional PixInsight icons (toolbar gear / preferences button).
@@ -1257,17 +1457,25 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            this.serverUrlEdit.text = nebulisConfig.serverUrl;
            this.serverUrlEdit.toolTip = "URL of your Nebulis observatory server (e.g. http://localhost:3002)";
 
+           this.findServerButton = new PushButton(this);
+           this.findServerButton.text = "Find";
+           this.findServerButton.toolTip = "Look for Nebulis servers on this network and fill in the address";
+           this.findServerButton.onClick = function() {
+              self.findServer();
+           };
+
            var apiKeyLabel = new Label(this);
            apiKeyLabel.text = "Nebulis API Key:";
            apiKeyLabel.textAlignment = TextAlign_Right | TextAlign_VertCenter;
 
            this.apiKeyEdit = new Edit(this);
            this.apiKeyEdit.text = nebulisConfig.apiKey;
-           this.apiKeyEdit.toolTip = "Your Nebulis API key (from Settings > Account > API Key)";
+           this.apiKeyEdit.toolTip = "Your Nebulis API key (from Settings > API keys in Nebulis)";
 
            var apiHelpLabel = new Label(this);
            apiHelpLabel.useRichText = true;
-           apiHelpLabel.text = "<small style='color: #888;'>Generate an API key in Nebulis: <b>Settings &gt; Account &gt; API Key</b></small>";
+           apiHelpLabel.text = "<small style='color: #888;'>Create an API key in Nebulis: <b>Settings &gt; API keys</b> " +
+                               "(an admin's key can also upload and publish; a viewer's key is read-only)</small>";
 
            this.testConnButton = new PushButton(this);
            this.testConnButton.text = "Test Connection";
@@ -1282,6 +1490,7 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            serverRow.spacing = 6;
            serverRow.add(serverLabel);
            serverRow.add(this.serverUrlEdit, 100);
+           serverRow.add(this.findServerButton);
 
            var apiRow = new HorizontalSizer;
            apiRow.spacing = 6;
@@ -1471,6 +1680,39 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            mainSizer.add(calOptionsGroup);
            mainSizer.add(btnSizer);
            this.sizer = mainSizer;
+
+           this.findServer = function() {
+              this.connStatusLabel.text = "Status: Looking for Nebulis servers on this network...";
+              this.findServerButton.enabled = false;
+              processUIMessages();
+              var found = discoverNebulisServers();
+              this.findServerButton.enabled = true;
+              if (!found.ran) {
+                 this.connStatusLabel.text = "Status: Not tested";
+                 (new MessageBox("Could not search the network from here (it needs PowerShell, Perl or Python 3).\n\n" +
+                                 "Type the server's address instead, like http://192.168.1.10:3002.",
+                                 "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
+                 return;
+              }
+              if (found.servers.length === 0) {
+                 this.connStatusLabel.text = "Status: No server answered";
+                 (new MessageBox("No Nebulis server answered on this network.\n\nCheck that it is running, and that UDP port " +
+                                 NEBULIS_DISCOVERY_PORT + " reaches it (in Docker, publish " + NEBULIS_DISCOVERY_PORT + "/udp). " +
+                                 "You can still type the address.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
+                 return;
+              }
+              var pick = found.servers[0];
+              if (found.servers.length > 1) {
+                 var chooser = new NebulisServerPickDialog(found.servers);
+                 if (!chooser.execute()) {
+                    this.connStatusLabel.text = "Status: Not tested";
+                    return;
+                 }
+                 pick = found.servers[chooser.choice];
+              }
+              this.serverUrlEdit.text = pick.url;
+              this.connStatusLabel.text = "Status: Found " + pick.name + ". Test the connection to check the API key.";
+           };
 
            this.testConnection = function() {
               this.connStatusLabel.text = "Status: Testing connection...";
@@ -3433,6 +3675,9 @@ if (typeof module !== "undefined" && module.exports) {
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,
       downloadedNights: downloadedNights,
+      powershellEncoded: powershellEncoded,
+      discoveryCommands: discoveryCommands,
+      parseDiscoveryReplies: parseDiscoveryReplies,
       DSOThumbnailControl: DSOThumbnailControl,
       NebulisProgressBar: NebulisProgressBar,
       NebulisSettingsDialog: NebulisSettingsDialog,

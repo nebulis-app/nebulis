@@ -1756,6 +1756,15 @@ db.exec(`
   }
 }
 
+// Settings → Library → "Signal-to-noise goal". The stacked signal-to-noise of an object's brighter part that counts
+// as a clean result, for the hours left per filter (server/lib/library/signalToNoise.ts).
+{
+  const snrCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  if (!snrCols.some(c => c.name === 'snrGoal')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN snrGoal INTEGER NOT NULL DEFAULT 100').run();
+  }
+}
+
 // Settings → Library → "Analyze frames after import". Off by default: measuring reads every FITS frame, so it is
 // opt-in. Opening a night's frame list still measures that night on demand.
 {

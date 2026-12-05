@@ -436,7 +436,7 @@
     "replaceMessage_one": "Hiermee verwijder je {{count}} ingepland object voor {{nightLabel}} en vervang je het door deze selectie ({{newCount}}).",
     "replaceMessage_other": "Hiermee verwijder je de {{count}} objecten die al zijn ingepland voor {{nightLabel}} en vervang je ze door deze selectie ({{newCount}}).",
     "replace": "Vervangen",
-    "favorGoals": "Objecten met resterende tijd voor hun doelen voorrang geven",
+    "favorGoals": "Objecten met openstaande doelen voorrang geven, eerst die het dichtst bij een schone stack zijn",
     "goalsComplete": "Doelen bereikt, weggelaten: {{names}}",
     "goalFilterTitle": "Filter {{filter}}: nog {{duration}} vóór dit blok",
     "avoidClouds": "Bewolkte uren overslaan (verwachting)",

@@ -7,6 +7,9 @@
 - **Arp catalog:** a new board on the Catalogs page, with the 338 entries of Halton Arp's 1966 Atlas of Peculiar Galaxies. An entry whose galaxy Nebulis already knows, such as the Whirlpool (Arp 85) or the Antennae (Arp 244), counts with that galaxy, and every Arp number works in search. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Lynds catalogs:** two new boards on the Catalogs page, with Beverly Lynds' 1,787 dark nebulas (LDN) and 1,125 bright nebulas (LBN). A cloud or nebula that is already a Barnard, Messier, NGC, IC or Sharpless object counts with that object. The others, mostly faint, stay on their boards and are found in search by their number ("LDN 1622"), but are left out of Explore, the Planner and the sky map, which they would crowd. (thanks [@jjmartres](https://github.com/jjmartres))
 
+### Updated
+- **Delete any calibration set:** the bin on a Calibrations row now also deletes flats and flat darks, not only bias and darks. Deleting a flat set removes it from the objects it was attached to, and the dialog names them first. Frames read from a linked folder are still never deleted. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ### Fixed
 - **PixInsight connector, Library & Download:** the nights list showed "No filter" and no exposure. It now shows each night's filters and exposures, and DWARF sub-frames get their exposure from their name. You can tick the nights and filters to download and leave out rejected frames. Files now come one at a time into a folder per night and filter, skipping those already there and resuming a cut transfer; the zip is still offered. The matching darks, flats and bias can come down with them, as Export for stacking picks them, and are ticked in the Calibration Library tab. Search also finds an object by catalog number, alias or nickname, and a repository URL typed as the server address now works. (thanks [@tomansi](https://github.com/tomansi) for the report)
 

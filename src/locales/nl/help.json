@@ -111,6 +111,10 @@
       "q": "Hoe vind en verwijder ik slechte frames?",
       "a": "Open de waarnemingspagina van een nacht en bekijk de lijst met subframes. Elk ruw frame heeft een score van 0 tot 100 en een cijfer Goed, Matig of Slecht ten opzichte van de rest van de nacht. Selecteer de slechte en gooi ze weg, of markeer frames als Behouden of Afkeuren zodat ze worden weggelaten bij het exporteren om te stacken. Zie Framekwaliteit en stacken."
     },
+    "deleteCalibration": {
+      "q": "Hoe verwijder ik oude kalibratieframes?",
+      "a": "Open Kalibraties in het bovenste menu en druk op de prullenbak aan het einde van de rij van een bundel: bias, darks, flats of flat darks. Na bevestiging worden de bestanden van de bundel definitief van de schijf verwijderd. Flats verwijderen haalt ze ook weg bij de objecten waaraan ze gekoppeld zijn, en het venster noemt die objecten eerst. Frames uit een gekoppelde map worden nooit verwijderd, omdat het uw eigen bestanden zijn."
+    },
     "locationSharing": {
       "q": "Stuurt Nebulis mijn locatie ergens naartoe?",
       "a": "Alleen om de waarneemomstandigheden op te halen. De coördinaten van je waarneemlocatie worden naar Open-Meteo en 7Timer gestuurd voor de weersverwachting, naar DarkSkySites voor de lichtvervuilingsklasse, en naar OpenStreetMap Nominatim voor de plaatsnaam. Dit is de locatie die je bij Instellingen hebt opgegeven, niet de locatie van je apparaat. Er worden geen andere gegevens over je meegestuurd. Alle diensten die Nebulis gebruikt, staan vermeld bij Instellingen → Gegevensbronnen."

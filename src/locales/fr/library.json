@@ -76,6 +76,9 @@
       "confirmTitle": "Supprimer ce lot de calibration ?",
       "confirmMessage_one": "Cela retire définitivement {{count}} fichier ({{size}}) de l'archive : {{bundle}}.\n\nCette action est irréversible.",
       "confirmMessage_other": "Cela retire définitivement {{count}} fichiers ({{size}}) de l'archive : {{bundle}}.\n\nCette action est irréversible.",
+      "confirmAttached_one": "Il est rattaché à {{objects}}. Ce rattachement est supprimé avec lui.",
+      "confirmAttached_many": "Il est rattaché à {{objects}}. Ces rattachements sont supprimés avec lui.",
+      "confirmAttached_other": "Il est rattaché à {{objects}}. Ces rattachements sont supprimés avec lui.",
       "confirmButton": "Supprimer"
     },
     "errors": {

@@ -312,7 +312,7 @@
     "title": "Catalogs",
     "lead": "Track your progress through classic observing programs, and research your next target.",
     "step1Title": "Pick a catalog to work through",
-    "step1Body": "Catalogs opens on a scoreboard of everything you've imaged. It shows how many unique objects you've imaged across every catalog combined, then a card for each one, Messier, Caldwell, Herschel 400, Sharpless, with its imaged percentage and a breakdown by galaxies, nebulas, clusters, and other. Open a board to start working through it.",
+    "step1Body": "Catalogs opens on a scoreboard of everything you've imaged. It shows how many unique objects you've imaged across every catalog combined, then a card for each one, Messier, Caldwell, Herschel 400, Sharpless, RASC Finest NGC, Abell, Berkeley, van den Bergh, Barnard, Arp and Lynds, with its imaged percentage and a breakdown by galaxies, nebulas, clusters, and other. Open a board to start working through it.",
     "step1Alt": "Catalogs landing page showing overall progress and catalog cards for Messier, Caldwell, Herschel 400, and Sharpless with imaged percentages",
     "step1Caption": "Catalogs → Overview",
     "step2Title": "Browse a catalog and see what you still need",

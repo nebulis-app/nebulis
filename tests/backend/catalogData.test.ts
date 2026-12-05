@@ -73,10 +73,11 @@ describe('buildCatalogData', () => {
     expect(built.version).toBe(v);
   });
 
+  // A second full build: about 2 s on its own, more on a busy runner, so the default 5 s limit is too tight.
   it('is repeatable', async () => {
     const again = await buildCatalogData();
     expect(again.version).toBe(built.version);
-  });
+  }, 30_000);
 
   it('bakes the server\'s own planner list', () => {
     expect(built.plannerCount).toBe(getPlannerCatalog().length);

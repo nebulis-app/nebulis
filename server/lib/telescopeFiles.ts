@@ -436,10 +436,12 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   // to each other, which is the classic shape a static analyzer (and a
   // crafted filename) can turn into polynomial-time backtracking.
   const dwarfRawTeleMatch = filename.match(
-    /^(?:failed_)?(.+?)_(\d+(?:\.\d+)?s\d*)_([A-Za-z0-9-]+)_(\d{4})(\d{2})(\d{2})-(\d{6})\d*_\d+C\.(fits?|jpe?g|png)$/i,
+    /^(?:failed_)?(.+?)_(\d+(?:\.\d+)?)s\d*_([A-Za-z0-9-]+)_(\d{4})(\d{2})(\d{2})-(\d{6})\d*_\d+C\.(fits?|jpe?g|png)$/i,
   );
   if (dwarfRawTeleMatch) {
-    const [, target, , mode, y, mo, d, hms] = dwarfRawTeleMatch;
+    // `60s60` is the exposure (60 s) then the gain (60): only the exposure is kept, in the same `<n>s` form as the
+    // other devices' names.
+    const [, target, seconds, mode, y, mo, d, hms] = dwarfRawTeleMatch;
     const ts = `${y}${mo}${d}-${hms}`;
     return {
       type: 'sub',
@@ -447,6 +449,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
       filter: mode || undefined,
       timestamp: ts,
       date: `${y}-${mo}-${d}`,
+      exposure: `${seconds}s`,
       extension: ext,
       isThumbnail: false,
     };

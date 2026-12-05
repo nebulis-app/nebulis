@@ -187,8 +187,16 @@ var NEBULIS_COLORS = {
    night: 0xff0f1524, nightCss: "#0f1524",
    amberCss: "#f59e0b",
    mistCss: "#e8edf4",
+   amberLightCss: "#fbbf24", amberDarkCss: "#d97706",
    slateCss: "#7b93b3"
 };
+
+/** The main action buttons, as the web app's primary buttons: amber with night blue text. */
+var NEBULIS_PRIMARY_BUTTON =
+   "QPushButton { font-weight: bold; font-size: 10pt; padding: 7px 28px; border: none; border-radius: 4px; " +
+   "background-color: " + NEBULIS_COLORS.amberCss + "; color: " + NEBULIS_COLORS.nightCss + "; } " +
+   "QPushButton:hover { background-color: " + NEBULIS_COLORS.amberLightCss + "; } " +
+   "QPushButton:pressed { background-color: " + NEBULIS_COLORS.amberDarkCss + "; }";
 
 /**
  * The server's favicon.svg made readable by Qt's SVG renderer, which PixInsight uses for Bitmap:
@@ -1845,8 +1853,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.updateWorkspacePathPreview();
 
    this.downloadButton = new PushButton(this);
-   this.downloadButton.text = "Download Light Subframes (Sessions)";
-   this.downloadButton.styleSheet = "font-weight: bold; background-color: #0088cc; color: white; padding: 7px 18px; font-size: 10pt;";
+   this.downloadButton.text = "Download";
+   this.downloadButton.styleSheet = NEBULIS_PRIMARY_BUTTON;
    this.downloadButton.toolTip = "Download the ticked nights' light sub-frames into your local lights folder";
    this.downloading = false;
    this.stopRequested = false;
@@ -1964,8 +1972,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    this.downloadCalLibButton = new PushButton(this);
-   this.downloadCalLibButton.text = "Download Selected Calibrations";
-   this.downloadCalLibButton.styleSheet = "font-weight: bold; background-color: #0088cc; color: white; padding: 7px 18px; font-size: 10pt;";
+   this.downloadCalLibButton.text = "Download";
+   this.downloadCalLibButton.styleSheet = NEBULIS_PRIMARY_BUTTON;
+   this.downloadCalLibButton.toolTip = "Download the ticked calibration sets into the calibrations folder";
    this.downloadCalLibButton.onClick = function() {
       self.downloadSelectedCalibrations();
    };
@@ -2609,7 +2618,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       this.downloading = true;
       this.stopRequested = false;
       var buttonText = this.downloadButton.text;
-      this.downloadButton.text = "Stop Download";
+      this.downloadButton.text = "Stop";
       try {
          if (!File.directoryExists(targetObjDir)) {
             File.createDirectory(targetObjDir, true);

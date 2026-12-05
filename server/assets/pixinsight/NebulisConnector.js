@@ -161,10 +161,14 @@ function calibrationBundlesFor(plan, filters) {
          out.bundles.push({ type: types[t], name: cal.name, scope: cal.scope, folderName: cal.folderName, key: cal.key,
                             fileCount: cal.fileCount, bytes: cal.bytes });
       }
+      // Several groups of one night and filter (another gain, another rig) can raise the same issue: say it once.
       var issues = Array.isArray(grp.issues) ? grp.issues : [];
       for (var i = 0; i < issues.length; ++i) {
-         out.problems.push({ severity: issues[i].severity, text: grp.night + " / " + (grp.filter || "No filter") + ": " +
-                             (CALIBRATION_ISSUES[issues[i].code] || String(issues[i].code).replace(/_/g, " ")) });
+         var text = grp.night + " / " + (grp.filter || "No filter") + ": " +
+                    (CALIBRATION_ISSUES[issues[i].code] || String(issues[i].code).replace(/_/g, " "));
+         if (seen["issue|" + issues[i].severity + "|" + text]) continue;
+         seen["issue|" + issues[i].severity + "|" + text] = true;
+         out.problems.push({ severity: issues[i].severity, text: text });
       }
    }
    return out;
@@ -2619,6 +2623,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       this.stopRequested = false;
       var buttonText = this.downloadButton.text;
       this.downloadButton.text = "Stop";
+      // The message comes up once the button is back to Download: shown inside the try, it said Stop until OK.
+      var resultBox = null;
       try {
          if (!File.directoryExists(targetObjDir)) {
             File.createDirectory(targetObjDir, true);
@@ -2648,15 +2654,17 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          var summaryMsg = summary + "\n\n" +
                           "• Target Object: " + (this.selectedObject.name || objId) + "\n" +
                           "• Lights saved to:\n  " + lightsDir + calSummary;
-         (new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok)).execute();
+         resultBox = new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok);
       } catch (err) {
          this.log("Download failed: " + err.message);
-         (new MessageBox("Download failed: " + err.message, "Nebulis Error", StdIcon_Error, StdButton_Ok)).execute();
+         resultBox = new MessageBox("Download failed: " + err.message, "Nebulis Error", StdIcon_Error, StdButton_Ok);
       } finally {
          this.downloading = false;
          this.stopRequested = false;
          this.downloadButton.text = buttonText;
       }
+      processUIMessages();
+      if (resultBox) resultBox.execute();
    };
 
    /**

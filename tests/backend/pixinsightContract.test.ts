@@ -436,10 +436,12 @@ describe('connector script: choosing and placing sub-frames', () => {
         issues: [{ code: 'no_flat', severity: 'error' }] },
       { night: '2026-09-18', filter: 'SII', precalibrated: false, dark: set('D180'), flat: set('F-S'), flatDark: null, bias: set('B'), issues: [] },
       { night: '2026-09-19', filter: 'SII', precalibrated: true, dark: null, flat: null, flatDark: null, bias: null, issues: [] },
+      { night: '2026-09-05', filter: 'H', precalibrated: false, dark: set('D180'), flat: null, flatDark: null, bias: set('B'),
+        issues: [{ code: 'no_flat', severity: 'error' }] },
     ] };
     const all = m.calibrationBundlesFor(plan, []);
     expect(all.bundles.map((b: { type: string; name: string }) => `${b.type}:${b.name}`)).toEqual(['dark:D180', 'flat:F-H', 'bias:B', 'flat:F-S']);
-    expect(all.groups).toBe(3);
+    expect(all.groups).toBe(4);
     expect(all.problems).toEqual([{ severity: 'error', text: '2026-09-05 / H: no flat' }]);
     const h = m.calibrationBundlesFor(plan, ['H']);
     expect(h.bundles.map((b: { name: string }) => b.name)).toEqual(['D180', 'F-H', 'B']);

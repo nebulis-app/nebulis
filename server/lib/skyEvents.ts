@@ -9,7 +9,7 @@
  * NebulisDesktop carries the same file and a Swift port of this judgment, so a change to a rule here belongs there too.
  */
 import SunCalc from 'suncalc';
-import skyEventsJson from '../data/sky-events.json';
+import skyEventsJson from '../data/sky-events.json' with { type: 'json' };
 import { altAz, getNightWindow, type NightWindow } from './astroCalc.js';
 import { localDateKey, timeZoneOrLocal, zonedDateTimeToUtc } from './timezone.js';
 import { isRecord } from './typeGuards.js';

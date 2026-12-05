@@ -31,7 +31,7 @@
  * Imported (not readFileSync'd) so esbuild/tsup inlines the JSON into the
  * server bundle; the native builds ship no data/ folder on disk.
  */
-import catalogJson from './dso-catalog.json';
+import catalogJson from './dso-catalog.json' with { type: 'json' };
 import { isRecord } from './isRecord.js';
 
 export interface SharplessFootprint {

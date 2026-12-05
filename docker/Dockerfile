@@ -1,10 +1,14 @@
+# Base images are pinned to an exact Node version and digest, so two builds of the same
+# commit get the same Node, Debian and Alpine packages. Dependabot proposes updates
+# (.github/dependabot.yml); keep the three Node versions the same when merging one.
+
 # ── Stage 1: Build dependencies ──────────────────────────────────────
 # Always runs on the machine doing the build, never emulated: its outputs (the web app's
 # HTML/JS/CSS and the server's JavaScript) are the same for every architecture, and the
 # arm64 build under QEMU got stuck for six hours in vite's "rendering chunks" step
 # (v2.2.0-beta run 41141817614). The native modules the server needs are installed per-arch
 # in the prod-deps stage.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS deps
+FROM --platform=$BUILDPLATFORM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS deps
 
 WORKDIR /app
 
@@ -52,7 +56,7 @@ RUN pnpm exec tsc -p server/tsconfig.json --noCheck --sourceMap --outDir /app/ou
 # on a different platform; the glibc prebuilt that ships in the standard
 # @img/sharp-linux-{arch} package "just works" on Debian. Built for the target
 # architecture; only its node_modules goes into the image, so pnpm does not.
-FROM node:24-bookworm-slim AS prod-deps
+FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS prod-deps
 WORKDIR /app
 ENV npm_config_store_dir=/pnpm/store
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -63,7 +67,7 @@ RUN --mount=type=cache,id=pnpm-store-prod,target=/pnpm/store \
   && pnpm rebuild better-sqlite3 sharp
 
 # ── Stage 5: Production image ───────────────────────────────────────
-FROM node:24-bookworm-slim
+FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 
 # smbclient → SMB share access, unzip → in-app plate-solver (ASTAP) installer,
 # tini → PID 1: reaps the child processes the server starts (smbclient, ASTAP, unzip)

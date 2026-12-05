@@ -3,6 +3,9 @@
 ### New
 - **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 
+### Fixed
+- **PixInsight connector, Library & Download:** the nights list showed "No filter" and no exposure. It now shows each night's filters and exposures, and DWARF sub-frames get their exposure from their name. You can tick the nights and filters to download and leave out rejected frames. Files now come one at a time into a folder per night and filter, skipping those already there and resuming a cut transfer; the zip is still offered. (thanks [@tomansi](https://github.com/tomansi) for the report)
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

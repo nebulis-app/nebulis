@@ -2,7 +2,7 @@
 
 The Nebulis Connector is a PixInsight script that talks to your Nebulis server. From inside PixInsight it can:
 
-- **Library & Download**: browse your objects and download a night's raw sub-frames, unpacked into your working folder.
+- **Library & Download**: browse your objects and download their raw sub-frames. Tick the nights and the filters you want, and keep **Kept sub-frames only** on to leave out the frames you rejected or that Frame Analysis graded bad. Files arrive one at a time in `lights/<night>/<filter>/`. A file already there at the same size is skipped, and a cut transfer resumes, so running it again only fetches what is missing. **As one zip** has the server build a zip instead, which the connector unpacks (the older way, worth it over a slow link since the zip is compressed).
 - **Calibration Library**: list your darks, flats, bias and flat-darks, suggest the ones that match your lights, and download them.
 - **Project Sync**: store process icons (`.xpsm`), `.pxiproject` files or a `.zip` of a whole project with the object, under *Project archives* (the same place the web app shows them). Uploading needs an **admin** key.
 
@@ -19,7 +19,8 @@ No repository? You can also download `NebulisConnector.js` from `/plugins/pixins
 
 - PixInsight 1.8.9 or 1.9.x.
 - The `curl` command on the machine running PixInsight (included with Windows 10 and later, macOS and most Linux systems). Uploads, downloads and API calls go through it. The API key is passed to curl through a temporary file, not on the command line.
-- `tar` (Windows 10+, macOS) or `unzip` (most Linux) to unpack downloaded sub-frames. If neither works the zip is left in the folder for you to unpack.
+- For **As one zip** only: `tar` (Windows 10+, macOS) or `unzip` (most Linux) to unpack the sub-frames. If neither works the zip is left in the folder for you to unpack.
+- Without curl, files come down through PixInsight's own transfer, which cannot resume a cut file: it starts that file again.
 
 ## API keys
 

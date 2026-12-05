@@ -71,6 +71,65 @@ function getFileSize(filePath) {
 }
 
 // ----------------------------------------------------------------------------
+// Sub-frame download helpers (pure: tests/backend/pixinsightContract.test.ts runs them in Node)
+// ----------------------------------------------------------------------------
+
+/** "Astro, HO (60s, 120s)" for a night from GET /library/objects/:id/sessions (`filters[]`, `exposures[]`). */
+function sessionFilterText(sess) {
+   var filters = (Array.isArray(sess.filters) && sess.filters.length > 0) ? sess.filters : (sess.filter ? [sess.filter] : []);
+   var exposures = Array.isArray(sess.exposures) ? sess.exposures : (sess.exposureSec ? [sess.exposureSec] : []);
+   var text = filters.length > 0 ? filters.join(", ") : "No filter";
+   if (exposures.length > 0) {
+      var parts = [];
+      for (var i = 0; i < exposures.length; ++i) parts.push(exposures[i] + "s");
+      text += " (" + parts.join(", ") + ")";
+   }
+   return text;
+}
+
+/** Every filter of these nights, sorted, each once. */
+function filtersOfSessions(sessions) {
+   var seen = {};
+   var out = [];
+   for (var i = 0; i < sessions.length; ++i) {
+      var list = Array.isArray(sessions[i].filters) ? sessions[i].filters : [];
+      for (var j = 0; j < list.length; ++j) {
+         if (list[j] && !seen[list[j]]) { seen[list[j]] = true; out.push(list[j]); }
+      }
+   }
+   return out.sort();
+}
+
+/** A file or folder name safe on every system PixInsight runs on. */
+function safePathPart(name) {
+   var clean = String(name || "").replace(/[\\\/:*?"<>|]/g, "_").replace(/^\.+/, "_").trim();
+   return clean.length > 0 ? clean : "_";
+}
+
+/** Where a listed sub-frame goes: `<lightsDir>/<night>/<filter>/<file name>`. */
+function subframeLocalPath(lightsDir, file) {
+   return lightsDir + "/" + safePathPart(file.night) + "/" + safePathPart(file.filter || "No filter") + "/" + safePathPart(file.name);
+}
+
+/**
+ * Splits a sub-frame list into the files to fetch and the ones already on disk at the same size.
+ * `sizeOf(path)` returns the local size, or -1 when the file is not there.
+ */
+function planSubframeFiles(files, lightsDir, sizeOf) {
+   var plan = { fetch: [], skip: [], bytes: 0 };
+   for (var i = 0; i < files.length; ++i) {
+      var target = subframeLocalPath(lightsDir, files[i]);
+      if (sizeOf(target) === files[i].size) {
+         plan.skip.push({ file: files[i], target: target });
+      } else {
+         plan.fetch.push({ file: files[i], target: target });
+         plan.bytes += files[i].size;
+      }
+   }
+   return plan;
+}
+
+// ----------------------------------------------------------------------------
 // NetworkTransfer PJSR Compatibility Helpers
 // ----------------------------------------------------------------------------
 function configureNetworkTransfer(transfer, url, headers) {
@@ -673,13 +732,84 @@ function NebulisClient(config) {
       return res.data;
    };
 
+   /** The body both sub-frame downloads send: the nights, and the filters and kept frames when chosen. */
+   this.subframesBody = function(pick) {
+      var body = { dates: pick.dates, includeVariants: true };
+      if (pick.filters && pick.filters.length > 0) body.filters = pick.filters;
+      if (pick.keptOnly) body.keptOnly = true;
+      return body;
+   };
+
    /**
-    * Builds a zip of the chosen nights' raw sub-frames on the server, waits for it, and downloads
-    * it to `destZip`. Returns the file size. The job/token flow is the same one the web app uses.
+    * The raw sub-frames of `pick` ({ dates, filters, keptOnly }) as a list of
+    * { path, name, night, filter, size }, to fetch one at a time with `downloadLibraryFile`.
     */
-   this.downloadSubframes = function(objectId, dates, destZip, onStatus) {
+   this.listSubframes = function(objectId, pick) {
+      var res = this.request("POST", "/api/v1/library/download/objects/" + encodeURIComponent(objectId) + "/subframes/list",
+                             this.subframesBody(pick));
+      if (!res.ok) throw new Error(res.error || "The server could not list the sub-frames");
+      return Array.isArray(res.data.files) ? res.data.files : [];
+   };
+
+   /**
+    * Fetches one library file to `targetPath`, through `<targetPath>.part` so a cut transfer never
+    * leaves a short file under the real name. With curl, a `.part` left by an earlier attempt is
+    * resumed (the server answers Range requests). Throws unless the file ends up `expectedSize` long.
+    */
+   this.downloadLibraryFile = function(libPath, targetPath, expectedSize) {
+      var endpoint = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+      var partPath = targetPath + ".part";
+      var dir = File.extractDrive(targetPath) + File.extractDirectory(targetPath);
+      if (!File.directoryExists(dir)) File.createDirectory(dir, true);
+
+      var have = File.exists(partPath) ? getFileSize(partPath) : 0;
+      if (have > expectedSize) {
+         File.remove(partPath);
+         have = 0;
+      }
+      if (have < expectedSize || expectedSize === 0) {
+         var ranCurl = false;
+         if (this.config.fastDownloadMode && typeof ExternalProcess !== "undefined") {
+            var headerFile = this.writeCurlHeaderFile();
+            var args = ["-s", "-S", "-L", "--fail", this.normalizeBaseUrl() + endpoint, "-o", partPath];
+            if (have > 0) args.push("-C", "-");
+            if (headerFile) args.push("-H", "@" + headerFile);
+            var proc = new ExternalProcess;
+            try {
+               ranCurl = proc.start("curl", args);
+            } catch (e) {
+               ranCurl = false;
+            }
+            if (ranCurl) {
+               while (proc.isStarting) processUIMessages();
+               while (proc.isRunning) {
+                  processUIMessages();
+                  sleepMs(20);
+               }
+            }
+            if (headerFile && File.exists(headerFile)) File.remove(headerFile);
+            // The .part stays: the next attempt resumes it.
+            if (ranCurl && proc.exitCode !== 0) throw new Error("transfer stopped (curl exit code " + proc.exitCode + ")");
+         }
+         // No curl: PixInsight's own transfer, from the start (it cannot resume).
+         if (!ranCurl) this.downloadFileToDisk(endpoint, partPath, null);
+      }
+
+      var got = getFileSize(partPath);
+      if (got !== expectedSize) {
+         throw new Error("got " + got + " of " + expectedSize + " bytes");
+      }
+      if (File.exists(targetPath)) File.remove(targetPath);
+      File.move(partPath, targetPath);
+   };
+
+   /**
+    * Builds a zip of the chosen raw sub-frames on the server, waits for it, and downloads it to
+    * `destZip`. Returns the file size. The job/token flow is the same one the web app uses.
+    */
+   this.downloadSubframes = function(objectId, pick, destZip, onStatus) {
       var start = this.request("POST", "/api/v1/library/download/objects/" + encodeURIComponent(objectId) + "/subframes",
-                               { dates: dates, includeVariants: true });
+                               this.subframesBody(pick));
       if (!start.ok) throw new Error(start.error || "The server could not prepare the sub-frames");
       var jobId = start.data.jobId;
       var token = null;
@@ -1470,12 +1600,54 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.sessionsTree.setHeaderText(1, "Filter & Exposure");
    this.sessionsTree.setHeaderText(2, "Subframes");
    this.sessionsTree.setHeaderText(3, "Camera / Telescope");
-   this.sessionsTree.setScaledMinSize(480, 160);
+   this.sessionsTree.setScaledMinSize(480, 120);
+   this.sessionsTree.toolTip = "Tick the nights to download";
+   // Ticking a night changes the filters on offer.
+   this.sessionsTree.onNodeUpdated = function() {
+      self.refreshFilterChoices();
+   };
+
+   // Filters of the ticked nights
+   this.filterTree = new TreeBox(this);
+   this.filterTree.headerVisible = true;
+   this.filterTree.numberOfColumns = 1;
+   this.filterTree.setHeaderText(0, "Filters");
+   this.filterTree.rootDecoration = false;
+   this.filterTree.setScaledMinSize(160, 80);
+   this.filterTree.toolTip = "Tick the filters to download";
+
+   this.keptOnlyCheck = new CheckBox(this);
+   this.keptOnlyCheck.text = "Kept sub-frames only";
+   this.keptOnlyCheck.checked = true;
+   this.keptOnlyCheck.toolTip = "Leave out the sub-frames rejected in Nebulis (your own reject, or graded bad by Frame Analysis). " +
+                                "Frames not measured yet are kept.";
+
+   this.zipCheck = new CheckBox(this);
+   this.zipCheck.text = "As one zip (built on the server)";
+   this.zipCheck.checked = false;
+   this.zipCheck.toolTip = "Download one zip and unpack it, as before. Off: one file at a time, skipping the files " +
+                           "already in the lights folder and resuming a cut transfer.";
+
+   var downloadOptionsSizer = new VerticalSizer;
+   downloadOptionsSizer.spacing = 4;
+   downloadOptionsSizer.add(this.keptOnlyCheck);
+   downloadOptionsSizer.add(this.zipCheck);
+   downloadOptionsSizer.addStretch();
+
+   var pickSizer = new HorizontalSizer;
+   pickSizer.spacing = 8;
+   pickSizer.add(this.filterTree, 40);
+   pickSizer.add(downloadOptionsSizer, 60);
+
+   var sessionsSizer = new VerticalSizer;
+   sessionsSizer.spacing = 6;
+   sessionsSizer.add(this.sessionsTree, 65);
+   sessionsSizer.add(pickSizer, 35);
 
    var sessionDetailSizer = new HorizontalSizer;
    sessionDetailSizer.spacing = 8;
    sessionDetailSizer.add(this.detailGroupBox, 48);
-   sessionDetailSizer.add(this.sessionsTree, 52);
+   sessionDetailSizer.add(sessionsSizer, 52);
 
    // Download Action Area (Download directory field is kept in Settings window!)
    this.pathPreviewLabel = new Label(this);
@@ -1492,8 +1664,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.downloadButton = new PushButton(this);
    this.downloadButton.text = "Download Light Subframes (Sessions)";
    this.downloadButton.styleSheet = "font-weight: bold; background-color: #0088cc; color: white; padding: 7px 18px; font-size: 10pt;";
-   this.downloadButton.toolTip = "Download all light subframes for this object into your local lights folder";
+   this.downloadButton.toolTip = "Download the ticked nights' light sub-frames into your local lights folder";
+   this.downloading = false;
+   this.stopRequested = false;
    this.downloadButton.onClick = function() {
+      // While a download runs, the same button stops it after the current file.
+      if (self.downloading) {
+         self.stopRequested = true;
+         self.downloadButton.text = "Stopping...";
+         return;
+      }
       self.startWorkspaceDownload();
    };
 
@@ -2025,17 +2205,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          for (var s = 0; s < this.currentSessions.length; ++s) {
             var sess = this.currentSessions[s];
             var sNode = new TreeBoxNode(this.sessionsTree);
+            sNode.checkable = true;
+            sNode.checked = true;
+            sNode.session = sess;
 
             // Col 0: Session Date
             var dateStr = sess.sessionDate || sess.date || "Unknown Date";
             sNode.setText(0, dateStr);
 
-            // Col 1: Filter & Exposure
-            var filterVal = sess.filter || "No filter";
-            var expVal = sess.exposure ? String(sess.exposure) : (sess.exposureSec ? (sess.exposureSec + "s") : "");
-            if (expVal && !expVal.toLowerCase().endsWith("s")) expVal += "s";
-            var filterCol = filterVal + (expVal ? (" (" + expVal + ")") : "");
-            sNode.setText(1, filterCol);
+            // Col 1: every filter and exposure of the night
+            sNode.setText(1, sessionFilterText(sess));
 
             // Col 2: Subframes count
             var subframeCount = (sess.subFrameCount !== undefined && sess.subFrameCount !== null)
@@ -2056,6 +2235,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       } catch (sessErr) {
          this.log("Sessions info: " + sessErr.message);
       }
+      this.refreshFilterChoices();
 
       // Load processing project summary
       this.loadProcessingProject();
@@ -2107,9 +2287,63 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       return false;
    };
 
+   /** The ticked nights' sessions. */
+   this.checkedSessions = function() {
+      var out = [];
+      for (var i = 0; i < this.sessionsTree.numberOfChildren; ++i) {
+         var node = this.sessionsTree.child(i);
+         if (node.checked && node.session) out.push(node.session);
+      }
+      return out;
+   };
+
+   /** Lists the ticked nights' filters, keeping each one's tick (a new filter comes ticked). */
+   this.refreshFilterChoices = function() {
+      var was = {};
+      for (var i = 0; i < this.filterTree.numberOfChildren; ++i) {
+         var old = this.filterTree.child(i);
+         was[old.text(0)] = old.checked;
+      }
+      this.filterTree.clear();
+      var filters = filtersOfSessions(this.checkedSessions());
+      for (var f = 0; f < filters.length; ++f) {
+         var node = new TreeBoxNode(this.filterTree);
+         node.checkable = true;
+         node.checked = was[filters[f]] !== undefined ? was[filters[f]] : true;
+         node.setText(0, filters[f]);
+      }
+   };
+
+   /**
+    * What to download: { dates, filters, keptOnly }. `filters` is empty when every filter is
+    * ticked, so frames with no filter in their name still come down. Null when nothing is ticked.
+    */
+   this.downloadPick = function() {
+      var sessions = this.checkedSessions();
+      var dates = [];
+      for (var d = 0; d < sessions.length; ++d) {
+         if (sessions[d].date && dates.indexOf(sessions[d].date) < 0) dates.push(sessions[d].date);
+      }
+      if (dates.length === 0) return null;
+      var filters = [];
+      var all = true;
+      for (var i = 0; i < this.filterTree.numberOfChildren; ++i) {
+         var node = this.filterTree.child(i);
+         if (node.checked) filters.push(node.text(0));
+         else all = false;
+      }
+      if (!all && filters.length === 0) return null;
+      return { dates: dates, filters: all ? [] : filters, keptOnly: this.keptOnlyCheck.checked };
+   };
+
    this.startWorkspaceDownload = function() {
       if (!this.selectedObject) {
          (new MessageBox("Please select an object first.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
+         return;
+      }
+      var pick = this.downloadPick();
+      if (!pick) {
+         (new MessageBox("Tick at least one night and one filter to download.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
          return;
       }
 
@@ -2120,10 +2354,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       var lightsDir = nebulisConfig.getResolvedLightsDir(objCleanName);
       var projDir = nebulisConfig.getResolvedProjectDir(objCleanName);
 
-      this.log("Starting lights download for " + objCleanName);
+      this.log("Starting lights download for " + objCleanName + ": " + pick.dates.length + " night(s)" +
+               (pick.filters.length > 0 ? ", filters " + pick.filters.join(", ") : ", all filters") +
+               (pick.keptOnly ? ", kept sub-frames only" : ""));
       this.log("Target Directory: " + lightsDir);
       processUIMessages();
 
+      this.downloading = true;
+      this.stopRequested = false;
+      var buttonText = this.downloadButton.text;
+      this.downloadButton.text = "Stop Download";
       try {
          if (!File.directoryExists(targetObjDir)) {
             File.createDirectory(targetObjDir, true);
@@ -2135,35 +2375,76 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             File.createDirectory(projDir, true);
          }
 
-         // Every session's raw sub-frames, built into one zip by the server.
-         var sessions = this.client.fetchSessions(objId);
-         var dates = [];
-         for (var d = 0; d < sessions.length; ++d) {
-            if (sessions[d].date && dates.indexOf(sessions[d].date) < 0) dates.push(sessions[d].date);
-         }
-         if (dates.length === 0) throw new Error("This object has no sessions to download.");
+         var summary = this.zipCheck.checked
+            ? this.downloadLightsAsZip(objId, pick, lightsDir)
+            : this.downloadLightsFileByFile(objId, pick, lightsDir);
 
-         var zipDest = lightsDir + "/subframes.zip";
-         var self2 = this;
-         this.log("Preparing sub-frames from " + dates.length + " session(s) on the server...");
-         processUIMessages();
-         var zipBytes = this.client.downloadSubframes(objId, dates, zipDest, function(done, total) {
-            self2.log("Server is packing sub-frames: " + done + " / " + total);
-         });
-         this.log("Downloaded " + zipBytes + " bytes. Unpacking...");
-         processUIMessages();
-         var unpacked = this.unzipInto(zipDest, lightsDir);
-         if (unpacked) File.remove(zipDest);
-
-         var summaryMsg = "Lights download completed successfully!\n\n" +
+         var summaryMsg = summary + "\n\n" +
                           "• Target Object: " + (this.selectedObject.name || objId) + "\n" +
-                          "• Lights saved to:\n  " + lightsDir +
-                          (unpacked ? "" : "\n\nThe archive could not be unpacked automatically. Unzip subframes.zip in that folder.");
+                          "• Lights saved to:\n  " + lightsDir;
          (new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok)).execute();
       } catch (err) {
          this.log("Download failed: " + err.message);
          (new MessageBox("Download failed: " + err.message, "Nebulis Error", StdIcon_Error, StdButton_Ok)).execute();
+      } finally {
+         this.downloading = false;
+         this.stopRequested = false;
+         this.downloadButton.text = buttonText;
       }
+   };
+
+   /**
+    * One file at a time from the library, into `<lights>/<night>/<filter>/`. A file already there at
+    * the same size is skipped, so running it again only fetches what is missing or was cut.
+    */
+   this.downloadLightsFileByFile = function(objId, pick, lightsDir) {
+      var files = this.client.listSubframes(objId, pick);
+      var plan = planSubframeFiles(files, lightsDir, function(p) {
+         return File.exists(p) ? getFileSize(p) : -1;
+      });
+      this.log(files.length + " sub-frame(s): " + plan.skip.length + " already here, " + plan.fetch.length +
+               " to download (" + Math.round(plan.bytes / (1024 * 1024)) + " MB).");
+      processUIMessages();
+
+      var fetched = 0;
+      var failed = [];
+      for (var i = 0; i < plan.fetch.length; ++i) {
+         if (this.stopRequested) break;
+         var item = plan.fetch[i];
+         try {
+            this.client.downloadLibraryFile(item.file.path, item.target, item.file.size);
+            fetched++;
+            this.log("[" + (i + 1) + "/" + plan.fetch.length + "] " + item.file.night + " / " + (item.file.filter || "No filter") + " / " + item.file.name);
+         } catch (e) {
+            failed.push(item.file.name);
+            this.log("[" + (i + 1) + "/" + plan.fetch.length + "] " + item.file.name + " failed: " + e.message);
+         }
+         processUIMessages();
+      }
+
+      var msg = (this.stopRequested ? "Lights download stopped." : "Lights download completed.") + "\n\n" +
+                "• Downloaded: " + fetched + " file(s)\n" +
+                "• Already here: " + plan.skip.length + " file(s)";
+      if (failed.length > 0) msg += "\n• Failed: " + failed.length + " file(s)";
+      if (failed.length > 0 || this.stopRequested) msg += "\n\nDownload again to fetch the rest: the files already here are skipped.";
+      return msg;
+   };
+
+   /** The server zips the frames, the connector downloads and unpacks the zip (the older way, kept for slow links). */
+   this.downloadLightsAsZip = function(objId, pick, lightsDir) {
+      var zipDest = lightsDir + "/subframes.zip";
+      var self2 = this;
+      this.log("Preparing sub-frames from " + pick.dates.length + " session(s) on the server...");
+      processUIMessages();
+      var zipBytes = this.client.downloadSubframes(objId, pick, zipDest, function(done, total) {
+         self2.log("Server is packing sub-frames: " + done + " / " + total);
+      });
+      this.log("Downloaded " + zipBytes + " bytes. Unpacking...");
+      processUIMessages();
+      var unpacked = this.unzipInto(zipDest, lightsDir);
+      if (unpacked) File.remove(zipDest);
+      return "Lights download completed." +
+             (unpacked ? "" : "\n\nThe archive could not be unpacked automatically. Unzip subframes.zip in that folder.");
    };
 
    this.exportWorkspaceIcons = function() {
@@ -2264,6 +2545,10 @@ if (typeof module !== "undefined" && module.exports) {
       NebulisSettings: NebulisSettings,
       NebulisClient: NebulisClient,
       CalibrationMatcher: CalibrationMatcher,
+      sessionFilterText: sessionFilterText,
+      filtersOfSessions: filtersOfSessions,
+      subframeLocalPath: subframeLocalPath,
+      planSubframeFiles: planSubframeFiles,
       DSOThumbnailControl: DSOThumbnailControl,
       NebulisSettingsDialog: NebulisSettingsDialog,
       NebulisDialog: NebulisDialog

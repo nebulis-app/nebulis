@@ -60,6 +60,16 @@ beforeAll(async () => {
     id, 'Andromeda Galaxy', 'Galaxy', 'Andromeda', '', null, null, null, null);
   stmts.addSession.run(id, '2024-10-08');
 
+  // A DWARF 3 night as its RAW TELE folder names the sub-frames: `60s60` is 60 s at gain 60 (#115).
+  const dwarf = 'M76';
+  fs.mkdirSync(path.join(LIBRARY_DIR, dwarf), { recursive: true });
+  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_60s60_Astro_20261103-210052583_18C.fits'), 'fits-a');
+  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_60s60_Astro_20261103-210152583_18C.fits'), 'fits-b');
+  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_120s60_VIS_20261103-211052583_18C.fits'), 'fits-vis');
+  stmts.upsertObject.run(dwarf, dwarf, 3, new Date().toISOString(), 0, null,
+    dwarf, 'Little Dumbbell Nebula', 'Planetary Nebula', 'Perseus', '', null, null, null, null);
+  stmts.addSession.run(dwarf, '2026-11-03');
+
   const biasDir = path.join(getArchiveDir(null), 'Bias', 'G100_TECm8');
   fs.mkdirSync(biasDir, { recursive: true });
   fs.writeFileSync(path.join(biasDir, 'Bias_5.0s_Bin1_Dark_gain100_20260815-193219_2deg_-8.0C_0001.fit'), 'frame-bytes');
@@ -69,6 +79,14 @@ afterAll(async () => {
   await new Promise<void>(resolve => server.close(() => resolve()));
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
+
+// PJSR `#directives` are not JavaScript; stripping them lets Node evaluate the script's pure logic.
+function loadScript() {
+  const code = SCRIPT.replace(/^#.*$/gm, '// pjsr directive');
+  const mod: { exports: any } = { exports: {} }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  new Function('module', 'exports', code)(mod, mod.exports);
+  return mod.exports;
+}
 
 type Env = { ok: boolean; data: any; error?: { code: string; message: string } }; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function api(method: string, p: string, body?: unknown): Promise<{ status: number; body: Env }> {
@@ -93,6 +111,7 @@ describe('connector → server contract: endpoint list', () => {
       '/api/v1/library/download/objects/',
       '/api/v1/library/download/status/',
       '/api/v1/library/download/tmp/',
+      '/api/v1/library/file',
       '/api/v1/library/objects',
       '/api/v1/library/objects/',
       '/api/v1/meta/version',
@@ -100,8 +119,8 @@ describe('connector → server contract: endpoint list', () => {
   });
 
   it('only builds object sub-paths the server has (sessions, files, thumbnail, project-archives, subframes)', () => {
-    const subs = [...SCRIPT.matchAll(/"\/api\/v1\/library\/(?:objects|download\/objects)\/" \+ [^;]*?\+ "(\/[a-z-]+)"/g)].map(m => m[1]);
-    expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes']));
+    const subs = [...SCRIPT.matchAll(/"\/api\/v1\/library\/(?:objects|download\/objects)\/" \+ [^;]*?\+ "(\/[a-z/-]+)"/g)].map(m => m[1]);
+    expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list']));
   });
 
   it('does not put the API key on the command line or send passwords', () => {
@@ -137,6 +156,15 @@ describe('connector → server contract: response shapes', () => {
     expect(night.filters).toEqual(['LP']);
     expect(night.exposures).toEqual([10]);
     expect(night.subFrameCount).toBe(2);
+  });
+
+  it('GET /library/objects/:id/sessions → the filters and exposures of a DWARF night, which the session tree shows', async () => {
+    const { body } = await api('GET', '/library/objects/M76/sessions');
+    const night = body.data.find((s: { date: string }) => s.date === '2026-11-03');
+    expect(night.filters).toEqual(['Astro', 'VIS']);
+    expect(night.exposures).toEqual([60, 120]);
+    // What the script puts in the "Filter & Exposure" column.
+    expect(loadScript().sessionFilterText(night)).toBe('Astro, VIS (60s, 120s)');
   });
 
   it('GET /library/objects/:id/files answers (the script treats a failure as "no files")', async () => {
@@ -199,6 +227,37 @@ describe('connector → server contract: response shapes', () => {
     expect(bytes.subarray(0, 2).toString()).toBe('PK');
   });
 
+  it('sub-frame list: POST …/subframes/list → { files[] } with path, name, night, filter and size', async () => {
+    const { status, body } = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], includeVariants: true });
+    expect(status).toBe(200);
+    expect(body.data.files).toHaveLength(3);
+    for (const f of body.data.files) {
+      expect(typeof f.path).toBe('string');
+      expect(typeof f.name).toBe('string');
+      expect(f.night).toBe('2026-11-03');
+      expect(typeof f.size).toBe('number');
+    }
+    expect(body.data.totalBytes).toBe(body.data.files.reduce((n: number, f: { size: number }) => n + f.size, 0));
+
+    // Every listed path is one GET /library/file serves, byte for byte, and in parts (resume).
+    const first = body.data.files.find((f: { name: string }) => f.name.includes('210052583'));
+    const whole = await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(first.path)}`);
+    expect(whole.status).toBe(200);
+    expect(await whole.text()).toBe('fits-a');
+    const rest = await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(first.path)}`, { headers: { Range: 'bytes=4-' } });
+    expect(rest.status).toBe(206);
+    expect(await rest.text()).toBe('-a');
+  });
+
+  it('sub-frame list: the filters the connector ticks narrow the list, as they do the zip', async () => {
+    const { body } = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], filters: ['VIS'], keptOnly: true, includeVariants: true });
+    expect(body.data.files.map((f: { name: string; filter: string }) => [f.name, f.filter]))
+      .toEqual([['M 76_120s60_VIS_20261103-211052583_18C.fits', 'VIS']]);
+    const none = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], filters: ['Ha'] });
+    expect(none.status).toBe(404);
+    expect(none.body.error?.code).toBe('NO_FILES');
+  });
+
   it('GET /library/objects/:id/project-archives → array (the Project Sync list)', async () => {
     const { body } = await api('GET', '/library/objects/M31/project-archives');
     expect(Array.isArray(body.data)).toBe(true);
@@ -229,13 +288,6 @@ describe('connector → server contract: response shapes', () => {
 });
 
 describe('connector script: loads outside PixInsight and parses real server responses', () => {
-  // PJSR `#directives` are not JavaScript; stripping them lets Node evaluate the script's pure logic.
-  function loadScript() {
-    const code = SCRIPT.replace(/^#.*$/gm, '// pjsr directive');
-    const mod: { exports: any } = { exports: {} }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    new Function('module', 'exports', code)(mod, mod.exports);
-    return mod.exports;
-  }
 
   it('exports its classes', () => {
     const m = loadScript();
@@ -265,5 +317,43 @@ describe('connector script: loads outside PixInsight and parses real server resp
     const client = new m.NebulisClient(new m.NebulisSettings());
     expect(client.parseApiText(JSON.stringify({ ok: false, error: { code: 'UNAUTHORIZED', message: 'Sign in' } })).statusCode).toBe(401);
     expect(client.parseApiText('<html>502 Bad Gateway</html>').ok).toBe(false);
+  });
+});
+
+describe('connector script: choosing and placing sub-frames', () => {
+  it('shows every filter and exposure of a night, and still reads the older single-value fields', () => {
+    const m = loadScript();
+    expect(m.sessionFilterText({ filters: ['HO'], exposures: [60] })).toBe('HO (60s)');
+    expect(m.sessionFilterText({ filters: [], exposures: [] })).toBe('No filter');
+    expect(m.sessionFilterText({ filter: 'L', exposureSec: 300 })).toBe('L (300s)');
+  });
+
+  it('offers each filter of the ticked nights once', () => {
+    const m = loadScript();
+    expect(m.filtersOfSessions([{ filters: ['VIS', 'Astro'] }, { filters: ['Astro', 'HO'] }, {}])).toEqual(['Astro', 'HO', 'VIS']);
+  });
+
+  it('puts a file under <lights>/<night>/<filter>/ with names safe on Windows', () => {
+    const m = loadScript();
+    expect(m.subframeLocalPath('/w/lights', { night: '2026-11-03', filter: 'HO', name: 'M 76_60s60_x.fits' }))
+      .toBe('/w/lights/2026-11-03/HO/M 76_60s60_x.fits');
+    expect(m.subframeLocalPath('/w/lights', { night: '2026-11-03', filter: null, name: 'a:b.fits' }))
+      .toBe('/w/lights/2026-11-03/No filter/a_b.fits');
+    expect(m.subframeLocalPath('/w', { night: '2026-11-03', filter: '../x', name: '../../evil.fits' }))
+      .toBe('/w/2026-11-03/__x/__.._evil.fits');
+  });
+
+  it('skips the files already there at the same size, and fetches the missing and the short ones', () => {
+    const m = loadScript();
+    const files = [
+      { night: 'n', filter: 'HO', name: 'a.fits', size: 10 },
+      { night: 'n', filter: 'HO', name: 'b.fits', size: 20 },
+      { night: 'n', filter: 'HO', name: 'c.fits', size: 30 },
+    ];
+    const local: Record<string, number> = { '/l/n/HO/a.fits': 10, '/l/n/HO/b.fits': 5 };
+    const plan = m.planSubframeFiles(files, '/l', (p: string) => local[p] ?? -1);
+    expect(plan.skip.map((x: { file: { name: string } }) => x.file.name)).toEqual(['a.fits']);
+    expect(plan.fetch.map((x: { file: { name: string } }) => x.file.name)).toEqual(['b.fits', 'c.fits']);
+    expect(plan.bytes).toBe(50);
   });
 });

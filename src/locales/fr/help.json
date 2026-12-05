@@ -826,7 +826,7 @@
     "step3Title": "Créer une clé d’API",
     "step3Body": "Ouvrez Réglages → Clés d’API, créez une clé portant le nom de votre ordinateur et copiez-la. Elle n’est affichée qu’une fois. La clé a vos droits : une clé admin peut téléverser des fichiers de projet, une clé lecteur peut seulement parcourir et télécharger.",
     "step4Title": "Se connecter et l’utiliser",
-    "step4Body": "Dans PixInsight, ouvrez Script → Nebulis → Nebulis Connector, cliquez sur Réglages, saisissez l’adresse de ce serveur et la clé, puis testez la connexion. « Library & Download » récupère les poses d’une nuit, « Calibration Library » trouve les darks, flats et bias adaptés, et « Project Sync » range les icônes de processus et fichiers de projet avec l’objet, dans Archives de projet.",
+    "step4Body": "Dans PixInsight, ouvrez Script → Nebulis → Nebulis Connector, cliquez sur Réglages, saisissez l’adresse de ce serveur et la clé, puis testez la connexion. « Library & Download » récupère les poses des nuits et des filtres que vous cochez, seulement les poses gardées si vous le souhaitez, dans un dossier par nuit et par filtre. Relancé, il ne récupère que ce qui manque. « Calibration Library » trouve les darks, flats et bias adaptés, et « Project Sync » range les icônes de processus et fichiers de projet avec l’objet, dans Archives de projet.",
     "troubleshooting": "Si l’URL du dépôt n’affiche rien, la fonctionnalité est désactivée. Le téléversement de fichiers de projet nécessite la commande curl, fournie avec Windows 10 et ultérieur, macOS et la plupart des systèmes Linux."
   },
   "troubleshooting": {

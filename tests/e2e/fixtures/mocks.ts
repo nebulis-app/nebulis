@@ -973,6 +973,10 @@ export async function mockAllRoutes(page: Page) {
     r.fulfill(json(ok([MOCK.sessions[0]]))));
   await page.route('**/api/library/objects/M42/integration', r =>
     r.fulfill(json(ok({ totalExposure: 600, stackedFrames: 120, sessions: 3 }))));
+  // The object page's signal-to-noise query: without this, `objects/**` answers it with an object, which has no
+  // `filters`, and the Integration card crashed the page in every spec that opens an object.
+  await page.route('**/api/library/objects/*/integration/snr*', r =>
+    r.fulfill(json(ok({ objectId: 'M42', goal: 100, filters: [] }))));
   await page.route('**/api/library/objects/M42/sessions', r => r.fulfill(json(ok(MOCK.sessions))));
   // Same catch-all hazard as the sessions endpoints above: without this,
   // `objects/**` answers the object page's capture query with a single object.

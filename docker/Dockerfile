@@ -8,7 +8,6 @@
 # arm64 build under QEMU got stuck for six hours in vite's "rendering chunks" step
 # (v2.2.0-beta run 41141817614). The native modules the server needs are installed per-arch
 # in the prod-deps stage.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS deps
 FROM --platform=$BUILDPLATFORM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS deps
 
 WORKDIR /app
@@ -28,10 +27,6 @@ COPY package.json pnpm-lock.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile --config.strict-dep-builds=false
 
-# Only what the Vite build reads, so a change under server/ no longer rebuilds the web app.
-# vite.config.ts imports one server helper, and Vite reads every tsconfig the root one
-# references, server/tsconfig.json included. Type checking is not repeated here: CI runs
-# `pnpm run typecheck` and `typecheck:server` on every change (.github/workflows/ci-tests.yml).
 # ── Stage 2: Web app ────────────────────────────────────────────────
 # Only what the Vite build reads, so a change under server/ does not rebuild the web app.
 # vite.config.ts imports one server helper, and Vite reads every tsconfig the root one
@@ -45,7 +40,6 @@ COPY public/ ./public/
 COPY src/ ./src/
 RUN pnpm exec vite build
 
-# ── Stage 2: Production image ───────────────────────────────────────
 # ── Stage 3: Server JavaScript ──────────────────────────────────────
 # Each .ts file becomes a .js file in the same place, not one bundle: the server finds its
 # files (the PixInsight connector, catalog data, the frame-analysis worker) next to its own
@@ -63,7 +57,6 @@ RUN pnpm exec tsc -p server/tsconfig.json --noCheck --sourceMap --outDir /app/ou
 # on a different platform; the glibc prebuilt that ships in the standard
 # @img/sharp-linux-{arch} package "just works" on Debian. Built for the target
 # architecture; only its node_modules goes into the image, so pnpm does not.
-FROM node:24-bookworm-slim AS prod-deps
 FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS prod-deps
 WORKDIR /app
 ENV npm_config_store_dir=/pnpm/store
@@ -73,10 +66,6 @@ COPY package.json pnpm-lock.yaml .npmrc ./
 RUN --mount=type=cache,id=pnpm-store-prod,target=/pnpm/store \
   pnpm install --frozen-lockfile --prod --config.strict-dep-builds=false \
   && pnpm rebuild better-sqlite3 sharp
-
-# ── Stage 5: Production image ───────────────────────────────────────
-FROM node:24-bookworm-slim
-
 
 # ── Stage 5: Production image ───────────────────────────────────────
 FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
@@ -92,19 +81,8 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Same store variable as stage 1: pnpm refuses to mix store locations within one install.
-ENV npm_config_store_dir=/pnpm/store
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-
-RUN corepack enable
-
-# Production dependencies only, exactly as locked (tsx, which runs the server, is one of them).
-COPY package.json pnpm-lock.yaml .npmrc ./
-RUN --mount=type=cache,id=pnpm-store-prod,target=/pnpm/store \
-  pnpm install --frozen-lockfile --prod --config.strict-dep-builds=false \
-  && pnpm rebuild better-sqlite3 sharp
-
-# Copy server source (tsx runs TypeScript directly) + bundled catalog data.
+# No pnpm here: the production dependencies come built from prod-deps, so the package
+# manager and its cache stay out of the image.
 # --chmod: the image runs as `node`, so a 600 file in the build context must not crash boot.
 COPY --chmod=a+r package.json ./
 COPY --from=prod-deps /app/node_modules ./node_modules
@@ -157,5 +135,4 @@ LABEL org.opencontainers.image.title="Nebulis" \
 COPY docker/entrypoint.sh /usr/local/bin/nebulis-entrypoint
 RUN chmod +x /usr/local/bin/nebulis-entrypoint
 ENTRYPOINT ["tini", "--", "nebulis-entrypoint"]
-CMD ["node", "--import", "tsx", "server/index.ts"]
 CMD ["node", "--enable-source-maps", "server/index.js"]

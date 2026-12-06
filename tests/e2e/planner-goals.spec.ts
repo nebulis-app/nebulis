@@ -63,7 +63,7 @@ test.describe('Plan My Night: goals', () => {
     await page.route('**/api/library/integration/progress', r => r.fulfill(json(ok([]))));
     await page.goto('/planner');
     await openPlanMyNight(page);
-    await expect(page.getByLabel('Favor objects with time left toward their goals')).toHaveCount(0);
+    await expect(page.getByLabel('Favor objects with goals left, those closest to a clean stack first')).toHaveCount(0);
   });
 
   test.describe('with a goal on Orion', () => {
@@ -75,7 +75,7 @@ test.describe('Plan My Night: goals', () => {
     });
 
     test('the switch is on by default', async ({ page }) => {
-      await expect(page.getByLabel('Favor objects with time left toward their goals')).toBeChecked();
+      await expect(page.getByLabel('Favor objects with goals left, those closest to a clean stack first')).toBeChecked();
     });
 
     test('building sends the goals with the candidates and asks the server to favor them', async ({ page }) => {
@@ -86,8 +86,8 @@ test.describe('Plan My Night: goals', () => {
       expect(posted.body?.favorGoals).toBe(true);
       const targets = posted.body?.targets as { id: string; goals?: unknown[] }[];
       expect(targets.find(t => t.id === 'M42')?.goals).toEqual([
-        { filter: 'Ha', goalSec: 36000, remainingSec: 28800 },
-        { filter: 'OIII', goalSec: 18000, remainingSec: 0 },
+        { filter: 'Ha', goalSec: 36000, remainingSec: 28800, snrHoursLeft: null },
+        { filter: 'OIII', goalSec: 18000, remainingSec: 0, snrHoursLeft: null },
       ]);
       // An object with no goal is sent as it always was.
       expect(targets.find(t => t.id === 'M45')?.goals).toBeUndefined();
@@ -95,7 +95,7 @@ test.describe('Plan My Night: goals', () => {
 
     test('switching it off plans exactly as before: no goals sent, nothing favored', async ({ page }) => {
       const posted = await mockPlan(page);
-      await page.getByLabel('Favor objects with time left toward their goals').uncheck();
+      await page.getByLabel('Favor objects with goals left, those closest to a clean stack first').uncheck();
       await page.getByRole('button', { name: 'Build my plan' }).click();
       await expect(page.getByText('Add to', { exact: false }).first()).toBeVisible();
 

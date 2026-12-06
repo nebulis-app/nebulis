@@ -1264,11 +1264,13 @@ function NebulisClient(config) {
 
       var chunkSize = status.chunkSize;
       var sent = status.receivedBytes || 0;
-      progress.add(1, 0, size);
+      // What the server has already counts from the first view on: a resumed upload does not start from zero.
       progress.partial(sent);
+      progress.add(1, 0, size);
       var stop = function() {
          log("Upload stopped: " + formatBytes(sent) + " of " + formatBytes(size) + " on the server. Upload the same file again to send the rest.");
-         progress.failed(size);
+         // A stop is not a failure: the parts sent stay on the server, and the progress says so.
+         progress.partial(sent);
          return { stopped: true, uploadId: uploadId, sentBytes: sent, size: size };
       };
       var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";

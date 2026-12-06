@@ -24,6 +24,7 @@
 // ----------------------------------------------------------------------------
 
 #include <pjsr/DataType.jsh>
+#include <pjsr/UndoFlag.jsh>
 
 var DT_Boolean = (typeof DataType_Boolean !== "undefined") ? DataType_Boolean : 0;
 var DT_Int32 = (typeof DataType_Int32 !== "undefined") ? DataType_Int32 : 5;
@@ -548,6 +549,98 @@ function nebulisError(code, message, status) {
 }
 
 // ----------------------------------------------------------------------------
+// Chunked uploads: helpers
+// ----------------------------------------------------------------------------
+
+/** From this size up, project archives (and large pictures filed under the object) go in parts through /uploads. */
+var CHUNKED_UPLOAD_MIN_BYTES = 64 * 1024 * 1024;
+
+/** The key of an upload in progress: the same file (path, size, date) to the same object and target. */
+function pendingUploadKey(target, objectId, filePath, size) {
+   var mtime = "";
+   try {
+      if (typeof FileInfo !== "undefined") {
+         var fi = new FileInfo(filePath);
+         if (fi.lastModified) mtime = String(fi.lastModified.getTime ? fi.lastModified.getTime() : fi.lastModified);
+      }
+   } catch (e) { mtime = ""; }
+   return [target, objectId, filePath, size, mtime].join("|");
+}
+
+/** The uploads in progress, kept in Settings so a later run (or another script) resumes them. */
+function readPendingUploads() {
+   try {
+      if (typeof Settings === "undefined") return {};
+      var raw = Settings.read(SETTINGS_MODULE + "/PendingUploads", DT_String);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === "object") ? parsed : {};
+   } catch (e) {
+      return {};
+   }
+}
+
+function readPendingUploadsExcept(key) {
+   var all = readPendingUploads();
+   delete all[key];
+   return all;
+}
+
+function writePendingUploads(pending) {
+   try {
+      // The server forgets an upload left alone for a day: so does this list, after two.
+      var keep = {};
+      var limit = Date.now() - 2 * 24 * 3600 * 1000;
+      for (var k in pending) {
+         var at = Date.parse(pending[k].startedAt || "");
+         if (!isFinite(at) || at >= limit) keep[k] = pending[k];
+      }
+      if (typeof Settings !== "undefined") Settings.write(SETTINGS_MODULE + "/PendingUploads", DT_String, JSON.stringify(keep));
+   } catch (e) { /* resuming is a bonus */ }
+}
+
+/** Copies `length` bytes of `src` from `offset` into a new file `dest`. */
+function copyFileRange(src, offset, length, dest) {
+   var f = new File;
+   f.openForReading(src);
+   try {
+      f.position = offset;
+      if (f.position !== offset && typeof f.seek === "function") f.seek(offset, 0);
+      var bytes = f.read(DT_ByteArray, length);
+      var out = new File;
+      out.createForWriting(dest);
+      out.write(bytes);
+      out.close();
+   } finally {
+      f.close();
+   }
+}
+
+/**
+ * The file's sha256 (64 hex digits) from the system's own tool (shasum on macOS, sha256sum on Linux,
+ * certutil on Windows), or "" when none answers: the server then checks the size only.
+ */
+function fileSha256(filePath) {
+   if (typeof ExternalProcess === "undefined") return "";
+   var attempts = [["shasum", ["-a", "256", filePath]], ["sha256sum", [filePath]], ["certutil", ["-hashfile", filePath, "SHA256"]]];
+   for (var a = 0; a < attempts.length; ++a) {
+      try {
+         var proc = new ExternalProcess;
+         if (!proc.start(attempts[a][0], attempts[a][1])) continue;
+         while (proc.isStarting) processUIMessages();
+         while (proc.isRunning) {
+            processUIMessages();
+            sleepMs(100);
+         }
+         if (proc.exitCode !== 0) continue;
+         var text = String(proc.stdout.utf8ToString()).replace(/ /g, "");
+         var m = text.match(/\b([0-9a-fA-F]{64})\b/);
+         if (m) return m[1].toLowerCase();
+      } catch (e) { /* try the next tool */ }
+   }
+   return "";
+}
+
+// ----------------------------------------------------------------------------
 // Configuration & Settings Persistence
 // ----------------------------------------------------------------------------
 
@@ -682,6 +775,8 @@ nebulisConfig.load();
  */
 function NebulisClient(config) {
    this.config = config;
+   /** From this size up, uploads go in parts (see uploadChunked). */
+   this.chunkedUploadMinBytes = CHUNKED_UPLOAD_MIN_BYTES;
 
    this.normalizeBaseUrl = function() {
       return serverBaseUrl(this.config.serverUrl);
@@ -1045,12 +1140,164 @@ function NebulisClient(config) {
 
    /**
     * Uploads a local file (.zip project bundle, .xpsm process icons, .pxiproject) as a project
-    * archive. Streams the file through curl as multipart, so a multi-GB project never has to fit
-    * in PixInsight's memory. Requires an admin key (same rule as the web upload).
+    * archive. From CHUNKED_UPLOAD_MIN_BYTES up it goes in parts through /uploads, which resume
+    * after a cut (see uploadChunked); smaller files, and servers without /uploads, take one multipart
+    * POST streamed by curl. Requires an admin key (same rule as the web upload).
+    * `options`: { title, notes, software, hooks } (hooks as uploadChunked's).
     */
-   this.uploadProjectArchive = function(objectId, filePath, title) {
+   this.uploadProjectArchive = function(objectId, filePath, title, options) {
+      var opts = options || {};
+      var fields = { software: opts.software || "PixInsight", title: title || "", notes: opts.notes || "" };
+      if (getFileSize(filePath) >= this.chunkedUploadMinBytes) {
+         var chunked = this.uploadChunked("project-archive", objectId, filePath, fields, opts.hooks);
+         if (chunked !== null) return chunked;
+      }
       return this.uploadFile("/api/v1/library/objects/" + encodeURIComponent(objectId) + "/project-archives",
-                             "archive", filePath, { software: "PixInsight", title: title || "" });
+                             "archive", filePath, fields);
+   };
+
+   /**
+    * Uploads `filePath` in parts: POST /uploads, one PUT per missing chunk (copied to a temporary
+    * file, so the archive itself is never read whole), then POST /uploads/:id/complete with the
+    * file's sha256. The upload id is kept in Settings by file path, size and date: a cut or stopped
+    * upload of the same file asks the server what it has and sends only the rest. A chunk that
+    * fails is sent again up to three times. Returns the stored record (with `stopped: true` and
+    * nothing stored when `hooks.isCancelled` stopped it), or null when the server has no /uploads.
+    * `hooks`: { log, progress (DownloadProgress), isCancelled }.
+    */
+   this.uploadChunked = function(target, objectId, filePath, fields, hooks) {
+      var h = hooks || {};
+      var log = h.log || function() {};
+      var progress = h.progress || new DownloadProgress(null);
+      var cancelled = function() {
+         try { return !!(h.isCancelled && h.isCancelled()); } catch (e) { return false; }
+      };
+      var size = getFileSize(filePath);
+      var name = String(filePath).replace(/\\/g, "/").replace(/^.*\//, "");
+      var key = pendingUploadKey(target, objectId, filePath, size);
+      var pending = readPendingUploads();
+      var uploadId = pending[key] ? pending[key].uploadId : null;
+      var status = null;
+      if (uploadId) {
+         var st = this.request("GET", "/api/v1/uploads/" + encodeURIComponent(uploadId));
+         if (st.ok && st.data && st.data.status !== "completed") {
+            status = st.data;
+            log("Resuming the upload of " + name + ": " + formatBytes(status.receivedBytes || 0) + " already on the server.");
+         } else {
+            uploadId = null;
+         }
+      }
+      if (!uploadId) {
+         log("Checking " + name + " (sha256)...");
+         var sha = fileSha256(filePath);
+         var body = { target: target, objectId: String(objectId), filename: name, size: size };
+         if (sha) body.sha256 = sha;
+         for (var f in fields) if (fields[f]) body[f] = String(fields[f]);
+         var started = this.request("POST", "/api/v1/uploads", body);
+         if (!started.ok) {
+            // An older server: no chunked uploads, the caller sends one POST instead.
+            if (started.statusCode === 404 || started.statusCode === 405) return null;
+            throw apiFailure(started, "The server refused the upload");
+         }
+         uploadId = started.data.uploadId;
+         pending[key] = { uploadId: uploadId, startedAt: new Date().toISOString() };
+         writePendingUploads(pending);
+         var all = [];
+         for (var c = 0; c < started.data.chunkCount; ++c) all.push(c);
+         status = { missing: all, chunkSize: started.data.chunkSize, chunkCount: started.data.chunkCount, receivedBytes: 0 };
+      }
+
+      var chunkSize = status.chunkSize;
+      var sent = status.receivedBytes || 0;
+      progress.add(1, 0, size);
+      progress.partial(sent);
+      var stop = function() {
+         log("Upload stopped: " + formatBytes(sent) + " of " + formatBytes(size) + " on the server. Upload the same file again to send the rest.");
+         progress.failed(size);
+         return { stopped: true, uploadId: uploadId, sentBytes: sent, size: size };
+      };
+      var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";
+      var chunkFile = tmpDir + "/neb_chunk_" + Date.now() + "_" + Math.floor(Math.random() * 100000) + ".bin";
+      try {
+         for (var round = 0; round < 3 && status.missing.length > 0; ++round) {
+            for (var m = 0; m < status.missing.length; ++m) {
+               if (cancelled()) return stop();
+               var index = status.missing[m];
+               var start = index * chunkSize;
+               var length = Math.min(chunkSize, size - start);
+               copyFileRange(filePath, start, length, chunkFile);
+               var lastError = null;
+               for (var attempt = 0; attempt < 3; ++attempt) {
+                  var put = this.sendChunk(uploadId, index, chunkFile, start, length, size, cancelled);
+                  if (put.ok) { lastError = null; break; }
+                  lastError = put;
+                  if (put.cancelled) break;
+                  log("Part " + (index + 1) + "/" + status.chunkCount + " failed (" + (put.error || "no answer") + "), sending it again...");
+                  sleepMs(1000 * (attempt + 1));
+               }
+               if (lastError && lastError.cancelled) return stop();
+               if (lastError) throw apiFailure(lastError, "A part of the upload failed");
+               sent += length;
+               progress.partial(sent);
+            }
+            var now = this.request("GET", "/api/v1/uploads/" + encodeURIComponent(uploadId));
+            if (!now.ok) throw apiFailure(now, "The server lost the upload");
+            status = now.data;
+            sent = status.receivedBytes || sent;
+         }
+      } finally {
+         if (File.exists(chunkFile)) File.remove(chunkFile);
+      }
+      if (status.missing.length > 0) {
+         throw nebulisError("UPLOAD_INCOMPLETE", status.missing.length + " part(s) did not reach the server. Upload the same file again to send them.", 0);
+      }
+      log("Every part is on the server: checking and storing " + name + "...");
+      var done = this.request("POST", "/api/v1/uploads/" + encodeURIComponent(uploadId) + "/complete", {});
+      if (!done.ok) throw apiFailure(done, "The server could not store the upload");
+      writePendingUploads(readPendingUploadsExcept(key));
+      progress.fileDone(size);
+      var record = done.data;
+      if (record && typeof record === "object") record.chunked = true;
+      return record;
+   };
+
+   /** PUT of one chunk, read from `chunkFile`. Returns the parsed answer; `cancelled` when stopped midway. */
+   this.sendChunk = function(uploadId, index, chunkFile, start, length, size, cancelled) {
+      if (typeof ExternalProcess === "undefined") {
+         return { ok: false, error: "Uploading needs the curl command, which was not found on this system.", statusCode: 0 };
+      }
+      var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";
+      var outFile = tmpDir + "/neb_put_" + Date.now() + "_" + Math.floor(Math.random() * 100000) + ".json";
+      var headerFile = this.writeCurlHeaderFile();
+      var args = ["-s", "-S", "-X", "PUT", this.normalizeBaseUrl() + "/api/v1/uploads/" + encodeURIComponent(uploadId) + "/chunks/" + index,
+                  "-o", outFile, "-w", "%{http_code}", "-T", chunkFile,
+                  "-H", "Content-Type: application/octet-stream", "-H", "Expect:",
+                  "-H", "Content-Range: bytes " + start + "-" + (start + length - 1) + "/" + size];
+      if (headerFile) args.push("-H", "@" + headerFile);
+      var proc = new ExternalProcess;
+      var stopped = false;
+      try {
+         if (!proc.start("curl", args)) return { ok: false, error: "Could not start curl.", statusCode: 0 };
+         while (proc.isStarting) processUIMessages();
+         while (proc.isRunning) {
+            processUIMessages();
+            if (cancelled && cancelled()) {
+               stopped = true;
+               try { proc.kill(); } catch (e) { /* already gone */ }
+               break;
+            }
+            sleepMs(50);
+         }
+      } finally {
+         if (headerFile && File.exists(headerFile)) File.remove(headerFile);
+      }
+      var text = readTextFileUtf8(outFile) || "";
+      if (File.exists(outFile)) File.remove(outFile);
+      if (stopped) return { ok: false, cancelled: true, error: "stopped", statusCode: 0 };
+      var httpCode = 0;
+      try { httpCode = parseInt(String(proc.stdout.utf8ToString()).trim(), 10) || 0; } catch (e) { httpCode = 0; }
+      if (text.length === 0) return { ok: false, error: "no answer (curl exit code " + proc.exitCode + ")", statusCode: httpCode };
+      return this.parseApiText(text, httpCode);
    };
 
    /**
@@ -1094,11 +1341,7 @@ function NebulisClient(config) {
       }
       if (text.length === 0) throw new Error("No response from the Nebulis server (curl exit code " + proc.exitCode + ").");
       var res = this.parseApiText(text);
-      if (!res.ok) {
-         var err = new Error(res.error);
-         err.code = res.code;
-         throw err;
-      }
+      if (!res.ok) throw apiFailure(res, "The upload failed");
       return res.data;
    };
 
@@ -1118,7 +1361,12 @@ function NebulisClient(config) {
     * A finished picture as a processed image of the object: under the night `date`, or of the
     * object itself when `date` is null. `runId` ties it to several nights.
     */
-   this.uploadProcessedImage = function(objectId, date, filePath, title, runId) {
+   this.uploadProcessedImage = function(objectId, date, filePath, title, runId, hooks) {
+      // In parts only when filed under the object: /uploads files a picture with no night and no run.
+      if (!date && !runId && getFileSize(filePath) >= this.chunkedUploadMinBytes) {
+         var chunked = this.uploadChunked("processed-image", objectId, filePath, { title: title || "" }, hooks);
+         if (chunked !== null) return chunked;
+      }
       var endpoint = date
          ? "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/sessions/" + encodeURIComponent(date) + "/processed-images"
          : "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/processed-images";
@@ -2113,6 +2361,93 @@ function calibrationSummaryText(cal, issues) {
 }
 
 // ----------------------------------------------------------------------------
+// Publishing a finished picture: one run for the dialog's Publish button and NebulisAPI.publish
+// ----------------------------------------------------------------------------
+
+/** What a viewer key is told when it tries to publish or upload. */
+var ADMIN_KEY_NEEDED = "Publishing needs an admin API key, and the key in the connector's Settings is a viewer key (read-only).\n\n" +
+   "Signed in to Nebulis as an admin, create a key in Settings → API keys, then paste it in ⚙ Settings here.";
+
+/** An error of an upload, with the admin-key explanation when the server refused a viewer key. */
+function uploadError(err) {
+   if (err && err.code === "FORBIDDEN") return nebulisError("FORBIDDEN", ADMIN_KEY_NEEDED, 403);
+   return err;
+}
+
+/** Whether the view still looks linear (not stretched): saved as a picture it would come out almost black. */
+function isLinearView(view) {
+   try { return view.image.median() < 0.01; } catch (e) { return false; }
+}
+
+/**
+ * A copy of `view`'s image in a temporary file: JPEG 8-bit, or TIFF 16-bit. The copy goes
+ * through a hidden window, so the user's own window keeps its file and its history.
+ */
+function exportImageForUpload(view, asTiff) {
+   var img = view.image;
+   var tmpDir = File.systemTempDirectory || "/tmp";
+   var path = tmpDir + "/" + safePathPart(view.id) + "_" + Date.now() + (asTiff ? ".tif" : ".jpg");
+   var copy = new ImageWindow(img.width, img.height, img.numberOfChannels, asTiff ? 16 : 8, false, img.isColor, "NebulisExport");
+   try {
+      if (typeof UndoFlag_NoSwapFile !== "undefined") copy.mainView.beginProcess(UndoFlag_NoSwapFile);
+      else copy.mainView.beginProcess();
+      copy.mainView.image.assign(img);
+      copy.mainView.endProcess();
+      if (!copy.saveAs(path, false, false, false, false)) throw new Error("PixInsight could not write " + path);
+   } finally {
+      copy.forceClose();
+   }
+   return path;
+}
+
+/**
+ * Publishes `view` to `obj` as a processed image, as Project Sync's Publish does: exported from a hidden
+ * copy (JPEG, or TIFF 16-bit with `format: "tiff"`), filed under the night when `nights` has one, under the
+ * last with a processing run tying them all when it has several, under the object when none.
+ * `options`: { title, nights, format, markProcessed, allowLinear }. A linear view is refused (code
+ * LINEAR_IMAGE) unless `allowLinear`. Returns { object, view, nights, format, runId, image, processed }.
+ */
+function runPublish(client, obj, view, options, hooks) {
+   var opts = options || {};
+   var h = hooks || {};
+   var log = h.log || function() {};
+   var objId = obj.id || obj.name;
+   if (!opts.allowLinear && isLinearView(view)) {
+      throw nebulisError("LINEAR_IMAGE", "\"" + view.id + "\" looks linear (not stretched yet): saved as a picture it would look almost " +
+                         "black in Nebulis. Stretch it first, or publish it anyway with allowLinear.", 0);
+   }
+   var dates = (opts.nights || []).slice().sort();
+   var asTiff = String(opts.format || "jpeg").toLowerCase() === "tiff";
+   var title = String(opts.title || obj.name || objId);
+   var file = null;
+   try {
+      log("Exporting " + view.id + " as " + (asTiff ? "TIFF 16-bit" : "JPEG") + "...");
+      file = exportImageForUpload(view, asTiff);
+      log("Uploading " + formatBytes(getFileSize(file)) + " to " + (obj.name || objId) +
+          (dates.length > 0 ? " (" + dates.join(", ") + ")" : "") + "...");
+      var runId = dates.length > 1 ? client.createProcessingRun(objId, dates, title) : null;
+      // Several nights: filed under the last one and tied to all of them, as the web app does.
+      var image = client.uploadProcessedImage(objId, dates.length > 0 ? dates[dates.length - 1] : null, file, title, runId, h);
+      log("Published " + view.id + " to Nebulis.");
+      var out = { object: { id: objId, name: obj.name || objId }, view: view.id, nights: dates, format: asTiff ? "tiff" : "jpeg",
+                  runId: runId, image: image, processed: false, processedError: null };
+      if (opts.markProcessed) {
+         try {
+            client.setProcessingStatus(objId, "processed");
+            out.processed = true;
+         } catch (stErr) {
+            out.processedError = stErr.message;
+         }
+      }
+      return out;
+   } catch (err) {
+      throw uploadError(err);
+   } finally {
+      if (file && File.exists(file)) File.remove(file);
+   }
+}
+
+// ----------------------------------------------------------------------------
 // Script API: what another script, or an agent through an MCP server, calls.
 //
 //    #include "<PixInsight>/src/scripts/Nebulis/NebulisCore.js"
@@ -2123,6 +2458,50 @@ function calibrationSummaryText(cal, issues) {
 // or NOT_FOUND, AMBIGUOUS, BAD_ARGUMENT, NETWORK_ERROR...) and the HTTP `status`; JSON.stringify of it
 // gives { code, status, message }. Nothing opens a window or a message box.
 // ----------------------------------------------------------------------------
+
+/** A view by id (an image's main view or a preview), or the active window's main view. Throws NOT_FOUND. */
+function findView(viewId) {
+   if (typeof ImageWindow === "undefined") throw nebulisError("NOT_AVAILABLE", "Publishing needs PixInsight's image windows.", 0);
+   if (!viewId) {
+      var win = ImageWindow.activeWindow;
+      if (!win || win.isNull) throw nebulisError("NOT_FOUND", "No image window is open.", 0);
+      return win.mainView;
+   }
+   var view = (typeof View !== "undefined" && typeof View.viewById === "function") ? View.viewById(String(viewId)) : null;
+   if ((!view || view.isNull) && typeof ImageWindow.windowById === "function") {
+      var w = ImageWindow.windowById(String(viewId));
+      if (w && !w.isNull) view = w.mainView;
+   }
+   if (!view || view.isNull) throw nebulisError("NOT_FOUND", "No view \"" + viewId + "\" is open in PixInsight.", 0);
+   return view;
+}
+
+/**
+ * Runs `work(hooks)` with progress, stop and log hooks built from a script's options ({ onProgress,
+ * isCancelled, onLog }), or the console without them. The result gets `progress` (the last view).
+ */
+function withProgress(opts, work) {
+   var printedAt = 0;
+   var show = opts.onProgress
+      ? function(v) { try { opts.onProgress(v); } catch (e) { /* a broken hook does not stop the run */ } }
+      : function(v) {
+           if (Date.now() - printedAt < 5000 && v.fraction < 1) return;
+           printedAt = Date.now();
+           console.writeln("[Nebulis] " + v.text);
+        };
+   var log = opts.onLog
+      ? function(t) { try { opts.onLog(String(t)); } catch (e) { /* idem */ } }
+      : function(t) { console.writeln("[Nebulis] " + t); };
+   var progress = new DownloadProgress(show);
+   progress.begin();
+   try {
+      var result = work({ log: log, progress: progress, isCancelled: opts.isCancelled, parallel: opts.parallel || nebulisConfig.parallelDownloads });
+      if (result && typeof result === "object") result.progress = progress.view();
+      return result;
+   } finally {
+      progress.end();
+   }
+}
 
 var NebulisAPI = {
    /** Raised on a breaking change of a function below (a removed or renamed field, a changed argument). */
@@ -2246,30 +2625,62 @@ var NebulisAPI = {
       var found = this.lookup(ref);
       var dates = (opts.dates && opts.dates.length > 0) ? opts.dates : this.nightsOf(found.client, found.object);
       var pick = { dates: dates, filters: opts.filters || [], keptOnly: opts.keptOnly !== false };
-      var printedAt = 0;
-      var show = opts.onProgress
-         ? function(v) { try { opts.onProgress(v); } catch (e) { /* a broken hook does not stop the run */ } }
-         : function(v) {
-              if (Date.now() - printedAt < 5000 && v.fraction < 1) return;
-              printedAt = Date.now();
-              console.writeln("[Nebulis] " + v.text);
-           };
-      var log = opts.onLog
-         ? function(t) { try { opts.onLog(String(t)); } catch (e) { /* idem */ } }
-         : function(t) { console.writeln("[Nebulis] " + t); };
-      var progress = new DownloadProgress(show);
-      progress.begin();
-      var result;
-      try {
-         result = runDownload(found.client, found.object, pick,
-                              { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated },
-                              { log: log, progress: progress, isCancelled: opts.isCancelled,
-                                parallel: opts.parallel || nebulisConfig.parallelDownloads });
-         result.progress = progress.view();
-      } finally {
-         progress.end();
+      return withProgress(opts, function(hooks) {
+         return runDownload(found.client, found.object, pick,
+                            { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated }, hooks);
+      });
+   },
+
+   /** The processed images already stored for the object (every night and the object's own), as the web app lists them. */
+   images: function(ref) {
+      var found = this.lookup(ref);
+      var res = found.client.request("GET", "/api/v1/library/objects/" + encodeURIComponent(found.object.id) + "/processed-images");
+      if (!res.ok) throw apiFailure(res, "Failed to list the processed images");
+      return Array.isArray(res.data) ? res.data : [];
+   },
+
+   /** The project archives already stored for the object. */
+   projects: function(ref) {
+      var found = this.lookup(ref);
+      return found.client.fetchProjectArchives(found.object.id);
+   },
+
+   /**
+    * Publishes a view (by id; the active window's when left out) to the object, as Publish the finished
+    * picture does. Options: { title, nights, format ("jpeg" or "tiff"), markProcessed, allowLinear,
+    * onProgress, isCancelled, onLog }. Needs an admin key: a viewer key gets FORBIDDEN.
+    */
+   publish: function(viewId, ref, options) {
+      var opts = options || {};
+      var view = findView(viewId);
+      var found = this.lookup(ref);
+      return withProgress(opts, function(hooks) {
+         return runPublish(found.client, found.object, view, opts, hooks);
+      });
+   },
+
+   /**
+    * Uploads a .zip, .xpsm or .pxiproject to the object's project archives, in parts (resumable) from
+    * 64 MB up when the server allows it. Options: { title (the file name when left out), notes, software
+    * (default "PixInsight"), onProgress, isCancelled, onLog }. Returns the stored record, `{ stopped: true }`
+    * when stopped (the next upload of the same file sends only the rest). Needs an admin key.
+    */
+   uploadProject: function(filePath, ref, options) {
+      var opts = options || {};
+      if (typeof File === "undefined" || !File.exists(filePath)) throw nebulisError("NOT_FOUND", "No file at " + filePath + ".", 0);
+      if (!/\.(zip|xpsm|pxiproject)$/i.test(String(filePath))) {
+         throw nebulisError("UNSUPPORTED_FILE_TYPE", "Project archives are .zip, .xpsm or .pxiproject files.", 0);
       }
-      return result;
+      var found = this.lookup(ref);
+      var name = String(filePath).replace(/\\/g, "/").replace(/^.*\//, "");
+      return withProgress(opts, function(hooks) {
+         try {
+            return found.client.uploadProjectArchive(found.object.id, filePath, opts.title || name,
+                                                     { notes: opts.notes, software: opts.software, hooks: hooks });
+         } catch (err) {
+            throw uploadError(err);
+         }
+      });
    },
 
    /** Every night of the object, for a call that names none. */
@@ -2322,6 +2733,14 @@ if (typeof module !== "undefined" && module.exports) {
       writeDownloadManifests: writeDownloadManifests,
       lightsSummaryText: lightsSummaryText,
       calibrationSummaryText: calibrationSummaryText,
+      runPublish: runPublish,
+      isLinearView: isLinearView,
+      exportImageForUpload: exportImageForUpload,
+      copyFileRange: copyFileRange,
+      fileSha256: fileSha256,
+      CHUNKED_UPLOAD_MIN_BYTES: CHUNKED_UPLOAD_MIN_BYTES,
+      ADMIN_KEY_NEEDED: ADMIN_KEY_NEEDED,
+      uploadError: uploadError,
       NebulisAPI: NebulisAPI
    };
 }

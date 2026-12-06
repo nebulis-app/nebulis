@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import http from 'http';
+import { spawnSync } from 'child_process';
 import type { AddressInfo } from 'net';
 import express from 'express';
 
@@ -22,6 +23,7 @@ import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { libraryRouter } from '../../server/routes/library';
 import { metaRouter } from '../../server/routes/meta';
 import { authRouter } from '../../server/routes/auth';
+import { uploadsRouter } from '../../server/routes/uploads';
 import { registerUser, createApiKeyForUser } from '../../server/lib/auth';
 import { stmts } from '../../server/lib/library/objects';
 import { getArchiveDir } from '../../server/lib/library/archiveFolders';
@@ -54,6 +56,7 @@ beforeAll(async () => {
   app.use('/api/v1/library', libraryRouter);
   app.use('/api/v1/meta', metaRouter);
   app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/uploads', uploadsRouter);
   server = http.createServer(app);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -118,6 +121,8 @@ describe('connector → server contract: endpoint list', () => {
       '/api/v1/library/objects/',
       '/api/v1/auth/me',
       '/api/v1/meta/version',
+      '/api/v1/uploads',
+      '/api/v1/uploads/',
     ].sort());
   });
 
@@ -665,39 +670,94 @@ describe('script API (NebulisAPI)', () => {
 
   afterAll(() => fs.rmSync(downloadDir, { recursive: true, force: true }));
 
+  type Missing = { key: string; method: string; endpoint: string; body: unknown; headers?: Record<string, string> };
   /** Answers of the server, shared by every call below: a request asked once is replayed after. */
   const answers = new Map<string, Answer>();
   /** Library files by path, for the download tests (fetched from GET /library/file beforehand). */
   const library = new Map<string, Buffer>();
+  /** Every request actually sent to the server, in order. */
+  const sentBodies: Array<{ endpoint: string; body: unknown }> = [];
 
-  /** PixInsight's File and FileInfo, over the real disk. */
-  const File = {
-    get homeDirectory() { return downloadDir; },
-    systemTempDirectory: os.tmpdir(),
-    exists: (p: string) => fs.existsSync(p) && fs.statSync(p).isFile(),
-    directoryExists: (p: string) => fs.existsSync(p) && fs.statSync(p).isDirectory(),
-    createDirectory: (p: string) => { fs.mkdirSync(p, { recursive: true }); },
-    remove: (p: string) => { fs.rmSync(p, { force: true }); },
-    move: (from: string, to: string) => { fs.renameSync(from, to); },
-    readTextFile: (p: string) => fs.readFileSync(p, 'utf8'),
-    writeTextFile: (p: string, text: string) => { fs.writeFileSync(p, text); },
-  };
-  function FileInfo(this: { size: number }, p: string) { this.size = fs.statSync(p).size; }
+  /** PixInsight's File (static helpers, and an instance that reads and writes bytes) over the real disk. */
+  class File {
+    static get homeDirectory() { return downloadDir; }
+    static systemTempDirectory = os.tmpdir();
+    static exists(p: string) { return fs.existsSync(p) && fs.statSync(p).isFile(); }
+    static directoryExists(p: string) { return fs.existsSync(p) && fs.statSync(p).isDirectory(); }
+    static createDirectory(p: string) { fs.mkdirSync(p, { recursive: true }); }
+    static remove(p: string) { fs.rmSync(p, { force: true }); }
+    static move(from: string, to: string) { fs.renameSync(from, to); }
+    static readTextFile(p: string) { return fs.readFileSync(p, 'utf8'); }
+    static writeTextFile(p: string, text: string) { fs.writeFileSync(p, text); }
+    fd = -1;
+    position = 0;
+    openForReading(p: string) { this.fd = fs.openSync(p, 'r'); this.position = 0; }
+    createForWriting(p: string) { this.fd = fs.openSync(p, 'w'); }
+    get size() { return fs.fstatSync(this.fd).size; }
+    read(_type: number, n: number) {
+      const b = Buffer.alloc(n);
+      const got = fs.readSync(this.fd, b, 0, n, this.position);
+      this.position += got;
+      return b.subarray(0, got);
+    }
+    write(b: Buffer) { fs.writeSync(this.fd, b); }
+    close() { fs.closeSync(this.fd); }
+  }
+  function FileInfo(this: { size: number; lastModified: Date }, p: string) {
+    const st = fs.statSync(p);
+    this.size = st.size;
+    this.lastModified = st.mtime;
+  }
+  /** PixInsight's ExternalProcess, run to the end at once; curl is refused (it would wait on this same process). */
+  class ExternalProcess {
+    isStarting = false;
+    isRunning = false;
+    exitCode = -1;
+    stdout = { utf8ToString: () => '' };
+    start(program: string, args: string[]) {
+      if (program === 'curl') throw new Error('no curl in these tests');
+      const r = spawnSync(program, args);
+      if (r.error) return false;
+      this.exitCode = r.status ?? -1;
+      const out = r.stdout?.toString() ?? '';
+      this.stdout = { utf8ToString: () => out };
+      return true;
+    }
+    kill() {}
+  }
+  /** PixInsight's Settings, kept for the whole file (uploads in progress live there). */
+  const saved = new Map<string, unknown>();
+  const Settings = { read: (k: string) => saved.get(k), write: (k: string, _t: number, v: unknown) => { saved.set(k, v); } };
 
   /**
    * The core, its client replaying `answers` (an unknown request goes to `missing` and stops the run) and
    * fetching library files from `library`, as the no-curl path does: through `.part`, then renamed.
    */
-  function core(missing: Array<{ key: string; method: string; endpoint: string; body: unknown }>) {
-    const m = evalPjsr(CORE_SOURCE, { File, FileInfo, console: { writeln: () => {} } });
+  function core(missing: Missing[]) {
+    const m = evalPjsr(CORE_SOURCE, { File, FileInfo, ExternalProcess, Settings, console: { writeln: () => {} } });
+    // The state of an upload changes with every chunk sent: its key counts them, so it is asked again after each.
+    let chunksSent = 0;
     m.nebulisConfig.downloadDir = downloadDir;
     m.NebulisAPI.client = () => {
       const client = new m.NebulisClient(m.nebulisConfig);
       client.normalizeBaseUrl = () => baseUrl;
+      client.chunkedUploadMinBytes = 1;
       client.request = (method: string, endpoint: string, body?: unknown) => {
-        const key = `${method} ${endpoint} ${JSON.stringify(body ?? null)}`;
+        const key = `${method} ${endpoint} ${JSON.stringify(body ?? null)}${/^\/api\/v1\/uploads\/[^/]+$/.test(endpoint) ? ` #${chunksSent}` : ''}`;
         const a = answers.get(key);
         if (!a) { missing.push({ key, method, endpoint, body }); throw NEED; }
+        return client.parseApiText(a.text, a.status);
+      };
+      client.sendChunk = (uploadId: string, index: number, chunkFile: string, start: number, length: number, size: number) => {
+        const endpoint = `/api/v1/uploads/${uploadId}/chunks/${index}`;
+        const key = `PUT ${endpoint}`;
+        const a = answers.get(key);
+        chunksSent++;
+        if (!a) {
+          missing.push({ key, method: 'PUT', endpoint, body: fs.readFileSync(chunkFile),
+            headers: { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${start}-${start + length - 1}/${size}` } });
+          throw NEED;
+        }
         return client.parseApiText(a.text, a.status);
       };
       client.startLibraryFile = () => null;
@@ -726,7 +786,7 @@ describe('script API (NebulisAPI)', () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async function run(call: (api: any) => unknown, reset?: () => void): Promise<any> {
     for (let round = 0; round < 10; round++) {
-      const missing: Array<{ key: string; method: string; endpoint: string; body: unknown }> = [];
+      const missing: Missing[] = [];
       if (reset) reset();
       const m = core(missing);
       let result: unknown;
@@ -737,12 +797,14 @@ describe('script API (NebulisAPI)', () => {
       }
       if (missing.length === 0) return result;
       for (const r of missing) {
+        const raw = Buffer.isBuffer(r.body);
         const res = await fetch(`${baseUrl}${r.endpoint}`, {
           method: r.method,
-          headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
-          body: r.body === undefined || r.body === null ? undefined : JSON.stringify(r.body),
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey, ...(r.headers ?? {}) },
+          body: r.body === undefined || r.body === null ? undefined : raw ? new Uint8Array(r.body as Buffer) : JSON.stringify(r.body),
         });
         answers.set(r.key, { text: await res.text(), status: res.status });
+        sentBodies.push({ endpoint: r.endpoint, body: r.body });
       }
     }
     throw new Error('the API kept asking for new requests');
@@ -917,6 +979,115 @@ describe('script API (NebulisAPI)', () => {
         expect(merged.totals.lights).toBe(6);
         expect(merged.downloads).toHaveLength(2);
       });
+    });
+  });
+
+  describe('uploadProject(path, ref, options): chunked and resumable', () => {
+    const archive = () => path.join(downloadDir, 'M31_project.zip');
+    let bytes: Buffer;
+
+    beforeAll(() => {
+      // 1 MiB chunks (the server's smallest), so a 2.5 MiB file goes in three.
+      process.env.NEBULIS_UPLOAD_CHUNK_BYTES = String(1024 * 1024);
+      bytes = Buffer.alloc(Math.round(2.5 * 1024 * 1024));
+      for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 7919) % 251;
+      fs.writeFileSync(archive(), bytes);
+    });
+    afterAll(() => { delete process.env.NEBULIS_UPLOAD_CHUNK_BYTES; });
+
+    it('stopped after the first part, then uploaded again: only the missing parts go, and the sha256 is checked', async () => {
+      let asked = 0;
+      const stopped = await run(api => api.uploadProject(archive(), 'M31', { title: 'Project', isCancelled: () => ++asked > 1 }),
+        // Each attempt starts without the upload a previous attempt left in Settings.
+        () => { asked = 0; saved.delete('Nebulis/PendingUploads'); });
+      expect(stopped).toMatchObject({ stopped: true, sentBytes: 1024 * 1024, size: bytes.length });
+
+      const before = sentBodies.length;
+      const record = await run(api => api.uploadProject(archive(), 'M31', { title: 'Project' }));
+      const sentNow = sentBodies.slice(before).map(r => r.endpoint);
+      // No new upload, and part 0 is not sent again.
+      expect(sentNow.filter(e => e === '/api/v1/uploads')).toEqual([]);
+      expect(sentNow.filter(e => /\/chunks\//.test(e)).map(e => e.replace(/.*\/chunks\//, ''))).toEqual(['1', '2']);
+      expect(record).toMatchObject({ chunked: true });
+      expect(JSON.stringify(record)).toContain('M31_project.zip');
+
+      const start = sentBodies.find(r => r.endpoint === '/api/v1/uploads');
+      const sha = spawnSync('sha256sum', [archive()]).stdout.toString().slice(0, 64);
+      expect((start?.body as { sha256: string }).sha256).toBe(sha);
+      // Done: nothing left to resume.
+      expect(JSON.parse(String(saved.get('Nebulis/PendingUploads')))).toEqual({});
+
+      const stored = await run(api => api.projects('M31'));
+      expect(JSON.stringify(stored)).toContain('M31_project.zip');
+    });
+
+    it('a server without /uploads gets the single POST', () => {
+      const m = evalPjsr(CORE_SOURCE, { File, FileInfo, ExternalProcess, Settings, console: { writeln: () => {} } });
+      const client = new m.NebulisClient(new m.NebulisSettings());
+      client.chunkedUploadMinBytes = 1;
+      client.request = () => ({ ok: false, error: 'Cannot POST', code: 'NOT_NEBULIS', statusCode: 404 });
+      const posts: string[] = [];
+      client.uploadFile = (endpoint: string) => { posts.push(endpoint); return { id: 'single' }; };
+      expect(client.uploadProjectArchive('M31', archive(), 'x')).toEqual({ id: 'single' });
+      expect(posts).toEqual(['/api/v1/library/objects/M31/project-archives']);
+    });
+
+    it('refuses what is not a project file, and tells a viewer key what to do', async () => {
+      const notProject = path.join(downloadDir, 'notes.txt');
+      fs.writeFileSync(notProject, 'x');
+      const err = await run(api => { try { api.uploadProject(notProject, 'M31'); } catch (e) { if (e === NEED) throw e; return e; } });
+      expect(err).toMatchObject({ code: 'UNSUPPORTED_FILE_TYPE' });
+      const m = loadScript();
+      expect(m.uploadError(Object.assign(new Error('Admin only'), { code: 'FORBIDDEN' })).message).toBe(m.ADMIN_KEY_NEEDED);
+    });
+  });
+
+  describe('publish(viewId, ref, options)', () => {
+    /** A PixInsight view and image window, enough for the export: the hidden copy writes a small file. */
+    function pixinsight(median: number) {
+      const view = { id: 'M31_final', isNull: false, image: { width: 4, height: 3, numberOfChannels: 3, isColor: true, median: () => median } };
+      class ImageWindow {
+        static activeWindow = { isNull: false, mainView: view };
+        static windowById(id: string) { return id === view.id ? ImageWindow.activeWindow : { isNull: true }; }
+        mainView = { beginProcess() {}, endProcess() {}, image: { assign() {} } };
+        saveAs(p: string) { fs.writeFileSync(p, 'jpeg-bytes'); return true; }
+        forceClose() {}
+      }
+      return { view, ImageWindow };
+    }
+
+    it('under two nights: a processing run ties them, and the object shows Processed', async () => {
+      const { ImageWindow } = pixinsight(0.2);
+      const uploads: Array<{ endpoint: string; fields: Record<string, string> }> = [];
+      const res = await run(api => {
+        const make = api.client;
+        api.client = () => {
+          const client = make();
+          client.uploadFile = (endpoint: string, _field: string, _file: string, fields: Record<string, string>) => {
+            uploads.push({ endpoint, fields });
+            return { id: 'img' };
+          };
+          return client;
+        };
+        (globalThis as Record<string, unknown>).ImageWindow = ImageWindow;
+        try {
+          return api.publish('M31_final', 'M31', { title: 'Final', nights: ['2026-01-01', '2024-10-08'], markProcessed: true });
+        } finally {
+          delete (globalThis as Record<string, unknown>).ImageWindow;
+        }
+      }, () => { uploads.length = 0; });
+      expect(res).toMatchObject({ view: 'M31_final', nights: ['2024-10-08', '2026-01-01'], format: 'jpeg', processed: true, image: { id: 'img' } });
+      expect(typeof res.runId).toBe('string');
+      expect(uploads).toEqual([{ endpoint: '/api/v1/library/objects/M31/sessions/2026-01-01/processed-images',
+        fields: { title: 'Final', runId: res.runId } }]);
+      const objects = await run(api => api.objects('M31'));
+      expect(objects[0].processingStatus).toBe('processed');
+    });
+
+    it('refuses a linear view unless asked', () => {
+      const { view } = pixinsight(0.001);
+      const m = loadScript();
+      expect(() => m.runPublish({}, { id: 'M31' }, view, {}, {})).toThrow(/looks linear/);
     });
   });
 

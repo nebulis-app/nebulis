@@ -113,7 +113,7 @@ JSON.stringify({ downloaded: r.lights.downloaded, failed: r.lights.failed.length
 
 ### Errors
 
-A failure throws an `Error` with `code` and `status` (the HTTP status, 0 when there was no answer): the server's code (`UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `UPLOAD_INCOMPLETE`…), or the connector's own (`AMBIGUOUS`, `NO_NIGHTS`, `LINEAR_IMAGE`, `BAD_ARGUMENT`, `NETWORK_ERROR`). `JSON.stringify(err)` gives `{ code, status, message }`. Nothing opens a message box.
+A failure throws an `Error` with `code` and `status`: the server's code with its HTTP status (`UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `UPLOAD_INCOMPLETE`…), or the connector's own with status 0, as the server never saw the request or never answered (`AMBIGUOUS`, `NO_NIGHTS`, `LINEAR_IMAGE`, `BAD_ARGUMENT`, `NETWORK_ERROR`). `JSON.stringify(err)` gives `{ code, status, message }`. Nothing opens a message box.
 
 ## manifest.json
 

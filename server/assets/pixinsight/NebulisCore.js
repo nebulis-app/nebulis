@@ -2621,15 +2621,30 @@ function analysisNight(report, date, listed, lightsDir) {
             graded: report.graded !== false, reference: report.reference || null, frames: out };
 }
 
+/** The last `n` parts of a path, joined with "/". */
+function pathTail(p, n) {
+   var parts = samePathKey(p).split("/");
+   return parts.slice(Math.max(0, parts.length - n)).join("/");
+}
+
 /**
- * Splits review decisions into the frames of the object (by library path or download path) and the rest.
- * Returns { entries: [{ frame, path, keep }], unmatched: [{ frame, message }] }; a bad `keep` is unmatched too.
+ * Splits review decisions into the frames of the object and the rest. A frame is named by its library path, by the
+ * `localPath` a download under `workspace` gives it, or by where any download put it: a path ending in
+ * `[RIG_…/]lights/<night>/<filter>/<file>`, whatever folder holds it. Returns { entries: [{ frame, path, keep }],
+ * unmatched: [{ frame, message }] }; a bad `keep` is unmatched too.
  */
-function matchReviewFrames(decisions, listed, lightsDir) {
-   var byKey = {};
+function matchReviewFrames(decisions, listed, lightsDir, workspace) {
+   var exact = {};
+   var byTail = {};
+   var root = workspace ? samePathKey(workspace) + "/" : null;
    for (var i = 0; i < listed.length; ++i) {
-      byKey[samePathKey(listed[i].path)] = listed[i].path;
-      byKey[samePathKey(subframeLocalPath(lightsDir, listed[i]))] = listed[i].path;
+      var local = samePathKey(subframeLocalPath(lightsDir, listed[i]));
+      exact[samePathKey(listed[i].path)] = listed[i].path;
+      exact[local] = listed[i].path;
+      // What a download puts under its own folder, the same whatever that folder is.
+      var rel = root && local.indexOf(root) === 0 ? local.substring(root.length) : pathTail(local, 4);
+      var tail = pathTail(local, 3);
+      (byTail[tail] = byTail[tail] || []).push({ rel: rel, path: listed[i].path });
    }
    var entries = [];
    var unmatched = [];
@@ -2641,7 +2656,16 @@ function matchReviewFrames(decisions, listed, lightsDir) {
          unmatched.push({ frame: frame, message: "keep must be true, false or null." });
          continue;
       }
-      var path = frame ? byKey[samePathKey(frame)] : undefined;
+      var key = samePathKey(frame);
+      var path = frame ? exact[key] : undefined;
+      if (!path && frame) {
+         var found = (byTail[pathTail(key, 3)] || []).filter(function(c) {
+            return key === c.rel || key.substring(key.length - c.rel.length - 1) === "/" + c.rel;
+         });
+         // A frame of a rig and one with no rig can share their last parts: the longer match, the rig's, is the one.
+         found.sort(function(a, b) { return b.rel.length - a.rel.length; });
+         if (found.length > 0) path = found[0].path;
+      }
       if (!path) {
          unmatched.push({ frame: frame, message: "Not a sub-frame of this object." });
          continue;
@@ -2920,7 +2944,8 @@ var NebulisAPI = {
    /**
     * Stores keep / reject decisions on raw frames, as the web app's Frame Analysis does: a stacking plan and a
     * download then follow them. `decisions` is [{ frame, keep }]: `frame` is a library path or the `localPath` a
-    * download gave it, `keep` true (keep), false (reject) or null (follow the grade again). Options: { dest }.
+    * download gave it (in any folder: a path ending in `[RIG_…/]lights/<night>/<filter>/<file>`), `keep` true (keep),
+    * false (reject) or null (follow the grade again). Options: { dest }.
     * Returns { updated: [{ frame, path, keep }], unmatched: [{ frame, message }] }. Needs an admin key.
     */
    review: function(ref, decisions, options) {
@@ -2932,7 +2957,7 @@ var NebulisAPI = {
       var obj = found.object;
       var folders = objectFolders(nebulisConfig, obj, opts.dest);
       var listed = found.client.listSubframes(obj.id, { dates: this.nightsOf(found.client, obj), filters: [], keptOnly: false });
-      var matched = matchReviewFrames(decisions, listed, folders.lights);
+      var matched = matchReviewFrames(decisions, listed, folders.lights, folders.workspace);
       var updated = [];
       var unmatched = matched.unmatched;
       for (var start = 0; start < matched.entries.length; start += REVIEW_BATCH_SIZE) {

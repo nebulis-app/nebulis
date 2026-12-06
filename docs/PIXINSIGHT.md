@@ -84,7 +84,7 @@ Every function takes plain arguments and returns plain JSON. An object (`ref`) i
 | `review(ref, decisions, { dest? })` | Keeps or rejects frames, as the Frame Analysis list does. See below. |
 | `telescopes()` | Each telescope: `{ id, name, model, kind, color, archived, sessionCount, rig, usedFilters, opticalConfigs, activeOpticalConfigId }`. How Nebulis reaches it (address, share, user, password, paths) is never returned. |
 | `site()` | The active observing site: `{ id, name, latitude, longitude, timezone, minAltitude, bortleClass, darkness }`. |
-| `snr(ref)` | The signal-to-noise per filter, as the object's Integration card shows it: `{ object, goal, filters: [{ filter, snr, goal, hoursLeft, frames, measuredFrames, exposureSec, perHour }] }`. Rejected frames are left out. |
+| `snr(ref)` | The signal-to-noise per filter, as the object's Integration card shows it: `{ object, goal, filters: [{ filter, snr, goal, hoursLeft, frames, measuredFrames, exposureSec, perHour }] }`. Rejected frames are left out; `measuredFrames` counts the frames in which the object itself was measured, which needs its position and the frame's, so it can be lower than Frame Analysis's `measured`. |
 
 `dates` defaults to every night of the object; `filters` (empty: all) and `keptOnly` (default true) work as the ticks in the dialog; `dest` replaces `<download folder>/<object>`. A filter goes by two names: the one its files carry (`filter`, as `sessions()` lists it, e.g. `Halpha`) and the canonical one the stacking plan and `manifest.json` group them under after the filter aliases (`planFilter` of each file, e.g. `Ha`). `filters` takes either.
 
@@ -98,11 +98,11 @@ Every function takes plain arguments and returns plain JSON. An object (`ref`) i
 - `metrics`: stars, `fwhm`, `elongation`, `background`, `noise`, `gradient`, `peakSNR`, `signal`, `streak`…; null until the frame is measured.
 - `verdict`: `{ score, grade, flags, reasons }`, `grade` being `good`, `fair` or `bad` and `flags` what was seen (clouds, trails, soft focus, a streak, noise); null until measured.
 - `review`: the user's own call, `"keep"`, `"reject"` or null; `kept`: whether a stack takes the frame (the review, else not graded bad).
-- `localPath`: where `download()` puts it, so a script can match a frame it has on disk.
+- `localPath`: where `download()` puts it, so a script can match a frame it has on disk. Pass the same `dest` as the download when it went elsewhere than the default folder.
 
 It takes `isCancelled()` (asked between nights) and `onProgress({ done, total, night })`.
 
-`review(ref, decisions, options)` takes `[{ frame, keep }]`: `frame` is the frame's library `path` or its `localPath` (either slash), `keep` is true, false, or null to follow the grade again. It returns `{ updated: [{ frame, path, keep }], unmatched: [{ frame, message }] }`: a frame that is not a sub-frame of the object, or a `keep` of another kind, is left out and listed in `unmatched` without stopping the others. The decisions are the same as in the web app, so `plan()`, `subframes()` and `download()` then leave the rejected frames out (unless `keptOnly: false` or `includeNotKept`). Up to 500 frames go in one request.
+`review(ref, decisions, options)` takes `[{ frame, keep }]`: `frame` is the frame's library `path`, or where a download put it (either slash): its `localPath`, or the same file in another folder, as long as the path keeps the download's own end, `[RIG_…/]lights/<night>/<filter>/<file>`. `keep` is true, false, or null to follow the grade again. It returns `{ updated: [{ frame, path, keep }], unmatched: [{ frame, message }] }`: a frame that is not a sub-frame of the object, or a `keep` of another kind, is left out and listed in `unmatched` without stopping the others. The decisions are the same as in the web app, so `plan()`, `subframes()` and `download()` then leave the rejected frames out (unless `keptOnly: false` or `includeNotKept`). Up to 500 frames go in one request.
 
 ```js
 // Reject the frames Frame Analysis graded bad on one night, then plan without them

@@ -102,6 +102,63 @@ describe('NebulisClient.request', () => {
   });
 });
 
+describe('matchReviewFrames', () => {
+  const { matchReviewFrames } = loadCore();
+  const ws = '/home/astro/Nebulis/M76';
+  const lights = (rig: string | null) => rig ? `${ws}/${rig}/lights` : `${ws}/lights`;
+  const listed = [
+    { path: 'M76/a.fits', name: 'a.fits', night: '2026-11-03', filter: 'Ha' },
+    { path: 'M76/b.fits', name: 'b.fits', night: '2026-11-03', filter: 'Ha' },
+  ];
+  const paths = (r: { entries: Array<{ path: string }> }) => r.entries.map(e => e.path);
+
+  it('finds a frame by its library path, or where a download under the folder put it, in either slash', () => {
+    const r = matchReviewFrames([
+      { frame: 'M76/a.fits', keep: false },
+      { frame: 'C:\\Users\\astro\\Nebulis\\M76\\lights\\2026-11-03\\Ha\\b.fits'.replace('C:\\Users\\astro\\Nebulis\\M76', ws.split('/').join('\\')), keep: true },
+    ], listed, lights, ws);
+    expect(paths(r)).toEqual(['M76/a.fits', 'M76/b.fits']);
+    expect(r.unmatched).toEqual([]);
+  });
+
+  it('finds a frame downloaded to any other folder by the end of its path', () => {
+    const r = matchReviewFrames([{ frame: 'D:\\_nebulis_test\\lights\\2026-11-03\\Ha\\a.fits', keep: false },
+      { frame: '/tmp/elsewhere/lights/2026-11-03/Ha/b.fits', keep: null }], listed, lights, ws);
+    expect(r.entries).toEqual([
+      { frame: 'D:\\_nebulis_test\\lights\\2026-11-03\\Ha\\a.fits', path: 'M76/a.fits', keep: false },
+      { frame: '/tmp/elsewhere/lights/2026-11-03/Ha/b.fits', path: 'M76/b.fits', keep: null },
+    ]);
+  });
+
+  it('tells frames of the same name apart by their rig folder, and needs the lights folder in the path', () => {
+    const mixed = [
+      { path: 'M76/r1/a.fits', name: 'a.fits', night: '2026-11-03', filter: 'Ha', rig: 'RIG_one' },
+      { path: 'M76/r2/a.fits', name: 'a.fits', night: '2026-11-03', filter: 'Ha', rig: 'RIG_two' },
+      { path: 'M76/a.fits', name: 'a.fits', night: '2026-11-03', filter: 'Ha' },
+    ];
+    const r = matchReviewFrames([
+      { frame: '/other/RIG_two/lights/2026-11-03/Ha/a.fits', keep: false },
+      { frame: '/other/lights/2026-11-03/Ha/a.fits', keep: false },
+      { frame: '2026-11-03/Ha/a.fits', keep: false },
+    ], mixed, lights, ws);
+    expect(paths(r)).toEqual(['M76/r2/a.fits', 'M76/a.fits']);
+    expect(r.unmatched).toEqual([{ frame: '2026-11-03/Ha/a.fits', message: 'Not a sub-frame of this object.' }]);
+  });
+
+  it('leaves out what is not a frame of the object, and a keep that is not true, false or null', () => {
+    const r = matchReviewFrames([
+      { frame: '/x/lights/2026-11-03/Ha/zzz.fits', keep: false },
+      { frame: '/x/lights/2026-11-04/Ha/a.fits', keep: false },
+      { frame: 'M76/a.fits', keep: 'yes' },
+      { keep: false },
+    ], listed, lights, ws);
+    expect(r.entries).toEqual([]);
+    expect(r.unmatched.map((u: { message: string }) => u.message)).toEqual([
+      'Not a sub-frame of this object.', 'Not a sub-frame of this object.', 'keep must be true, false or null.', 'Not a sub-frame of this object.',
+    ]);
+  });
+});
+
 describe('planFiltersOf', () => {
   const { planFiltersOf } = loadCore();
   it('names the picked filters as the stacking plan does, from each listed file\'s planFilter', () => {

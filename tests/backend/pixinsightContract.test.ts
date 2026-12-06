@@ -1202,6 +1202,13 @@ describe('script API (NebulisAPI)', () => {
     expect(res.updated).toEqual([{ frame: target.localPath.split('/').join('\\'), path: target.path, keep: false }]);
     expect(res.unmatched.map((u: { frame: string }) => u.frame)).toEqual(['M31/not-a-frame.fit', before.nights[0].frames[1].path]);
 
+    // A night downloaded to another folder than the default: found by the end of its path.
+    const elsewhere = path.join(downloadDir, 'somewhere-else', 'lights', '2026-11-03', before.nights[0].frames[2].filter, before.nights[0].frames[2].name);
+    const moved = await run(api => api.review('M76', [{ frame: elsewhere, keep: true }]));
+    expect(moved).toEqual({ updated: [{ frame: elsewhere, path: before.nights[0].frames[2].path, keep: true }], unmatched: [] });
+    answers.clear();
+    await run(api => api.review('M76', [{ frame: before.nights[0].frames[2].path, keep: null }]));
+
     // Fresh answers from here on: the server's state changed.
     answers.clear();
     const after = await run(api => api.analysis('M76', { dates: ['2026-11-03'] }));

@@ -80,7 +80,7 @@ Every function takes plain arguments and returns plain JSON. An object (`ref`) i
 | `publish(viewId, ref, { title?, nights?, format?, markProcessed?, allowLinear? })` | Publishes a view (the active window's when `viewId` is null), as *Publish the finished picture* does. One night files it under that night, several under the last with a processing run tying them, none under the object. `format` is `"jpeg"` (default) or `"tiff"` (16-bit). A linear view is refused unless `allowLinear`. |
 | `uploadProject(path, ref, { title?, notes?, software? })` | Stores a `.zip`, `.xpsm` or `.pxiproject` under *Project archives*. From 64 MB up it goes in parts through `/uploads` (see [CHUNKED_UPLOADS.md](CHUNKED_UPLOADS.md)), with its sha256 checked: an upload that was cut or stopped sends only the missing parts next time. A server without `/uploads` gets one POST. |
 
-`dates` defaults to every night of the object; `filters` (empty: all) and `keptOnly` (default true) work as the ticks in the dialog; `dest` replaces `<download folder>/<object>`.
+`dates` defaults to every night of the object; `filters` (empty: all) and `keptOnly` (default true) work as the ticks in the dialog; `dest` replaces `<download folder>/<object>`. A filter goes by two names: the one its files carry (`filter`, as `sessions()` lists it, e.g. `Halpha`) and the canonical one the stacking plan and `manifest.json` group them under after the filter aliases (`planFilter` of each file, e.g. `Ha`). `filters` takes either.
 
 `download(ref, options)` runs the same download as the **Download** button: `lights/<night>/<filter>/`, `calibrations/<darks|flats|flat-darks|bias>/<set>/`, one `RIG_…` folder each with several rigs, files already there skipped, cut files resumed from their `.part`, and `manifest.json` (below). Options: `dest`, `dates`, `filters`, `keptOnly`, `calibrations` (default true), `parallel` (1 to 4, default from Settings), `precalibrated`. It returns `{ object, folder, lightsFolder, calibrationsFolder, rigs, lights, calibration, issues, manifests, stopped, progress }`:
 
@@ -133,7 +133,7 @@ It is the stacking plan, the same JSON as the `manifest.json` of *Export for sta
 The connector adds:
 
 - `objectName`.
-- `download`: the latest run: `tool`, `connectorVersion`, `serverVersion`, `downloadedAt`, `nights`, `filters` (empty: all) and `keptOnly`.
+- `download`: the latest run: `tool`, `connectorVersion`, `serverVersion`, `downloadedAt`, `nights`, `filters` (by their canonical names; empty: all) and `keptOnly`.
 - `downloads`: every run, oldest first.
 
 A later download updates it instead of starting over: the groups of the nights and filters it fetched are replaced, the others stay. Only the downloaded filters are listed. A stopped download leaves it as it was.

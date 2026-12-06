@@ -188,6 +188,22 @@ function calibrationBundlesFor(plan, filters) {
    return out;
 }
 
+/**
+ * The names the stacking plan gives the filters of `files` (listed for a pick of `filters`). A file's filter is
+ * the name it carries ("Halpha"), a plan group's the canonical one after the aliases ("Ha"): the server gives
+ * each file its `planFilter`, so the groups of the picked filters can be found. All filters (empty) stays all;
+ * an older server, which gives no `planFilter`, keeps the names as picked.
+ */
+function planFiltersOf(files, filters) {
+   if (!filters || filters.length === 0) return [];
+   var out = [];
+   for (var i = 0; i < (files || []).length; ++i) {
+      var name = files[i].planFilter || files[i].filter;
+      if (name && out.indexOf(name) < 0) out.push(name);
+   }
+   return out.length > 0 ? out : filters.slice();
+}
+
 /** Identifies a calibration set the same way in the plan and in the Calibration Library list. */
 function calibrationSetId(cal) {
    return (cal.scope || "") + "::" + (cal.folderName || "") + "::" + (cal.key || "");
@@ -1453,6 +1469,16 @@ function NebulisClient(config) {
       return Array.isArray(res.data.files) ? res.data.files : [];
    };
 
+   /** `pick.filters` as the stacking plan names them (see planFiltersOf). The names as picked when the list fails. */
+   this.planFilters = function(objectId, pick) {
+      if (!pick.filters || pick.filters.length === 0) return [];
+      try {
+         return planFiltersOf(this.listSubframes(objectId, pick), pick.filters);
+      } catch (e) {
+         return pick.filters.slice();
+      }
+   };
+
    /**
     * Fetches one library file to `targetPath`, through `<targetPath>.part` so a cut transfer never
     * leaves a short file under the real name. With curl, a `.part` left by an earlier attempt is
@@ -1922,6 +1948,7 @@ NebulisDownload.prototype.isCancelled = function() {
 NebulisDownload.prototype.planLights = function(objId, pick, lightsDir) {
    var files = this.client.listSubframes(objId, pick);
    var plan = planSubframeFiles(files, lightsDir, localFileSize);
+   plan.planFilters = planFiltersOf(files, pick.filters);
    plan.rigs = [];
    for (var r = 0; r < files.length; ++r) {
       if (files[r].rig && plan.rigs.indexOf(files[r].rig) < 0) plan.rigs.push(files[r].rig);
@@ -2313,7 +2340,11 @@ function runDownload(client, obj, pick, options, hooks) {
 
    // Everything to fetch is counted first, so the progress knows the whole run from the start.
    var lightsPlan = opts.asZip ? null : dl.planLights(objId, pick, folders.lights);
-   var calPlan = (withCalibration && plan) ? dl.planCalibrations(plan, pick, folders.calibrations) : null;
+   // The plan names a filter by its canonical name ("Ha"), the files by theirs ("Halpha"): calibration and
+   // manifest pick the plan's groups by the plan's names.
+   var planPick = { dates: pick.dates, keptOnly: pick.keptOnly,
+                    filters: lightsPlan ? lightsPlan.planFilters : (plan ? client.planFilters(objId, pick) : pick.filters) };
+   var calPlan = (withCalibration && plan) ? dl.planCalibrations(plan, planPick, folders.calibrations) : null;
    if (withCalibration && planError) dl.log("Calibration frames: " + planError.message);
 
    var lights = lightsPlan ? dl.fetchLights(lightsPlan) : dl.lightsAsZip(objId, pick, lightsDir);
@@ -2328,7 +2359,7 @@ function runDownload(client, obj, pick, options, hooks) {
          if (v.ok && v.data) meta.serverVersion = v.data.version || null;
       } catch (e) { /* the manifest does without */ }
       try {
-         manifests = writeDownloadManifests(plan, pick, folders, meta);
+         manifests = writeDownloadManifests(plan, planPick, folders, meta);
          for (var w = 0; w < manifests.length; ++w) dl.log("Manifest: " + manifests[w]);
       } catch (e) {
          dl.log("Could not write manifest.json: " + e.message);
@@ -2611,7 +2642,8 @@ var NebulisAPI = {
       var found = this.lookup(ref);
       var dates = (opts.dates && opts.dates.length > 0) ? opts.dates : this.nightsOf(found.client, found.object);
       var plan = found.client.fetchStackingPlan(found.object.id, dates, !!opts.includeNotKept, !!opts.precalibrated);
-      plan.calibration = calibrationBundlesFor(plan, opts.filters || []);
+      plan.calibration = calibrationBundlesFor(plan, found.client.planFilters(found.object.id,
+         { dates: dates, filters: opts.filters || [], keptOnly: !opts.includeNotKept }));
       return plan;
    },
 
@@ -2735,6 +2767,7 @@ if (typeof module !== "undefined" && module.exports) {
       objectMatchesSearch: objectMatchesSearch,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,
+      planFiltersOf: planFiltersOf,
       formatIntegration: formatIntegration,
       formatBytes: formatBytes,
       formatDuration: formatDuration,

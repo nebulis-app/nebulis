@@ -235,7 +235,7 @@ and development costs. Everything they do can also be done for free in the brows
 - API keys for scripts and PixInsight
 - Alerts to ntfy, Discord, Slack or any webhook
 - Light, dark and red night modes
-- English, German, French, Spanish and Dutch
+- English, German, French, Spanish, Dutch and Italian
 
 ## Supported telescopes
 

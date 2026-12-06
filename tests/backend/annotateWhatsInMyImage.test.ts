@@ -46,7 +46,7 @@ describe('notable objects', () => {
     expect(NOTABLE_OBJECTS.find(o => o.id === id)?.label).toBe(label);
   });
 
-  it.each(['de', 'en', 'es', 'fr', 'nl'])('has a story and a kind name for every object in %s', lang => {
+  it.each(['de', 'en', 'es', 'fr', 'it', 'nl'])('has a story and a kind name for every object in %s', lang => {
     const file = path.join(__dirname, '..', '..', 'src', 'locales', lang, 'library.json');
     const { notable } = (JSON.parse(fs.readFileSync(file, 'utf8')) as {
       annotate: { notable: { kind: Record<string, string>; about: Record<string, string> } };

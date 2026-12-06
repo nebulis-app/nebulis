@@ -14,7 +14,7 @@ export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 export const ALERT_EVENTS = ['night.clear', 'night.dew', 'night.watchdog', 'iss.pass', 'iss.transit', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'import.finished', 'import.failed', 'update.available'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
-export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
+export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl', 'it'] as const;
 export type AlertLanguage = (typeof ALERT_LANGUAGES)[number];
 
 /** Optional lines of the clear-night alert, chosen separately for each channel and each phone. Both are off until chosen. */

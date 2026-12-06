@@ -53,7 +53,7 @@ interface ChannelDraft {
 
 const MIN_CLEAR_CHOICES = [2, 3, 4, 5, 6];
 const CLOUD_CHOICES = [10, 20, 30, 45, 60];
-const LANGUAGE_NAMES: Record<string, string> = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', nl: 'Nederlands' };
+const LANGUAGE_NAMES: Record<string, string> = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', nl: 'Nederlands', it: 'Italiano' };
 
 const ALERTS_KEY = ['alerts'];
 

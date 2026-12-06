@@ -171,7 +171,8 @@ function calibrationBundlesFor(plan, filters) {
                     (CALIBRATION_ISSUES[issues[i].code] || String(issues[i].code).replace(/_/g, " "));
          if (seen["issue|" + issues[i].severity + "|" + text]) continue;
          seen["issue|" + issues[i].severity + "|" + text] = true;
-         out.problems.push({ severity: issues[i].severity, text: text });
+         out.problems.push({ severity: issues[i].severity, text: text, code: issues[i].code, night: grp.night,
+                             filter: grp.filter || null, nearest: issues[i].nearest || null });
       }
    }
    return out;
@@ -1459,6 +1460,659 @@ function localFileSize(filePath) {
 }
 
 // ----------------------------------------------------------------------------
+// Downloads: one run for the dialog's Download button and NebulisAPI.download
+// ----------------------------------------------------------------------------
+
+/**
+ * The progress of one download run. `begin` starts it; `add` counts what is to fetch;
+ * `fileDone`/`setDone`/`failed` count what came; `partial` is the bytes of the transfers under way.
+ * `show(view)` gets `view()` at most four times a second, and at once when a count changes.
+ * `onBegin` and `onEnd`, when given, run as the run starts and ends (the dialog shows its bar).
+ */
+function DownloadProgress(show, onBegin, onEnd) {
+   this.showFn = show || null;
+   this.onBegin = onBegin || null;
+   this.onEnd = onEnd || null;
+   this.state = null;
+}
+
+DownloadProgress.prototype.begin = function() {
+   this.state = { filesDone: 0, filesTotal: 0, setsDone: 0, setsTotal: 0, failed: 0, bytesDone: 0, bytesTotal: 0 };
+   this.inFlight = 0;
+   this.startedAt = Date.now();
+   this.shownAt = 0;
+   if (this.onBegin) this.onBegin();
+   this.show(true);
+};
+
+DownloadProgress.prototype.add = function(files, sets, bytes) {
+   if (!this.state) return;
+   this.state.filesTotal += files;
+   this.state.setsTotal += sets;
+   this.state.bytesTotal += bytes || 0;
+   this.show(true);
+};
+
+DownloadProgress.prototype.fileDone = function(bytes) {
+   if (!this.state) return;
+   this.state.filesDone++;
+   this.state.bytesDone += bytes || 0;
+   this.inFlight = 0;
+   this.show(true);
+};
+
+DownloadProgress.prototype.setDone = function(bytes) {
+   if (!this.state) return;
+   this.state.setsDone++;
+   this.state.bytesDone += bytes || 0;
+   this.inFlight = 0;
+   this.show(true);
+};
+
+/** A file or set that failed: counted as failed, its bytes leave what is left to fetch. */
+DownloadProgress.prototype.failed = function(bytes) {
+   if (!this.state) return;
+   this.state.failed++;
+   this.state.bytesTotal -= bytes || 0;
+   this.inFlight = 0;
+   this.show(true);
+};
+
+DownloadProgress.prototype.partial = function(bytes) {
+   this.inFlight = bytes;
+   this.show(false);
+};
+
+/**
+ * Where the run stands: the counts, `bytesDone` with the transfers under way, `elapsedSec`, `bytesPerSec`
+ * and `secondsLeft` (null until a second has passed), and the bar's `fraction` (0..1) and `text`.
+ */
+DownloadProgress.prototype.view = function() {
+   if (!this.state) return null;
+   var elapsed = (Date.now() - this.startedAt) / 1000;
+   var v = {
+      filesDone: this.state.filesDone, filesTotal: this.state.filesTotal,
+      setsDone: this.state.setsDone, setsTotal: this.state.setsTotal, failed: this.state.failed,
+      bytesDone: this.state.bytesDone + (this.inFlight || 0), bytesTotal: this.state.bytesTotal
+   };
+   var p = progressText(v, elapsed);
+   var speed = (elapsed >= 1 && v.bytesDone > 0) ? v.bytesDone / elapsed : 0;
+   v.elapsedSec = Math.round(elapsed);
+   v.bytesPerSec = speed > 0 ? Math.round(speed) : null;
+   v.secondsLeft = (speed > 0 && v.bytesTotal > v.bytesDone) ? Math.round((v.bytesTotal - v.bytesDone) / speed) : null;
+   v.fraction = p.fraction;
+   v.text = p.text;
+   return v;
+};
+
+DownloadProgress.prototype.show = function(now) {
+   if (!this.state || !this.showFn) return;
+   var t = Date.now();
+   if (!now && t - this.shownAt < 250) return;
+   this.shownAt = t;
+   this.showFn(this.view());
+};
+
+DownloadProgress.prototype.end = function() {
+   this.state = null;
+   if (this.onEnd) this.onEnd();
+};
+
+/** Unpacks a zip with the system's own tool (tar on Windows 10+/macOS, unzip elsewhere). */
+function unzipInto(zipPath, destDir) {
+   if (typeof ExternalProcess === "undefined") return false;
+   var attempts = [["tar", ["-xf", zipPath, "-C", destDir]], ["unzip", ["-o", "-q", zipPath, "-d", destDir]]];
+   for (var a = 0; a < attempts.length; ++a) {
+      try {
+         var proc = new ExternalProcess;
+         if (!proc.start(attempts[a][0], attempts[a][1])) continue;
+         while (proc.isStarting) processUIMessages();
+         while (proc.isRunning) {
+            processUIMessages();
+            sleepMs(100);
+         }
+         if (proc.exitCode === 0) return true;
+      } catch (e) { /* try the next tool */ }
+   }
+   return false;
+}
+
+function ensureDirectory(dir) {
+   if (typeof File !== "undefined" && !File.directoryExists(dir)) File.createDirectory(dir, true);
+}
+
+/** A text file's content (UTF-8), or null when it is not there or cannot be read. */
+function readTextFileUtf8(filePath) {
+   try {
+      if (typeof File === "undefined" || !File.exists(filePath)) return null;
+      if (typeof File.readTextFile === "function") return String(File.readTextFile(filePath));
+      var f = new File;
+      f.openForReading(filePath);
+      var text = "";
+      if (f.size > 0) {
+         var bytes = f.read(DT_ByteArray, f.size);
+         text = (typeof bytes.utf8ToString === "function") ? bytes.utf8ToString() : bytes.toString();
+      }
+      f.close();
+      return text;
+   } catch (e) {
+      return null;
+   }
+}
+
+function writeTextFileUtf8(filePath, text) {
+   if (typeof File.writeTextFile === "function") {
+      File.writeTextFile(filePath, text);
+      return;
+   }
+   var f = new File;
+   f.createForWriting(filePath);
+   f.outText(text);
+   f.close();
+}
+
+/**
+ * The fetching side of a download: which sub-frames and calibration sets to fetch, and fetching them.
+ * `hooks`: `log(text)`, `progress` (a DownloadProgress), `isCancelled()` (checked between files and while
+ * transfers run), `parallel` (sub-frames fetched at once with curl, 1 to 4), `packing(done, total)` (the
+ * server packing the zip, for `lightsAsZip`). Every method returns plain data, never a message box.
+ */
+function NebulisDownload(client, hooks) {
+   var h = hooks || {};
+   this.client = client;
+   this.log = h.log || function() {};
+   this.progress = h.progress || new DownloadProgress(null);
+   this.cancelHook = h.isCancelled || null;
+   this.packing = h.packing || null;
+   this.parallel = Math.max(1, Math.min(4, Math.floor(h.parallel || 1)));
+   this.stopped = false;
+}
+
+/** Whether the caller asked to stop. Once true it stays true for this run. */
+NebulisDownload.prototype.isCancelled = function() {
+   if (this.stopped) return true;
+   try {
+      if (this.cancelHook && this.cancelHook()) this.stopped = true;
+   } catch (e) { /* a broken hook does not stop the run */ }
+   return this.stopped;
+};
+
+/**
+ * Which sub-frames to fetch into `<lights>/<night>/<filter>/` (`lightsDir(rig)`: one lights folder per rig
+ * when there are several): a file already there at the same size is skipped, so running it again only
+ * fetches what is missing or was cut. Returns { fetch, skip, bytes, rigs, missing }.
+ */
+NebulisDownload.prototype.planLights = function(objId, pick, lightsDir) {
+   var files = this.client.listSubframes(objId, pick);
+   var plan = planSubframeFiles(files, lightsDir, localFileSize);
+   plan.rigs = [];
+   for (var r = 0; r < files.length; ++r) {
+      if (files[r].rig && plan.rigs.indexOf(files[r].rig) < 0) plan.rigs.push(files[r].rig);
+   }
+   if (plan.rigs.length > 1) {
+      this.log("Shot through " + plan.rigs.length + " rigs: one folder each, so WBPP never mixes them (" + plan.rigs.join(", ") + ").");
+   }
+   this.log(files.length + " sub-frame(s): " + plan.skip.length + " already here, " + plan.fetch.length +
+            " to download (" + formatBytes(plan.bytes) + ").");
+   plan.missing = this.client.lastMissing || [];
+   if (plan.missing.length > 0) {
+      this.log(plan.missing.length + " sub-frame(s) are listed in Nebulis but no longer on its disk, so they are skipped. " +
+               "If you moved or deleted them, press Rescan on their folder in Nebulis (Settings > Linked folders).");
+   }
+   this.progress.add(plan.fetch.length, 0, plan.bytes);
+   return plan;
+};
+
+/**
+ * The files `planLights` chose, up to `parallel` at once with curl (one at a time without it). A stop ends
+ * the transfers under way at once: their `.part` files stay, and the next download resumes them.
+ * Returns { total, downloaded, skipped, failed: [{ name, night, filter, reason }], notFetched, cut, stopped }.
+ */
+NebulisDownload.prototype.fetchLights = function(plan) {
+   var self = this;
+   var client = this.client;
+   var slots = this.parallel;
+   var total = plan.fetch.length;
+   var fetched = 0;
+   var failed = [];
+   var cut = 0;
+   var next = 0;
+   var active = [];
+   var polledAt = 0;
+   if (slots > 1 && total > 1) this.log("Downloading " + slots + " sub-frames at once.");
+
+   var done = function(item) {
+      fetched++;
+      self.progress.fileDone(item.file.size);
+      self.log("[" + item.index + "/" + total + "] " + item.file.night + " / " + (item.file.filter || "No filter") + " / " + item.file.name);
+   };
+   var fail = function(item, e) {
+      failed.push({ name: item.file.name, night: item.file.night, filter: item.file.filter || null, reason: e.message });
+      self.progress.failed(item.file.size);
+      self.log("[" + item.index + "/" + total + "] " + item.file.name + " failed: " + e.message);
+   };
+   var showInFlight = function() {
+      var bytes = 0;
+      for (var k = 0; k < active.length; ++k) bytes += Math.max(0, localFileSize(active[k].part));
+      self.progress.partial(bytes);
+      polledAt = Date.now();
+   };
+
+   while (active.length > 0 || (next < total && !this.isCancelled())) {
+      // Fill the free slots.
+      while (!this.isCancelled() && active.length < slots && next < total) {
+         var item = plan.fetch[next];
+         item.index = ++next;
+         var t = null;
+         try {
+            t = client.startLibraryFile(item.file.path, item.target, item.file.size);
+         } catch (startErr) {
+            fail(item, startErr);
+            continue;
+         }
+         if (t === null) {
+            // No curl: this file alone, the old way.
+            try {
+               client.downloadLibraryFile(item.file.path, item.target, item.file.size, function(bytes) {
+                  self.progress.partial(bytes);
+               });
+               done(item);
+            } catch (e) {
+               fail(item, e);
+            }
+            continue;
+         }
+         t.item = item;
+         active.push(t);
+      }
+      if (this.isCancelled() && active.length > 0) {
+         for (var a = 0; a < active.length; ++a) client.stopLibraryFile(active[a]);
+         cut = active.length;
+         this.log("Stopped " + cut + " transfer(s) under way: they resume where they stopped next time.");
+         active = [];
+         break;
+      }
+      if (active.length === 0) continue;
+
+      processUIMessages();
+      sleepMs(20);
+      var still = [];
+      var ended = false;
+      for (var j = 0; j < active.length; ++j) {
+         var tr = active[j];
+         if (client.transferRunning(tr)) {
+            still.push(tr);
+            continue;
+         }
+         ended = true;
+         try {
+            client.finishLibraryFile(tr);
+            done(tr.item);
+         } catch (finishErr) {
+            fail(tr.item, finishErr);
+         }
+      }
+      active = still;
+      if (ended || Date.now() - polledAt >= 250) showInFlight();
+   }
+
+   return { total: total, downloaded: fetched, skipped: plan.skip.length, failed: failed,
+            notFetched: total - fetched - failed.length, cut: cut, stopped: this.isCancelled() };
+};
+
+/**
+ * The darks, flats, flat-darks and bias the server matched to the lights in `plan` (the stacking plan),
+ * for the groups of `pick.filters`. A set already unpacked in `<calibrations>/<type>/<set>/` is not
+ * fetched again. `calDirOf(rig)` is the calibrations folder of a rig.
+ */
+NebulisDownload.prototype.planCalibrations = function(plan, pick, calDirOf) {
+   var match = calibrationBundlesFor(plan, pick.filters);
+   for (var p = 0; p < match.problems.length; ++p) {
+      this.log("Calibration " + match.problems[p].severity + ": " + match.problems[p].text);
+   }
+   var out = { match: match, fetch: [], here: 0, byRig: false };
+   for (var b = 0; b < match.bundles.length; ++b) {
+      var cal = match.bundles[b];
+      if (cal.rig) out.byRig = true;
+      var typeDir = calDirOf(cal.rig) + "/" + (CALIBRATION_FOLDERS[cal.type] || cal.type);
+      var setDir = typeDir + "/" + safePathPart(cal.name || cal.key);
+      if (typeof File !== "undefined" && File.directoryExists(setDir)) {
+         out.here++;
+         this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " (" + cal.rig + ")" : "") + ": already here.");
+         continue;
+      }
+      out.fetch.push({ cal: cal, typeDir: typeDir, setDir: setDir });
+      this.progress.add(0, 1, cal.bytes || 0);
+   }
+   return out;
+};
+
+/**
+ * One zip per set, as `planCalibrations` chose them, unpacked into the set's folder. Returns
+ * { needed, downloaded, here, failed: [{ type, name, rig, reason }], notFetched, notUnpacked, stopped }.
+ */
+NebulisDownload.prototype.fetchCalibrations = function(calPlan) {
+   var self = this;
+   var out = { needed: calPlan.match.groups > 0, downloaded: 0, here: calPlan.here, failed: [], notFetched: 0, notUnpacked: [], stopped: false };
+   if (!out.needed) return out;
+   for (var b = 0; b < calPlan.fetch.length; ++b) {
+      if (this.isCancelled()) break;
+      var cal = calPlan.fetch[b].cal;
+      var typeDir = calPlan.fetch[b].typeDir;
+      var setDir = calPlan.fetch[b].setDir;
+      try {
+         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key);
+         var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
+         this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " for " + cal.rig : "") + " (" + cal.fileCount + " file(s))...");
+         ensureDirectory(typeDir);
+         this.client.downloadFileToDisk(link.url || link.downloadUrl, zipPath, function(bytes) {
+            self.progress.partial(bytes);
+         });
+         ensureDirectory(setDir);
+         if (unzipInto(zipPath, setDir)) {
+            File.remove(zipPath);
+         } else {
+            out.notUnpacked.push(zipPath);
+            this.log("Could not unpack " + zipPath + ": unzip it into " + setDir + ".");
+         }
+         out.downloaded++;
+         this.progress.setDone(cal.bytes || 0);
+      } catch (e) {
+         out.failed.push({ type: cal.type, name: cal.name, rig: cal.rig || null, reason: e.message });
+         this.progress.failed(cal.bytes || 0);
+         this.log("Calibration " + cal.type + " " + cal.name + " failed: " + e.message);
+      }
+   }
+   out.stopped = this.isCancelled();
+   out.notFetched = calPlan.fetch.length - out.downloaded - out.failed.length;
+   return out;
+};
+
+/** The server zips the frames, the connector downloads and unpacks the zip (the older way, kept for slow links). */
+NebulisDownload.prototype.lightsAsZip = function(objId, pick, lightsDir) {
+   var self = this;
+   var zipDest = lightsDir + "/subframes.zip";
+   this.log("Preparing sub-frames from " + pick.dates.length + " session(s) on the server...");
+   var zipBytes = this.client.downloadSubframes(objId, pick, zipDest, function(done, total) {
+      if (self.packing) self.packing(done, total);
+   }, function(bytes) {
+      self.progress.partial(bytes);
+   });
+   this.log("Downloaded " + formatBytes(zipBytes) + ". Unpacking...");
+   var unpacked = unzipInto(zipDest, lightsDir);
+   if (unpacked) File.remove(zipDest);
+   return { asZip: true, bytes: zipBytes, unpacked: unpacked, stopped: false };
+};
+
+// ----------------------------------------------------------------------------
+// manifest.json: what a download put in the object's folder
+// ----------------------------------------------------------------------------
+
+/** Lights, frames left out, calibration frames, bytes and issues of these groups, as the export counts them. */
+function manifestTotals(groups, includeNotKept) {
+   var t = { lights: 0, excluded: 0, calibrationFrames: 0, bytes: 0, errors: 0, warnings: 0 };
+   var seen = {};
+   var types = ["dark", "flat", "flatDark", "bias"];
+   for (var g = 0; g < groups.length; ++g) {
+      var grp = groups[g];
+      var frames = grp.frames || 0;
+      var lights = includeNotKept ? frames : (grp.kept !== undefined ? grp.kept : frames);
+      t.lights += lights;
+      t.excluded += frames - lights;
+      t.bytes += grp.bytes || 0;
+      for (var k = 0; k < types.length; ++k) {
+         var cal = grp[types[k]];
+         if (!cal) continue;
+         var id = types[k] + "|" + calibrationSetId(cal);
+         if (seen[id]) continue;
+         seen[id] = true;
+         t.calibrationFrames += cal.fileCount || 0;
+         t.bytes += cal.bytes || 0;
+      }
+      var issues = Array.isArray(grp.issues) ? grp.issues : [];
+      for (var i = 0; i < issues.length; ++i) {
+         if (issues[i].severity === "error") t.errors++;
+         else if (issues[i].severity === "warning") t.warnings++;
+      }
+   }
+   return t;
+}
+
+/**
+ * The manifest of one download: the stacking plan (the same JSON as the manifest of Export for stacking),
+ * kept to the downloaded filters and, with `rig`, to that rig's groups, plus `objectName` and `download`
+ * (connector and server versions, date, nights, filters, kept only).
+ */
+function downloadManifest(plan, pick, meta, rig) {
+   var filters = pick.filters || [];
+   var groups = [];
+   var all = Array.isArray(plan.groups) ? plan.groups : [];
+   for (var g = 0; g < all.length; ++g) {
+      if (filters.length > 0 && filters.indexOf(all[g].filter) < 0) continue;
+      if (rig && all[g].rig !== rig.id) continue;
+      groups.push(all[g]);
+   }
+   var m = JSON.parse(JSON.stringify(plan));
+   delete m.calibration;
+   m.groups = JSON.parse(JSON.stringify(groups));
+   m.nights = [];
+   for (var n = 0; n < groups.length; ++n) {
+      if (m.nights.indexOf(groups[n].night) < 0) m.nights.push(groups[n].night);
+   }
+   m.nights.sort();
+   var unmeasured = {};
+   for (var night in (plan.unmeasuredByNight || {})) {
+      if (m.nights.indexOf(night) >= 0) unmeasured[night] = plan.unmeasuredByNight[night];
+   }
+   m.unmeasuredByNight = unmeasured;
+   if (rig) {
+      delete m.rigs;
+      m.rig = JSON.parse(JSON.stringify(rig));
+   }
+   m.objectName = meta.objectName || null;
+   m.totals = manifestTotals(m.groups, !!m.includeNotKept);
+   m.download = {
+      tool: "Nebulis Connector for PixInsight",
+      connectorVersion: meta.connectorVersion || null,
+      serverVersion: meta.serverVersion || null,
+      downloadedAt: meta.downloadedAt || null,
+      nights: pick.dates.slice().sort(),
+      filters: filters.slice(),
+      keptOnly: !!pick.keptOnly
+   };
+   return m;
+}
+
+/**
+ * `fresh` folded into the manifest already in the folder (`old`, null when none): the groups of the nights
+ * and filters just downloaded are replaced, the others stay, so a later download of a new night adds to it.
+ * `download` becomes the latest run, and `downloads` lists every run.
+ */
+function mergeManifest(old, fresh) {
+   if (!old || typeof old !== "object" || old.objectId !== fresh.objectId || !Array.isArray(old.groups)) {
+      fresh.downloads = [fresh.download];
+      return fresh;
+   }
+   var nights = fresh.download.nights;
+   var filters = fresh.download.filters;
+   var covered = function(g) {
+      return nights.indexOf(g.night) >= 0 && (filters.length === 0 || filters.indexOf(g.filter) >= 0);
+   };
+   var out = JSON.parse(JSON.stringify(fresh));
+   var kept = [];
+   for (var g = 0; g < old.groups.length; ++g) {
+      if (!covered(old.groups[g])) kept.push(old.groups[g]);
+   }
+   out.groups = kept.concat(out.groups);
+   out.groups.sort(function(a, b) {
+      return a.night < b.night ? -1 : a.night > b.night ? 1 : String(a.filter || "") < String(b.filter || "") ? -1 : 1;
+   });
+   out.nights = [];
+   for (var n = 0; n < out.groups.length; ++n) {
+      if (out.nights.indexOf(out.groups[n].night) < 0) out.nights.push(out.groups[n].night);
+   }
+   out.nights.sort();
+   var unmeasured = {};
+   var sources = [old.unmeasuredByNight || {}, fresh.unmeasuredByNight || {}];
+   for (var s = 0; s < sources.length; ++s) {
+      for (var night in sources[s]) {
+         if (out.nights.indexOf(night) >= 0) unmeasured[night] = sources[s][night];
+      }
+   }
+   out.unmeasuredByNight = unmeasured;
+   if (Array.isArray(old.rigs) && Array.isArray(out.rigs)) {
+      for (var r = 0; r < old.rigs.length; ++r) {
+         var known = false;
+         for (var q = 0; q < out.rigs.length; ++q) if (out.rigs[q].id === old.rigs[r].id) known = true;
+         if (!known) out.rigs.push(old.rigs[r]);
+      }
+   }
+   out.totals = manifestTotals(out.groups, !!out.includeNotKept);
+   out.downloads = (Array.isArray(old.downloads) ? old.downloads : (old.download ? [old.download] : [])).concat([fresh.download]);
+   return out;
+}
+
+/**
+ * Writes or updates `manifest.json` in the object's folder and, with several rigs, in each rig's folder
+ * (as Export for stacking does). Returns the paths written.
+ */
+function writeDownloadManifests(plan, pick, folders, meta) {
+   var targets = [{ dir: folders.workspace, rig: null }];
+   var rigs = (Array.isArray(plan.rigs) && plan.rigs.length > 1) ? plan.rigs : [];
+   for (var r = 0; r < rigs.length; ++r) {
+      targets.push({ dir: folders.workspace + "/" + safePathPart(rigs[r].folder), rig: rigs[r] });
+   }
+   var written = [];
+   for (var t = 0; t < targets.length; ++t) {
+      var fresh = downloadManifest(plan, pick, meta, targets[t].rig);
+      if (targets[t].rig && fresh.groups.length === 0) continue;
+      var file = targets[t].dir + "/manifest.json";
+      var old = null;
+      var text = readTextFileUtf8(file);
+      if (text) {
+         try { old = JSON.parse(text); } catch (e) { old = null; }
+      }
+      ensureDirectory(targets[t].dir);
+      writeTextFileUtf8(file, JSON.stringify(mergeManifest(old, fresh), null, 2) + "\n");
+      written.push(file);
+   }
+   return written;
+}
+
+/**
+ * A whole download of `obj`, as the dialog's Download button and NebulisAPI.download run it: the lights of
+ * `pick` ({ dates, filters, keptOnly }) into `<object>/lights/<night>/<filter>/` (one RIG_ folder each with
+ * several rigs), the matched calibration into `calibrations/<type>/<set>/`, then manifest.json.
+ * `options`: { dest, calibrations (default true), precalibrated, asZip }. `hooks`: as NebulisDownload's.
+ * Returns plain data (see NebulisAPI.download); throws only when the lights cannot be listed.
+ */
+function runDownload(client, obj, pick, options, hooks) {
+   var opts = options || {};
+   var h = hooks || {};
+   var config = client.config;
+   var dl = new NebulisDownload(client, h);
+   var objId = obj.id || obj.name;
+   var folders = objectFolders(config, obj, opts.dest);
+   var lightsDir = folders.lights(null);
+   var withCalibration = opts.calibrations !== false;
+
+   dl.log("Starting lights download for " + (obj.name || objId) + ": " + pick.dates.length + " night(s)" +
+          (pick.filters.length > 0 ? ", filters " + pick.filters.join(", ") : ", all filters") +
+          (pick.keptOnly ? ", kept sub-frames only" : ""));
+   dl.log("Object folder: " + folders.workspace);
+   ensureDirectory(folders.workspace);
+   ensureDirectory(lightsDir);
+   ensureDirectory(folders.workspace + "/" + (config.projectSubfolder || "processing_project"));
+
+   // One plan for the calibration and the manifest. Without it the lights still come down.
+   var plan = null;
+   var planError = null;
+   if (withCalibration) dl.log("Matching calibration frames on the server...");
+   try {
+      plan = client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly, !!opts.precalibrated);
+   } catch (e) {
+      planError = e;
+   }
+
+   // Everything to fetch is counted first, so the progress knows the whole run from the start.
+   var lightsPlan = opts.asZip ? null : dl.planLights(objId, pick, folders.lights);
+   var calPlan = (withCalibration && plan) ? dl.planCalibrations(plan, pick, folders.calibrations) : null;
+   if (withCalibration && planError) dl.log("Calibration frames: " + planError.message);
+
+   var lights = lightsPlan ? dl.fetchLights(lightsPlan) : dl.lightsAsZip(objId, pick, lightsDir);
+   var calibration = calPlan ? dl.fetchCalibrations(calPlan) : null;
+   var stopped = dl.isCancelled();
+
+   var manifests = [];
+   if (plan && !stopped) {
+      var meta = { objectName: obj.name || objId, connectorVersion: NEBULIS_VERSION, downloadedAt: new Date().toISOString() };
+      try {
+         var v = client.request("GET", "/api/v1/meta/version");
+         if (v.ok && v.data) meta.serverVersion = v.data.version || null;
+      } catch (e) { /* the manifest does without */ }
+      try {
+         manifests = writeDownloadManifests(plan, pick, folders, meta);
+         for (var w = 0; w < manifests.length; ++w) dl.log("Manifest: " + manifests[w]);
+      } catch (e) {
+         dl.log("Could not write manifest.json: " + e.message);
+      }
+   }
+
+   var rigs = lightsPlan ? lightsPlan.rigs : [];
+   var rigFolders = [];
+   for (var r = 0; r < rigs.length && rigs.length > 1; ++r) {
+      rigFolders.push({ rig: rigs[r], lights: folders.lights(rigs[r]), calibrations: folders.calibrations(rigs[r]) });
+   }
+   return {
+      object: { id: objId, name: obj.name || objId },
+      folder: folders.workspace,
+      lightsFolder: lightsDir,
+      calibrationsFolder: folders.calibrations(null),
+      rigs: rigFolders,
+      lights: lights,
+      missing: lightsPlan ? lightsPlan.missing : [],
+      calibration: calibration,
+      calibrationError: (withCalibration && planError) ? planError.message : null,
+      calibrationByRig: !!(calPlan && calPlan.byRig),
+      issues: calPlan ? calPlan.match.problems : [],
+      manifests: manifests,
+      stopped: stopped
+   };
+}
+
+/** The lights part of a download's summary, as the dialog shows it. */
+function lightsSummaryText(lights) {
+   if (lights.asZip) {
+      return "Lights download completed." +
+             (lights.unpacked ? "" : "\n\nThe archive could not be unpacked automatically. Unzip subframes.zip in that folder.");
+   }
+   var msg = (lights.stopped ? "Lights download stopped." : "Lights download completed.") + "\n\n" +
+             "• Downloaded: " + lights.downloaded + " file(s)\n" +
+             "• Already here: " + lights.skipped + " file(s)";
+   if (lights.stopped) {
+      msg += "\n• Not fetched: " + lights.notFetched + " file(s)" +
+             (lights.cut > 0 ? ", " + lights.cut + " of them cut halfway (kept as .part, resumed next time)" : "");
+   }
+   if (lights.failed.length > 0) msg += "\n• Failed: " + lights.failed.length + " file(s)";
+   if (lights.failed.length > 0 || lights.stopped) msg += "\n\nDownload again to fetch the rest: the files already here are skipped.";
+   return msg;
+}
+
+/** The calibration part of a download's summary, as the dialog shows it. */
+function calibrationSummaryText(cal, issues) {
+   if (!cal.needed) return "No calibration needed: these lights are already calibrated.";
+   var errors = 0;
+   for (var q = 0; q < issues.length; ++q) if (issues[q].severity === "error") errors++;
+   var msg = "Calibration frames: " + cal.downloaded + " set(s) downloaded, " + cal.here + " already here" +
+             (cal.failed.length > 0 ? ", " + cal.failed.length + " failed" : "") +
+             (cal.stopped && cal.notFetched > 0 ? ", " + cal.notFetched + " not fetched (stopped)" : "") + ".";
+   if (issues.length > 0) {
+      msg += "\n• " + errors + " missing, " + (issues.length - errors) + " to check (see the log).";
+   }
+   return msg;
+}
+
+// ----------------------------------------------------------------------------
 // Script API: what another script, or an agent through an MCP server, calls.
 //
 //    #include "<PixInsight>/src/scripts/Nebulis/NebulisCore.js"
@@ -1577,6 +2231,47 @@ var NebulisAPI = {
                missing: found.client.lastMissing || [] };
    },
 
+   /**
+    * Downloads the object's lights and matched calibration, as Library & Download does: same layout
+    * (`lights/<night>/<filter>/`, `calibrations/<darks|flats|flat-darks|bias>/<set>/`, one `RIG_…` folder each
+    * with several rigs), same skip of the files already there, same `.part` resume, and manifest.json.
+    * Options: { dest, dates (all nights when left out), filters, keptOnly (default true), calibrations (default
+    * true), parallel (1 to 4, default from Settings), precalibrated, onProgress(view), isCancelled(), onLog(text) }.
+    * `onProgress` gets DownloadProgress.view() (files, sets, bytes, speed, time left, text); `isCancelled` is
+    * asked between files and while transfers run, and a stop keeps the `.part` files for the next run. Without
+    * `onProgress` and `onLog`, both go to the console. Returns what runDownload returns, plus `progress`.
+    */
+   download: function(ref, options) {
+      var opts = options || {};
+      var found = this.lookup(ref);
+      var dates = (opts.dates && opts.dates.length > 0) ? opts.dates : this.nightsOf(found.client, found.object);
+      var pick = { dates: dates, filters: opts.filters || [], keptOnly: opts.keptOnly !== false };
+      var printedAt = 0;
+      var show = opts.onProgress
+         ? function(v) { try { opts.onProgress(v); } catch (e) { /* a broken hook does not stop the run */ } }
+         : function(v) {
+              if (Date.now() - printedAt < 5000 && v.fraction < 1) return;
+              printedAt = Date.now();
+              console.writeln("[Nebulis] " + v.text);
+           };
+      var log = opts.onLog
+         ? function(t) { try { opts.onLog(String(t)); } catch (e) { /* idem */ } }
+         : function(t) { console.writeln("[Nebulis] " + t); };
+      var progress = new DownloadProgress(show);
+      progress.begin();
+      var result;
+      try {
+         result = runDownload(found.client, found.object, pick,
+                              { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated },
+                              { log: log, progress: progress, isCancelled: opts.isCancelled,
+                                parallel: opts.parallel || nebulisConfig.parallelDownloads });
+         result.progress = progress.view();
+      } finally {
+         progress.end();
+      }
+      return result;
+   },
+
    /** Every night of the object, for a call that names none. */
    nightsOf: function(client, obj) {
       var sessions = client.fetchSessions(obj.id);
@@ -1619,6 +2314,14 @@ if (typeof module !== "undefined" && module.exports) {
       resolveObject: resolveObject,
       apiFailure: apiFailure,
       nebulisError: nebulisError,
+      DownloadProgress: DownloadProgress,
+      NebulisDownload: NebulisDownload,
+      runDownload: runDownload,
+      downloadManifest: downloadManifest,
+      mergeManifest: mergeManifest,
+      writeDownloadManifests: writeDownloadManifests,
+      lightsSummaryText: lightsSummaryText,
+      calibrationSummaryText: calibrationSummaryText,
       NebulisAPI: NebulisAPI
    };
 }

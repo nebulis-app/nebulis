@@ -47,6 +47,37 @@ jobs:
           pnpm run lint
           pnpm test
 
+  # The image gate. `build` below only pushes untagged digests; no tag moves until `merge`,
+  # and `merge` waits for this job. It boots the amd64 image the way real installs start it:
+  # a fresh container, a container that still carries an older image's start command
+  # (Watchtower, Portainer and Unraid keep it when they swap the image), and an upgrade
+  # in place over the previous release's data. 2.3.2 passed a fresh boot and crashed on the
+  # other two with "Cannot find package 'tsx'". See scripts/docker-smoke.sh.
+  smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: nebulis:smoke
+          cache-from: type=gha,scope=amd64
+
+      - name: Boot it fresh, under an old start command, and as an upgrade
+        # :latest is still the previous release here: nothing has been tagged yet.
+        run: scripts/docker-smoke.sh nebulis:smoke "${IMAGE}:latest"
+
   # Each architecture builds on a runner of its own kind, so nothing runs under QEMU
   # (the emulated arm64 build hung for six hours on v2.2.0-beta). Each job pushes its
   # image by digest only; the merge job below turns the two into one multi-arch tag.
@@ -116,7 +147,8 @@ jobs:
   merge:
     name: publish multi-arch tag
     runs-on: ubuntu-latest
-    needs: build
+    # smoke: no tag moves unless the image boots (see the job above).
+    needs: [build, smoke]
     timeout-minutes: 15
     permissions:
       contents: read

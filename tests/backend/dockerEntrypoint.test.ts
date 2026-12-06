@@ -67,8 +67,8 @@ describe('docker/entrypoint.sh', () => {
   });
 
   it('leaves any other command alone', () => {
-    const r = run({ STUB_ID: '1000' }, ['echo', '--version']);
-    expect(r.out).toBe('--version');
+    const r = run({ STUB_ID: '1000' }, ['echo', 'server/index.js']);
+    expect(r.out).toBe('server/index.js');
     expect(r.err).toBe('');
   });
 

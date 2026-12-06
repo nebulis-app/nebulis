@@ -11,7 +11,7 @@ export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 
 /** Events a channel can subscribe to. `test` is not subscribable: it goes to
  *  the one channel being tested. */
-export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'update.available', 'iss.pass', 'iss.transit'] as const;
+export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'update.available', 'iss.pass', 'iss.transit'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
 export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
@@ -239,6 +239,34 @@ export interface GoalCloseAlertData {
   goals: GoalWithinReach[];
 }
 
+/** A calibration set tonight's planned targets would need, worked out from their last imaged night. */
+export interface CalibrationMissingSet {
+  kind: 'dark' | 'flat' | 'flatCalibration';
+  camera: string | null;
+  telescope: string | null;
+  binning: number | null;
+  /** Darks: the lights' exposure. Flat calibration: the flats' exposure. */
+  exposureSec: number | null;
+  gain: number | null;
+  offset: number | null;
+  /** Darks: the sensor temperature to shoot them at. */
+  sensorTempC: number | null;
+  /** Flats. */
+  filter: string | null;
+  cameraAngleDeg: number | null;
+  /** Names of tonight's targets that need it. */
+  objects: string[];
+}
+
+/** Calibration sets tonight's plan will need and the library does not have, sent once at the evening check. */
+export interface CalibrationMissingAlertData {
+  siteName: string;
+  /** Observing night, YYYY-MM-DD (the evening's date). */
+  night: string;
+  timeZone: string;
+  sets: CalibrationMissingSet[];
+}
+
 /** A night whose frames came out well below the object's other nights, once they were measured. */
 export interface PoorNightAlertData {
   objectId: string;
@@ -275,6 +303,7 @@ export type AlertEvent =
   | { type: 'night.watchdog'; occurredAt: string; data: WatchdogAlertData }
   | { type: 'goal.reached'; occurredAt: string; data: GoalReachedAlertData }
   | { type: 'goal.close'; occurredAt: string; data: GoalCloseAlertData }
+  | { type: 'calibration.missing'; occurredAt: string; data: CalibrationMissingAlertData }
   | { type: 'night.poor'; occurredAt: string; data: PoorNightAlertData }
   | { type: 'update.available'; occurredAt: string; data: UpdateAlertData }
   | { type: 'iss.pass'; occurredAt: string; data: IssPassAlertData }

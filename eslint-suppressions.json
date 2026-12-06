@@ -97,11 +97,6 @@
       "count": 2
     }
   },
-  "src/components/onboarding/OnboardingStep3.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/components/planner/ScheduledImagingBlock.tsx": {
     "react-hooks/refs": {
       "count": 1

@@ -136,7 +136,7 @@ export const HERO_IMAGES: Record<HeroImageId, HeroImage> = {
  * banners that carries one gets its own.
  */
 export const PAGE_HERO: Record<
-  'library' | 'gallery' | 'observations' | 'planner' | 'forecast' | 'backup' | 'telescopeControl',
+  'library' | 'gallery' | 'observations' | 'planner' | 'forecast' | 'telescopeControl',
   HeroImage
 > = {
   library: HERO_IMAGES['cosmic-cliffs'],
@@ -144,7 +144,6 @@ export const PAGE_HERO: Record<
   observations: HERO_IMAGES['carina-landscape'],
   planner: HERO_IMAGES['mystic-mountain'],
   forecast: HERO_IMAGES.horsehead,
-  backup: HERO_IMAGES['southern-ring'],
   // The live telescope control page is reached from Settings, not the top nav. It has its own picture, the first one added after the
   // original set: the Lagoon Nebula's warm gas reads as "looking through a telescope" and is not any other page's frame.
   telescopeControl: HERO_IMAGES['lagoon-nebula'],

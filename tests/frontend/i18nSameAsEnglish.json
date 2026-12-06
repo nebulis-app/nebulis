@@ -65,5 +65,8 @@
   "settings:nav.sso": "'Single sign-on' is the standard Dutch term, used untranslated",
   "settings:editUserModal.linkedSignIns": "'Single sign-on' is the standard Dutch term, used untranslated",
   "settings:sso.title": "'Single sign-on' is the standard Dutch term, used untranslated",
-  "library:imageEditorModal.adjustPanel.original": "The same word in English, German, Spanish and French"
+  "library:imageEditorModal.adjustPanel.original": "The same word in English, German, Spanish and French",
+  "settings:alerts.groups.nebulis": "Product name",
+  "onboarding:step3.stackedImagesDescription": "File formats, written the same in every language",
+  "onboarding:chrome.stepName.account": "Account is the same word in Dutch"
 }

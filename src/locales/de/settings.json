@@ -32,7 +32,8 @@
     "sectionEquipment": "Ausrüstung",
     "sectionSystem": "System",
     "sectionAdvanced": "Erweitert",
-    "sso": "Single Sign-on"
+    "sso": "Single Sign-on",
+    "planner": "Planer"
   },
   "page": {
     "viewOnlyBanner": "Nur-Lese-Modus. Wende dich an einen Admin, um Änderungen vorzunehmen.",
@@ -191,7 +192,9 @@
     "syncCancelled": "{{trigger}} Synchronisierung von {{origin}} wurde abgebrochen.",
     "syncFailed": "{{trigger}} Synchronisierung von {{origin}} fehlgeschlagen: {{error}}",
     "syncCompleted_one": "{{trigger}} Synchronisierung von {{origin}} abgeschlossen: {{count}} neue Datei.",
-    "syncCompleted_other": "{{trigger}} Synchronisierung von {{origin}} abgeschlossen: {{count}} neue Dateien."
+    "syncCompleted_other": "{{trigger}} Synchronisierung von {{origin}} abgeschlossen: {{count}} neue Dateien.",
+    "frameSavingTurnedOn": "„Jedes Bild speichern“ auf {{name}} {{before}} eingeschaltet, damit die Einzelbilder gespeichert werden.",
+    "frameSavingFailed": "„Jedes Bild speichern“ auf {{name}} konnte {{before}} nicht eingeschaltet werden: {{error}}. Die Einzelbilder werden möglicherweise nicht gespeichert."
   },
   "nightlyMaintenance": {
     "title": "Nächtliche Wartung",
@@ -353,6 +356,10 @@
       "autoMeasure": {
         "label": "Frames nach dem Import analysieren",
         "description": "Bewertet jedes neue Rohbild im Hintergrund, sobald ein Import abgeschlossen ist, damit die Subframe-Liste beim Öffnen einer Nacht schon gefüllt ist. Jede FITS-Datei wird gelesen, deshalb ist die Option standardmäßig aus. Beim Öffnen einer Nacht wird sie weiterhin bei Bedarf analysiert."
+      },
+      "snrGoal": {
+        "label": "Ziel für das Signal-Rausch-Verhältnis",
+        "description": "Das gestackte Signal-Rausch-Verhältnis des helleren Teils eines Objekts, das als sauberes Ergebnis gilt. Die Objektseite zeigt die verbleibenden Stunden pro Filter bis dahin. Von der Frame-Analyse gemessen: Erhöhen Sie es für schwache Nebel."
       },
       "solarSystem": {
         "label": "Asteroiden und Kometen",
@@ -756,10 +763,6 @@
   "connectionSection": {
     "title": "Teleskope",
     "description": "Jedes Teleskop importiert unabhängig. Klicke auf eine Karte, um Verbindung, Farbe oder Auto-Import-Einstellung zu bearbeiten.",
-    "autofocus": {
-      "label": "Autofokus nach dem Anfahren eines Ziels",
-      "description": "Das Teleskop fokussiert nach jedem Anfahren eines Ziels selbst, egal ob es von dieser Seite oder aus einer App gesendet wird. Schalte es aus, um jedes Mal zu wählen. Eine Ansicht von Mond, Sonne oder Planet wird nie automatisch fokussiert."
-    },
     "confirmTitle": "Bestätigen",
     "confirmLabel": "Bestätigen",
     "updateFailed": "Teleskop konnte nicht aktualisiert werden. Versuche es erneut.",
@@ -829,6 +832,7 @@
     "step1Name": "Teleskop",
     "step2Name": "Verbinden",
     "step3Name": "Import",
+    "step4Name": "Aufbau",
     "step1Title": "Welches Teleskop ist es?",
     "step2Title": "Wie erreicht Nebulis es?",
     "step3Title": "Was soll Nebulis importieren?",
@@ -957,15 +961,8 @@
     "mergeAddTo": "Zu {{name}} hinzufügen",
     "opticalConfigsTitle": "Optikkonfigurationen",
     "opticalConfigsHelp": "Für dieses Teleskop ist kein festes Bildfeld bekannt. Fügen Sie einen Eintrag pro tatsächlich genutztem optischen Aufbau hinzu (zum Beispiel \"Native\" und \"0.8x Reducer\") und wählen Sie aus, welcher gerade montiert ist. Die Framing & Mosaik-Vorschau verwendet die jeweils aktive Konfiguration.",
-    "rigTitle": "Womit aufgenommen wird",
-    "rigHelp": "Damit der Plan für die Stunden pro Ziel nur Filter nennt, die vorhanden sind. Filternamen mit Kommas trennen.",
-    "rigSensor": "Kamera",
-    "rigSensorUnset": "Nicht festgelegt",
     "rigSensorColor": "Farbe",
     "rigSensorMono": "Mono",
-    "rigFilters": "Vorhandene Filter",
-    "rigFiltersPlaceholder": "Ha, OIII, SII, L-eXtreme",
-    "rigAdd": "{{name}} hinzufügen",
     "rigSave": "Speichern",
     "rigSaved": "Gespeichert",
     "activeLabel": "AKTIV",
@@ -977,6 +974,33 @@
     "addConfigButton": "Konfiguration hinzufügen",
     "saveConfigButton": "Speichern",
     "configFormError": "Name, Brennweite sowie Sensorbreite/-höhe sind erforderlich.",
+    "gear": {
+      "title": "Ausrüstung",
+      "autoLink": "Automatisch zuordnen",
+      "scope": "Teleskop",
+      "reducer": "Reducer / Flattener",
+      "camera": "Kamera",
+      "cameraMatch": "Kameraname in den Aufnahmen",
+      "cameraAny": "Jede Kamera",
+      "filters": "Filter",
+      "filtersHelp": "Ordne jeden Filternamen aus deinen Aufnahmen dem Filter in deinem Rad zu.",
+      "noFilters": "Noch kein Filtername in den Aufnahmen dieses Teleskops.",
+      "frames_one": "{{count}} Aufnahme",
+      "frames_other": "{{count}} Aufnahmen",
+      "addFilter": "Hinzufügen",
+      "addFilterPlaceholder": "Filtername in den Aufnahmen",
+      "help": "Woraus dieses Teleskop besteht, gleich bei jeder montierten optischen Konfiguration. Jede Konfiguration unten fügt nur ihren Reducer hinzu.",
+      "filterWheel": "Filterrad",
+      "focuser": "Fokussierer",
+      "rotator": "Rotator",
+      "mount": "Montierung",
+      "unlinked": "Nicht in Aufnahmen",
+      "detach": "Von diesem Teleskop entfernen",
+      "reducerPlaceholder": "Keiner für den nativen Strahlengang, z. B. Askar 0.8x",
+      "filterPlaceholder": "Filtername, z. B. Askar D1",
+      "sensorType": "Sensortyp",
+      "notSet": "Nicht angegeben"
+    },
     "configNameLabel": "Name",
     "configNamePlaceholder": "z. B. Native, 0.8x Reducer",
     "focalLengthLabel": "Brennweite (mm)",
@@ -1011,30 +1035,6 @@
     "rigMountHelp": "Bei einer parallaktischen Montierung markiert der Planer den Meridian-Flip in jedem Block und zieht die Pause von der Belichtungszeit ab.",
     "rigFlipPause": "Pause beim Flip (Minuten)",
     "rigFlipPauseInvalid": "Eine ganze Zahl von Minuten zwischen 0 und 60, oder leer für 10."
-  },
-  "subtitle": {
-    "general": "Erscheinungsbild, Einheiten und Zeitzone.",
-    "library": "Wie Objektkarten, Benennung und die Diashow sich verhalten.",
-    "updates": "Version, Versionshinweise und Update-Einstellungen.",
-    "accountDevices": "Telefone und Apple TVs, die mit deinem Konto verknüpft sind.",
-    "accountUsers": "Die Personen, die sich bei dieser Bibliothek anmelden können.",
-    "hardware": "Teleskop- und Kameraverbindungen.",
-    "sky": "Von wo aus du beobachtest.",
-    "storage": "Wo Bibliotheksdaten liegen und wie sie synchron bleiben.",
-    "log": "Anmeldungen, Benutzer- und Teleskopänderungen, Syncs und andere Admin-Aktivitäten.",
-    "danger": "Diagnose, Bereinigungswerkzeuge und destruktive Aktionen.",
-    "about": "Warum es Nebulis gibt und wer es gebaut hat.",
-    "libraryCleanup": "Speicherplatz freigeben, indem nicht mehr benötigte Dateien entfernt werden.",
-    "features": "Optionale Integrationen. Jede bleibt aus, bis du sie einschaltest.",
-    "apiKeys": "Persönliche Schlüssel für PixInsight und andere Werkzeuge. Ein Schlüssel handelt in deinem Namen.",
-    "alerts": "Erfahren Sie, wenn eine klare Nacht kommt oder ein Import fertig ist.",
-    "libraryOrganization": "Wie Objekte benannt, gruppiert und gezählt werden.",
-    "libraryProcessing": "Was Nebulis mit Aufnahmen tut, nachdem sie eingetroffen sind.",
-    "libraryGallery": "Was die Galerie beim Öffnen anzeigt.",
-    "librarySlideshow": "Wie die Diashow abläuft und was sie zeigt.",
-    "maintenance": "Aufgaben, die der Server jede Nacht selbstständig ausführt.",
-    "catalogs": "Offline-Bilder und Satellitendaten, die auf diesem Server liegen.",
-    "sso": "Anmeldung über deinen Identitätsanbieter (OIDC)"
   },
   "transportEditor": {
     "kindLabel": {
@@ -1543,6 +1543,44 @@
     "stale": "{{count}} Einzelbild-Einträge verweisen auf Dateien, die nicht mehr auf dem Datenträger liegen. Sie sind oben nicht mitgezählt; das Löschen entfernt sie.",
     "staleRemoved": "{{count}} veraltete Einträge entfernt."
   },
+  "downloadedData": {
+    "title": "Heruntergeladene Daten",
+    "description": "Was Nebulis heruntergeladen oder selbst erzeugt hat. Leere, was sich erneut laden lässt, um Platz zurückzugewinnen.",
+    "total": "Insgesamt {{size}}.",
+    "limit": "Kürzt sich selbst auf {{size}}.",
+    "updated": "zuletzt geändert {{date}}",
+    "clear": "Leeren",
+    "clearing": "Wird geleert…",
+    "clearNamed": "{{name}} leeren",
+    "confirm": "{{name}} ({{size}}) leeren? {{rebuild}}",
+    "done": "{{name}} geleert, {{size}} frei.",
+    "failed": "Diese Daten konnten nicht geleert werden",
+    "loadFailed": "Der belegte Speicher konnte nicht gelesen werden.",
+    "retry": "Erneut versuchen",
+    "sources": {
+      "skyTiles": {
+        "name": "Himmelskarten-Kacheln",
+        "detail": "Stern- und Himmelsdurchmusterungsbilder, die die Himmelskarte beim Schwenken und Zoomen lädt.",
+        "rebuild": "Sie werden beim nächsten Blick auf diesen Himmelsbereich erneut geladen."
+      },
+      "surveyTiles": {
+        "name": "Bilder für Bildausschnitt und Mosaik",
+        "detail": "Himmelsbilder für Bildausschnitt- und Mosaikansichten.",
+        "rebuild": "Sie werden erneut geladen, wenn eine Ansicht sie braucht."
+      },
+      "resizedPictures": {
+        "name": "Verkleinerte Katalogbilder",
+        "detail": "Kleinere Kopien der Katalogbilder für Karten und Listen.",
+        "rebuild": "Sie werden aus den Originalen neu erzeugt, wenn eine Seite sie braucht."
+      },
+      "thumbnails": {
+        "name": "Vorschaubilder",
+        "detail": "Kleine Vorschauen deiner Objekte und Nächte.",
+        "rebuild": "Sie werden neu erstellt, sobald Seiten sie brauchen; bei großen Bibliotheken kann das dauern."
+      }
+    },
+    "none": "Nichts heruntergeladen, das sich leeren ließe."
+  },
   "libraryHealth": {
     "title": "Bibliothekszustand",
     "description": "Findet Einträge, die nicht mehr mit dem Datenträger übereinstimmen.",
@@ -1790,6 +1828,13 @@
           "label": "Ziel heute Nacht erreichbar",
           "help": "Zur abendlichen Prüfzeit: die Ziele, deren Reststunden in die vorhergesagten klaren Stunden passen, in denen das Objekt heute Nacht oben ist, einmal je Ziel. Als klar gilt, was unter der Wolkengrenze der Meldung für klare Nächte liegt. Der Mond wird nicht berücksichtigt."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Kalibrierung fehlt",
+          "label": "Kalibrierung fehlt für heute Nacht",
+          "help": "Zur Uhrzeit der Abendprüfung die Darks, Flats und Flat-Darks oder Bias, die die für heute Nacht geplanten Ziele brauchen und die in der Kalibrierungsbibliothek fehlen. Abgeleitet aus der letzten aufgenommenen Nacht jedes Ziels, so wie der Export zum Stacken zuordnet; ein noch nie aufgenommenes Ziel bleibt außen vor. Einmal pro Nacht und nur, wenn etwas fehlt."
+        }
       }
     },
     "language": "Sprache der Meldungen",
@@ -1880,7 +1925,15 @@
       "issRow": "ISS-Überflug: {{time}} vorher, ab {{deg}}°",
       "issTransitRadiusLabel": "Zentrallinie innerhalb von",
       "issTransitRow": "ISS-Transit: Zentrallinie innerhalb von {{distance}}"
-    }
+    },
+    "groups": {
+      "before": "Vor der Nacht",
+      "during": "Während der Aufnahme",
+      "after": "Nach der Nacht",
+      "nebulis": "Nebulis"
+    },
+    "groupCount": "{{on}} von {{total}}",
+    "about": "Mehr zu {{name}}"
   },
   "search": {
     "label": "Einstellung suchen",
@@ -1944,7 +1997,7 @@
     },
     "goto": {
       "title": "Anfahren",
-      "searchPlaceholder": "M31, NGC 7000 suchen...",
+      "searchPlaceholder": "M31, NGC 7000 oder Koordinaten suchen...",
       "searchLabel": "Nach einem Objekt suchen",
       "clearPick": "Auswahl entfernen",
       "noResults": "Keine passenden Objekte.",
@@ -1956,11 +2009,13 @@
         "up": "{{altitude}}° über dem Horizont",
         "down": "Unter dem Horizont"
       },
-      "invalid": "Gib RA in Stunden (05h 35m 16s) und Dek in Grad (-05° 23′ 23″) ein.",
+      "invalid": "Gib RA in Stunden (05h 35m 16s) oder Grad (83.82°) und Dek in Grad (-05° 23′ 23″) ein.",
       "go": "Anfahren",
       "imageOnlyHint": "Wähle ein Ziel und drücke Aufnehmen. Das Teleskop fährt hin, zentriert, fokussiert und beginnt zu stapeln.",
       "unparkFirst": "Zuerst den Arm öffnen: Das Teleskop klappt den Arm beim Parken ein und kann von dort nicht schwenken.",
       "enterCoordinates": "Koordinaten eingeben",
+      "raDegreesHint": "RA in Stunden geht bis 24. Wenn {{value}} Grad sind, füge ein Gradzeichen an: {{value}}°",
+      "typedCoordinates": "Zu diesen Koordinaten fahren",
       "goOnly": "Nur anfahren, ohne aufzunehmen"
     },
     "nudge": {
@@ -2184,6 +2239,7 @@
       "seeingNote": "Eine grobe Schätzung des Wettermodells von 7Timer. Nimm sie als Richtwert, nicht als Messung.",
       "title": "Himmel jetzt",
       "clouds": "Wolken",
+      "cloudsTip": "Vorhersage für diese Stunde. Das Diagramm darunter mittelt die restlichen Stunden der Nacht.",
       "dew": "Tau",
       "dewRisk": {
         "none": "Keiner",
@@ -2508,6 +2564,9 @@
           "readiness": "Bereit",
           "toCheck": "prüfen"
         },
+        "tiny": {
+          "temperature": "Temp."
+        },
         "label": "Anzeigen des Teleskops",
         "battery": "Akku",
         "temperature": "Temperatur",
@@ -2555,11 +2614,13 @@
         "checks": {
           "link": {
             "title": "Verbindung zum Teleskop",
-            "hint": "Nebulis erreicht das Teleskop nicht, oder es ist nicht verbunden. Drücke oben auf Verbinden."
+            "hint": "Nebulis erreicht das Teleskop nicht, oder es ist nicht verbunden. Drücke oben auf Verbinden.",
+            "hintUnreachable": "Das Teleskop antwortet nicht, daher ist Verbinden noch nicht verfügbar. Prüfen Sie, ob es eingeschaltet und im selben Netzwerk wie Nebulis ist. Wenn sein Bild weiter aktualisiert wird, während dies rot bleibt, sieht Nebulis das Teleskop, kann aber nicht mit ihm sprechen: Der Grund steht oben unter Nicht erreichbar."
           },
           "control": {
             "title": "Steuerkanal",
-            "hint": "Nötig für Arm, Akku, Polausrichtung und die Messwerte auf dieser Seite. Importiere die Seestar-App-Datei in der Einrichtung."
+            "hint": "Nötig für Arm, Akku, Polausrichtung und die Messwerte auf dieser Seite. Importiere die Seestar-App-Datei in der Einrichtung.",
+            "hintUnreachable": "Kommt zurück, sobald das Teleskop antwortet: siehe Verbindung zum Teleskop."
           },
           "battery": {
             "title": "Akku",
@@ -2835,7 +2896,23 @@
           "syncSubFrames": {
             "label": "Auch Einzelbilder synchronisieren",
             "hint": "Kopiert für beide Synchronisierungen oben auch die Einzelbilddateien. Sie sind groß. Das hängt nicht von der Einstellung des Teleskops für Einzelbilder ab."
+          },
+          "keepFramesSaved": {
+            "label": "Sicherstellen, dass das Teleskop jedes Bild speichert",
+            "hint": "Bevor ein Plan, ein Mosaik oder ein Lauf beginnt, schaltet es am Teleskop „Jedes Bild speichern“ ein, wenn es keine Bilder speichert. Das Live-Mosaik und die Bildprüfung werden daraus erstellt. Sie belegen Platz auf dem Teleskop."
           }
+        },
+        "frameSaving": {
+          "none": "Seit dem Start des Servers nicht geprüft.",
+          "alreadyOn": "Geprüft {{when}} {{before}}: Das Teleskop hat seine Bilder bereits gespeichert.",
+          "turnedOn": "Geprüft {{when}} {{before}}: „Jedes Bild speichern“ war aus, daher hat Nebulis es eingeschaltet.",
+          "failed": "Geprüft {{when}} {{before}}: „Jedes Bild speichern“ konnte nicht eingeschaltet werden ({{detail}}). Schalten Sie es in der Seestar-App ein.",
+          "skipped": "Nicht geprüft {{when}} {{before}}: Dieser Schalter war aus."
+        },
+        "before": {
+          "plan": "vor dem Plan",
+          "mosaic": "vor dem Mosaik",
+          "run": "vor dem Lauf"
         }
       },
       "dewHeater": {
@@ -2932,6 +3009,13 @@
         "summary": "Nachfokussieren, wenn Sterne um {{percent}} % wachsen, höchstens {{max}}-mal pro Aufnahme",
         "adjust": "Anpassen",
         "hide": "Ausblenden"
+      },
+      "autofocus": {
+        "title": "Autofokus",
+        "allScopes": "Gilt für jedes Teleskop, nicht nur für dieses.",
+        "viewOnly": "Nur ein Administrator kann das ändern.",
+        "label": "Autofokus nach dem Anfahren eines Ziels",
+        "hint": "Das Teleskop fokussiert nach jedem Anfahren eines Ziels selbst, egal ob es von dieser Seite oder aus einer App gesendet wird. Schalte es aus, um jedes Mal zu wählen. Eine Ansicht von Mond, Sonne oder Planet wird nie automatisch fokussiert."
       },
       "keyBanner": "Einige Funktionen brauchen den Seestar-Verbindungsschlüssel.",
       "keyBannerButton": "Einrichtung öffnen",
@@ -3589,5 +3673,77 @@
     "refreshNow": "Jetzt aktualisieren",
     "catalogRefreshed": "Katalog aktualisiert",
     "refreshFailed": "Aktualisierung fehlgeschlagen"
+  },
+  "plannerSection": {
+    "title": "Einstellungen für „Meine Nacht planen“",
+    "description": "Was „Meine Nacht planen“ und „Heute Nacht planen“ eines Katalogs bei der Wahl der Ziele bevorzugen. Mit Ihrem Konto gespeichert. Vorerst nur im Web: Die Apps für Mac, iPhone, iPad und Android planen wie bisher.",
+    "restoreDefaults": "Standard wiederherstellen",
+    "groups": {
+      "goals": "Ziele",
+      "sky": "Himmel",
+      "targets": "Objekte",
+      "planMyNight": "Meine Nacht planen"
+    },
+    "goalWeight": {
+      "label": "Gewicht der Ziele",
+      "description": "Wie stark ein Objekt mit noch offener Integrationszeit für seine Ziele in den Plan gezogen wird, wenn die Option für offene Ziele aktiviert ist.",
+      "options": {
+        "light": "Leicht",
+        "normal": "Normal",
+        "strong": "Stark"
+      }
+    },
+    "goalsBy": {
+      "label": "Ziele beurteilen nach",
+      "description": "Zeit: Ein Filter ist fertig, sobald seine Zielzeit aufgenommen ist. Signal-Rausch-Verhältnis: Ein Filter ist fertig, sobald sein Stack das Ziel unter Einstellungen > Bibliothek erreicht, und der Filter, der am nächsten dran ist, wird zuerst aufgenommen. Es nutzt die Werte der Frame-Analyse, die bei kurzen Einzelbildern und bei Objekten, die das Bild füllen, niedrig bleiben; es eignet sich daher für längere Belichtungen. Hat ein Filter keinen Wert, entscheidet die Zeit.",
+      "options": {
+        "time": "Zeit",
+        "snr": "Signal-Rausch"
+      }
+    },
+    "moonTolerance": {
+      "label": "Mond",
+      "description": "Wie stark ein naher Mond gegen ein Ziel zählt. Ein Mond, der ein Ziel überstrahlen würde, schließt es immer aus.",
+      "options": {
+        "strict": "Streng",
+        "normal": "Normal",
+        "relaxed": "Locker"
+      }
+    },
+    "avoidMeridian": {
+      "label": "Meridian-Flips vermeiden",
+      "description": "Meidet einen Block, in dem das Objekt den Meridian überquert, wo eine deutsche Montierung umschlagen muss. Teleskope auf einer azimutalen Montierung, wie die meisten Smart-Teleskope, brauchen das nicht."
+    },
+    "imaged": {
+      "label": "Neue Objekte oder mehr Daten",
+      "description": "Bevorzugt Objekte, die Sie noch nicht aufgenommen haben, oder mehr Zeit für Objekte, die Sie schon haben. Keine Vorliebe behandelt beide gleich. Um aufgenommene Objekte ganz auszuschließen, nutzen Sie „Nur neue Objekte“ in „Meine Nacht planen“.",
+      "options": {
+        "new": "Neue Objekte",
+        "neutral": "Keine Vorliebe",
+        "more": "Mehr Daten"
+      }
+    },
+    "wellKnown": {
+      "label": "Bekannte Objekte",
+      "description": "Wie stark ein Objekt mit einem gebräuchlichen Namen, etwa der Orionnebel, einer Katalognummer vorgezogen wird.",
+      "options": {
+        "favor": "Bevorzugen",
+        "some": "Etwas",
+        "none": "Keine Vorliebe"
+      }
+    },
+    "framing": {
+      "label": "Bildausschnitt",
+      "description": "Wie wichtig es ist, dass ein Objekt ins Bildfeld Ihres Teleskops passt. Mit „Mosaike erlauben“ verlieren Objekte, die ein Mosaik brauchen, nicht an Boden.",
+      "options": {
+        "strict": "Streng",
+        "normal": "Normal",
+        "mosaics": "Mosaike erlauben"
+      }
+    },
+    "rememberChoices": {
+      "label": "Meine Auswahl in „Meine Nacht planen“ merken",
+      "description": "„Meine Nacht planen“ öffnet mit der Dauer, dem Schwerpunkt, der Wolkengrenze und den anderen Einstellungen vom letzten Mal statt mit den Standardwerten."
+    }
   }
 }

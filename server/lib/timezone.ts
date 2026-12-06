@@ -116,9 +116,9 @@ export function zonedDateTimeToUtc(
   // "RangeError: Invalid time value" from deep inside localParts. Same error
   // class, same inputs, but now it names the bad argument. Only inputs that
   // already threw are affected: every finite input keeps its old result.
-  // (Out-of-range-but-numeric keys like '2026-13-40' still roll over via
-  // Date.UTC — routes/planner.ts accepts them through a regex-only schema, so
-  // rejecting them here would turn a 200 into a 500.)
+  // (Out-of-range-but-numeric keys like '2026-13-40' still roll over through
+  // Date.UTC. The planner route rejects those with a calendar refine before they
+  // reach this helper, so the rollover is no longer reachable from a request.)
   const minute = time.minute ?? 0;
   const second = time.second ?? 0;
   if (![year, month, day, time.hour, minute, second].every(Number.isFinite)) {

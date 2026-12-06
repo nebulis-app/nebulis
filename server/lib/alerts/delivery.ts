@@ -189,6 +189,7 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
   'night.poor': 12 * 3600,
   // About tonight's imaging, so stale once the night has begun.
   'goal.close': 4 * 3600,
+  'calibration.missing': 4 * 3600,
   'import.finished': 12 * 3600,
   'import.failed': 12 * 3600,
   'update.available': 24 * 3600,
@@ -207,6 +208,7 @@ const DEVICE_LINKS: Partial<Record<AlertEvent['type'], string>> = {
   'import.failed': 'nebulis://settings',
   'goal.reached': 'nebulis://library',
   'goal.close': 'nebulis://planner',
+  'calibration.missing': 'nebulis://library',
   'night.poor': 'nebulis://library',
   'update.available': 'nebulis://settings',
   'iss.pass': 'nebulis://sky',

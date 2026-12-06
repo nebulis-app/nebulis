@@ -10,6 +10,7 @@
  * flaky connection from re-asking, and it is how a dismissal made before the server kept the record
  * gets synced up (see WhatsNewAutoPopup).
  */
+import { setUiSetting } from './uiSettings';
 export const COFFEE_URL = 'https://buymeacoffee.com/brent873';
 
 export const SUPPORT_ASK_SEEN_KEY = 'nebulis_support_ask_seen';
@@ -25,6 +26,6 @@ export function supportAskSeenLocally(): boolean {
 
 export function markSupportAskSeen(): void {
   try {
-    localStorage.setItem(SUPPORT_ASK_SEEN_KEY, new Date().toISOString());
+    setUiSetting(SUPPORT_ASK_SEEN_KEY, new Date().toISOString());
   } catch { /* nothing to remember it with */ }
 }

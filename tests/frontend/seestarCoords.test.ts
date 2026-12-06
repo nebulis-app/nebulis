@@ -47,3 +47,33 @@ describe('formatters', () => {
     expect(formatDecDms(-90)).toBe('-90° 00′ 00″');
   });
 });
+
+// The cases the Mac app runs too (CoordinateInputTests.swift), so both read the same text the same way.
+import golden from '../fixtures/coordinates/coordinate-input.golden.json';
+import { parseCoordinatePair, raLooksLikeDegrees } from '../../src/lib/seestarCoords';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+function expectValue(got: number | null, want: number | null, what: string) {
+  if (want === null) expect(got, what).toBeNull();
+  else expect(got, what).toBeCloseTo(want, 9);
+}
+
+describe('coordinate input golden cases', () => {
+  it.each(golden.ra)('RA $input', ({ input, hours }) => expectValue(parseRaHours(input), hours, input));
+  it.each(golden.raLooksLikeDegrees)('RA $input looks like degrees: $expected', ({ input, expected }) => {
+    expect(raLooksLikeDegrees(input)).toBe(expected);
+  });
+  it.each(golden.dec)('Dec $input', ({ input, degrees }) => expectValue(parseDecDegrees(input), degrees, input));
+  it.each(golden.pair)('pair $input', ({ input, ra, dec }) => {
+    const got = parseCoordinatePair(input);
+    expectValue(got?.ra ?? null, ra, `${input} RA`);
+    expectValue(got?.dec ?? null, dec, `${input} Dec`);
+  });
+  it('matches the copy the Mac tests read', () => {
+    const mac = resolve(__dirname, '../../../nebulis-apple/NebulisDesktop/Tests/Fixtures/CoordinateInput/coordinate-input.golden.json');
+    if (!existsSync(mac)) return; // a checkout without the Apple repo next to it
+    const web = resolve(__dirname, '../fixtures/coordinates/coordinate-input.golden.json');
+    expect(readFileSync(mac, 'utf8')).toBe(readFileSync(web, 'utf8'));
+  });
+});

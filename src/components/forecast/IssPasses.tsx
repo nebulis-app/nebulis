@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Satellite } from 'lucide-react';
 import { getIssPasses, type IssPass } from '../../lib/api/iss';
+import { orbitAgeLabel } from './orbitAge';
 import { formatDate } from '../../lib/formatLocale';
 import { formatHm } from '../../lib/timeFormat';
 import { compassKey } from '../../lib/compass';
@@ -48,7 +49,7 @@ export function IssPasses({ siteId, isDark, timeZone }: { siteId: string | null;
       {data?.tle?.stale && (
         <p className={`mb-3 flex items-center gap-1.5 text-xs ${isDark ? 'text-accent-300' : 'text-accent-700'}`}>
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('issPasses.stale', { days: Math.round(data.tle.ageHours / 24) })}
+          {t('issPasses.stale', { age: orbitAgeLabel(t, data.tle.ageHours) })}
         </p>
       )}
       {data?.tle && data.passes.length === 0 && <p className={`text-sm ${subtle}`}>{t('issPasses.none')}</p>}
@@ -92,7 +93,7 @@ export function IssPasses({ siteId, isDark, timeZone }: { siteId: string | null;
 
       {data?.tle && (
         <p className="mt-2 text-[0.6875rem] text-slate-500">
-          {t('issPasses.source', { hours: Math.round(data.tle.ageHours) })}
+          {t('issPasses.source', { age: orbitAgeLabel(t, data.tle.ageHours) })}
         </p>
       )}
     </section>

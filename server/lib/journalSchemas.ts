@@ -3,7 +3,7 @@
 // handlers validate with (see telescopeSchemas.ts for the pattern).
 
 import { z } from 'zod';
-import { JOURNAL_LIMITS, type JournalAttachment, type JournalEntry } from './journal.js';
+import { JOURNAL_KINDS, JOURNAL_LIMITS, type JournalAttachment, type JournalEntry } from './journal.js';
 
 const night = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Nights look like 2026-10-08');
 export const ChecklistSchema = z.array(z.object({ text: z.string().max(JOURNAL_LIMITS.checklistText), done: z.boolean() })).max(JOURNAL_LIMITS.checklistItems);
@@ -15,8 +15,13 @@ export const EntryCreateSchema = z.object({
   title: z.string().max(JOURNAL_LIMITS.title).optional(),
   body: z.string().max(JOURNAL_LIMITS.body).optional(),
   checklist: ChecklistSchema.optional(),
+  kind: z.enum(JOURNAL_KINDS).nullable().optional().describe('Logbook kind: something seen, a problem met, or a note. Null or absent for a plain note'),
+  at: z.string().datetime({ offset: true }).nullable().optional().describe('When the logged event happened (ISO 8601), if not when it was written'),
 });
 export const EntryPatchSchema = EntryCreateSchema.partial();
+
+/** The journal request bodies the apps send, for the wire-contract test (tests/backend/wireContract.test.ts). */
+export const JOURNAL_WIRE_REQUEST_SCHEMAS = { JournalEntryCreateBodySchema: EntryCreateSchema, JournalEntryPatchBodySchema: EntryPatchSchema };
 
 // ─── Response shapes ─────────────────────────────────────────────────
 
@@ -38,6 +43,8 @@ export const JournalEntryResponseSchema = z.object({
   body: z.string(),
   checklist: ChecklistSchema,
   attachments: z.array(JournalAttachmentResponseSchema),
+  kind: z.enum(JOURNAL_KINDS).nullable().describe('Logbook kind, null for a plain note'),
+  at: z.string().nullable().describe('When the logged event happened, null when not given'),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -1,6 +1,8 @@
 {
   "autofocus" : true,
   "date" : "2026-11-22",
+  "exposureS" : 30,
+  "focusGuard" : true,
   "panels" : [
     {
       "decDegrees" : 44.31,

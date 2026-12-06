@@ -92,7 +92,7 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
           </button>
         ) : undefined}
       >
-        <div className={`flex items-start justify-between gap-4 px-5 py-4 border-b ${isDark ? 'border-slate-800/70' : 'border-slate-100'}`}>
+        <div className={`flex items-center justify-between gap-4 px-5 py-3.5 border-b ${isDark ? 'border-slate-800/70' : 'border-slate-100'}`}>
           <p className={`text-xs flex-1 min-w-0 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
             {scope === 'all' ? t('apiKeys.allNote') : t('apiKeys.note', { used, max })}
           </p>
@@ -109,7 +109,8 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
           )}
         </div>
 
-        <div className="p-4 space-y-4">
+        {/* Messages, the new-key form and the empty state; collapses when there is none, so the rows below run edge to edge. */}
+        <div className="p-4 space-y-4 empty:hidden">
           {fresh && (
             <div className={`rounded-xl border p-4 space-y-2 ${isDark ? 'border-emerald-800/70 bg-emerald-950/30' : 'border-emerald-300 bg-emerald-50'}`}>
               <div className="flex items-center justify-between gap-3">
@@ -187,15 +188,17 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
             </div>
           )}
 
+        </div>
+
           {!isLoading && keys.length > 0 && (
-            <ul className="divide-y divide-slate-200/60 dark:divide-slate-800/60">
+            <ul>
               {keys.map(k => (
-                <li key={k.id} className="py-3 flex items-center gap-4">
-                  <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-100 text-accent-600'}`}>
-                    <Key className="w-5 h-5" />
+                <li key={k.id} className={`px-5 py-3 flex items-center gap-3.5 border-b last:border-b-0 ${isDark ? 'border-slate-800/70' : 'border-slate-100'}`}>
+                  <div className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
+                    <Key className="w-[18px] h-[18px]" aria-hidden="true" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className={`text-sm font-medium truncate ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+                    <div className={`text-[0.8125rem] font-medium truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                       {k.name}
                       <code className={`ml-2 text-[0.6875rem] px-1.5 py-0.5 rounded-lg font-mono ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>{k.keyPrefix}</code>
                       {scope === 'all' && (
@@ -216,7 +219,7 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
                     type="button"
                     onClick={() => setToRevoke(k)}
                     aria-label={t('apiKeys.revokeAria', { name: k.name })}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium border transition-colors ${
                       isDark ? 'border-rose-500/30 text-rose-400 hover:bg-rose-500/10' : 'border-rose-300 text-rose-600 hover:bg-rose-50'
                     }`}
                   >
@@ -227,7 +230,6 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
               ))}
             </ul>
           )}
-        </div>
       </Sec>
 
       {toRevoke && (

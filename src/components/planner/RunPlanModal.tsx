@@ -17,6 +17,7 @@ import { useConnectionKey } from '../telescopeControl/ops/helpers';
 import type { PlannedSession } from '../../lib/api/plannedSessions';
 import { formatHm } from '../../lib/timeFormat';
 import { Select } from '../ui/Select';
+import { setUiSetting } from '../../lib/uiSettings';
 
 interface Props {
   isDark: boolean;
@@ -144,7 +145,7 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, telescopeId:
                   disabled={pinnedTelescopeId !== undefined}
                   onChange={e => {
                     setTelescopeId(e.target.value);
-                    try { localStorage.setItem(LAST_TELESCOPE_KEY, e.target.value); } catch { /* the choice still applies this time */ }
+                    try { setUiSetting(LAST_TELESCOPE_KEY, e.target.value); } catch { /* the choice still applies this time */ }
                   }}
                   isDark={isDark}
                 >
@@ -193,7 +194,7 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, telescopeId:
                   </span>
                 </label>
                 {focusGuard && (
-                  <p role="note" className="flex items-start gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                  <p role="note" className={`flex items-start gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-xs ${isDark ? 'text-amber-400' : 'text-amber-700'}`}>
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('planRun.monitorFocusWarning')}</span>
                   </p>

@@ -32,6 +32,13 @@ import { Select } from '../ui/Select';
 import { FitBadge } from '../FitBadge';
 import { usePlannerTelescope } from '../../hooks/usePlannerTelescope';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin, type FitAssessment } from '../../lib/telescopeFov';
+import { setUiSetting } from '../../lib/uiSettings';
+import { useQueries } from '@tanstack/react-query';
+import { getObjectSignalToNoise } from '../../lib/api/library';
+import { usePlannerPreferences } from '../../hooks/usePlannerPreferences';
+import { plannerPreferencesForRequest, readPlanMyNightChoices, savePlanMyNightChoices } from '../../lib/plannerPreferences';
+
+const PLAN_FOCUSES: readonly AutoPlanFocus[] = ['all', 'galaxies', 'nebulas', 'clusters'];
 
 interface AutoPlanModalProps {
   targets: PlannerTarget[];
@@ -156,16 +163,21 @@ export function AutoPlanModal({
   const [initialRange] = useState(() => defaultRange(nightGrid(scheduleStart, scheduleHardEnd), scheduleStart, scheduleHardEnd));
   const [startMs, setStartMs] = useState(initialRange.start);
   const [endMs, setEndMs] = useState(initialRange.end);
-  const [splitMode, setSplitMode] = useState<SplitMode>('perObject');
-  const [minutesPerObject, setMinutesPerObject] = useState(90);
-  const [objectCount, setObjectCount] = useState(4);
-  const [focus, setFocus] = useState<AutoPlanFocus>('all');
-  const [unimagedOnly, setUnimagedOnly] = useState(false);
-  const [avoidClouds, setAvoidClouds] = useState(true);
-  const [maxCloudCover, setMaxCloudCover] = useState<number>(60);
+  // Settings → Planner. With "Remember my Plan My Night choices" on, the choices below start where they were left.
+  const prefs = usePlannerPreferences();
+  const [remembered] = useState(readPlanMyNightChoices);
+  const [splitMode, setSplitMode] = useState<SplitMode>(remembered?.splitMode ?? 'perObject');
+  const [minutesPerObject, setMinutesPerObject] = useState(remembered?.minutesPerObject ?? 90);
+  const [objectCount, setObjectCount] = useState(remembered?.objectCount ?? 4);
+  const [focus, setFocus] = useState<AutoPlanFocus>(
+    PLAN_FOCUSES.find(f => f === remembered?.focus) ?? 'all',
+  );
+  const [unimagedOnly, setUnimagedOnly] = useState(remembered?.unimagedOnly ?? false);
+  const [avoidClouds, setAvoidClouds] = useState(remembered?.avoidClouds ?? true);
+  const [maxCloudCover, setMaxCloudCover] = useState<number>(remembered?.maxCloudCover ?? 60);
   const [narrowband, setNarrowband] = useState(readNarrowband);
   const [weather, setWeather] = useState<PlanWeatherSummary | null>(null);
-  const [favorGoals, setFavorGoals] = useState(true);
+  const [favorGoals, setFavorGoals] = useState(remembered?.favorGoals ?? true);
   const [goalsSummary, setGoalsSummary] = useState<PlanGoalsSummary | null>(null);
   const [clearFirst, setClearFirst] = useState(defaultClearFirst);
   const [blocks, setBlocks] = useState<PlanBlock[]>([]);
@@ -197,17 +209,55 @@ export function AutoPlanModal({
     [targets, fitById],
   );
 
+  // Goals judged by signal-to-noise (Settings → Planner): each goal object's estimate, read only in that mode.
+  const snrObjectIds = useMemo(() => {
+    if (prefs.goalsBy !== 'snr') return [];
+    const ids = new Set<string>();
+    for (const target of targets) {
+      const progress = progressFor(target.id);
+      if (progress) ids.add(progress.objectId);
+    }
+    return [...ids];
+  }, [prefs.goalsBy, targets, progressFor]);
+  const snrEstimates = useQueries({
+    queries: snrObjectIds.map(id => ({
+      queryKey: ['object-snr', id],
+      queryFn: () => getObjectSignalToNoise(id),
+      staleTime: 60_000,
+      retry: false,
+    })),
+    // Structurally shared, so the plan's inputs only change when an estimate does.
+    combine: results => results.map(r => r.data),
+  });
+  const snrHoursLeft = useMemo(() => {
+    const map = new Map<string, number | null>();
+    for (const estimate of snrEstimates) {
+      if (!estimate) continue;
+      for (const f of estimate.filters) map.set(`${estimate.objectId}|${f.filter ?? ''}`, f.hoursLeft);
+    }
+    return map;
+  }, [snrEstimates]);
+
   const targetsWithGoals = useMemo<PlanCandidate[]>(
     () => fittedTargets.map(target => {
       const progress = progressFor(target.id);
       if (!progress) return target;
       return {
         ...target,
-        goals: progress.filters.map(f => ({ filter: f.filter, goalSec: f.goalSec, remainingSec: f.remainingSec })),
+        goals: progress.filters.map(f => ({
+          filter: f.filter, goalSec: f.goalSec, remainingSec: f.remainingSec,
+          ...(prefs.goalsBy === 'snr' ? { snrHoursLeft: snrHoursLeft.get(`${progress.objectId}|${f.filter ?? ''}`) ?? null } : {}),
+        })),
       };
     }),
-    [fittedTargets, progressFor],
+    [fittedTargets, progressFor, prefs.goalsBy, snrHoursLeft],
   );
+
+  // Kept for next time when the user asked for it (savePlanMyNightChoices does nothing otherwise).
+  useEffect(() => {
+    if (!prefs.rememberChoices) return;
+    savePlanMyNightChoices({ splitMode, minutesPerObject, objectCount, focus, unimagedOnly, avoidClouds, maxCloudCover, favorGoals });
+  }, [prefs.rememberChoices, splitMode, minutesPerObject, objectCount, focus, unimagedOnly, avoidClouds, maxCloudCover, favorGoals]);
   const anyGoals = useMemo(() => targetsWithGoals.some(t => t.goals), [targetsWithGoals]);
 
   const build = useCallback(
@@ -246,9 +296,10 @@ export function AutoPlanModal({
         // Unchecked leaves it out, so a narrowband filter in Gear still counts.
         narrowbandCapable: narrowband ? true : undefined,
         telescopeId: telescopeId ?? undefined,
+        preferences: plannerPreferencesForRequest(prefs),
       });
     },
-    [startMs, endMs, splitMode, minutesPerObject, objectCount, focus, unimagedOnly, avoidClouds, maxCloudCover, narrowband, fittedTargets, targetsWithGoals, anyGoals, favorGoals, observerLat, observerLon, minAlt, moonIllumination, visibleSkyMap, telescopeId],
+    [startMs, endMs, splitMode, minutesPerObject, objectCount, focus, unimagedOnly, avoidClouds, maxCloudCover, narrowband, fittedTargets, targetsWithGoals, anyGoals, favorGoals, observerLat, observerLon, minAlt, moonIllumination, visibleSkyMap, telescopeId, prefs],
   );
 
   /** Every object any take of this plan has shown, so a shuffle can move on from them. */
@@ -568,7 +619,7 @@ export function AutoPlanModal({
                   checked={narrowband}
                   onChange={(e) => {
                     setNarrowband(e.target.checked);
-                    try { localStorage.setItem(NARROWBAND_KEY, e.target.checked ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
+                    try { setUiSetting(NARROWBAND_KEY, e.target.checked ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
                   }}
                   className={checkbox}
                 />

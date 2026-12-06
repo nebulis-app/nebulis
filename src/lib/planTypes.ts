@@ -32,6 +32,8 @@ export interface PlanGoal {
   filter: string | null;
   goalSec: number;
   remainingSec: number;
+  /** Hours left to the signal-to-noise goal; read by the server only with the `goalsBy: 'snr'` preference. */
+  snrHoursLeft?: number | null;
 }
 
 export interface PlanBlock {

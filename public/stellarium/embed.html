@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Nebulis sky</title>
+    <meta name="description" content="Stellarium Web is a planetarium running in your web browser. It shows a realistic star map, just like what you see with the naked eye, binoculars or a telescope.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/stellarium/cdn/stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="/stellarium/cdn/stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/icon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/stellarium/cdn/stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/icon-180.png">
+    <meta name="theme-color" content="#0b0e13"/>
+    <style type="text/css">
+    #nightmode {
+      background: #ff2200;
+      pointer-events: none;
+      height: 100vh;
+      width: 100vw;
+      position: absolute;
+      z-index: 1000;
+      mix-blend-mode: multiply;
+      visibility: hidden;
+    }
+    </style>
+    <script src="nebulis-geo.js"></script>
+<script type="module" src="/stellarium/cdn/stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/assets/index-Dd5gUw0Y.js"></script>
+    <link rel="stylesheet" href="/stellarium/cdn/stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/assets/index-DAKDrmVX.css">
+  </head>
+  <body>
+    <div id="nightmode"></div>
+    <noscript>
+      <strong>We're sorry but stellarium-web doesn't work properly without JavaScript enabled. Please enable it to continue.</strong>
+    </noscript>
+    <div id="app"></div>  <script src="nebulis-embed.js"></script></body>
+</html>

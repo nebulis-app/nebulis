@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Globe2 } from 'lucide-react';
 import { buttonClasses } from './styles';
+import { setUiSetting } from '../../lib/uiSettings';
 
 const ACK_KEY = 'nebulis_sky_view_ack';
 const STELLARIUM_WEB = 'https://stellarium-web.org';
@@ -33,7 +34,7 @@ export function SkyLauncher({ isDark, onLaunch }: Props) {
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
 
   const acknowledge = () => {
-    try { localStorage.setItem(ACK_KEY, '1'); } catch { /* it asks again next visit, which is harmless */ }
+    try { setUiSetting(ACK_KEY, '1'); } catch { /* it asks again next visit, which is harmless */ }
     setAck(true);
     setReading(false);
   };

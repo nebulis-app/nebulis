@@ -71,7 +71,8 @@ export function TourOverlay() {
   const { t } = useTranslation('common');
   const stepText = useTourStepText();
   const { active, step, stepIndex, stepCount, transitioning, next, back, stop } =
-    useTour();  const { isDark, isNight, isSpace } = useTheme();
+    useTour();
+  const { isDark } = useTheme();
   const [spot, setSpot] = useState<SpotlightRect | null>(null);
   // `detached` marks a card parked in a corner because its anchor filled the
   // viewport, so it is not pointing at anything and must not draw an arrow.
@@ -81,12 +82,6 @@ export function TourOverlay() {
   // Only center the anchor once per step; subsequent scroll/resize re-measures
   // must not yank the viewport away from wherever the user is.
   const scrolledStepRef = useRef<string | null>(null);
-
-  const accent =
-    isNight ? '#f87171'
-    : isSpace ? '#a78bfa'
-    : isDark ? '#f59e0b'
-    : '#b45309';
 
   const measure = useCallback(() => {
     if (!active) {
@@ -335,14 +330,13 @@ export function TourOverlay() {
           </svg>
           {/* Accent ring hugging the anchored element. */}
           <div
-            className="pointer-events-none absolute transition-all duration-300 ease-out"
+            className="pointer-events-none absolute ring-2 ring-accent-500 transition-all duration-300 ease-out"
             style={{
               top: spot.top - 2,
               left: spot.left - 2,
               width: spot.width + 4,
               height: spot.height + 4,
               borderRadius: spot.radius + 2,
-              boxShadow: `0 0 0 2px ${accent}, 0 0 34px 0 ${accent}66`,
             }}
           />
         </>
@@ -355,14 +349,13 @@ export function TourOverlay() {
       {showShadow && (
         <>
           <div className="pointer-events-none absolute inset-0 bg-slate-950/60" />
-          {transitioning && <FallbackCard accent={accent} isDark={isDark} />}
+          {transitioning && <FallbackCard isDark={isDark} />}
         </>
       )}
 
       {/* Welcome / tooltip card. */}
       {isWelcome ? (
         <WelcomeCard
-          accent={accent}
           isDark={isDark}
           onPrimary={next}
           onSkip={stop}
@@ -382,7 +375,6 @@ export function TourOverlay() {
           style={{
             top: card?.style.top ?? window.innerHeight / 2 - 120,
             left: card?.style.left ?? Math.max(12, window.innerWidth / 2 - 190),
-            boxShadow: `0 24px 80px rgba(2,6,23,.5), 0 0 0 1px ${accent}22, 0 0 60px -12px ${accent}55`,
           }}
         >
           {/* Arrow pointing at the anchor, aligned on the placement side. */}
@@ -391,7 +383,6 @@ export function TourOverlay() {
               placement={placement}
               anchor={spot}
               cardRect={card.style}
-              accent={accent}
               isDark={isDark}
             />
           )}
@@ -399,17 +390,12 @@ export function TourOverlay() {
           <div className="p-6">
             <div className="flex items-start gap-4">
               <div
-                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                style={{
-                  color: accent,
-                  backgroundColor: `${accent}18`,
-                  boxShadow: `inset 0 0 0 1px ${accent}33`,
-                }}
+                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500/15 text-accent-400 ring-1 ring-inset ring-accent-500/30"
               >
                 <Icon className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[0.6875rem] font-semibold" style={{ color: accent }}>
+                <p className="text-[0.6875rem] font-semibold text-accent-400">
                   {t('tour.stepIndicator', { current: stepIndex + 1, total: stepCount })}
                 </p>
                 <h3 className={`mt-1 font-display text-lg font-bold tracking-tight ${bodyBubble}`}>
@@ -451,8 +437,7 @@ export function TourOverlay() {
                 </button>
                 <button
                   onClick={next}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.99]"
-                  style={{ backgroundColor: accent, boxShadow: `0 8px 24px -8px ${accent}aa` }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-accent-400 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-accent-500"
                 >
                   {stepIndex === stepCount - 1 ? t('tour.finish') : t('tour.next')}
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -461,7 +446,7 @@ export function TourOverlay() {
             </div>
 
             {/* Progress dots. */}
-            <Dots count={stepCount} index={stepIndex} accent={accent} />
+            <Dots count={stepCount} index={stepIndex} />
           </div>
         </div>
       )}
@@ -483,14 +468,12 @@ export function TourOverlay() {
 
 /** Card for the centered intro. */
 function WelcomeCard({
-  accent,
   isDark,
   onPrimary,
   onSkip,
   total,
   step,
 }: {
-  accent: string;
   isDark: boolean;
   onPrimary: () => void;
   onSkip: () => void;
@@ -504,26 +487,15 @@ function WelcomeCard({
       <div
         role="dialog"
         aria-label={text.title}
-        className={`nbl-tour-card w-[min(440px,100vw)] overflow-hidden rounded-3xl border shadow-2xl ${
+        className={`nbl-tour-card w-[min(440px,100vw)] overflow-hidden rounded-2xl border shadow-2xl ${
           isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
         }`}
-        style={{ boxShadow: `0 30px 100px rgba(2,6,23,.6), 0 0 0 1px ${accent}22, 0 0 90px -20px ${accent}66` }}
       >
-        <div
-          className="flex h-28 items-center justify-center"
-          style={{
-            background: `radial-gradient(circle at 50% 80%, ${accent}40, transparent 70%)`,
-          }}
-        >
-          <div
-            className="flex h-14 w-14 items-center justify-center rounded-2xl overflow-hidden"
-            style={{ boxShadow: `0 16px 40px -8px ${accent}cc` }}
-          >
-            <img src="/favicon.svg" alt="Nebulis" className="h-full w-full" />
-          </div>
+        <div className="flex justify-center pt-8">
+          <img src="/favicon.svg" alt="Nebulis" className="h-14 w-14 rounded-2xl" />
         </div>
-        <div className="p-7">
-          <p className="text-[0.6875rem] font-semibold" style={{ color: accent }}>
+        <div className="px-7 pb-7 pt-5">
+          <p className="text-[0.6875rem] font-semibold text-accent-400">
             {t('tour.welcome')}
           </p>
           <h2 className={`mt-1.5 font-display text-2xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -550,8 +522,7 @@ function WelcomeCard({
             </button>
             <button
               onClick={onPrimary}
-              className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.99]"
-              style={{ backgroundColor: accent, boxShadow: `0 10px 30px -10px ${accent}cc` }}
+              className="inline-flex items-center gap-2 rounded-xl bg-accent-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-accent-500"
             >
               {step.id === 'welcome' ? t('tour.startTheTour') : t('tour.next')}
               <ArrowRight className="h-4 w-4" />
@@ -571,7 +542,7 @@ function WelcomeCard({
  *  content and controls) takes over — see `showRealCard` above — so this
  *  never needs its own message for a "stuck" state or its own Skip/Next
  *  controls; there is always exactly one place those live. */
-function FallbackCard({ accent, isDark }: { accent: string; isDark: boolean }) {
+function FallbackCard({ isDark }: { isDark: boolean }) {
   const { t } = useTranslation('common');
   return (
     <div className="absolute inset-x-0 bottom-10 flex justify-center px-4">
@@ -581,8 +552,7 @@ function FallbackCard({ accent, isDark }: { accent: string; isDark: boolean }) {
         }`}
       >
         <div
-          className="flex h-9 w-9 items-center justify-center rounded-full"
-          style={{ color: accent, backgroundColor: `${accent}18` }}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-500/15 text-accent-400"
         >
           <Rocket className="h-4 w-4" />
         </div>
@@ -600,18 +570,15 @@ function ArrowPointer({
   placement,
   anchor,
   cardRect,
-  accent,
   isDark,
 }: {
   placement: TourPlacement;
   anchor: Rect;
   cardRect: Rect;
-  accent: string;
   isDark: boolean;
 }) {
   const cx = clamp(anchor.left + anchor.width / 2, cardRect.left + 24, cardRect.left + cardRect.width - 24);
   const cy = clamp(anchor.top + anchor.height / 2, cardRect.top + 24, cardRect.top + cardRect.height - 24);
-  const isAbove = placement.side === 'top';
   const isBelow = placement.side === 'bottom';
   const isRight = placement.side === 'right';
 
@@ -628,7 +595,7 @@ function ArrowPointer({
           transform: `translateX(-50%) rotate(${rotate}deg)`,
         }}
       >
-        <ArrowSvg accent={accent} isDark={isDark} above={isAbove} />
+        <ArrowSvg isDark={isDark} />
       </div>
     );
   }
@@ -645,12 +612,12 @@ function ArrowPointer({
         transform: `translateY(-50%) rotate(${rotate}deg)`,
       }}
     >
-      <ArrowSvg accent={accent} isDark={isDark} above={false} />
+      <ArrowSvg isDark={isDark} />
     </div>
   );
 }
 
-function ArrowSvg({ accent, isDark, above }: { accent: string; isDark: boolean; above: boolean }) {
+function ArrowSvg({ isDark }: { isDark: boolean }) {
   return (
     <svg viewBox="0 0 14 14" className="block h-full w-full" aria-hidden="true">
       <path
@@ -659,23 +626,19 @@ function ArrowSvg({ accent, isDark, above }: { accent: string; isDark: boolean; 
         stroke={isDark ? '#334155' : '#e2e8f0'}
         strokeWidth="1"
       />
-      {!above && <line x1="0" y1="0" x2="14" y2="0" stroke={accent} strokeWidth="1.5" strokeOpacity="0.45" />}
-    </svg>
+          </svg>
   );
 }
 
-function Dots({ count, index, accent }: { count: number; index: number; accent: string }) {
+function Dots({ count, index }: { count: number; index: number }) {
   return (
     <div className="mt-4 flex items-center justify-center gap-1.5">
       {Array.from({ length: count }).map((_, i) => (
         <span
           key={i}
-          className="rounded-full transition-all duration-300"
-          style={
-            i === index
-              ? { width: 18, height: 6, backgroundColor: accent }
-              : { width: 6, height: 6, backgroundColor: 'rgba(148,163,184,.4)' }
-          }
+          className={`h-1.5 rounded-full transition-all duration-300 ${
+            i === index ? 'w-[18px] bg-accent-400' : 'w-1.5 bg-slate-400/40'
+          }`}
         />
       ))}
     </div>

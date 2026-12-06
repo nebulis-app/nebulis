@@ -31,6 +31,7 @@
     "frames": "Qualité des images et empilement",
     "integration": "Intégration et rigs",
     "annotate": "Annoter",
+    "skyMap": "Carte du ciel",
     "telescopes": "Ajouter un télescope ou une source",
     "customSmb": "Sources SMB personnalisées",
     "importing": "Importer et synchroniser des images",
@@ -43,7 +44,10 @@
     "pixinsight": "Intégration PixInsight",
     "troubleshooting": "Dépannage",
     "control": "Centre de pilotage",
-    "controlSetup": "Configuration du pilotage"
+    "controlSetup": "Configuration du pilotage",
+    "logbook": "Journal de bord",
+    "rigSetup": "Le matériel de ton rig",
+    "reports": "Rapports imprimables"
   },
   "whatIsNebulis": {
     "title": "Qu'est-ce que Nebulis",
@@ -108,6 +112,10 @@
     "badFrames": {
       "q": "Comment trouver et supprimer les mauvaises images ?",
       "a": "Ouvrez la page d'observation d'une nuit et regardez sa liste de sous-poses. Chaque image brute reçoit une note de 0 à 100 et un niveau Bonne, Moyenne ou Mauvaise par rapport au reste de sa nuit. Sélectionnez les mauvaises et supprimez-les, ou marquez les images Garder ou Rejeter pour qu'elles soient exclues lors de l'export pour empilement. Voir Qualité des images et empilement."
+    },
+    "deleteCalibration": {
+      "q": "Comment supprimer d'anciennes images de calibration ?",
+      "a": "Ouvrez Calibrations dans le menu du haut et appuyez sur la corbeille au bout de la ligne d'un lot : bias, darks, flats ou flat darks. Après confirmation, les fichiers du lot sont supprimés définitivement du disque. Supprimer des flats les retire aussi des objets auxquels ils sont rattachés, et la fenêtre de confirmation nomme ces objets avant. Les images lues depuis un dossier lié ne sont jamais supprimées, car ce sont vos propres fichiers."
     },
     "locationSharing": {
       "q": "Nebulis envoie-t-il ma position quelque part ?",
@@ -309,7 +317,7 @@
     "title": "Catalogues",
     "lead": "Suivez votre progression à travers des programmes d'observation classiques, et recherchez votre prochaine cible.",
     "step1Title": "Choisir un catalogue à parcourir",
-    "step1Body": "Catalogues s'ouvre sur un tableau de bord : combien d'objets uniques vous avez photographiés sur tous les catalogues combinés, puis une carte pour chacun, Messier, Caldwell, Herschel 400, Sharpless, avec son pourcentage photographié et une répartition par galaxies, nébuleuses, amas et autres. Ouvrez un tableau pour commencer à le parcourir.",
+    "step1Body": "Catalogues s'ouvre sur un tableau de bord : combien d'objets uniques vous avez photographiés sur tous les catalogues combinés, puis une carte pour chacun, Messier, Caldwell, Herschel 400, Sharpless, RASC Finest NGC, Abell, Berkeley, van den Bergh, Barnard, Arp et Lynds, avec son pourcentage photographié et une répartition par galaxies, nébuleuses, amas et autres. Ouvrez un tableau pour commencer à le parcourir.",
     "step1Alt": "Page d'accueil des Catalogues montrant la progression globale et des cartes de catalogue pour Messier, Caldwell, Herschel 400 et Sharpless avec les pourcentages photographiés",
     "step1Caption": "Catalogues → Vue d'ensemble",
     "step2Title": "Parcourir un catalogue et voir ce qu'il vous reste à faire",
@@ -395,9 +403,13 @@
     "step4Alt": "La fenêtre Analyser les images avec un sélecteur de nuit et la liste des images",
     "step4Caption": "Page d'objet → Analyser les images",
     "step5Title": "Exporter pour l'empilement",
-    "step5Body": "Ouvrez le menu ... de l'objet et choisissez Export pour empilement. Choisissez les nuits voulues, et Nebulis construit un ZIP des lights conservées. Il y ajoute les darks, flats, flat darks et bias correspondants de votre bibliothèque de calibration, organisés pour PixInsight WBPP ou Siril, et indique ce qui manque avant le téléchargement. Combiner les sous-poses peut aussi exclure les images rejetées et mauvaises.",
+    "step5Body": "Ouvrez le menu ... de l'objet et choisissez Export pour empilement. Choisissez les nuits voulues, et Nebulis construit un ZIP des lights conservées. Il y ajoute les darks, flats, flat darks et bias correspondants de votre bibliothèque de calibration, organisés pour PixInsight WBPP ou Siril, et indique ce qui manque avant le téléchargement. Combiner les sous-poses peut aussi exclure les images rejetées et mauvaises. Les flats sont associés selon l'angle de caméra des lights. Lors d'une nuit avec retournement au méridien, l'angle de l'ASIAIR tourne de 180° sans que la caméra bouge : des flats pris d'un côté ou de l'autre calibrent toute la nuit.",
     "step5Alt": "La fenêtre Export pour empilement, avec les nuits choisies, les images de calibration correspondantes et la liste de ce qui manque",
     "step5Caption": "Page d'objet → Export pour empilement",
+    "step6Title": "Voir la calibration qui manque",
+    "step6Body": "La page Calibrations commence par Ce qui manque : les darks, les flats, et les flat darks ou bias qui manquent aux nuits des 7, 30 ou 90 derniers jours, appariés comme le fait Export pour empilement. Les nuits qu'une même série couvrirait partagent une ligne : trois nuits à 300 s, gain 100 et −10 °C demandent une seule série de darks. Ouvrez une ligne pour voir ses nuits. Quand la bibliothèque contient une série proche, la ligne dit ce qui l'écarte, par exemple un gain de 120 au lieu de 100, ou la focale d'un réducteur 0,75x. Survolez la colonne Calibration d'une nuit sur la page de l'objet pour lire la même chose. Les flats ne servent qu'aux poses prises à la même focale : des flats pris avec un réducteur ne calibrent jamais une nuit sans lui.",
+    "step6Alt": "La carte Ce qui manque de la page Calibrations, avec les darks et les flats à prendre et les nuits qui les attendent",
+    "step6Caption": "Calibrations → Ce qui manque",
     "note": "Les notes sont mesurées par rapport au reste de la même nuit : une image Mauvaise est donc mauvaise pour cette nuit, et non une image qui échoue à une norme fixe."
   },
   "integration": {
@@ -418,7 +430,28 @@
     "step4Title": "Grouper et filtrer par rig",
     "step4Body": "La page d'objet peut grouper les nuits par rig. La liste des observations a une colonne Rig et un filtre Rig.",
     "step4Alt": "Une page d'objet avec les nuits groupées par rig",
-    "step4Caption": "Page d'objet → Grouper par rig"
+    "step4Caption": "Page d'objet → Grouper par rig",
+    "step5Title": "Voir où en est chaque filtre d'un résultat propre",
+    "step5Body": "Sous le temps de chaque filtre, la carte Intégration donne son rapport signal/bruit : de combien la partie la plus brillante de l'objet ressort du bruit du ciel dans la pile, estimé à partir des images mesurées par l'analyse des images. Suivent les heures qu'il faut encore pour atteindre l'objectif réglé dans Paramètres → Bibliothèque → Objectif de rapport signal/bruit (100 par défaut). Survolez-le pour voir de combien d'images il vient et ce qu'apporte une heure de plus. Les images que vous avez rejetées et celles que l'analyse des images a jugées mauvaises ne comptent pas, et une image voilée compte peu, comme dans une pile pondérée.",
+    "step5Alt": "La carte Intégration avec le rapport signal/bruit de chaque filtre et les heures restantes jusqu'à l'objectif",
+    "step5Caption": "Page de l'objet → Intégration → Rapport signal/bruit"
+  },
+  "skyMap": {
+    "title": "Carte du ciel",
+    "lead": "Le ciel de cette nuit depuis ton site, avec ce que tu as photographié, ce qui est sur ta liste de souhaits et le reste du catalogue.",
+    "step1Title": "Ouvrir la carte du ciel",
+    "step1Body": "Clique sur Carte du ciel dans l'en-tête d'Explorer, ou ajoute Carte du ciel à la barre de navigation dans Paramètres → Général → Barre de navigation. La vue Ciel montre les étoiles, les constellations et ton horizon, avec tes objets photographiés, sur ta liste de souhaits ou encore au catalogue. La liste à côté montre ceux qui sont levés. Fais glisser la barre sous la carte au fil de la nuit, et touche un objet pour son altitude, un lien vers lui et le champ de ton télescope dessus.",
+    "step1Alt": "La carte du ciel : la voûte de cette nuit avec les objets photographiés, la liste de ceux qui sont levés et la barre de temps de la nuit",
+    "step1Caption": "Explorer → Carte du ciel",
+    "step2Title": "Voir à quelle distance ils sont",
+    "step2Body": "Univers place les mêmes objets là où ils se trouvent dans la Voie lactée et au-delà, à l'échelle. Fais défiler ou pince pour passer du voisinage du Soleil au ciel profond ; la barre du bas montre leurs distances.",
+    "step2Alt": "La vue Univers : la Voie lactée vue de dessus, avec le Soleil et les objets photographiés",
+    "step2Caption": "Carte du ciel → Univers",
+    "step3Title": "Sur un téléphone",
+    "step3Body": "La carte est en haut, avec en dessous la liste des objets levés, les détails de l'objet choisi et la barre de temps de la nuit. Fais glisser le ciel pour le faire tourner au fil de la nuit, pince pour zoomer sur n'importe quelle partie, et touche un objet pour ses détails.",
+    "step3Alt": "La carte du ciel sur un téléphone",
+    "step3Caption": "Carte du ciel sur téléphone",
+    "note": "Tout est calculé sur ton serveur : aucun service extérieur n'est appelé."
   },
   "annotate": {
     "title": "Annoter",
@@ -436,6 +469,22 @@
     "step3Alt": "La fenêtre de téléchargement demandant s'il faut garder l'original ou enregistrer un JPEG avec les cercles",
     "step3Caption": "Visionneuse → Télécharger",
     "note": "Annoter est disponible dans l'application web. Mettez à jour les applications iPhone, iPad et Android pour l'avoir aussi."
+  },
+  "logbook": {
+    "title": "Journal de bord",
+    "lead": "Notez ce qui se passe pendant la prise de vue, dans l'ordre : ce que vous avez vu, les problèmes rencontrés, et le reste.",
+    "step1Title": "Notez au fil de la nuit",
+    "step1Body": "Sur la page d'une nuit, ouvrez l'onglet Journal de bord. Choisissez Observation, Problème ou Note, gardez l'heure ou changez-la, tapez une ligne et appuyez sur Entrée. Une entrée concerne toute la nuit et apparaît sur chaque objet photographié cette nuit-là, sauf si vous cochez Seulement suivi du nom de l'objet.",
+    "step1Alt": "L'onglet Journal de bord d'une nuit, avec les problèmes listés par heure",
+    "step1Caption": "Page de la nuit → Journal de bord",
+    "step2Title": "Repérez les nuits à problème",
+    "step2Body": "Dans l'onglet Nuits d'un objet, une marque à côté d'une nuit compte ses entrées, en rouge quand l'une est un problème. Cliquez dessus pour ouvrir le journal de cette nuit.",
+    "step2Alt": "L'onglet Nuits avec des marques rouges de problèmes à côté de trois nuits",
+    "step2Caption": "Page de l'objet → Nuits",
+    "step3Title": "Relisez toutes les nuits au même endroit",
+    "step3Body": "La page Journal de bord liste les entrées de chaque nuit avec les objets photographiés. Filtrez par type, cherchez dans le texte, ou ajoutez une entrée pour n'importe quelle nuit. Son entrée de menu est masquée au départ : activez-la dans Paramètres → Général → Barre de navigation.",
+    "step3Alt": "La page Journal de bord avec les entrées d'une nuit regroupées sous sa date",
+    "step3Caption": "Journal de bord"
   },
   "control": {
     "title": "Centre de pilotage",
@@ -501,7 +550,7 @@
     "step1Alt": "Paramètres → Alertes, avec une liste de canaux et le formulaire d'ajout d'un canal",
     "step1Caption": "Paramètres → Alertes → Canaux",
     "step2Title": "Choisir les événements",
-    "step2Body": "Choisissez les événements de chaque canal : une nuit dégagée approche, un import se termine ou échoue, ou une mise à jour est disponible. Les canaux peuvent être mis en pause. La vérification des nuits dégagées s'exécute une fois chaque soir, à l'heure de votre choix. Les messages existent en anglais, français, allemand, espagnol et néerlandais.",
+    "step2Body": "Choisissez les événements de chaque canal : une nuit dégagée approche, un import se termine ou échoue, ou une mise à jour est disponible. Les canaux peuvent être mis en pause. La vérification des nuits dégagées s'exécute une fois chaque soir, à l'heure de votre choix. Les messages existent en anglais, français, allemand, espagnol et néerlandais. Calibration manquante pour cette nuit liste, à la même heure du soir, les darks, flats et bias dont les cibles planifiées auront besoin et qui manquent dans votre bibliothèque de calibration, pour que vous puissiez les faire avant.",
     "step2Alt": "Les interrupteurs d'événements d'un canal et l'heure de la vérification des nuits dégagées",
     "step2Caption": "Alertes → Événements",
     "step3Title": "Notifications push sur iPhone",
@@ -783,16 +832,16 @@
   },
   "pixinsight": {
     "title": "Intégration PixInsight",
-    "lead": "Parcourez votre bibliothèque depuis PixInsight, téléchargez les sous-poses d'une nuit, trouvez les images de calibration correspondantes et sauvegardez vos projets de traitement. Activez d'abord la fonction dans Paramètres → Intégrations.",
+    "lead": "Parcourez votre bibliothèque depuis PixInsight, téléchargez les sous-poses d'une nuit avec leurs images de calibration, publiez votre image finie et sauvegardez vos projets de traitement. Activez d'abord la fonction dans Paramètres → Intégrations.",
     "step1Title": "L’activer",
     "step1Body": "Ouvrez Paramètres → Intégrations, activez l'intégration PixInsight et enregistrez. Nebulis sert alors le connecteur depuis sa propre adresse.",
     "step2Title": "Ajouter le dépôt Nebulis dans PixInsight",
     "step2Body": "Dans PixInsight, choisissez Resources → Updates → Manage Repositories → Add et collez l’URL du dépôt affichée sous l’interrupteur (avec la barre oblique finale). Lancez ensuite Resources → Updates → Check for Updates, appliquez la mise à jour et redémarrez PixInsight. Après une mise à jour de Nebulis, la même vérification garde le connecteur à jour.",
     "step3Title": "Créer une clé d’API",
-    "step3Body": "Ouvrez Réglages → Clés d’API, créez une clé portant le nom de votre ordinateur et copiez-la. Elle n’est affichée qu’une fois. La clé a vos droits : une clé admin peut téléverser des fichiers de projet, une clé lecteur peut seulement parcourir et télécharger.",
+    "step3Body": "Ouvrez Paramètres → Clés d’API, créez une clé portant le nom de votre ordinateur et copiez-la. Elle n’est affichée qu’une fois. La clé a vos droits : une clé admin peut publier des images et téléverser des fichiers de projet, une clé lecteur peut seulement parcourir et télécharger.",
     "step4Title": "Se connecter et l’utiliser",
-    "step4Body": "Dans PixInsight, ouvrez Script → Nebulis → Nebulis Connector, cliquez sur Réglages, saisissez l’adresse de ce serveur et la clé, puis testez la connexion. « Library & Download » récupère les poses d’une nuit, « Calibration Library » trouve les darks, flats et bias adaptés, et « Project Sync » range les icônes de processus et fichiers de projet avec l’objet, dans Archives de projet.",
-    "troubleshooting": "Si l’URL du dépôt n’affiche rien, la fonctionnalité est désactivée. Le téléversement de fichiers de projet nécessite la commande curl, fournie avec Windows 10 et ultérieur, macOS et la plupart des systèmes Linux."
+    "step4Body": "Dans PixInsight, ouvrez Script → Nebulis → Nebulis Connector et cliquez sur Settings. « Find » cherche ce serveur sur votre réseau et remplit son adresse, ou saisissez-la. Collez la clé et testez la connexion. « Library & Download » récupère les poses des nuits et des filtres que vous cochez, seulement les poses gardées si vous le souhaitez, dans un dossier par nuit et par filtre, avec les darks, flats et bias adaptés, comme les choisit « Exporter pour l'empilement ». Les nuits déjà téléchargées arrivent décochées, et chaque lancement ne récupère que ce qui manque. Un objet photographié avec plusieurs équipements a un dossier par équipement, pour que WBPP ne les mélange jamais. « Calibration Library » trouve les darks, flats et bias adaptés. « Project Sync » publie l’image ouverte sur l’objet, peut le marquer Traité, et range les icônes de processus et fichiers de projet dans Archives de projet.",
+    "troubleshooting": "Si l’URL du dépôt n’affiche rien, la fonctionnalité est désactivée dans Paramètres → Intégrations. Si PixInsight n’accepte pas l’adresse (Nebulis ne sert que du http et certaines versions de PixInsight exigent du https), installez le script à la main : ouvrez l’URL du dépôt dans un navigateur, téléchargez NebulisConnector.js dans un dossier à part, puis dans PixInsight choisissez Script → Feature Scripts → Add et ce dossier. Il apparaît sous Script → Nebulis → Nebulis Connector. Un script installé à la main ne se met pas à jour tout seul : téléchargez-le de nouveau après une mise à jour de Nebulis. Dans ses réglages, saisissez l’adresse du serveur, par exemple http://192.168.1.10:8080, et non l’URL du dépôt. Les téléchargements et téléversements passent par la commande curl, fournie avec Windows 10 et ultérieur, macOS et la plupart des systèmes Linux. « Find » demande aussi PowerShell (Windows), Perl ou Python 3, et le port UDP 47890 ouvert vers le serveur."
   },
   "troubleshooting": {
     "title": "Dépannage",
@@ -801,7 +850,8 @@
     "bullet2": "Une importation est bloquée ou lente : un Wi-Fi faible et de gros fichiers FITS en sont les causes habituelles. Annulez et réessayez ; elle reprend là où elle s'est arrêtée.",
     "bullet3": "Une nouvelle session n'apparaît pas : effacez les filtres dans la Bibliothèque, vérifiez le journal d'importation sur la page Sauvegarde, puis relancez l'importation.",
     "bullet4": "Le Planificateur est vide : presque toujours, la position n'est pas définie ou l'altitude minimale est trop élevée. Vérifiez Paramètres → Ciel et abaissez-la.",
-    "bullet5": "La bibliothèque indique qu'elle n'est pas disponible : vérifiez que le lecteur sur lequel elle est stockée est connecté, ou que le partage réseau est accessible."
+    "bullet5": "La bibliothèque indique qu'elle n'est pas disponible : vérifiez que le lecteur sur lequel elle est stockée est connecté, ou que le partage réseau est accessible.",
+    "bullet6": "La page Pilotage indique Injoignable alors que l'image du télescope se met encore à jour : l'image et les commandes passent par deux connexions séparées, et seules les commandes échouent. Ouvrez l'avertissement Injoignable pour en lire la raison. S'il dit que la connexion s'est fermée, mettez Nebulis à jour : un firmware Seestar plus récent peut demander un Nebulis plus récent. Le journal du serveur dit la même chose, une fois, sur une ligne qui commence par [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Applications mobiles Nebulis",
@@ -1005,5 +1055,38 @@
     "networkBody": "Pour un NAS, un partage PC, ou une autre caméra, choisissez <1>Autre (partage SMB personnalisé)</1> comme type de télescope, puis saisissez l'hôte et le nom du partage.",
     "networkAlt": "Type de télescope réglé sur Autre (partage SMB personnalisé), avec le nom d'hôte 192.168.1.50 et le nom de partage SMB Astronomy saisis",
     "networkCaption": "Ajouter un télescope intelligent → Autre (partage SMB personnalisé)"
+  },
+  "rigSetup": {
+    "title": "Le matériel de ton rig",
+    "lead": "Indique une fois à Nebulis de quoi est fait un ASIAIR ou un rig personnalisé. Il nomme la caméra et les filtres de chaque nuit, et le planificateur s'en sert.",
+    "step1Title": "Renseigne le matériel",
+    "step1Body": "Modifie le télescope dans Réglages -> Télescopes et ouvre l'onglet Équipement. Saisis la lunette, la caméra, la roue à filtres, la monture, le focuser et le rotateur : un nom relie un équipement que tu as déjà ou l'ajoute, une correction le renomme, un champ vide le retire. Chaque nom de filtre de tes poses, comme H ou SII, est associé au filtre correspondant. Associer automatiquement remplit ce que disent les poses, et tu corriges le reste.",
+    "step1Alt": "L'onglet Équipement avec la lunette, la caméra, la roue à filtres, le focuser, le rotateur et deux filtres associés à H et SII",
+    "step1Caption": "Réglages -> Télescopes -> Équipement",
+    "step2Title": "Ajoute le réducteur à une configuration optique",
+    "step2Body": "Le matériel est le même quel que soit le train optique monté. Chaque configuration optique, comme Natif ou Réducteur 0,75x, n'ajoute que son réducteur, à côté de sa focale et de son capteur.",
+    "step2Alt": "Une configuration optique en cours de modification, avec son réducteur",
+    "step2Caption": "Équipement -> Configurations optiques",
+    "step3Title": "Retrouve-le sur chaque nuit",
+    "step3Body": "La page d'une nuit montre, sous le titre, la lunette, le réducteur et la caméra utilisés, et ses filtres par leur nom. Le planificateur lit la couleur ou le mono et les filtres dans le matériel.",
+    "step3Alt": "Une page de nuit avec la lunette, la caméra et le filtre sous le titre",
+    "step3Caption": "Observation -> ligne du matériel",
+    "note": "Quand tu ne le précises pas, couleur ou mono se déduit du modèle de la caméra : MC est couleur, MM est mono."
+  },
+  "reports": {
+    "title": "Rapports imprimables",
+    "lead": "Imprimez une nuit, un objet ou le journal de bord sur une feuille A4 propre, ou enregistrez-les en PDF avec la boîte d'impression du navigateur.",
+    "step1Title": "Le rapport d'une nuit",
+    "step1Body": "Sur la page d'une nuit, ouvrez le menu … et choisissez Imprimer / PDF. La feuille donne l'intégration par filtre, les poses gardées et rejetées, la calibration de chaque groupe de lights, les conditions, vos notes et le journal de bord de la nuit.",
+    "step1Alt": "Un rapport de nuit imprimable avec résumé, qualité des poses, calibration, conditions et journal",
+    "step1Caption": "Page de la nuit → … → Imprimer / PDF",
+    "step2Title": "Le rapport d'un objet",
+    "step2Body": "Sur la page d'un objet, le menu … propose aussi Imprimer / PDF : l'intégration par filtre face à vos objectifs, et chaque nuit avec son intégration, ses poses gardées, sa calibration et ses entrées de journal.",
+    "step2Alt": "Un rapport d'objet imprimable listant ses nuits",
+    "step2Caption": "Page de l'objet → … → Imprimer / PDF",
+    "step3Title": "Imprimer le journal de bord",
+    "step3Body": "Sur la page Journal de bord, Imprimer / PDF imprime les entrées telles qu'elles y sont filtrées. Dans la boîte d'impression, choisissez Enregistrer au format PDF pour un fichier.",
+    "step3Alt": "Le journal de bord en feuille imprimable, nuit par nuit",
+    "step3Caption": "Journal de bord → Imprimer / PDF"
   }
 }

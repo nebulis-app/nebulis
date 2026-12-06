@@ -9,8 +9,11 @@ const sendFirmwarePlan = vi.hoisted(() => vi.fn());
 const evaluatePreflight = vi.hoisted(() => vi.fn());
 const stopPreview = vi.hoisted(() => vi.fn());
 const stopFocusGuard = vi.hoisted(() => vi.fn());
+const startFocusGuard = vi.hoisted(() => vi.fn());
 const stopDewHeater = vi.hoisted(() => vi.fn());
+const setStackExposure = vi.hoisted(() => vi.fn());
 const readRunningPlan = vi.hoisted(() => vi.fn());
+const ensureFramesSaved = vi.hoisted(() => vi.fn());
 const profile = vi.hoisted(() => ({ id: 'seestar-1', kind: 'seestar-s50', hostname: '192.0.2.10', name: 'Seestar' }));
 const link = vi.hoisted(() => ({ tag: 'link' }));
 
@@ -31,13 +34,15 @@ vi.mock('../../server/lib/seestar/native/planHandoff.js', () => ({
   stopFirmwarePlan: vi.fn(),
 }));
 vi.mock('../../server/lib/seestar/native/previewView.js', () => ({ stopPreview }));
+vi.mock('../../server/lib/seestar/native/commands.js', () => ({ setStackExposure }));
 vi.mock('../../server/lib/siteTimeZone.js', () => ({ activeSiteTimeZone: () => 'America/Chicago' }));
 vi.mock('../../server/lib/observingSites.js', () => ({ getActiveSite: () => ({ latitude: 35.9, longitude: -86.8 }) }));
 vi.mock('../../server/lib/seestar/native/planView.js', () => ({ describeFirmwarePlan: () => ({}) }));
 vi.mock('../../server/lib/seestar/native/prefs.js', () => ({ hasConnectionKey: () => true }));
 vi.mock('../../server/lib/seestar/autofocusPolicy.js', () => ({ shouldAutofocus: (asked: boolean) => asked }));
-vi.mock('../../server/lib/seestar/focusGuard.js', () => ({ startFocusGuard: vi.fn(), stopFocusGuard }));
+vi.mock('../../server/lib/seestar/focusGuard.js', () => ({ startFocusGuard, stopFocusGuard }));
 vi.mock('../../server/lib/seestar/dewHeater.js', () => ({ startDewHeater: vi.fn(), stopDewHeater }));
+vi.mock('../../server/lib/seestar/native/frameSaving.js', () => ({ ensureFramesSaved }));
 
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { planRunRouter } from '../../server/routes/planRun';
@@ -62,7 +67,9 @@ beforeEach(() => {
   evaluatePreflight.mockReset().mockReturnValue({ ok: true, items: [] });
   readRunningPlan.mockReset().mockResolvedValue(null);
   stopPreview.mockReset().mockResolvedValue(undefined);
-  stopFocusGuard.mockReset(); stopDewHeater.mockReset().mockResolvedValue(undefined);
+  startFocusGuard.mockReset(); stopFocusGuard.mockReset(); stopDewHeater.mockReset().mockResolvedValue(undefined);
+  setStackExposure.mockReset().mockResolvedValue({});
+  ensureFramesSaved.mockReset().mockResolvedValue({ outcome: 'alreadyOn' });
 });
 
 const panel = (row: number, column: number, startMinute: number) => ({
@@ -96,6 +103,46 @@ describe('POST /plan-runs/telescope-panel-plan', () => {
     // A guard from an earlier plan does not carry on over this one.
     expect(stopFocusGuard).toHaveBeenCalledWith(profile.id);
     expect(stopDewHeater).toHaveBeenCalledWith(profile.id);
+    expect(startFocusGuard).not.toHaveBeenCalled();
+  });
+
+  it('makes sure the telescope saves its frames after the exposure and before the plan, and only for a plan it sends', async () => {
+    expect((await send({ exposureS: 30 })).status).toBe(200);
+    expect(ensureFramesSaved).toHaveBeenCalledWith(profile.id, link, 'mosaic');
+    expect(setStackExposure.mock.invocationCallOrder[0]).toBeLessThan(ensureFramesSaved.mock.invocationCallOrder[0]);
+    expect(ensureFramesSaved.mock.invocationCallOrder[0]).toBeLessThan(sendFirmwarePlan.mock.invocationCallOrder[0]);
+    ensureFramesSaved.mockClear();
+    evaluatePreflight.mockReturnValue({ ok: false, items: [{ code: 'noKey', level: 'fail' }] });
+    expect((await (await send({})).json()).data.sent).toBe(false);
+    expect(ensureFramesSaved).not.toHaveBeenCalled();
+  });
+
+  it('sends the plan even when the frame saving could not be turned on', async () => {
+    ensureFramesSaved.mockResolvedValue({ outcome: 'failed', detail: 'unexpected param' });
+    expect((await (await send({})).json()).data.sent).toBe(true);
+    expect(sendFirmwarePlan).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the same panel more than once', async () => {
+    const res = await send({ panels: [panel(1, 1, 120), panel(1, 2, 150), panel(1, 1, 180)] });
+    expect((await res.json()).data.sent).toBe(true);
+    const targets = sendFirmwarePlan.mock.calls[0][1].targets;
+    expect(targets.map((t: { name: string }) => t.name)).toEqual(['NGC 7000 r1c1', 'NGC 7000 r1c2', 'NGC 7000 r1c1']);
+    expect(new Set(targets.map((t: { targetId: number }) => t.targetId)).size).toBe(3);
+  });
+
+  it('with a focus guard, sends no focus at each panel and starts the guard from the first panel', async () => {
+    const res = await send({ autofocus: true, focusGuard: true });
+    expect(res.status).toBe(200);
+    expect(sendFirmwarePlan.mock.calls[0][2].autofocusEachTarget).toBe(false);
+    expect(startFocusGuard).toHaveBeenCalledWith(profile.id, profile, link, 'plan', { startsAtMs: Date.parse('2026-11-22T08:00:00Z') });
+    expect(stopFocusGuard.mock.invocationCallOrder[0]).toBeLessThan(startFocusGuard.mock.invocationCallOrder[0]);
+  });
+
+  it('takes a null focus guard as off', async () => {
+    expect((await send({ focusGuard: null, autofocus: true })).status).toBe(200);
+    expect(sendFirmwarePlan.mock.calls[0][2].autofocusEachTarget).toBe(true);
+    expect(startFocusGuard).not.toHaveBeenCalled();
   });
 
   it('refuses a panel with no lightPollutionFilter', async () => {
@@ -111,6 +158,39 @@ describe('POST /plan-runs/telescope-panel-plan', () => {
     expect((await send({ date: '2026-11-22T20:00:00Z' })).status).toBe(422);
     expect((await send({ date: '2026-02-30' })).status).toBe(422);
     expect((await send({ date: '2026-13-01' })).status).toBe(422);
+    expect(sendFirmwarePlan).not.toHaveBeenCalled();
+  });
+
+  it('sets the telescope\'s exposure before it sends the plan, because a plan target carries none', async () => {
+    const res = await send({ exposureS: 30 });
+    expect(res.status).toBe(200);
+    expect(setStackExposure).toHaveBeenCalledWith(link, 30);
+    expect(setStackExposure.mock.invocationCallOrder[0]).toBeLessThan(sendFirmwarePlan.mock.invocationCallOrder[0]);
+  });
+
+  it('leaves the exposure alone when none is given, or when it is null', async () => {
+    await send({});
+    await send({ exposureS: null });
+    expect(setStackExposure).not.toHaveBeenCalled();
+    expect(sendFirmwarePlan).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not touch the exposure when a pre-flight check refuses the plan', async () => {
+    evaluatePreflight.mockReturnValue({ ok: false, items: [{ code: 'notConnected', level: 'block' }] });
+    await send({ exposureS: 30 });
+    expect(setStackExposure).not.toHaveBeenCalled();
+  });
+
+  it('does not send a plan the telescope could not be given the exposure for', async () => {
+    setStackExposure.mockRejectedValue(new Error('refused'));
+    const res = await send({ exposureS: 30 });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(sendFirmwarePlan).not.toHaveBeenCalled();
+  });
+
+  it('refuses an exposure that is not a whole number of seconds from 1 to 60', async () => {
+    for (const exposureS of [0, 61, 2.5, '30']) expect((await send({ exposureS })).status).toBe(422);
+    expect(setStackExposure).not.toHaveBeenCalled();
     expect(sendFirmwarePlan).not.toHaveBeenCalled();
   });
 

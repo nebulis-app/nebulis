@@ -15,10 +15,12 @@
     "observations": "Waarnemingen",
     "forecast": "Weersverwachting",
     "planner": "Planner",
+    "sky": "Hemelkaart",
     "control": "Bediening",
     "explore": "Verkennen",
     "catalogs": "Catalogi",
     "calibrations": "Kalibraties",
+    "logbook": "Logboek",
     "settings": "Instellingen",
     "help": "Help"
   },
@@ -393,5 +395,11 @@
   "heroToggle": {
     "collapse": "Banner inklappen",
     "expand": "Banner uitklappen"
+  },
+  "print": {
+    "back": "Terug",
+    "hint": "Kies \"Opslaan als PDF\" in het afdrukvenster voor een PDF.",
+    "print": "Afdrukken / PDF",
+    "footer": "Nebulis · afgedrukt op {{date}}"
   }
 }

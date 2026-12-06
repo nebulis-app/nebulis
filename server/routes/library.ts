@@ -38,6 +38,7 @@ import { getLibraryDir, isLibraryAvailable, statLibraryFileForServe, TimeoutErro
 import { resolveLibraryFile, LinkedFileReadOnlyError } from '../lib/library/fileResolver.js';
 import {
   getIntegrationBreakdownAsync,
+  getLocalIntegrationStats,
   getIntegrationProgressForGoalObjects,
   setIntegrationGoals,
   getFilterAliases,
@@ -78,7 +79,9 @@ import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibra
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
-import { buildStackingPlan, buildExportEntries, exportFileName } from '../lib/library/stackingExport.js';
+import { buildStackingPlan, buildExportEntries, exportFileName, rigFolderByPathWithVariants } from '../lib/library/stackingExport.js';
+import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
+import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
 import { normalizeCatalogId, mimeTypeForExtension } from '../lib/telescopeFiles.js';
 import {
@@ -100,7 +103,6 @@ import {
   getLocalObservations,
   getLocalObservationDetail,
   getObjectLocation,
-  getLocalIntegrationStats,
   getLocalFitsHeader,
   deleteLocalFile,
   deleteLocalObject,
@@ -185,9 +187,11 @@ import {
   findAttachmentsForBundle,
   listAttachmentsForObject,
   resolveAttachmentsForSession,
+  detachCalibrationBundleEverywhere,
 } from '../lib/library/calibrationAttachments.js';
 import { stmts as objectStmts } from '../lib/library/objects.js';
 import { stageUploadDestPath } from '../lib/library/uploadPath.js';
+import { maxUploadBytes } from '../lib/library/chunkedUploads.js';
 import {
   IMPORT_TMP_BASE,
   isValidTmpId,
@@ -408,6 +412,9 @@ const SubframesBodySchema = z.object({
   // folder, not the base object's, so combining "all of M31" requires pulling
   // dates from every variant folder in the family.
   includeVariants: z.boolean().optional(),
+  // The file list only: give each file the folder of its rig set (`rig`, e.g. `RIG_Askar-91F`) when the stacking plan
+  // splits the object into several, so a file-by-file download lays the rigs apart as the stacking export does.
+  byRig: z.boolean().optional(),
   // When true, every sub-frame is flattened into a single `<objectFolder>/lights/`
   // directory inside the zip instead of keeping the per-session / per-variant
   // folder structure. Makes the archive drop-in ready for Siril's sequence
@@ -1491,12 +1498,39 @@ router.get('/calibrations', (_req: Request, res: Response) => {
       for (const set of group.settingsGroups) {
         if (!isAttachableCalibrationType(resolveFrameType(group.type, set.frameType))) continue;
         set.attachments = findAttachmentsForBundle(group.scope, group.folderName, set.key);
+        // Attached before flats were split by angle: the attachment covers every angle its old bundle held.
+        if (set.legacyKey) set.attachments.push(...findAttachmentsForBundle(group.scope, group.folderName, set.legacyKey));
       }
     }
     res.apiSuccess({ groups });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to list the calibration library';
     res.apiError(500, 'CALIBRATIONS_LIST_FAILED', message);
+  }
+});
+
+/**
+ * What the calibration library is missing for the nights of the last `days` (default 30, at most a year): the
+ * darks, flats and flat calibration to shoot, each with the nights waiting for it. The same match as the stacking
+ * export (see calibrationNeeds.ts).
+ */
+const CalibrationNeedsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(366).default(30),
+});
+
+// Reads every object's sub-frame headers, like a stacking plan per object: limited like the stacking export routes.
+router.get('/calibrations/needs', strictRateLimiter, async (req: Request, res: Response) => {
+  const parsed = CalibrationNeedsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(400, 'INVALID_QUERY', parsed.error.issues[0]?.message ?? 'Invalid query');
+    return;
+  }
+  if (!(await requireLibraryReachable(res))) return;
+  try {
+    res.apiSuccess(await calibrationNeeds(parsed.data.days));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to read what the calibration library is missing';
+    res.apiError(500, 'CALIBRATION_NEEDS_FAILED', message);
   }
 });
 
@@ -1585,15 +1619,12 @@ router.get('/calibrations/attachments', (req: Request, res: Response) => {
 });
 
 /**
- * Permanently deletes one bias/dark bundle's files from the archive — meant
- * for a set flagged `isExpired` (older than the configured calibration
- * expiry, Settings → Library → "Dark/bias validity") that the user wants to
- * reclaim disk space from after re-shooting fresh ones, though nothing here
- * requires it to actually be expired first. Restricted to bias/dark: flats/
- * flat-darks are managed by attaching them to an object (see above), not by
- * deleting them from here — deleting one out from under an active
- * attachment would silently orphan it with no confirmation this route is
- * built to give.
+ * Permanently deletes one calibration bundle's files from the archive, of any
+ * type: an expired bias/dark set after re-shooting fresh ones, or flats once
+ * their night is processed. The bundle's attachments to objects go with it
+ * (the page names them in its confirmation first). Holds the library lock, so
+ * an import that is filing calibration frames into the same folder never runs
+ * alongside.
  */
 const DeleteBundleBodySchema = z.object({
   scope: z.string().nullable().optional().transform(v => v ?? null),
@@ -1609,6 +1640,19 @@ router.delete('/calibrations/bundle', requireAdmin, (req: Request, res: Response
   }
   const { scope, folderName, key } = parsed.data;
 
+  const release = acquireLibraryLock('calibration-delete');
+  if (release === null) {
+    sendImportBusy(res, 'An import is running. Wait for it to finish, then delete.');
+    return;
+  }
+  try {
+    deleteCalibrationBundleLocked(res, scope, folderName, key);
+  } finally {
+    release();
+  }
+});
+
+function deleteCalibrationBundleLocked(res: Response, scope: string | null, folderName: string, key: string): void {
   const found = findCalibrationBundle(scope, folderName, key);
   if (!found) {
     res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this page loaded');
@@ -1622,19 +1666,27 @@ router.delete('/calibrations/bundle', requireAdmin, (req: Request, res: Response
     );
     return;
   }
-  const effectiveType = resolveFrameType(found.group.type, found.set.frameType);
-  if (effectiveType !== 'bias' && effectiveType !== 'dark') {
-    res.apiError(
-      400,
-      'NOT_DELETABLE_HERE',
-      'Only bias and dark bundles can be deleted here. Flats and flat-darks are managed by attaching them to an object instead.',
-    );
+  // Any type can go, flats and flat-darks included: once their night is processed, or re-shot, they are just bytes.
+  const result = deleteCalibrationBundle(scope, folderName, key);
+  if (!result) {
+    res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this page loaded');
     return;
   }
-
-  const result = deleteCalibrationBundle(scope, folderName, key);
-  res.apiSuccess(result);
-});
+  // A flat set attached to objects leaves no pointer to files that are gone. Once any file went, the set is no longer
+  // the one that was attached (a stack would get part of it), so the attachments go even when some files could not
+  // be removed; those stay on the page to delete again. Only a delete that removed nothing keeps them.
+  let detached = 0;
+  if (result.deleted > 0) {
+    detached = detachCalibrationBundleEverywhere(scope, folderName, key);
+    // Attached before flats were split by camera angle, a set is stored under its old key: drop that once no angle
+    // of it is left.
+    const legacyKey = found.set.legacyKey;
+    if (legacyKey && legacyKey !== key && !findCalibrationBundle(scope, folderName, legacyKey)) {
+      detached += detachCalibrationBundleEverywhere(scope, folderName, legacyKey);
+    }
+  }
+  res.apiSuccess({ ...result, detached });
+}
 
 // ─── Calibration bundle ZIP ───────────────────────────────────────────────
 //
@@ -2952,7 +3004,7 @@ router.get('/objects/:objectId/integration', async (req: Request, res: Response)
   const objectId = String(req.params.objectId);
   try {
     if (!(await requireLibraryReachable(res))) return;
-    const stats = getLocalIntegrationStats(objectId);
+    const stats = await getLocalIntegrationStats(objectId);
     res.apiSuccess(stats);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to compute integration stats';
@@ -2994,10 +3046,23 @@ router.get('/objects/:objectId/integration/filters', async (req: Request, res: R
   }
 });
 
+// Signal-to-noise reached and hours left per filter (server/lib/library/signalToNoise.ts).
+router.get('/objects/:objectId/integration/snr', async (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const ids = req.query.includeVariants === 'true' ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
+    res.apiSuccess(await objectSignalToNoise(objectId, ids));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to estimate the signal-to-noise';
+    res.apiError(500, 'STATS_FAILED', message);
+  }
+});
+
 router.get('/integration/progress', async (_req: Request, res: Response) => {
   try {
     if (!(await requireLibraryReachable(res))) return;
-    res.apiSuccess(getIntegrationProgressForGoalObjects());
+    res.apiSuccess(await getIntegrationProgressForGoalObjects());
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to compute integration progress';
     res.apiError(500, 'STATS_FAILED', message);
@@ -3279,20 +3344,32 @@ function deleteTempDownload(token: string): void {
 }
 
 /**
- * Remove `nebulis-*.zip` files no entry in this process owns. Nothing else
- * writes that prefix into the OS temp dir, and without this a restart orphaned
- * every ZIP the previous process had handed out (the map is in-memory, so the
- * tokens die with the process and the files were never referenced again).
- * Runs once, at module load, off the request path.
+ * How old a `nebulis-*.zip` must be before the sweep treats it as left behind.
+ * A younger one can belong to another live Nebulis process: a second server on
+ * the same machine, or a test worker (each test file runs in its own process),
+ * and nothing marks a ZIP as in use across processes. A download token expires
+ * after 30 minutes, so an hour is past any build or handout this process could
+ * still be serving.
  */
-function sweepOrphanedTempDownloads(): void {
-  const dir = os.tmpdir();
+export const ORPHANED_TEMP_DOWNLOAD_AGE_MS = 60 * 60 * 1000;
+
+/**
+ * Remove `nebulis-*.zip` files no entry in this process owns. Without this a
+ * restart orphaned every ZIP the previous process had handed out (the map is
+ * in-memory, so the tokens die with the process and the files were never
+ * referenced again). Files younger than ORPHANED_TEMP_DOWNLOAD_AGE_MS are left
+ * alone, so a sweep in one process never deletes a ZIP another live process is
+ * still building or handing out. Runs at module load and with the periodic
+ * cleanup below, both off the request path.
+ */
+export function sweepOrphanedTempDownloads(dir: string = os.tmpdir(), now: number = Date.now()): void {
   let names: string[];
   try {
     names = fs.readdirSync(dir);
   } catch {
     return; // unreadable temp dir: nothing we can safely do
   }
+  const cutoff = now - ORPHANED_TEMP_DOWNLOAD_AGE_MS;
   for (const name of names) {
     if (!name.startsWith(TEMP_DOWNLOAD_PREFIX) || !name.endsWith('.zip')) continue;
     const filePath = path.join(dir, name);
@@ -3303,16 +3380,27 @@ function sweepOrphanedTempDownloads(): void {
     if (owned) continue;
     // Only our own UUID-named archives: `nebulis-<uuid>.zip`.
     if (!/^nebulis-[0-9a-f-]{36}\.zip$/i.test(name)) continue;
-    fs.unlink(filePath, () => { /* best-effort */ });
+    let mtimeMs: number;
+    try {
+      mtimeMs = fs.statSync(filePath).mtimeMs;
+    } catch {
+      continue; // gone since the listing: nothing to do
+    }
+    if (mtimeMs > cutoff) continue; // possibly another live process's ZIP
+    try {
+      fs.unlinkSync(filePath);
+    } catch { /* best-effort: the next sweep covers it */ }
   }
 }
 sweepOrphanedTempDownloads();
 
-// Periodic cleanup — remove expired tokens and jobs. unref: importing this
-// router (e.g. tests/backend/routeDecoding.test.ts) must not pin the process's
-// event loop open on a 10-minute interval no one is waiting on.
+// Periodic cleanup — remove expired tokens and jobs, and catch a ZIP a
+// previous process left behind that was too young for the boot sweep. unref:
+// importing this router (e.g. tests/backend/routeDecoding.test.ts) must not pin
+// the process's event loop open on a 10-minute interval no one is waiting on.
 setInterval(() => {
   const now = Date.now();
+  sweepOrphanedTempDownloads(os.tmpdir(), now);
   for (const [token, meta] of tempDownloads) {
     if (now > meta.expiresAt) deleteTempDownload(token);
   }
@@ -3451,15 +3539,37 @@ function notKeptSubFrames(objectId: string, night: string): Set<string> {
   return new Set(buildSessionReport([objectId], night).frames.filter(f => !f.kept).map(f => f.path));
 }
 
-// Phase 1 — start async ZIP job
-router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Request, res: Response) => {
+/** One raw sub-frame picked for a download. */
+interface PickedSubFrame {
+  /** The object (or variant) folder it belongs to. */
+  id: string;
+  libPath: string;
+  night: string;
+  name: string;
+  size: number;
+  filter: string | null;
+  /** Where the bytes are: in the library, or in a linked folder. */
+  abs: string;
+  /** In a linked folder (its own layout in a zip). */
+  linked: boolean;
+}
+
+/** A picked sub-frame the index still lists but that is no longer on disk. */
+interface MissingSubFrame { libPath: string; night: string; name: string }
+
+/**
+ * The raw sub-frames a sub-frame download asks for: the nights, then the filters and the kept frames when given. Shared
+ * by the ZIP job and the file list, so both always pick the same frames. Answers the error itself and returns null on a
+ * bad body, an unknown object or nothing to send.
+ */
+function pickSubFrames(req: Request, res: Response): { objectId: string; body: z.infer<typeof SubframesBodySchema>; frames: PickedSubFrame[]; missing: MissingSubFrame[] } | null {
   const objectId = String(req.params.objectId);
   const bodyParsed = SubframesBodySchema.safeParse(req.body);
   if (!bodyParsed.success) {
     res.apiError(400, 'INVALID_DATES', bodyParsed.error.issues[0]?.message ?? 'dates must be a non-empty array');
-    return;
+    return null;
   }
-  const { dates, filters, includeVariants, sirilLayout, keptOnly } = bodyParsed.data;
+  const { dates, filters, includeVariants, keptOnly } = bodyParsed.data;
 
   const filterSet = filters && filters.length > 0 ? new Set(filters) : null;
   // A mosaic/Ha/etc. variant's sub-frames live in that variant's own object
@@ -3472,26 +3582,74 @@ router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Re
   // linked-only object has none, its files stay in the folder the user linked.
   if (!ids.some(id => objectStmts.getObject.get(id))) {
     res.apiError(404, 'NOT_FOUND', 'Object not found in local library');
-    return;
+    return null;
   }
 
-  const subFrames: { id: string; libPath: string }[] = [];
+  const frames: PickedSubFrame[] = [];
+  // The index can list a file that is gone: a linked folder is only checked again when it is rescanned, and a
+  // one-time link never is. Such a file would fail on the client, so it is left out and reported apart.
+  const missing: MissingSubFrame[] = [];
   for (const id of ids) {
-    for (const date of dates) {
-      const notKept = keptOnly ? notKeptSubFrames(id, date) : null;
-      for (const f of getLocalFiles(id, date)) {
+    for (const night of dates) {
+      const notKept = keptOnly ? notKeptSubFrames(id, night) : null;
+      for (const f of getLocalFiles(id, night)) {
         if (f.fileType !== 'sub') continue;
         if (filterSet !== null && (!f.filter || !filterSet.has(f.filter))) continue;
         if (notKept && notKept.has(f.path)) continue;
-        subFrames.push({ id, libPath: f.path });
+        // Never join libPath onto the library folder: a linked file is not in it.
+        const resolved = resolveLibraryFile(f.path);
+        if (!resolved || !fs.existsSync(resolved.abs)) {
+          missing.push({ libPath: f.path, night, name: f.name });
+          continue;
+        }
+        frames.push({ id, libPath: f.path, night, name: f.name, size: f.size, filter: f.filter, abs: resolved.abs, linked: resolved.sourceId !== null });
       }
     }
   }
 
-  if (subFrames.length === 0) {
-    res.apiError(404, 'NO_FILES', 'No subframes found for the selected sessions');
-    return;
+  if (frames.length === 0) {
+    res.apiError(404, 'NO_FILES', missing.length > 0
+      ? `The ${missing.length} sub-frame(s) of the selected sessions are no longer on disk: rescan the folder they came from`
+      : 'No subframes found for the selected sessions');
+    return null;
   }
+  if (missing.length > 0) log.warn({ objectId, missing: missing.length }, '[library] sub-frames listed in the index but gone from disk');
+  return { objectId, body: bodyParsed.data, frames, missing };
+}
+
+// The same pick as the ZIP below, as a list to fetch one file at a time from `/library/file` (the PixInsight
+// connector). Nothing is built on the server, a file already on the client can be skipped, and `/file` answers Range
+// requests, so a cut transfer picks up where it stopped.
+router.post('/download/objects/:objectId/subframes/list', strictRateLimiter, async (req: Request, res: Response) => {
+  const picked = pickSubFrames(req, res);
+  if (!picked) return;
+  const { objectId, body } = picked;
+  let rigOf: Map<string, string> | null = null;
+  if (body.byRig) {
+    try {
+      const plan = await buildStackingPlan(objectId, body.dates, { includeNotKept: !body.keptOnly });
+      // Variant lights (a mosaic, an Ha folder…) are not in the base plan: without this they all fell to RIG_unknown.
+      rigOf = await rigFolderByPathWithVariants(plan, objectId, [...new Set(picked.frames.map(f => f.id))], body.dates);
+    } catch (err) {
+      // Without the plan the files still come, in one tree: better than no download.
+      log.warn({ err, objectId }, '[library] sub-frame list: could not split by rig');
+    }
+  }
+  const files = picked.frames.map(f => ({
+    path: f.libPath, name: f.name, night: f.night, filter: f.filter, size: f.size,
+    ...(rigOf ? { rig: rigOf.get(f.libPath) ?? 'RIG_unknown' } : {}),
+  }));
+  // The files the index lists but the disk no longer has, so the client can say why they do not come.
+  const missing = picked.missing.map(m => ({ path: m.libPath, name: m.name, night: m.night }));
+  res.apiSuccess({ files, totalBytes: files.reduce((n, f) => n + f.size, 0), missing });
+});
+
+// Phase 1 — start async ZIP job
+router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Request, res: Response) => {
+  const picked = pickSubFrames(req, res);
+  if (!picked) return;
+  const { objectId, body: { sirilLayout } } = picked;
+  const subFrames = picked.frames;
 
   // Date and time both in the site's zone: this used to join the UTC date to
   // the server's local time, so an evening download in the US was stamped
@@ -3510,10 +3668,8 @@ router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Re
   // as-is: SeeStar and Dwarf sub-frame names already carry a per-frame timestamp.
   const entryName = zipEntryNamer(sirilLayout ? `${getObjectFolderName(objectId)}/lights` : null);
   const entries: ZipJobEntry[] = [];
-  for (const { id, libPath } of subFrames) {
-    // Never join libPath onto the library folder: a linked file is not in it.
-    const resolved = resolveLibraryFile(libPath);
-    if (resolved) entries.push({ name: entryName(libPath, id, resolved.sourceId !== null), abs: resolved.abs });
+  for (const { id, libPath, abs, linked } of subFrames) {
+    entries.push({ name: entryName(libPath, id, linked), abs });
   }
 
   // Respond immediately so client can start polling
@@ -3956,19 +4112,76 @@ router.put('/objects/:objectId/sessions/:date/session-image', requireAdmin, stri
 // localLibrary barrel — observations.ts needs the same renderability check for
 // the session auto-thumbnail pick, so the single source of truth moved there.
 
+// Limits are read once at startup; see chunkedUploads.ts for the variables.
+const PROCESSED_IMAGE_MAX_BYTES = maxUploadBytes('processed-image');
+const PROJECT_ARCHIVE_MAX_BYTES = maxUploadBytes('project-archive');
+
 const processedUpload = multer({
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, file, cb) => cb(null, `processed_${randomUUID()}_${path.basename(file.originalname)}`),
   }),
-  // 2 GB: a 32-bit XISF or FITS integration of a multi-night project routinely
-  // passes the old 300 MB cap. multer streams to a temp file, so the ceiling is
-  // disk rather than memory.
-  limits: { fileSize: 2 * 1024 * 1024 * 1024, fieldSize: 1 * 1024 * 1024 },
+  // 2 GB by default (NEBULIS_MAX_PROCESSED_IMAGE_BYTES): a 32-bit XISF or FITS
+  // integration of a multi-night project routinely passes the old 300 MB cap.
+  // multer streams to a temp file, so the ceiling is disk rather than memory.
+  limits: { fileSize: PROCESSED_IMAGE_MAX_BYTES, fieldSize: 1 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     cb(null, isRenderableProcessedName(file.originalname) || isStoredOnlyProcessedName(file.originalname));
   },
 });
+
+/** Room for the multipart boundaries and the small text fields (each capped
+ *  at 1 MB by `fieldSize`) on top of the file itself. */
+const MULTIPART_OVERHEAD_BYTES = 16 * 1024 * 1024;
+
+function tooLargeMessage(maxSize: number): string {
+  return `File is too large for this upload endpoint (limit ${(maxSize / 1e9).toFixed(1)} GB). ` +
+    'Larger files, or uploads that must survive a dropped connection, go through the chunked upload API (POST /uploads).';
+}
+
+/**
+ * Refuse a single-POST upload whose declared Content-Length is already over
+ * the limit, before a byte of it is staged. The client gets a 413 with
+ * `maxSize` straight away instead of streaming gigabytes to be told no.
+ * `Connection: close` because the body is left unread.
+ */
+function rejectOversizedUpload(maxSize: number) {
+  return function rejectOversizedBody(req: Request, res: Response, next: () => void): void {
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > maxSize + MULTIPART_OVERHEAD_BYTES) {
+      res.set('Connection', 'close');
+      res.apiError(413, 'LIMIT_FILE_SIZE', tooLargeMessage(maxSize), { maxSize });
+      return;
+    }
+    next();
+  };
+}
+
+/**
+ * `upload.single(field)`, with the file-size limit answered here as a 413
+ * carrying `maxSize` (the global handler's 413 has no limit in it). multer
+ * stages to disk, never to memory, and removes the partial file itself.
+ */
+function singleFileUpload(upload: multer.Multer, field: string, maxSize: number) {
+  const handler = upload.single(field);
+  return function multerSingleFile(req: Request, res: Response, next: (err?: unknown) => void): void {
+    handler(req, res, (err?: unknown) => {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        log.warn({ maxSize, contentLength: req.headers['content-length'], url: req.originalUrl }, '[upload] refused: file over the limit');
+        res.set('Connection', 'close');
+        res.apiError(413, 'LIMIT_FILE_SIZE', tooLargeMessage(maxSize), { maxSize });
+        return;
+      }
+      next(err);
+    });
+  };
+}
+
+/** The processed-image single POST, guarded. */
+const processedImageUpload = [
+  rejectOversizedUpload(PROCESSED_IMAGE_MAX_BYTES),
+  singleFileUpload(processedUpload, 'image', PROCESSED_IMAGE_MAX_BYTES),
+];
 
 // Separate, deliberately narrow uploader for the "save edited image back into
 // the library folder" route below. That one writes into the *object* directory,
@@ -3992,7 +4205,7 @@ router.get('/objects/:objectId/sessions/:date/processed-images', (req: Request, 
   res.apiSuccess(getProcessedImages(objectId, date).map(p => ({ ...p, isFavorite: favorites.has(p.path) })));
 });
 
-router.post('/objects/:objectId/sessions/:date/processed-images', requireAdmin, processedUpload.single('image'), (req: Request, res: Response) => {
+router.post('/objects/:objectId/sessions/:date/processed-images', requireAdmin, ...processedImageUpload, (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const date = String(req.params.date);
   const file = req.file;
@@ -4119,7 +4332,7 @@ router.post('/objects/:objectId/sessions/:date/processed-images/:id/unmark', req
 // and id — the image editor's "Save" (vs the POST above, "Save as new
 // version"). Not scoped by session date so it also covers an object-level
 // processed image (date NULL).
-router.put('/objects/:objectId/processed-images/:id', requireAdmin, processedUpload.single('image'), (req: Request, res: Response) => {
+router.put('/objects/:objectId/processed-images/:id', requireAdmin, ...processedImageUpload, (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const id = String(req.params.id);
   const file = req.file;
@@ -4187,14 +4400,16 @@ const projectArchiveUpload = multer({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, file, cb) => cb(null, `projectarchive_${randomUUID()}_${path.basename(file.originalname)}`),
   }),
-  // 20 GB: a real PixInsight project (masters + every intermediate XISF
-  // process stage) or a full Siril working folder can run well past the 2 GB
-  // cap the processed-image uploader uses for one finished picture — this is
-  // meant to hold a whole project, not one file. multer streams to a temp
-  // file, so — same as every other uploader in this file — the ceiling bounds
-  // temp-disk usage, not memory; see checkArchiveUploadSpace below for the
-  // free-space guard that actually protects the disk at this size.
-  limits: { fileSize: 20 * 1024 * 1024 * 1024, fieldSize: 1 * 1024 * 1024 },
+  // 20 GB by default (NEBULIS_MAX_PROJECT_ARCHIVE_BYTES): a real PixInsight
+  // project (masters + every intermediate XISF process stage) or a full Siril
+  // working folder can run well past the 2 GB cap the processed-image uploader
+  // uses for one finished picture — this is meant to hold a whole project, not
+  // one file. multer streams to a temp file, so — same as every other uploader
+  // in this file — the ceiling bounds temp-disk usage, not memory; see
+  // checkArchiveUploadSpace below for the free-space guard that actually
+  // protects the disk at this size. Clients that cannot send one multi-GB
+  // request (macOS refuses a single send over ~2 GiB) use POST /uploads.
+  limits: { fileSize: PROJECT_ARCHIVE_MAX_BYTES, fieldSize: 1 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => cb(null, isProjectArchiveName(file.originalname)),
 });
 
@@ -4241,8 +4456,9 @@ router.get('/objects/:objectId/project-archives', (req: Request, res: Response) 
 router.post(
   '/objects/:objectId/project-archives',
   requireAdmin,
+  rejectOversizedUpload(PROJECT_ARCHIVE_MAX_BYTES),
   checkArchiveUploadSpace,
-  projectArchiveUpload.single('archive'),
+  singleFileUpload(projectArchiveUpload, 'archive', PROJECT_ARCHIVE_MAX_BYTES),
   (req: Request, res: Response) => {
     const objectId = String(req.params.objectId);
     const file = req.file;
@@ -4757,7 +4973,7 @@ router.get('/processed-images/:id', async (req: Request, res: Response) => {
  *  Stored with date NULL (source stays 'user'), so it shows in the object's
  *  aggregate Processed Images section but under no single observation. No
  *  runId: combining nights is a per-session-upload concept. */
-router.post('/objects/:objectId/processed-images', requireAdmin, processedUpload.single('image'), (req: Request, res: Response) => {
+router.post('/objects/:objectId/processed-images', requireAdmin, ...processedImageUpload, (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const file = req.file;
   if (!file) {

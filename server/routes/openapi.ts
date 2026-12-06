@@ -30,6 +30,7 @@ import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
 import { SYSTEM_LOG_CATEGORIES, SYSTEM_LOG_LEVELS } from '../lib/systemLog.js';
 import { SKY_MAP_AZ_SLICES, SKY_MAP_BANDS, SKY_MAP_CELLS } from '../lib/skyMapConfig.js';
+import { ClientMetricBodySchema, ClientMetricSummarySchema } from '../lib/clientMetrics.js';
 import {
   TelescopeProfileBodySchema,
   TransportBodySchema,
@@ -121,6 +122,7 @@ import {
 } from '../lib/noteSchemas.js';
 import {
   LastSeenVersionBodySchema,
+  UiSettingsPatchSchema,
   WatermarkPresetsBodySchema,
   WatermarkPresetSchema,
 } from '../lib/userPreferences.js';
@@ -762,6 +764,34 @@ export const spec = {
           unreadable:   { type: 'integer' },
         },
       },
+      StorageDownloadedData: {
+        type: 'object',
+        required: ['sources'],
+        properties: {
+          sources: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['id', 'bytes', 'files', 'newestMs', 'limitBytes'],
+              properties: {
+                id:         { type: 'string', enum: ['skyTiles', 'surveyTiles', 'resizedPictures', 'thumbnails'] },
+                bytes:      { type: 'integer' },
+                files:      { type: 'integer' },
+                newestMs:   { type: 'number', nullable: true, description: 'Newest file\'s modified time, ms since the epoch. Null when empty.' },
+                limitBytes: { type: 'integer', nullable: true, description: 'The size the source trims itself to, when it has one.' },
+              },
+            },
+          },
+        },
+      },
+      StorageDownloadedDataCleared: {
+        type: 'object',
+        required: ['freedBytes', 'files'],
+        properties: {
+          freedBytes: { type: 'integer' },
+          files:      { type: 'integer' },
+        },
+      },
       StorageAnalysis: {
         type: 'object',
         required: ['staleRecords', 'missingObjects', 'missingObjectCount', 'layoutDrift', 'flatObjects', 'duplicateFiles', 'missingProcessed', 'unreadable', 'ranAt'],
@@ -1281,6 +1311,31 @@ export const spec = {
           darkEnd:    { ...isoDate, nullable: true, description: 'Astronomical dark ends; null when the night never gets that dark.' },
         },
       },
+      ObjectSignalToNoise: {
+        type: 'object',
+        required: ['objectId', 'goal', 'filters'],
+        properties: {
+          objectId: { type: 'string' },
+          goal:     { type: 'number', description: 'The signal-to-noise goal (Settings snrGoal)' },
+          filters: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['filter', 'snr', 'goal', 'hoursLeft', 'frames', 'measuredFrames', 'exposureSec', 'perHour'],
+              properties: {
+                filter:         nullable({ type: 'string' }),
+                snr:            { type: 'number', description: 'Stack signal-to-noise reached' },
+                goal:           { type: 'number' },
+                hoursLeft:      nullable({ type: 'number', description: 'Hours of exposure left to the goal; 0 once reached; null with no measured frame' }),
+                frames:         { type: 'integer', description: 'Light frames counted: the kept ones (not rejected, not graded bad)' },
+                measuredFrames: { type: 'integer' },
+                exposureSec:    { type: 'number' },
+                perHour:        nullable({ type: 'number', description: 'Squared signal-to-noise one hour brings, from the median frame' }),
+              },
+            },
+          },
+        },
+      },
       PlannerGoalInput: {
         type: 'object',
         required: ['filter', 'goalSec', 'remainingSec'],
@@ -1288,6 +1343,7 @@ export const spec = {
           filter:       nullable({ type: 'string' }),
           goalSec:      { type: 'number' },
           remainingSec: { type: 'number' },
+          snrHoursLeft: nullable({ type: 'number', minimum: 0, description: 'Hours left to the signal-to-noise goal (GET /library/objects/{objectId}/integration/snr). Read only with preferences.goalsBy "snr": 0 is a finished filter, and the closest filter is shot first' }),
         },
       },
       PlannerPlanTarget: {
@@ -1335,6 +1391,19 @@ export const spec = {
           favorGoals:       { type: 'boolean' },
           narrowbandCapable: { type: 'boolean' },
           telescopeId:      nullable({ type: 'string', maxLength: 200, description: 'The telescope that will shoot. Its own filters (Gear assigned to it, its rig, what it has shot through) decide narrowband capability, and narrowband targets gain as the Moon brightens when it has them. Omitted or null: planned as before.' }),
+          preferences: {
+            type: 'object',
+            description: 'What the user prefers (Settings → Planner). Sent by the web app only; each absent key keeps the planner\'s own rule, which is also its default.',
+            properties: {
+              goalWeight:    { type: 'string', enum: ['normal', 'light', 'strong'], default: 'normal', description: 'Goal bonus × 1, × 0.5 or × 1.5' },
+              goalsBy:       { type: 'string', enum: ['time', 'snr'], default: 'time', description: 'snr: a goal filter is done once its snrHoursLeft is 0, the closest filter is shot first, and the bonus grows as it gets close' },
+              moonTolerance: { type: 'string', enum: ['normal', 'strict', 'relaxed'], default: 'normal', description: 'Penalty for a Moon "caution" slot: 10, 25 or 0. A "warning" always rules the slot out' },
+              imaged:        { type: 'string', enum: ['neutral', 'new', 'more'], default: 'neutral', description: 'Lean toward objects not imaged yet, or toward imaged ones' },
+              wellKnown:     { type: 'string', enum: ['favor', 'some', 'none'], default: 'favor', description: 'Bonus for an object with a common name: 30, 15 or 0' },
+              framing:       { type: 'string', enum: ['normal', 'strict', 'mosaics'], default: 'normal', description: 'Frame-fit score × 1 or × 2; mosaics: a mosaic loses nothing' },
+              avoidMeridian: { type: 'boolean', default: false, description: 'Penalize a block during which the object crosses the meridian' },
+            },
+          },
         },
       },
       PlannerSky: {
@@ -1933,6 +2002,75 @@ export const spec = {
         required: ['groups'],
         properties: { groups: { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationGroup' } } },
       },
+      LibraryCalibrationNeedNight: {
+        type: 'object',
+        required: ['objectId', 'objectName', 'night', 'frames'],
+        properties: {
+          objectId:   { type: 'string' },
+          objectName: nullable({ type: 'string' }),
+          night:      { type: 'string', format: 'date' },
+          frames:     { type: 'integer', description: 'Light frames of that night left without the set' },
+        },
+      },
+      LibraryCalibrationNeed: {
+        type: 'object',
+        required: ['kind', 'camera', 'telescope', 'focalLengthMm', 'binning', 'exposureSec', 'gain', 'offset', 'sensorTempC', 'filter', 'cameraAngleDeg', 'nights', 'frames'],
+        properties: {
+          kind:           { type: 'string', enum: ['dark', 'flat', 'flatCalibration'], description: 'flatCalibration: flat darks or bias for the flats' },
+          camera:         nullable({ type: 'string' }),
+          telescope:      nullable({ type: 'string' }),
+          focalLengthMm:  nullable({ type: 'number' }),
+          binning:        nullable({ type: 'integer' }),
+          exposureSec:    nullable({ type: 'number', description: 'Darks: the lights. Flat calibration: the flats' }),
+          gain:           nullable({ type: 'number' }),
+          offset:         nullable({ type: 'number' }),
+          sensorTempC:    nullable({ type: 'number', description: 'Darks: the temperature to shoot at' }),
+          filter:         nullable({ type: 'string' }),
+          cameraAngleDeg: nullable({ type: 'number' }),
+          nights:         { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationNeedNight' } },
+          frames:         { type: 'integer' },
+          nearest: {
+            type: 'object',
+            description: 'The closest set in the library and what keeps it out',
+            required: ['bundle', 'differs'],
+            properties: {
+              bundle: { type: 'string' },
+              differs: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['field', 'light', 'set'],
+                  properties: {
+                    field: { type: 'string', enum: ['camera', 'telescope', 'focalLength', 'exposure', 'gain', 'offset', 'binning', 'temperature', 'filter', 'angle'] },
+                    light: { description: 'What the lights have: a number, or a name for the camera, telescope and filter. Null when unknown' },
+                    set:   { description: 'What the set has, the same way' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      LibraryCalibrationNeeds: {
+        type: 'object',
+        required: ['since', 'days', 'nights', 'needs', 'warnings'],
+        properties: {
+          since:  { type: 'string', format: 'date' },
+          days:   { type: 'integer' },
+          nights: { type: 'integer', description: 'Nights with sub-frames in the period' },
+          needs:  { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationNeed' } },
+          warnings: {
+            type: 'array',
+            description: 'Nights with complete calibration that has something to check',
+            items: {
+              allOf: [
+                { $ref: '#/components/schemas/LibraryCalibrationNeedNight' },
+                { type: 'object', required: ['codes'], properties: { codes: { type: 'array', items: { type: 'string' } } } },
+              ],
+            },
+          },
+        },
+      },
       LibraryCalibrationAttachment: {
         type: 'object',
         required: ['id', 'objectId', 'date', 'calibrationType', 'scope', 'folderName', 'settingsKey', 'createdAt'],
@@ -1985,8 +2123,12 @@ export const spec = {
       },
       LibraryCalibrationDeleteResult: {
         type: 'object',
-        required: ['deleted', 'failed'],
-        properties: { deleted: { type: 'integer' }, failed: { type: 'integer' } },
+        required: ['deleted', 'failed', 'detached'],
+        properties: {
+          deleted: { type: 'integer' },
+          failed: { type: 'integer' },
+          detached: { type: 'integer', description: 'Attachments to objects removed with the files' },
+        },
       },
       LibraryVariant: {
         type: 'object',
@@ -2225,12 +2367,48 @@ export const spec = {
           keptOnly:        { type: 'boolean', description: 'Leave out frames the user rejected or graded bad' },
           includeVariants: { type: 'boolean' },
           sirilLayout:     { type: 'boolean', description: 'Flatten every frame into <object>/lights/' },
+          byRig:           { type: 'boolean', description: 'The list only: give each file its rig set folder (rig) when the stacking plan has several' },
         },
       },
       LibrarySubframeFilters: {
         type: 'object',
         required: ['filters'],
         properties: { filters: { type: 'array', items: { type: 'string' } } },
+      },
+      LibrarySubframeList: {
+        type: 'object',
+        required: ['files', 'totalBytes', 'missing'],
+        properties: {
+          files: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['path', 'name', 'night', 'filter', 'size'],
+              properties: {
+                path: { type: 'string', description: 'Library path, for GET /library/file?path=' },
+                name: { type: 'string' },
+                night: { type: 'string', format: 'date' },
+                filter: { type: 'string', nullable: true },
+                size: { type: 'integer' },
+                rig: { type: 'string', description: 'With byRig, when the stacking plan has several rigs: the set folder, e.g. RIG_Askar-91F (RIG_unknown for a file in none)' },
+              },
+            },
+          },
+          totalBytes: { type: 'integer' },
+          missing: {
+            type: 'array',
+            description: 'Files the index still lists but that are no longer on disk, so they are not in files: the folder they came from needs a rescan',
+            items: {
+              type: 'object',
+              required: ['path', 'name', 'night'],
+              properties: {
+                path: { type: 'string', description: 'Library path, as the index lists it' },
+                name: { type: 'string' },
+                night: { type: 'string', format: 'date' },
+              },
+            },
+          },
+        },
       },
       LibraryGalleryImageResult: {
         type: 'object',
@@ -2382,6 +2560,69 @@ export const spec = {
           notes:    { type: 'string' },
           software: { type: 'string' },
         },
+      },
+      ChunkedUploadInput: {
+        type: 'object',
+        required: ['target', 'objectId', 'filename', 'size'],
+        properties: {
+          target:   { type: 'string', enum: ['project-archive', 'processed-image'], description: 'What the file becomes: a project archive or an object-level processed image' },
+          objectId: { type: 'string', example: 'M52' },
+          filename: { type: 'string', example: 'M52_project.zip', description: 'Original name. Any directory part is dropped. The extension must suit the target (project-archive: .zip, .xpsm, .pxiproject; processed-image: the processed-image formats).' },
+          size:     { type: 'integer', minimum: 1, description: 'Exact file size in bytes' },
+          sha256:   { type: 'string', pattern: '^[0-9a-fA-F]{64}$', description: 'Optional. Checked at complete.' },
+          title:    { type: 'string' },
+          notes:    { type: 'string' },
+          software: { type: 'string', description: 'project-archive only' },
+        },
+      },
+      ChunkedUploadStarted: {
+        type: 'object',
+        required: ['uploadId', 'chunkSize', 'chunkCount', 'maxSize', 'expiresAt'],
+        properties: {
+          uploadId:   { type: 'string', format: 'uuid' },
+          chunkSize:  { type: 'integer', description: 'Bytes per chunk; every chunk but the last is exactly this long. 64 MiB by default, never above 1 GiB.' },
+          chunkCount: { type: 'integer' },
+          maxSize:    { type: 'integer', description: 'Largest file this target accepts' },
+          expiresAt:  { ...isoDate, description: 'The upload is dropped if no chunk arrives before this. Each chunk pushes it back.' },
+        },
+      },
+      ChunkedUploadStatus: {
+        type: 'object',
+        required: ['uploadId', 'target', 'objectId', 'filename', 'size', 'chunkSize', 'chunkCount', 'received', 'receivedBytes', 'missing', 'status', 'expiresAt'],
+        properties: {
+          uploadId:      { type: 'string', format: 'uuid' },
+          target:        { type: 'string', enum: ['project-archive', 'processed-image'] },
+          objectId:      { type: 'string' },
+          filename:      { type: 'string' },
+          size:          { type: 'integer' },
+          chunkSize:     { type: 'integer' },
+          chunkCount:    { type: 'integer' },
+          received: {
+            type: 'array',
+            description: 'Inclusive byte ranges on disk, merged',
+            items: { type: 'object', required: ['start', 'end'], properties: { start: { type: 'integer' }, end: { type: 'integer' } } },
+          },
+          receivedBytes: { type: 'integer' },
+          missing:       { type: 'array', items: { type: 'integer' }, description: 'Chunk indices still to send' },
+          status:        { type: 'string', enum: ['uploading', 'completing', 'complete'] },
+          expiresAt:     isoDate,
+        },
+      },
+      ChunkedUploadChunkResult: {
+        allOf: [
+          { $ref: '#/components/schemas/ChunkedUploadStatus' },
+          {
+            type: 'object',
+            required: ['chunk'],
+            properties: {
+              chunk: {
+                type: 'object',
+                required: ['index', 'start', 'end', 'sha256'],
+                properties: { index: { type: 'integer' }, start: { type: 'integer' }, end: { type: 'integer' }, sha256: { type: 'string', description: 'Of this chunk, as received' } },
+              },
+            },
+          },
+        ],
       },
       LibraryProjectArchive: {
         type: 'object',
@@ -3347,6 +3588,12 @@ export const spec = {
         required: ['seenAt'],
         properties: { seenAt: nullable({ type: 'string', format: 'date-time' }) },
       },
+      PreferencesUiSettings: {
+        type: 'object',
+        description: 'Web UI settings keyed by browser storage key. Values are opaque strings owned by the web client.',
+        additionalProperties: { type: 'string' },
+      },
+      PreferencesUiSettingsPatch: jsonSchemaOf(UiSettingsPatchSchema, 'input'),
 
       // Device pairing and connected devices.
       PairStartBody: {
@@ -4053,6 +4300,7 @@ export const spec = {
           autoMeasureFrames: { type: 'boolean', default: false, description: 'Analyze new raw sub-frames in the background after an import, once the library is idle, so the Subframes list is already scored when opened' },
           annotateSolarSystem: { type: 'boolean', default: false, description: 'Let Annotate ask IMCCE SkyBoT which asteroids and comets were in a picture at its capture time (a third-party service, asked only when the layer is turned on)' },
           cometEphemerides: { type: 'boolean', default: false, description: 'Let the planner ask JPL Horizons for the positions of comets and asteroids (the ones added to the planner, and the comets in the library) from the site' },
+          snrGoal: { type: 'integer', minimum: 5, maximum: 1000, default: 100, description: 'Stacked signal-to-noise of the brighter part of an object that counts as a clean result, for the hours left per filter' },
           onboardingCompleted: { type: 'boolean' },
           prefetchCatalogAssets: { type: 'boolean', description: 'Toggles the bulk background prefetch job that warms catalog imagery/descriptions in the cache' },
           planetariumShowInfo: { type: 'boolean' },
@@ -4079,6 +4327,17 @@ export const spec = {
           groupCatalogCompanions: { type: 'boolean', description: 'Catalog boards also count objects that sat inside the frame of an object you imaged (M43 when M42 was shot)' },
         },
       },
+
+      // Web performance reported by the browser (clientMetrics.ts).
+      ClientMetricsBody: jsonSchemaOf(ClientMetricBodySchema),
+      ClientMetricsAck: {
+        type: 'object',
+        required: ['recorded'],
+        properties: {
+          recorded: { type: 'integer', description: 'Metric rows stored' },
+        },
+      },
+      ClientMetricsSummary: jsonSchemaOf(ClientMetricSummarySchema),
     },
   },
 
@@ -4091,7 +4350,7 @@ export const spec = {
       post: {
         summary: 'Send a mosaic\u2019s panels to the telescope as one plan',
         tags: ['Plan runs'],
-        description: 'Admin only. Every panel is its own target, already placed and timed by the app; the telescope lays out nothing itself. `date` is the observing site\u2019s local date the plan starts on, and a panel\u2019s `startMinute` counts from that date\u2019s midnight, so a plan crossing midnight runs past 1440. The same safety check as the Planner\u2019s plan runs first, and a blocking item refuses the plan. Ends a Control page preview and any focus or dew heater guard from an earlier plan. Needs the connection key.',
+        description: 'Admin only. Every panel is its own target, already placed and timed by the app; the telescope lays out nothing itself. `date` is the observing site\u2019s local date the plan starts on, and a panel\u2019s `startMinute` counts from that date\u2019s midnight, so a plan crossing midnight runs past 1440. The same safety check as the Planner\u2019s plan runs first, and a blocking item refuses the plan. Ends a Control page preview and any focus or dew heater guard from an earlier plan. With `focusGuard` the telescope does not focus at every panel: the guard focuses once at the start and again only when the stars soften. A panel may appear more than once. With `exposureS` the telescope’s stack exposure is set to it just before the plan is sent, because a plan target carries no exposure of its own; left out, the exposure is not touched. Needs the connection key.',
         requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/PanelPlanInput' } } } },
         responses: {
           200: { description: '{ sent, preflight, plan }. `sent` is false, and `plan` null, when the check refused the plan.' },
@@ -4743,6 +5002,25 @@ export const spec = {
       },
     },
 
+    '/preferences/ui': {
+      get: {
+        summary: "This user's saved web UI settings",
+        tags: ['Settings'],
+        description: 'An empty object when nothing was saved. The web client mirrors these into browser storage at sign-in.',
+        responses: { 200: jsonResponse('The settings', 'PreferencesUiSettings') },
+      },
+      patch: {
+        summary: 'Merge web UI settings',
+        tags: ['Settings'],
+        description: `A string value sets the key, null removes it; keys not sent are kept. Open to viewers. Keys match [A-Za-z0-9_.:-], up to 120 characters; values up to 20,000 characters; at most 200 keys stored.`,
+        requestBody: jsonBody('PreferencesUiSettingsPatch'),
+        responses: {
+          200: jsonResponse('The merged settings', 'PreferencesUiSettings'),
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
+    },
+
     // ── Device pairing ────────────────────────────────────────────────
     '/pair/start': {
       post: {
@@ -4909,7 +5187,7 @@ export const spec = {
       get: {
         summary: 'Catalog progress',
         tags: ['Catalog'],
-        description: 'Every object in the named catalog with whether it has been imaged, including objects credited only because they sat in another object\u2019s frame. Catalogs: messier, caldwell, herschel400, sharpless.',
+        description: 'Every object in the named catalog with whether it has been imaged, including objects credited only because they sat in another object\u2019s frame. Catalogs: messier, caldwell, herschel400, sharpless, rasc, abell, berkeley, vdb, barnard, arp, ldn, lbn.',
         parameters: [subIdParam('catalog')],
         responses: {
           200: jsonResponse('Progress and per-object rows', 'CatalogProgress'),
@@ -5411,6 +5689,27 @@ export const spec = {
     '/telescopes/{id}/transports/{tid}/use-drive': {
       post: { summary: 'Pair a telescope with the drive at its USB connection', tags: ['Telescope'], description: 'Admin only. For a drive that was refused because its ID is not the one saved on the telescope.', parameters: [idParam, subIdParam('tid')], responses: { 200: { description: 'Paired' }, 404: { description: 'USB connection not found' }, 409: { description: 'Drive belongs to another telescope, or is not connected' } } },
     },
+    '/telescopes/{id}/seen-gear': {
+      get: {
+        summary: 'Cameras and filters seen in a telescope\'s frames',
+        tags: ['Telescope'],
+        description: 'Admin only. The cameras (INSTRUME, with the focal length those nights recorded) and the filters (as the library names them) that this telescope\'s frames carry, read from cached headers, so the telescope\'s camera and filters can be linked to its gear.',
+        parameters: [idParam],
+        responses: {
+          200: {
+            description: 'What the frames name',
+            content: { 'application/json': { schema: { type: 'object', properties: {
+              success: { type: 'boolean' },
+              data: { type: 'object', properties: {
+                cameras: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, focalMm: { type: 'number', nullable: true }, nights: { type: 'integer' } } } },
+                filters: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, frames: { type: 'integer' } } } },
+              } },
+            } } } },
+          },
+          404: notFound,
+        },
+      },
+    },
     '/telescopes/{id}/optical-configs': {
       get: { summary: 'List optical configs', tags: ['Telescope'], description: 'Admin only.', parameters: [idParam], responses: { 200: jsonResponse('Optical configs', 'TelescopeOpticalConfig', true), 404: notFound } },
       post: {
@@ -5693,6 +5992,18 @@ export const spec = {
             description: 'Integration breakdown',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/IntegrationBreakdown' } } },
           },
+        },
+      },
+    },
+    '/library/objects/{objectId}/integration/snr': {
+      get: {
+        summary: 'Signal-to-noise reached and hours left per filter',
+        tags: ['Library (Local)'],
+        description: 'For each filter: the signal-to-noise of the stack of the object\u2019s brighter part, from each measured sub-frame\u2019s own (the root of the sum of their squares; frames not kept, rejected or graded bad, left out; unmeasured ones counted at the filter\u2019s median rate), and the hours of exposure still needed to reach `snrGoal` (Settings). In Frame Analysis units. Memoized for a minute, and until Frame Analysis or a review changes.',
+        parameters: [subIdParam('objectId'), { name: 'includeVariants', in: 'query', schema: { type: 'boolean' } }],
+        responses: {
+          200: jsonResponse('The estimate per filter', 'ObjectSignalToNoise'),
+          500: { description: 'STATS_FAILED' },
         },
       },
     },
@@ -6075,6 +6386,19 @@ export const spec = {
         },
       },
     },
+    '/library/calibrations/needs': {
+      get: {
+        summary: 'What the calibration library is missing',
+        tags: ['Library (Local)'],
+        description: 'Matches every night with sub-frames in the last `days` as a stacking export would, and folds the holes into the darks, flats and flat calibration to shoot, each with the nights waiting for it. Cached for a minute.',
+        parameters: [{ name: 'days', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 366, default: 30 } }],
+        responses: {
+          200: jsonResponse('What to shoot', 'LibraryCalibrationNeeds'),
+          400: { description: 'INVALID_QUERY' },
+          500: { description: 'CALIBRATION_NEEDS_FAILED' },
+        },
+      },
+    },
     '/library/calibrations/attachments': {
       get: {
         summary: "Calibration bundles attached to an object",
@@ -6119,15 +6443,16 @@ export const spec = {
     },
     '/library/calibrations/bundle': {
       delete: {
-        summary: 'Delete a bias or dark bundle',
+        summary: 'Delete a calibration bundle',
         tags: ['Library (Local)'],
-        description: 'Admin only and destructive. Deletes the files of one bias/dark bundle. Flats and flat-darks are detached instead.',
+        description: 'Admin only and destructive. Deletes the files of one bias, dark, flat or flat-dark bundle, and the attachments of a flat or flat-dark bundle to objects. A linked folder\'s files are never deleted.',
         requestBody: jsonBody('LibraryCalibrationDeleteInput'),
         responses: {
-          200: jsonResponse('Deleted and failed counts', 'LibraryCalibrationDeleteResult'),
-          400: { description: 'INVALID_BODY or NOT_DELETABLE_HERE' },
+          200: jsonResponse('Deleted, failed and detached counts', 'LibraryCalibrationDeleteResult'),
+          400: { description: 'INVALID_BODY or LINKED_NOT_DELETABLE' },
           403: { description: 'FORBIDDEN. Admin only.' },
           404: { description: 'BUNDLE_NOT_FOUND' },
+          409: { description: 'IMPORT_RUNNING or LIBRARY_BUSY: an import or other library work is running. Nothing was deleted.' },
         },
       },
     },
@@ -6901,6 +7226,20 @@ export const spec = {
         },
       },
     },
+    '/library/download/objects/{objectId}/subframes/list': {
+      post: {
+        summary: 'List the sub-frames a download would include',
+        tags: ['Library (Local)'],
+        description: 'Same body and same pick as the ZIP job, as a list of files to fetch one by one from /library/file (which answers Range requests). Used by the PixInsight connector.',
+        parameters: [subIdParam('objectId')],
+        requestBody: jsonBody('LibrarySubframesInput'),
+        responses: {
+          200: jsonResponse('The files', 'LibrarySubframeList'),
+          400: { description: 'INVALID_DATES' },
+          404: { description: 'NOT_FOUND or NO_FILES' },
+        },
+      },
+    },
     '/library/download/status/{jobId}': {
       get: {
         summary: 'ZIP job status',
@@ -7103,7 +7442,7 @@ export const spec = {
       post: {
         summary: 'Upload an object-level processed image',
         tags: ['Library (Local)'],
-        description: 'Admin only. multipart/form-data with the picture in `image` and optional `title` and `notes`. Stored with no session date.',
+        description: 'Admin only. multipart/form-data with the picture in `image` and optional `title` and `notes`. Stored with no session date. Above the size limit the answer is 413; use the chunked `POST /uploads` (target `processed-image`) for a file that will not go in one request.',
         parameters: [subIdParam('objectId')],
         requestBody: {
           required: true,
@@ -7121,6 +7460,7 @@ export const spec = {
           200: jsonResponse('The new record', 'LibraryProcessedImage'),
           400: { description: 'NO_IMAGE' },
           403: { description: 'FORBIDDEN. Admin only.' },
+          413: { description: 'LIMIT_FILE_SIZE. Over the processed-image limit (2 GB by default); `error.maxSize` holds it in bytes.' },
           500: { description: 'UPLOAD_FAILED' },
         },
       },
@@ -7147,6 +7487,7 @@ export const spec = {
           200: jsonResponse('The updated record', 'LibraryProcessedImage'),
           400: { description: 'NO_IMAGE' },
           403: { description: 'FORBIDDEN. Admin only.' },
+          413: { description: 'LIMIT_FILE_SIZE. Over the processed-image limit (2 GB by default); `error.maxSize` holds it in bytes.' },
           404: { description: 'NOT_FOUND' },
           500: { description: 'UPLOAD_FAILED' },
         },
@@ -7191,6 +7532,7 @@ export const spec = {
           200: jsonResponse('The new record', 'LibraryProcessedImage'),
           400: { description: 'NO_IMAGE' },
           403: { description: 'FORBIDDEN. Admin only.' },
+          413: { description: 'LIMIT_FILE_SIZE. Over the processed-image limit (2 GB by default); `error.maxSize` holds it in bytes.' },
           422: { description: 'runId does not belong to this object' },
           500: { description: 'UPLOAD_FAILED' },
         },
@@ -7281,6 +7623,111 @@ export const spec = {
         },
       },
     },
+    '/uploads': {
+      post: {
+        summary: 'Start a chunked upload',
+        tags: ['Uploads'],
+        description: [
+          'Admin only. For a project archive or processed image too large for one multipart POST, or on a link that may drop.',
+          'The file is checked here, before any bytes: the extension must suit the target, `size` must be within the target limit',
+          '(project archives 20 GB, processed images 2 GB by default; `NEBULIS_MAX_PROJECT_ARCHIVE_BYTES`, `NEBULIS_MAX_PROCESSED_IMAGE_BYTES`)',
+          'and both the staging area and the library must have room for it.',
+          '',
+          'Then PUT each chunk, GET to see what is missing after a failure, and POST complete. The upload belongs to the user',
+          'who started it, whichever of their credentials later calls send. An upload with no new chunk for 24 hours',
+          '(`NEBULIS_UPLOAD_EXPIRY_HOURS`) is deleted. Walkthrough with a client example: docs/CHUNKED_UPLOADS.md.',
+        ].join('\n'),
+        requestBody: jsonBody('ChunkedUploadInput'),
+        responses: {
+          200: jsonResponse('The upload id and how to chunk it', 'ChunkedUploadStarted'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          413: { description: 'FILE_TOO_LARGE. `error.maxSize` holds the limit in bytes.' },
+          415: { description: 'UNSUPPORTED_FILE_TYPE. The target does not take this extension.' },
+          422: { description: 'VALIDATION_ERROR, INVALID_FILENAME, INVALID_SIZE, INVALID_SHA256 or INVALID_OBJECT' },
+          507: { description: 'INSUFFICIENT_STORAGE. `error.requiredBytes` and `error.freeBytes` say by how much.' },
+        },
+      },
+    },
+    '/uploads/{uploadId}': {
+      get: {
+        summary: 'Chunked upload status',
+        tags: ['Uploads'],
+        description: 'Admin only, same key as the start. What has arrived, so a client can resume by sending the `missing` chunks.',
+        parameters: [{ name: 'uploadId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          200: jsonResponse('Received ranges and missing chunks', 'ChunkedUploadStatus'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'UPLOAD_NOT_FOUND. Unknown, expired, or started with another key.' },
+        },
+      },
+      delete: {
+        summary: 'Abort a chunked upload',
+        tags: ['Uploads'],
+        description: 'Admin only, same key as the start. Deletes the staged bytes.',
+        parameters: [{ name: 'uploadId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          200: { description: '`{ aborted: true, uploadId }`' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'UPLOAD_NOT_FOUND' },
+          409: { description: 'UPLOAD_COMPLETING. Too late to abort.' },
+        },
+      },
+    },
+    '/uploads/{uploadId}/chunks/{index}': {
+      put: {
+        summary: 'Send one chunk',
+        tags: ['Uploads'],
+        description: [
+          'Admin only, same key as the start. The body is the raw bytes of chunk `index` (0-based), as `application/octet-stream`,',
+          'with `Content-Range: bytes <start>-<end>/<size>` where start = index × chunkSize and end is inclusive.',
+          'Chunks may be sent in any order and in parallel. Sending a chunk again overwrites it.',
+          'The server streams the body to disk at its offset; a chunk counts as received only once all its bytes are written,',
+          'so a dropped connection leaves it in `missing`.',
+        ].join('\n'),
+        parameters: [{ name: 'uploadId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'index', in: 'path', required: true, schema: { type: 'integer', minimum: 0 } }],
+        requestBody: { required: true, content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } },
+        responses: {
+          200: jsonResponse('The upload status after this chunk', 'ChunkedUploadChunkResult'),
+          400: { description: 'INVALID_CHUNK_INDEX, INVALID_LENGTH (Content-Length is not the chunk length) or CHUNK_INCOMPLETE (send it again)' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'UPLOAD_NOT_FOUND' },
+          409: { description: 'CHUNK_IN_PROGRESS (this chunk is being written) or UPLOAD_NOT_ACTIVE (completing or complete)' },
+          413: { description: 'CHUNK_TOO_LARGE' },
+          415: { description: 'UNSUPPORTED_MEDIA_TYPE. Send application/octet-stream.' },
+          416: { description: 'INVALID_RANGE. `error.expected` is the Content-Range this chunk needs.' },
+        },
+      },
+    },
+    '/uploads/{uploadId}/complete': {
+      post: {
+        summary: 'Complete a chunked upload',
+        tags: ['Uploads'],
+        description: [
+          'Admin only, same key as the start. Checks that every chunk arrived, the size, and the sha256 if one was given, then files',
+          'the file exactly as the single POST would. `data` is the same record as',
+          '`POST /library/objects/{objectId}/project-archives` or `POST /library/objects/{objectId}/processed-images` returns;',
+          '`meta` carries `sha256` and `size` as computed on the server. Calling it again after success returns the same record.',
+          'Hashing a multi-GB file takes a while; keep the request open.',
+        ].join('\n'),
+        parameters: [{ name: 'uploadId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          200: {
+            description: 'The new record (`LibraryProjectArchive` or `LibraryProcessedImage`), with `meta: { sha256, size }`',
+            content: {
+              'application/json': {
+                schema: { oneOf: [{ $ref: '#/components/schemas/LibraryProjectArchive' }, { $ref: '#/components/schemas/LibraryProcessedImage' }] },
+              },
+            },
+          },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'UPLOAD_NOT_FOUND' },
+          409: { description: 'UPLOAD_INCOMPLETE (`error.missing` lists the chunks), CHUNK_IN_PROGRESS or UPLOAD_COMPLETING' },
+          410: { description: 'UPLOAD_LOST. The staged file is gone; start again.' },
+          422: { description: 'CHECKSUM_MISMATCH (`error.expected`, `error.actual`) or SIZE_MISMATCH' },
+          500: { description: 'UPLOAD_FAILED' },
+        },
+      },
+    },
     '/library/objects/{objectId}/project-archives': {
       get: {
         summary: 'Project archives of an object',
@@ -7291,7 +7738,7 @@ export const spec = {
       post: {
         summary: 'Upload a project archive',
         tags: ['Library (Local)'],
-        description: 'Admin only. multipart/form-data with the project in `archive` (zip, xpsm or pxiproject, up to 20 GB), plus optional `title`, `notes` and `software`. Refused with 507 when temp or library storage is short.',
+        description: 'Admin only. multipart/form-data with the project in `archive` (zip, xpsm or pxiproject, up to 20 GB by default), plus optional `title`, `notes` and `software`. Refused with 507 when temp or library storage is short, and with 413 above the limit. For large files, or a client that cannot send one multi-GB request, use the chunked `POST /uploads`.',
         parameters: [subIdParam('objectId')],
         requestBody: {
           required: true,
@@ -7314,6 +7761,7 @@ export const spec = {
           200: jsonResponse('The new archive', 'LibraryProjectArchive'),
           400: { description: 'NO_ARCHIVE' },
           403: { description: 'FORBIDDEN. Admin only.' },
+          413: { description: 'LIMIT_FILE_SIZE. `error.maxSize` holds the limit in bytes.' },
           507: { description: 'INSUFFICIENT_STORAGE' },
           500: { description: 'UPLOAD_FAILED' },
         },
@@ -7877,13 +8325,15 @@ export const spec = {
         description: [
           'What the user wrote about their nights: notes, checklists, comments on one picture, and attached files.',
           'Every entry has a `night`; `objectId` narrows it to one object imaged that night and `filePath` (library-relative) to one file of it.',
-          'Newest night first, and oldest entry first inside a night.',
+          'An entry can be a line of the night\'s logbook: `kind` (observation, problem, note) and `at`, when the event happened.',
+          'Newest night first; inside a night, in the order things happened (`at`, else when the entry was written).',
         ].join('\n'),
         parameters: [
           { name: 'night', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'objectId', in: 'query', schema: { type: 'string' } },
+          { name: 'kind', in: 'query', description: 'Only logbook entries of this kind', schema: { type: 'string', enum: ['observation', 'problem', 'note'] } },
         ],
         responses: { 200: jsonResponse('Array of entries, each with its attachments and checklist', 'JournalEntry', true) },
       },
@@ -9020,6 +9470,31 @@ export const spec = {
         },
       },
     },
+    '/storage/downloaded-data': {
+      get: {
+        summary: 'Space held by downloaded and derived data',
+        tags: ['Storage'],
+        description: 'Admin only. Sky map tiles, framing and mosaic pictures, resized pictures and thumbnails, each with its size, file count and newest file. Every listed source is fetched or built again when needed, so each can be cleared. Catalog pack pictures, satellite data and plate-solver data are not listed.',
+        responses: {
+          200: jsonResponse('Usage per source', 'StorageDownloadedData'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+        },
+      },
+    },
+    '/storage/downloaded-data/{id}': {
+      delete: {
+        summary: 'Clear one downloaded data source',
+        tags: ['Storage'],
+        description: 'Admin only. Empties one source (sky map tiles, framing and mosaic pictures, resized pictures or thumbnails). All are fetched or built again when needed.',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', enum: ['skyTiles', 'surveyTiles', 'resizedPictures', 'thumbnails'] } }],
+        responses: {
+          200: jsonResponse('What was removed', 'StorageDownloadedDataCleared'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'UNKNOWN_SOURCE' },
+          500: { description: 'CLEAR_FAILED' },
+        },
+      },
+    },
     '/storage/analyze': {
       get: {
         summary: 'Scan for records that no longer match disk',
@@ -9305,6 +9780,63 @@ export const spec = {
         responses: { 200: { description: 'The nearest object, or null' }, 400: { description: 'BAD_COORDINATES' } },
       },
     },
+    '/catalog/skydome': {
+      get: {
+        summary: 'Objects for the sky map',
+        tags: ['Catalog (Built-in)'],
+        description: [
+          'The catalog objects at or brighter than `magLimit` (and those with no magnitude that are at least 10 arcminutes across),',
+          'plus every object in the library or on the wishlist whatever its magnitude, each with a `status` of `imaged`, `wishlist` or `catalog`.',
+          'Positions are J2000 RA (hours) and Dec (degrees); the client places them in its own sky for any time, so the response does not depend on the site.',
+          '`distanceLy` is the distance from the Sun in light-years when the library or the curated catalog knows it, else null (the Universe view places objects with it).',
+          'Cached for a minute on the server, dropped at once by a wishlist change; the browser does not keep it (`Cache-Control: private, no-cache`). `magLimit` is rounded to the nearest 0.5.',
+        ].join('\n'),
+        parameters: [
+          { name: 'magLimit', in: 'query', schema: { type: 'number', minimum: 0, maximum: 16, default: 11.5 }, description: 'Faintest catalog magnitude to include.' },
+        ],
+        responses: {
+          200: {
+            description: 'The objects and how many there are of each status',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    magnitudeLimit: { type: 'number' },
+                    counts: {
+                      type: 'object',
+                      properties: { imaged: { type: 'integer' }, wishlist: { type: 'integer' }, catalog: { type: 'integer' } },
+                    },
+                    objects: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          name: { type: 'string' },
+                          type: { type: 'string' },
+                          typeCode: { type: 'string' },
+                          constellation: { type: 'string', nullable: true },
+                          ra: { type: 'number', description: 'Hours, J2000' },
+                          dec: { type: 'number', description: 'Degrees, J2000' },
+                          magnitude: { type: 'number', nullable: true },
+                          sizeArcmin: { type: 'number', nullable: true },
+                          status: { type: 'string', enum: ['imaged', 'wishlist', 'catalog'] },
+                          libraryObjectId: { type: 'string', nullable: true },
+                          thumbnailUrl: { type: 'string', nullable: true },
+                          distanceLy: { type: 'number', nullable: true, description: 'Light-years from the Sun, null when unknown' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          400: { description: 'INVALID_QUERY' },
+        },
+      },
+    },
     '/catalog/{id}': {
       get: {
         summary: 'Get built-in catalog entry',
@@ -9527,6 +10059,32 @@ export const spec = {
         parameters: [{ name: 'q', in: 'query', schema: { type: 'string' } }],
         responses: {
           200: jsonResponse('Matching places, at most eight', 'GeocodePlace', true),
+        },
+      },
+    },
+
+    // ── Web performance from the browser (src/lib/webVitals.ts) ───────
+    '/client-metrics': {
+      post: {
+        summary: "Record a page view's Core Web Vitals",
+        tags: ['System'],
+        description: 'Sent by the web client once per page view, when the page is hidden. Signed-in users only. Holds the route path and numbers, no identifier, query string or user agent. Kept 90 days.',
+        requestBody: jsonBody('ClientMetricsBody'),
+        responses: {
+          200: jsonResponse('How many metric rows were stored', 'ClientMetricsAck'),
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
+    },
+    '/client-metrics/summary': {
+      get: {
+        summary: 'Field Core Web Vitals, 75th percentile',
+        tags: ['System'],
+        description: 'Admin only. The 75th percentile and the good share per metric over the last N days, the same cut the Core Web Vitals field data uses.',
+        parameters: [{ name: 'days', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 90, default: 28 } }],
+        responses: {
+          200: jsonResponse('Percentile and good share per metric', 'ClientMetricsSummary'),
+          403: { description: 'Admin only' },
         },
       },
     },

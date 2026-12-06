@@ -10,9 +10,7 @@ import type { TestProject } from 'vitest/node';
  * defense-in-depth check refuses upload tempPaths outside os.tmpdir(), so the
  * destination library dir must live elsewhere). They mkdtemp under
  * <repo>/.test-tmp. afterAll cleans each one on a normal run, but a crashed or
- * interrupted run leaves husks behind. Wiping the whole directory here, once,
- * before anything runs keeps the repo root clean without racing any test's
- * own scratch dir (those are created later, per-file).
+ * interrupted run leaves husks behind, so those are pruned here, by age.
  *
  * The shared SQLite DB lives in a per-run `.test-data/run-<pid>` directory,
  * handed to tests/setup.ts via `provide`. One fixed `.test-data` used to be
@@ -27,6 +25,36 @@ import type { TestProject } from 'vitest/node';
  * process (rather than importing db.ts here) keeps the server module graph
  * and its open SQLite handle out of the Vitest main process.
  */
+const TEST_TMP = path.join(process.cwd(), '.test-tmp');
+
+/**
+ * A scratch dir is old enough to delete once no run could still be writing it. The whole tree used
+ * to be removed at startup, which also removed the folders of a second run on the same machine (or
+ * of one that started as another was finishing), and their tests then failed on a missing path.
+ * Six hours is far longer than any single file, so a live run is never touched.
+ */
+const STALE_SCRATCH_MS = 6 * 60 * 60 * 1000;
+
+function pruneStaleScratchDirs(): void {
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(TEST_TMP);
+  } catch {
+    return;
+  }
+  const cutoff = Date.now() - STALE_SCRATCH_MS;
+  for (const entry of entries) {
+    const full = path.join(TEST_TMP, entry);
+    try {
+      // A directory's mtime moves when a file is added inside it, so a run that is still working
+      // keeps its own folders young.
+      if (fs.statSync(full).mtimeMs < cutoff) fs.rmSync(full, { recursive: true, force: true });
+    } catch {
+      // Raced with another run or a file vanished: leave it for the next one.
+    }
+  }
+}
+
 function pidAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -37,7 +65,8 @@ function pidAlive(pid: number): boolean {
 }
 
 export default function setup(project: TestProject) {
-  fs.rmSync(path.join(process.cwd(), '.test-tmp'), { recursive: true, force: true });
+  fs.mkdirSync(TEST_TMP, { recursive: true });
+  pruneStaleScratchDirs();
 
   const root = path.join(process.cwd(), '.test-data');
   fs.mkdirSync(root, { recursive: true });

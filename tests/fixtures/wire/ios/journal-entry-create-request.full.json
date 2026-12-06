@@ -1,0 +1,15 @@
+{
+  "at" : "2026-12-02T04:10:00Z",
+  "body" : "Stuck at the meridian",
+  "checklist" : [
+    {
+      "done" : true,
+      "text" : "Flats"
+    }
+  ],
+  "filePath" : "M31\/Stacked_10_M31.jpg",
+  "kind" : "problem",
+  "night" : "2026-12-01",
+  "objectId" : "m31",
+  "title" : "Rotator"
+}

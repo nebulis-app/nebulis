@@ -32,7 +32,8 @@
     "sectionEquipment": "Apparatuur",
     "sectionSystem": "Systeem",
     "sectionAdvanced": "Geavanceerd",
-    "sso": "Single sign-on"
+    "sso": "Single sign-on",
+    "planner": "Planner"
   },
   "page": {
     "viewOnlyBanner": "Alleen-lezen-modus. Neem contact op met een beheerder om wijzigingen aan te brengen.",
@@ -191,7 +192,9 @@
     "syncCancelled": "Synchronisatie ({{trigger}}) van {{origin}} is geannuleerd.",
     "syncFailed": "Synchronisatie ({{trigger}}) van {{origin}} mislukt: {{error}}",
     "syncCompleted_one": "Synchronisatie ({{trigger}}) van {{origin}} voltooid: {{count}} nieuw bestand.",
-    "syncCompleted_other": "Synchronisatie ({{trigger}}) van {{origin}} voltooid: {{count}} nieuwe bestanden."
+    "syncCompleted_other": "Synchronisatie ({{trigger}}) van {{origin}} voltooid: {{count}} nieuwe bestanden.",
+    "frameSavingTurnedOn": "Elk beeld opslaan aangezet op {{name}} {{before}}, zodat de subframes worden opgeslagen.",
+    "frameSavingFailed": "Kon Elk beeld opslaan niet aanzetten op {{name}} {{before}}: {{error}}. De subframes worden mogelijk niet opgeslagen."
   },
   "nightlyMaintenance": {
     "title": "Nachtelijk onderhoud",
@@ -353,6 +356,10 @@
       "autoMeasure": {
         "label": "Frames analyseren na import",
         "description": "Beoordeelt elke nieuwe ruwe frame op de achtergrond zodra een import klaar is, zodat de lijst met subframes al gevuld is als je een nacht opent. Elk FITS-bestand wordt gelezen, daarom staat dit standaard uit. Een nacht openen analyseert hem nog steeds op aanvraag."
+      },
+      "snrGoal": {
+        "label": "Doel voor de signaal-ruisverhouding",
+        "description": "De gestackte signaal-ruisverhouding van het heldere deel van een object die als schoon resultaat telt. De objectpagina toont per filter de resterende uren om die te halen. Gemeten door de frame-analyse: verhoog het voor zwakke nevels."
       },
       "solarSystem": {
         "label": "Planetoïden en kometen",
@@ -756,10 +763,6 @@
   "connectionSection": {
     "title": "Telescopen",
     "description": "Elke telescoop importeert onafhankelijk. Klik op een kaart om de verbinding, kleur of instelling voor automatisch importeren te bewerken.",
-    "autofocus": {
-      "label": "Autofocus na het richten op een doel",
-      "description": "De telescoop focust zelf na elke aanwijzing naar een doel, of het nu vanaf deze pagina of vanuit een app wordt gestuurd. Zet het uit om telkens te kiezen. Een weergave van de maan, de zon of een planeet wordt nooit automatisch gefocust."
-    },
     "confirmTitle": "Bevestigen",
     "confirmLabel": "Bevestigen",
     "updateFailed": "De telescoop kon niet worden bijgewerkt. Probeer het opnieuw.",
@@ -829,6 +832,7 @@
     "step1Name": "Telescoop",
     "step2Name": "Verbinden",
     "step3Name": "Importeren",
+    "step4Name": "Opstelling",
     "step1Title": "Welke telescoop is het?",
     "step2Title": "Hoe bereikt Nebulis de telescoop?",
     "step3Title": "Wat moet Nebulis importeren?",
@@ -957,15 +961,8 @@
     "mergeAddTo": "Toevoegen aan {{name}}",
     "opticalConfigsTitle": "Optische configuraties",
     "opticalConfigsHelp": "Voor deze telescoop is geen vast gezichtsveld bekend. Voeg een configuratie toe voor elke optische opstelling die je gebruikt, bijvoorbeeld zonder reducer en met een 0,8x-reducer. Kies welke nu is gemonteerd. Kadrering en mozaïek gebruikt de actieve configuratie.",
-    "rigTitle": "Waarmee het fotografeert",
-    "rigHelp": "Wordt gebruikt om te plannen hoeveel uur een doel nodig heeft, zodat het plan alleen filters noemt die je hebt. Scheid filternamen met komma’s.",
-    "rigSensor": "Camera",
-    "rigSensorUnset": "Niet ingesteld",
     "rigSensorColor": "Kleur",
     "rigSensorMono": "Mono",
-    "rigFilters": "Filters die je hebt",
-    "rigFiltersPlaceholder": "Ha, OIII, SII, L-eXtreme",
-    "rigAdd": "{{name}} toevoegen",
     "rigSave": "Opslaan",
     "rigSaved": "Opgeslagen",
     "activeLabel": "ACTIEF",
@@ -977,6 +974,33 @@
     "addConfigButton": "Configuratie toevoegen",
     "saveConfigButton": "Opslaan",
     "configFormError": "Naam, brandpuntsafstand en sensorbreedte/-hoogte zijn vereist.",
+    "gear": {
+      "title": "Apparatuur",
+      "autoLink": "Automatisch koppelen",
+      "scope": "Telescoop",
+      "reducer": "Reducer / vlakveldlens",
+      "camera": "Camera",
+      "cameraMatch": "Cameranaam in de opnamen",
+      "cameraAny": "Elke camera",
+      "filters": "Filters",
+      "filtersHelp": "Koppel elke filternaam uit je opnamen aan het filter in je wiel.",
+      "noFilters": "Nog geen filternaam in de opnamen van deze telescoop.",
+      "frames_one": "{{count}} opname",
+      "frames_other": "{{count}} opnamen",
+      "addFilter": "Toevoegen",
+      "addFilterPlaceholder": "Filternaam in de opnamen",
+      "help": "Waaruit deze telescoop bestaat, gelijk bij elke gemonteerde optische configuratie. Elke configuratie hieronder voegt alleen haar reducer toe.",
+      "filterWheel": "Filterwiel",
+      "focuser": "Focusser",
+      "rotator": "Rotator",
+      "mount": "Montering",
+      "unlinked": "Niet in opnamen",
+      "detach": "Van deze telescoop halen",
+      "reducerPlaceholder": "Geen voor de native lichtweg, bijv. Askar 0.8x",
+      "filterPlaceholder": "Filternaam, bijv. Askar D1",
+      "sensorType": "Type beeldsensor",
+      "notSet": "Niet ingesteld"
+    },
     "configNameLabel": "Naam",
     "configNamePlaceholder": "bijv. Zonder reducer, 0,8x-reducer",
     "focalLengthLabel": "Brandpuntsafstand (mm)",
@@ -1011,30 +1035,6 @@
     "rigMountHelp": "Op een equatoriale montering markeert de planner de meridiaanflip in elk blok en trekt de pauze af van de opnametijd.",
     "rigFlipPause": "Pauze bij de flip (minuten)",
     "rigFlipPauseInvalid": "Een geheel aantal minuten van 0 tot 60, of leeg voor 10."
-  },
-  "subtitle": {
-    "general": "Uiterlijk, eenheden en tijdzone.",
-    "library": "Hoe objectkaarten, naamgeving en de diavoorstelling zich gedragen.",
-    "updates": "Versie, versienotities en update-instellingen.",
-    "accountDevices": "Telefoons en Apple TV's die aan je account zijn gekoppeld.",
-    "accountUsers": "De mensen die zich kunnen aanmelden bij deze bibliotheek.",
-    "hardware": "Telescopen en camera-aansluitingen.",
-    "sky": "Vanwaar je waarneemt.",
-    "storage": "Waar bibliotheekgegevens zich bevinden en hoe deze gesynchroniseerd blijven.",
-    "log": "Aanmeldingen, gebruikers- en telescoopwijzigingen, synchronisaties en andere beheerdersactiviteiten.",
-    "danger": "Diagnostiek, opruimtools en destructieve acties.",
-    "about": "Waarom Nebulis bestaat en wie het heeft gebouwd.",
-    "libraryCleanup": "Maak schijfruimte vrij door bestanden te verwijderen die je niet meer nodig hebt.",
-    "apiKeys": "Persoonlijke sleutels voor PixInsight en andere tools. Een sleutel handelt namens jou.",
-    "features": "Optionele integraties. Elke blijft uit tot je hem aanzet.",
-    "alerts": "Krijg bericht als er een heldere nacht aankomt of een import klaar is.",
-    "libraryOrganization": "Hoe objecten worden benoemd, gegroepeerd en geteld.",
-    "libraryProcessing": "Wat Nebulis met beelden doet nadat ze zijn binnengekomen.",
-    "libraryGallery": "Wat de Galerij toont bij het openen.",
-    "librarySlideshow": "Hoe de diavoorstelling wordt afgespeeld en wat hij toont.",
-    "maintenance": "Taken die de server elke nacht zelf uitvoert.",
-    "catalogs": "Offline beelden en satellietgegevens die op deze server staan.",
-    "sso": "Laat mensen inloggen via je identiteitsprovider (OIDC)"
   },
   "transportEditor": {
     "kindLabel": {
@@ -1543,6 +1543,44 @@
     "stale": "{{count}} subframevermeldingen verwijzen naar bestanden die niet meer op schijf staan. Ze worden hierboven niet meegeteld. Bij het verwijderen van alle subframes worden ook deze vermeldingen verwijderd.",
     "staleRemoved": "{{count}} verouderde records verwijderd."
   },
+  "downloadedData": {
+    "title": "Gedownloade gegevens",
+    "description": "Wat Nebulis zelf heeft gedownload of opgebouwd. Wis wat opnieuw op te halen is om ruimte terug te krijgen.",
+    "total": "In totaal {{size}}.",
+    "limit": "Snoeit zichzelf tot {{size}}.",
+    "updated": "laatst gewijzigd {{date}}",
+    "clear": "Wissen",
+    "clearing": "Wissen…",
+    "clearNamed": "{{name}} wissen",
+    "confirm": "{{name}} ({{size}}) wissen? {{rebuild}}",
+    "done": "{{name}} gewist, {{size}} vrijgemaakt.",
+    "failed": "Deze gegevens konden niet worden gewist",
+    "loadFailed": "Kon de gebruikte schijfruimte niet lezen.",
+    "retry": "Opnieuw proberen",
+    "sources": {
+      "skyTiles": {
+        "name": "Hemelkaarttegels",
+        "detail": "Ster- en hemelsurveybeelden die de hemelkaart ophaalt als je schuift en zoomt.",
+        "rebuild": "Ze worden opnieuw gedownload de volgende keer dat je naar dat deel van de hemel kijkt."
+      },
+      "surveyTiles": {
+        "name": "Beelden voor kader en mozaïek",
+        "detail": "Hemelbeelden die zijn opgehaald voor kader- en mozaïekweergaven.",
+        "rebuild": "Ze worden opnieuw gedownload als een weergave ze nodig heeft."
+      },
+      "resizedPictures": {
+        "name": "Verkleinde catalogusafbeeldingen",
+        "detail": "Kleinere kopieën van catalogusafbeeldingen voor kaarten en lijsten.",
+        "rebuild": "Ze worden opnieuw gemaakt uit de originelen als een pagina ze nodig heeft."
+      },
+      "thumbnails": {
+        "name": "Miniaturen",
+        "detail": "Kleine voorbeelden van je objecten en nachten.",
+        "rebuild": "Ze worden opnieuw opgebouwd als pagina’s ze nodig hebben; bij een grote bibliotheek kan dat even duren."
+      }
+    },
+    "none": "Niets gedownload dat kan worden gewist."
+  },
   "libraryHealth": {
     "title": "Bibliotheekcontrole",
     "description": "Zoek databasevermeldingen die niet meer overeenkomen met de bestanden op schijf.",
@@ -1790,6 +1828,13 @@
           "label": "Doel vannacht binnen bereik",
           "help": "Op de avondcontroletijd: de doelen waarvan de resterende uren passen in de voorspelde heldere uren waarin het object vanavond zichtbaar is, eenmaal per doel. Helder betekent binnen de wolkengrens van de melding voor een heldere nacht. Er wordt geen rekening gehouden met de maan."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Kalibratie ontbreekt",
+          "label": "Kalibratie ontbreekt voor vannacht",
+          "help": "Op het tijdstip van de avondcontrole de darks, flats en flat-darks of bias die de geplande doelen van vannacht nodig hebben en die in de kalibratiebibliotheek ontbreken. Afgeleid van de laatst gefotografeerde nacht van elk doel, zoals de export om te stacken koppelt; een doel dat nog nooit gefotografeerd is, wordt overgeslagen. Eén keer per nacht, en alleen als er iets ontbreekt."
+        }
       }
     },
     "language": "Taal van de meldingen",
@@ -1880,7 +1925,15 @@
       "issRow": "ISS-overgang: {{time}} vooraf, vanaf {{deg}}°",
       "issTransitRadiusLabel": "Centrale lijn binnen",
       "issTransitRow": "ISS-transit: centrale lijn binnen {{distance}}"
-    }
+    },
+    "groups": {
+      "before": "Voor de nacht",
+      "during": "Tijdens het opnemen",
+      "after": "Na de nacht",
+      "nebulis": "Nebulis"
+    },
+    "groupCount": "{{on}} van {{total}}",
+    "about": "Over {{name}}"
   },
   "search": {
     "label": "Instelling zoeken",
@@ -1944,7 +1997,7 @@
     },
     "goto": {
       "title": "Ga naar",
-      "searchPlaceholder": "Zoek M31, NGC 7000...",
+      "searchPlaceholder": "Zoek M31, NGC 7000 of coördinaten...",
       "searchLabel": "Zoek een object",
       "clearPick": "Selectie wissen",
       "noResults": "Geen passende objecten.",
@@ -1956,11 +2009,13 @@
         "up": "{{altitude}}° boven de horizon",
         "down": "Onder de horizon"
       },
-      "invalid": "Voer RA in als uren (05h 35m 16s) en Dec als graden (-05° 23′ 23″).",
+      "invalid": "Voer RA in als uren (05h 35m 16s) of graden (83.82°), en Dec als graden (-05° 23′ 23″).",
       "go": "Ga naar",
       "imageOnlyHint": "Kies een doel en druk op Opnemen. De telescoop gaat erheen, centreert, focust en begint te stapelen.",
       "unparkFirst": "Open eerst de arm: de telescoop klapt de arm in bij parkeren en kan van daaruit niet zwenken.",
       "enterCoordinates": "Coördinaten invoeren",
+      "raDegreesHint": "RA in uren gaat tot 24. Als {{value}} graden zijn, voeg een gradenteken toe: {{value}}°",
+      "typedCoordinates": "Naar deze coördinaten",
       "goOnly": "Alleen ernaartoe, zonder te fotograferen"
     },
     "nudge": {
@@ -2184,6 +2239,7 @@
       "seeingNote": "Een grove schatting van het weermodel van 7Timer. Zie het als richtlijn, niet als meting.",
       "title": "Hemel nu",
       "clouds": "Bewolking",
+      "cloudsTip": "Voorspelling voor dit uur. De grafiek hieronder neemt het gemiddelde van de resterende uren vannacht.",
       "dew": "Dauw",
       "dewRisk": {
         "none": "Geen",
@@ -2508,6 +2564,9 @@
           "readiness": "Klaar",
           "toCheck": "nakijken"
         },
+        "tiny": {
+          "temperature": "Temp."
+        },
         "label": "Meters van de telescoop",
         "battery": "Batterij",
         "temperature": "Temperatuur",
@@ -2555,11 +2614,13 @@
         "checks": {
           "link": {
             "title": "Verbinding met de telescoop",
-            "hint": "Nebulis kan de telescoop niet bereiken, of hij is niet verbonden. Druk hierboven op Verbinden."
+            "hint": "Nebulis kan de telescoop niet bereiken, of hij is niet verbonden. Druk hierboven op Verbinden.",
+            "hintUnreachable": "De telescoop antwoordt niet, dus Verbinden is nog niet beschikbaar. Controleer of hij aan staat en op hetzelfde netwerk als Nebulis zit. Als zijn beeld nog bijwerkt terwijl dit rood blijft, ziet Nebulis de telescoop maar kan er niet mee praten: de reden staat bovenaan onder Niet bereikbaar."
           },
           "control": {
             "title": "Besturingskanaal",
-            "hint": "Nodig voor de arm, de batterij, de pooluitlijning en de metingen op deze pagina. Importeer het Seestar-appbestand bij Instellen."
+            "hint": "Nodig voor de arm, de batterij, de pooluitlijning en de metingen op deze pagina. Importeer het Seestar-appbestand bij Instellen.",
+            "hintUnreachable": "Komt terug zodra de telescoop antwoordt: zie Verbinding met de telescoop."
           },
           "battery": {
             "title": "Batterij",
@@ -2835,7 +2896,23 @@
           "syncSubFrames": {
             "label": "Ook subframes synchroniseren",
             "hint": "Kopieert ook de subframebestanden, voor beide synchronisaties hierboven. Ze zijn groot. Dit hangt niet af van de subframe-instelling van de telescoop zelf."
+          },
+          "keepFramesSaved": {
+            "label": "Zorgen dat de telescoop elk beeld opslaat",
+            "hint": "Voordat een plan, mozaïek of sessie begint, zet dit Elk beeld opslaan op de telescoop aan als die geen beelden opslaat. Het live mozaïek en de beeldbeoordeling worden ermee gemaakt. Ze nemen ruimte in op de telescoop."
           }
+        },
+        "frameSaving": {
+          "none": "Niet gecontroleerd sinds de server is gestart.",
+          "alreadyOn": "Gecontroleerd {{when}} {{before}}: de telescoop sloeg zijn beelden al op.",
+          "turnedOn": "Gecontroleerd {{when}} {{before}}: Elk beeld opslaan stond uit, dus Nebulis heeft het aangezet.",
+          "failed": "Gecontroleerd {{when}} {{before}}: Elk beeld opslaan kon niet worden aangezet ({{detail}}). Zet het aan in de Seestar-app.",
+          "skipped": "Niet gecontroleerd {{when}} {{before}}: deze schakelaar stond uit."
+        },
+        "before": {
+          "plan": "voor het plan",
+          "mosaic": "voor het mozaïek",
+          "run": "voor de sessie"
         }
       },
       "dewHeater": {
@@ -2932,6 +3009,13 @@
         "summary": "Opnieuw scherpstellen als sterren {{percent}}% groeien, hoogstens {{max}} keer per opname",
         "adjust": "Aanpassen",
         "hide": "Verbergen"
+      },
+      "autofocus": {
+        "title": "Autofocus",
+        "allScopes": "Geldt voor elke telescoop, niet alleen deze.",
+        "viewOnly": "Alleen een beheerder kan dit wijzigen.",
+        "label": "Autofocus na het richten op een doel",
+        "hint": "De telescoop focust zelf na elke aanwijzing naar een doel, of het nu vanaf deze pagina of vanuit een app wordt gestuurd. Zet het uit om telkens te kiezen. Een weergave van de maan, de zon of een planeet wordt nooit automatisch gefocust."
       },
       "keyBanner": "Sommige functies hebben de Seestar-verbindingssleutel nodig.",
       "keyBannerButton": "Instellen openen",
@@ -3589,5 +3673,77 @@
     "refreshNow": "Nu vernieuwen",
     "catalogRefreshed": "Catalogus vernieuwd",
     "refreshFailed": "Vernieuwen is mislukt"
+  },
+  "plannerSection": {
+    "title": "Voorkeuren voor Plan mijn nacht",
+    "description": "Waar Plan mijn nacht en Plan vannacht van een catalogus de voorkeur aan geven bij het kiezen van doelen. Opgeslagen bij je account. Voorlopig alleen op het web: de apps voor Mac, iPhone, iPad en Android plannen zoals voorheen.",
+    "restoreDefaults": "Standaardwaarden herstellen",
+    "groups": {
+      "goals": "Doelen",
+      "sky": "Hemel",
+      "targets": "Objecten",
+      "planMyNight": "Plan mijn nacht"
+    },
+    "goalWeight": {
+      "label": "Gewicht van doelen",
+      "description": "Hoe sterk een object met nog integratietijd over voor zijn doelen het plan in wordt getrokken, als de optie voor openstaande doelen aan staat.",
+      "options": {
+        "light": "Licht",
+        "normal": "Normaal",
+        "strong": "Sterk"
+      }
+    },
+    "goalsBy": {
+      "label": "Doelen beoordelen op",
+      "description": "Tijd: een filter is klaar zodra zijn doeltijd is opgenomen. Signaal-ruis: een filter is klaar zodra zijn stack het doel haalt dat onder Instellingen > Bibliotheek staat, en het filter dat het dichtst bij is komt eerst. Het gebruikt de cijfers van de frame-analyse, die laag blijven bij korte opnamen en bij objecten die het beeld vullen, dus het past bij langere belichtingen. Heeft een filter geen cijfer, dan beslist de tijd.",
+      "options": {
+        "time": "Tijd",
+        "snr": "Signaal-ruis"
+      }
+    },
+    "moonTolerance": {
+      "label": "Maan",
+      "description": "Hoeveel een nabije Maan tegen een doel telt. Een Maan die een doel zou wegspoelen, sluit het altijd uit.",
+      "options": {
+        "strict": "Streng",
+        "normal": "Normaal",
+        "relaxed": "Ruim"
+      }
+    },
+    "avoidMeridian": {
+      "label": "Meridiaanflips vermijden",
+      "description": "Vermijdt een blok waarin het object de meridiaan passeert, waar een Duitse equatoriale montering moet omslaan. Telescopen op een altazimutale montering, zoals de meeste slimme telescopen, hebben dit niet nodig."
+    },
+    "imaged": {
+      "label": "Nieuwe objecten of meer data",
+      "description": "Geeft de voorkeur aan objecten die je nog niet hebt opgenomen, of aan meer tijd voor objecten die je al hebt. Geen voorkeur behandelt beide gelijk. Om opgenomen objecten helemaal weg te laten, gebruik je Alleen nieuwe objecten in Plan mijn nacht.",
+      "options": {
+        "new": "Nieuwe objecten",
+        "neutral": "Geen voorkeur",
+        "more": "Meer data"
+      }
+    },
+    "wellKnown": {
+      "label": "Bekende objecten",
+      "description": "Hoeveel een object met een gangbare naam, zoals de Orionnevel, de voorkeur krijgt boven een catalogusnummer.",
+      "options": {
+        "favor": "Voorkeur",
+        "some": "Een beetje",
+        "none": "Geen voorkeur"
+      }
+    },
+    "framing": {
+      "label": "Kadrering",
+      "description": "Hoe belangrijk het is dat een object in het beeldveld van je telescoop past. Met Mozaïeken toestaan verliezen objecten die een mozaïek nodig hebben geen terrein.",
+      "options": {
+        "strict": "Streng",
+        "normal": "Normaal",
+        "mosaics": "Mozaïeken toestaan"
+      }
+    },
+    "rememberChoices": {
+      "label": "Mijn keuzes in Plan mijn nacht onthouden",
+      "description": "Plan mijn nacht opent met de duur, de focus, de wolkengrens en de andere keuzes van de vorige keer, in plaats van met de standaardwaarden."
+    }
   }
 }

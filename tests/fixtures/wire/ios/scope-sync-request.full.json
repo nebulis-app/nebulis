@@ -1,4 +1,5 @@
 {
+  "keepFramesSaved" : false,
   "syncAfterManualRun" : false,
   "syncAfterPlanTarget" : true,
   "syncSubFrames" : true

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { setUiSetting } from '../lib/uiSettings';
 
 /**
  * Per-device interface size, a multiplier on the automatic rem base set in
@@ -47,7 +48,7 @@ export function useUiScale(): [number, (next: number) => void] {
     const value = clamp(next);
     setScaleState(value);
     apply(value);
-    try { localStorage.setItem(KEY, String(value)); } catch { /* the choice just won't persist */ }
+    try { setUiSetting(KEY, String(value)); } catch { /* the choice just won't persist */ }
     window.dispatchEvent(new Event(EVENT));
   }, []);
   return [scale, setScale];

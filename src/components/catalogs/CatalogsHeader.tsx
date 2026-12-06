@@ -1,16 +1,14 @@
 /**
  * Page header for the Catalogs hub: the title, how far along the whole set of
- * programs is, and the catalog filter, on one plain row with no banner.
+ * programs is, and the grid or list switch, on one plain row with no banner.
  *
- * The counts stay still while the filter narrows the grid — they describe the
- * programs currently switched on, which the filter button itself names. The
- * per-program progress lives on the panels below.
+ * The per-program progress lives on the panels below.
  */
 import { useTranslation } from 'react-i18next';
+import { LayoutGrid, List } from 'lucide-react';
 import { formatNumber } from '../../lib/formatLocale';
 import { PageTitleRow } from '../ui/PageTitleRow';
-import { CatalogFilterMenu } from './CatalogFilterMenu';
-import type { CatalogMeta } from '../../lib/catalogMeta';
+import { segment, segmentGroup } from '../filters/selection';
 
 interface Props {
   isDark: boolean;
@@ -21,20 +19,16 @@ interface Props {
   total: number;
   /** False until every program's progress query has resolved. */
   loaded: boolean;
-  /** Checkbox fill for the filter; the theme's bright accent. */
-  accent: string;
-  /** Every catalog the filter can switch on or off. */
-  catalogs: CatalogMeta[];
-  /** Catalogs currently hidden by the user. */
-  hidden: ReadonlySet<string>;
-  onToggle: (id: string) => void;
-  onShowAll: () => void;
   /** The visible catalog with the highest share imaged (ties go to the larger one), or null before anything is imaged. */
   closest?: { label: string; pct: number } | null;
+  layout: CatalogsLayout;
+  onLayoutChange: (layout: CatalogsLayout) => void;
 }
 
+export type CatalogsLayout = 'grid' | 'list';
+
 export function CatalogsHeader({
-  isDark, imaged, total, loaded, accent, catalogs, hidden, onToggle, onShowAll, closest = null,
+  isDark, imaged, total, loaded, closest = null, layout, onLayoutChange,
 }: Props) {
   const { t } = useTranslation('catalogs');
 
@@ -51,14 +45,14 @@ export function CatalogsHeader({
       showStats={loaded}
       stats={stats}
       actions={(
-        <CatalogFilterMenu
-          isDark={isDark}
-          catalogs={catalogs}
-          hidden={hidden}
-          onToggle={onToggle}
-          onShowAll={onShowAll}
-          accent={accent}
-        />
+        <div className={segmentGroup(isDark)} role="group" aria-label={t('catalogRow.view')}>
+          {([['grid', LayoutGrid], ['list', List]] as const).map(([id, Icon]) => (
+            <button key={id} type="button" className={segment(isDark, layout === id)} aria-pressed={layout === id} onClick={() => onLayoutChange(id)}>
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(`catalogRow.${id}`)}
+            </button>
+          ))}
+        </div>
       )}
     />
   );

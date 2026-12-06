@@ -3,6 +3,7 @@ import {
   calibrationTypeForFolderName,
   calibrationTypeLabel,
   dwarfCameraFromRelPath,
+  dwarfFlatFilter,
   dwarfDarkSessionFolderInfo,
   isCalibrationFolderName,
   parseCalibrationFilename,
@@ -247,5 +248,20 @@ describe('dwarfCameraFromRelPath', () => {
 
   it('only looks at the immediate parent folder, not any ancestor', () => {
     expect(dwarfCameraFromRelPath('cam_0/2026-08-15/frame.fit')).toBeUndefined();
+  });
+});
+
+describe('dwarfFlatFilter', () => {
+  it("names a Dwarf 3 tele camera's IR-cut positions after the filters its lights carry", () => {
+    expect(dwarfFlatFilter('IR0', 'cam_0')).toBe('VIS');
+    expect(dwarfFlatFilter('IR1', 'cam_0')).toBe('Astro');
+    expect(dwarfFlatFilter('IR2', 'cam_0')).toBe('HO');
+  });
+
+  it('keeps any other label, camera or position as it is', () => {
+    expect(dwarfFlatFilter('IR3', 'cam_0')).toBe('IR3');
+    expect(dwarfFlatFilter('IR2', 'cam_1')).toBe('IR2');
+    expect(dwarfFlatFilter('IR2', undefined)).toBe('IR2');
+    expect(dwarfFlatFilter(undefined, 'cam_0')).toBeUndefined();
   });
 });

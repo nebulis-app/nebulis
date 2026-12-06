@@ -36,6 +36,8 @@ async function mockIntegration(page: Page, data: unknown = breakdown) {
     await r.fulfill(json(ok((saved.body as { goals: unknown[] }).goals)));
   });
   await page.route('**/api/library/integration/progress', r => r.fulfill(json(ok([]))));
+  // No filter measured yet, so no signal-to-noise line shows.
+  await page.route('**/api/library/objects/M42/integration/snr*', r => r.fulfill(json(ok({ objectId: 'M42', goal: 30, filters: [] }))));
   return saved;
 }
 

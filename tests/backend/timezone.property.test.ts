@@ -189,14 +189,9 @@ describe('zonedDateTimeToUtc - malformed input regression (audit bug 3)', () => 
     expect(zonedDateTimeToUtc('2026-06-17', { hour: 12 }, 'America/Los_Angeles').toISOString()).toBe('2026-06-17T19:00:00.000Z');
     expect(zonedDateTimeToUtc('2026-03-08', { hour: 2, minute: 30 }, 'America/New_York').toISOString()).toBe('2026-03-08T07:00:00.000Z');
   });
-
-  // Still open, deliberately not fixed here. routes/planner.ts validates
-  // `?date=` with a regex only (/^\d{4}-\d{2}-\d{2}$/), so '2026-13-40'
-  // reaches parseLocalNoon and today silently plans 2027-02-09 with a 200.
-  // Throwing here would turn that into a 500; the right fix is a calendar
-  // refine on the planner's zod schema (outside this change's scope), after
-  // which this can throw too. Flip to `it` when that lands.
-  it.fails('rejects calendar-invalid but numeric dateKeys instead of rolling them over', () => {
-    expect(() => zonedDateTimeToUtc('2026-13-40', { hour: 12 }, 'UTC')).toThrow();
-  });
+  // '2026-13-40' still rolls over through Date.UTC here, and this file no longer
+  // pins that: `it.fails` had to be deleted once the planner route started
+  // rejecting the key (plannerTonightDate.test.ts), because an `it.fails` turns
+  // red the day someone makes the helper reject too. The reachable path is
+  // guarded at the route, which is where a bad date key actually arrives.
 });

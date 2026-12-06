@@ -24,6 +24,7 @@ import {
 import { resolveObjectLabel, formatObservationDate } from '../lib/observationDisplay';
 import type { CalendarShareData } from '../lib/calendarShare';
 import type { ListShareData } from '../lib/listShare';
+import { setUiSetting } from '../lib/uiSettings';
 
 // Leaflet is heavy; only pull it in when the user opens the map view.
 // lazyRoute, not plain lazy, so a stale chunk reloads instead of erroring — the
@@ -302,7 +303,7 @@ export function ObservationsCalendar() {
   });
   const handleShowPlannedChange = (value: boolean) => {
     setShowPlanned(value);
-    try { localStorage.setItem('nebulis_calendar_show_planned', value ? '1' : '0'); } catch { /* storage blocked */ }
+    try { setUiSetting('nebulis_calendar_show_planned', value ? '1' : '0'); } catch { /* storage blocked */ }
   };
 
   // Calendar grid generation

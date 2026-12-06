@@ -16,6 +16,11 @@
  * and the ones to come, as planned), and a target can end up as more than one image. It starts the baseline over whenever the plan moves
  * on to another target, since stars are not the same size on every object.
  *
+ * A mosaic is the exception. Its panels are neighboring fields shot the same way, each visited for a few minutes and often more than
+ * once, so a fresh baseline on every panel would start as soft as the focus has become and never show a slow drift. A mosaic's guard
+ * therefore judges a panel against its own best from an earlier visit, or the mosaic's best so far on a first visit. It also focuses once
+ * at the start, because a mosaic with a guard is sent without a focus at every panel.
+ *
  * Starting again is a new stack on the telescope: its stacked and dropped counters begin at zero and its saved frames go to a new stack.
  * A refocus is checked afterwards: if the stars are not smaller, the page says so.
  */
@@ -26,7 +31,7 @@ import { measureFrame, median } from '../frameAnalysis/measure.js';
 import { log } from '../logger.js';
 import { getShareReading } from './nowImaging.js';
 import { getFocusGuardConfig } from './focusGuardConfig.js';
-import { BASELINE_FRAMES, assessDrift, retryWaitMinutes, type GuardPoint } from './focusGuardLogic.js';
+import { BASELINE_FRAMES, assessDrift, bestSize, retryWaitMinutes, type GuardPoint } from './focusGuardLogic.js';
 import { lastNativeRequest, nativeImagingState, startNativeImaging, stopNativeImaging } from './native/imagingService.js';
 import { cancelNativeAutofocus, nativeAutofocusState, startNativeAutofocus } from './native/autofocusService.js';
 import { moveFocuser, readFocuser } from './native/commands.js';
@@ -107,6 +112,18 @@ const sleep = (ms: number): Promise<void> => new Promise(resolve => { const t = 
 
 interface Sample extends GuardPoint { name: string }
 
+/** What a mosaic's guard needs to know that an ordinary plan's does not. */
+export interface MosaicGuard {
+  /** When the first panel starts: until then a plan that is not working yet is waiting, not over. */
+  startsAtMs: number;
+}
+
+/** A panel the plan has been on before: the sharpest its stars were, and when the plan left it. */
+interface PanelMemory { best: number | null; leftAtMs: number }
+
+/** How long after its first panel's start a mosaic may still not be working (arm, go to, solve) before it counts as over. */
+const MOSAIC_START_GRACE_MS = 10 * 60_000;
+
 interface Context {
   id: string;
   profile: TelescopeProfile;
@@ -143,6 +160,12 @@ interface Context {
   shareErrors: number;
   frameCount: number;
   grewAt: number;
+  /** Set for a mosaic's plan. */
+  mosaic: MosaicGuard | null;
+  /** A mosaic's panels so far, by folder. */
+  panels: Map<string, PanelMemory>;
+  /** The mosaic's focus at the start has been tried. Always true for anything else. */
+  firstFocusDone: boolean;
 }
 
 const alive = (ctx: Context): boolean => tokens.get(ctx.id) === ctx.token;
@@ -164,13 +187,14 @@ async function readTemperatureC(ctx: Context): Promise<number | null> {
 }
 
 /** Turns the guard on for a run (or replaces the one already watching). Returns at once; the guard works in the background. */
-export function startFocusGuard(id: string, profile: TelescopeProfile, link: ScopeLink, mode: FocusGuardMode = 'run'): FocusGuardState {
+export function startFocusGuard(id: string, profile: TelescopeProfile, link: ScopeLink, mode: FocusGuardMode = 'run', mosaic: MosaicGuard | null = null): FocusGuardState {
   const token = (tokens.get(id) ?? 0) + 1;
   tokens.set(id, token);
   states.set(id, { ...OFF, enabled: true, mode, phase: 'collecting' });
   const ctx: Context = {
     id, profile, link, token, mode, folder: null, ignore: new Set(), marked: false, samples: new Map(), failed: new Set(), priorBest: null, focusTempC: null,
     driftStreak: 0, judged: 0, verifyAgainst: null, checks: 0, stackChecks: 0, startedAtMs: Date.now(), shareErrors: 0, frameCount: 0, grewAt: Date.now(),
+    mosaic, panels: new Map(), firstFocusDone: mosaic === null,
   };
   void watch(ctx);
   return focusGuardState(id);
@@ -234,7 +258,11 @@ async function watch(ctx: Context): Promise<void> {
         continue;
       }
       if (!alive(ctx)) return;
-      if (held?.state !== 'working') { end(ctx, null); return; }
+      if (held?.state !== 'working') {
+        if (ctx.mosaic && Date.now() < ctx.mosaic.startsAtMs + MOSAIC_START_GRACE_MS) continue;
+        end(ctx, null);
+        return;
+      }
     } else if (!nativeImagingState(ctx.id).running) { end(ctx, null); return; }
     try {
       await check(ctx);
@@ -281,6 +309,22 @@ async function stackWorking(ctx: Context): Promise<boolean | null> {
   }
 }
 
+/** Notes the panel the plan is leaving, so its best is there to judge against, and its frames are not read again, when it comes back. */
+function leavePanel(ctx: Context, folder: string, confirmFrames: number): void {
+  // Names carry the time of the frame, so in one folder they sort in the order they were taken.
+  const taken = [...ctx.samples.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const sizes = [bestSize(taken, confirmFrames), ctx.panels.get(folder)?.best ?? null].filter((v): v is number => v !== null);
+  ctx.panels.set(folder, { best: sizes.length > 0 ? Math.min(...sizes) : null, leftAtMs: Date.now() });
+}
+
+/** What a mosaic's panel is judged against as the plan arrives: its own best from an earlier visit, or the mosaic's best so far. */
+function panelReference(ctx: Context, folder: string): number | null {
+  const own = ctx.panels.get(folder)?.best ?? null;
+  if (own !== null) return own;
+  const all = [...ctx.panels.values()].map(p => p.best).filter((v): v is number => v !== null);
+  return all.length > 0 ? Math.min(...all) : null;
+}
+
 async function check(ctx: Context): Promise<void> {
   ctx.checks++;
   ctx.stackChecks = (await stackWorking(ctx)) === false ? 0 : ctx.stackChecks + 1;
@@ -300,12 +344,15 @@ async function check(ctx: Context): Promise<void> {
   }
   // Another folder is another object (the plan moved on): start over, and leave the frames that are already in it unread.
   if (reading && ctx.folder !== null && reading.folder !== ctx.folder) {
+    if (ctx.mosaic) leavePanel(ctx, ctx.folder, config.confirmFrames);
     ctx.folder = reading.folder;
+    // A panel seen before already holds its earlier visit's frames, which say nothing about the focus now.
+    const unreadBefore = Math.max(ctx.startedAtMs, ctx.panels.get(reading.folder)?.leftAtMs ?? 0);
     // Frames from before the guard started are of an earlier run; the ones since are this run's, which began in this folder after the
     // last check and must be read, not skipped.
-    ctx.ignore = new Set(reading.frames.filter(f => f.mtimeMs < ctx.startedAtMs).map(f => f.name));
+    ctx.ignore = new Set(reading.frames.filter(f => f.mtimeMs < unreadBefore).map(f => f.name));
     ctx.samples.clear(); ctx.failed.clear();
-    ctx.priorBest = null; ctx.driftStreak = 0; ctx.judged = 0; ctx.verifyAgainst = null; ctx.frameCount = 0; ctx.grewAt = Date.now();
+    ctx.priorBest = ctx.mosaic ? panelReference(ctx, reading.folder) : null; ctx.driftStreak = 0; ctx.judged = 0; ctx.verifyAgainst = null; ctx.frameCount = 0; ctx.grewAt = Date.now();
     update(ctx.id, { phase: 'collecting', frames: { have: 0, need }, baselineFwhm: null, recentFwhm: null, percentSofter: null, cloudy: false, hold: null, warning: null });
     return;
   }
@@ -316,6 +363,13 @@ async function check(ctx: Context): Promise<void> {
   const warning = warningFor(ctx, frames.length);
   update(ctx.id, { frames: { have: Math.min(frames.length, need), need }, warning });
   if (!reading || frames.length === 0) { update(ctx.id, { phase: 'collecting' }); return; }
+
+  // A mosaic's one focus, once its first frames show the telescope is on the sky and stacking.
+  if (!ctx.firstFocusDone) {
+    ctx.firstFocusDone = true;
+    await recover(ctx, null);
+    return;
+  }
 
   // Every frame since the guard started is read once (a few per check when it has fallen behind), oldest first.
   const unread = frames.filter(f => !ctx.samples.has(f.name) && !ctx.failed.has(f.name)).slice(0, MAX_MEASURED_PER_CHECK);
@@ -354,7 +408,7 @@ async function check(ctx: Context): Promise<void> {
   const sinceLast = state.lastRefocusAt ? Date.now() - Date.parse(state.lastRefocusAt) : Number.POSITIVE_INFINITY;
   if (sinceLast < config.cooldownMin * 60_000) return;
   ctx.driftStreak = 0;
-  await recover(ctx, verdict.percentSofter, verdict.baseline, verdict.recent);
+  await recover(ctx, { percentSofter: verdict.percentSofter, best: verdict.baseline, recent: verdict.recent });
 }
 
 type FocusResult = 'focused' | 'no-stars' | 'failed' | 'cancelled';
@@ -416,7 +470,7 @@ async function stopAndRestart(ctx: Context): Promise<{ stop: () => Promise<unkno
  * A refocus that did not work out: put the focuser back where it was and start the work again, so the night carries on at the old focus
  * instead of ending here. Says why it gave up either way. Only when the work cannot be started again is the telescope left stopped.
  */
-async function giveUp(ctx: Context, reason: FocusGuardStop, restart: Restart, restore: number | null): Promise<void> {
+async function giveUp(ctx: Context, reason: FocusGuardStop, restart: Restart, restore: number | null, keepWatching: boolean): Promise<void> {
   if (!alive(ctx)) return;
   if (restore !== null) {
     try {
@@ -433,14 +487,25 @@ async function giveUp(ctx: Context, reason: FocusGuardStop, restart: Restart, re
     end(ctx, 'restartFailed');
     return;
   }
+  if (keepWatching) {
+    log.warn({ id: ctx.id, reason }, '[focus-guard] the focus at the start did not work; watching at the focus the telescope had');
+    update(ctx.id, { phase: 'collecting', attempt: 0, nextAttemptAt: null });
+    return;
+  }
   end(ctx, reason, { resumed: true });
 }
 
-/** Stop, focus (with retries), start again. On failure the work still goes back on; see [giveUp]. */
-async function recover(ctx: Context, percentSofter: number, best: number, recentFwhm: number): Promise<void> {
+interface Drift { percentSofter: number; best: number; recent: number }
+
+/**
+ * Stop, focus (with retries), start again. On failure the work still goes back on; see [giveUp]. With no [drift] it is a mosaic's focus at
+ * the start: it is not counted as a refocus, and when it fails the guard goes on watching instead of ending the night's only focus check.
+ */
+async function recover(ctx: Context, drift: Drift | null): Promise<void> {
   const config = getFocusGuardConfig(ctx.id);
   const way = await stopAndRestart(ctx);
-  if (way === null) { ctx.driftStreak = 0; return; }
+  // Nothing was touched, so a mosaic's focus at the start is still owed.
+  if (way === null) { ctx.driftStreak = 0; if (!drift) ctx.firstFocusDone = false; return; }
   if ('why' in way) { end(ctx, way.why); return; }
   const deadline = Date.now() + config.maxRecoveryMin * 60_000;
   const restore = await readFocuser(ctx.link).catch(() => null);
@@ -461,12 +526,12 @@ async function recover(ctx: Context, percentSofter: number, best: number, recent
     if (result === 'focused') break;
     const waitMs = retryWaitMinutes(config.retryWaitMin, attempt) * 60_000;
     if (attempt === config.retries) break;
-    if (Date.now() + waitMs > deadline) { await giveUp(ctx, 'timeout', way.restart, restore); return; }
+    if (Date.now() + waitMs > deadline) { await giveUp(ctx, 'timeout', way.restart, restore, drift === null); return; }
     update(ctx.id, { phase: 'waiting', nextAttemptAt: new Date(Date.now() + waitMs).toISOString() });
     await sleep(waitMs);
     if (!alive(ctx)) return;
   }
-  if (result !== 'focused') { await giveUp(ctx, result === 'no-stars' ? 'noStars' : 'focusFailed', way.restart, restore); return; }
+  if (result !== 'focused') { await giveUp(ctx, result === 'no-stars' ? 'noStars' : 'focusFailed', way.restart, restore, drift === null); return; }
 
   await markExistingFrames(ctx);
   if (!alive(ctx)) return;
@@ -478,15 +543,15 @@ async function recover(ctx: Context, percentSofter: number, best: number, recent
     return;
   }
   // The best size seen so far stays the yardstick, so a refocus that made things worse is seen as such, not taken as the new normal.
-  ctx.priorBest = ctx.priorBest === null ? best : Math.min(ctx.priorBest, best);
-  ctx.verifyAgainst = recentFwhm;
+  if (drift) ctx.priorBest = ctx.priorBest === null ? drift.best : Math.min(ctx.priorBest, drift.best);
+  ctx.verifyAgainst = drift?.recent ?? null;
   ctx.driftStreak = 0;
   ctx.judged = 0;
   ctx.focusTempC = await readTemperatureC(ctx);
   const state = focusGuardState(ctx.id);
   update(ctx.id, {
-    phase: 'collecting', attempt: 0, nextAttemptAt: null, refocusCount: state.refocusCount + 1, lastRefocusAt: new Date().toISOString(),
-    lastRefocusPercent: percentSofter, lastRefocusHelped: null, baselineFwhm: null, recentFwhm: null, percentSofter: null, cloudy: false, hold: null,
+    phase: 'collecting', attempt: 0, nextAttemptAt: null, refocusCount: state.refocusCount + (drift ? 1 : 0), lastRefocusAt: new Date().toISOString(),
+    lastRefocusPercent: drift?.percentSofter ?? null, lastRefocusHelped: null, baselineFwhm: null, recentFwhm: null, percentSofter: null, cloudy: false, hold: null,
     frames: { have: 0, need: BASELINE_FRAMES + config.confirmFrames },
   });
 }

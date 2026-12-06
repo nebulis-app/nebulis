@@ -4,6 +4,60 @@
     "hint": "If this is the right drive, pair it with this telescope, then sync again."
   },
   "calibrations": {
+    "nearest": "Closest in the library: {{bundle}} ({{differs}})",
+    "differ": {
+      "camera": "camera {{set}} instead of {{light}}",
+      "telescope": "telescope {{set}} instead of {{light}}",
+      "focalLength": "{{set}} mm instead of {{light}} mm",
+      "exposure": "{{set}} s instead of {{light}} s",
+      "gain": "gain {{set}} instead of {{light}}",
+      "offset": "offset {{set}} instead of {{light}}",
+      "binning": "bin {{set}} instead of {{light}}",
+      "temperature": "{{set}} °C instead of {{light}} °C",
+      "filter": "filter {{set}} instead of {{light}}",
+      "angle": "{{set}}° instead of {{light}}°"
+    },
+    "needs": {
+      "title": "What's missing",
+      "lead": "Calibration that recent nights have no set for, matched the way a stacking export would match it. Shoot these to fill the gaps.",
+      "periodLabel": "Period",
+      "period_one": "Last day",
+      "period_other": "Last {{count}} days",
+      "loading": "Checking the recent nights…",
+      "error": "The recent nights could not be checked.",
+      "noNights_one": "No night with sub-frames in the last day.",
+      "noNights_other": "No night with sub-frames in the last {{count}} days.",
+      "allGood_one": "The night with sub-frames in this period has all its darks and flats.",
+      "allGood_other": "All {{count}} nights with sub-frames in this period have their darks and flats.",
+      "summary_one": "{{count}} set to shoot, for the {{nights}} nights with sub-frames in this period.",
+      "summary_other": "{{count}} sets to shoot, for the {{nights}} nights with sub-frames in this period.",
+      "kind": {
+        "dark": "Darks",
+        "flat": "Flats",
+        "flatCalibration": "Flat darks or bias"
+      },
+      "filter": "filter {{filter}}",
+      "noFilter": "no filter",
+      "gain": "gain {{gain}}",
+      "offset": "offset {{offset}}",
+      "waiting_one": "{{count}} frame waiting",
+      "waiting_other": "{{count}} frames waiting",
+      "nights_one": "{{count}} night",
+      "nights_other": "{{count}} nights",
+      "warnings_one": "{{count}} night has its calibration, with something to check",
+      "warnings_other": "{{count}} nights have their calibration, with something to check",
+      "warning": {
+        "dark_expired": "darks past their validity",
+        "bias_expired": "bias past its validity",
+        "flat_other_night": "flats from another night",
+        "flat_other_angle": "flats at another camera angle",
+        "unknown_settings": "exposure unknown",
+        "no_dark": "no darks",
+        "dark_temp_far": "darks too far in temperature",
+        "no_flat": "no flats",
+        "no_flat_calibration": "nothing to calibrate the flats"
+      }
+    },
     "linkedNote": "Read from your linked folder where it is. Nebulis never changes or deletes these files.",
     "pageTitle": "Calibrations",
     "pageSubtitle": "Bias, dark and flat frames from your telescopes, grouped by exposure, binning, gain and temperature.",
@@ -49,7 +103,8 @@
       "attachedTo": "Attached to",
       "status": "Status",
       "actionsLabel": "Actions",
-      "cameraTitle": "Captured on this Dwarf's cam_0/cam_1 optical path"
+      "cameraTitle": "Captured on this Dwarf's cam_0/cam_1 optical path",
+      "angleTitle": "Camera angle on the rotator. Flats shot at another angle are a separate bundle."
     },
     "status": {
       "expired": "Expired",
@@ -75,6 +130,8 @@
       "confirmTitle": "Delete this calibration bundle?",
       "confirmMessage_one": "This permanently removes {{count}} file ({{size}}) from the archive: {{bundle}}.\n\nThis cannot be undone.",
       "confirmMessage_other": "This permanently removes {{count}} files ({{size}}) from the archive: {{bundle}}.\n\nThis cannot be undone.",
+      "confirmAttached_one": "It is attached to {{objects}}. That attachment is removed with it.",
+      "confirmAttached_other": "It is attached to {{objects}}. Those attachments are removed with it.",
       "confirmButton": "Delete"
     },
     "errors": {
@@ -448,7 +505,10 @@
       "summary_other": "{{total}} · {{count}} filters",
       "emptyHint": "No sub-frames yet. Import or link your light frames to see integration per filter, or set goals to plan a campaign.",
       "editGoals": "Goals",
-      "editHint": "Hours per filter. Leave empty or 0 to remove.",
+      "editHint": "Hours per filter. Clear a goal with its X, then Save.",
+      "clearGoal": "Clear goal",
+      "clearGoalFor": "Clear the goal for {{filter}}",
+      "clearAll": "Clear all goals",
       "noFiltersYet": "No filters yet. Add one to set a goal before shooting.",
       "noFilter": "No filter",
       "frames_one": "{{count}} frame",
@@ -526,7 +586,17 @@
       },
       "notMeasured": "Not measured. No sub-frames synced.",
       "summaryFromStacks": "{{total}} from the stacked files",
-      "setGoal": "Set a goal"
+      "setGoal": "Set a goal",
+      "snr": {
+        "reached": "Signal-to-noise {{snr}}: clean (goal {{goal}})",
+        "left": "Signal-to-noise {{snr}} of {{goal}} · about {{duration}} more",
+        "only": "Signal-to-noise {{snr}} of {{goal}}",
+        "how": "Estimated from {{measured}} of {{frames}} frames measured by Frame Analysis: each frame says how far the object's brighter part stands out of the sky's noise, and a stack adds them as the root of the sum of their squares. Frames you rejected, and those graded bad, are left out.",
+        "rate": "One more hour with this filter brings about {{perHour}} on its own.",
+        "goalWhere": "The goal, {{goal}}, is set in Settings → Library.",
+        "far": "Signal-to-noise {{snr}} of {{goal}} · over {{hours}} h more",
+        "farWhy": "Over 100 hours usually means the object is very faint in this filter, or larger than the frame, where it barely stands out of what surrounds it."
+      }
     },
     "projectArchivesSection": {
       "heading": "Processing Projects",
@@ -805,7 +875,6 @@
     "lookingForCaptures": "Looking for new captures.",
     "stoppedPartway": "Stopped partway. Anything already copied is still here.",
     "waitingOnTelescope": "Some captures may still be waiting on the telescope.",
-    "upToDate": "Everything captured up to your last sync is on this machine.",
     "noSyncYet": "No sync has run yet. Connect a telescope, then pull your captures across.",
     "cancelling": "Canceling",
     "cancel": "Cancel",
@@ -1510,10 +1579,15 @@
         "pictures": "Images",
         "frames": "Frames",
         "integration": "Integration",
-        "quality": "Quality"
+        "quality": "Quality",
+        "calibration": "Calibration"
       },
       "pictures_one": "{{count}} image",
       "pictures_other": "{{count}} images",
+      "logbook_one": "{{count}} logbook entry",
+      "logbook_other": "{{count}} logbook entries",
+      "logbookProblems_one": "{{count}} logbook entry, {{problems}} problem",
+      "logbookProblems_other": "{{count}} logbook entries, {{problems}} problems",
       "open": "Open night",
       "openDay": "Open day",
       "showSettings": "Show {{count}} exposure settings",

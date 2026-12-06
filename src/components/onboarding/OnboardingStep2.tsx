@@ -5,11 +5,10 @@ import {
   CheckCircle2,
   AlertCircle,
   RotateCw,
-  Info,
   Usb,
   Network,
 } from 'lucide-react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import {
   TELESCOPE_PRESETS,
   TELESCOPE_KINDS,
@@ -25,6 +24,9 @@ import { DwarfLocalPathPicker } from '../ui/DwarfLocalPathPicker';
 import { LocalPathPicker } from '../ui/LocalPathPicker';
 import { HelpBlockText } from '../ui/HelpBlockText';
 import { Select } from '../ui/Select';
+import { Button } from '../ui/Button';
+import { choiceSelected } from '../filters/selection';
+import { InfoNote, StepHeading } from './OnboardingParts';
 
 export type TestStatus = 'idle' | 'testing' | 'success' | 'error';
 
@@ -43,11 +45,12 @@ interface OnboardingStep2Props {
   smbPassword: string;
   testStatus: TestStatus;
   testMessage: string;
+  /** Why "Set up later" did not work (the settings save failed), shown under the form. */
+  skipError: string;
   isDark: boolean;
   inputClass: string;
   labelClass: string;
   helperClass: string;
-  subText: string;
   onKindChange: (kind: TelescopeKind | '') => void;
   onTransportModeChange?: (mode: ConnectionType) => void;
   onTelescopeNameChange: (value: string) => void;
@@ -71,11 +74,11 @@ export function OnboardingStep2({
   smbPassword,
   testStatus,
   testMessage,
+  skipError,
   isDark,
   inputClass,
   labelClass,
   helperClass,
-  subText,
   onKindChange,
   onTransportModeChange,
   onTelescopeNameChange,
@@ -100,25 +103,27 @@ export function OnboardingStep2({
   /** The network transport this kind offers: FTP for Dwarf, SMB otherwise. */
   const networkMode: ConnectionType = isDwarfKind ? 'ftp' : 'smb';
 
+  const idleTransport = isDark
+    ? 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
+    : 'bg-slate-100 text-slate-700 hover:bg-slate-200';
+  const transportClass = (selected: boolean) =>
+    `flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${
+      selected ? choiceSelected(isDark) : idleTransport
+    }`;
+
   return (
     <>
-      <div className="flex items-center gap-3 mb-1">
-        <div className={`p-2 rounded-xl ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
-          <Telescope className="w-5 h-5 text-accent-500" />
-        </div>
-        <div>
-          <h3 className={`font-display font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
-            {t('step2.heading')}
-          </h3>
-          <p className={`text-xs ${subText}`}>
-            {isLocalKind ? t('step2.subheadingLocal') : t('step2.subheadingNetwork')}
-          </p>
-        </div>
-      </div>
+      <StepHeading
+        icon={Telescope}
+        title={t('step2.heading')}
+        subtitle={isLocalKind ? t('step2.subheadingLocal') : t('step2.subheadingNetwork')}
+        isDark={isDark}
+      />
 
       <div>
-        <label className={labelClass}>{t('step2.telescopeTypeLabel')}</label>
+        <label htmlFor="onboarding-kind" className={labelClass}>{t('step2.telescopeTypeLabel')}</label>
         <Select
+          id="onboarding-kind"
           value={kind}
           onChange={e => {
             const newKind: TelescopeKind | '' = e.target.value ? toTelescopeKind(e.target.value) : '';
@@ -134,60 +139,32 @@ export function OnboardingStep2({
         <p className={helperClass}>{t('step2.telescopeTypeHelp')}</p>
       </div>
 
-      <div>
-        <label className={labelClass}>{t('step2.displayNameLabel')} <span className="opacity-60">{t('step2.optional')}</span></label>
-        <input
-          type="text"
-          placeholder={preset?.label ?? t('step2.displayNamePlaceholder')}
-          value={telescopeName}
-          onChange={e => onTelescopeNameChange(e.target.value)}
-          className={inputClass}
-          disabled={!kind}
-        />
-      </div>
-
       {/* Transport selector. The network option is FTP for Dwarf (its only
-          network interface) and SMB for Seestar. */}
+          network interface) and SMB for Seestar. A choice that always has a value,
+          so it takes the neutral selected look, not amber. */}
       {(isSeestarKind || isDwarfKind || isAsiairKind) && onTransportModeChange && (
         <div>
-          <label className={labelClass}>{t('step2.connectionLabel')}</label>
+          <span className={labelClass}>{t('step2.connectionLabel')}</span>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              aria-pressed={effectiveMode === networkMode}
               onClick={() => onTransportModeChange(networkMode)}
-              className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                effectiveMode === networkMode
-                  ? (isDark ? 'bg-accent-500/15 border border-accent-500/50 text-accent-200' : 'bg-accent-50 border border-accent-300 text-accent-700')
-                  : (isDark ? 'border border-slate-800 text-slate-400 hover:border-slate-700' : 'border border-slate-200 text-slate-600 hover:border-slate-300')
-              }`}
+              className={transportClass(effectiveMode === networkMode)}
             >
-              <Network className="w-4 h-4" />
+              <Network className="h-4 w-4" aria-hidden="true" />
               {isDwarfKind ? t('step2.wifiFtp') : t('step2.wifiSmb')}
             </button>
             <button
               type="button"
+              aria-pressed={effectiveMode === 'local'}
               onClick={() => onTransportModeChange('local')}
-              className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                effectiveMode === 'local'
-                  ? (isDark ? 'bg-accent-500/15 border border-accent-500/50 text-accent-200' : 'bg-accent-50 border border-accent-300 text-accent-700')
-                  : (isDark ? 'border border-slate-800 text-slate-400 hover:border-slate-700' : 'border border-slate-200 text-slate-600 hover:border-slate-300')
-              }`}
+              className={transportClass(effectiveMode === 'local')}
             >
-              <Usb className="w-4 h-4" />
+              <Usb className="h-4 w-4" aria-hidden="true" />
               {t('step2.usbCable')}
             </button>
           </div>
-        </div>
-      )}
-
-      {/* "Make sure powered on" — shown below the transport selector for the
-          network transports, hidden for USB. */}
-      {!isLocalKind && (
-        <div className={`flex items-start gap-3 p-3 rounded-xl ${isDark ? 'bg-slate-800/60' : 'bg-slate-50'}`}>
-          <Info className={`w-4 h-4 mt-0.5 shrink-0 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
-          <p className={`text-sm ${subText}`}>
-            {isFtpMode ? t('step2.poweredOnFtp') : t('step2.poweredOnNetwork')}
-          </p>
         </div>
       )}
 
@@ -217,63 +194,60 @@ export function OnboardingStep2({
       {!isLocalKind && (
         <>
           <div>
-            <label className={labelClass}>{t('step2.hostnameLabel')}</label>
-            <div className="flex gap-2 items-center">
+            <label htmlFor="onboarding-host" className={labelClass}>{t('step2.hostnameLabel')}</label>
+            <div className="flex items-center gap-2">
               <input
+                id="onboarding-host"
                 type="text"
                 placeholder={preset?.defaultHostname || t('step2.hostnamePlaceholder')}
                 value={hostname}
                 onChange={e => onHostnameChange(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && kind && hostname.trim() && onTestConnection()}
-                className={`${inputClass} flex-1`}
+                className={`${inputClass} min-w-0 flex-1`}
                 disabled={!kind}
                 aria-invalid={!!hostError}
               />
-              <button
+              <Button
+                variant="secondary"
                 onClick={onTestConnection}
                 disabled={testStatus === 'testing' || !hostname.trim() || !kind || !!hostError}
-                className={`shrink-0 inline-flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition disabled:opacity-50 ${
-                  isDark
-                    ? 'bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 border border-accent-500/30'
-                    : 'bg-accent-50 text-accent-700 hover:bg-accent-100 border border-accent-200'
-                }`}
               >
                 {testStatus === 'testing' ? (
-                  <RotateCw className="w-4 h-4 animate-spin" />
-                ) : testStatus === 'success' ? (
-                  <Wifi className="w-4 h-4" />
+                  <RotateCw className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : testStatus === 'error' ? (
-                  <WifiOff className="w-4 h-4" />
+                  <WifiOff className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <Wifi className="w-4 h-4" />
+                  <Wifi className="h-4 w-4" aria-hidden="true" />
                 )}
                 {t('step2.testConnection')}
-              </button>
+              </Button>
             </div>
 
             {hostError && (
-              <p className={`text-xs mt-1 ${isDark ? 'text-red-400' : 'text-red-600'}`}>{hostError}</p>
+              <p className={`mt-1.5 text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{hostError}</p>
             )}
 
             {testStatus === 'success' && (
-              <div className={`flex items-start gap-3 p-3 rounded-xl mt-2 ${
-                isDark ? 'bg-emerald-500/10 border border-emerald-500/20' : 'bg-emerald-50 border border-emerald-200'
-              }`}>
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                <span className={`text-sm ${isDark ? 'text-emerald-300' : 'text-emerald-700'}`}>
-                  {testMessage}
-                </span>
+              <div
+                role="status"
+                className={`mt-2 flex items-start gap-3 rounded-xl p-3 ${
+                  isDark ? 'border border-emerald-500/20 bg-emerald-500/10' : 'border border-emerald-200 bg-emerald-50'
+                }`}
+              >
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                <span className={`text-sm ${isDark ? 'text-emerald-300' : 'text-emerald-700'}`}>{testMessage}</span>
               </div>
             )}
 
             {testStatus === 'error' && (
-              <div className={`flex items-start gap-3 p-3 rounded-xl mt-2 ${
-                isDark ? 'bg-danger-500/10 border border-danger-500/20' : 'bg-red-50 border border-red-200'
-              }`}>
-                <AlertCircle className="w-4 h-4 text-danger-500 shrink-0 mt-0.5" />
-                <span className={`text-sm ${isDark ? 'text-red-300' : 'text-red-700'}`}>
-                  {testMessage}
-                </span>
+              <div
+                role="alert"
+                className={`mt-2 flex items-start gap-3 rounded-xl p-3 ${
+                  isDark ? 'border border-danger-500/20 bg-danger-500/10' : 'border border-red-200 bg-red-50'
+                }`}
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-500" aria-hidden="true" />
+                <span className={`text-sm ${isDark ? 'text-red-300' : 'text-red-700'}`}>{testMessage}</span>
               </div>
             )}
           </div>
@@ -281,8 +255,9 @@ export function OnboardingStep2({
           {kind === 'other' && (
             <>
               <div>
-                <label className={labelClass}>{t('step2.smbShareNameLabel')}</label>
+                <label htmlFor="onboarding-share" className={labelClass}>{t('step2.smbShareNameLabel')}</label>
                 <input
+                  id="onboarding-share"
                   type="text"
                   placeholder={t('step2.smbShareNamePlaceholder')}
                   value={smbShareName}
@@ -291,10 +266,11 @@ export function OnboardingStep2({
                 />
                 {preset?.shareHelp && <HelpBlockText block={preset.shareHelp} className={helperClass} />}
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className={labelClass}>{t('step2.usernameLabel')}</label>
+                  <label htmlFor="onboarding-smb-user" className={labelClass}>{t('step2.usernameLabel')}</label>
                   <input
+                    id="onboarding-smb-user"
                     type="text"
                     placeholder={t('step2.usernamePlaceholder')}
                     value={smbUsername}
@@ -303,8 +279,9 @@ export function OnboardingStep2({
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>{t('step2.passwordLabel')}</label>
+                  <label htmlFor="onboarding-smb-pass" className={labelClass}>{t('step2.passwordLabel')}</label>
                   <input
+                    id="onboarding-smb-pass"
                     type="password"
                     placeholder={t('step2.passwordPlaceholderOptional')}
                     value={smbPassword}
@@ -316,17 +293,32 @@ export function OnboardingStep2({
             </>
           )}
 
-          <div className={`flex items-start gap-2 p-3 rounded-lg text-xs ${
-            isDark ? 'bg-amber-500/5 text-amber-400/80 border border-amber-500/10' : 'bg-amber-50 text-amber-700 border border-amber-100'
-          }`}>
-            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            <span>
-              {isFtpMode
-                ? <Trans i18nKey="step2.ftpDhcpNote" ns="onboarding" components={{ 1: <strong />, 3: <strong /> }} />
-                : <Trans i18nKey="step2.networkDhcpNote" ns="onboarding" components={{ 1: <strong /> }} />}
-            </span>
-          </div>
+          {/* One note for the two things worth knowing: power and network, and keeping the address steady. */}
+          <InfoNote isDark={isDark}>{isFtpMode ? t('step2.noteFtp') : t('step2.noteNetwork')}</InfoNote>
         </>
+      )}
+
+      <div>
+        <label htmlFor="onboarding-name" className={labelClass}>
+          {t('step2.displayNameLabel')}{' '}
+          <span className={`font-normal ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('step2.optional')}</span>
+        </label>
+        <input
+          id="onboarding-name"
+          type="text"
+          placeholder={preset?.label ?? t('step2.displayNamePlaceholder')}
+          value={telescopeName}
+          onChange={e => onTelescopeNameChange(e.target.value)}
+          className={inputClass}
+          disabled={!kind}
+        />
+      </div>
+
+      {skipError && (
+        <div role="alert" className="flex items-center gap-2 text-sm text-danger-500">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {skipError}
+        </div>
       )}
     </>
   );

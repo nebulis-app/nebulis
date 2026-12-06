@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, useCallback, useMemo, createElement, type ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, createElement, type ReactNode } from 'react';
 import { isOneOf } from '../lib/typeGuards';
+import { setUiSetting, uiSettingsStore, UI_SETTINGS_HYDRATED_EVENT, type UiSettingKey, type UiSettingsStore } from '../lib/uiSettings';
 
 export type NavItemId =
   | 'library'
@@ -7,10 +8,12 @@ export type NavItemId =
   | 'observations'
   | 'forecast'
   | 'planner'
+  | 'sky'
   | 'control'
   | 'explore'
   | 'catalogs'
-  | 'calibrations';
+  | 'calibrations'
+  | 'logbook';
 
 // No `label` here on purpose: this array is built at module load, before any
 // component (and its useTranslation() hook) exists, so it cannot carry
@@ -26,10 +29,12 @@ export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'observations',  labelKey: 'nav.observations' },
   { id: 'forecast',      labelKey: 'nav.forecast' },
   { id: 'planner',       labelKey: 'nav.planner' },
+  { id: 'sky',           labelKey: 'nav.sky' },
   { id: 'control',       labelKey: 'nav.control' },
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'catalogs',      labelKey: 'nav.catalogs' },
   { id: 'calibrations',  labelKey: 'nav.calibrations' },
+  { id: 'logbook',       labelKey: 'nav.logbook' },
 ];
 
 const NAV_ITEM_IDS = NAV_ITEMS.map(item => item.id);
@@ -54,9 +59,13 @@ const ORDER_STORAGE_KEY = 'nebulis-nav-order';
  *  keyed per item (not one shared key for the whole list) so adding a new
  *  hidden-by-default item later doesn't need its own version bump and
  *  doesn't re-seed an item a user already re-enabled. */
-const DEFAULT_HIDDEN_SEEDS: { id: NavItemId; seededKey: string }[] = [
+const DEFAULT_HIDDEN_SEEDS: { id: NavItemId; seededKey: UiSettingKey }[] = [
   { id: 'forecast',     seededKey: 'nebulis-nav-forecast-default-seeded-v1' },
   { id: 'calibrations', seededKey: 'nebulis-nav-calibrations-default-seeded-v1' },
+  // The sky map is also one click from the Gallery header, so the bar does not grow for everyone.
+  { id: 'sky',          seededKey: 'nebulis-nav-sky-default-seeded-v1' },
+  // Each night's logbook is on its night page; the page of every night is for those who log a lot.
+  { id: 'logbook',      seededKey: 'nebulis-nav-logbook-default-seeded-v1' },
 ];
 
 /** The mirror case: an item whose default flipped the other way, from hidden
@@ -69,7 +78,7 @@ const DEFAULT_HIDDEN_SEEDS: { id: NavItemId; seededKey: string }[] = [
  *  this is a no-op for them; a user who hid it by hand *after* the old seed
  *  sees it come back once, which is the same one-time trade the original
  *  seeding already made. */
-const DEFAULT_VISIBLE_SEEDS: { id: NavItemId; seededKey: string }[] = [];
+const DEFAULT_VISIBLE_SEEDS: { id: NavItemId; seededKey: UiSettingKey }[] = [];
 
 /** Wishlist used to be its own nav item and is now a tab on Explore. Its id is
  *  dropped from storage like any removed id, but someone who kept Wishlist in
@@ -83,7 +92,7 @@ const WISHLIST_MERGE_KEY = 'nebulis-nav-wishlist-merged-into-explore-v1';
 export function applyWishlistMerge(
   rawHidden: unknown[],
   hidden: Set<NavItemId>,
-  store: Pick<Storage, 'getItem' | 'setItem'>,
+  store: UiSettingsStore,
 ): { hidden: Set<NavItemId>; changed: boolean } {
   if (store.getItem(WISHLIST_MERGE_KEY) === '1') return { hidden, changed: false };
   store.setItem(WISHLIST_MERGE_KEY, '1');
@@ -99,7 +108,7 @@ export function applyWishlistMerge(
  *  of `getInitialHidden` rather than reading storage directly. */
 export function applyDefaultSeeds(
   hidden: Set<NavItemId>,
-  store: Pick<Storage, 'getItem' | 'setItem'>,
+  store: UiSettingsStore,
 ): { hidden: Set<NavItemId>; changed: boolean } {
   const next = new Set(hidden);
   let changed = false;
@@ -130,8 +139,8 @@ function defaultHidden(): Set<NavItemId> {
 /** Writes a preference, ignoring a browser that refuses storage (private mode,
  *  quota, or none at all). Every read here already tolerates that; the writes
  *  did not, and a refused write threw into the caller's event handler. */
-function writeStored(key: string, value: unknown): void {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* not remembered */ }
+function writeStored(key: UiSettingKey, value: unknown): void {
+  try { setUiSetting(key, JSON.stringify(value)); } catch { /* not remembered */ }
 }
 
 function getInitialHidden(): Set<NavItemId> {
@@ -142,8 +151,8 @@ function getInitialHidden(): Set<NavItemId> {
     // A non-array payload used to throw on `.filter` and land in the catch.
     if (!Array.isArray(parsed)) return defaultHidden();
     const valid = parsed.filter((id: unknown): id is NavItemId => isNavItemId(id));
-    const seeded = applyDefaultSeeds(new Set(valid), localStorage);
-    const merged = applyWishlistMerge(parsed, seeded.hidden, localStorage);
+    const seeded = applyDefaultSeeds(new Set(valid), uiSettingsStore);
+    const merged = applyWishlistMerge(parsed, seeded.hidden, uiSettingsStore);
     const hidden = merged.hidden;
     const changed = seeded.changed || merged.changed;
     if (changed) writeStored(VISIBILITY_STORAGE_KEY, [...hidden]);
@@ -215,6 +224,16 @@ const NavVisibilityContext = createContext<NavVisibilityContextValue | null>(nul
 export function NavVisibilityProvider({ children }: { children: ReactNode }) {
   const [hidden, setHidden] = useState<Set<NavItemId>>(getInitialHidden);
   const [order, setOrder] = useState<NavItemId[]>(getInitialOrder);
+
+  // Mounted before sign-in: re-read once the user's saved nav arrives (see lib/uiSettings.ts).
+  useEffect(() => {
+    const reload = () => {
+      setHidden(getInitialHidden());
+      setOrder(getInitialOrder());
+    };
+    window.addEventListener(UI_SETTINGS_HYDRATED_EVENT, reload);
+    return () => window.removeEventListener(UI_SETTINGS_HYDRATED_EVENT, reload);
+  }, []);
 
   const toggle = useCallback((id: NavItemId) => {
     setHidden(prev => {

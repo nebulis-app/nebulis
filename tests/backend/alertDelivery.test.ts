@@ -334,13 +334,13 @@ describe('sending', () => {
     });
     const settle = () => new Promise(r => setTimeout(r, 200));
 
-    writeImportHistory(status({}), acc(0));
-    writeImportHistory(status({ cancelled: true, error: 'cancelled' }), acc(3));
+    await writeImportHistory(status({}), acc(0));
+    await writeImportHistory(status({ cancelled: true, error: 'cancelled' }), acc(3));
     await settle();
     expect(received).toHaveLength(0);
 
-    writeImportHistory(status({}), acc(3));
-    writeImportHistory(status({ error: 'Wi-Fi lost' }), acc(0));
+    await writeImportHistory(status({}), acc(3));
+    await writeImportHistory(status({ error: 'Wi-Fi lost' }), acc(0));
     await settle();
     const events = received.map(r => JSON.parse(r.body)).sort((a, b) => a.event.localeCompare(b.event));
     expect(events.map(e => e.event)).toEqual(['import.failed', 'import.finished']);

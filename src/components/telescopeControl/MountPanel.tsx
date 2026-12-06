@@ -16,7 +16,7 @@ import {
   type SolarSearchResult,
 } from '../../lib/api/seestarControl';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
-import { formatDecDms, formatRaHms, parseDecDegrees, parseRaHours } from '../../lib/seestarCoords';
+import { formatDecDms, formatRaHms, parseCoordinatePair, parseDecDegrees, parseRaHours, raLooksLikeDegrees } from '../../lib/seestarCoords';
 import { exploreSearch } from '../../lib/api/explore';
 import { DEC_EXAMPLE, MICRO_LABEL, RA_EXAMPLE, buttonClasses, inputClasses } from './styles';
 import { OpenArmButton } from './OpenArmButton';
@@ -231,6 +231,17 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
   const decDegrees = parseDecDegrees(dec);
   const valid = raHours !== null && decDegrees !== null;
   const touched = ra.trim() !== '' || dec.trim() !== '';
+  // "05 35 17 -05 23 28" typed or pasted in the search box: offered as the first result, ahead of any catalog match.
+  const typedPair = parseCoordinatePair(search);
+  // How each box was read, shown under it when the text is not already written that way, so "83.82°" shows as hours.
+  const raRead = raHours !== null ? formatRaHms(raHours) : null;
+  const decRead = decDegrees !== null ? formatDecDms(decDegrees) : null;
+
+  function applyTypedPair(pair: { ra: number; dec: number }) {
+    setRa(formatRaHms(pair.ra)); setDec(formatDecDms(pair.dec));
+    setPickedName(null); setPickedSolar(null); setPickedInfo(null);
+    setShowCoords(true); setSearch('');
+  }
 
   useEffect(() => {
     onTargetChange?.(raHours !== null && decDegrees !== null ? { ra: raHours, dec: decDegrees, name: pickedName, solarBody: pickedSolar } : null);
@@ -285,10 +296,27 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
           className={`${inputClasses(isDark)} w-full pl-8`}
         />
       </div>}
+      {!card && typedPair && (
+        <button
+          type="button"
+          data-testid="goto-typed-coordinates"
+          className={`${buttonClasses(isDark)} w-full justify-start !gap-3 !py-1 text-left`}
+          onClick={() => applyTypedPair(typedPair)}
+        >
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${isDark ? 'bg-slate-950 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
+            <Crosshair className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">{t('telescopeControl.goto.typedCoordinates')}</span>
+            <span className="block truncate font-mono text-xs opacity-70">{formatRaHms(typedPair.ra)} · {formatDecDms(typedPair.dec)}</span>
+          </span>
+        </button>
+      )}
       {!card && debounced.length >= 2 && results.data && (
         results.data.results.length === 0 && solarResults.length === 0
-          ? <p className="text-xs opacity-70">{t('telescopeControl.goto.noResults')}</p>
+          ? (typedPair ? null : <p className="text-xs opacity-70">{t('telescopeControl.goto.noResults')}</p>)
           : (
+
             <ul className="space-y-1">
               {solarResults.map(r => {
                 const Icon = SOLAR_ICON[r.kind];
@@ -350,13 +378,21 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
         <label className="text-xs">
           <span className={`mb-1 block opacity-70 ${MICRO_LABEL}`}>{t('telescopeControl.mount.ra')}</span>
           <input value={ra} onChange={e => { setRa(e.target.value); setPickedName(null); setPickedSolar(null); setPickedInfo(null); }} placeholder={RA_EXAMPLE} className={`${inputClasses(isDark)} w-full font-mono`} />
+          {raRead && raRead !== ra.trim() && <span className="mt-1 block font-mono opacity-70" data-testid="goto-ra-read">= {raRead}</span>}
         </label>
         <label className="text-xs">
           <span className={`mb-1 block opacity-70 ${MICRO_LABEL}`}>{t('telescopeControl.mount.dec')}</span>
           <input value={dec} onChange={e => { setDec(e.target.value); setPickedName(null); setPickedSolar(null); setPickedInfo(null); }} placeholder={DEC_EXAMPLE} className={`${inputClasses(isDark)} w-full font-mono`} />
+          {decRead && decRead !== dec.trim() && <span className="mt-1 block font-mono opacity-70" data-testid="goto-dec-read">= {decRead}</span>}
         </label>
       </div>}
-      {showCoords && touched && !valid && <p role="alert" className="text-xs text-red-500">{t('telescopeControl.goto.invalid')}</p>}
+      {showCoords && touched && !valid && (
+        <p role="alert" className="text-xs text-red-500">
+          {raHours === null && raLooksLikeDegrees(ra)
+            ? t('telescopeControl.goto.raDegreesHint', { value: ra.trim() })
+            : t('telescopeControl.goto.invalid')}
+        </p>
+      )}
       {/* Go to moves the telescope without imaging, for a picked object or a typed position. */}
       {pickedSolar === null && (valid || showCoords) && (
       <div className="flex gap-2">

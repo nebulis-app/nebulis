@@ -16,6 +16,9 @@ import { useQuery, useQueryClient, skipToken } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Check, Download, Ellipsis, Upload } from 'lucide-react';
+import { toolbarIdle } from '../filters/selection';
+import { setUiSetting } from '../../lib/uiSettings';
+import type { WishlistLayout } from '../planner/WishlistViewMenu';
 import { localDateKey } from '../../lib/nightWindow';
 import { formatNumber } from '../../lib/formatLocale';
 import { useClickOutside } from '../../hooks/useClickOutside';
@@ -78,12 +81,23 @@ function downloadWishlist(items: WishlistItem[]) {
   URL.revokeObjectURL(url);
 }
 
+const LAYOUT_KEY = 'nebulis-wishlist-layout';
+
+function readLayout(): WishlistLayout {
+  try { return localStorage.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
+}
+
 export function ExploreWishlist() {
   const { t } = useTranslation(['planner', 'catalogs']);
   const { isDark, isNight, isSpace } = useTheme();
   const queryClient = useQueryClient();
   const wishlist = useWishlist();
   const [addingAll, setAddingAll] = useState(false);
+  const [layout, setLayout] = useState<WishlistLayout>(readLayout);
+  const changeLayout = useCallback((next: WishlistLayout) => {
+    setLayout(next);
+    setUiSetting(LAYOUT_KEY, next);
+  }, []);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [scheduleWarning, setScheduleWarning] = useState<string | null>(null);
   const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
@@ -328,10 +342,10 @@ export function ExploreWishlist() {
         aria-expanded={menuOpen}
         aria-label={t('wishlistPage.moreActions')}
         title={t('wishlistPage.moreActions')}
-        className={`inline-flex items-center rounded-lg px-2 py-1.5 transition ${
+        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-inset transition-colors ${
           menuOpen
-            ? 'bg-accent-500/15 text-accent-500'
-            : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            ? 'bg-accent-500/15 text-accent-400 ring-accent-500/30'
+            : toolbarIdle(isDark)
         }`}
       >
         <Ellipsis className="h-4 w-4" />
@@ -403,7 +417,8 @@ export function ExploreWishlist() {
 
       <WishlistList
         items={wishlist.items}
-        layout="grid"
+        layout={layout}
+        onLayoutChange={changeLayout}
         targets={planner?.targets ?? []}
         itemsPending={wishlist.isLoading}
         targetsPending={targetsPending}

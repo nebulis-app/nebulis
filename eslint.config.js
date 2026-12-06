@@ -201,4 +201,17 @@ export default defineConfig([
       }],
     },
   },
+  {
+    // Every setting the web app stores is declared in uiSettingsRegistry.ts with its scope (synced to the user, or
+    // kept in this browser), and written through setUiSetting / removeUiSetting. A direct write would skip both, so a
+    // new setting would never sync and nobody would notice. The sign-in token is not a setting.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/uiSettings.ts', 'src/lib/api/client.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: "MemberExpression[property.name=/^(setItem|removeItem|clear)$/]:matches([object.name='localStorage'], [object.property.name='localStorage'])",
+        message: 'Write settings with setUiSetting / removeUiSetting (src/lib/uiSettings.ts), after declaring the key and its scope in src/lib/uiSettingsRegistry.ts.',
+      }],
+    },
+  },
 ])

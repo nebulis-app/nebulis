@@ -8,6 +8,7 @@ import { useTheme } from '../hooks/useTheme';
 import { PageHeader } from '../components/ui/PageHeader';
 import { formatDate } from '../lib/formatLocale';
 import { Select } from '../components/ui/Select';
+import { sessionPictureUrl } from '../lib/sessionPicture';
 
 export function CompareView() {
   const { objectId = '' } = useParams<{ objectId: string }>();
@@ -25,11 +26,11 @@ export function CompareView() {
   const [mode, setMode] = useState<'side-by-side' | 'slider'>('side-by-side');
 
   // Compute effective selections: use user choice if set, otherwise auto-select first two sessions
-  const effectiveLeft = leftSession ?? (sessions && sessions.length >= 2 ? sessions[sessions.length - 1]?.thumbnailUrl : '') ?? '';
-  const effectiveRight = rightSession ?? (sessions && sessions.length >= 2 ? sessions[0]?.thumbnailUrl : '') ?? '';
+  const effectiveLeft = leftSession ?? (sessions && sessions.length >= 2 ? sessionPictureUrl(sessions[sessions.length - 1]?.thumbnailUrl ?? '') : '');
+  const effectiveRight = rightSession ?? (sessions && sessions.length >= 2 ? sessionPictureUrl(sessions[0]?.thumbnailUrl ?? '') : '');
 
   const sessionOptions = sessions?.map(s => ({
-    value: s.thumbnailUrl,
+    value: sessionPictureUrl(s.thumbnailUrl),
     label: s.date !== 'unknown'
       ? formatDate(new Date(s.date + 'T12:00:00'), { month: 'short', day: 'numeric', year: 'numeric' })
       : s.id,

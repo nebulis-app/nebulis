@@ -4,13 +4,15 @@ import { HardDrive, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getLibraryLocation } from '../../lib/api/storage';
 import { ChangeLocationModal } from '../ui/ChangeLocationModal';
+import { Button } from '../ui/Button';
+import { StepHeading } from './OnboardingParts';
 
 /**
- * Compact storage-location chooser for onboarding. The library is empty at
- * setup, so picking a drive just records the location (the copy is a no-op).
- * Defaults to the built-in location; the user can change it later in Settings.
+ * Where the library lives. The library is empty at setup, so picking a drive just records the location
+ * (the copy is a no-op). It starts on the built-in location and the person can change it later in
+ * Settings, so most people only press Continue.
  */
-export function OnboardingStorageChoice({ isDark, subText }: { isDark: boolean; subText: string }) {
+export function OnboardingStorageChoice({ isDark }: { isDark: boolean }) {
   const { t } = useTranslation('onboarding');
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -20,26 +22,23 @@ export function OnboardingStorageChoice({ isDark, subText }: { isDark: boolean; 
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-1">
-        <div className={`p-2 rounded-xl ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
-          <HardDrive className="w-5 h-5 text-accent-500" />
-        </div>
-        <div>
-          <h3 className={`font-display font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
-            {t('storageChoice.heading')}
-          </h3>
-          <p className={`text-xs ${subText}`}>{t('storageChoice.subheading')}</p>
-        </div>
-      </div>
+      <StepHeading
+        icon={HardDrive}
+        title={t('storageChoice.heading')}
+        subtitle={t('storageChoice.subheading')}
+        isDark={isDark}
+      />
 
-      <div className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border ${
-        isDark ? 'border-slate-800 bg-slate-800/30' : 'border-slate-200 bg-slate-50'
-      }`}>
+      <div
+        className={`flex items-center justify-between gap-3 rounded-2xl border p-4 ${
+          isDark ? 'border-slate-800 bg-slate-800/30' : 'border-slate-200 bg-slate-50'
+        }`}
+      >
         <div className="min-w-0">
-          <div className={`text-sm font-mono truncate ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <div className={`truncate font-mono text-[0.8125rem] ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
             {location?.path ?? t('storageChoice.defaultLocation')}
           </div>
-          <div className={`text-xs mt-0.5 ${subText}`}>
+          <div className={`mt-0.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             {location?.pinned
               ? t('storageChoice.pinnedNote')
               : location?.isDefault === false
@@ -48,15 +47,10 @@ export function OnboardingStorageChoice({ isDark, subText }: { isDark: boolean; 
           </div>
         </div>
         {!location?.pinned && (
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className={`shrink-0 inline-flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg ${
-              isDark ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <Pencil className="w-3.5 h-3.5" /> {t('storageChoice.chooseDrive')}
-          </button>
+          <Button variant="secondary" onClick={() => setModalOpen(true)}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('storageChoice.chooseDrive')}
+          </Button>
         )}
       </div>
 

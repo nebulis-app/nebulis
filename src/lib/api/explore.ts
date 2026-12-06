@@ -44,6 +44,8 @@ export interface ExploreRow {
   name: string;
   designation: string;
   aliases: string[];
+  /** Other common names, without the object's own name. Missing from a server older than the version that added it. */
+  commonNames?: string[];
   type: string;
   typeCode: string;
   category: Exclude<ExploreCategoryId, 'showpieces'> | null;

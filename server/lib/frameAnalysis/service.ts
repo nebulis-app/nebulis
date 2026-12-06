@@ -24,6 +24,9 @@ import { magnitudesBrighter, median as medianOf, skyFromDark } from './skyBackgr
 import { log } from '../logger.js';
 import { measureOffThread } from './measureOffThread.js';
 import { isDiscTarget } from '../discTargets.js';
+import { cameraAngleFromName, cameraAngleOf } from '../cameraAngle.js';
+import { savedHeaderValues } from '../library/fitsHeaderCache.js';
+import { getFilterAliasMap, normalizeFilterName } from '../library/integration.js';
 import { rankNight, isFrameKept, type FrameReference, type FrameVerdict, type NightFrame } from './ranking.js';
 
 export class FrameFileError extends Error {
@@ -339,6 +342,15 @@ export interface FrameAnalysisRow {
   review: FrameReview | null;
   /** Whether the frame belongs in a stack: the review if there is one, else not graded bad. */
   kept: boolean;
+  /** Camera angle on a rotator, when the frame says: its saved header's ROTATOR, else the ASIAIR name's angle. */
+  cameraAngleDeg: number | null;
+}
+
+/** A frame's camera angle without opening it: the header the stacking export already saved, else its name. */
+function frameCameraAngle(relPath: string, name: string): number | null {
+  const abs = resolveLibraryFile(relPath)?.abs;
+  const saved = abs ? savedHeaderValues(abs) : null;
+  return saved ? cameraAngleOf(saved, name) : cameraAngleFromName(name);
 }
 
 /** The sky background of the night's main set, against the other nights of the same set (same filter, exposure, rig). */
@@ -434,9 +446,17 @@ function otherNightsMetrics(objectIds: string[], exclude: Set<string>): OtherNig
   return rows.filter(row => !exclude.has(row.path));
 }
 
+/** A sub's filter as the library names it (built-in and user aliases, as in the integration breakdown), so a set is
+ *  not split by a renamed filter: the DWARF 3's "Duo-Band", later "HO". Null for no filter. */
+function filterNamer(): (raw: string | null | undefined) => string | null {
+  const aliases = getFilterAliasMap();
+  return raw => normalizeFilterName(raw, aliases) || null;
+}
+
 /** The uncached read behind `otherNightsMetrics`. */
 function readOtherNights(objectIds: string[]): OtherNightFrame[] {
   const trainOf = trainLookup();
+  const filterOf = filterNamer();
   const out: OtherNightFrame[] = [];
   const folders = new Set<string>();
   const wanted = new Set(objectIds);
@@ -457,7 +477,7 @@ function readOtherNights(objectIds: string[]): OtherNightFrame[] {
       const night = fileRow ? sessionDateForRow(fileRow) : null;
       const train = fileRow ? trainOf(fileRow.objectId, night, { telescopeId: fileRow.telescopeId, focalMm: metrics.rig.focal }) : null;
       // `night` is for the sky comparison.
-      out.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics, train, night, path: row.relPath });
+      out.push({ filter: filterOf(parsed.filter), exposure: parsed.exposure || null, metrics, train, night, path: row.relPath });
     }
   }
   return out;
@@ -567,7 +587,7 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
         // A file that cannot be read has nothing to show; it stays unmeasured and the measure call explains why.
       }
     }
-    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, review: null, kept: true };
+    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, review: null, kept: true, cameraAngleDeg: frameCameraAngle(f.path, f.name) };
   });
 
   const measuredRows = frames.filter(r => r.metrics !== null);
@@ -575,10 +595,11 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
   if (withoutSky.length > 0) void fillMissingSky(withoutSky);
   const otherNights = otherNightsMetrics(objectIds, new Set(frames.map(f => f.path)));
   const trainOf = trainLookup();
+  const filterOf = filterNamer();
   const objectOfPath = new Map(perObject.flatMap(o => o.files.map(f => [f.path, o.id] as const)));
   const telescopeOfPath = new Map(holding.flatMap(id => getLibraryFilesForObject(id).map(f => [f.relPath, f.telescopeId] as const)));
   const ranked = rankNight(measuredRows.map(r => ({
-    filter: r.file.filter,
+    filter: filterOf(r.file.filter),
     exposure: r.file.exposure,
     metrics: r.metrics!,
     train: trainOf(objectOfPath.get(r.path) ?? objectIds[0] ?? '', date, { telescopeId: telescopeOfPath.get(r.path), focalMm: r.metrics!.rig.focal }),

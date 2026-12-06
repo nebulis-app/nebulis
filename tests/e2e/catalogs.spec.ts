@@ -40,7 +40,7 @@ async function mockCatalogs(page: Page) {
 }
 
 test.describe('Catalogs hub', () => {
-  test('the header carries the totals and the filter narrows the grid', async ({ page }) => {
+  test('the header carries the totals, every catalog shows, and List switches to rows', async ({ page }) => {
     await mockCatalogs(page);
     await page.goto('/catalogs');
 
@@ -49,15 +49,18 @@ test.describe('Catalogs hub', () => {
     await expect(page.getByText(/1,048 Catalog objects/)).toBeVisible();
     await expect(page.getByText(/Messier 71% Closest to done/)).toBeVisible();
 
-    const filter = page.getByRole('button', { name: /Show catalogs: All catalogs/ });
-    await expect(filter).toBeVisible();
-    await expect(page.getByRole('link', { name: /^Messier catalog,/ })).toBeVisible();
+    // Every program is always shown, counted from the list so a new catalog does not break this test.
+    const boards = page.getByRole('link', { name: / catalog, \d[\d,]* of \d[\d,]* objects imaged$/ });
+    await expect(boards).toHaveCount(CATALOG_LIST.length);
 
-    await filter.click();
-    await page.getByRole('group', { name: 'Show catalogs' }).getByText('Messier', { exact: true }).click();
+    const view = page.getByRole('group', { name: 'View' });
+    await expect(view.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true');
+    await view.getByRole('button', { name: 'List' }).click();
+    await expect(view.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
 
-    await expect(page.getByRole('link', { name: /^Messier catalog,/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Show catalogs: 6 of 7 catalogs/ })).toBeVisible();
+    // Rows carry the same links, plus the per-catalog figures.
+    await expect(boards).toHaveCount(CATALOG_LIST.length);
+    await expect(page.getByText('To go').first()).toBeVisible();
   });
 });
 

@@ -663,6 +663,112 @@ describe('the focus guard at work', () => {
       expect(focusGuardState(id)).toMatchObject({ phase: 'collecting', baselineFwhm: null });
     });
 
+    describe('for a mosaic', () => {
+      const startsAtMs = Date.parse('2026-11-15T07:00:00Z');
+      const startOnMosaic = async () => {
+        vi.setSystemTime(new Date('2026-11-15T07:10:00Z'));
+        readRunningPlan.mockResolvedValue(heldPlan());
+        nativeImagingState.mockReturnValue({ running: false, phase: 'idle', planet: null });
+        // Frames carry real times here: whether a frame is from an earlier visit is told by them.
+        getShareReading.mockImplementation(async () => ({ folder, frames: names.map(name => ({ name, mtimeMs: written[name] ?? Date.now(), exposureS: 10 })) }));
+        publish([]);
+        folder = 'A_sub';
+        written = {};
+        startFocusGuard(id, profile, link, 'plan', { startsAtMs });
+        await vi.advanceTimersByTimeAsync(0);
+      };
+      let written: Record<string, number> = {};
+      const onPanel = (panel: string, from: number, to: number, fwhm: number) => {
+        folder = `${panel}_sub`;
+        const added = Array.from({ length: to - from + 1 }, (_, i) => `Light_${panel}_${String(from + i).padStart(3, '0')}.fit`);
+        added.forEach(name => { written[name] ??= Date.now() + 1; figures[name] = { starCount: 900, fwhm }; });
+        publish([...names.filter(n => n.startsWith(`Light_${panel}_`)), ...added]);
+      };
+      /** Twelve frames on a panel, seen over two checks, after the check that notices the move. */
+      const visit = async (panel: string, from: number, fwhm: number, keep: string[] = []) => {
+        publish(keep);
+        onPanel(panel, from, from, fwhm);
+        await tick();
+        onPanel(panel, from + 1, from + 9, fwhm);
+        await tick();
+        onPanel(panel, from + 10, from + 12, fwhm);
+        await tick();
+        return [...names];
+      };
+
+      it('focuses once at the start, does not count it, and goes on watching', async () => {
+        await startOnMosaic();
+        await tick();
+        expect(startNativeAutofocus).not.toHaveBeenCalled();
+        onPanel('A', 1, 1, 2.0);
+        await tick();
+        await tick();
+        expect(startNativeAutofocus).toHaveBeenCalledTimes(1);
+        expect(sendFirmwarePlan).toHaveBeenCalledTimes(1);
+        expect(focusGuardState(id)).toMatchObject({ enabled: true, refocusCount: 0, lastRefocusPercent: null });
+        await visit('A', 2, 2.0, [...names]);
+        expect(startNativeAutofocus).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps watching when the focus at the start fails, with the focuser put back and the plan sent again', async () => {
+        await startOnMosaic();
+        readFocuser.mockResolvedValue(1051);
+        focusOutcomes = ['failed', 'failed', 'failed'];
+        onPanel('A', 1, 1, 2.0);
+        await tick();
+        await vi.advanceTimersByTimeAsync(5 * 60_000);
+        expect(moveFocuser).toHaveBeenCalledWith(link, 1051);
+        expect(sendFirmwarePlan).toHaveBeenCalledTimes(1);
+        expect(focusGuardState(id).enabled).toBe(true);
+        expect(focusGuardState(id).phase).not.toBe('stopped');
+      });
+
+      it('sees a slow drift: a panel visited for the first time is judged against the mosaic so far', async () => {
+        await startOnMosaic();
+        onPanel('A', 1, 1, 2.0);
+        await tick();
+        await visit('A', 2, 2.0, [...names]);
+        vi.setSystemTime(Date.now() + 30 * 60_000);
+        // Every frame of B is soft, so B on its own would look steady.
+        await visit('B', 1, 2.8);
+        onPanel('B', 14, 16, 2.8);
+        await tick();
+        expect(startNativeAutofocus).toHaveBeenCalledTimes(2);
+        expect(focusGuardState(id)).toMatchObject({ refocusCount: 1, lastRefocusPercent: 40 });
+      });
+
+      it('judges a panel it returns to against its own best, and does not read its earlier frames again', async () => {
+        await startOnMosaic();
+        onPanel('A', 1, 1, 3.0);
+        await tick();
+        const a = await visit('A', 2, 3.0, [...names]);
+        vi.setSystemTime(Date.now() + 30 * 60_000);
+        await visit('B', 1, 2.9);
+        vi.setSystemTime(Date.now() + 30 * 60_000);
+        const readBefore = smbGetFile.mock.calls.filter(c => String(c[0]).includes('A_sub')).length;
+        // A is 3.1 again: its own best is 3.0, so it is steady.
+        await visit('A', 20, 3.1, a);
+        expect(startNativeAutofocus).toHaveBeenCalledTimes(1);
+        expect(focusGuardState(id)).toMatchObject({ phase: 'watching', baselineFwhm: 3 });
+        const read = smbGetFile.mock.calls.filter(c => String(c[0]).includes('A_sub')).slice(readBefore).map(c => String(c[0]));
+        expect(read.length).toBe(13);
+        expect(read.some(path => path.includes('Light_A_005'))).toBe(false);
+      });
+
+      it('waits for a plan that has not started yet, and ends when it has had time to', async () => {
+        await startOnMosaic();
+        resetFocusGuards();
+        readRunningPlan.mockResolvedValue(heldPlan('idle'));
+        startFocusGuard(id, profile, link, 'plan', { startsAtMs: Date.now() + 60_000 });
+        await vi.advanceTimersByTimeAsync(0);
+        await tick(5);
+        expect(focusGuardState(id).phase).toBe('collecting');
+        vi.setSystemTime(Date.now() + 12 * 60_000);
+        await tick();
+        expect(focusGuardState(id).phase).toBe('off');
+      });
+    });
+
     it('does not refocus when the running block is nearly over', async () => {
       vi.setSystemTime(new Date('2026-11-15T07:10:00Z'));
       const nearlyOver = heldPlan();

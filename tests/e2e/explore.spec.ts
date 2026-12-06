@@ -267,6 +267,25 @@ test.describe('Explore', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
 
+  test('Show on sky map from an object popup has a way back to Explore, which survives the map dropping its link parameter', async ({ page }) => {
+    await mockExplore(page);
+    await page.route('**/api/catalog/skydome**', r => r.fulfill(json(ok({
+      magnitudeLimit: 11.5,
+      counts: { imaged: 0, wishlist: 0, catalog: 1 },
+      objects: [{ id: 'M42', name: 'Great Orion Nebula', type: 'Emission Nebula', typeCode: 'EN', constellation: 'Orion', ra: 5.588, dec: -5.39, magnitude: 4, sizeArcmin: 65, status: 'catalog', libraryObjectId: null, thumbnailUrl: null }],
+    }))));
+    await page.goto('/explore');
+    await page.getByRole('button', { name: /Great Orion Nebula/ }).first().click();
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Show on sky map' }).click();
+
+    await expect(page).toHaveURL(/\/sky$/); // the ?object= parameter has gone
+    const back = page.getByRole('link', { name: 'Back to Explore' });
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(page).toHaveURL(/\/explore$/);
+  });
+
   test('browse tiles use pictures bundled with the app, so they need no catalog image requests', async ({ page }) => {
     const imageRequests: string[] = [];
     page.on('request', req => { if (/\/api\/catalog\/[^/]+\/image/.test(req.url())) imageRequests.push(req.url()); });

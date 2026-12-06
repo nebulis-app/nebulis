@@ -6,6 +6,7 @@ import { getLibrarySessions } from '../lib/api/library';
 import { formatDate } from '../lib/formatLocale';
 import { Modal } from './ui/Modal';
 import { Select } from './ui/Select';
+import { sessionPictureUrl } from '../lib/sessionPicture';
 
 interface Props {
   objectId: string;
@@ -48,7 +49,8 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
 
   const sessionOptions = (sessions ?? []).map(s => ({
     value: s.id,
-    thumbnailUrl: s.thumbnailUrl,
+    // The picture itself, not the card's small resize: Compare shows it large and zooms in.
+    thumbnailUrl: sessionPictureUrl(s.thumbnailUrl),
     label:
       s.date !== 'unknown'
         ? formatDate(new Date(s.date + 'T12:00:00'), { month: 'short', day: 'numeric', year: 'numeric' })

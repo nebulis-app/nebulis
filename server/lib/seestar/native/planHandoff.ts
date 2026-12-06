@@ -57,7 +57,7 @@ export function buildFirmwarePlan(blocks: PlanRunBlock[], timeZone: string, name
   const targets = blocks.map(block => {
     const startMinute = firstMinute + Math.round((block.startMs - blocks[0].startMs) / 60_000);
     const target: PlanTarget = {
-      targetId: targetIdFor(block.sessionId),
+      targetId: block.targetId ?? targetIdFor(block.sessionId),
       name: block.objectName,
       raHours: block.raHours,
       decDegrees: block.decDeg,

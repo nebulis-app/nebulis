@@ -13,7 +13,7 @@ import { isRecord } from './typeGuards.js';
 // successful fetch. TLEs stay useful for a few weeks, so shipping a snapshot
 // gives callers data out of the box. Regenerate with
 // `node scripts/build-tle-seed.mjs` (then bump SEED_EPOCH below) when it ages.
-import tleSeedJson from '../data/tle-seed.json';
+import tleSeedJson from '../data/tle-seed.json' with { type: 'json' };
 
 // Approximate epoch of the bundled seed, shown in the Settings catalog card
 // so a user can tell at a glance how old the fallback data is.

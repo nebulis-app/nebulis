@@ -198,7 +198,7 @@ function subFramesForCatalogId(catalogId: string, timeZone: string): SubFrame[] 
       if (row.role !== 'sub' && parseFilename(row.fileName).type !== 'sub') continue;
       const resolved = resolveLibraryFile(row.relPath);
       if (!resolved) continue;
-      push(resolved.abs, row.captureDate, row.captureTime, row.sessionDateOverride);
+      push(resolved.abs, row.captureDate, row.captureTime, row.sessionDateOverride, { relPath: row.relPath, bytes: row.bytes });
     }
   }
   return out;

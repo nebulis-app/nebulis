@@ -32,7 +32,8 @@
     "sectionEquipment": "Equipment",
     "sectionSystem": "System",
     "sectionAdvanced": "Advanced",
-    "sso": "Single sign-on"
+    "sso": "Single sign-on",
+    "planner": "Planner"
   },
   "page": {
     "viewOnlyBanner": "View-only mode. Contact an admin to make changes.",
@@ -191,7 +192,9 @@
     "syncCancelled": "{{trigger}} sync from {{origin}} was canceled.",
     "syncFailed": "{{trigger}} sync from {{origin}} failed: {{error}}",
     "syncCompleted_one": "{{trigger}} sync from {{origin}} completed: {{count}} new file.",
-    "syncCompleted_other": "{{trigger}} sync from {{origin}} completed: {{count}} new files."
+    "syncCompleted_other": "{{trigger}} sync from {{origin}} completed: {{count}} new files.",
+    "frameSavingTurnedOn": "Turned on Save every frame on {{name}} {{before}}, so its sub-frames are saved.",
+    "frameSavingFailed": "Could not turn on Save every frame on {{name}} {{before}}: {{error}}. Its sub-frames may not be saved."
   },
   "nightlyMaintenance": {
     "title": "Nightly maintenance",
@@ -353,6 +356,10 @@
       "autoMeasure": {
         "label": "Analyze frames after import",
         "description": "Scores every new raw frame in the background once an import has finished, so the Sub-frames list is already filled in when you open a night. It reads each FITS file, so it is off by default. Opening a night still analyzes it on demand either way."
+      },
+      "snrGoal": {
+        "label": "Signal-to-noise goal",
+        "description": "The stacked signal-to-noise of an object's brighter part that counts as a clean result. The object page shows the hours left per filter to reach it. Measured by Frame Analysis, so raise it for faint nebulas."
       },
       "solarSystem": {
         "label": "Asteroids and comets",
@@ -756,10 +763,6 @@
   "connectionSection": {
     "title": "Telescopes",
     "description": "Each telescope imports independently. Click a card to edit its connection, color, or auto-import setting.",
-    "autofocus": {
-      "label": "Autofocus after going to a target",
-      "description": "The telescope focuses itself after every go to a target, whether it is sent from this page or from an app. Turn it off to choose each time. A Moon, Sun or planet view is never focused automatically."
-    },
     "confirmTitle": "Confirm",
     "confirmLabel": "Confirm",
     "updateFailed": "Failed to update telescope. Try again.",
@@ -829,6 +832,7 @@
     "step1Name": "Telescope",
     "step2Name": "Connect",
     "step3Name": "Import",
+    "step4Name": "Setup",
     "step1Title": "Which telescope is it?",
     "step2Title": "How does Nebulis reach it?",
     "step3Title": "What should Nebulis import?",
@@ -957,15 +961,8 @@
     "mergeAddTo": "Add to {{name}}",
     "opticalConfigsTitle": "Optical configurations",
     "opticalConfigsHelp": "No fixed field of view is known for this telescope. Add one entry per optical setup you actually use (for example \"Native\" and \"0.8x Reducer\") and pick which is mounted right now. The Framing & Mosaic preview uses whichever is active.",
-    "rigTitle": "What it shoots with",
-    "rigHelp": "Used to plan how many hours a target needs, so the plan only names filters you have. Separate filter names with commas.",
-    "rigSensor": "Camera",
-    "rigSensorUnset": "Not set",
     "rigSensorColor": "Color",
     "rigSensorMono": "Mono",
-    "rigFilters": "Filters you own",
-    "rigFiltersPlaceholder": "Ha, OIII, SII, L-eXtreme",
-    "rigAdd": "Add {{name}}",
     "rigSave": "Save",
     "rigSaved": "Saved",
     "activeLabel": "ACTIVE",
@@ -977,6 +974,33 @@
     "addConfigButton": "Add configuration",
     "saveConfigButton": "Save",
     "configFormError": "Name, focal length, and sensor width/height are required.",
+    "gear": {
+      "title": "Hardware",
+      "autoLink": "Link automatically",
+      "scope": "Telescope",
+      "reducer": "Reducer / flattener",
+      "camera": "Camera",
+      "cameraMatch": "Camera name in the frames",
+      "cameraAny": "Any camera",
+      "filters": "Filters",
+      "filtersHelp": "Link each filter name your frames carry to the filter in your wheel.",
+      "noFilters": "No filter name in this telescope's frames yet.",
+      "frames_one": "{{count}} frame",
+      "frames_other": "{{count}} frames",
+      "addFilter": "Add",
+      "addFilterPlaceholder": "Filter name in the frames",
+      "help": "What this telescope is built from, the same whichever optical configuration is mounted. Each configuration below only adds its reducer.",
+      "filterWheel": "Filter wheel",
+      "focuser": "Focuser",
+      "rotator": "Rotator",
+      "mount": "Mount",
+      "unlinked": "Not in frames",
+      "detach": "Take off this telescope",
+      "reducerPlaceholder": "None for the native train, e.g. Askar 0.8x",
+      "filterPlaceholder": "Filter name, e.g. Askar D1",
+      "sensorType": "Sensor type",
+      "notSet": "Not set"
+    },
     "configNameLabel": "Name",
     "configNamePlaceholder": "e.g. Native, 0.8x Reducer",
     "focalLengthLabel": "Focal length (mm)",
@@ -1011,30 +1035,6 @@
     "rigMountHelp": "On an equatorial mount the planner marks the meridian flip in each block and takes the pause off its imaging time.",
     "rigFlipPause": "Pause at the flip (minutes)",
     "rigFlipPauseInvalid": "A whole number of minutes from 0 to 60, or blank for 10."
-  },
-  "subtitle": {
-    "general": "Appearance, units and time zone.",
-    "library": "How object cards, naming, and the slideshow behave.",
-    "updates": "Version, release notes, and update settings.",
-    "accountDevices": "Phones and Apple TVs linked to your account.",
-    "accountUsers": "The people who can sign in to this library.",
-    "hardware": "Telescopes and camera connections.",
-    "sky": "Where you observe from.",
-    "storage": "Where library data lives and how it stays in sync.",
-    "log": "Sign-ins, user and telescope changes, syncs, and other admin activity.",
-    "danger": "Diagnostics, cleanup tools, and destructive actions.",
-    "about": "Why Nebulis exists, and who built it.",
-    "libraryCleanup": "Reclaim disk space by removing files you no longer need.",
-    "features": "Optional integrations. Each one stays off until you turn it on.",
-    "apiKeys": "Personal keys for PixInsight and other tools. A key acts as you.",
-    "alerts": "Get told when a clear night is coming or an import is done.",
-    "libraryOrganization": "How objects are named, grouped, and counted.",
-    "libraryProcessing": "What Nebulis does with frames after they arrive.",
-    "libraryGallery": "What the Gallery page shows when it opens.",
-    "librarySlideshow": "How the slideshow plays and what it shows.",
-    "maintenance": "Tasks the server runs on its own each night.",
-    "catalogs": "Offline imagery and satellite data kept on this server.",
-    "sso": "Let people sign in through your identity provider (OIDC)"
   },
   "transportEditor": {
     "kindLabel": {
@@ -1543,6 +1543,44 @@
     "stale": "{{count}} sub-frame records point to files that are no longer on disk. They are not counted above, and purging clears them out.",
     "staleRemoved": "Removed {{count}} stale records."
   },
+  "downloadedData": {
+    "title": "Downloaded data",
+    "description": "What Nebulis has downloaded or built for itself. Clear what can be fetched again to get the space back.",
+    "total": "{{size}} in all.",
+    "limit": "Trims itself to {{size}}.",
+    "updated": "last changed {{date}}",
+    "clear": "Clear",
+    "clearing": "Clearing…",
+    "clearNamed": "Clear {{name}}",
+    "confirm": "Clear {{name}} ({{size}})? {{rebuild}}",
+    "done": "Cleared {{name}} and freed {{size}}.",
+    "failed": "Could not clear this data",
+    "loadFailed": "Could not read the space used on disk.",
+    "retry": "Retry",
+    "sources": {
+      "skyTiles": {
+        "name": "Sky map tiles",
+        "detail": "Star and sky survey images the Sky map fetches as you pan and zoom.",
+        "rebuild": "They download again the next time you look at that part of the sky."
+      },
+      "surveyTiles": {
+        "name": "Framing and mosaic pictures",
+        "detail": "Sky pictures fetched for framing and mosaic views.",
+        "rebuild": "They download again when a view needs them."
+      },
+      "resizedPictures": {
+        "name": "Resized catalog pictures",
+        "detail": "Smaller copies of catalog pictures made for cards and lists.",
+        "rebuild": "They are made again from the originals when a page needs them."
+      },
+      "thumbnails": {
+        "name": "Thumbnails",
+        "detail": "Small previews of your objects and nights.",
+        "rebuild": "They are rebuilt as pages need them, which can take a while with a large library."
+      }
+    },
+    "none": "Nothing downloaded that can be cleared."
+  },
   "libraryHealth": {
     "title": "Library health",
     "description": "Find records that no longer match what is on disk.",
@@ -1790,6 +1828,13 @@
           "label": "Goal within reach tonight",
           "help": "At the evening check time, the goals whose hours left fit in the clear hours forecast while the object is up tonight, once per goal. Clear means within the cloud limit of the clear-night alert. The Moon is not considered."
         }
+      },
+      "calibration": {
+        "missing": {
+          "short": "Calibration missing",
+          "label": "Calibration missing for tonight",
+          "help": "At the evening check time, the darks, flats and flat darks or bias that tonight's planned targets will need and the Calibration Library does not have. Worked out from each target's last imaged night, as Export for stacking matches it; a target never imaged is left out. Once a night, only when something is missing."
+        }
       }
     },
     "language": "Message language",
@@ -1880,7 +1925,15 @@
       "issRow": "ISS pass: {{time}} before, {{deg}}° and higher",
       "issTransitRadiusLabel": "Center line within",
       "issTransitRow": "ISS transit: center line within {{distance}}"
-    }
+    },
+    "groups": {
+      "before": "Before the night",
+      "during": "While imaging",
+      "after": "After the night",
+      "nebulis": "Nebulis"
+    },
+    "groupCount": "{{on}} of {{total}}",
+    "about": "About {{name}}"
   },
   "search": {
     "label": "Find a setting",
@@ -2013,7 +2066,7 @@
     },
     "goto": {
       "title": "Go to",
-      "searchPlaceholder": "Search M31, NGC 7000...",
+      "searchPlaceholder": "Search M31, NGC 7000 or coordinates...",
       "searchLabel": "Search for an object",
       "clearPick": "Clear selection",
       "noResults": "No matching objects.",
@@ -2025,11 +2078,13 @@
         "up": "{{altitude}}° up",
         "down": "Below the horizon"
       },
-      "invalid": "Enter RA as hours (05h 35m 16s) and Dec as degrees (-05° 23′ 23″).",
+      "invalid": "Enter RA as hours (05h 35m 16s) or degrees (83.82°), and Dec as degrees (-05° 23′ 23″).",
       "go": "Go to",
       "imageOnlyHint": "Pick a target, then press Image. The telescope goes to it, centers, focuses and starts stacking.",
       "unparkFirst": "Open the arm first: the telescope folds its arm when parked, and it cannot slew from there.",
       "enterCoordinates": "Enter coordinates",
+      "raDegreesHint": "RA in hours goes up to 24. If {{value}} is degrees, add a degree sign: {{value}}°",
+      "typedCoordinates": "Go to these coordinates",
       "goOnly": "Go to only, without imaging"
     },
     "nudge": {
@@ -2253,6 +2308,7 @@
       "seeingNote": "A rough estimate from 7Timer's weather model. Treat it as a guide, not a measurement.",
       "title": "Sky now",
       "clouds": "Clouds",
+      "cloudsTip": "Forecast for this hour. The chart below averages the hours left tonight.",
       "dew": "Dew",
       "dewRisk": {
         "none": "None",
@@ -2577,6 +2633,9 @@
           "readiness": "Ready",
           "toCheck": "to check"
         },
+        "tiny": {
+          "temperature": "Temp"
+        },
         "label": "Telescope gauges",
         "battery": "Battery",
         "temperature": "Temperature",
@@ -2624,11 +2683,13 @@
         "checks": {
           "link": {
             "title": "Connection to the telescope",
-            "hint": "Nebulis cannot reach the telescope, or it is not connected. Press Connect above."
+            "hint": "Nebulis cannot reach the telescope, or it is not connected. Press Connect above.",
+            "hintUnreachable": "The telescope does not answer, so Connect is not available yet. Check that it is on and on the same network as Nebulis. If its picture still updates while this stays red, Nebulis sees the telescope but cannot talk to it: the reason is under Unreachable at the top."
           },
           "control": {
             "title": "Control channel",
-            "hint": "Needed for the arm, battery, polar alignment and the readings on this page. Import the Seestar app file in Setup."
+            "hint": "Needed for the arm, battery, polar alignment and the readings on this page. Import the Seestar app file in Setup.",
+            "hintUnreachable": "Comes back once the telescope answers: see Connection to the telescope."
           },
           "battery": {
             "title": "Battery",
@@ -2904,7 +2965,23 @@
           "syncSubFrames": {
             "label": "Also sync sub-frames",
             "hint": "Also copies the sub-frame files, for both syncs above. They are large. This does not depend on the telescope's own sub-frame setting."
+          },
+          "keepFramesSaved": {
+            "label": "Make sure the telescope saves every frame",
+            "hint": "Before a plan, a mosaic or a run starts, turns on the telescope's Save every frame if it is saving no frames. The live mosaic and the frame review are built from them. They take space on the telescope."
           }
+        },
+        "frameSaving": {
+          "none": "Not checked since the server started.",
+          "alreadyOn": "Checked {{when}} {{before}}: the telescope was already saving its frames.",
+          "turnedOn": "Checked {{when}} {{before}}: Save every frame was off, so Nebulis turned it on.",
+          "failed": "Checked {{when}} {{before}}: Save every frame could not be turned on ({{detail}}). Turn it on in the Seestar app.",
+          "skipped": "Not checked {{when}} {{before}}: this switch was off."
+        },
+        "before": {
+          "plan": "before the plan",
+          "mosaic": "before the mosaic",
+          "run": "before the run"
         }
       },
       "dewHeater": {
@@ -3001,6 +3078,13 @@
         "summary": "Refocus when stars grow {{percent}}%, at most {{max}} times a run",
         "adjust": "Adjust",
         "hide": "Hide"
+      },
+      "autofocus": {
+        "title": "Autofocus",
+        "allScopes": "Applies to every telescope, not only this one.",
+        "viewOnly": "Only an admin can change this.",
+        "label": "Autofocus after going to a target",
+        "hint": "The telescope focuses itself after every go to a target, whether it is sent from this page or from an app. Turn it off to choose each time. A Moon, Sun or planet view is never focused automatically."
       },
       "keyBanner": "Some features need the Seestar connection key.",
       "keyBannerButton": "Open Setup",
@@ -3589,5 +3673,77 @@
     "refreshNow": "Refresh now",
     "catalogRefreshed": "Catalog refreshed",
     "refreshFailed": "Failed to refresh"
+  },
+  "plannerSection": {
+    "title": "Plan My Night preferences",
+    "description": "What Plan My Night and a catalog's Plan Tonight favor when they pick targets. Saved with your account. Web only for now: the Mac, iPhone, iPad and Android apps plan as before.",
+    "restoreDefaults": "Restore defaults",
+    "groups": {
+      "goals": "Goals",
+      "sky": "Sky",
+      "targets": "Targets",
+      "planMyNight": "Plan My Night"
+    },
+    "goalWeight": {
+      "label": "Goal weight",
+      "description": "How strongly an object with integration time left toward its goals is pulled into the plan, when Favor objects with goals left is on.",
+      "options": {
+        "light": "Light",
+        "normal": "Normal",
+        "strong": "Strong"
+      }
+    },
+    "goalsBy": {
+      "label": "Judge goals by",
+      "description": "Time: a filter is done once its goal time is shot. Signal-to-noise: a filter is done once its stack reaches the goal set in Settings > Library, and the filter closest to it is shot first. It uses Frame Analysis's figures, which stay low for short sub-frames and for objects that fill the frame, so it suits longer exposures. Where a filter has no figure, time decides.",
+      "options": {
+        "time": "Time",
+        "snr": "Signal-to-noise"
+      }
+    },
+    "moonTolerance": {
+      "label": "Moon",
+      "description": "How much a nearby Moon counts against a target. A Moon that would wash a target out always rules it out.",
+      "options": {
+        "strict": "Strict",
+        "normal": "Normal",
+        "relaxed": "Relaxed"
+      }
+    },
+    "avoidMeridian": {
+      "label": "Avoid meridian flips",
+      "description": "Leans away from a block during which the object crosses the meridian, where a German equatorial mount has to flip. Telescopes on an alt-azimuth mount, like most smart telescopes, do not need it."
+    },
+    "imaged": {
+      "label": "New objects or more data",
+      "description": "Lean toward objects you have not imaged yet, or toward adding time to objects you already have. No preference treats both the same. To leave imaged objects out entirely, use New objects only in Plan My Night.",
+      "options": {
+        "new": "New objects",
+        "neutral": "No preference",
+        "more": "More data"
+      }
+    },
+    "wellKnown": {
+      "label": "Well-known objects",
+      "description": "How much an object with a common name, such as the Orion Nebula, is favored over a catalog number.",
+      "options": {
+        "favor": "Favor",
+        "some": "A little",
+        "none": "No preference"
+      }
+    },
+    "framing": {
+      "label": "Framing",
+      "description": "How much it matters that an object fits your telescope's field. Allow mosaics stops objects that need a mosaic from losing ground.",
+      "options": {
+        "strict": "Strict",
+        "normal": "Normal",
+        "mosaics": "Allow mosaics"
+      }
+    },
+    "rememberChoices": {
+      "label": "Remember my Plan My Night choices",
+      "description": "Plan My Night opens with the length, focus, cloud limit and other choices you used last time, instead of its defaults."
+    }
   }
 }

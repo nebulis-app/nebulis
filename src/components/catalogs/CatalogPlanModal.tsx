@@ -19,6 +19,8 @@ import { useTranslation } from 'react-i18next';
 import { formatObjectName } from '../../lib/utils';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { generateNightPlan } from '../../lib/api/planner';
+import { usePlannerPreferences } from '../../hooks/usePlannerPreferences';
+import { plannerPreferencesForRequest } from '../../lib/plannerPreferences';
 import type { PlanCandidate, PlanBlock } from '../../lib/planTypes';
 import { nightWindowFor, formatPlannerDate, plannerToday, localDateKey } from '../../lib/nightWindow';
 import type { ImagingWindowPrefs } from '../../lib/imagingWindow';
@@ -128,8 +130,10 @@ export function CatalogPlanModal({
     ? [planWindow.start.toISOString(), planWindow.end.toISOString()]
     : [null, null];
 
+  // Settings → Planner: the same preferences as Plan My Night.
+  const preferences = plannerPreferencesForRequest(usePlannerPreferences());
   const planQuery = useQuery({
-    queryKey: ['catalog-night-plan', planKey[0], planKey[1], n, candidateIds, observerLat, observerLon, minAlt, moonPct],
+    queryKey: ['catalog-night-plan', planKey[0], planKey[1], n, candidateIds, observerLat, observerLon, minAlt, moonPct, preferences],
     enabled: !!planWindow && candidates.length > 0,
     staleTime: 30_000,
     queryFn: planWindow ? () => {
@@ -146,6 +150,7 @@ export function CatalogPlanModal({
         minAlt,
         moonIllumination: moonPct,
         visibleSkyMap: null,
+        preferences,
       });
     } : skipToken,
   });

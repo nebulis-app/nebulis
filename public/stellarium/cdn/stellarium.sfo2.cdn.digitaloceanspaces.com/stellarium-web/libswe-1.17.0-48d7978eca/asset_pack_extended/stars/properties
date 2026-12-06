@@ -1,8 +1,0 @@
-obs_description          = asset_pack_extended stars survey for Stellarium Mobile
-hips_release_date        = 2020-02-05T00:00Z
-hips_order_min           = 0
-min_vmag                 = 8.0
-max_vmag                 = 12.0
-type                     = stars
-hips_tile_format         = eph
-skysource_sha256         = 4beae2e72d582726d8333013bcb6f7e1eb6e1c79906ae118640ba709867b01fe

@@ -22,6 +22,11 @@ import { CALDWELL_TO_NGC, ngcToCaldwell } from './caldwellCatalog.js';
 import { RASC_FINEST_IDS } from './rascCatalog.js';
 import { ABELL_IDS } from './abellCatalog.js';
 import { BERKELEY_IDS } from './berkeleyCatalog.js';
+import { VDB_IDS } from './vdbCatalog.js';
+import { BARNARD_IDS } from './barnardCatalog.js';
+import { ARP_IDS } from './arpCatalog.js';
+import { LDN_IDS } from './ldnCatalog.js';
+import { LBN_IDS } from './lbnCatalog.js';
 
 // ─── The record ─────────────────────────────────────────────────────────────
 
@@ -35,7 +40,12 @@ export type CatalogProgram =
   | 'sharpless'
   | 'rasc'
   | 'abell'
-  | 'berkeley';
+  | 'berkeley'
+  | 'vdb'
+  | 'barnard'
+  | 'arp'
+  | 'ldn'
+  | 'lbn';
 
 /** One curated object, carrying its own designations so the alias index is
  *  derived from the record set instead of hand-maintained alongside it. */
@@ -212,13 +222,18 @@ const programsByCanonical = (() => {
   for (const id of RASC_FINEST_IDS) add(id, 'rasc');
   for (const id of ABELL_IDS) add(id, 'abell');
   for (const id of BERKELEY_IDS) add(id, 'berkeley');
+  for (const id of VDB_IDS) add(id, 'vdb');
+  for (const id of BARNARD_IDS) add(id, 'barnard');
+  for (const id of ARP_IDS) add(id, 'arp');
+  for (const id of LDN_IDS) add(id, 'ldn');
+  for (const id of LBN_IDS) add(id, 'lbn');
   return map;
 })();
 
 function programsFor(canonicalId: string): CatalogProgram[] {
   const set = programsByCanonical.get(norm(canonicalId));
   if (!set) return [];
-  return (['messier', 'caldwell', 'herschel400', 'sharpless', 'rasc', 'abell', 'berkeley'] as const)
+  return (['messier', 'caldwell', 'herschel400', 'sharpless', 'rasc', 'abell', 'berkeley', 'vdb', 'barnard', 'arp', 'ldn', 'lbn'] as const)
     .filter(p => set.has(p));
 }
 

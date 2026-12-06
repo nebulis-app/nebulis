@@ -14,9 +14,10 @@ import path from 'path';
 import type { ZodType } from 'zod';
 import { WIRE_REQUEST_SCHEMAS as PLANNER_WIRE_REQUEST_SCHEMAS } from '../../server/routes/planner';
 import { OIDC_WIRE_REQUEST_SCHEMAS } from '../../server/lib/oidc/schemas';
+import { JOURNAL_WIRE_REQUEST_SCHEMAS } from '../../server/lib/journalSchemas';
 
 /** Every request schema an app sends, from each route family. */
-const WIRE_REQUEST_SCHEMAS = { ...PLANNER_WIRE_REQUEST_SCHEMAS, ...OIDC_WIRE_REQUEST_SCHEMAS };
+const WIRE_REQUEST_SCHEMAS = { ...PLANNER_WIRE_REQUEST_SCHEMAS, ...OIDC_WIRE_REQUEST_SCHEMAS, ...JOURNAL_WIRE_REQUEST_SCHEMAS };
 
 /**
  * Wire contract between the server's request schemas and the apps that call them.
@@ -45,12 +46,16 @@ const SCHEMA_FOR_REQUEST: Record<string, ZodType> = {
   'planet-zoom-request': WIRE_REQUEST_SCHEMAS.PlanetZoomBodySchema,
   'planet-recording-request': WIRE_REQUEST_SCHEMAS.PlanetRecordingBodySchema,
   'telescope-panel-plan-request': WIRE_REQUEST_SCHEMAS.PanelPlanBodySchema,
+  'telescope-plan-request': WIRE_REQUEST_SCHEMAS.TelescopePlanBodySchema,
   'stacking-export-request': WIRE_REQUEST_SCHEMAS.StackingExportSchema,
   'processing-status-request': WIRE_REQUEST_SCHEMAS.ProcessingStatusBodySchema,
   'telescope-rig-request': WIRE_REQUEST_SCHEMAS.RigBodySchema,
   'telescope-reassign-request': WIRE_REQUEST_SCHEMAS.ReassignBodySchema,
   'telescope-test-connection-request': WIRE_REQUEST_SCHEMAS.TestConnectionBodySchema,
   'telescope-transport-request': WIRE_REQUEST_SCHEMAS.TransportBodySchema,
+  // The journal bodies: the Mac's JournalEntryInput encoder (JournalSources.swift) sends every optional as an explicit null.
+  'journal-entry-create-request': WIRE_REQUEST_SCHEMAS.JournalEntryCreateBodySchema,
+  'journal-entry-patch-request': WIRE_REQUEST_SCHEMAS.JournalEntryPatchBodySchema,
   // The site settings schema is admin-only and no app sends it, so it has no fixture entry. It is still checked for bare nullables below.
   // Fixtures are never hand-written. Phase B of docs/superpowers/plans/2026-11-17-oidc-sign-in.md: Mac done, iOS and Android to do.
 };

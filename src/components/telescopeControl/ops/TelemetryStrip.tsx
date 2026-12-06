@@ -143,6 +143,7 @@ export function TelemetryStrip({ isDark, telemetry: t, history, verdict, issues,
       <VitalTile
         isDark={isDark}
         label={o('strip.temperature')}
+        short={o('strip.tiny.temperature')}
         icon={<Thermometer className={ICON} aria-hidden="true" />}
         value={show(t?.power.cpuTempC ?? null, n => formatTemp(n, unit))}
         tip={t ? o('strip.batteryTemp', { value: show(t.power.batteryTempC, n => formatTemp(n, unit)) }) : null}

@@ -3,7 +3,7 @@
  * the map stay in Session details at the foot of the page. The hero is dark in every theme, so text is white.
  */
 import { useTranslation } from 'react-i18next';
-import { CloudSun, MapPin, Moon, NotebookPen } from 'lucide-react';
+import { CloudSun, MapPin, Moon, NotebookPen, Telescope } from 'lucide-react';
 import SunCalc from 'suncalc';
 import { useWindUnit } from '../../hooks/useWindUnit';
 import { formatWind } from '../../lib/forecastScore';
@@ -22,9 +22,11 @@ export interface NightFactsProps {
   fromTelescopeGps: boolean;
   note: string | null;
   onOpenNote: (() => void) | null;
+  /** The night's hardware: tube, reducer, camera and filters (lib/opticalGear.ts). Absent or empty when none is known. */
+  gear?: string[];
 }
 
-export function NightFacts({ weather, tempUnit, sky, location, fromTelescopeGps, note, onOpenNote }: NightFactsProps) {
+export function NightFacts({ weather, tempUnit, sky, location, fromTelescopeGps, note, onOpenNote, gear }: NightFactsProps) {
   const { t } = useTranslation('observations');
   const { isNight } = useTheme();
   const windUnit = useWindUnit();
@@ -55,6 +57,7 @@ export function NightFacts({ weather, tempUnit, sky, location, fromTelescopeGps,
     { key: 'conditions', label: t('observationDetail.nightFacts.conditions'), icon: CloudSun, value: conditions },
     { key: 'moon', label: t('observationDetail.nightFacts.moon'), icon: Moon, value: moon },
     { key: 'where', label: t('observationDetail.nightFacts.location'), icon: MapPin, value: where },
+    { key: 'gear', label: t('observationDetail.nightFacts.gear'), icon: Telescope, value: gear && gear.length > 0 ? gear.join(' · ') : null },
   ].filter(row => !!row.value);
 
   if (rows.length === 0 && !note) return null;

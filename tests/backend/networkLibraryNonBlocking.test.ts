@@ -36,24 +36,27 @@ import sharp from 'sharp';
 import db from '../../server/lib/db';
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import { resolveObjectImagePath } from '../../server/lib/library/gallery';
+import { getIntegrationBreakdownAsync, getLocalIntegrationStats, warmSubFrameHeaders } from '../../server/lib/library/integration';
 import { prewarmSessionThumbnails } from '../../server/lib/library/sessionThumbnailPrewarm';
 
 const OBJECT_ID = 'NGC6888';
 const GALLERY_REL = `${OBJECT_ID}/gallery_${OBJECT_ID}.jpg`;
 const fileUrl = (rel: string) => `/api/v1/library/file/thumbnail?path=${encodeURIComponent(rel)}`;
 
-/** Run `work` and return every synchronous exists/stat call it made under the library. */
+/** Run `work` and return every synchronous exists/stat/open call it made under the library. */
 async function syncLibraryCalls(work: () => Promise<unknown>): Promise<string[]> {
   const exists = vi.spyOn(fs, 'existsSync');
   const stat = vi.spyOn(fs, 'statSync');
+  const open = vi.spyOn(fs, 'openSync');
   try {
     await work();
-    return [...exists.mock.calls, ...stat.mock.calls]
+    return [...exists.mock.calls, ...stat.mock.calls, ...open.mock.calls]
       .map(call => String(call[0]))
       .filter(p => p.startsWith(LIBRARY_DIR + path.sep));
   } finally {
     exists.mockRestore();
     stat.mockRestore();
+    open.mockRestore();
   }
 }
 
@@ -90,5 +93,23 @@ describe('a network library never blocks the server', () => {
     const calls = await syncLibraryCalls(async () => { result = await prewarmSessionThumbnails('test'); });
     expect(result).toEqual({ warmed: 2, cached: 0, skipped: 1, errors: 0 });
     expect(calls).toEqual([]);
+  });
+
+  it('reads sub-frame headers it has not cached without opening a file synchronously', async () => {
+    const header = ['SIMPLE  =                    T', 'EXPTIME =                   10', 'END'].map(c => c.padEnd(80)).join('').padEnd(2880);
+    const works: [string, () => Promise<unknown>][] = [
+      ['nightly totals', () => getLocalIntegrationStats(OBJECT_ID)],
+      ['per filter', () => getIntegrationBreakdownAsync(OBJECT_ID)],
+      ['warm-up', () => warmSubFrameHeaders([OBJECT_ID])],
+    ];
+    for (const n of [1, 2, 3]) {
+      fs.writeFileSync(path.join(LIBRARY_DIR, OBJECT_ID, `Light_${OBJECT_ID}_10.0s_IRCUT_20260920-23000${n}.fit`), header);
+    }
+    for (const [name, work] of works) {
+      db.prepare('DELETE FROM subFrameHeaderCache').run();
+      const calls = (await syncLibraryCalls(work)).filter(p => p.endsWith('.fit'));
+      expect(calls, name).toEqual([]);
+      expect(db.prepare('SELECT COUNT(*) AS n FROM subFrameHeaderCache').get(), name).toEqual({ n: 3 });
+    }
   });
 });

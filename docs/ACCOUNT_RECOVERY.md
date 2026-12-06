@@ -42,7 +42,7 @@ If you are not sure of the exact username, list the accounts first.
 
 **Docker**:
 ```
-docker compose -f docker/docker-compose.yml exec nebulis npx tsx server/index.ts --list-users
+docker compose -f docker/docker-compose.yml exec nebulis node server/index.js --list-users
 ```
 
 It prints each account's username and role, for example:
@@ -67,7 +67,7 @@ Replace `<username>` with the account name from the list.
 
 **Docker**:
 ```
-docker compose -f docker/docker-compose.yml exec nebulis npx tsx server/index.ts --reset-password <username>
+docker compose -f docker/docker-compose.yml exec nebulis node server/index.js --reset-password <username>
 ```
 
 The tool prints a new randomly generated password:

@@ -1,0 +1,30 @@
+{
+  "autofocus" : true,
+  "date" : "2026-11-22",
+  "exposureS" : 30,
+  "focusGuard" : true,
+  "panels" : [
+    {
+      "decDegrees" : 44.31,
+      "durationMinutes" : 20,
+      "lightPollutionFilter" : false,
+      "name" : "NGC 7000 r1c1",
+      "raHours" : 20.798,
+      "startMinute" : 1230
+    },
+    {
+      "decDegrees" : 44.31,
+      "durationMinutes" : 25,
+      "lightPollutionFilter" : true,
+      "name" : "NGC 7000 r1c2",
+      "raHours" : 20.812,
+      "startMinute" : 1250
+    }
+  ],
+  "parkWhenDone" : true,
+  "sessionIds" : [
+    41,
+    42
+  ],
+  "telescopeId" : "seestar-1"
+}

@@ -15,6 +15,11 @@
       "body": "Esta es la pestaña Telescopios. Haz clic en «Añadir telescopio inteligente», elige tu modelo e introduce su dirección. El nombre del recurso compartido y los valores predeterminados se rellenan solos.",
       "hint": "No necesitas importar de inmediato, pero este paso activa las importaciones nocturnas automáticas."
     },
+    "sites": {
+      "title": "Dile desde dónde observas",
+      "body": "Este es el grupo Cielo. Abre Lugares de observación para añadir tu casa o un lugar de cielo oscuro. El pronóstico, Esta noche y el planificador usan el lugar predeterminado.",
+      "hint": "¿Lo omitiste en la configuración? Añade aquí tu primer lugar."
+    },
     "sync": {
       "title": "Sincroniza tu telescopio",
       "body": "Cuando el telescopio esté configurado, abre esta píldora de la barra superior y pulsa Sincronizar. Copia las sesiones nuevas por Wi-Fi (o USB) y las archiva en tu biblioteca automáticamente.",

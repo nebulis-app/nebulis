@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { isDiscTarget, isSunObject } from '../lib/solarObject';
 import { SolarObjectContext, useSunWording } from '../components/objectMedia/solarObjectContext';
 import { useQuery, useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
@@ -19,6 +19,8 @@ import {
 } from '../lib/api/library';
 import { getSettings } from '../lib/api/settings';
 import { getTelescopeStatus, listTelescopes } from '../lib/api/telescopes';
+import { listGear } from '../lib/api/gear';
+import { nightGearParts } from '../lib/opticalGear';
 import { getNote } from '../lib/api/notes';
 import { formatObjectTitle } from '../lib/dsoSearch';
 import { formatObservationDate, parseRaHours, parseDecDegrees } from '../lib/observationDisplay';
@@ -45,6 +47,9 @@ import { ObjectPanel } from '../components/observationDetail/ObjectPanel';
 import { ConditionsPanel } from '../components/observationDetail/ConditionsPanel';
 import { cloudVerdict } from '../lib/cloudVerdict';
 import { SessionNightPanel } from '../components/observationDetail/SessionNightPanel';
+import { NightLogbook } from '../components/logbook/NightLogbook';
+import { useNightJournal } from '../hooks/useNightJournal';
+import { entriesFor } from '../lib/logbook';
 import { SitePanel } from '../components/observationDetail/SitePanel';
 import { ObservationTabs, type ObservationTab } from '../components/observationDetail/ObservationTabs';
 import { VideoPanel } from '../components/observationDetail/VideoPanel';
@@ -57,6 +62,7 @@ import { useAuth } from '../contexts/AuthContext';
 import type { SessionFile, ProcessedImage } from '../types';
 import type { CompareItem } from '../components/observationDetail/types';
 import { invalidatePictureQueries } from '../lib/pictureQueries';
+import { setUiSetting } from '../lib/uiSettings';
 
 /** A capture timestamp ("20260330-201431", else anything `Date` reads) as a
  *  Date, or null when it is neither. */
@@ -172,13 +178,18 @@ function ObservationDetailPage() {
   });
   const toggleDetails = () => {
     setDetailsOpen(open => {
-      try { localStorage.setItem('nebulis.observationDetails', open ? 'closed' : 'open'); } catch { /* not persisted */ }
+      try { setUiSetting('nebulis.observationDetails', open ? 'closed' : 'open'); } catch { /* not persisted */ }
       return !open;
     });
   };
   // `null` until the user picks a tab; the shown tab is then derived (see
   // `activeTab` below, after the file tallies it depends on).
-  const [pinnedTab, setPinnedTab] = useState<ObservationTab | null>(null);
+  // `?tab=logbook` opens the night on its logbook (the object's Nights tab links there).
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [pinnedTab, setPinnedTab] = useState<ObservationTab | null>(searchParams.get('tab') === 'logbook' ? 'logbook' : null);
+  const nightJournal = useNightJournal(date);
+  const logbookCount = entriesFor(nightJournal.data ?? [], [objectId]).length;
 
   // Note existence, which switches the hero's Notes action to "edit".
   const { data: existingNote } = useQuery({
@@ -298,6 +309,13 @@ function ObservationDetailPage() {
   // and read by the galleryItems derivation below — a fresh array reference
   // every render would defeat any memoization those children rely on.
   const subFrames = useMemo(() => files.filter(f => f.fileType === 'sub'), [files]);
+  // The night's hardware: the optical configuration's gear, and the filters its sub-frames used.
+  const gearList = useQuery({ queryKey: ['gear'], queryFn: listGear, staleTime: 60_000 });
+  const nightGear = useMemo(() => {
+    const config = telescopeForObs?.opticalConfigs.find(c => c.id === observation?.optics?.configId) ?? null;
+    return nightGearParts(telescopeForObs?.id, config, gearList.data ?? [], observation?.optics?.fileCamera ?? null,
+      subFrames.map(f => f.filter).filter((x): x is string => !!x));
+  }, [telescopeForObs, observation?.optics, gearList.data, subFrames]);
   // With subframes synced, each frame's own timestamp and exposure say when the
   // telescope was actually capturing. Frames closer than a few minutes belong to
   // one run, so a night with a cloud break or a meridian flip shows its gap.
@@ -797,6 +815,7 @@ if (isLoading) {
     <div className="space-y-6">
       <SessionHero
         objectId={objectId}
+        onPrint={() => navigate(`/print/night/${encodeURIComponent(objectId)}/${encodeURIComponent(date)}`)}
         date={date}
         displayName={displayName}
         formattedDate={formattedDate}
@@ -833,6 +852,7 @@ if (isLoading) {
             fromTelescopeGps={!!observation && observation.siteId === null && !observation.matchedSite && observation.fileCoordinatesSource === 'exif'}
             note={existingNote?.notes?.trim() || null}
             onOpenNote={() => setNotesModalOpen(true)}
+            gear={nightGear}
           />
         )}
         onMove={observation && isAdmin ? () => setShowMoveModal(true) : null}
@@ -890,6 +910,7 @@ if (isLoading) {
             processed: processedImages.length,
             videos: videoFiles.length,
             log: logSessions.length,
+            logbook: logbookCount,
           }}
         />
 
@@ -935,6 +956,8 @@ if (isLoading) {
         )}
 
         {activeTab === 'log' && <ScopeLogPanel sessions={logSessions} />}
+
+        {activeTab === 'logbook' && <NightLogbook night={date} objectId={objectId} objectName={displayName} isAdmin={isAdmin} />}
 
         {activeTab === 'subframes' && (
         <SubframesPanel

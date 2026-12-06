@@ -2,8 +2,15 @@ import { Router, Request, Response } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import * as Wishlist from '../lib/wishlist.js';
 import { WishlistPatchBodySchema, WishlistPostBodySchema } from '../lib/wishlistSchemas.js';
+import { clearSkyDomeCache } from '../lib/skyDome.js';
 
 const router = Router();
+
+// The sky map marks wishlist objects, so any change to the list drops its cached dome.
+router.use((req: Request, res: Response, next) => {
+  if (req.method !== 'GET') res.on('finish', () => { if (res.statusCode < 400) clearSkyDomeCache(); });
+  next();
+});
 
 // GET /api/v1/wishlist
 router.get('/', (_req: Request, res: Response) => {

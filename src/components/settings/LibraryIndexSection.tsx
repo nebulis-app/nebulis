@@ -7,6 +7,7 @@ import { isIndexing, useLibraryIndexStatus } from '../../hooks/useLibraryIndexSt
 import { formatDate } from '../../lib/formatLocale';
 import { Sec } from './SettingsUI';
 import { MissingFilesModal } from './MissingFilesModal';
+import { Tip } from '../ui/Tip';
 
 function formatWhen(iso: string | null): string | null {
   if (!iso) return null;
@@ -46,19 +47,21 @@ export function LibraryIndexSection({ isDark }: { isDark: boolean }) {
       </>
     );
     if (!onOpen) return <div className={tile}>{body}</div>;
+    // What a missing file means is a tooltip on the tile, not a line under the figures.
     return (
+      <Tip text={t('libraryIndex.missingNote')} className="flex">
       <button
         type="button"
         onClick={onOpen}
-        title={t('libraryIndex.missing.view')}
         aria-label={`${label}: ${value}. ${t('libraryIndex.missing.view')}`}
-        className={`${tile} relative text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500 ${
+        className={`${tile} relative w-full text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500 ${
           isDark ? 'hover:bg-slate-700/70' : 'hover:bg-slate-100'
         }`}
       >
         {body}
         <ChevronRight className={`absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 ${subtle}`} aria-hidden="true" />
       </button>
+      </Tip>
     );
   };
   const busy = rescan.isPending || (data?.running ?? false);
@@ -97,12 +100,9 @@ export function LibraryIndexSection({ isDark }: { isDark: boolean }) {
             {t('libraryIndex.indexing', { done: data.progress.done, total: data.progress.total })}
           </p>
         )}
-        {data && data.filesMissing > 0 && (
-          <p className={`text-[0.75rem] leading-relaxed ${subtle}`}>{t('libraryIndex.missingNote')}</p>
-        )}
         <p className={`text-[0.75rem] leading-relaxed ${subtle}`}>
           {lastCheck ? t('libraryIndex.lastCheck', { time: lastCheck }) : t('libraryIndex.neverChecked')}
-          {lastFull ? ` ${t('libraryIndex.lastFull', { time: lastFull })}` : ''}
+          {lastFull ? ` · ${t('libraryIndex.lastFull', { time: lastFull })}` : ''}
         </p>
 
         <button

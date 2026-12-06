@@ -350,6 +350,11 @@ test.describe('Settings → Alerts: add, test, pause, delete', () => {
     await expect(page.getByRole('checkbox', { name: /Clear night ahead/ })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: /Import finished/ })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: /Import failed/ })).toBeChecked();
+    // Nothing in the Nebulis group is on, so it starts folded; its count says so.
+    const nebulis = page.getByRole('button', { name: /^Nebulis/ });
+    await expect(nebulis).toHaveAttribute('aria-expanded', 'false');
+    await expect(nebulis).toContainText('0 of 1');
+    await nebulis.click();
     await expect(page.getByRole('checkbox', { name: /Update available/ })).not.toBeChecked();
 
     await page.getByLabel('Name').fill('My phone');
@@ -363,6 +368,35 @@ test.describe('Settings → Alerts: add, test, pause, delete', () => {
       name: 'My phone', kind: 'ntfy', url: 'https://ntfy.sh/my-nebulis-topic',
       events: ['night.clear', 'import.finished', 'import.failed'],
     });
+  });
+
+  test('groups the alerts by when they are sent, opens the groups with something on, and keeps the help in a tooltip', async ({ page }) => {
+    await mockAlerts(page, [{ ...ntfy, events: ['night.clear', 'goal.close', 'import.failed'] }]);
+    await openAlerts(page);
+    await page.getByRole('listitem').filter({ hasText: 'My phone' }).getByRole('button', { name: 'Edit' }).click();
+    const dialog = page.getByRole('dialog');
+    const group = (name: string) => dialog.getByRole('button', { name: new RegExp(`^${name}`) });
+    await expect(group('Before the night')).toHaveAttribute('aria-expanded', 'true');
+    await expect(group('Before the night')).toContainText('2 of 6');
+    await expect(group('After the night')).toHaveAttribute('aria-expanded', 'true');
+    await expect(group('After the night')).toContainText('1 of 4');
+    await expect(group('While imaging')).toHaveAttribute('aria-expanded', 'false');
+    await expect(dialog.getByRole('checkbox', { name: /Low battery/ })).toHaveCount(0);
+
+    // Ticking in a group updates its count and does not fold it.
+    await dialog.getByRole('checkbox', { name: /Calibration missing for tonight/ }).check();
+    await expect(group('Before the night')).toContainText('3 of 6');
+    await expect(group('Before the night')).toHaveAttribute('aria-expanded', 'true');
+
+    // A folded group opens, and what is ticked inside it is saved.
+    await group('While imaging').click();
+    await dialog.getByRole('checkbox', { name: /Low battery/ }).check();
+    await expect(group('While imaging')).toContainText('1 of 6');
+
+    // The explanation is the box's description, and the (i) shows it.
+    await expect(dialog.getByRole('checkbox', { name: /Low battery/ })).toHaveAccessibleDescription(/battery is at 20% or less/);
+    await dialog.getByRole('button', { name: 'About Low battery' }).hover();
+    await expect(page.getByRole('tooltip').filter({ hasText: /battery is at 20% or less/ })).toBeVisible();
   });
 
   test('offers the clear-night extras under that event, off to begin with, and sends the ones ticked', async ({ page }) => {

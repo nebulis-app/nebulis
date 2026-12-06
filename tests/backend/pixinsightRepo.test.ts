@@ -16,7 +16,7 @@ import {
   PACKAGE_SCRIPT_PATH,
 } from '../../server/lib/pixinsightRepo';
 
-// The repository is public and read-only, and an admin switch (Settings → Features) gates it.
+// The repository is public and read-only, and an admin switch (Settings → Integrations) gates it.
 // Mounts the real router the way index.ts does, under /plugins/pixinsight.
 let server: http.Server;
 let baseUrl: string;

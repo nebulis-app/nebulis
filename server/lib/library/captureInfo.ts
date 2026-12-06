@@ -34,6 +34,7 @@ import db from '../db.js';
 import { getLibraryDir } from '../libraryPath.js';
 import { log } from '../logger.js';
 import { parseJsonRecord } from '../typeGuards.js';
+import { dwarfFilterName } from '../dwarfFilters.js';
 
 /** Sidecar filenames this module knows how to read. `meta.json` is Nebulis's
  *  own field, documented as part of the Generic SMB Layout (Help page,
@@ -160,8 +161,9 @@ export function parseCaptureInfo(text: string, fileName?: string): ParsedCapture
     : {
         exposureSec: num(o.exp),
         gain: int(o.gain),
-        // `ir` is the filter/IR-cut selection ("Astro", "Duo-Band", "IRCut").
-        filter: str(o.ir),
+        // `ir` is the filter/IR-cut selection ("Astro", "HO", "IRCut"; "HO" was
+        // "Duo-Band" on older firmware, read under its current name).
+        filter: dwarfFilterName(str(o.ir)),
         binning: str(o.binning),
         framesStacked: int(o.shotsStacked),
         framesTaken: int(o.shotsTaken),

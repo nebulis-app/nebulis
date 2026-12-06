@@ -18,7 +18,7 @@ import { stmts } from '../../server/lib/library/objects';
 import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
 import { createProfile, updateSettingsData } from '../../server/lib/telescopes';
 import { addOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
-import { assignRigSets, buildExportEntries, buildStackingPlan, type LightTrain, type StackingPlan } from '../../server/lib/library/stackingExport';
+import { assignRigSets, buildExportEntries, buildStackingPlan, rigFolderByPath, rigFolderByPathWithVariants, type LightTrain, type StackingPlan } from '../../server/lib/library/stackingExport';
 import { ASIAIR_FRAMES, writeAsiairFits } from './helpers/asiairFixtures';
 
 /**
@@ -70,14 +70,14 @@ function fitsFile(cards: string[], camera = 'ZWO ASI585MC'): Buffer {
   return Buffer.concat([Buffer.from(header, 'ascii'), Buffer.alloc(2880)]);
 }
 
-function addM31Light(telescope: string, seq: number) {
+function addM31Light(telescope: string, seq: number, objectId = 'M31') {
   const name = `Light_M31_300.0s_Bin1_L_gain100_20261002-22${seq}000_-10.0C_000${seq}.fit`;
-  fs.mkdirSync(path.join(LIBRARY_DIR, 'M31'), { recursive: true });
-  fs.writeFileSync(path.join(LIBRARY_DIR, 'M31', name), fitsFile([
+  fs.mkdirSync(path.join(LIBRARY_DIR, objectId), { recursive: true });
+  fs.writeFileSync(path.join(LIBRARY_DIR, objectId, name), fitsFile([
     str('TELESCOP', telescope), card('EXPTIME', '300'), card('GAIN', '100'), card('XBINNING', '1'), card('CCD-TEMP', '-10'),
     str('FILTER', 'L'), str('IMAGETYP', 'Light'),
   ]));
-  recordLibraryFile({ objectId: 'M31', folderName: 'M31', fileName: name, role: 'sub', captureDate: M31_NIGHT, captureTime: `22${seq}000` });
+  recordLibraryFile({ objectId, folderName: objectId, fileName: name, role: 'sub', captureDate: M31_NIGHT, captureTime: `22${seq}000` });
 }
 
 /** An M16 light whose capture software wrote the camera as `camera`. */
@@ -122,6 +122,10 @@ beforeAll(() => {
   addM31Light('Askar 91F', 1);
   addM31Light('Askar 91F', 2);
   addM31Light('RedCat 51', 3);
+  // A mosaic variant of M31: one panel through a rig the base object has, one through a rig only the mosaic used.
+  object('M31_mosaic');
+  addM31Light('Askar 91F', 4, 'M31_mosaic');
+  addM31Light('Esprit 100', 5, 'M31_mosaic');
   fs.mkdirSync(path.join(CAL(), 'Flats'), { recursive: true });
   fs.writeFileSync(path.join(CAL(), 'Flats', 'Flat_1.0s_Bin1_L_gain100_20261003-060000_-10.0C_0001.fit'), fitsFile([
     str('TELESCOP', 'Askar 91F'), card('EXPTIME', '1'), card('GAIN', '100'), card('XBINNING', '1'), str('FILTER', 'L'), str('IMAGETYP', 'Flat'),
@@ -215,6 +219,16 @@ describe('an object shot through two optical trains of one telescope', () => {
     expect((JSON.parse(content('out/manifest.json')) as StackingPlan).rigs).toHaveLength(2);
   });
 
+  it('tells the file-by-file download (PixInsight) which set folder each light goes to', async () => {
+    const byPath = rigFolderByPath(await buildStackingPlan('NGC6888', [NATIVE_NIGHT, REDUCER_NIGHT]));
+    const folders = [...byPath!.entries()].map(([p, folder]) => [p.includes(NATIVE_NIGHT.replaceAll('-', '')) ? 'native' : 'reducer', folder]);
+    expect(folders.sort()).toEqual([
+      ['native', 'RIG_Elendil-Native'], ['native', 'RIG_Elendil-Native'],
+      ['reducer', 'RIG_Elendil-Reducer-0-75x'], ['reducer', 'RIG_Elendil-Reducer-0-75x'],
+    ]);
+    expect([...byPath!.keys()].every(p => p.startsWith('NGC6888/'))).toBe(true);
+  });
+
   it('gives Siril one folder per night and filter inside each set', async () => {
     const data = await buildStackingPlan('NGC6888', [NATIVE_NIGHT, REDUCER_NIGHT]);
     const folders = [...new Set(buildExportEntries(data, 'siril', 'out').map(e => e.name.split('/'))
@@ -244,7 +258,10 @@ describe('two telescopes on one night, known only from the headers', () => {
     const [askar, redcat] = plan.groups;
     expect(askar.flat?.filter).toBe('L');
     expect(redcat.flat).toBeNull();
-    expect(redcat.issues).toContainEqual({ code: 'no_flat', severity: 'error', params: { filter: 'L' } });
+    expect(redcat.issues).toContainEqual({
+      code: 'no_flat', severity: 'error', params: { filter: 'L' },
+      nearest: { bundle: 'Flats_1s_Bin1_gain100_-10C', differs: [{ field: 'telescope', light: 'RedCat 51', set: 'Askar 91F' }] },
+    });
 
     const names = buildExportEntries(data, 'wbpp', 'out').map(e => e.name);
     expect(names.filter(n => n.includes('/Lights/')).sort()).toEqual([
@@ -256,7 +273,30 @@ describe('two telescopes on one night, known only from the headers', () => {
   });
 });
 
+describe('a pick with the object\'s variants (the PixInsight connector)', () => {
+  it('puts a variant\'s lights in the base plan\'s rig folder, and a rig only the variant used in its own', async () => {
+    const base = await buildStackingPlan('M31', [M31_NIGHT]);
+    const byPath = await rigFolderByPathWithVariants(base, 'M31', ['M31', 'M31_mosaic'], [M31_NIGHT]);
+    const rows = [...byPath!.entries()].map(([p, folder]) => [p.split('/')[0], p.match(/_(000\d)\.fit$/)![1], folder]).sort();
+    expect(rows).toEqual([
+      ['M31', '0001', 'RIG_Askar-91F'], ['M31', '0002', 'RIG_Askar-91F'], ['M31', '0003', 'RIG_RedCat-51'],
+      ['M31_mosaic', '0004', 'RIG_Askar-91F'], ['M31_mosaic', '0005', 'RIG_Esprit-100'],
+    ]);
+    // The base plan's folders, where its calibrations go, are unchanged.
+    expect(base.plan.rigs?.map(r => r.folder)).toEqual(['RIG_Askar-91F', 'RIG_RedCat-51']);
+  });
+
+  it('answers as before with no variant in the pick', async () => {
+    const base = await buildStackingPlan('M31', [M31_NIGHT]);
+    expect(await rigFolderByPathWithVariants(base, 'M31', ['M31'], [M31_NIGHT])).toEqual(rigFolderByPath(base));
+  });
+});
+
 describe('a single rig', () => {
+  it('gives the file-by-file download no set folder', async () => {
+    expect(rigFolderByPath(await buildStackingPlan('NGC891', [SINGLE_NIGHT]))).toBeNull();
+  });
+
   it('exports exactly as before: no set, no RIG_ folder, the same manifest and README', async () => {
     // One night of NGC6888: one train only, so the export is the one Nebulis made before sets existed.
     const data = await buildStackingPlan('NGC6888', [NATIVE_NIGHT]);

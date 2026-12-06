@@ -78,16 +78,18 @@ test('choices inside a View popover are neutral, because View arranges and does 
   await expect.poll(async () => (await paint(grid)).fill).toEqual([232, 237, 244, 255]);
 });
 
-test('a wishlist sorts with the shared Sort button, and its cards use micro-labels and display figures', async ({ page }) => {
+test('a wishlist has one View button for layout and order, and its choices are neutral', async ({ page }) => {
   await mockAllRoutes(page);
   await mockWishlist(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/explore?tab=wishlist');
-  const sort = page.getByRole('button', { name: /^Sort/ });
-  await expect(sort).toHaveText('Priority');
+  await expect(page.getByRole('button', { name: /^Sort/ })).toHaveCount(0);
   await expect(page.locator('select')).toHaveCount(0);
-  await sort.click();
-  await expect(page.getByRole('option', { name: 'Priority' })).toHaveAttribute('aria-selected', 'true');
+  const view = page.getByRole('button', { name: 'View options' });
+  await expect(view).toHaveText('View');
+  await view.click();
+  await expect(page.getByRole('menuitemradio', { name: 'Priority' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('menuitemradio', { name: 'Cards' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('a target card is solid, with uppercase stat labels and Space Grotesk values', async ({ page }) => {

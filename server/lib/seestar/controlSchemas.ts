@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { SOLAR_BODY_IDS } from '../solarSystem.js';
 import { DEC_BANDS } from './polarAlign.js';
 import { KEEP_DAYS_OPTIONS } from './scopeLogStore.js';
+import { PanelPlanPanelSchema } from './panelPlan.js';
 
 const targetName = z.string().trim().min(1).max(80).regex(/^[A-Za-z0-9 _.-]+$/, 'Use letters, numbers, spaces, dots, dashes and underscores only.');
 
@@ -131,7 +132,12 @@ export const planRunBody = z.object({
 
 export const telescopePlanBody = z.object({
   telescopeId: z.string().min(1),
-  sessionIds: z.array(z.number().int()).min(1).max(100),
+  /** The Planner's blocks. Empty when the night is all mosaics. */
+  sessionIds: z.array(z.number().int()).max(100).default([]),
+  /** The site-local calendar date the panel start minutes count from. Required when `panels` is set. */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be a local calendar date (YYYY-MM-DD)').optional(),
+  /** Mosaic panels, laid out and timed by the app. Sent in the same firmware plan as the sessions. */
+  panels: z.array(PanelPlanPanelSchema).max(100).optional(),
   lightPollutionFilter: z.boolean().default(false),
   /** Focus again at every target. */
   autofocus: z.boolean().default(false),
@@ -141,4 +147,7 @@ export const telescopePlanBody = z.object({
   focusGuard: z.boolean().default(false),
   /** Switch the dew heater on and off by itself from the site forecast until the plan ends. */
   dewHeater: z.boolean().default(false),
-});
+  /** Seconds per frame for the whole plan. A firmware target carries none, so mosaics set it before the plan goes out. */
+  exposureS: z.number().int().min(1).max(60).nullable().optional(),
+}).refine(v => v.sessionIds.length > 0 || (v.panels?.length ?? 0) > 0, { message: 'A plan needs at least one target.' })
+  .refine(v => !v.panels?.length || v.date !== undefined, { message: 'A plan with panels needs the date their start minutes count from.' });

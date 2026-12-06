@@ -20,12 +20,14 @@ import { useResolvedFov } from '../hooks/useResolvedFov';
 import { useWishlist } from '../hooks/useWishlist';
 import { classifyFit, objectExtentArcmin, type FitAssessment } from '../lib/telescopeFov';
 import { compareBy } from '../lib/catalogSort';
+import { getCatalogMeta } from '../lib/catalogMeta';
 import { maxAltitudeForDec } from '../lib/catalogVisibility';
 import { CatalogBoardHeader } from '../components/catalogs/CatalogBoardHeader';
 import { CatalogToolbar, type SortKey, type StatusFilter } from '../components/catalogs/CatalogToolbar';
 import { CatalogTile } from '../components/catalogs/CatalogTile';
 import { CatalogObjectModal } from '../components/catalogs/CatalogObjectModal';
 import { CatalogPlanModal } from '../components/catalogs/CatalogPlanModal';
+import { setUiSetting } from '../lib/uiSettings';
 
 function matchesSearch(obj: CatalogProgressObject, needle: string): boolean {
   return (
@@ -50,7 +52,7 @@ export function CatalogBoard() {
     try { return localStorage.getItem('catalogs.observableOnly') === '1'; } catch { return false; }
   });
   useEffect(() => {
-    try { localStorage.setItem('catalogs.observableOnly', observableOnly ? '1' : '0'); } catch { /* storage unavailable */ }
+    try { setUiSetting('catalogs.observableOnly', observableOnly ? '1' : '0'); } catch { /* storage unavailable */ }
   }, [observableOnly]);
   // Tracked by catalog id rather than grid index: an index would go stale
   // the moment a filter/sort/search change reshuffles the array underneath
@@ -190,7 +192,10 @@ export function CatalogBoard() {
   }
 
   const observableCount = progress.objects.filter(isObservable).length;
+  // A board-only survey list (the Lynds nebulas) is not in the Planner, so planning from
+  // its board would offer an object the Planner does not rank.
   const canPlan =
+    !getCatalogMeta(catalog)?.boardOnly &&
     observerLat != null && observerLon != null && progress.objects.some(o => !o.isImaged);
 
   return (

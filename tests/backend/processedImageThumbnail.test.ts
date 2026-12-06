@@ -132,4 +132,17 @@ describe('processed images auto-win the session thumbnail', () => {
     expect(observation.fileCount).toBe(0);
     expect(getLocalSessions(objectId).find(x => x.date === date)!.thumbnailUrl).toBe(observation.thumbnailUrl);
   });
+
+  it('getLocalSessions: the stack wins over the telescope\'s own _thn preview of it', () => {
+    // A Seestar writes `<stack>.jpg` and a small `<stack>_thn.jpg` beside it. Compare and the Apple TV show this
+    // picture large, so it must be the stack, the same pick the calendar makes.
+    const objectId = 'M7';
+    const date = '2026-01-28';
+    seedObjectWithStackedImage(objectId, date);
+    fs.writeFileSync(path.join(LIBRARY_DIR, objectId, `Stacked_10_${objectId}_30.0s_IRCUT_20260128-220000_thn.jpg`), 'jpg');
+
+    const stack = expectedUrl(`${objectId}/Stacked_10_${objectId}_30.0s_IRCUT_20260128-220000.jpg`);
+    expect(getLocalSessions(objectId).find(x => x.date === date)!.thumbnailUrl).toBe(stack);
+    expect(getLocalObservations().find(o => o.objectId === objectId && o.date === date)!.thumbnailUrl).toBe(stack);
+  });
 });

@@ -39,6 +39,10 @@ export default defineConfig({
     // folder) has to be made unique per file.
     // A stray `.only` would silently narrow the suite and leave CI green.
     allowOnly: false,
+    // 5 s is Vitest's default and too close to what the slow files take: bcrypt hashes a password at
+    // cost 12 and several files serve real HTTP from a listening socket. Under ten parallel workers a
+    // 15 s ceiling still catches a hang, and a busy machine stops looking like a broken test.
+    testTimeout: 15_000,
     coverage: {
       provider: 'v8',
       // A red run is the one where a coverage regression most needs to be visible.

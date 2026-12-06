@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterAll } from 'vitest';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { isSunObject } from '../../src/lib/solarObject';
 
 /** The Sun is imaged by day, so labels that say "night" for other objects say "day" for it (i18next context `sun`). */
@@ -24,7 +24,7 @@ afterAll(async () => { await i18n.changeLanguage('en'); });
 describe('Sun wording', () => {
   for (const lang of ['en', 'de', 'fr', 'es', 'nl']) {
     it(`${lang}: every sun variant exists and differs from the night wording`, async () => {
-      await i18n.changeLanguage(lang);
+      await loadLanguage(lang);
       for (const [ns, key] of SUN_KEYS) {
         const night = i18n.t(key, { ns });
         const day = i18n.t(key, { ns, context: 'sun' });

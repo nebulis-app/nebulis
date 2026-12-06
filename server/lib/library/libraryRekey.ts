@@ -70,6 +70,8 @@ export const OBJECT_ID_TABLES = [
   'processingRuns',
   'plannedSessions',
   'objectIntegrationGoals',
+  // Stored integration totals; their fingerprint names the folder and files, so a merge adds them up again.
+  'objectIntegrationTotals',
   'sessionImportLog',
   'calibrationAttachments',
   'journalEntries',

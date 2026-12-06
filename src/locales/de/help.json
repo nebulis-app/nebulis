@@ -31,6 +31,7 @@
     "frames": "Frame-Qualität und Stacking",
     "integration": "Integration und Setups",
     "annotate": "Annotieren",
+    "skyMap": "Himmelskarte",
     "telescopes": "Ein Teleskop oder eine Quelle hinzufügen",
     "customSmb": "Benutzerdefinierte SMB-Quellen",
     "importing": "Bilder importieren und synchronisieren",
@@ -43,7 +44,10 @@
     "pixinsight": "PixInsight-Integration",
     "troubleshooting": "Fehlerbehebung",
     "control": "Steuerung",
-    "controlSetup": "Steuerung einrichten"
+    "controlSetup": "Steuerung einrichten",
+    "logbook": "Logbuch",
+    "rigSetup": "Die Ausrüstung deines Rigs",
+    "reports": "Druckbare Berichte"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -108,6 +112,10 @@
     "badFrames": {
       "q": "Wie finde und entferne ich schlechte Frames?",
       "a": "Öffnen Sie die Beobachtungsseite einer Nacht und sehen Sie sich die Subframe-Liste an. Jeder Rohframe hat eine Bewertung von 0 bis 100 und eine Note „Gut“, „Mittel“ oder „Schlecht“ im Vergleich zum Rest seiner Nacht. Wählen Sie die schlechten aus und löschen Sie sie, oder markieren Sie Frames mit „Behalten“ oder „Verwerfen“, damit sie beim Export zum Stacken ausgelassen werden. Siehe Frame-Qualität und Stacking."
+    },
+    "deleteCalibration": {
+      "q": "Wie lösche ich alte Kalibrierungsbilder?",
+      "a": "Öffnen Sie Kalibrierung im oberen Menü und tippen Sie auf den Papierkorb am Ende der Zeile eines Pakets: Bias, Darks, Flats oder Flat-Darks. Nach Ihrer Bestätigung werden die Dateien des Pakets endgültig von der Festplatte gelöscht. Beim Löschen von Flats werden sie auch von den Objekten entfernt, denen sie zugeordnet sind, und der Dialog nennt diese Objekte vorher. Bilder aus einem verknüpften Ordner werden nie gelöscht, da es Ihre eigenen Dateien sind."
     },
     "locationSharing": {
       "q": "Sendet Nebulis meinen Standort irgendwohin?",
@@ -309,7 +317,7 @@
     "title": "Kataloge",
     "lead": "Verfolgen Sie Ihren Fortschritt durch klassische Beobachtungsprogramme und recherchieren Sie Ihr nächstes Ziel.",
     "step1Title": "Einen Katalog zum Durcharbeiten auswählen",
-    "step1Body": "Kataloge öffnet sich mit einer Anzeigetafel: wie viele einzigartige Objekte Sie über alle Kataloge zusammen fotografiert haben, dann eine Karte für jeden, Messier, Caldwell, Herschel 400, Sharpless, mit ihrem fotografierten Anteil und einer Aufschlüsselung nach Galaxien, Nebeln, Sternhaufen und Sonstigem. Öffnen Sie ein Board, um es zu bearbeiten.",
+    "step1Body": "Kataloge öffnet sich mit einer Anzeigetafel: wie viele einzigartige Objekte Sie über alle Kataloge zusammen fotografiert haben, dann eine Karte für jeden, Messier, Caldwell, Herschel 400, Sharpless, RASC Finest NGC, Abell, Berkeley, van den Bergh, Barnard, Arp und Lynds, mit ihrem fotografierten Anteil und einer Aufschlüsselung nach Galaxien, Nebeln, Sternhaufen und Sonstigem. Öffnen Sie ein Board, um es zu bearbeiten.",
     "step1Alt": "Kataloge-Startseite mit dem Gesamtfortschritt und Katalogkarten für Messier, Caldwell, Herschel 400 und Sharpless mit fotografierten Anteilen",
     "step1Caption": "Kataloge → Übersicht",
     "step2Title": "Einen Katalog durchsuchen und sehen, was noch fehlt",
@@ -395,9 +403,13 @@
     "step4Alt": "Der Dialog „Bilder analysieren“ mit Nachtauswahl und Frame-Liste",
     "step4Caption": "Objektseite → Bilder analysieren",
     "step5Title": "Export zum Stacken",
-    "step5Body": "Öffnen Sie das ...-Menü des Objekts und wählen Sie „Export zum Stacken“. Wählen Sie die gewünschten Nächte, und Nebulis erstellt eine ZIP-Datei mit den behaltenen Lights. Es fügt die passenden Darks, Flats, Flat-Darks und Bias aus Ihrer Kalibrierungsbibliothek hinzu, angeordnet für PixInsight WBPP oder Siril, und listet vor dem Download auf, was fehlt. „Subs kombinieren“ kann verworfene und schlechte Frames ebenfalls auslassen.",
+    "step5Body": "Öffnen Sie das ...-Menü des Objekts und wählen Sie „Export zum Stacken“. Wählen Sie die gewünschten Nächte, und Nebulis erstellt eine ZIP-Datei mit den behaltenen Lights. Es fügt die passenden Darks, Flats, Flat-Darks und Bias aus Ihrer Kalibrierungsbibliothek hinzu, angeordnet für PixInsight WBPP oder Siril, und listet vor dem Download auf, was fehlt. „Subs kombinieren“ kann verworfene und schlechte Frames ebenfalls auslassen. Flats werden nach dem Kamerawinkel der Lights zugeordnet. In einer Nacht mit Meridian-Flip dreht sich der Winkel der ASIAIR um 180°, während die Kamera bleibt, wie sie ist: Flats von beiden Seiten kalibrieren die ganze Nacht.",
     "step5Alt": "Der Dialog „Export zum Stacken“ mit gewählten Nächten, den passenden Kalibrierungsframes und einer Liste dessen, was fehlt",
     "step5Caption": "Objektseite → Export zum Stacken",
+    "step6Title": "Sehen, welche Kalibrierung fehlt",
+    "step6Body": "Die Seite Kalibrierung beginnt mit „Was fehlt“: die Darks, Flats und Flat-Darks oder Bias, für die den Nächten der letzten 7, 30 oder 90 Tage ein Satz fehlt, so zugeordnet wie beim „Export zum Stacken“. Nächte, die ein einziger Satz abdecken würde, teilen sich eine Zeile: Drei Nächte mit 300 s, Gain 100 und −10 °C brauchen nur einen Satz Darks. Öffnen Sie eine Zeile, um ihre Nächte zu sehen. Hat die Bibliothek einen ähnlichen Satz, nennt die Zeile, was ihn ausschließt, zum Beispiel Gain 120 statt 100 oder die Brennweite eines 0,75x-Reducers. Fahren Sie auf der Objektseite über die Spalte Kalibrierung einer Nacht, um dasselbe zu lesen. Flats passen nur zu Aufnahmen mit derselben Brennweite: Mit einem Reducer aufgenommene Flats kalibrieren nie eine Nacht ohne ihn.",
+    "step6Alt": "Die Karte „Was fehlt“ auf der Seite Kalibrierung, mit aufzunehmenden Darks und Flats und den Nächten, die darauf warten",
+    "step6Caption": "Kalibrierung → Was fehlt",
     "note": "Frame-Bewertungen werden im Vergleich zum Rest derselben Nacht gemessen. Ein schlechter Frame ist also einer, der für diese Nacht schwach ist, nicht einer, der einen festen Maßstab verfehlt."
   },
   "integration": {
@@ -418,7 +430,28 @@
     "step4Title": "Nach Setup gruppieren und filtern",
     "step4Body": "Die Objektseite kann Nächte nach Setup gruppieren. Die Beobachtungsliste hat eine Spalte „Setup“ und einen Setup-Filter.",
     "step4Alt": "Eine Objektseite mit nach Setup gruppierten Nächten",
-    "step4Caption": "Objektseite → Nach Setup gruppieren"
+    "step4Caption": "Objektseite → Nach Setup gruppieren",
+    "step5Title": "Sehen, wie weit jeder Filter von einem sauberen Ergebnis entfernt ist",
+    "step5Body": "Unter der Zeit jedes Filters zeigt die Karte Integration sein Signal-Rausch-Verhältnis: wie weit der hellere Teil des Objekts im Stack aus dem Rauschen des Himmels heraussticht, geschätzt aus den Aufnahmen, die die Frame-Analyse gemessen hat. Danach folgen die Stunden, die noch bis zum Ziel unter Einstellungen → Bibliothek → Ziel für das Signal-Rausch-Verhältnis fehlen (standardmäßig 100). Fahren Sie darüber, um zu sehen, aus wie vielen Aufnahmen es stammt und was eine weitere Stunde bringt. Aufnahmen, die Sie verworfen haben oder die die Frame-Analyse als schlecht bewertet hat, zählen nicht, und eine dunstige zählt wenig, wie in einem gewichteten Stack.",
+    "step5Alt": "Die Karte Integration mit dem Signal-Rausch-Verhältnis jedes Filters und den Stunden bis zum Ziel",
+    "step5Caption": "Objektseite → Integration → Signal-Rausch-Verhältnis"
+  },
+  "skyMap": {
+    "title": "Himmelskarte",
+    "lead": "Der Himmel dieser Nacht von deinem Standort aus, mit dem, was du fotografiert hast, was auf deiner Wunschliste steht, und dem übrigen Katalog.",
+    "step1Title": "Die Himmelskarte öffnen",
+    "step1Body": "Klicke in Entdecken oben auf Himmelskarte, oder nimm Himmelskarte unter Einstellungen → Allgemein → Navigationsleiste in die Leiste auf. Die Ansicht Himmel zeigt Sterne, Sternbilder und deinen Horizont, mit deinen Objekten als fotografiert, auf der Wunschliste oder noch im Katalog. Die Liste daneben zeigt, was gerade aufgegangen ist. Zieh die Leiste unter der Karte durch die Nacht, und tippe auf ein Objekt für seine Höhe, einen Link dorthin und das Bildfeld deines Teleskops darauf.",
+    "step1Alt": "Die Himmelskarte: der Himmel dieser Nacht mit den fotografierten Objekten, der Liste der aufgegangenen und der Zeitleiste der Nacht",
+    "step1Caption": "Entdecken → Himmelskarte",
+    "step2Title": "Sehen, wie weit sie entfernt sind",
+    "step2Body": "Universum zeigt dieselben Objekte maßstabsgetreu dort, wo sie in der Milchstraße und darüber hinaus liegen. Scrolle oder ziehe mit zwei Fingern von der Nachbarschaft der Sonne bis zum tiefen Himmel; die Leiste unten zeigt ihre Entfernungen.",
+    "step2Alt": "Die Ansicht Universum: die Milchstraße von oben, mit der Sonne und den fotografierten Objekten",
+    "step2Caption": "Himmelskarte → Universum",
+    "step3Title": "Auf dem Telefon",
+    "step3Body": "Die Karte steht oben, darunter die Liste der aufgegangenen Objekte, die Details des gewählten Objekts und die Zeitleiste der Nacht. Zieh am Himmel, um ihn durch die Nacht zu drehen, zoome mit zwei Fingern auf einen Teil davon, und tippe auf ein Objekt für seine Details.",
+    "step3Alt": "Die Himmelskarte auf einem Telefon",
+    "step3Caption": "Himmelskarte auf dem Telefon",
+    "note": "Alles wird auf deinem Server berechnet: kein externer Dienst wird aufgerufen."
   },
   "annotate": {
     "title": "Annotieren",
@@ -436,6 +469,22 @@
     "step3Alt": "Der Download-Dialog mit der Frage, ob das Original behalten oder ein JPEG mit den Ringen gespeichert werden soll",
     "step3Caption": "Betrachter → Herunterladen",
     "note": "Annotieren gibt es jetzt in der Web-App. Aktualisieren Sie die Apps für iPhone, iPad und Android, um es auch dort zu nutzen."
+  },
+  "logbook": {
+    "title": "Logbuch",
+    "lead": "Notieren Sie, was beim Aufnehmen passiert, in der Reihenfolge, in der es passiert: was Sie gesehen haben, welche Probleme auftraten, und alles andere.",
+    "step1Title": "Im Laufe der Nacht notieren",
+    "step1Body": "Öffnen Sie auf der Seite einer Nacht den Tab Logbuch. Wählen Sie Beobachtung, Problem oder Notiz, behalten oder ändern Sie die Uhrzeit, tippen Sie eine Zeile und drücken Sie Enter. Ein Eintrag gilt für die ganze Nacht und erscheint bei jedem in dieser Nacht aufgenommenen Objekt, außer Sie aktivieren Nur mit dem Namen des Objekts.",
+    "step1Alt": "Der Logbuch-Tab einer Nacht mit Problemen nach Uhrzeit",
+    "step1Caption": "Nachtseite → Logbuch",
+    "step2Title": "Nächte mit Problemen erkennen",
+    "step2Body": "Im Tab Nächte eines Objekts zählt eine Markierung neben einer Nacht ihre Einträge, rot, wenn einer ein Problem ist. Ein Klick öffnet das Logbuch dieser Nacht.",
+    "step2Alt": "Der Tab Nächte mit roten Problem-Markierungen neben drei Nächten",
+    "step2Caption": "Objektseite → Nächte",
+    "step3Title": "Alle Nächte an einem Ort lesen",
+    "step3Body": "Die Seite Logbuch zeigt die Einträge jeder Nacht mit den in dieser Nacht aufgenommenen Objekten. Filtern Sie nach Art, durchsuchen Sie den Text oder tragen Sie etwas für eine beliebige Nacht ein. Der Menüpunkt ist zunächst ausgeblendet: Aktivieren Sie ihn unter Einstellungen → Allgemein → Navigationsleiste.",
+    "step3Alt": "Die Logbuch-Seite mit den Einträgen einer Nacht unter ihrem Datum",
+    "step3Caption": "Logbuch"
   },
   "control": {
     "title": "Steuerung",
@@ -501,7 +550,7 @@
     "step1Alt": "Einstellungen → Benachrichtigungen mit einer Kanalliste und dem Formular zum Hinzufügen eines Kanals",
     "step1Caption": "Einstellungen → Benachrichtigungen → Kanäle",
     "step2Title": "Die Ereignisse wählen",
-    "step2Body": "Wählen Sie für jeden Kanal die Ereignisse: eine klare Nacht naht, ein Import ist fertig oder fehlgeschlagen, oder ein Update ist verfügbar. Kanäle lassen sich pausieren. Die Prüfung auf klare Nächte läuft einmal jeden Abend zu einer Zeit, die Sie festlegen. Nachrichten gibt es auf Englisch, Französisch, Deutsch, Spanisch und Niederländisch.",
+    "step2Body": "Wählen Sie für jeden Kanal die Ereignisse: eine klare Nacht naht, ein Import ist fertig oder fehlgeschlagen, oder ein Update ist verfügbar. Kanäle lassen sich pausieren. Die Prüfung auf klare Nächte läuft einmal jeden Abend zu einer Zeit, die Sie festlegen. Nachrichten gibt es auf Englisch, Französisch, Deutsch, Spanisch und Niederländisch. „Kalibrierung fehlt für heute Nacht“ nennt zur selben Abendzeit die Darks, Flats und Bias, die die geplanten Ziele brauchen und die in Ihrer Kalibrierungsbibliothek fehlen, damit Sie sie vorher aufnehmen können.",
     "step2Alt": "Die Ereignisschalter eines Kanals und die Uhrzeit für klare Nächte",
     "step2Caption": "Benachrichtigungen → Ereignisse",
     "step3Title": "Push an iPhones",
@@ -783,16 +832,16 @@
   },
   "pixinsight": {
     "title": "PixInsight-Integration",
-    "lead": "Durchsuchen Sie Ihre Bibliothek direkt in PixInsight, laden Sie die Subframes einer Nacht herunter, finden Sie passende Kalibrierungsframes und sichern Sie Ihre Bearbeitungsprojekte. Schalten Sie die Integration zuerst unter Einstellungen → Integrationen ein.",
+    "lead": "Durchsuchen Sie Ihre Bibliothek direkt in PixInsight, laden Sie die Subframes einer Nacht mit ihren Kalibrierungsframes herunter, veröffentlichen Sie Ihr fertiges Bild und sichern Sie Ihre Bearbeitungsprojekte. Schalten Sie die Integration zuerst unter Einstellungen → Integrationen ein.",
     "step1Title": "Einschalten",
     "step1Body": "Öffnen Sie Einstellungen → Integrationen, schalten Sie die PixInsight-Integration ein und speichern Sie. Nebulis stellt den Connector dann unter seiner eigenen Adresse bereit.",
     "step2Title": "Nebulis-Repository in PixInsight hinzufügen",
-    "step2Body": "Wähle in PixInsight Resources → Updates → Manage Repositories → Add und füge die unter dem Schalter angezeigte Repository-URL ein (mit abschließendem Schrägstrich). Führe dann Resources → Updates → Check for Updates aus, wende das Update an und starte PixInsight neu. Nach einem Nebulis-Upgrade hält dieselbe Prüfung den Connector aktuell.",
+    "step2Body": "Wählen Sie in PixInsight Resources → Updates → Manage Repositories → Add und fügen Sie die unter dem Schalter angezeigte Repository-URL ein (mit abschließendem Schrägstrich). Führen Sie dann Resources → Updates → Check for Updates aus, wenden Sie das Update an und starten Sie PixInsight neu. Nach einem Nebulis-Upgrade hält dieselbe Prüfung den Connector aktuell.",
     "step3Title": "API-Schlüssel erstellen",
-    "step3Body": "Öffne Einstellungen → API-Schlüssel, erstelle einen nach deinem Computer benannten Schlüssel und kopiere ihn. Er wird nur einmal angezeigt. Der Schlüssel hat deine Rechte: Ein Admin-Schlüssel kann Projektdateien hochladen, ein Betrachter-Schlüssel nur durchsuchen und herunterladen.",
+    "step3Body": "Öffnen Sie Einstellungen → API-Schlüssel, erstellen Sie einen nach Ihrem Computer benannten Schlüssel und kopieren Sie ihn. Er wird nur einmal angezeigt. Der Schlüssel hat Ihre Rechte: Ein Admin-Schlüssel kann Bilder veröffentlichen und Projektdateien hochladen, ein Betrachter-Schlüssel nur durchsuchen und herunterladen.",
     "step4Title": "Verbinden und nutzen",
-    "step4Body": "Öffne in PixInsight Script → Nebulis → Nebulis Connector, klicke auf Einstellungen, gib die Adresse dieses Servers und den Schlüssel ein und teste die Verbindung. „Library & Download“ lädt die Einzelbilder einer Nacht, „Calibration Library“ findet passende Darks, Flats und Bias, und „Project Sync“ legt Prozess-Icons und Projektdateien beim Objekt unter Projektarchive ab.",
-    "troubleshooting": "Unter der Repository-URL erscheint nichts, wenn die Funktion ausgeschaltet ist. Zum Hochladen von Projektdateien wird der Befehl curl benötigt, der in Windows 10 und neuer, macOS und den meisten Linux-Systemen enthalten ist."
+    "step4Body": "Öffnen Sie in PixInsight Script → Nebulis → Nebulis Connector und klicken Sie auf Settings. „Find“ sucht diesen Server in Ihrem Netzwerk und trägt seine Adresse ein, oder Sie geben sie selbst ein. Fügen Sie den Schlüssel ein und testen Sie die Verbindung. „Library & Download“ lädt die Einzelbilder der angehakten Nächte und Filter, auf Wunsch nur die behaltenen, in einen Ordner pro Nacht und Filter, mit den passenden Darks, Flats und Bias, wie sie „Export zum Stacken“ auswählt. Bereits heruntergeladene Nächte sind nicht angehakt, und jeder Lauf lädt nur, was noch fehlt. Ein Objekt, das mit mehreren Ausrüstungen aufgenommen wurde, bekommt einen Ordner pro Ausrüstung, damit WBPP sie nie vermischt. „Calibration Library“ findet passende Darks, Flats und Bias. „Project Sync“ veröffentlicht das geöffnete Bild beim Objekt, kann es als Bearbeitet markieren und legt Prozess-Icons und Projektdateien unter Projektarchive ab.",
+    "troubleshooting": "Unter der Repository-URL erscheint nichts, wenn die Funktion unter Einstellungen → Integrationen ausgeschaltet ist. Nimmt PixInsight die Adresse nicht an (Nebulis liefert nur http, manche PixInsight-Versionen verlangen https), installieren Sie das Skript von Hand: Öffnen Sie die Repository-URL im Browser, laden Sie NebulisConnector.js in einen eigenen Ordner herunter, wählen Sie dann in PixInsight Script → Feature Scripts → Add und diesen Ordner. Es erscheint unter Script → Nebulis → Nebulis Connector. Ein von Hand installiertes Skript aktualisiert sich nicht selbst, laden Sie es also nach einem Nebulis-Upgrade erneut herunter. Geben Sie in seinen Einstellungen die Adresse des Servers ein, etwa http://192.168.1.10:8080, nicht die Repository-URL. Downloads und Uploads laufen über den Befehl curl, der in Windows 10 und neuer, macOS und den meisten Linux-Systemen enthalten ist. „Find“ braucht zusätzlich PowerShell (Windows), Perl oder Python 3 und den UDP-Port 47890 offen zum Server."
   },
   "troubleshooting": {
     "title": "Fehlerbehebung",
@@ -801,7 +850,8 @@
     "bullet2": "Ein Import hängt oder ist langsam: Schwaches Wi-Fi und große FITS-Dateien sind die üblichen Ursachen. Abbrechen und erneut versuchen; er setzt dort fort, wo er aufgehört hat.",
     "bullet3": "Eine neue Sitzung erscheint nicht: Löschen Sie Filter in der Bibliothek, prüfen Sie das Importprotokoll auf der Sicherungsseite, und führen Sie den Import dann erneut aus.",
     "bullet4": "Der Planer ist leer: Fast immer ist der Standort nicht gesetzt oder die Mindesthöhe zu hoch. Prüfen Sie Einstellungen → Himmel und senken Sie sie.",
-    "bullet5": "Die Bibliothek sagt, sie sei nicht verfügbar: Prüfen Sie, ob das Laufwerk, auf dem sie gespeichert ist, angeschlossen ist, oder ob die Netzwerkfreigabe erreichbar ist."
+    "bullet5": "Die Bibliothek sagt, sie sei nicht verfügbar: Prüfen Sie, ob das Laufwerk, auf dem sie gespeichert ist, angeschlossen ist, oder ob die Netzwerkfreigabe erreichbar ist.",
+    "bullet6": "Die Seite Steuerung zeigt Nicht erreichbar, während das Bild des Teleskops sich weiter aktualisiert: Bild und Steuerung nutzen zwei getrennte Verbindungen, und nur die Steuerung schlägt fehl. Öffnen Sie den Hinweis Nicht erreichbar, um den Grund zu lesen. Steht dort, dass die Verbindung geschlossen wurde, aktualisieren Sie Nebulis: Eine neuere Seestar-Firmware kann ein neueres Nebulis erfordern. Das Server-Log sagt dasselbe, einmal, in einer Zeile, die mit [control] telescope status could not be read beginnt."
   },
   "mobileAppsPromo": {
     "title": "Nebulis Mobile Apps",
@@ -1005,5 +1055,38 @@
     "networkBody": "Wählen Sie für ein NAS, eine PC-Freigabe oder eine andere Kamera <1>Andere (benutzerdefinierte SMB-Freigabe)</1> als Teleskoptyp und geben Sie dann Host und Freigabename ein.",
     "networkAlt": "Teleskoptyp gesetzt auf Andere (benutzerdefinierte SMB-Freigabe), mit eingegebenem Hostnamen 192.168.1.50 und SMB-Freigabename Astronomy",
     "networkCaption": "Intelligentes Teleskop hinzufügen → Andere (benutzerdefinierte SMB-Freigabe)"
+  },
+  "rigSetup": {
+    "title": "Die Ausrüstung deines Rigs",
+    "lead": "Sag Nebulis einmal, woraus ein ASIAIR- oder eigenes Rig besteht. Es benennt Kamera und Filter jeder Nacht, und der Planer nutzt sie.",
+    "step1Title": "Ausrüstung eintragen",
+    "step1Body": "Bearbeite das Teleskop unter Einstellungen -> Teleskope und öffne den Reiter Aufbau. Trage Teleskop, Kamera, Filterrad, Montierung, Fokussierer und Rotator ein: Ein Name verknüpft vorhandene Ausrüstung oder fügt sie hinzu, eine Korrektur benennt sie um, ein leeres Feld entfernt sie. Jeder Filtername aus deinen Aufnahmen, etwa H oder SII, wird dem passenden Filter zugeordnet. Automatisch zuordnen füllt aus, was die Aufnahmen verraten, den Rest korrigierst du.",
+    "step1Alt": "Der Reiter Aufbau mit Teleskop, Kamera, Filterrad, Fokussierer, Rotator und zwei Filtern für H und SII",
+    "step1Caption": "Einstellungen -> Teleskope -> Aufbau",
+    "step2Title": "Den Reducer einer optischen Konfiguration zuordnen",
+    "step2Body": "Die Ausrüstung bleibt gleich, egal welcher Strahlengang montiert ist. Jede optische Konfiguration, etwa Nativ oder Reducer 0,75x, fügt nur ihren Reducer hinzu, neben Brennweite und Sensor.",
+    "step2Alt": "Eine optische Konfiguration in Bearbeitung, mit ihrem Reducer",
+    "step2Caption": "Aufbau -> Optische Konfigurationen",
+    "step3Title": "Auf jeder Nacht sehen",
+    "step3Body": "Die Seite einer Nacht zeigt unter dem Titel Teleskop, Reducer und Kamera sowie die Filter mit ihrem Namen. Der Planer liest Farbe oder Mono und die Filter aus der Ausrüstung.",
+    "step3Alt": "Eine Nachtseite mit Teleskop, Kamera und Filter unter dem Titel",
+    "step3Caption": "Beobachtung -> Ausrüstungszeile",
+    "note": "Ohne eigene Angabe folgt Farbe oder Mono aus dem Kameramodell: MC ist Farbe, MM ist Mono."
+  },
+  "reports": {
+    "title": "Druckbare Berichte",
+    "lead": "Drucken Sie eine Nacht, ein Objekt oder das Logbuch als sauberes A4-Blatt, oder speichern Sie es mit dem Druckdialog des Browsers als PDF.",
+    "step1Title": "Bericht einer Nacht",
+    "step1Body": "Öffnen Sie auf der Seite einer Nacht das Menü … und wählen Sie Drucken / PDF. Das Blatt zeigt die Integration pro Filter, behaltene und verworfene Aufnahmen, die Kalibrierung jeder Gruppe von Lights, die Bedingungen, Ihre Notizen und das Logbuch der Nacht.",
+    "step1Alt": "Ein druckbarer Nachtbericht mit Zusammenfassung, Qualität, Kalibrierung, Bedingungen und Logbuch",
+    "step1Caption": "Nachtseite → … → Drucken / PDF",
+    "step2Title": "Bericht eines Objekts",
+    "step2Body": "Auch auf der Seite eines Objekts hat das Menü … Drucken / PDF: die Integration pro Filter gegenüber Ihren Zielen, und jede Nacht mit Integration, behaltenen Aufnahmen, Kalibrierung und Logbucheinträgen.",
+    "step2Alt": "Ein druckbarer Objektbericht mit seinen Nächten",
+    "step2Caption": "Objektseite → … → Drucken / PDF",
+    "step3Title": "Das Logbuch drucken",
+    "step3Body": "Auf der Seite Logbuch druckt Drucken / PDF die Einträge so, wie sie dort gefiltert sind. Wählen Sie im Druckdialog Als PDF speichern für eine Datei.",
+    "step3Alt": "Das Logbuch als druckbares Blatt, Nacht für Nacht",
+    "step3Caption": "Logbuch → Drucken / PDF"
   }
 }

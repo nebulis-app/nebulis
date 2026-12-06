@@ -37,7 +37,6 @@ import { nightSafeColor } from '../../lib/nightSafeColor';
 import { TransportEditorModal } from './TransportEditorModal';
 import { Sec, AddListButton } from './SettingsUI';
 import { CalibrationValidityRow } from './CalibrationSettingsSection';
-import { AutofocusAfterGotoRow } from './AutofocusAfterGotoRow';
 import type { Settings as SettingsType } from '../../types';
 import { ConfirmModal } from '../ConfirmModal';
 
@@ -293,15 +292,6 @@ export function ConnectionSection({
         <div className={`border-t ${isDark ? 'border-slate-800/70' : 'border-slate-100'}`}>
           <CalibrationValidityRow isDark={isDark} form={form} setForm={setForm} />
         </div>
-      </div>
-
-      {/* How the telescopes behave when Nebulis sends them somewhere, whichever telescope it is. */}
-      <div
-        className={`mt-3 rounded-xl border overflow-hidden ${
-          isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
-        }`}
-      >
-        <AutofocusAfterGotoRow isDark={isDark} form={form} setForm={setForm} />
       </div>
 
       {archived.length > 0 && (

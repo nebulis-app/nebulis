@@ -28,6 +28,7 @@ describe('post-import pipeline guard', () => {
     { call: 'warmObjectThumbnails(', allowed: ['lib/library/postImport.ts', 'lib/library/galleryThumbnailWarm.ts'] },
     { call: 'prewarmSessionThumbnails(', allowed: ['lib/library/postImport.ts', 'lib/library/sessionThumbnailPrewarm.ts'] },
     { call: 'warmSubFrameHeaders(', allowed: ['lib/library/postImport.ts', 'lib/library/integration.ts'] },
+    { call: 'refreshIntegrationTotals(', allowed: ['lib/library/postImport.ts', 'lib/library/integration.ts'] },
     { call: 'enqueueSessionWeatherBackfill(', allowed: ['lib/library/postImport.ts', 'lib/library/observations.ts'] },
     // The library index pass. The Rescan route is a user asking for one directly, not an import path.
     { call: 'reconcileLibraryIndex(', allowed: ['lib/library/postImport.ts', 'lib/library/libraryIndex.ts', 'routes/library.ts'] },

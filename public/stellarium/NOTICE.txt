@@ -1,0 +1,32 @@
+Stellarium Web in Nebulis
+=========================
+
+This folder holds a copy of Stellarium Web, the sky engine made by the Stellarium team
+(Stellarium Labs). It is used by the Sky tab on the Control page and by the sky map.
+
+  Project:  https://stellarium-web.org
+  Source:   https://github.com/Stellarium/stellarium-web-engine
+  License:  GNU Affero General Public License, version 3 (the text is in LICENSE-AGPL-3.0.txt,
+            next to this file). Stellarium Web is also offered under a commercial license; Nebulis
+            uses it under the AGPL-3.0.
+
+What Nebulis changed
+--------------------
+The engine and the frontend are Stellarium's own files, with these changes:
+  - Web addresses that pointed at Stellarium's servers now point at the Nebulis server, so the
+    page contacts nothing else (the rewrite is scripts/stellarium-rewrite.mjs).
+  - Analytics and third-party fonts are removed from the page.
+  - Nebulis adds its own scripts beside it: nebulis-sky.js, nebulis-geo.js, nebulis-state.js and
+    nebulis-embed.js (sources: scripts/stellarium-*.js in the Nebulis repository).
+Everything that makes this copy, including scripts/mirror-stellarium.mjs, is in the Nebulis source
+repository.
+
+Data and credits
+----------------
+  - Sky pictures: Digitized Sky Survey, STScI/NASA, colored and HEALPix-tiled by CDS.
+    Terms: http://archive.stsci.edu/dss/copyright.html
+  - Star and deep-sky catalogs, the Milky Way and the Gaia star tiles: Stellarium Labs.
+  - Moon texture: prepared by Ruslan at Stellarium Labs from images by Oleg Pluton
+    (Helleformer), CC BY 4.0. Moon normal map: Stellarium Labs, CC BY 4.0.
+  - Sky cultures (skycultures/<name>/description.md): each one names its authors and its license.
+More data is fetched from Stellarium's servers as an area is viewed and is theirs under their terms.

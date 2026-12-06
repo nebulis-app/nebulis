@@ -179,6 +179,7 @@
     "peaksAt": "{{deg}}°",
     "peaksAtAround": "{{deg}}° · peak {{time}}",
     "peaksAtTitle": "Peaks at {{deg}}° tonight",
+    "upWindowTitle": "Above your minimum from {{from}} to {{to}}. The tick is its highest point.",
     "peaksAtAroundTitle": "Peaks at {{deg}}° around {{time}}",
     "showDetailsFor": "Show details for {{name}}",
     "showDetails": "Show details",
@@ -256,6 +257,7 @@
     "planTonightTitle": "Plan tonight: {{length}} at its highest free point",
     "planAnotherNight": "Plan another night…",
     "openPlanner": "Open Planner",
+    "openCatalogs": "Open Catalogs",
     "scheduledToastMany": "{{count}} targets planned for tonight",
     "scheduledToast": "{{name}} planned for {{start}}–{{end}}",
     "scheduledAt": "Scheduled {{range}}",
@@ -280,8 +282,14 @@
     "scheduleFailedNoRoom": "Couldn't add {{name}}. Not enough time left in tonight's window for a full block.",
     "scheduleFailedSomeNoRoom": "Added {{scheduled}} of {{total}}. The rest didn't fit in what's left of tonight's window.",
     "notesPlaceholder": "Add a note...",
-    "searchPlaceholder": "Search your wishlist...",
+    "searchPlaceholder": "Filter your wishlist...",
     "sortLabel": "Sort:",
+    "viewButton": "View",
+    "viewLabel": "View options",
+    "layoutHeading": "Layout",
+    "layoutGrid": "Cards",
+    "layoutList": "List",
+    "sortHeading": "Sort by",
     "sortPriority": "Priority",
     "sortName": "Name",
     "sortMagnitude": "Magnitude",
@@ -309,6 +317,8 @@
     "windowUnavailable": "Couldn't find this object's coordinates.",
     "setLocationForWindow": "Set your location in Settings to see the best imaging window.",
     "openInPlanner": "Open {{name}} in the Planner",
+    "openInSkyMap": "Open in sky map",
+    "openInSkyMapNamed": "Open {{name}} in the sky map",
     "findSimilar": "Find more like {{name}} in Explore",
     "checkingTonight": "Checking tonight..."
   },
@@ -357,7 +367,8 @@
     "addToWishlist": "Add to wishlist",
     "viewLargerImage": "View larger image",
     "referenceImageAlt": "Reference image of {{id}}",
-    "planNight": "Plan a night"
+    "planNight": "Plan a night",
+    "showOnSkyMap": "Show on sky map"
   },
   "planCalendar": {
     "previousMonth": "Previous month",
@@ -632,5 +643,141 @@
     "objectTitle": "Where it is",
     "openPlanner": "Plan it",
     "ephemeris": "Ephemeris of {{designation}} (JPL)"
+  },
+  "skyMap": {
+    "title": "Sky map",
+    "backTo": "Back to {{page}}",
+    "back": "Back",
+    "subtitle": "Tonight's sky over {{site}}: what you have imaged, what is on your wishlist, and the rest of the catalog.",
+    "subtitleNoSite": "Tonight's sky: what you have imaged, what is on your wishlist, and the rest of the catalog.",
+    "locationPrompt": "Set your location to see your sky.",
+    "loading": "Loading the sky…",
+    "loadFailed": "Could not load your objects. The stars are still shown.",
+    "filterLabel": "Show on the map",
+    "status": {
+      "imaged": "Imaged",
+      "wishlist": "Wishlist",
+      "catalog": "Catalog"
+    },
+    "resetView": "Reset view",
+    "canvasLabel": "Sky map of {{site}} at {{time}}. The list of your objects beside the map selects them by keyboard.",
+    "fold": {
+      "hide": "Fold {{panel}}",
+      "show": "Show {{panel}}"
+    },
+    "hint": "Drag to move, pinch or scroll to zoom, tap an object for its details.",
+    "time": {
+      "label": "Time of night",
+      "now": "Now",
+      "shownAt": "Sky at {{time}}"
+    },
+    "marks": {
+      "sunset": "Sunset",
+      "nightFalls": "Dark",
+      "nightEnds": "Dawn",
+      "sunrise": "Sunrise",
+      "imagingShort": "Imaging {{from}} to {{to}}"
+    },
+    "moonShortUp": "Moon {{percent}}%, {{alt}}° up",
+    "moonShortDown": "Moon {{percent}}%, below the horizon",
+    "moonGlare": "The shaded circle around the Moon is where it washes out a broadband target.",
+    "fov": {
+      "show": "Field of view",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Rotation {{deg}}°",
+      "columns": "Mosaic columns",
+      "rows": "Mosaic rows"
+    },
+    "panel": {
+      "empty": "Tap an object on the map, or pick one from the list, to see where it is and frame it.",
+      "close": "Close",
+      "type": "Type",
+      "magnitude": "Magnitude",
+      "altitude": "Altitude",
+      "azimuth": "Azimuth",
+      "status": "Status",
+      "at": "At",
+      "belowHorizon": "Below the horizon at this time.",
+      "blocked": "Up, but behind your horizon or outside your visible sky.",
+      "openObject": "Open object page",
+      "openCatalog": "Open catalog page",
+      "distance": "Distance"
+    },
+    "list": {
+      "title": "Your objects up",
+      "folded": "Your objects up: {{count}}",
+      "empty": "None of your imaged or wishlist objects is above the horizon at this time.",
+      "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "View",
+      "sky": "Sky",
+      "universe": "Universe"
+    },
+    "tools": {
+      "play": "Play the night",
+      "pause": "Pause",
+      "download": "Download as a picture",
+      "layers": "Layers",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen"
+    },
+    "search": {
+      "label": "Find a target",
+      "placeholder": "Find a target…"
+    },
+    "sky": {
+      "title": "Tonight's sky"
+    },
+    "universe": {
+      "galacticCenter": "Galactic center",
+      "sun": "Sun",
+      "youAreHere": "You are here",
+      "arms": {
+        "perseus": "Perseus arm",
+        "sagittariusCarina": "Sagittarius–Carina arm",
+        "scutumCentaurus": "Scutum–Centaurus arm",
+        "norma": "Norma arm",
+        "outer": "Outer arm",
+        "local": "Local arm"
+      },
+      "canvasLabel": "The Milky Way seen from above, with your targets at their distance",
+      "minimap": "Milky Way · from above",
+      "wider": "View wider than the Galaxy",
+      "viewWidth": "Width of the view",
+      "region": {
+        "milkyWay": "Milky Way"
+      },
+      "title": {
+        "milkyWay": "The Milky Way",
+        "localGroup": "The Local Group",
+        "deepSky": "The deep sky"
+      },
+      "across": "{{width}} across · true scale",
+      "noDistances": "None of the objects shown has a known distance yet.",
+      "unit": {
+        "ly": "ly",
+        "kly": "kly",
+        "Mly": "Mly",
+        "Gly": "Gly"
+      }
+    },
+    "stellarium": {
+      "layers": "Stellarium layers",
+      "layer": {
+        "constellations": "Constellations",
+        "atmosphere": "Atmosphere",
+        "landscape": "Ground",
+        "azGrid": "Alt-az grid",
+        "eqGrid": "Equatorial grid",
+        "dsos": "Deep-sky objects",
+        "milkyway": "Milky Way",
+        "dss": "Sky survey"
+      },
+      "picked": "Picked in the sky",
+      "otherNames": "Also known as",
+      "creditBy": "Sky by",
+      "source": "Source (AGPL-3.0)"
+    }
   }
 }

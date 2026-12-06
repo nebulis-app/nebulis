@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import type { ScopeTelemetry } from '../../src/lib/api/seestarScope';
 import { evaluateReadiness, issuesOf } from '../../src/lib/scopeReadiness';
@@ -25,6 +25,7 @@ import { rememberHeaterPower, storedHeaterPower } from '../../src/lib/scopeSetti
 import { KeyBanner, KeyManager } from '../../src/components/telescopeControl/ops/KeyManager';
 import { KeyLanding } from '../../src/components/telescopeControl/ops/KeyLanding';
 import { OpsTabs } from '../../src/components/telescopeControl/ops/OpsTabs';
+import { AutofocusPanel } from '../../src/components/telescopeControl/ops/AutofocusPanel';
 import { LogSettingsPanel } from '../../src/components/telescopeControl/ops/LogSettingsPanel';
 import type { TelemetrySample } from '../../src/hooks/useScopeTelemetry';
 
@@ -225,6 +226,22 @@ describe('control center panels', () => {
     expect(html(<LogSettingsPanel isDark id="t1" canEdit={false} />)).toContain('disabled=""');
   });
 
+  it('shows autofocus after a go to in Setup, as one setting for every telescope', () => {
+    const markup = html(<AutofocusPanel isDark canEdit />);
+    for (const text of ['Autofocus after going to a target', 'Applies to every telescope, not only this one.']) expect(markup).toContain(text);
+    expect(markup).toContain('role="switch"');
+    expectNoRawKeys(markup);
+    // A viewer can read the choice but not change it.
+    const viewer = html(<AutofocusPanel isDark canEdit={false} />);
+    expect(viewer).toContain('disabled=""');
+    expect(viewer).toContain('Only an admin can change this.');
+    // It sits with the other focus cards, under Alignment and focus.
+    const tab = html(<SetupTab isDark id="t1" paneKey="" compact={false} telemetry={TELEMETRY} busy={false} canEdit settingsEditable noTelemetry={<p>none</p>} readiness={null} />);
+    const start = tab.indexOf('>Alignment and focus</h2>');
+    expect(tab.indexOf('Autofocus after going to a target')).toBeGreaterThan(start);
+    expect(tab.indexOf('Autofocus after going to a target')).toBeLessThan(tab.indexOf('>Storage and settings</h2>'));
+  });
+
   it('asks for the key, and has the three tabs', () => {
     expect(html(<KeyBanner isDark onSetup={() => undefined} />)).toContain('Some features need the Seestar connection key.');
     const manager = html(<KeyManager isDark />);
@@ -259,7 +276,7 @@ describe('control center panels', () => {
 
   it('renders in every language without a raw key', async () => {
     for (const lang of ['de', 'es', 'fr', 'nl']) {
-      await i18n.changeLanguage(lang);
+      await loadLanguage(lang);
       const markup = [
         html(<ReadinessBoard isDark verdict={readiness.verdict} checks={readiness.checks} onSetup={() => undefined} />),
         html(<TelemetryStrip isDark telemetry={TELEMETRY} history={HISTORY} verdict={readiness.verdict} issues={issuesOf(readiness.checks)} onOpenReadiness={() => undefined} />),
@@ -270,6 +287,7 @@ describe('control center panels', () => {
         html(<ScopeSettingsPanel isDark id="t1" settings={TELEMETRY.settings} canEdit={false} defaultOpen />),
         html(<StoragePanel isDark id="t1" canEdit />),
         html(<LogSettingsPanel isDark id="t1" canEdit />),
+        html(<AutofocusPanel isDark canEdit />),
         html(<KeyLanding isDark />),
       ].join('\n');
       expectNoRawKeys(markup);

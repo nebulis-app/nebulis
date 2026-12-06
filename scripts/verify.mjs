@@ -194,6 +194,15 @@ const STAGES = [
           then: () => [bin('vite'), ['build']],
           timeoutMs: 20 * 60 * 1000,
         },
+        {
+          // Every file index.html names must arrive before any route paints. The
+          // 2026-12-06 audit found 1.00 MiB of it was translations nobody read,
+          // because nothing measured this. Needs the build above.
+          name: 'payload',
+          description: 'First-visit payload budget (gzip, 0.50 MiB)',
+          command: () => [process.execPath, [path.join(ROOT, 'scripts', 'check-web-payload.mjs')]],
+          timeoutMs: 60 * 1000,
+        },
       ]
     : []),
   ...(wantLab

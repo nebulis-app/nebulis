@@ -33,8 +33,6 @@ import { ChangelogModal } from '../ChangelogModal';
 
 interface Props {
   isDark: boolean;
-  /** One line describing the active tab ("Where library data lives..."). */
-  subtitle: string;
   isAdmin: boolean;
 }
 
@@ -44,7 +42,7 @@ interface VersionInfo {
   build: number;
 }
 
-export function SettingsHeader({ isDark, subtitle, isAdmin }: Props) {
+export function SettingsHeader({ isDark, isAdmin }: Props) {
   const { t } = useTranslation('settings');
   const [showChangelog, setShowChangelog] = useState(false);
   const { data: users } = useQuery({ queryKey: ['users'], queryFn: getUsers, enabled: isAdmin });
@@ -128,12 +126,6 @@ export function SettingsHeader({ isDark, subtitle, isAdmin }: Props) {
         isDark={isDark}
         showStats={hasStats}
         stats={stats}
-        // The tab's own description rides after the figures, in the slot the
-        // other headers use for a date span; with no figures (a viewer, or
-        // while the first requests are in) it takes the empty-hint slot so the
-        // line still says what the tab is.
-        note={hasStats ? subtitle || undefined : undefined}
-        emptyHint={!hasStats ? subtitle || undefined : undefined}
         // Five figures plus an action row cost more scroll than they are
         // worth on a phone: the title, version and Release notes are what's
         // left there. Same call the old banner made.

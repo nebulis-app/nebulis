@@ -5,6 +5,7 @@ import { registerUser } from '../lib/api/auth';
 import { setAuthToken } from '../lib/api/client';
 import { createTelescope, testTelescopeConnection, type ConnectionType } from '../lib/api/telescopes';
 import { updateSettings } from '../lib/api/settings';
+import { createSite, updateSite } from '../lib/api/sites';
 import {
   TELESCOPE_PRESETS,
   DEFAULT_COLOR_BY_KIND,
@@ -13,10 +14,12 @@ import {
 } from '../lib/telescopePresets';
 import { useTheme } from '../hooks/useTheme';
 import { stepReducer, initialStepState } from './onboarding/stepReducer';
+import { DEFAULT_IMPORT_INTERVAL_MINUTES } from './onboarding/OnboardingStep3';
 import { hostAddressError } from '../lib/hostAddress';
 import { OnboardingChrome } from './onboarding/OnboardingChrome';
 import { OnboardingSteps } from './onboarding/OnboardingSteps';
 import type { TestStatus } from './onboarding/OnboardingStep2';
+import type { OnboardingPlace } from './onboarding/OnboardingStepLocation';
 import { browserTimeZone } from '../lib/timeZones';
 
 const TRANSITION_MS = 150;
@@ -47,7 +50,14 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [userError, setUserError] = useState('');
 
-  // Step 2, connection
+  // Step 3, observing location. The site is saved as soon as Continue is pressed (the account's session
+  // exists by then), so "Set up later" on the telescope step cannot lose it. Going back and changing the
+  // place updates that same site rather than adding a second one.
+  const [place, setPlace] = useState<OnboardingPlace | null>(null);
+  const [siteName, setSiteName] = useState('');
+  const [siteId, setSiteId] = useState<string | null>(null);
+
+  // Step 4, connection
   const [kind, setKind] = useState<TelescopeKind | ''>('');
   // Transport mode lets the user pick between the vendor's network transport
   // and USB. The network option is FTP for Dwarf (its only network interface)
@@ -66,21 +76,22 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
 
   const preset = kind ? TELESCOPE_PRESETS[kind] : null;
 
-  // Step 3, import
-  const [autoImportInterval, setAutoImportInterval] = useState(0);
+  // Steps 2 and 4, storage and import
+  const [autoImportInterval, setAutoImportInterval] = useState(DEFAULT_IMPORT_INTERVAL_MINUTES);
   const [importJpg, setImportJpg] = useState(true);
   const [importFits, setImportFits] = useState(true);
   const [importSubFrames, setImportSubFrames] = useState(false);
   const [prefetchCatalogAssets, setPrefetchCatalogAssets] = useState(true);
 
-  const inputClass = `w-full px-4 py-3 rounded-xl border text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
+  // Inputs are 40px tall with a 12px radius, and helper text is slate-500, the faintest step that still
+  // reads on a card (slate-600 did not).
+  const inputClass = `h-10 w-full rounded-xl border px-3.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 disabled:cursor-not-allowed disabled:opacity-50 ${
     isDark
-      ? 'bg-slate-800 border-slate-700 text-slate-200 placeholder-slate-600 focus:border-accent-500/50'
+      ? 'bg-slate-800 border-slate-700 text-slate-200 placeholder-slate-500 focus:border-accent-500/50'
       : 'bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-accent-400'
   }`;
-  const labelClass = `block text-sm font-medium mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`;
-  const helperClass = `text-xs mt-1.5 ${isDark ? 'text-slate-600' : 'text-slate-400'}`;
-  const subText = isDark ? 'text-slate-400' : 'text-slate-500';
+  const labelClass = `mb-1.5 block text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`;
+  const helperClass = `mt-1.5 text-xs ${isDark ? 'text-slate-500' : 'text-slate-500'}`;
 
   const createUserMutation = useMutation({
     mutationFn: () => registerUser({ username, password, displayName: username, email: '' }),
@@ -91,6 +102,28 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
     },
     onError: err => setUserError(err instanceof Error ? err.message : t('onboarding.createUserFailed')),
   });
+
+  const saveLocationMutation = useMutation({
+    mutationFn: () => {
+      if (!place) throw new Error(t('onboarding.saveSettingsFailed'));
+      const data = {
+        name: siteName.trim() || place.label,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        ...(place.timezone ? { timezone: place.timezone } : {}),
+      };
+      return siteId ? updateSite(siteId, data) : createSite({ ...data, isDefault: true });
+    },
+    onSuccess: site => {
+      setSiteId(site.id);
+      queryClient.invalidateQueries({ queryKey: ['sites'] });
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      stepDispatch({ type: 'BEGIN_FORWARD' });
+    },
+  });
+  const locationError = saveLocationMutation.isError
+    ? (saveLocationMutation.error instanceof Error ? saveLocationMutation.error.message : t('onboarding.saveSettingsFailed'))
+    : '';
 
   const finishMutation = useMutation({
     mutationFn: async () => {
@@ -178,12 +211,25 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
     }
   }
 
-  function handleSkip() {
-    updateSettings({ onboardingCompleted: true, ...scheduleTimeZoneDefault(queryClient) }).then(() => {
+  // "Set up later" on the telescope step. It keeps what the earlier steps decided (the catalog download
+  // choice; the library location is saved as soon as a drive is picked) and leaves the telescope and
+  // import settings at their defaults. It saves a setting, so it needs the session the account step
+  // just created, and says so if the save fails rather than doing nothing.
+  const skipMutation = useMutation({
+    mutationFn: () =>
+      updateSettings({
+        onboardingCompleted: true,
+        prefetchCatalogAssets,
+        ...scheduleTimeZoneDefault(queryClient),
+      }),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
       onComplete();
-    });
-  }
+    },
+  });
+  const skipError = skipMutation.isError
+    ? (skipMutation.error instanceof Error ? skipMutation.error.message : t('onboarding.saveSettingsFailed'))
+    : '';
 
   function handleKindChange(newKind: TelescopeKind | '') {
     setKind(newKind);
@@ -215,15 +261,19 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
       step={step}
       transitioning={transitioning}
       isDark={isDark}
-      subText={subText}
-      step2Disabled={!kind || (isLocalKind
+      telescopeIncomplete={!kind || (isLocalKind
         ? !localPath.trim()
         : (!hostname.trim() || !!hostAddressError(hostname)))}
+      locationIncomplete={!place}
+      isSavingLocation={saveLocationMutation.isPending}
       isCreatingUser={createUserMutation.isPending}
       isFinishing={finishMutation.isPending}
-      onSkip={handleSkip}
+      isSkipping={skipMutation.isPending}
+      finishFailed={finishMutation.isError}
+      onSkip={() => skipMutation.mutate()}
       onBack={() => stepDispatch({ type: 'BEGIN_BACK' })}
       onContinue={() => stepDispatch({ type: 'BEGIN_FORWARD' })}
+      onSaveLocation={() => saveLocationMutation.mutate()}
       onFinish={() => finishMutation.mutate()}
       onSubmitStep1={handleStep1Next}
     >
@@ -233,7 +283,6 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
         inputClass={inputClass}
         labelClass={labelClass}
         helperClass={helperClass}
-        subText={subText}
         username={username}
         password={password}
         confirmPassword={confirmPassword}
@@ -242,6 +291,12 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
         onPasswordChange={v => { setPassword(v); setUserError(''); }}
         onConfirmPasswordChange={v => { setConfirmPassword(v); setUserError(''); }}
         onSubmitStep1={handleStep1Next}
+        place={place}
+        savedPlaceLabel={siteId && place ? (siteName.trim() || place.label) : ''}
+        siteName={siteName}
+        locationError={locationError}
+        onPlaceChange={p => { setPlace(p); saveLocationMutation.reset(); }}
+        onSiteNameChange={setSiteName}
         kind={kind}
         isLocalKind={isLocalKind}
         transportMode={transportMode}
@@ -254,6 +309,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
         smbPassword={smbPassword}
         testStatus={testStatus}
         testMessage={testMessage}
+        skipError={skipError}
         onKindChange={handleKindChange}
         onTelescopeNameChange={setTelescopeName}
         onHostnameChange={v => { setHostname(v); setTestStatus('idle'); }}
@@ -273,6 +329,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
         onImportSubFramesChange={setImportSubFrames}
         onPrefetchCatalogAssetsChange={setPrefetchCatalogAssets}
         finishError={finishError}
+        onEdit={to => stepDispatch({ type: 'BEGIN_GOTO', to })}
       />
     </OnboardingChrome>
   );

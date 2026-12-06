@@ -31,6 +31,7 @@
     "frames": "Calidad de fotogramas y apilado",
     "integration": "Integración y equipos",
     "annotate": "Anotar",
+    "skyMap": "Mapa del cielo",
     "telescopes": "Añadir un telescopio o una fuente",
     "customSmb": "Fuentes SMB personalizadas",
     "importing": "Importar y sincronizar imágenes",
@@ -43,7 +44,10 @@
     "pixinsight": "Integración con PixInsight",
     "troubleshooting": "Solución de problemas",
     "control": "Centro de control",
-    "controlSetup": "Configuración de Control"
+    "controlSetup": "Configuración de Control",
+    "logbook": "Bitácora",
+    "rigSetup": "El equipo de tu rig",
+    "reports": "Informes imprimibles"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -108,6 +112,10 @@
     "badFrames": {
       "q": "¿Cómo encuentro y elimino los fotogramas malos?",
       "a": "Abre la página de observación de una noche y mira su lista de subtomas. Cada fotograma en bruto tiene una puntuación de 0 a 100 y una nota Bueno, Regular o Malo en comparación con el resto de su noche. Selecciona los malos y descártalos, o marca fotogramas como Conservar o Rechazar para que se dejen fuera al exportar para apilar. Consulta Calidad de fotogramas y apilado."
+    },
+    "deleteCalibration": {
+      "q": "¿Cómo elimino fotogramas de calibración antiguos?",
+      "a": "Abra Calibraciones en el menú superior y pulse la papelera al final de la fila de un paquete: bias, darks, flats o flat darks. Tras confirmar, los archivos del paquete se borran del disco para siempre. Eliminar flats también los quita de los objetos a los que están vinculados, y el diálogo nombra esos objetos antes. Los fotogramas leídos desde una carpeta vinculada nunca se eliminan, porque son sus propios archivos."
     },
     "locationSharing": {
       "q": "¿Nebulis envía mi ubicación a algún sitio?",
@@ -309,7 +317,7 @@
     "title": "Catálogos",
     "lead": "Sigue tu progreso a través de programas de observación clásicos, e investiga tu próximo objetivo.",
     "step1Title": "Elige un catálogo para trabajar",
-    "step1Body": "Catálogos se abre con un marcador: cuántos objetos únicos has fotografiado en todos los catálogos combinados, luego una tarjeta para cada uno, Messier, Caldwell, Herschel 400, Sharpless, con su porcentaje fotografiado y un desglose por galaxias, nebulosas, cúmulos y otros. Abre un tablero para empezar a trabajarlo.",
+    "step1Body": "Catálogos se abre con un marcador: cuántos objetos únicos has fotografiado en todos los catálogos combinados, luego una tarjeta para cada uno, Messier, Caldwell, Herschel 400, Sharpless, RASC Finest NGC, Abell, Berkeley, van den Bergh, Barnard, Arp y Lynds, con su porcentaje fotografiado y un desglose por galaxias, nebulosas, cúmulos y otros. Abre un tablero para empezar a trabajarlo.",
     "step1Alt": "Página de inicio de Catálogos mostrando el progreso general y tarjetas de catálogo para Messier, Caldwell, Herschel 400 y Sharpless con porcentajes fotografiados",
     "step1Caption": "Catálogos → Vista general",
     "step2Title": "Explora un catálogo y ve qué te falta todavía",
@@ -395,9 +403,13 @@
     "step4Alt": "La ventana Analizar fotogramas con un selector de noche y la lista de fotogramas",
     "step4Caption": "Página de objeto → Analizar fotogramas",
     "step5Title": "Exportar para apilar",
-    "step5Body": "Abre el menú ... del objeto y elige Exportar para apilar. Elige las noches que quieras y Nebulis crea un ZIP con los lights conservados. Añade los darks, flats, flat darks y bias correspondientes de tu biblioteca de calibración, organizados para PixInsight WBPP o Siril, y enumera lo que falta antes de descargar. Combinar subtomas también puede dejar fuera los fotogramas rechazados y malos.",
+    "step5Body": "Abre el menú ... del objeto y elige Exportar para apilar. Elige las noches que quieras y Nebulis crea un ZIP con los lights conservados. Añade los darks, flats, flat darks y bias correspondientes de tu biblioteca de calibración, organizados para PixInsight WBPP o Siril, y enumera lo que falta antes de descargar. Combinar subtomas también puede dejar fuera los fotogramas rechazados y malos. Los flats se emparejan según el ángulo de cámara de los lights. En una noche con giro de meridiano, el ángulo del ASIAIR gira 180° sin que la cámara se mueva, así que flats tomados a cualquier lado calibran toda la noche.",
     "step5Alt": "La ventana Exportar para apilar, con las noches elegidas, los fotogramas de calibración correspondientes y una lista de lo que falta",
     "step5Caption": "Página de objeto → Exportar para apilar",
+    "step6Title": "Ver la calibración que falta",
+    "step6Body": "La página Calibraciones empieza con Lo que falta: los darks, los flats, y los flat darks o bias que les faltan a las noches de los últimos 7, 30 o 90 días, emparejados como lo hace Exportar para apilar. Las noches que cubriría una misma serie comparten una línea, así que tres noches a 300 s, ganancia 100 y −10 °C piden una sola serie de darks. Abre una línea para ver sus noches. Cuando la biblioteca tiene una serie parecida, la línea dice qué la deja fuera, por ejemplo ganancia 120 en lugar de 100, o la focal de un reductor 0,75x. Pasa el cursor por la columna Calibración de una noche en la página del objeto para leer lo mismo. Los flats solo sirven para tomas hechas a la misma focal, así que unos flats tomados con reductor nunca calibran una noche sin él.",
+    "step6Alt": "La tarjeta Lo que falta de la página Calibraciones, con los darks y flats que tomar y las noches que los esperan",
+    "step6Caption": "Calibraciones → Lo que falta",
     "note": "Las puntuaciones se miden respecto al resto de la misma noche, así que un fotograma Malo es uno que es pobre para esa noche, no uno que incumpla un estándar fijo."
   },
   "integration": {
@@ -418,7 +430,28 @@
     "step4Title": "Agrupar y filtrar por equipo",
     "step4Body": "La página de objeto puede agrupar las noches por equipo. La lista de observaciones tiene una columna Equipo y un filtro Equipo.",
     "step4Alt": "Una página de objeto con las noches agrupadas por equipo",
-    "step4Caption": "Página de objeto → Agrupar por equipo"
+    "step4Caption": "Página de objeto → Agrupar por equipo",
+    "step5Title": "Ver cuánto le falta a cada filtro para un resultado limpio",
+    "step5Body": "Bajo el tiempo de cada filtro, la tarjeta Integración da su relación señal/ruido: cuánto destaca la parte más brillante del objeto sobre el ruido del cielo en el apilado, estimada a partir de los fotogramas medidos por el análisis de fotogramas. Le siguen las horas que aún faltan para alcanzar el objetivo fijado en Configuración → Biblioteca → Objetivo de relación señal/ruido (100 por defecto). Pasa el cursor por encima para ver de cuántos fotogramas sale y qué aporta una hora más. Los fotogramas que rechazaste y los que el análisis de fotogramas calificó como malos no cuentan, y uno con bruma cuenta poco, como en un apilado ponderado.",
+    "step5Alt": "La tarjeta Integración con la relación señal/ruido de cada filtro y las horas que faltan hasta el objetivo",
+    "step5Caption": "Página del objeto → Integración → Relación señal/ruido"
+  },
+  "skyMap": {
+    "title": "Mapa del cielo",
+    "lead": "El cielo de esta noche desde tu lugar, con lo que has fotografiado, lo que está en tu lista de deseos y el resto del catálogo.",
+    "step1Title": "Abrir el mapa del cielo",
+    "step1Body": "Pulsa Mapa del cielo en la cabecera de Explorar, o añade Mapa del cielo a la barra de navegación en Configuración → General → Barra de navegación. La vista Cielo muestra las estrellas, las constelaciones y tu horizonte, con tus objetos como fotografiados, en tu lista de deseos o aún en el catálogo. La lista de al lado muestra los que están sobre el horizonte. Desliza la barra bajo el mapa a lo largo de la noche y toca un objeto para ver su altura, un enlace a él y el campo de tu telescopio encima.",
+    "step1Alt": "El mapa del cielo: la bóveda de esta noche con los objetos fotografiados, la lista de los que están arriba y la barra de tiempo de la noche",
+    "step1Caption": "Explorar → Mapa del cielo",
+    "step2Title": "Ver a qué distancia están",
+    "step2Body": "Universo coloca los mismos objetos donde están en la Vía Láctea y más allá, a escala real. Desplázate o pellizca para pasar de la vecindad del Sol al cielo profundo; la barra de abajo muestra sus distancias.",
+    "step2Alt": "La vista Universo: la Vía Láctea vista desde arriba, con el Sol y los objetos fotografiados",
+    "step2Caption": "Mapa del cielo → Universo",
+    "step3Title": "En un teléfono",
+    "step3Body": "El mapa está arriba y, debajo, la lista de los objetos que están sobre el horizonte, los detalles del objeto elegido y la barra de tiempo de la noche. Arrastra el cielo para girarlo a lo largo de la noche, pellizca para acercarte a cualquier parte, y toca un objeto para ver sus detalles.",
+    "step3Alt": "El mapa del cielo en un teléfono",
+    "step3Caption": "Mapa del cielo en el teléfono",
+    "note": "Todo se calcula en tu servidor: no se llama a ningún servicio externo."
   },
   "annotate": {
     "title": "Anotar",
@@ -436,6 +469,22 @@
     "step3Alt": "El cuadro de descarga que pregunta si conservar el original o guardar un JPEG con los anillos",
     "step3Caption": "Visor → Descargar",
     "note": "Anotar ya está en la aplicación web. Actualiza las aplicaciones de iPhone, iPad y Android para tenerlo también allí."
+  },
+  "logbook": {
+    "title": "Bitácora",
+    "lead": "Anota lo que pasa mientras fotografías, en el orden en que pasa: lo que viste, los problemas que encontraste y cualquier otra cosa.",
+    "step1Title": "Anota a lo largo de la noche",
+    "step1Body": "En la página de una noche, abre la pestaña Bitácora. Elige Observación, Problema o Nota, conserva la hora o cámbiala, escribe una línea y pulsa Intro. Una entrada se refiere a toda la noche y aparece en cada objeto fotografiado esa noche, salvo que marques Solo con el nombre del objeto.",
+    "step1Alt": "La pestaña Bitácora de una noche con problemas listados por hora",
+    "step1Caption": "Página de la noche → Bitácora",
+    "step2Title": "Localiza las noches con problemas",
+    "step2Body": "En la pestaña Noches de un objeto, una marca junto a una noche cuenta sus entradas, en rojo cuando una es un problema. Haz clic para abrir la bitácora de esa noche.",
+    "step2Alt": "La pestaña Noches con marcas rojas de problemas junto a tres noches",
+    "step2Caption": "Página del objeto → Noches",
+    "step3Title": "Lee todas las noches en un solo lugar",
+    "step3Body": "La página Bitácora muestra las entradas de cada noche con los objetos fotografiados esa noche. Filtra por tipo, busca en el texto o añade una entrada para cualquier noche. Su elemento de menú está oculto al principio: actívalo en Configuración → General → Barra de navegación.",
+    "step3Alt": "La página Bitácora con las entradas de una noche bajo su fecha",
+    "step3Caption": "Bitácora"
   },
   "control": {
     "title": "Centro de control",
@@ -501,7 +550,7 @@
     "step1Alt": "Configuración → Alertas, con una lista de canales y el formulario para añadir un canal",
     "step1Caption": "Configuración → Alertas → Canales",
     "step2Title": "Elegir los eventos",
-    "step2Body": "Elige los eventos de cada canal: se acerca una noche despejada, termina o falla una importación, o hay una actualización disponible. Los canales se pueden pausar. La comprobación de noches despejadas se ejecuta una vez cada tarde, a la hora que elijas. Los mensajes están en inglés, francés, alemán, español y neerlandés.",
+    "step2Body": "Elige los eventos de cada canal: se acerca una noche despejada, termina o falla una importación, o hay una actualización disponible. Los canales se pueden pausar. La comprobación de noches despejadas se ejecuta una vez cada tarde, a la hora que elijas. Los mensajes están en inglés, francés, alemán, español y neerlandés. Falta calibración para esta noche indica, a la misma hora de la tarde, los darks, flats y bias que necesitarán los objetivos planificados y que faltan en tu biblioteca de calibración, para que puedas tomarlos antes.",
     "step2Alt": "Los interruptores de eventos de un canal y la hora de la noche despejada",
     "step2Caption": "Alertas → Eventos",
     "step3Title": "Notificaciones push al iPhone",
@@ -783,16 +832,16 @@
   },
   "pixinsight": {
     "title": "Integración con PixInsight",
-    "lead": "Explora tu biblioteca desde PixInsight, descarga las subtomas de una noche, encuentra los fotogramas de calibración correspondientes y guarda copias de tus proyectos de procesado. Actívala primero en Configuración → Integraciones.",
+    "lead": "Explora tu biblioteca desde PixInsight, descarga las subtomas de una noche con sus fotogramas de calibración, publica tu imagen terminada y guarda copias de tus proyectos de procesado. Actívala primero en Configuración → Integraciones.",
     "step1Title": "Actívala",
     "step1Body": "Abre Configuración → Integraciones, activa la integración con PixInsight y guarda. Nebulis sirve entonces el conector desde su propia dirección.",
     "step2Title": "Añade el repositorio de Nebulis en PixInsight",
     "step2Body": "En PixInsight elige Resources → Updates → Manage Repositories → Add y pega la URL del repositorio que aparece bajo el interruptor (con la barra final). Después ejecuta Resources → Updates → Check for Updates, aplica la actualización y reinicia PixInsight. Tras actualizar Nebulis, la misma comprobación mantiene el conector al día.",
     "step3Title": "Crea una clave de API",
-    "step3Body": "Abre Ajustes → Claves de API, crea una clave con el nombre de tu equipo y cópiala. Solo se muestra una vez. La clave tiene tu acceso: una de admin puede subir archivos de proyecto, una de lector solo explorar y descargar.",
+    "step3Body": "Abre Configuración → Claves de API, crea una clave con el nombre de tu equipo y cópiala. Solo se muestra una vez. La clave tiene tu acceso: una de admin puede publicar imágenes y subir archivos de proyecto, una de lector solo explorar y descargar.",
     "step4Title": "Conecta y úsala",
-    "step4Body": "En PixInsight abre Script → Nebulis → Nebulis Connector, pulsa Ajustes, introduce la dirección de este servidor y la clave, y prueba la conexión. «Library & Download» descarga las tomas de una noche, «Calibration Library» encuentra darks, flats y bias que encajan, y «Project Sync» guarda iconos de proceso y archivos de proyecto junto al objeto en Archivos de proyecto.",
-    "troubleshooting": "Si la URL del repositorio no muestra nada, la función está desactivada. Subir archivos de proyecto necesita el comando curl, que incluyen Windows 10 y posteriores, macOS y la mayoría de sistemas Linux."
+    "step4Body": "En PixInsight abre Script → Nebulis → Nebulis Connector y pulsa Settings. «Find» busca este servidor en tu red y rellena su dirección, o escríbela tú. Pega la clave y prueba la conexión. «Library & Download» descarga las tomas de las noches y filtros que marques, solo las conservadas si quieres, en una carpeta por noche y filtro, con los darks, flats y bias que encajan, como los elige «Exportar para apilar». Las noches ya descargadas aparecen sin marcar, y cada ejecución solo descarga lo que falta. Un objeto fotografiado con varios equipos tiene una carpeta por equipo, para que WBPP nunca los mezcle. «Calibration Library» encuentra darks, flats y bias que encajan. «Project Sync» publica la imagen abierta en el objeto, puede marcarlo como Procesado y guarda iconos de proceso y archivos de proyecto en Archivos de proyecto.",
+    "troubleshooting": "Si la URL del repositorio no muestra nada, la función está desactivada en Configuración → Integraciones. Si PixInsight no acepta la dirección (Nebulis sirve solo http y algunas versiones de PixInsight piden https), instala el script a mano: abre la URL del repositorio en un navegador, descarga NebulisConnector.js en una carpeta propia y en PixInsight elige Script → Feature Scripts → Add y esa carpeta. Aparece en Script → Nebulis → Nebulis Connector. Un script instalado a mano no se actualiza solo, así que vuelve a descargarlo tras actualizar Nebulis. En los ajustes del conector escribe la dirección del servidor, como http://192.168.1.10:8080, no la URL del repositorio. Las descargas y subidas usan el comando curl, que incluyen Windows 10 y posteriores, macOS y la mayoría de sistemas Linux. «Find» necesita además PowerShell (Windows), Perl o Python 3, y el puerto UDP 47890 abierto hacia el servidor."
   },
   "troubleshooting": {
     "title": "Solución de problemas",
@@ -801,7 +850,8 @@
     "bullet2": "Una importación está atascada o lenta: una Wi-Fi débil y archivos FITS grandes son las causas habituales. Cancela y vuelve a intentarlo; retoma donde se detuvo.",
     "bullet3": "Una sesión nueva no aparece: borra los filtros en la Biblioteca, comprueba el registro de importación en la página de Copia de seguridad, y luego vuelve a ejecutar la importación.",
     "bullet4": "El Planificador está vacío: casi siempre la ubicación no está configurada o la altitud mínima es demasiado alta. Comprueba Configuración → Cielo y bájala.",
-    "bullet5": "La biblioteca dice que no está disponible: comprueba que la unidad en la que está almacenada esté conectada, o que el recurso compartido de red sea accesible."
+    "bullet5": "La biblioteca dice que no está disponible: comprueba que la unidad en la que está almacenada esté conectada, o que el recurso compartido de red sea accesible.",
+    "bullet6": "La página Control dice No accesible mientras la imagen del telescopio sigue actualizándose: la imagen y los controles usan dos conexiones distintas, y solo fallan los controles. Abre el aviso No accesible para leer el motivo. Si dice que la conexión se cerró, actualiza Nebulis: un firmware de Seestar más reciente puede necesitar un Nebulis más reciente. El registro del servidor dice lo mismo, una vez, en una línea que empieza por [control] telescope status could not be read."
   },
   "mobileAppsPromo": {
     "title": "Aplicaciones móviles de Nebulis",
@@ -1005,5 +1055,38 @@
     "networkBody": "Para un NAS, un recurso compartido de PC, u otra cámara, elige <1>Otro (recurso SMB personalizado)</1> como tipo de telescopio, y luego introduce el host y el nombre del recurso compartido.",
     "networkAlt": "Tipo de telescopio configurado como Otro (recurso SMB personalizado), con el nombre de host 192.168.1.50 y nombre de recurso SMB Astronomy escritos",
     "networkCaption": "Añadir telescopio inteligente → Otro (recurso SMB personalizado)"
+  },
+  "rigSetup": {
+    "title": "El equipo de tu rig",
+    "lead": "Dile a Nebulis una sola vez de qué está hecho un ASIAIR o un rig propio. Nombra la cámara y los filtros de cada noche, y el planificador los usa.",
+    "step1Title": "Rellena el equipo",
+    "step1Body": "Edita el telescopio en Ajustes -> Telescopios y abre la pestaña Equipo. Escribe el telescopio, la cámara, la rueda de filtros, la montura, el enfocador y el rotador: un nombre enlaza un equipo que ya tienes o lo añade, una corrección lo renombra y un campo vacío lo quita. Cada nombre de filtro de tus tomas, como H o SII, se asocia con su filtro. Asociar automáticamente rellena lo que dicen las tomas, y tú corriges el resto.",
+    "step1Alt": "La pestaña Equipo con el telescopio, la cámara, la rueda de filtros, el enfocador, el rotador y dos filtros asociados a H y SII",
+    "step1Caption": "Ajustes -> Telescopios -> Equipo",
+    "step2Title": "Añade el reductor a una configuración óptica",
+    "step2Body": "El equipo es el mismo sea cual sea el tren óptico montado. Cada configuración óptica, como Nativa o Reductor 0,75x, solo añade su reductor, junto a su focal y su sensor.",
+    "step2Alt": "Una configuración óptica en edición, con su reductor",
+    "step2Caption": "Equipo -> Configuraciones ópticas",
+    "step3Title": "Míralo en cada noche",
+    "step3Body": "La página de una noche muestra bajo el título el telescopio, el reductor y la cámara usados, y sus filtros por nombre. El planificador lee color o mono y los filtros del equipo.",
+    "step3Alt": "Una página de noche con el telescopio, la cámara y el filtro bajo el título",
+    "step3Caption": "Observación -> línea del equipo",
+    "note": "Si no lo indicas, color o mono se deduce del modelo de la cámara: MC es color, MM es mono."
+  },
+  "reports": {
+    "title": "Informes imprimibles",
+    "lead": "Imprime una noche, un objeto o la bitácora en una hoja A4 limpia, o guárdalos como PDF con el diálogo de impresión del navegador.",
+    "step1Title": "Informe de una noche",
+    "step1Body": "En la página de una noche, abre el menú … y elige Imprimir / PDF. La hoja muestra la integración por filtro, las tomas conservadas y rechazadas, la calibración de cada grupo de lights, las condiciones, tus notas y la bitácora de la noche.",
+    "step1Alt": "Un informe de noche imprimible con resumen, calidad, calibración, condiciones y bitácora",
+    "step1Caption": "Página de la noche → … → Imprimir / PDF",
+    "step2Title": "Informe de un objeto",
+    "step2Body": "En la página de un objeto, el menú … también tiene Imprimir / PDF: la integración por filtro frente a tus objetivos, y cada noche con su integración, tomas conservadas, calibración y entradas de bitácora.",
+    "step2Alt": "Un informe de objeto imprimible con sus noches",
+    "step2Caption": "Página del objeto → … → Imprimir / PDF",
+    "step3Title": "Imprimir la bitácora",
+    "step3Body": "En la página Bitácora, Imprimir / PDF imprime las entradas tal como están filtradas allí. En el diálogo de impresión, elige Guardar como PDF para obtener un archivo.",
+    "step3Alt": "La bitácora como hoja imprimible, noche a noche",
+    "step3Caption": "Bitácora → Imprimir / PDF"
   }
 }

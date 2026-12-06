@@ -43,6 +43,7 @@ import { createManualDatabaseBackup } from '../lib/db.js';
 import { listAndLogDuplicates } from '../lib/library/duplicateSessions.js';
 import { analyzeLibrary, fixStaleRecords, fixMissingObjects, fixLayoutDrift, fixMissingProcessed, fixDuplicateFiles, LibraryUnreadableError } from '../lib/library/analyze.js';
 import { getSubframeUsage, purgeAllSubframes } from '../lib/library/cleanup.js';
+import { getDownloadedDataUsage, clearDownloadedData, isDownloadedSourceId } from '../lib/downloadedData.js';
 import { runPostImport } from '../lib/library/postImport.js';
 import { getCurrentVersion } from '../lib/appUpdate/platform.js';
 import os from 'os';
@@ -404,20 +405,20 @@ async function diskResponse(targetPath: string) {
  */
 const NETWORK_MOUNT_DIRS = new Set([NETWORK_MOUNT_DIR, ARCHIVE_NETWORK_MOUNT_DIR]);
 
-/** Recursively count files and total byte size under a directory. Sync — only
- *  used for DATA_DIR (a local disk). The mounted network shares under DATA_DIR are
+/** Recursively count files and total byte size under a directory, without blocking other requests: the thumbnail
+ *  cache alone can hold tens of thousands of files. Only used for DATA_DIR. The mounted network shares under it are
  *  skipped; see NETWORK_MOUNT_DIRS. */
-function dirStats(dir: string): { size: number; files: number } {
+async function dirStats(dir: string): Promise<{ size: number; files: number }> {
   let size = 0, files = 0;
   try {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    for (const e of await fs.promises.readdir(dir, { withFileTypes: true })) {
       const full = path.join(dir, e.name);
       if (NETWORK_MOUNT_DIRS.has(full)) continue;
       if (e.isDirectory()) {
-        const sub = dirStats(full);
+        const sub = await dirStats(full);
         size += sub.size; files += sub.files;
       } else if (e.isFile()) {
-        try { size += fs.statSync(full).size; } catch { /* skip */ }
+        try { size += (await fs.promises.stat(full)).size; } catch { /* skip */ }
         files++;
       }
     }
@@ -433,18 +434,18 @@ interface DataDirEntry {
 }
 
 /** Break down the top-level entries of DATA_DIR into per-item stats. */
-function dataDirBreakdown(dir: string): DataDirEntry[] {
+async function dataDirBreakdown(dir: string): Promise<DataDirEntry[]> {
   const entries: DataDirEntry[] = [];
   try {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    for (const e of await fs.promises.readdir(dir, { withFileTypes: true })) {
       const full = path.join(dir, e.name);
       if (NETWORK_MOUNT_DIRS.has(full)) continue;
       if (e.isDirectory()) {
-        const s = dirStats(full);
+        const s = await dirStats(full);
         entries.push({ name: e.name, size: s.size, files: s.files, sizeFormatted: formatBytes(s.size) });
       } else if (e.isFile()) {
         try {
-          const s = fs.statSync(full);
+          const s = await fs.promises.stat(full);
           entries.push({ name: e.name, size: s.size, files: 1, sizeFormatted: formatBytes(s.size) });
         } catch { /* skip */ }
       }
@@ -460,7 +461,7 @@ router.get('/system', async (_req: Request, res: Response) => {
   // dirStats(); the total is their sum, so deriving it here avoids a second
   // full recursive stat of the tree (which can hold tens of thousands of
   // files between thumbnails/, sky-cache/, and backups/).
-  const breakdown = dataDirBreakdown(DATA_DIR);
+  const breakdown = await dataDirBreakdown(DATA_DIR);
   const dataDir = breakdown.reduce(
     (acc, e) => ({ size: acc.size + e.size, files: acc.files + e.files }),
     { size: 0, files: 0 },
@@ -872,6 +873,37 @@ router.delete('/cleanup/subframes', requireAdmin, strictRateLimiter, async (req:
     res.apiError(500, 'PURGE_FAILED', err instanceof Error ? err.message : 'Could not purge sub-frames');
   } finally {
     releaseLock();
+  }
+});
+
+// GET /api/v1/storage/downloaded-data — what each downloaded or derived data source takes on disk.
+router.get('/downloaded-data', requireAdmin, async (_req: Request, res: Response) => {
+  res.apiSuccess({ sources: await getDownloadedDataUsage() });
+});
+
+// DELETE /api/v1/storage/downloaded-data/:id — empty one source (all of them are fetched or built again when needed).
+router.delete('/downloaded-data/:id', requireAdmin, strictRateLimiter, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  if (!isDownloadedSourceId(id)) {
+    res.apiError(404, 'UNKNOWN_SOURCE', 'No such data source.');
+    return;
+  }
+  try {
+    const result = await clearDownloadedData(id);
+    logEvent({
+      category: 'storage',
+      event: 'downloaded_data_cleared',
+      level: 'info',
+      message: `Cleared ${id}: ${result.files} files, ${result.freedBytes} bytes freed.`,
+      userId: req.userId,
+      username: req.username,
+      ip: req.ip ?? req.socket.remoteAddress,
+      metadata: { id, ...result },
+    });
+    res.apiSuccess(result);
+  } catch (err) {
+    console.error('[storage] clearing downloaded data failed:', err instanceof Error ? err.message : err);
+    res.apiError(500, 'CLEAR_FAILED', 'Could not clear this data.');
   }
 });
 

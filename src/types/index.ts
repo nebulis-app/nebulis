@@ -105,6 +105,8 @@ export interface Settings {
   annotateSolarSystem: boolean;
   /** Let the planner ask JPL Horizons for comet and asteroid positions. Default off. */
   cometEphemerides: boolean;
+  /** Settings → Library: the stacked signal-to-noise that counts as a clean result. */
+  snrGoal: number;
   /** Admin opt-in: serve the PixInsight update repository at /plugins/pixinsight/. Default off. */
   pixinsightEnabled: boolean;
   /** Object page layout: 'nights' (grid of observations) or 'media' (every picture on one page). Default 'nights'. */
@@ -244,6 +246,8 @@ export interface SessionOptics {
    *  length, 'only' = the telescope's only configuration, null = none. */
   source: 'manual' | 'fits' | 'only' | null;
   fileFocalMm: number | null;
+  /** The camera the night's FITS named (INSTRUME), when known. */
+  fileCamera?: string | null;
 }
 
 /** Rolled-up view of what the telescope recorded for one observing night.

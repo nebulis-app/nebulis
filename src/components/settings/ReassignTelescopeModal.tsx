@@ -59,7 +59,7 @@ export function ReassignTelescopeModal({
           isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
         }`}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200/60 dark:border-slate-800/60">
+        <div className={`flex items-center justify-between px-5 py-4 border-b ${isDark ? 'border-slate-800/60' : 'border-slate-200/60'}`}>
           <h3 className={`text-base font-semibold ${isDark ? 'text-white' : 'text-slate-800'}`}>
             {t('reassignTelescopeModal.title')}
           </h3>

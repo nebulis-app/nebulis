@@ -14,6 +14,7 @@ import { forecastRouter } from '../../server/routes/forecast';
 import { gearRouter } from '../../server/routes/gear';
 import { journalRouter } from '../../server/routes/journal';
 import { libraryRouter } from '../../server/routes/library';
+import { uploadsRouter } from '../../server/routes/uploads';
 import { metaRouter } from '../../server/routes/meta';
 import { notesRouter } from '../../server/routes/notes';
 import { objectNotesRouter } from '../../server/routes/objectNotes';
@@ -39,6 +40,7 @@ import { satelliteRouter } from '../../server/routes/satellite';
 import { liveStackRouter } from '../../server/routes/liveStack';
 import { planRunRouter } from '../../server/routes/planRun';
 import { wishlistRouter } from '../../server/routes/wishlist';
+import { clientMetricsRouter } from '../../server/routes/clientMetrics';
 
 /**
  * API surface contract.
@@ -86,6 +88,7 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/forecast', 'forecastRouter'],
   ['/observations', 'observationsRouter'],
   ['/library', 'libraryRouter'],
+  ['/uploads', 'uploadsRouter'],
   ['/annotate', 'annotateRouter'],
   ['/planner', 'plannerRouter'],
   ['/sky-events', 'skyEventsRouter'],
@@ -99,6 +102,7 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/pair', 'pairRouter'],
   ['/devices', 'devicesRouter'],
   ['/meta', 'metaRouter'],
+  ['/client-metrics', 'clientMetricsRouter'],
   ['/catalogs', 'catalogsRouter'],
   ['/explore', 'exploreRouter'],
   ['/system-log', 'systemLogRouter'],
@@ -141,7 +145,9 @@ const ROUTERS: Record<string, Router> = {
   alertsRouter,
   telescopeRouter,
   telescopesRouter,
+  uploadsRouter,
   wishlistRouter,
+  clientMetricsRouter,
 };
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);

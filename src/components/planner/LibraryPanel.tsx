@@ -37,7 +37,9 @@ import { useResolvedFov } from '../../hooks/useResolvedFov';
 import { useWishlist } from '../../hooks/useWishlist';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin } from '../../lib/telescopeFov';
 import { FitBadge } from '../FitBadge';
+import { TargetNightBar } from './TargetNightBar';
 import { choiceSelected } from '../filters/selection';
+import { setUiSetting } from '../../lib/uiSettings';
 
 /** Minimal shape the details modal needs — satisfied by both observable
  *  targets and unobservable catalog entries. */
@@ -154,7 +156,7 @@ export function LibraryPanel({
   const [order, setOrderState] = useState<TargetOrder>(readOrder);
   const setOrder = useCallback((next: TargetOrder) => {
     setOrderState(next);
-    try { localStorage.setItem(ORDER_KEY, next); } catch { /* private mode: the choice just won't persist */ }
+    try { setUiSetting(ORDER_KEY, next); } catch { /* private mode: the choice just won't persist */ }
   }, []);
   const sortedTargets = useMemo(() => orderTargets(targets, order), [targets, order]);
 
@@ -443,6 +445,8 @@ export function LibraryPanel({
             observerLat={observerLat}
             observerLon={observerLon}
             minAlt={minAlt}
+            nightStart={nightStart}
+            nightEnd={nightEnd}
             isExpanded={expandedIds.has(target.id)}
             onToggleExpand={handleToggleExpand}
           />
@@ -490,6 +494,8 @@ interface LibraryRowProps {
   observerLat: number | null;
   observerLon: number | null;
   minAlt: number | null;
+  nightStart: Date | null;
+  nightEnd: Date | null;
   isExpanded: boolean;
   onToggleExpand: (id: string) => void;
 }
@@ -509,6 +515,8 @@ const LibraryRow = memo(function LibraryRow({
   observerLat,
   observerLon,
   minAlt,
+  nightStart,
+  nightEnd,
   isExpanded,
   onToggleExpand,
 }: LibraryRowProps) {
@@ -621,6 +629,22 @@ const LibraryRow = memo(function LibraryRow({
           )}
           {fit && fitStrings && <FitBadge tag={fit.tag} label={fitStrings.short} title={fitStrings.label} isDark={isDark} />}
         </div>
+        {!blockedBySky && nightStart && nightEnd && (
+          <TargetNightBar
+            nightStart={nightStart}
+            nightEnd={nightEnd}
+            risesAt={target.risesAt}
+            setsAt={target.setsAt}
+            peakAt={target.maxAltTime}
+            isDark={isDark}
+            title={target.risesAt && target.setsAt
+              ? t('libraryPanel.upWindowTitle', {
+                  from: formatHm(new Date(target.risesAt), observerTimezone),
+                  to: formatHm(new Date(target.setsAt), observerTimezone),
+                })
+              : undefined}
+          />
+        )}
       </div>
       <div className="relative flex shrink-0 items-center gap-1">
         {/* Star and info appear on hover (and stay put on touch screens, where there is no hover), so the name keeps the room. */}

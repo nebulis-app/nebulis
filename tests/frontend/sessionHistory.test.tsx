@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { HistoryTab } from '../../src/components/telescopeControl/HistoryTab';
 import { LastSessionLine } from '../../src/components/telescopeControl/LastSessionLine';
@@ -274,6 +274,18 @@ describe('one run in the list when a refocus split it', () => {
     expect(runs).toHaveLength(1);
     expect(runs[0]).toMatchObject({ id: 'c', target: 'M 42', framesStacked: 90, mosaic: { name: 'M 42', panels: 3 } });
     expect(runs[0]!.parts.map(p => p.target)).toEqual(['M 42 r1c1', 'M 42 r1c2', 'M 42 r2c2']);
+  });
+
+  it('counts the panels of a rotated mosaic, not its visits', () => {
+    const runs = mergeRuns([
+      panel('a', 'M 31 r1c1', '2026-11-14T03:00:00Z', '2026-11-14T03:20:00Z', 30),
+      panel('b', 'M 31 r1c2', '2026-11-14T03:23:00Z', '2026-11-14T03:43:00Z', 30),
+      panel('c', 'M 31 r1c2', '2026-11-14T03:46:00Z', '2026-11-14T04:06:00Z', 30),
+      panel('d', 'M 31 r1c1', '2026-11-14T04:09:00Z', '2026-11-14T04:29:00Z', 30),
+    ]);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ target: 'M 31', mosaic: { name: 'M 31', panels: 2 } });
+    expect(runs[0]!.parts).toHaveLength(4);
   });
 
   it('keeps panels of different mosaics, and an ordinary target, as their own runs', () => {
@@ -555,7 +567,7 @@ describe('the History tab', () => {
 
   it('reads in every language with no leaked keys', async () => {
     for (const lang of ['de', 'es', 'fr', 'nl', 'en']) {
-      await act(async () => { await i18n.changeLanguage(lang); });
+      await act(async () => { await loadLanguage(lang); });
       mount([session({ health: { status: 'watch', reasons: [], frameCount: 40, medianFwhm: 2, medianStars: 400, medianElongation: 1.2 } })], true);
       act(() => { host!.querySelector<HTMLButtonElement>('ul button')!.click(); });
       expect(document.body.textContent).not.toMatch(/telescopeControl\./);

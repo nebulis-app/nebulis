@@ -2,7 +2,7 @@
 
 /** Exposures the telescope's own stacking accepts. */
 export const NATIVE_EXPOSURES = [10, 20, 30, 60] as const;
-export const NATIVE_KEYS = { exposure: 'nebulis_native_exposure', options: 'nebulis_native_options' };
+export const NATIVE_KEYS = { exposure: 'nebulis_native_exposure', options: 'nebulis_native_options' } as const;
 
 export interface NativeOptions {
   autofocus: boolean; lightPollution: boolean; focusGuard: boolean; dewHeater: boolean;

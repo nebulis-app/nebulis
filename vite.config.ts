@@ -60,6 +60,11 @@ function stellariumAssets(): Plugin {
     'stellarium.sfo2.digitaloceanspaces.com',
   ]);
   const root = path.resolve(process.cwd(), 'public/stellarium');
+  // What the dev server fetches on demand goes here, never into public/stellarium: that folder is exactly the file list
+  // (scripts/stellarium-files.json), and stray tiles in it would fail `stellarium-files.mjs --check` and the public sync.
+  // It is the same folder the production route caches in (DATA_DIR/stellarium-cdn, server/index.ts), so Settings >
+  // Storage > Cleanup measures and clears it in dev too. The dev server's data folder is ./data unless DATA_DIR says otherwise.
+  const fetched = path.resolve(process.env.DATA_DIR ?? path.resolve(process.cwd(), 'data'), 'stellarium-cdn');
   return {
     name: 'stellarium-assets',
     configureServer(server) {
@@ -79,9 +84,11 @@ function stellariumAssets(): Plugin {
         const tail = match[2];
         // Same guard as the production route: the tail is attacker controlled (stellariumCdnPath.ts).
         const rel = safeCdnRelPath(tail);
-        const file = rel ? resolveUnder(path.join(root, 'cdn', host), rel) : null;
-        if (!rel || !file) { res.statusCode = 400; res.end(); return; }
-        if (fs.existsSync(file)) return next();
+        const mirrored = rel ? resolveUnder(path.join(root, 'cdn', host), rel) : null;
+        const file = rel ? resolveUnder(path.join(fetched, host), rel) : null;
+        if (!rel || !mirrored || !file) { res.statusCode = 400; res.end(); return; }
+        if (fs.existsSync(mirrored)) return next();
+        if (fs.existsSync(file)) { res.setHeader('Cache-Control', 'public, max-age=3600'); res.end(fs.readFileSync(file)); return; }
         const remote = `https://${host}/${tail}`;
         void (async () => {
           try {

@@ -396,6 +396,19 @@ describe('GET /search', () => {
     expect(data.constellation.count).toBeGreaterThan(10);
   });
 
+  it('gives a row its other common names and catalog numbers, never its own name or a number twice', async () => {
+    const veil = (await get(`/search?q=${encodeURIComponent('Eastern Veil')}&${NORTH}`)).data.results.find((r: { id: string }) => r.id === 'NGC6992');
+    expect(veil.name).toBe('Eastern Veil Nebula');
+    expect(veil.commonNames).toEqual(expect.arrayContaining(['Eastern Veil', 'Network Nebula']));
+    expect(veil.commonNames).not.toContain('Eastern Veil Nebula');
+    expect(veil.aliases).toContain('C33');
+    const bare = (await get(`/search?q=C3&${NORTH}`)).data.results.find((r: { id: string }) => r.id === 'NGC4236');
+    expect(bare.aliases).toContain('C3');
+    expect(bare.commonNames).toEqual([]);
+    const cluster = (await get(`/search?q=NGC6885&${NORTH}`)).data.results.find((r: { id: string }) => r.id === 'NGC6885');
+    expect(cluster.commonNames, 'C37 and NGC6882 are catalog numbers, already in aliases').toEqual([]);
+  });
+
   it('marks wishlist and library state on rows', async () => {
     const { data } = await get(`/search?q=M31&${NORTH}`);
     expect(data.results[0]).toMatchObject({ isInWishlist: false, isImaged: false });

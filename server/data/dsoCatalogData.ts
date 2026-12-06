@@ -31,7 +31,7 @@
  * Imported (not readFileSync'd) so esbuild/tsup inlines the JSON into the
  * server bundle; the native builds ship no data/ folder on disk.
  */
-import catalogJson from './dso-catalog.json';
+import catalogJson from './dso-catalog.json' with { type: 'json' };
 import { isRecord } from './isRecord.js';
 
 export interface SharplessFootprint {
@@ -96,7 +96,7 @@ export function normalizeCatalogNumber(raw: string): string | null {
 const DISPLAY_PREFIX: ReadonlyArray<readonly [RegExp, string]> = [
   [/^SH2-/, 'Sh2-'], [/^MEL(?=\d)/, 'Mel'], [/^CR(?=\d)/, 'Cr'], [/^STOCK(?=\d)/, 'Stock'],
   [/^VDB(?=\d)/, 'vdB'], [/^CED(?=\d)/, 'Ced'], [/^ARP(?=\d)/, 'Arp'], [/^TON(?=\d)/, 'TON '],
-  [/^ABELL(?=\d)/, 'Abell '], [/^BERK(?=\d)/, 'Berkeley '],
+  [/^ABELL(?=\d)/, 'Abell '], [/^BERK(?=\d)/, 'Berkeley '], [/^LDN(?=\d)/, 'LDN '], [/^LBN(?=\d)/, 'LBN '],
 ];
 
 /** The way a catalog number is written for people: "Sh2-190", "Mel22", "vdB141". */

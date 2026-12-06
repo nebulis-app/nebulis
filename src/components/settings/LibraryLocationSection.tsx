@@ -10,6 +10,7 @@ import { Sec } from './SettingsUI';
 import { formatBytes } from '../../lib/utils';
 import { ChangeLocationModal } from '../ui/ChangeLocationModal';
 import { Modal } from '../ui/Modal';
+import { setUiSetting } from '../../lib/uiSettings';
 
 const ACTIVE_PHASES: MigrationStatus['phase'][] = ['validating', 'copying', 'verifying', 'finalizing'];
 
@@ -34,14 +35,14 @@ export function LibraryLocationSection({ isDark }: { isDark: boolean }) {
 
   // Show the verify-and-clean-up notice once a migration has completed, until
   // the user dismisses it (kept local; the server holds the last status only).
-  const completionKey = migration?.completedAt ? `nebulis_migration_seen_${migration.completedAt}` : '';
+  const completionKey: `nebulis_migration_seen_${string}` | '' = migration?.completedAt ? `nebulis_migration_seen_${migration.completedAt}` : '';
   const [dismissedKeys, setDismissedKeys] = useState<Record<string, boolean>>({});
   const dismissed = completionKey
     ? (dismissedKeys[completionKey] ?? localStorage.getItem(completionKey) === '1')
     : false;
   function dismissNotice() {
     if (!completionKey) return;
-    localStorage.setItem(completionKey, '1');
+    setUiSetting(completionKey, '1');
     setDismissedKeys(k => ({ ...k, [completionKey]: true }));
   }
 

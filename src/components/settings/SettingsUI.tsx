@@ -323,6 +323,7 @@ export function Seg<T extends string>({
   onChange,
   isDark,
   disabled = false,
+  label,
 }: {
   value: T;
   options: { id: T; label: string }[];
@@ -331,10 +332,13 @@ export function Seg<T extends string>({
   /** Inert but visible. Used where a section is switched off as a whole: the
    *  controls stay readable so the user can see what is configured. */
   disabled?: boolean;
+  /** Names the group for a screen reader, where several rows offer the same words ("Normal"). */
+  label?: string;
 }) {
   return (
     <div
       data-segmented
+      {...(label ? { role: 'group', 'aria-label': label } : {})}
       className={`${segmentGroup(isDark)} ${disabled ? 'opacity-60' : ''}`}
     >
       {options.map(opt => {

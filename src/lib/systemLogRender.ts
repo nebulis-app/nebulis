@@ -112,6 +112,8 @@ const renderers: Record<string, Renderer> = {
       ? t('systemLog.revokedDeviceAdmin', { name })
       : t('systemLog.revokedDevice', { name });
   },
+  frame_saving_turned_on: (e, t) => renderFrameSaving(e, t, 'systemLog.frameSavingTurnedOn'),
+  frame_saving_failed: (e, t) => renderFrameSaving(e, t, 'systemLog.frameSavingFailed'),
   folder_import_finished: (e, t) => renderSyncEvent(e, t),
   sync_finished: (e, t) => renderSyncEvent(e, t),
   rate_limited: (e, t) => {
@@ -217,4 +219,13 @@ export function renderLogEntry(entry: SystemLogEntry, t: TFunc): string {
   const renderer = renderers[entry.event];
   const rendered = renderer?.(entry, t);
   return rendered ?? entry.message;
+}
+
+/** "Turned on Save every frame on S50 before the mosaic": written by server/lib/seestar/native/frameSaving.ts. */
+function renderFrameSaving(e: SystemLogEntry, t: TFunc, key: string): string | null {
+  const name = str(e.metadata, 'telescopeName');
+  const before = str(e.metadata, 'before');
+  if (!name || (before !== 'plan' && before !== 'mosaic' && before !== 'run')) return null;
+  const error = str(e.metadata, 'error') ?? '';
+  return t(key, { name, before: t(`telescopeControl.ops.storage.before.${before}`), error });
 }

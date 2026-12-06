@@ -4,6 +4,60 @@
     "hint": "Wenn dies das richtige Laufwerk ist, koppeln Sie es mit diesem Teleskop und synchronisieren Sie erneut."
   },
   "calibrations": {
+    "nearest": "Am nächsten in der Bibliothek: {{bundle}} ({{differs}})",
+    "differ": {
+      "camera": "Kamera {{set}} statt {{light}}",
+      "telescope": "Teleskop {{set}} statt {{light}}",
+      "focalLength": "{{set}} mm statt {{light}} mm",
+      "exposure": "{{set}} s statt {{light}} s",
+      "gain": "Gain {{set}} statt {{light}}",
+      "offset": "Offset {{set}} statt {{light}}",
+      "binning": "Bin {{set}} statt {{light}}",
+      "temperature": "{{set}} °C statt {{light}} °C",
+      "filter": "Filter {{set}} statt {{light}}",
+      "angle": "{{set}}° statt {{light}}°"
+    },
+    "needs": {
+      "title": "Was fehlt",
+      "lead": "Kalibrierung, für die den letzten Nächten ein Satz fehlt, so zugeordnet wie bei einem Export zum Stacken. Nehmen Sie diese Sätze auf, um die Lücken zu schließen.",
+      "periodLabel": "Zeitraum",
+      "period_one": "Letzter Tag",
+      "period_other": "Letzte {{count}} Tage",
+      "loading": "Die letzten Nächte werden geprüft…",
+      "error": "Die letzten Nächte konnten nicht geprüft werden.",
+      "noNights_one": "Keine Nacht mit Einzelbildern am letzten Tag.",
+      "noNights_other": "Keine Nacht mit Einzelbildern in den letzten {{count}} Tagen.",
+      "allGood_one": "Die Nacht mit Einzelbildern in diesem Zeitraum hat alle Darks und Flats.",
+      "allGood_other": "Alle {{count}} Nächte mit Einzelbildern in diesem Zeitraum haben ihre Darks und Flats.",
+      "summary_one": "{{count}} Satz aufzunehmen, für die {{nights}} Nächte mit Einzelbildern in diesem Zeitraum.",
+      "summary_other": "{{count}} Sätze aufzunehmen, für die {{nights}} Nächte mit Einzelbildern in diesem Zeitraum.",
+      "kind": {
+        "dark": "Darks",
+        "flat": "Flats",
+        "flatCalibration": "Flat-Darks oder Bias"
+      },
+      "filter": "Filter {{filter}}",
+      "noFilter": "ohne Filter",
+      "gain": "Gain {{gain}}",
+      "offset": "Offset {{offset}}",
+      "waiting_one": "{{count}} Aufnahme wartet",
+      "waiting_other": "{{count}} Aufnahmen warten",
+      "nights_one": "{{count}} Nacht",
+      "nights_other": "{{count}} Nächte",
+      "warnings_one": "{{count}} Nacht hat ihre Kalibrierung, mit etwas zu prüfen",
+      "warnings_other": "{{count}} Nächte haben ihre Kalibrierung, mit etwas zu prüfen",
+      "warning": {
+        "dark_expired": "Darks über ihre Gültigkeit hinaus",
+        "bias_expired": "Bias über seine Gültigkeit hinaus",
+        "flat_other_night": "Flats aus einer anderen Nacht",
+        "flat_other_angle": "Flats bei einem anderen Kamerawinkel",
+        "unknown_settings": "Belichtung unbekannt",
+        "no_dark": "keine Darks",
+        "dark_temp_far": "Darks zu weit in der Temperatur",
+        "no_flat": "keine Flats",
+        "no_flat_calibration": "nichts zum Kalibrieren der Flats"
+      }
+    },
     "linkedNote": "Wird direkt aus deinem verknüpften Ordner gelesen. Nebulis ändert oder löscht diese Dateien nie.",
     "pageTitle": "Kalibrierungen",
     "pageSubtitle": "Bias-, Dark- und Flat-Frames deiner Teleskope, gruppiert nach Belichtung, Binning, Gain und Temperatur.",
@@ -49,7 +103,8 @@
       "attachedTo": "Zugeordnet zu",
       "status": "Status",
       "actionsLabel": "Aktionen",
-      "cameraTitle": "Aufgenommen über den cam_0/cam_1-Strahlengang dieses Dwarf"
+      "cameraTitle": "Aufgenommen über den cam_0/cam_1-Strahlengang dieses Dwarf",
+      "angleTitle": "Kamerawinkel am Rotator. Flats mit einem anderen Winkel bilden ein eigenes Bündel."
     },
     "status": {
       "expired": "Abgelaufen",
@@ -75,6 +130,8 @@
       "confirmTitle": "Dieses Kalibrierungspaket löschen?",
       "confirmMessage_one": "Dies entfernt {{count}} Datei ({{size}}) dauerhaft aus dem Archiv: {{bundle}}.\n\nDies kann nicht rückgängig gemacht werden.",
       "confirmMessage_other": "Dies entfernt {{count}} Dateien ({{size}}) dauerhaft aus dem Archiv: {{bundle}}.\n\nDies kann nicht rückgängig gemacht werden.",
+      "confirmAttached_one": "Es ist {{objects}} zugeordnet. Diese Zuordnung wird mit entfernt.",
+      "confirmAttached_other": "Es ist {{objects}} zugeordnet. Diese Zuordnungen werden mit entfernt.",
       "confirmButton": "Löschen"
     },
     "errors": {
@@ -448,7 +505,10 @@
       "summary_other": "{{total}} · {{count}} Filter",
       "emptyHint": "Noch keine Einzelbilder. Importiere oder verknüpfe deine Lights, um die Integration pro Filter zu sehen, oder lege Ziele fest, um eine Kampagne zu planen.",
       "editGoals": "Ziele",
-      "editHint": "Stunden pro Filter. Leer lassen oder 0 eingeben zum Entfernen.",
+      "editHint": "Stunden pro Filter. Ein Ziel löschst du mit dem X, dann Speichern.",
+      "clearGoal": "Ziel löschen",
+      "clearGoalFor": "Ziel für {{filter}} löschen",
+      "clearAll": "Alle Ziele löschen",
       "noFiltersYet": "Noch keine Filter. Füge einen hinzu, um vor der Aufnahme ein Ziel festzulegen.",
       "noFilter": "Ohne Filter",
       "frames_one": "{{count}} Bild",
@@ -526,7 +586,17 @@
       },
       "notMeasured": "Nicht gemessen. Keine Einzelbilder synchronisiert.",
       "summaryFromStacks": "{{total}} aus den gestackten Dateien",
-      "setGoal": "Ziel setzen"
+      "setGoal": "Ziel setzen",
+      "snr": {
+        "reached": "Signal-Rausch-Verhältnis {{snr}}: sauber (Ziel {{goal}})",
+        "left": "Signal-Rausch-Verhältnis {{snr}} von {{goal}} · noch etwa {{duration}}",
+        "only": "Signal-Rausch-Verhältnis {{snr}} von {{goal}}",
+        "how": "Geschätzt aus {{measured}} von {{frames}} Aufnahmen, die die Frame-Analyse gemessen hat: Jede Aufnahme sagt, wie weit der hellere Teil des Objekts aus dem Rauschen des Himmels heraussticht, und ein Stack addiert sie als Wurzel der Summe ihrer Quadrate. Verworfene und als schlecht bewertete Aufnahmen zählen nicht.",
+        "rate": "Eine weitere Stunde mit diesem Filter bringt allein etwa {{perHour}}.",
+        "goalWhere": "Das Ziel, {{goal}}, legen Sie unter Einstellungen → Bibliothek fest.",
+        "far": "Signal-Rausch-Verhältnis {{snr}} von {{goal}} · noch über {{hours}} h",
+        "farWhy": "Über 100 Stunden bedeutet meist, dass das Objekt in diesem Filter sehr schwach ist oder größer als das Bildfeld, wo es sich kaum von seiner Umgebung abhebt."
+      }
     },
     "projectArchivesSection": {
       "heading": "Bearbeitungsprojekte",
@@ -805,7 +875,6 @@
     "lookingForCaptures": "Suche nach neuen Aufnahmen.",
     "stoppedPartway": "Auf halbem Weg gestoppt. Alles bereits Kopierte ist weiterhin vorhanden.",
     "waitingOnTelescope": "Einige Aufnahmen warten möglicherweise noch auf dem Teleskop.",
-    "upToDate": "Alles bis zur letzten Synchronisierung ist auf diesem Rechner vorhanden.",
     "noSyncYet": "Es wurde noch keine Synchronisierung ausgeführt. Verbinde ein Teleskop und übertrage dann deine Aufnahmen.",
     "cancelling": "Wird abgebrochen",
     "cancel": "Abbrechen",
@@ -1510,10 +1579,15 @@
         "pictures": "Bilder",
         "frames": "Frames",
         "integration": "Integration",
-        "quality": "Qualität"
+        "quality": "Qualität",
+        "calibration": "Kalibrierung"
       },
       "pictures_one": "{{count}} Bild",
       "pictures_other": "{{count}} Bilder",
+      "logbook_one": "{{count}} Logbucheintrag",
+      "logbook_other": "{{count}} Logbucheinträge",
+      "logbookProblems_one": "{{count}} Logbucheintrag, {{problems}} Problem",
+      "logbookProblems_other": "{{count}} Logbucheinträge, {{problems}} Probleme",
       "open": "Nacht öffnen",
       "openDay": "Tag öffnen",
       "showSettings": "{{count}} Belichtungseinstellungen anzeigen",

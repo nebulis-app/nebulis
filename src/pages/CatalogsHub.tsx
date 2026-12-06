@@ -2,50 +2,33 @@
  * Hub listing all available observing catalog progress boards.
  * Route: /catalogs
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
 import { getCatalogProgress } from '../lib/api/catalogs';
 import { CATALOG_LIST } from '../lib/catalogMeta';
 import { CatalogPanel } from '../components/catalogs/CatalogPanel';
-import { CatalogsHeader } from '../components/catalogs/CatalogsHeader';
+import { CatalogRow } from '../components/catalogs/CatalogRow';
+import { CatalogsHeader, type CatalogsLayout } from '../components/catalogs/CatalogsHeader';
 import { TourAnchor } from '../components/tour/TourAnchor';
+import { setUiSetting } from '../lib/uiSettings';
 
-const HIDDEN_STORAGE_KEY = 'catalogs.hidden';
+const LAYOUT_STORAGE_KEY = 'nebulis-catalogs-layout';
 
-/** Catalogs the user has switched off in the hero filter. Kept in
- *  localStorage so the choice survives a reload. */
-function readHidden(): Set<string> {
-  try {
-    const raw = localStorage.getItem(HIDDEN_STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
+function readLayout(): CatalogsLayout {
+  try { return localStorage.getItem(LAYOUT_STORAGE_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
 }
 
 export function CatalogsHub() {
   const { t } = useTranslation('catalogs');
-  const { isNight, isSpace, isDark } = useTheme();
-  // Panels sit on dark sky imagery in every theme. The header is theme-driven,
-  // so its filter checks take the burnt amber on a pale background and the
-  // bright accent on a dark one.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
+  const { isDark } = useTheme();
 
-  const [hidden, setHidden] = useState<Set<string>>(readHidden);
-  useEffect(() => {
-    try { localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify([...hidden])); } catch { /* storage unavailable */ }
-  }, [hidden]);
-  const toggleCatalog = (id: string) => {
-    setHidden(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
+  const [layout, setLayout] = useState<CatalogsLayout>(readLayout);
+  const changeLayout = (next: CatalogsLayout) => {
+    setLayout(next);
+    try { setUiSetting(LAYOUT_STORAGE_KEY, next); } catch { /* storage unavailable */ }
   };
-  const showAll = () => setHidden(new Set());
 
   const results = useQueries({
     queries: CATALOG_LIST.map(c => ({
@@ -55,9 +38,7 @@ export function CatalogsHub() {
     })),
   });
 
-  const visible = CATALOG_LIST
-    .map((meta, i) => ({ meta, query: results[i] }))
-    .filter(({ meta }) => !hidden.has(meta.id));
+  const visible = CATALOG_LIST.map((meta, i) => ({ meta, query: results[i] }));
 
   // The programs are not disjoint: Caldwell and Herschel 400 share 45 objects,
   // and many Sharpless nebulas are also Messier/NGC targets, so summing their
@@ -97,25 +78,17 @@ export function CatalogsHub() {
         imaged={grandImaged}
         total={grandTotal}
         loaded={allLoaded}
-        accent={accent}
-        catalogs={CATALOG_LIST}
-        hidden={hidden}
-        onToggle={toggleCatalog}
-        onShowAll={showAll}
         closest={allLoaded ? closest : null}
+        layout={layout}
+        onLayoutChange={changeLayout}
       />
 
-      {visible.length === 0 ? (
-        <div className="rounded-3xl bg-slate-950 p-8 text-center ring-1 ring-inset ring-white/10">
-          <p className="text-sm text-white/70">{t('catalogsHero.filterEmpty')}</p>
-          <button
-            type="button"
-            onClick={showAll}
-            className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/15 transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-          >
-            {t('catalogsHero.filterShowAll')}
-          </button>
-        </div>
+      {layout === 'list' ? (
+        <ul className="space-y-2">
+          {visible.map(({ meta, query }) => (
+            <CatalogRow key={meta.id} meta={meta} progress={query.data} isLoading={query.isPending} isDark={isDark} />
+          ))}
+        </ul>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map(({ meta, query }) => (

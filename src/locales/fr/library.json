@@ -4,6 +4,67 @@
     "hint": "S’il s’agit du bon lecteur, associez-le à ce télescope, puis relancez la synchronisation."
   },
   "calibrations": {
+    "nearest": "Le plus proche dans la bibliothèque : {{bundle}} ({{differs}})",
+    "differ": {
+      "camera": "caméra {{set}} au lieu de {{light}}",
+      "telescope": "télescope {{set}} au lieu de {{light}}",
+      "focalLength": "{{set}} mm au lieu de {{light}} mm",
+      "exposure": "{{set}} s au lieu de {{light}} s",
+      "gain": "gain {{set}} au lieu de {{light}}",
+      "offset": "offset {{set}} au lieu de {{light}}",
+      "binning": "bin {{set}} au lieu de {{light}}",
+      "temperature": "{{set}} °C au lieu de {{light}} °C",
+      "filter": "filtre {{set}} au lieu de {{light}}",
+      "angle": "{{set}}° au lieu de {{light}}°"
+    },
+    "needs": {
+      "title": "Ce qui manque",
+      "lead": "La calibration qui manque aux nuits récentes, appariée comme le ferait un export pour l'empilement. Prenez ces séries pour combler les trous.",
+      "periodLabel": "Période",
+      "period_one": "Dernier jour",
+      "period_many": "{{count}} derniers jours",
+      "period_other": "{{count}} derniers jours",
+      "loading": "Vérification des nuits récentes…",
+      "error": "Les nuits récentes n'ont pas pu être vérifiées.",
+      "noNights_one": "Aucune nuit avec des sous-poses le dernier jour.",
+      "noNights_many": "Aucune nuit avec des sous-poses ces {{count}} derniers jours.",
+      "noNights_other": "Aucune nuit avec des sous-poses ces {{count}} derniers jours.",
+      "allGood_one": "La nuit avec des sous-poses de cette période a tous ses darks et ses flats.",
+      "allGood_many": "Les {{count}} nuits avec des sous-poses de cette période ont toutes leurs darks et leurs flats.",
+      "allGood_other": "Les {{count}} nuits avec des sous-poses de cette période ont toutes leurs darks et leurs flats.",
+      "summary_one": "{{count}} série à prendre, pour les {{nights}} nuits avec des sous-poses de cette période.",
+      "summary_many": "{{count}} séries à prendre, pour les {{nights}} nuits avec des sous-poses de cette période.",
+      "summary_other": "{{count}} séries à prendre, pour les {{nights}} nuits avec des sous-poses de cette période.",
+      "kind": {
+        "dark": "Darks",
+        "flat": "Flats",
+        "flatCalibration": "Flat darks ou bias"
+      },
+      "filter": "filtre {{filter}}",
+      "noFilter": "sans filtre",
+      "gain": "gain {{gain}}",
+      "offset": "offset {{offset}}",
+      "waiting_one": "{{count}} pose en attente",
+      "waiting_many": "{{count}} poses en attente",
+      "waiting_other": "{{count}} poses en attente",
+      "nights_one": "{{count}} nuit",
+      "nights_many": "{{count}} nuits",
+      "nights_other": "{{count}} nuits",
+      "warnings_one": "{{count}} nuit a sa calibration, avec un point à vérifier",
+      "warnings_many": "{{count}} nuits ont leur calibration, avec un point à vérifier",
+      "warnings_other": "{{count}} nuits ont leur calibration, avec un point à vérifier",
+      "warning": {
+        "dark_expired": "darks au-delà de leur validité",
+        "bias_expired": "bias au-delà de leur validité",
+        "flat_other_night": "flats d'une autre nuit",
+        "flat_other_angle": "flats à un autre angle de caméra",
+        "unknown_settings": "exposition inconnue",
+        "no_dark": "pas de darks",
+        "dark_temp_far": "darks trop loin en température",
+        "no_flat": "pas de flats",
+        "no_flat_calibration": "rien pour calibrer les flats"
+      }
+    },
     "linkedNote": "Lu directement dans votre dossier lié. Nebulis ne modifie ni ne supprime jamais ces fichiers.",
     "pageTitle": "Calibrations",
     "pageSubtitle": "Images de bias, dark et flat de vos télescopes, regroupées par exposition, binning, gain et température.",
@@ -49,7 +110,8 @@
       "attachedTo": "Associé à",
       "status": "Statut",
       "actionsLabel": "Actions",
-      "cameraTitle": "Capturé via le chemin optique cam_0/cam_1 de ce Dwarf"
+      "cameraTitle": "Capturé via le chemin optique cam_0/cam_1 de ce Dwarf",
+      "angleTitle": "Angle de la caméra sur le rotateur. Les flats pris à un autre angle forment un lot à part."
     },
     "status": {
       "expired": "Expiré",
@@ -75,6 +137,9 @@
       "confirmTitle": "Supprimer ce lot de calibration ?",
       "confirmMessage_one": "Cela retire définitivement {{count}} fichier ({{size}}) de l'archive : {{bundle}}.\n\nCette action est irréversible.",
       "confirmMessage_other": "Cela retire définitivement {{count}} fichiers ({{size}}) de l'archive : {{bundle}}.\n\nCette action est irréversible.",
+      "confirmAttached_one": "Il est rattaché à {{objects}}. Ce rattachement est supprimé avec lui.",
+      "confirmAttached_many": "Il est rattaché à {{objects}}. Ces rattachements sont supprimés avec lui.",
+      "confirmAttached_other": "Il est rattaché à {{objects}}. Ces rattachements sont supprimés avec lui.",
       "confirmButton": "Supprimer"
     },
     "errors": {
@@ -448,7 +513,10 @@
       "summary_other": "{{total}} · {{count}} filtres",
       "emptyHint": "Aucune sous-pose pour l’instant. Importez ou liez vos lights pour voir l’intégration par filtre, ou fixez des objectifs pour planifier une campagne.",
       "editGoals": "Objectifs",
-      "editHint": "Heures par filtre. Laissez vide ou 0 pour retirer.",
+      "editHint": "Heures par filtre. Effacez un objectif avec son X, puis enregistrez.",
+      "clearGoal": "Effacer l'objectif",
+      "clearGoalFor": "Effacer l'objectif pour {{filter}}",
+      "clearAll": "Effacer tous les objectifs",
       "noFiltersYet": "Aucun filtre pour l’instant. Ajoutez-en un pour fixer un objectif avant de photographier.",
       "noFilter": "Sans filtre",
       "frames_one": "{{count}} pose",
@@ -526,7 +594,17 @@
       },
       "notMeasured": "Non mesuré. Aucune brute synchronisée.",
       "summaryFromStacks": "{{total}} d’après les fichiers empilés",
-      "setGoal": "Définir un objectif"
+      "setGoal": "Définir un objectif",
+      "snr": {
+        "reached": "Rapport signal/bruit {{snr}} : propre (objectif {{goal}})",
+        "left": "Rapport signal/bruit {{snr}} sur {{goal}} · encore {{duration}} environ",
+        "only": "Rapport signal/bruit {{snr}} sur {{goal}}",
+        "how": "Estimé à partir de {{measured}} des {{frames}} images mesurées par l'analyse des images : chaque image dit de combien la partie la plus brillante de l'objet ressort du bruit du ciel, et un empilement les additionne comme la racine de la somme de leurs carrés. Les images rejetées et celles jugées mauvaises ne comptent pas.",
+        "rate": "Une heure de plus avec ce filtre apporte à elle seule environ {{perHour}}.",
+        "goalWhere": "L'objectif, {{goal}}, se règle dans Paramètres → Bibliothèque.",
+        "far": "Rapport signal/bruit {{snr}} sur {{goal}} · plus de {{hours}} h encore",
+        "farWhy": "Plus de 100 heures signifie le plus souvent que l'objet est très faible dans ce filtre, ou plus grand que le champ : il ressort alors à peine de ce qui l'entoure."
+      }
     },
     "projectArchivesSection": {
       "heading": "Projets de traitement",
@@ -805,7 +883,6 @@
     "lookingForCaptures": "Recherche de nouvelles captures.",
     "stoppedPartway": "Arrêté en cours de route. Tout ce qui a déjà été copié est toujours là.",
     "waitingOnTelescope": "Certaines captures attendent peut-être encore sur le télescope.",
-    "upToDate": "Tout ce qui a été capturé jusqu'à votre dernière synchronisation est sur cette machine.",
     "noSyncYet": "Aucune synchronisation n'a encore été exécutée. Connectez un télescope, puis rapatriez vos captures.",
     "cancelling": "Annulation",
     "cancel": "Annuler",
@@ -1510,10 +1587,15 @@
         "pictures": "Images",
         "frames": "Images brutes",
         "integration": "Intégration",
-        "quality": "Qualité"
+        "quality": "Qualité",
+        "calibration": "Calibration"
       },
       "pictures_one": "{{count}} image",
       "pictures_other": "{{count}} images",
+      "logbook_one": "{{count}} entrée au journal",
+      "logbook_other": "{{count}} entrées au journal",
+      "logbookProblems_one": "{{count}} entrée au journal, {{problems}} problème",
+      "logbookProblems_other": "{{count}} entrées au journal, dont {{problems}} problème(s)",
       "open": "Ouvrir la nuit",
       "openDay": "Ouvrir le jour",
       "showSettings": "Afficher les {{count}} réglages d'exposition",

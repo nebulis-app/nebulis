@@ -37,6 +37,15 @@ describe('the plan handed to the telescope', () => {
     expect(buildFirmwarePlan(blocks, 'America/Chicago', 'x', true).targets.map(t => t.lightPollutionFilter)).toEqual([true, true]);
   });
 
+  it('keeps a mosaic panel\'s own target id when it shares a plan with a session', () => {
+    const panel: PlanRunBlock = {
+      ...block(1, 'M31 r1c1', '2026-11-01T03:00:00Z', '2026-11-01T03:30:00Z', 'LP', true),
+      targetId: 1_400_000_000,
+    };
+    const plan = buildFirmwarePlan([block(7, 'M42', '2026-11-01T02:00:00Z', '2026-11-01T02:30:00Z'), panel], 'America/Chicago');
+    expect(plan.targets.map(t => t.targetId)).toEqual([targetIdFor(7), 1_400_000_000]);
+  });
+
   it('an empty list is an empty plan', () => {
     expect(buildFirmwarePlan([], 'America/Chicago').targets).toEqual([]);
   });

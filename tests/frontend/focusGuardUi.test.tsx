@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import type { FocusGuardSettings, FocusGuardState } from '../../src/lib/api/seestarControl';
 import { FOCUS_GUARD_KEY, FocusGuardStatus } from '../../src/components/telescopeControl/FocusGuardStatus';
@@ -135,7 +135,7 @@ describe('the focus guard in Setup', () => {
 
   it('has the same text in every language, with no raw keys left', async () => {
     for (const lang of ['de', 'es', 'fr', 'nl']) {
-      await i18n.changeLanguage(lang);
+      await loadLanguage(lang);
       const html = settings({}) + status({ enabled: true, phase: 'stopped', stoppedReason: 'noStars' }, false);
       expect(html, lang).not.toMatch(/telescopeControl\.[a-zA-Z]/);
       expect(html, lang).not.toContain('{{');

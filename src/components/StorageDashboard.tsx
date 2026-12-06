@@ -8,7 +8,7 @@ import { PageHeader } from './ui/PageHeader';
 import { useTheme } from '../hooks/useTheme';
 import { formatBytes } from '../lib/utils';
 import { formatDate as formatLocaleDate, formatNumber } from '../lib/formatLocale';
-import { Sec } from './settings/SettingsUI';
+import { InfoTooltip, Sec } from './settings/SettingsUI';
 import { isSeestarKind, toTelescopeKind } from '../lib/telescopePresets';
 
 function formatDate(dateStr: string | null): string {
@@ -77,10 +77,13 @@ function StatLine({ label, value, note, isDark }: { label: string; value: string
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{label}</span>
+        {/* The note explains the figure, so it sits behind an (i) beside the label like a Settings row's description. */}
+        <span className="flex items-center gap-1.5">
+          <span className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{label}</span>
+          {note && <InfoTooltip text={note} isDark={isDark} />}
+        </span>
         <span className={`text-lg font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>{value}</span>
       </div>
-      {note && <p className={`mt-1 text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{note}</p>}
     </div>
   );
 }

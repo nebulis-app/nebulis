@@ -45,6 +45,7 @@ import {
   FRAME_FILTERS, SORT_KEYS, captureTime, countByFilter, filterRows, longestGap, orderRows,
   sharedPrefixLength, summaryOf, timelineTicks, type FrameFilter, type SortKey,
 } from '../../lib/frameReview/logic';
+import { setUiSetting } from '../../lib/uiSettings';
 
 const PREVIEWS_KEY = 'nebulis_frame_list_previews';
 /** Above this many rows the list scrolls, so the bar is worth pinning; below it, it sits in the flow. */
@@ -174,7 +175,9 @@ export function FrameReview({
   ) setFilter('all');
   if (!graded && !UNGRADED_FILTERS.includes(filter)) setFilter('all');
   const filters = graded ? FRAME_FILTERS : UNGRADED_FILTERS;
-  const sortKeys = graded ? SORT_KEYS : UNGRADED_SORT_KEYS;
+  // The angle column only when a frame of the night was shot on a rotator: everyone else would see a column of dashes.
+  const withAngle = rows.some(r => r.cameraAngleDeg != null);
+  const sortKeys = withAngleKey(graded ? SORT_KEYS : UNGRADED_SORT_KEYS, withAngle);
 
   const chooseSort = (key: SortKey) => {
     if (sortKey === key) setAscending(a => !a);
@@ -182,7 +185,7 @@ export function FrameReview({
   };
   const togglePreviews = () => {
     setPreviews(p => {
-      try { localStorage.setItem(PREVIEWS_KEY, p ? '0' : '1'); } catch { /* per-viewer convenience only */ }
+      try { setUiSetting(PREVIEWS_KEY, p ? '0' : '1'); } catch { /* per-viewer convenience only */ }
       return !p;
     });
   };
@@ -439,12 +442,10 @@ export function FrameReview({
   // The minimums add up to 55.5rem with previews on, which is what the table has beside the object page's
   // sidebar. Widening one past that cuts off the right-hand columns there. The flags wrap rather than spill.
   // Written out twice so Tailwind can see both class names.
-  const ungradedGrid = previews
-    ? 'grid-cols-[1.25rem_2.75rem_5.25rem_5.5rem_minmax(0,1fr)]'
-    : 'grid-cols-[1.25rem_5.25rem_5.5rem_minmax(0,1fr)]';
-  const grid = `grid items-center gap-2 px-3 ${!graded ? ungradedGrid : previews
-    ? 'grid-cols-[1.25rem_2.75rem_5.25rem_minmax(4.5rem,1.8fr)_minmax(3rem,1fr)_minmax(3.75rem,1fr)_minmax(3.25rem,1fr)_minmax(3.25rem,1fr)_minmax(3.25rem,1fr)_minmax(3.25rem,1fr)_minmax(3rem,1fr)_minmax(9rem,3.5fr)_minmax(2.5rem,1.6fr)]'
-    : 'grid-cols-[1.25rem_5.25rem_minmax(4.5rem,1.8fr)_minmax(3rem,1fr)_minmax(3.75rem,1fr)_minmax(3.25rem,1fr)_minmax(3.25rem,1fr)_minmax(3.25rem,1fr)_minmax(3.25rem,1fr)_minmax(3rem,1fr)_minmax(9rem,3.5fr)_minmax(2.5rem,1.6fr)]'}`;
+  // Set inline rather than as a Tailwind class: the optional preview and angle columns would need a class name written
+  // out for every combination.
+  const gridStyle = { gridTemplateColumns: gridColumns(graded, previews, withAngle) };
+  const grid = 'grid items-center gap-2 px-3';
 
   if (report.isLoading) {
     return <div className="flex justify-center py-8"><Loader2 className={`h-5 w-5 animate-spin ${muted}`} /></div>;
@@ -733,16 +734,16 @@ export function FrameReview({
             ref={headerRef}
             role="row"
             data-testid="frame-columns"
+            style={{ ...gridStyle, top: 'calc(var(--frame-sticky-top, 4rem) + var(--frame-strip-h, 0px))' }}
             className={`${grid} z-10 rounded-t-xl border-b py-2 text-[0.625rem] font-semibold uppercase tracking-wide max-sm:hidden sm:sticky ${border} ${
               isDark ? 'bg-slate-900' : 'bg-slate-50'
             }`}
-            style={{ top: 'calc(var(--frame-sticky-top, 4rem) + var(--frame-strip-h, 0px))' }}
           >
             <span />
             {previews && <span />}
             {sortKeys.map(key => {
               const active = sortKey === key;
-              const right = key === 'stars' || key === 'fwhm' || key === 'round' || key === 'noise' || key === 'snr' || key === 'target' || key === 'sky' || (graded && key === 'file');
+              const right = key === 'angle' || key === 'stars' || key === 'fwhm' || key === 'round' || key === 'noise' || key === 'snr' || key === 'target' || key === 'sky' || (graded && key === 'file');
               return (
                 // What a column measures is one hover (or tap) away, in the app's own tooltip rather than a native title.
                 <Tip key={key} text={t(`${COLUMN}.sortHint.${key}`)} below className={`flex min-w-0 ${right ? 'justify-end' : 'justify-start'} ${key === 'flags' ? 'pl-2' : ''}`}>
@@ -777,6 +778,8 @@ export function FrameReview({
                 previews={previews}
                 selected={selection.has(row.path)}
                 gridClass={grid}
+                gridStyle={gridStyle}
+                withAngle={withAngle}
                 pendingMeasure={measuring}
                 isDark={isDark}
                 border={border}
@@ -793,7 +796,7 @@ export function FrameReview({
                   <button
                     type="button"
                     onClick={() => setFilter('all')}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-slate-700"
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${isDark ? 'border-slate-700' : 'border-slate-300'}`}
                   >
                     {t(`${BASE}.empty.showAll`, { count: formatNumber(summary.total) })}
                   </button>
@@ -960,6 +963,30 @@ function namesOf(paths: string[]): string {
 
 // ─── Rows ──────────────────────────────────────────────────────────────────
 
+/** The sort keys with the angle right after the capture time, when the night has one. */
+function withAngleKey(keys: SortKey[], withAngle: boolean): SortKey[] {
+  if (!withAngle) return keys;
+  const at = keys.indexOf('time') + 1;
+  return [...keys.slice(0, at), 'angle', ...keys.slice(at)];
+}
+
+/** The list's columns: select, preview, time, angle, then the measurements (or, ungraded, the flags) and the name.
+ *  The minimums add up to 55.5rem graded with previews on, which is what the table has beside the object page's
+ *  sidebar; the angle column takes its 3.25rem from the flags, which wrap. */
+function gridColumns(graded: boolean, previews: boolean, withAngle: boolean): string {
+  const lead = ['1.25rem', ...(previews ? ['2.75rem'] : []), '5.25rem', ...(withAngle ? ['3.25rem'] : [])];
+  const rest = graded
+    ? ['minmax(4.5rem,1.8fr)', 'minmax(3rem,1fr)', 'minmax(3.75rem,1fr)', 'minmax(3.25rem,1fr)', 'minmax(3.25rem,1fr)', 'minmax(3.25rem,1fr)',
+      'minmax(3.25rem,1fr)', 'minmax(3rem,1fr)', withAngle ? 'minmax(5.75rem,3.5fr)' : 'minmax(9rem,3.5fr)', 'minmax(2.5rem,1.6fr)']
+    : ['5.5rem', 'minmax(0,1fr)'];
+  return [...lead, ...rest].join(' ');
+}
+
+/** A camera angle on a rotator, to the tenth of a degree the ASIAIR writes. */
+function formatAngle(deg: number): string {
+  return `${formatNumber(deg, { maximumFractionDigits: 1 })}°`;
+}
+
 interface LineProps {
   graded: boolean;
   row: FrameAnalysisRow;
@@ -971,6 +998,9 @@ interface LineProps {
   flashed: boolean;
   selected: boolean;
   gridClass: string;
+  gridStyle: CSSProperties;
+  /** The night has an angle column. */
+  withAngle: boolean;
   pendingMeasure: boolean;
   isDark: boolean;
   border: string;
@@ -981,7 +1011,7 @@ interface LineProps {
   onMenu: (row: FrameAnalysisRow, x: number, y: number) => void;
 }
 
-function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, flashed, selected, gridClass, pendingMeasure, isDark, border, onToggle, onOpen, onPeek, onMenu }: LineProps) {
+function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, flashed, selected, gridClass, gridStyle, withAngle, pendingMeasure, isDark, border, onToggle, onOpen, onPeek, onMenu }: LineProps) {
   const { t } = useTranslation('observations');
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerX = useRef(0);
@@ -1015,6 +1045,7 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
     >
       {!phone && (
       <div
+        style={gridStyle}
         className={`${gridClass} py-1.5 text-xs transition ${tinted} ${selected ? 'bg-accent-500/15' : ''} ${isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'}`}
         onMouseMove={e => { pointerX.current = e.clientX; }}
         onMouseEnter={e => {
@@ -1063,6 +1094,7 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
         >
           {time}
         </button>
+        {withAngle && <span className={`text-right tabular-nums ${body}`}>{row.cameraAngleDeg != null ? formatAngle(row.cameraAngleDeg) : '–'}</span>}
 
         {graded && <>
         <span className="flex items-center gap-2">
@@ -1163,6 +1195,7 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
             className="flex min-w-0 flex-1 items-center gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
           >
             <span className={`tabular-nums ${muted}`}>{time}</span>
+            {row.cameraAngleDeg != null && <span className={`tabular-nums ${muted}`}>{formatAngle(row.cameraAngleDeg)}</span>}
             <span className={`truncate font-medium ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{shortName}</span>
             {!graded ? null : v ? (
               <span className={`ml-auto flex flex-shrink-0 items-center gap-1.5 font-semibold tabular-nums ${gradeColor(v.grade, isDark)}`}>

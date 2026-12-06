@@ -92,6 +92,8 @@ export const OpticalConfigBodySchema = z.object({
   sensorWidthMm: z.number().positive(),
   sensorHeightMm: z.number().positive(),
   pixelSizeUm: z.number().positive().nullable().optional(),
+  reducerGearId: z.string().max(64).nullable().optional()
+    .describe('The reducer or flattener this train puts in (reducer gear); null for the native train'),
 });
 
 export const TestConnectionBodySchema = z.object({
@@ -141,7 +143,8 @@ export const ProbeIdentityBodySchema = z.object({
 export const RigBodySchema = z.object({
   sensorType: z.enum(['color', 'mono']).nullable().optional()
     .describe('Omitted keeps the saved value; null means not said.'),
-  filters: z.array(z.string().max(MAX_RIG_FILTER_LENGTH)).max(MAX_RIG_FILTERS),
+  filters: z.array(z.string().max(MAX_RIG_FILTER_LENGTH)).max(MAX_RIG_FILTERS).optional()
+    .describe('Omitted keeps the saved value. The telescope\'s filters (gear) answer first when it has any.'),
   mount: z.enum(['equatorial', 'altaz']).nullable().optional()
     .describe('What the rig rides on, for the planner\'s meridian flip. Omitted keeps the saved value; null means not said.'),
   flipPauseMinutes: z.number().int().min(0).max(MAX_FLIP_PAUSE_MINUTES).nullable().optional()
@@ -181,6 +184,7 @@ export const TelescopeOpticalConfigResponseSchema = z.object({
   sensorHeightMm: z.number(),
   pixelSizeUm: z.number().nullable(),
   createdAt: z.string(),
+  reducerGearId: z.string().nullable(),
 });
 
 export const TelescopeRigResponseSchema = z.object({

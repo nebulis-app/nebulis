@@ -15,22 +15,28 @@
  *     state when they were shot.
  *   - flat darks: attached first, else same exposure, gain and binning as the
  *     picked flats, closest in time.
- *   - bias: same gain and binning. Only required when the flats have no flat
- *     darks, but included whenever found (stackers use it for the flats).
+ *   - bias: same gain, offset and binning as the picked flats first, else
+ *     as the lights. Only required when the flats have no flat darks, but
+ *     included whenever found (stackers use it for the flats).
  *
  * Every frame must also come from the same camera as the lights (INSTRUME,
  * sensor size and pixel size, see `sameCamera`), and flats from the same
  * telescope too (the TELESCOP header, or the focal length on an ASIAIR, see
- * `sameTelescope`): another rig's frames are never a fallback, the group gets
- * no_dark / no_flat instead. The library's telescope folder only breaks ties
+ * `sameTelescope`, and the same focal length whenever both headers have one, so
+ * flats shot with a reducer never calibrate a night without it): another
+ * rig's frames are never a fallback, the group gets no_dark / no_flat instead,
+ * with the nearest set and what differs (`nearest`). The library's telescope folder only breaks ties
  * between flats that fit.
  *
  * Darks, flat darks and bias also need the lights' camera offset (OFFSET or
  * BLKLEVEL), since it shifts every pixel's level. Flats need the lights'
  * camera angle on a rotator (ROTATOR) within FLAT_ANGLE_TOLERANCE_DEG: a flat
  * holds the dust and vignetting of the rotation it was shot at, and turning
- * the camera turns them too. 0° and 180° are different angles: after a
- * meridian flip the dust sits on the other side of the frame.
+ * the camera turns them too. 0° and 180° are different angles, except on a
+ * night that flipped: an ASIAIR reads its angle against the sky, so a
+ * meridian flip turns it by 180° while the camera stays put on the
+ * telescope. When the night's own lights sit at both angles
+ * (`flippedAngleDeg`), a flat at either one fits them all.
  *
  * "Same" for a setting means equal when both sides know it: a field missing
  * from a filename or header never blocks a match on its own (that is how the
@@ -102,6 +108,9 @@ export interface LightGroupInput {
   offset?: number | null;
   /** Camera angle on a rotator, in degrees. */
   cameraAngleDeg?: number | null;
+  /** The same camera on the other side of a meridian flip: the night's other lights' angle, 180° from this one's
+   *  (see `flippedAngle`). Null when the night did not flip. */
+  flippedAngleDeg?: number | null;
   /** The observing site's zone, which says when the night's noon was. The server's own zone is never right for this:
    *  a Docker host runs on UTC. */
   timeZone?: string | null;
@@ -127,12 +136,30 @@ export type IssueCode =
   | 'bias_expired'
   | 'unknown_settings';
 
+/** A setting a calibration set needs to share with the lights. */
+export type SetField = 'camera' | 'telescope' | 'focalLength' | 'exposure' | 'gain' | 'offset' | 'binning' | 'temperature' | 'filter' | 'angle';
+
+/** One way a set differs from the lights: what the lights have, and what the set has. */
+export interface SetDifference {
+  field: SetField;
+  light: string | number | null;
+  set: string | number | null;
+}
+
+/** The set that came closest when none fits, and why it does not. */
+export interface NearestSet {
+  bundle: string;
+  differs: SetDifference[];
+}
+
 export interface MatchIssue {
   code: IssueCode;
   /** 'error' leaves a hole in the calibration; 'warning' is usable but worth a look. */
   severity: 'error' | 'warning';
   /** Values for the message (temperature gap, days, bundle name…). */
   params?: Record<string, string | number>;
+  /** no_dark, no_flat: the closest set of that type in the library and what keeps it out. */
+  nearest?: NearestSet;
 }
 
 export interface GroupMatch {
@@ -176,21 +203,24 @@ export function sameCamera(a: RigInfo | null | undefined, b: RigInfo | null | un
   return true;
 }
 
-/** Same telescope, for flats: the TELESCOP keyword agrees wherever both sides
- *  know it. An ASIAIR writes the mount there, so two telescopes on one mount
- *  would look like one: when either side comes from an ASIAIR, the focal
- *  lengths must agree too. The library's telescope folder is not a filter (a
+/** Same telescope name, for flats: the TELESCOP keyword agrees wherever both
+ *  sides know it. The library's telescope folder is not a filter (a
  *  calibration library filed under another profile name still holds the
  *  right flats); it only ranks, see `otherFolder`. */
-function sameTelescope(group: LightGroupInput, c: CalCandidate): boolean {
-  const a = group.rig;
-  const b = c.rig;
-  if (!sameName(a?.telescope ?? null, b?.telescope ?? null)) return false;
-  if (!a?.mount && !b?.mount) return true;
-  const x = a?.focalLengthMm ?? null;
-  const y = b?.focalLengthMm ?? null;
+const sameTelescopeName = (group: LightGroupInput, c: CalCandidate) => sameName(group.rig?.telescope ?? null, c.rig?.telescope ?? null);
+
+/** Same optical configuration, for flats: the focal lengths agree wherever both
+ *  headers have one. A reducer or a Barlow changes the vignetting a flat
+ *  holds, so flats shot with one never calibrate a night without it. It also
+ *  tells two telescopes on one ASIAIR apart, since an ASIAIR writes the mount
+ *  in TELESCOP. */
+function sameFocalLength(group: LightGroupInput, c: CalCandidate): boolean {
+  const x = group.rig?.focalLengthMm ?? null;
+  const y = c.rig?.focalLengthMm ?? null;
   return x === null || y === null || Math.abs(x - y) <= FOCAL_LENGTH_TOLERANCE * Math.max(x, y);
 }
+
+const sameTelescope = (group: LightGroupInput, c: CalCandidate) => sameTelescopeName(group, c) && sameFocalLength(group, c);
 
 /** Degrees between two camera angles, the short way round (359° and 1° are 2° apart). */
 export function angleBetween(a: number, b: number): number {
@@ -209,6 +239,17 @@ export function angleGroups(angles: readonly (number | null)[]): (number | null)
     if (!reps.some(r => angleBetween(r, a) <= FLAT_ANGLE_TOLERANCE_DEG)) reps.push(a);
   }
   return angles.map(a => (a === null ? null : reps.find(r => angleBetween(r, a) <= FLAT_ANGLE_TOLERANCE_DEG)!));
+}
+
+/**
+ * The angle, among a night's lights, that `angle` turns into at a meridian flip: one within FLAT_ANGLE_TOLERANCE_DEG
+ * of `angle` + 180°. An ASIAIR reads its angle against the sky, so a flip turns it by 180° while the camera stays on
+ * the telescope, but a camera turned by hand during the night also leaves lights at both angles. It is therefore a
+ * guess, only ever used to let the other side fill in when the lights' own side has no flat. Null when there is none.
+ */
+export function flippedAngle(angle: number | null | undefined, nightAngles: readonly (number | null)[]): number | null {
+  if (angle === null || angle === undefined) return null;
+  return nightAngles.find((a): a is number => a !== null && angleBetween(a, (angle + 180) % 360) <= FLAT_ANGLE_TOLERANCE_DEG) ?? null;
 }
 
 /** 1 when both the night and the bundle name a telescope folder and they differ. */
@@ -252,6 +293,63 @@ function compare(a: Score, b: Score): number {
 
 const timeScore = (c: CalCandidate) => -(c.capturedAt ? new Date(c.capturedAt).getTime() : 0);
 
+/** The set of `type` that differs from the lights in the fewest settings, then the closest in temperature or angle,
+ *  then the newest. Undefined when the library has no set of that type at all. */
+function nearestSet(
+  sets: CalCandidate[],
+  differences: (c: CalCandidate) => SetDifference[],
+  gap: (c: CalCandidate) => number,
+): NearestSet | undefined {
+  const scored = sets.map(c => ({ c, differs: differences(c) }));
+  const chosen = best(scored, ({ c, differs }) => [differs.length, round1(gap(c)), timeScore(c)]);
+  return chosen ? { bundle: chosen.c.name, differs: chosen.differs } : undefined;
+}
+
+/** The camera as a difference names it: its model, and its sensor size and pixel size when the models agree, since
+ *  then that is what differs. */
+function cameraDifference(light: RigInfo | null | undefined, set: RigInfo | null | undefined): SetDifference {
+  const sensor = (r: RigInfo | null | undefined) => [
+    r?.sensorPx ? `${r.sensorPx[0]}×${r.sensorPx[1]} px` : null,
+    r?.pixelUm != null ? `${round1(r.pixelUm)} µm` : null,
+  ].filter(Boolean).join(', ');
+  const label = (r: RigInfo | null | undefined) => {
+    if (!sameName(light?.camera ?? null, set?.camera ?? null)) return r?.camera ?? null;
+    const s = sensor(r);
+    return [r?.camera, s ? `(${s})` : null].filter(Boolean).join(' ') || null;
+  };
+  return { field: 'camera', light: label(light), set: label(set) };
+}
+
+/** What keeps a dark from these lights: camera, exposure, gain, offset, binning, then a temperature out of tolerance. */
+function darkDifferences(group: LightGroupInput, c: CalCandidate): SetDifference[] {
+  const out: SetDifference[] = [];
+  if (!sameCamera(c.rig, group.rig)) out.push(cameraDifference(group.rig, c.rig));
+  if (!sameExposure(c.exposureSec, group.exposureSec)) out.push({ field: 'exposure', light: group.exposureSec, set: c.exposureSec });
+  if (!sameSetting(c.gain, group.gain)) out.push({ field: 'gain', light: group.gain, set: c.gain });
+  if (!sameOffset(c, group)) out.push({ field: 'offset', light: group.offset ?? null, set: c.offset ?? null });
+  if (!sameSetting(c.binning, group.binning)) out.push({ field: 'binning', light: group.binning, set: c.binning });
+  if (c.sensorTempC !== null && group.sensorTempC !== null && Math.abs(c.sensorTempC - group.sensorTempC) > DARK_TEMP_TOLERANCE_C) {
+    out.push({ field: 'temperature', light: group.sensorTempC, set: c.sensorTempC });
+  }
+  return out;
+}
+
+/** What keeps a flat from these lights: camera, telescope, focal length, binning, filter, then the camera angle. */
+function flatDifferences(group: LightGroupInput, c: CalCandidate, nightFilterCount: number): SetDifference[] {
+  const out: SetDifference[] = [];
+  if (!sameCamera(c.rig, group.rig)) out.push(cameraDifference(group.rig, c.rig));
+  if (!sameTelescopeName(group, c)) out.push({ field: 'telescope', light: group.rig?.telescope ?? null, set: c.rig?.telescope ?? null });
+  if (!sameFocalLength(group, c)) out.push({ field: 'focalLength', light: group.rig?.focalLengthMm ?? null, set: c.rig?.focalLengthMm ?? null });
+  if (!sameSetting(c.binning, group.binning)) out.push({ field: 'binning', light: group.binning, set: c.binning });
+  if (!(normFilter(c.filter) === normFilter(group.filter) || (c.filter === null && nightFilterCount <= 1))) {
+    out.push({ field: 'filter', light: group.filter, set: c.filter });
+  }
+  const a = group.cameraAngleDeg ?? null;
+  const b = c.cameraAngleDeg ?? null;
+  if (a !== null && b !== null && angleBetween(a, b) > FLAT_ANGLE_TOLERANCE_DEG) out.push({ field: 'angle', light: a, set: b });
+  return out;
+}
+
 export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: CalPick | null; issues: MatchIssue[] } {
   const settings = all.filter(c =>
     c.type === 'dark'
@@ -270,7 +368,7 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
       pick: null,
       issues: nearest
         ? [{ code: 'dark_temp_far', severity: 'error', params: { bundle: nearest.name, delta: round1(delta(nearest)) } }]
-        : [{ code: 'no_dark', severity: 'error' }],
+        : [{ code: 'no_dark', severity: 'error', ...withNearest(nearestSet(all.filter(c => c.type === 'dark'), c => darkDifferences(group, c), delta)) }],
     };
   }
   const chosen = best(inTolerance, c => [
@@ -284,11 +382,24 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
   return { pick: { candidate: chosen, source: 'matched', deltaTempC: round1(delta(chosen)) }, issues };
 }
 
-function pickBias(group: LightGroupInput, all: CalCandidate[]): CalPick | null {
+/**
+ * Bias for the group. It is there to calibrate the flats, so a bias at the
+ * picked flat's gain, offset and binning comes first: a DWARF 3 shoots its
+ * flats and bias at gain 2 and its lights at 60, and a bias held to the
+ * lights' settings never qualified (nebulis-app/nebulis#115). A setting the
+ * flat does not record takes the lights' value. Without one, a bias at the
+ * lights' settings, as before.
+ */
+function pickBias(group: LightGroupInput, all: CalCandidate[], flat: CalCandidate | null = null): CalPick | null {
+  const fitsSettings = (c: CalCandidate, s: { gain: number | null; binning: number | null; offset?: number | null }) =>
+    sameSetting(c.gain, s.gain) && sameOffset(c, s) && sameSetting(c.binning, s.binning);
+  const flatSettings = flat && {
+    gain: flat.gain ?? group.gain, binning: flat.binning ?? group.binning, offset: flat.offset ?? group.offset ?? null,
+  };
+  const forFlat = (c: CalCandidate) => flatSettings !== null && sameCamera(c.rig, flat?.rig) && fitsSettings(c, flatSettings);
   const chosen = best(
-    all.filter(c => c.type === 'bias' && sameCamera(c.rig, group.rig) && sameSetting(c.gain, group.gain) && sameOffset(c, group)
-      && sameSetting(c.binning, group.binning)),
-    c => [group.scope && c.scope !== group.scope ? 1 : 0, c.isExpired ? 1 : 0, timeScore(c), -c.fileCount],
+    all.filter(c => c.type === 'bias' && sameCamera(c.rig, group.rig) && (forFlat(c) || fitsSettings(c, group))),
+    c => [forFlat(c) ? 0 : 1, group.scope && c.scope !== group.scope ? 1 : 0, c.isExpired ? 1 : 0, timeScore(c), -c.fileCount],
   );
   return chosen ? { candidate: chosen, source: 'matched' } : null;
 }
@@ -297,7 +408,8 @@ function pickBias(group: LightGroupInput, all: CalCandidate[]): CalPick | null {
  * Flats for the group's filter. `attached` are the bundles attached to this
  * session (or the whole object); one without a filter label is taken when
  * the night has a single filter, since nothing else could tell them apart.
- * Flats at the lights' camera angle come first, attached or not. When none is
+ * Flats at the lights' camera angle come first, attached or not; on a night
+ * that flipped, the other side's angle counts as the lights' own. When none is
  * within the tolerance, the nearest angle is still used, with a
  * flat_other_angle warning: an ASIAIR's angle is read against the sky, so it
  * moves by 180° at a meridian flip while the camera stays put on the
@@ -313,7 +425,16 @@ export function pickFlat(
   const angleGap = (c: CalCandidate) => {
     const a = group.cameraAngleDeg ?? null;
     const b = c.cameraAngleDeg ?? null;
-    return a === null || b === null ? 0 : round1(angleBetween(a, b));
+    if (a === null || b === null) return 0;
+    // On a night that flipped, the other side's angle is the same camera too.
+    const flipped = group.flippedAngleDeg ?? null;
+    return round1(Math.min(angleBetween(a, b), flipped === null ? Infinity : angleBetween(flipped, b)));
+  };
+  // Between two flats that fit, the one shot on the lights' own side of the flip.
+  const otherSide = (c: CalCandidate) => {
+    const a = group.cameraAngleDeg ?? null;
+    const b = c.cameraAngleDeg ?? null;
+    return a === null || b === null || angleBetween(a, b) <= FLAT_ANGLE_TOLERANCE_DEG ? 0 : 1;
   };
   const fitsBesidesAngle = (c: CalCandidate) => c.type === 'flat'
     && sameSetting(c.binning, group.binning)
@@ -322,7 +443,7 @@ export function pickFlat(
     && (normFilter(c.filter) === filter || (c.filter === null && nightFilterCount <= 1));
   const fits = (c: CalCandidate) => fitsBesidesAngle(c) && angleGap(c) <= FLAT_ANGLE_TOLERANCE_DEG;
 
-  const att = best(attached.filter(fits), c => [normFilter(c.filter) === filter ? 0 : 1, angleGap(c), otherFolder(group, c), timeScore(c)]);
+  const att = best(attached.filter(fits), c => [normFilter(c.filter) === filter ? 0 : 1, otherSide(c), angleGap(c), otherFolder(group, c), timeScore(c)]);
   if (att) {
     return { pick: { candidate: att, source: 'attached', deltaDays: daysFromNight(group.night, att.capturedAt, group.timeZone) ?? undefined }, issues: [] };
   }
@@ -331,10 +452,13 @@ export function pickFlat(
   // filter): guessing a filter for a mixed night would pair the wrong flats.
   const pool = all.filter(fits);
   const withDays = pool.map(c => ({ c, days: daysFromNight(group.night, c.capturedAt, group.timeZone) }));
-  const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, angleGap(c), otherFolder(group, c), timeScore(c)]);
+  const chosen = best(withDays, ({ c, days }) => [days === null ? 1e6 : days, otherSide(c), angleGap(c), otherFolder(group, c), timeScore(c)]);
   if (!chosen) {
     const turned = best([...attached, ...all].filter(fitsBesidesAngle), c => [angleGap(c), timeScore(c)]);
-    if (!turned) return { pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: group.filter ?? '' } }] };
+    if (!turned) {
+      const nearest = nearestSet([...attached, ...all].filter(c => c.type === 'flat'), c => flatDifferences(group, c, nightFilterCount), angleGap);
+      return { pick: null, issues: [{ code: 'no_flat', severity: 'error', params: { filter: group.filter ?? '' }, ...withNearest(nearest) }] };
+    }
     return {
       pick: {
         candidate: turned,
@@ -386,13 +510,15 @@ export function matchGroup(
   const flat = pickFlat(group, all, attached, nightFilterCount);
   issues.push(...flat.issues);
   const flatDark = flat.pick ? pickFlatDark(flat.pick.candidate, group.night, all, attached, group.rig ?? null, group.timeZone ?? null) : null;
-  const bias = pickBias(group, all);
+  const bias = pickBias(group, all, flat.pick?.candidate ?? null);
 
   if (flat.pick && !flatDark && !bias) issues.push({ code: 'no_flat_calibration', severity: 'error' });
   if (bias?.candidate.isExpired && !flatDark) issues.push({ code: 'bias_expired', severity: 'warning', params: { bundle: bias.candidate.name } });
 
   return { dark: dark.pick, flat: flat.pick, flatDark, bias, issues };
 }
+
+const withNearest = (nearest: NearestSet | undefined): { nearest?: NearestSet } => (nearest ? { nearest } : {});
 
 function round1(v: number): number {
   return Math.round(v * 10) / 10;

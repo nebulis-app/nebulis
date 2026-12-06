@@ -23,6 +23,7 @@
  * GET /api/v1/dso
  *   Browse / search the full DSO catalog.
  */
+import { PlannerPreferencesSchema } from '../lib/plannerPreferences.js';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { resolveSite, getActiveSite } from '../lib/observingSites.js';
@@ -69,6 +70,7 @@ import { WishlistPatchBodySchema } from '../lib/wishlistSchemas.js';
 import { parseLocalNoon, resolvePlannerDarkWindow, resolvePlannerTimelineWindow } from '../lib/plannerNight.js';
 import { SiteBodySchema } from '../lib/observingSiteSchemas.js';
 import { PanelPlanBodySchema } from '../lib/seestar/panelPlan.js';
+import { telescopePlanBody } from '../lib/seestar/controlSchemas.js';
 import { StackingExportSchema } from '../lib/stackingExportSchema.js';
 import { ProcessingStatusBodySchema } from '../lib/processingStatusSchema.js';
 import { RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema } from '../lib/telescopeSchemas.js';
@@ -608,6 +610,8 @@ const PlanCandidateSchema = z.object({
     filter: z.string().max(100).nullable().optional().transform(v => v ?? null),
     goalSec: z.number().min(0),
     remainingSec: z.number().min(0),
+    /** Hours left to the signal-to-noise goal, read only with the `goalsBy: 'snr'` preference. */
+    snrHoursLeft: z.number().min(0).nullable().optional(),
   })).max(50).optional(),
   /** How the object fills the shooting telescope's field (client `classifyFit`). Omitted: no effect. */
   frameFit: z.enum(['fits', 'tight', 'tiny', 'mosaic']).nullable().optional(),
@@ -650,6 +654,8 @@ const AutoPlanBodySchema = z.object({
   /** The telescope that will shoot (Settings → Telescopes profile id). Its own filters decide narrowband, and
    *  narrowband targets gain on a bright Moon when it has them. Omitted: planned as before. */
   telescopeId: z.string().max(200).nullable().optional(),
+  /** What the user prefers (Settings → Planner). Sent by the web only; absent keys keep today's rules. */
+  preferences: PlannerPreferencesSchema.optional(),
 });
 
 /**
@@ -731,6 +737,7 @@ router.post('/plan', async (req: Request, res: Response) => {
     favorGoals: body.favorGoals,
     narrowbandCapable,
     preferNarrowbandOnBrightMoon: telescope != null && narrowbandCapable,
+    preferences: body.preferences,
   });
 
   res.apiSuccess(
@@ -910,5 +917,5 @@ export { router as plannerRouter };
 export const WIRE_REQUEST_SCHEMAS = { AutoPlanBodySchema, VerdictBodySchema, WishlistPatchBodySchema, SiteBodySchema, ScopeSyncBodySchema: scopeSyncConfigPatchSchema,
   FocusGuardSettingsBodySchema: focusGuardConfigPatchSchema, DewHeaterSettingsBodySchema: dewHeaterConfigPatchSchema,
   PlanetCorrectionBodySchema: planetCorrectionBody, PlanetZoomBodySchema: planetZoomBody, PlanetRecordingBodySchema: planetRecordingBody,
-  PanelPlanBodySchema, StackingExportSchema,
+  PanelPlanBodySchema, TelescopePlanBodySchema: telescopePlanBody, StackingExportSchema,
   ProcessingStatusBodySchema, RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema };

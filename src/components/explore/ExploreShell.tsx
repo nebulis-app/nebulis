@@ -1,5 +1,7 @@
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { Map as MapIcon } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { formatNumber } from '../../lib/formatLocale';
 import type { ExploreRow, FovParam } from '../../lib/api/explore';
@@ -43,6 +45,7 @@ export function ExploreShell({
   activeTab, onSelectTab, searchRef, initialQuery, children,
 }: Props) {
   const { t } = useTranslation('catalogs');
+  const { t: tc } = useTranslation('common');
   const { isDark } = useTheme();
 
   // "/" jumps to the search box, the way it does on most sites, unless the
@@ -65,6 +68,7 @@ export function ExploreShell({
         <ExploreHeader
           isDark={isDark}
           tabs={
+            <div className="flex items-center gap-1">
             <div role="tablist" aria-label={t('explore.tabs.label')} className="flex items-center gap-1">
               {(['discover', 'wishlist'] as const).map(id => {
                 const isActive = activeTab === id;
@@ -92,6 +96,16 @@ export function ExploreShell({
                   </button>
                 );
               })}
+            </div>
+            {/* The sky map is another view of Explore (by place, not by name or kind). It is a full-screen page, so this is a link. */}
+            <Link
+              to="/sky"
+              state={{ from: '/explore' }}
+              className={`font-display inline-flex h-12 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3.5 text-sm font-medium transition ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+            >
+              <MapIcon className="h-4 w-4" aria-hidden="true" />
+              {tc('nav.sky')}
+            </Link>
             </div>
           }
         >

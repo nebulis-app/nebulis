@@ -16,6 +16,7 @@ import { isGenericTargetName } from '../genericTarget.js';
 import { FRESH_WATCH, startSolarViewMonitor, startStackMonitor, startWatch, type WatchState } from './watchdog.js';
 import { nativeStopInFlight } from './inflight.js';
 import { forgetPreview } from './previewFlag.js';
+import { ensureFramesSaved } from './frameSaving.js';
 import { isHiddenSolarBody, isPlanetId, solarBodyName, type SolarBodyId } from '../../solarSystem.js';
 
 /** `ended`: the telescope's stack stopped by itself, not because it was asked to. */
@@ -203,6 +204,8 @@ async function run(id: string, link: ScopeLink, request: NativeImagingRequest, g
   // Dithering is a telescope setting, not a per-frame command; write it only when asked so an ordinary run sends one less setting.
   if (request.dither) await scope.setDither(link, { enable: true });
   await scope.setAutofocusAfterGoto(link, request.autofocus);
+  // With the other settings, before the view starts: the telescope refuses setting changes while it stacks.
+  await ensureFramesSaved(id, link, request.mosaic === undefined ? 'run' : 'mosaic');
   if (!live()) return;
   // Where the mount should stay: the target, or for a run with none, where it pointed when the run began.
   let here: { raDeg: number; decDeg: number } | null = null;

@@ -69,7 +69,7 @@ export function FocusGuardStatus({ isDark, id, isAdmin, stacking, statusOnly = f
       {line && (
         <p
           role={stoppedAfterFailure ? 'alert' : undefined}
-          className={`text-xs ${stoppedAfterFailure ? 'rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-amber-600 dark:text-amber-400' : isDark ? 'text-slate-300' : 'text-slate-600'}`}
+          className={`text-xs ${stoppedAfterFailure ? `rounded-lg bg-amber-500/15 px-2.5 py-1.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}` : isDark ? 'text-slate-300' : 'text-slate-600'}`}
         >
           {line}
         </p>
@@ -77,7 +77,7 @@ export function FocusGuardStatus({ isDark, id, isAdmin, stacking, statusOnly = f
       {g.enabled && g.refocusCount > 0 && g.lastRefocusAt && (
         <p className="text-xs opacity-70">{f('refocused', { count: g.refocusCount, time: time(g.lastRefocusAt), percent: g.lastRefocusPercent ?? 0 })}</p>
       )}
-      {g.enabled && g.lastRefocusHelped === false && <p role="alert" className="text-xs text-amber-600 dark:text-amber-400">{f('notHelped')}</p>}
+      {g.enabled && g.lastRefocusHelped === false && <p role="alert" className={`text-xs ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>{f('notHelped')}</p>}
       {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
     </div>
   );

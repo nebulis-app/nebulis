@@ -33,6 +33,13 @@ describe('bandForFilterName', () => {
     for (const f of ['L-Pro', 'LPRO']) expect(bandForFilterName(f), f).toBe('broadband');
   });
 
+  it('reads the DWARF 3 HO filter, by its old and new name, as narrowband', () => {
+    for (const f of ['HO', 'Duo-Band', 'Duo-Band Filter']) {
+      expect(bandForFilterName(f), f).toBe('narrowband');
+      expect(client.bandForFilterName(f), f).toBe('narrowband');
+    }
+  });
+
   it('matches the browser copy', () => {
     for (const f of ['D2', 'L-eXtreme', 'RGB', 'Filter 3', 'LP', 'L-Pro']) expect(client.bandForFilterName(f)).toBe(bandForFilterName(f));
     for (const t of ['Emission Nebula', 'Reflection Nebula', 'Spiral Galaxy']) expect(client.bandForObjectType(t)).toBe(bandForObjectType(t));

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import type { DewHeaterConfig, DewHeaterSettings, DewHeaterState } from '../../src/lib/api/seestarControl';
 import type { ScopeTelemetry } from '../../src/lib/api/seestarScope';
@@ -113,7 +113,7 @@ describe('the dew heater in Setup and the arm card', () => {
   it('has the same text in every language, with no raw keys left', async () => {
     const telemetry = { mount: { armClosed: false, eqMode: false, tracking: null, moveType: null }, settings: [] } as unknown as ScopeTelemetry;
     for (const lang of ['de', 'es', 'fr', 'nl']) {
-      await i18n.changeLanguage(lang);
+      await loadLanguage(lang);
       const html = panel({}) + status({ enabled: true, phase: 'watching', marginC: 2, heaterOn: true, ownedByGuard: true, powerPercent: 75, reason: 'margin' })
         + status({ enabled: true, phase: 'watching', warning: 'noWeather' }) + render(<ArmPowerPanel isDark id="a" telemetry={telemetry} busy={false} canEdit />, seed({})) + render(<DewHeaterPanel isDark id="a" canEdit telemetry={telemetry} />, seed({}));
       expect(html, lang).not.toMatch(/telescopeControl\.[a-zA-Z]/);

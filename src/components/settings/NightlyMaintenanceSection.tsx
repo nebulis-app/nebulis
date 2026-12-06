@@ -5,7 +5,7 @@ import { Play, Info } from 'lucide-react';
 import type { Settings as SettingsType } from '../../types';
 import { runNightlyMaintenanceNow } from '../../lib/api/settings';
 import { formatDate, formatRelativeDuration } from '../../lib/formatLocale';
-import { Sec, Toggle } from './SettingsUI';
+import { InfoTooltip, Sec, Toggle } from './SettingsUI';
 import { useLibraryIndexStatus } from '../../hooks/useLibraryIndexStatus';
 
 function formatShortDate(ms: number): string {
@@ -177,13 +177,11 @@ export function NightlyMaintenanceSection({
           isDark ? 'border-slate-800/70' : 'border-slate-100'
         }`}
       >
-        <div className="min-w-0">
+        <div className="min-w-0 flex items-center gap-1.5">
           <div className={`text-[0.8125rem] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
             {t('nightlyMaintenance.frameAnalysis.label')}
           </div>
-          <p className={`mt-0.5 text-xs leading-relaxed ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            {t('nightlyMaintenance.frameAnalysis.description')}
-          </p>
+          <InfoTooltip text={t('nightlyMaintenance.frameAnalysis.description')} isDark={isDark} />
         </div>
         <div className="min-w-0 flex items-center justify-start md:justify-end">
           <Toggle

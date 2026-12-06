@@ -109,6 +109,32 @@ test.describe('Wishlist toolbar', () => {
     await expect(page.getByRole('menu')).toHaveCount(0);
   });
 
+  test('View switches between cards and a list, remembers it, and holds the sort order', async ({ page }) => {
+    await openWishlist(page);
+    await expect(page.getByRole('button', { name: 'Sort: Priority' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'View options' }).click();
+    await page.getByRole('menuitemradio', { name: 'List' }).click();
+    // A list row has no month chart and no stat grid; the name is still there.
+    await expect(page.getByText('Orion Nebula')).toBeVisible();
+    await expect(page.getByText('Max alt')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('nebulis-wishlist-layout'))).toBe('list');
+
+    await page.reload();
+    await expect(page.getByText('Orion Nebula')).toBeVisible();
+    await page.getByRole('button', { name: 'View options' }).click();
+    await expect(page.getByRole('menuitemradio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('menuitemradio', { name: 'Name' }).click();
+    await expect(page.getByRole('menuitemradio', { name: 'Name' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('a card menu opens the object on the sky map, with a way back to the wishlist', async ({ page }) => {
+    await openWishlist(page);
+    await card(page, 'Orion Nebula').getByRole('button', { name: /More actions/ }).click();
+    await page.getByRole('menuitem', { name: /Open .* in the sky map/ }).click();
+    await expect(page).toHaveURL(/\/sky\?object=M42/);
+  });
+
   test('the summary line gives the counts on one line', async ({ page }) => {
     await openWishlist(page);
     // The mock list has three targets, one up tonight and one high priority.

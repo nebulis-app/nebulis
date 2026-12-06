@@ -1,14 +1,22 @@
 /**
- * i18next setup. Resources are bundled as static imports rather than fetched
- * through i18next-http-backend: with five shipped languages (English,
- * German, Spanish, French, Dutch) there is nothing worth a network round trip for.
- * Namespaces are per-feature so a translator can claim one file (see
- * src/locales/CONTRIBUTING-TRANSLATIONS.md); revisit lazy-loading only once
- * a namespace is actually large enough to matter for bundle size.
+ * i18next setup.
+ *
+ * English is bundled with the app; the other four languages (German, Spanish,
+ * French, Dutch) are loaded on demand, one chunk per namespace, when the user's
+ * language is not English. Every language used to be bundled for every user,
+ * which put 2.61 MiB (0.80 MiB gzip) of translations in the initial payload and
+ * made it 2.5 times the rest of the app (the web performance audit).
+ *
+ * English stays bundled because it is `fallbackLng`: a missing key in any
+ * language resolves through it, so it must always be present.
  *
  * Import this module once, before anything calls useTranslation() — done in
- * main.tsx. Initialization is synchronous (no backend plugin), so no loading
- * state or <Suspense> boundary is needed around it.
+ * main.tsx. `initLanguage()` resolves the language the detector found before the
+ * first render, so a German user does not see one frame of English.
+ * `loadLanguage()` is what every later switch must use (the language picker and
+ * the language saved on the server, applied at sign-in); calling
+ * `i18n.changeLanguage()` directly skips the load and leaves the app on English
+ * or on raw keys, depending on the namespace.
  */
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
@@ -25,50 +33,6 @@ import enErrors from './locales/en/errors.json';
 import enHelp from './locales/en/help.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enTour from './locales/en/tour.json';
-import deCommon from './locales/de/common.json';
-import deSettings from './locales/de/settings.json';
-import deLibrary from './locales/de/library.json';
-import dePlanner from './locales/de/planner.json';
-import deForecast from './locales/de/forecast.json';
-import deObservations from './locales/de/observations.json';
-import deCatalogs from './locales/de/catalogs.json';
-import deErrors from './locales/de/errors.json';
-import deHelp from './locales/de/help.json';
-import deOnboarding from './locales/de/onboarding.json';
-import deTour from './locales/de/tour.json';
-import esCommon from './locales/es/common.json';
-import esSettings from './locales/es/settings.json';
-import esLibrary from './locales/es/library.json';
-import esPlanner from './locales/es/planner.json';
-import esForecast from './locales/es/forecast.json';
-import esObservations from './locales/es/observations.json';
-import esCatalogs from './locales/es/catalogs.json';
-import esErrors from './locales/es/errors.json';
-import esHelp from './locales/es/help.json';
-import esOnboarding from './locales/es/onboarding.json';
-import esTour from './locales/es/tour.json';
-import frCommon from './locales/fr/common.json';
-import frSettings from './locales/fr/settings.json';
-import frLibrary from './locales/fr/library.json';
-import frPlanner from './locales/fr/planner.json';
-import frForecast from './locales/fr/forecast.json';
-import frObservations from './locales/fr/observations.json';
-import frCatalogs from './locales/fr/catalogs.json';
-import frErrors from './locales/fr/errors.json';
-import frHelp from './locales/fr/help.json';
-import frOnboarding from './locales/fr/onboarding.json';
-import frTour from './locales/fr/tour.json';
-import nlCommon from './locales/nl/common.json';
-import nlSettings from './locales/nl/settings.json';
-import nlLibrary from './locales/nl/library.json';
-import nlPlanner from './locales/nl/planner.json';
-import nlForecast from './locales/nl/forecast.json';
-import nlObservations from './locales/nl/observations.json';
-import nlCatalogs from './locales/nl/catalogs.json';
-import nlErrors from './locales/nl/errors.json';
-import nlHelp from './locales/nl/help.json';
-import nlOnboarding from './locales/nl/onboarding.json';
-import nlTour from './locales/nl/tour.json';
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -82,80 +46,35 @@ export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]['code'];
 /** Matches the 'nebulis-theme' localStorage convention in useTheme.ts. */
 export const LANGUAGE_STORAGE_KEY = 'nebulis-language';
 
+/** One file per feature, so a translator can claim one (src/locales/CONTRIBUTING-TRANSLATIONS.md). */
+export const NS_LIST = [
+  'common', 'settings', 'library', 'planner', 'forecast', 'observations',
+  'catalogs', 'errors', 'help', 'onboarding', 'tour',
+] as const;
+type Namespace = (typeof NS_LIST)[number];
+
+const ENGLISH: Record<Namespace, Record<string, unknown>> = {
+  common: enCommon,
+  settings: enSettings,
+  library: enLibrary,
+  planner: enPlanner,
+  forecast: enForecast,
+  observations: enObservations,
+  catalogs: enCatalogs,
+  errors: enErrors,
+  help: enHelp,
+  onboarding: enOnboarding,
+  tour: enTour,
+};
+
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: {
-      en: {
-        common: enCommon,
-        settings: enSettings,
-        library: enLibrary,
-        planner: enPlanner,
-        forecast: enForecast,
-        observations: enObservations,
-        catalogs: enCatalogs,
-        errors: enErrors,
-        help: enHelp,
-        onboarding: enOnboarding,
-        tour: enTour,
-      },
-      de: {
-        common: deCommon,
-        settings: deSettings,
-        library: deLibrary,
-        planner: dePlanner,
-        forecast: deForecast,
-        observations: deObservations,
-        catalogs: deCatalogs,
-        errors: deErrors,
-        help: deHelp,
-        onboarding: deOnboarding,
-        tour: deTour,
-      },
-      es: {
-        common: esCommon,
-        settings: esSettings,
-        library: esLibrary,
-        planner: esPlanner,
-        forecast: esForecast,
-        observations: esObservations,
-        catalogs: esCatalogs,
-        errors: esErrors,
-        help: esHelp,
-        onboarding: esOnboarding,
-        tour: esTour,
-      },
-      fr: {
-        common: frCommon,
-        settings: frSettings,
-        library: frLibrary,
-        planner: frPlanner,
-        forecast: frForecast,
-        observations: frObservations,
-        catalogs: frCatalogs,
-        errors: frErrors,
-        help: frHelp,
-        onboarding: frOnboarding,
-        tour: frTour,
-      },
-      nl: {
-        common: nlCommon,
-        settings: nlSettings,
-        library: nlLibrary,
-        planner: nlPlanner,
-        forecast: nlForecast,
-        observations: nlObservations,
-        catalogs: nlCatalogs,
-        errors: nlErrors,
-        help: nlHelp,
-        onboarding: nlOnboarding,
-        tour: nlTour,
-      },
-    },
+    resources: { en: ENGLISH },
     fallbackLng: 'en',
     defaultNS: 'common',
-    ns: ['common', 'settings', 'library', 'planner', 'forecast', 'observations', 'catalogs', 'errors', 'help', 'onboarding', 'tour'],
+    ns: NS_LIST,
     interpolation: {
       escapeValue: false, // React already escapes interpolated values.
     },
@@ -166,5 +85,94 @@ void i18n
     },
     returnNull: false,
   });
+
+/**
+ * Every non-English locale file in the build, one chunk each. A language the user
+ * never picks is never fetched, so this is what keeps the other four out of the
+ * initial payload while still knowing them at build time (no locale file missing
+ * from a bundle).
+ *
+ * English is excluded on purpose: a dynamic import would make those files shared
+ * modules of their own, emitted as separate chunks and preloaded one by one.
+ * Left out of the glob they stay inside the entry, which is eleven fewer requests
+ * on every first visit.
+ */
+const localeFiles = import.meta.glob<{ default: Record<string, unknown> }>([
+  './locales/*/*.json',
+  '!./locales/en/*.json',
+]);
+
+/** Loads in flight, so two clicks on the same language wait on one fetch set. */
+const inFlight = new Map<string, Promise<void>>();
+
+/** 'de-DE' and 'de' are the same shipped language; a language the app does not ship is English. */
+export function normalizeLanguage(code: string | null | undefined): SupportedLanguage {
+  const base = (code ?? '').split('-')[0].toLowerCase();
+  const match = SUPPORTED_LANGUAGES.find(l => l.code === base);
+  return match ? match.code : 'en';
+}
+
+/**
+ * Loads a language's namespaces if they are not loaded yet, then switches to it.
+ * Resolves false, and stays in English, when a chunk cannot be fetched: an
+ * offline phone or a tab whose locale chunks the server no longer has (the
+ * `vite:preloadError` handler in main.tsx reloads that tab) must not be left on
+ * raw translation keys.
+ */
+export async function loadLanguage(language: string): Promise<boolean> {
+  const code = normalizeLanguage(language);
+  if (code !== 'en' && !i18n.hasResourceBundle(code, 'common')) {
+    let task = inFlight.get(code);
+    if (!task) {
+      task = Promise.all(NS_LIST.map(async ns => {
+        const load = localeFiles[`./locales/${code}/${ns}.json`];
+        if (!load) return; // an older build without that namespace: English covers it
+        const mod = await load();
+        i18n.addResourceBundle(code, ns, mod.default, true, true);
+      })).then(() => undefined);
+      inFlight.set(code, task);
+    }
+    try {
+      await task;
+    } catch (err) {
+      inFlight.delete(code);
+      console.error(`[i18n] could not load ${code}; staying in English`, err);
+      return false;
+    }
+  }
+  await i18n.changeLanguage(code);
+  // The document's language decides how a screen reader pronounces the page, and
+  // index.html ships lang="en". Set it wherever the language actually changes, so
+  // a German user does not get German text read as English.
+  if (typeof document !== 'undefined') document.documentElement.lang = code;
+  return true;
+}
+
+/**
+ * Resolves the language the detector picked before the first render. English
+ * (the default, and the only bundled language) returns without a network
+ * request.
+ */
+export async function initLanguage(): Promise<void> {
+  const wanted = normalizeLanguage(i18n.language);
+  if (wanted === 'en') {
+    if (typeof document !== 'undefined') document.documentElement.lang = 'en';
+    return;
+  }
+  if (!(await loadLanguage(wanted))) await i18n.changeLanguage('en');
+}
+
+/**
+ * Re-runs detection and loads whatever it finds. Used when the language saved on
+ * the server is cleared (the previous account on a shared browser), which used to
+ * be `i18n.changeLanguage()` with no argument.
+ */
+export async function reloadLanguageFromBrowser(): Promise<void> {
+  const detector = i18n.services.languageDetector as unknown as
+    { detect?: () => string | readonly string[] | undefined } | undefined;
+  const found = detector?.detect?.();
+  const first = Array.isArray(found) ? found[0] : found;
+  if (!(await loadLanguage(first ?? 'en'))) await i18n.changeLanguage('en');
+}
 
 export default i18n;

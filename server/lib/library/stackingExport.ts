@@ -22,8 +22,10 @@ import fs from 'fs';
 import path from 'path';
 import { parseFitsHeader } from '../fitsParser.js';
 import { parseFilename } from '../telescopeFiles.js';
+import { dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
 import {
   angleGroups,
+  flippedAngle,
   matchGroup,
   type CalCandidate,
   type CalPick,
@@ -36,6 +38,7 @@ import {
 import { listCalibrationLibrary, calibrationBundleName, resolveFrameType, type CalibrationFile } from './calibrationScan.js';
 import { resolveAttachmentsForSession } from './calibrationAttachments.js';
 import { buildSessionReport } from '../frameAnalysis/service.js';
+import { cameraAngleOf } from '../cameraAngle.js';
 import { resolveLibraryFile } from './fileResolver.js';
 import { dominantTelescopeForSession, getLibraryFilesForObject } from './libraryFiles.js';
 import { opticalConfigsByProfile, resolveFrameOptics } from './sessionOptics.js';
@@ -48,8 +51,8 @@ import { headerValuesOf, type HeaderValues } from './fitsHeaderCache.js';
 /** Canonical filter name (built-in and user aliases, as in the integration
  *  breakdown), so a light shot through "H" finds flats labeled "Ha" when the
  *  user aliased them. Null for no filter. */
-type FilterNormalizer = (raw: string | null | undefined) => string | null;
-function filterNormalizer(): FilterNormalizer {
+export type FilterNormalizer = (raw: string | null | undefined) => string | null;
+export function filterNormalizer(): FilterNormalizer {
   const aliases = getFilterAliasMap();
   return raw => normalizeFilterName(raw, aliases) || null;
 }
@@ -157,17 +160,7 @@ export function offsetFromHeader(values: HeaderValues): number | null {
   return num(values['OFFSET'] ?? values['BLKLEVEL']);
 }
 
-/** Camera angle on a rotator: ROTATOR in the header (a ZWO CAA on an ASIAIR,
- *  NINA), else the ASIAIR name's `_<angle>deg` token. Null without a rotator. */
-export function cameraAngleOf(values: HeaderValues, fileName: string): number | null {
-  // Kept to a tenth of a degree: the ASIAIR stores ROTATOR as a float (16. comes back as 15.8000001907349), and the
-  // angle is shown in the export dialog and written into flat folder names.
-  const tenth = (v: number) => Math.round(v * 10) / 10;
-  const fromHeader = num(values['ROTATOR']);
-  if (fromHeader !== null) return tenth(fromHeader);
-  const m = /_(-?\d+(?:[._]\d+)?)deg(?:_|\.)/i.exec(fileName);
-  return m ? tenth(Number.parseFloat(m[1].replace('_', '.'))) : null;
-}
+export { cameraAngleOf } from '../cameraAngle.js';
 
 /** Lights already calibrated by a pipeline: Telescope.live and other remote
  *  observatories write PROC = 'True'; PixInsight and others write CALSTAT
@@ -197,7 +190,9 @@ export function readLightSettings(
     const value = Number.parseFloat(m[1].replace('_', '.'));
     return m[2].toLowerCase() === 'ms' ? value / 1000 : value;
   };
-  const headerFilter = values['FILTER'] === undefined ? '' : String(values['FILTER']).trim();
+  const rawHeaderFilter = values['FILTER'] === undefined ? '' : String(values['FILTER']).trim();
+  // A DWARF's renamed filter ("Duo-Band", now "HO") under its current name, as everywhere else.
+  const headerFilter = rawHeaderFilter && isDwarfHeader(values) ? dwarfFilterName(rawHeaderFilter) : rawHeaderFilter;
   const exposure = num(values['EXPTIME'] ?? values['EXPOSURE']) ?? exposureFromName();
   return {
     filter: headerFilter || parseFilename(fileName).filter || null,
@@ -256,6 +251,8 @@ async function nightLights(
 
 export interface CandidateWithFiles extends CalCandidate {
   files: CalibrationFile[];
+  /** The bundle's key from before flats were split by angle (CalibrationSettingsGroup.legacyKey). */
+  legacyKey?: string;
 }
 
 /** One candidate: a Calibration Library bundle, or for flats one filter's
@@ -303,6 +300,7 @@ export async function listCalibrationCandidates(normalize: FilterNormalizer = fi
         scope: group.scope,
         folderName: group.folderName,
         key: set.key,
+        ...(set.legacyKey ? { legacyKey: set.legacyKey } : {}),
         name: calibrationBundleName(group, set),
         exposureSec: set.exposureSec,
         gain: set.gain,
@@ -619,6 +617,8 @@ export interface PlanGroup {
   telescope: string | null;
   /** The mount, for ASIAIR lights, whose TELESCOP names it (`telescope` is then null). */
   mount?: string;
+  /** FOCALLEN of the lights, in mm, when the headers say: flats must share it. */
+  focalLengthMm?: number;
   /** Camera offset and camera angle of the lights, when known. */
   offset: number | null;
   cameraAngleDeg: number | null;
@@ -737,19 +737,23 @@ function planTotals(groups: PlanGroup[], lights: LightInfo[], includeNotKept: bo
 export async function buildStackingPlan(
   objectId: string,
   nights: string[],
-  opts: { includeNotKept?: boolean; precalibrated?: boolean } = {},
+  opts: { includeNotKept?: boolean; precalibrated?: boolean; candidates?: CandidateWithFiles[] } = {},
 ): Promise<StackingPlanWithFiles> {
   const includeNotKept = !!opts.includeNotKept;
   const allPrecalibrated = !!opts.precalibrated;
   const sortedNights = [...new Set(nights)].sort();
   const unmeasuredByNight: Record<string, number> = {};
   const normalize = filterNormalizer();
-  const candidateList = await listCalibrationCandidates(normalize);
+  // Read once by a caller planning many objects (calibrationNeeds.ts): every bundle's header is opened to list them.
+  const candidateList = opts.candidates ?? await listCalibrationCandidates(normalize);
   const candidates = new Map(candidateList.map(c => [candidateId(c), c]));
   const byBundle = new Map<string, CandidateWithFiles[]>();
   for (const c of candidateList) {
-    const id = bundleId(c.scope, c.folderName, c.key);
-    byBundle.set(id, [...(byBundle.get(id) ?? []), c]);
+    // A flat attached before bundles were split by angle is stored under its old key: it reaches every angle's bundle.
+    for (const key of c.legacyKey ? [c.key, c.legacyKey] : [c.key]) {
+      const id = bundleId(c.scope, c.folderName, key);
+      byBundle.set(id, [...(byBundle.get(id) ?? []), c]);
+    }
   }
   const fileTelescopes = new Map<string, string>();
   for (const row of getLibraryFilesForObject(objectId)) if (row.telescopeId) fileTelescopes.set(row.relPath, row.telescopeId);
@@ -809,6 +813,8 @@ export async function buildStackingPlan(
         rig: first.rig,
         offset: first.offset,
         cameraAngleDeg: first.cameraAngleDeg,
+        // The same rig's lights at the angle a meridian flip turns this one into: the night flipped.
+        flippedAngleDeg: flippedAngle(first.cameraAngleDeg, nightFrames.filter(f => f.rigSet === first.rigSet).map(f => f.cameraAngleDeg)),
         timeZone: activeSiteTimeZone(),
       };
       const precalibrated = allPrecalibrated || frames.every(f => f.precalibrated);
@@ -818,12 +824,14 @@ export async function buildStackingPlan(
       const included = frames.filter(f => includeNotKept || f.kept);
       const { rig, ...settings } = input;
       delete settings.timeZone; // an input to the match, not part of the group the client gets
+      delete settings.flippedAngleDeg;
       groups.push({
         id: `${night}|${k}`,
         ...settings,
         camera: rig?.camera ?? null,
         telescope: rig?.telescope ?? null,
         ...(rig?.mount ? { mount: rig.mount } : {}),
+        ...(rig?.focalLengthMm ? { focalLengthMm: rig.focalLengthMm } : {}),
         offset: input.offset ?? null,
         cameraAngleDeg: input.cameraAngleDeg ?? null,
         precalibrated,
@@ -905,6 +913,69 @@ export interface ExportEntry {
 
 const safe = (s: string) => s.replace(/[^\w.+-]+/g, '_').replace(/^_+|_+$/g, '') || 'unknown';
 const fmtExp = (e: number | null) => (e === null ? 'unk' : `${e}s`);
+
+/** Each light's set folder (`RIG_<label>`) by library path, when the plan has several rigs; null with one. The
+ *  PixInsight connector downloads file by file and puts each light in its set's folder, as the export does. */
+export function rigFolderByPath(data: StackingPlanWithFiles): Map<string, string> | null {
+  const rigs = data.plan.rigs;
+  if (!rigs || rigs.length < 2) return null;
+  const folderOf = new Map(rigs.map(r => [r.id, r.folder]));
+  const out = new Map<string, string>();
+  for (const light of data.lights) {
+    const folder = light.rigSet ? folderOf.get(light.rigSet) : undefined;
+    if (folder) out.set(light.relPath, folder);
+  }
+  return out;
+}
+
+/**
+ * The same, for a pick that also takes the object's variants (`M31_mosaic`…), as the PixInsight connector's does.
+ * A variant's lights are not in the base object's plan, so its sets are worked out with the base's lights in one
+ * `assignRigSets`: a light shot through one of the base plan's rigs goes to that rig's folder, beside its
+ * calibrations, and a rig only a variant used gets a folder of its own. Null when everything is one rig.
+ */
+export async function rigFolderByPathWithVariants(
+  base: StackingPlanWithFiles,
+  objectId: string,
+  variantIds: readonly string[],
+  nights: string[],
+): Promise<Map<string, string> | null> {
+  const others = variantIds.filter(id => id !== objectId);
+  if (others.length === 0) return rigFolderByPath(base);
+  const normalize = filterNormalizer();
+  const sortedNights = [...new Set(nights)].sort();
+  const baseTrain = trainResolver(objectId);
+  const entries: { light: LightInfo; train: LightTrain }[] = base.lights.map(light => ({ light, train: baseTrain(light) }));
+  for (const id of others) {
+    const fileTelescopes = new Map<string, string>();
+    for (const row of getLibraryFilesForObject(id)) if (row.telescopeId) fileTelescopes.set(row.relPath, row.telescopeId);
+    const trainOf = trainResolver(id);
+    for (const night of sortedNights) {
+      const { lights } = await nightLights(id, night, normalize, fileTelescopes);
+      for (const light of lights) entries.push({ light, train: trainOf(light) });
+    }
+  }
+  const { ids, sets } = assignRigSets(entries.map(e => e.train));
+  if (sets.size < 2) return null;
+  // The base plan's folder for a set it has, so lights and calibrations meet; a new one, never a taken name, otherwise.
+  const baseFolders = new Map((base.plan.rigs ?? []).map(r => [r.id, r.folder]));
+  const labels = rigLabels([...sets.values()]);
+  const taken = new Set(baseFolders.values());
+  const folderOf = new Map<string, string>();
+  for (const set of sets.values()) {
+    let folder = baseFolders.get(set.id);
+    if (!folder) {
+      const plain = rigFolder(labels.get(set.id) ?? null);
+      folder = plain;
+      for (let n = 2; taken.has(folder); n++) folder = `${plain}-${n}`;
+      taken.add(folder);
+    }
+    folderOf.set(set.id, folder);
+  }
+  const out = new Map<string, string>();
+  entries.forEach((e, i) => out.set(e.light.relPath, folderOf.get(ids[i])!));
+  return out;
+}
 
 /**
  * WBPP: one tree, `NIGHT_<date>` folders for anything per night (lights,

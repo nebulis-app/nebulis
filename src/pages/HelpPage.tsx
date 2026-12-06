@@ -7,6 +7,7 @@ import {
   Info,
   Rocket,
   Compass,
+  Orbit,
   Telescope,
   Download,
   Upload,
@@ -29,6 +30,9 @@ import {
   Hourglass,
   Gauge,
   Wrench,
+  Cpu,
+  NotebookPen,
+  Printer,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -91,12 +95,23 @@ import framesPreviewShot from '../assets/help/frames/preview.webp';
 import framesSelectShot from '../assets/help/frames/select.webp';
 import framesAnalyzeShot from '../assets/help/frames/analyze.webp';
 import framesExportShot from '../assets/help/frames/export-stacking.webp';
+import framesNeedsShot from '../assets/help/frames/calibration-needs.webp';
 import integrationCardShot from '../assets/help/integration/card.webp';
 import integrationAliasesShot from '../assets/help/integration/filter-aliases.webp';
 import integrationRigShot from '../assets/help/integration/rig.webp';
+import skyMapSkyShot from '../assets/help/sky-map/sky.webp';
+import skyMapUniverseShot from '../assets/help/sky-map/universe.webp';
+import skyMapPhoneShot from '../assets/help/sky-map/phone.webp';
 import integrationGroupByRigShot from '../assets/help/integration/group-by-rig.webp';
+import integrationSnrShot from '../assets/help/integration/snr.webp';
 import annotateRingsShot from '../assets/help/annotate/rings.webp';
 import annotateDownloadShot from '../assets/help/annotate/download.webp';
+import rigSetupHardwareShot from '../assets/help/rig-setup/tab-setup.webp';
+import rigSetupReducerShot from '../assets/help/rig-setup/optical-configs-edit.webp';
+import rigSetupNightShot from '../assets/help/rig-setup/night.webp';
+import reportsNightShot from '../assets/help/reports/print-night.webp';
+import reportsObjectShot from '../assets/help/reports/print-object.webp';
+import reportsLogbookShot from '../assets/help/reports/print-logbook.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
 import mobileQrShot from '../assets/help/mobile/qr.webp';
 import mobileEnterCodeShot from '../assets/help/mobile/enter-code.webp';
@@ -119,6 +134,9 @@ import archiveCleanupShot from '../assets/help/archive/cleanup.webp';
 import archiveOverviewShot from '../assets/help/archive/overview.webp';
 import archiveBrowseShot from '../assets/help/archive/browse.webp';
 import archiveRestoreShot from '../assets/help/archive/restore.webp';
+import logbookNightShot from '../assets/help/logbook/night-logbook.webp';
+import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
+import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -148,9 +166,13 @@ type SectionId =
   | 'frames'
   | 'integration'
   | 'annotate'
+  | 'logbook'
+  | 'reports'
+  | 'sky-map'
   | 'control'
   | 'control-setup'
   | 'telescopes'
+  | 'rig-setup'
   | 'custom-smb'
   | 'importing'
   | 'uploading'
@@ -183,7 +205,11 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'frames', labelKey: 'nav.frames', icon: Activity },
   { id: 'integration', labelKey: 'nav.integration', icon: Hourglass },
   { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
+  { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
+  { id: 'reports', labelKey: 'nav.reports', icon: Printer },
+  { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
+  { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
   { id: 'importing', labelKey: 'nav.importing', icon: Download },
   { id: 'uploading', labelKey: 'nav.uploading', icon: Upload },
@@ -892,7 +918,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'frames':
       return (
         <GuideCard icon={Activity} title={t('frames.title')} lead={t('frames.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('frames', 5, t, [framesListShot, framesPreviewShot, framesSelectShot, framesAnalyzeShot, framesExportShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('frames', 6, t, [framesListShot, framesPreviewShot, framesSelectShot, framesAnalyzeShot, framesExportShot, framesNeedsShot])} />
           <Note isDark={isDark}>{t('frames.note')}</Note>
         </GuideCard>
       );
@@ -900,7 +926,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'integration':
       return (
         <GuideCard icon={Hourglass} title={t('integration.title')} lead={t('integration.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('integration', 4, t, [integrationCardShot, integrationAliasesShot, integrationRigShot, integrationGroupByRigShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('integration', 5, t, [integrationCardShot, integrationAliasesShot, integrationRigShot, integrationGroupByRigShot, integrationSnrShot])} />
         </GuideCard>
       );
 
@@ -909,6 +935,28 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         <GuideCard icon={ScanSearch} title={t('annotate.title')} lead={t('annotate.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('annotate', 3, t, [annotateRingsShot, settingsLibraryShot, annotateDownloadShot])} />
           <Note isDark={isDark}>{t('annotate.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'sky-map':
+      return (
+        <GuideCard icon={Orbit} title={t('skyMap.title')} lead={t('skyMap.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('skyMap', 3, t, [skyMapSkyShot, skyMapUniverseShot, skyMapPhoneShot])} />
+          <Note isDark={isDark}>{t('skyMap.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'logbook':
+      return (
+        <GuideCard icon={NotebookPen} title={t('logbook.title')} lead={t('logbook.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('logbook', 3, t, [logbookNightShot, logbookNightsShot, logbookPageShot])} />
+        </GuideCard>
+      );
+
+    case 'reports':
+      return (
+        <GuideCard icon={Printer} title={t('reports.title')} lead={t('reports.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('reports', 3, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot])} />
         </GuideCard>
       );
 
@@ -962,6 +1010,14 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             ]}
           />
           <Note isDark={isDark}>{t('controlSetup.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'rig-setup':
+      return (
+        <GuideCard icon={Cpu} title={t('rigSetup.title')} lead={t('rigSetup.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('rigSetup', 3, t, [rigSetupHardwareShot, rigSetupReducerShot, rigSetupNightShot])} />
+          <Note isDark={isDark}>{t('rigSetup.note')}</Note>
         </GuideCard>
       );
 
@@ -1640,6 +1696,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               <>{t('troubleshooting.bullet3')}</>,
               <>{t('troubleshooting.bullet4')}</>,
               <>{t('troubleshooting.bullet5')}</>,
+              <>{t('troubleshooting.bullet6')}</>,
             ]}
           />
         </GuideCard>
@@ -2119,6 +2176,7 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
     { key: 'findTarget', q: t('quickAnswers.findTarget.q'), a: t('quickAnswers.findTarget.a') },
     { key: 'bestTonight', q: t('quickAnswers.bestTonight.q'), a: t('quickAnswers.bestTonight.a') },
     { key: 'badFrames', q: t('quickAnswers.badFrames.q'), a: t('quickAnswers.badFrames.a') },
+    { key: 'deleteCalibration', q: t('quickAnswers.deleteCalibration.q'), a: t('quickAnswers.deleteCalibration.a') },
     { key: 'classicPage', q: t('quickAnswers.classicPage.q'), a: t('quickAnswers.classicPage.a') },
     { key: 'viewOnPhone', q: t('quickAnswers.viewOnPhone.q'), a: t('quickAnswers.viewOnPhone.a') },
     // Reference rather than "how do I start", so it sits last: the answer is a

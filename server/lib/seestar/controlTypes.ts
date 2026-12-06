@@ -82,6 +82,8 @@ export interface AutofocusState {
 /** One block of a night's plan, in the planner's terms. Shared by the native plan handoff and the legacy runner. */
 export interface PlanRunBlock {
   sessionId: number;
+  /** The firmware target id, when the block is not a planner session (a mosaic panel). */
+  targetId?: number;
   objectId: string;
   objectName: string;
   /** J2000, decimal hours and degrees, as the planner stores them. */

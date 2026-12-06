@@ -33,7 +33,7 @@ import { enrichObjectData } from './objects.js';
 import { enqueueSessionWeatherBackfill, healAllSessions, healObjectSessions } from './observations.js';
 import { warmObjectThumbnails, type ThumbnailProgress } from './galleryThumbnailWarm.js';
 import { prewarmSessionThumbnails } from './sessionThumbnailPrewarm.js';
-import { warmSubFrameHeaders } from './integration.js';
+import { refreshIntegrationTotals, warmSubFrameHeaders } from './integration.js';
 import { isFullPassDue, reconcileLibraryIndex, type LibraryIndexSummary } from './libraryIndex.js';
 import { refreshSessionLibraryFigures } from '../seestar/sessionFigures.js';
 import { measureNightlyFrames } from '../frameAnalysis/autoMeasure.js';
@@ -193,6 +193,11 @@ export function runPostImport(opts: PostImportOptions): PostImportHandle {
         await stage(reason, 'sub-frame-headers', async () => {
           const r = await warmSubFrameHeaders(withNewFiles);
           log.info({ reason, objects: r.objects, frames: r.frames }, '[post-import] sub-frame headers: %d object(s), %d frame(s)', r.objects, r.frames);
+        });
+        // After the headers it adds up. Objects whose files did not change are skipped by their fingerprint.
+        await stage(reason, 'integration-totals', async () => {
+          const r = await refreshIntegrationTotals(withNewFiles);
+          log.info({ reason, objects: r.objects }, '[post-import] integration totals: %d object(s)', r.objects);
         });
         // After the headers: the exposure comes from them. A sweep covers every session, which is also the backfill.
         await stage(reason, 'session-figures', async () => {

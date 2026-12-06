@@ -26,6 +26,17 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'general', labelKey: 'units.windSpeed.label', keywords: 'units mph kmh knots wind speed metric imperial distance miles kilometers' },
   { group: 'general', labelKey: 'scheduleTimeZone.label', keywords: 'timezone time zone utc schedule cron archive backup nightly clock hour' },
 
+  // Planner (every user, web only)
+  { group: 'planner', labelKey: 'plannerSection.title', keywords: 'plan my night plan tonight preferences favor weight restore defaults' },
+  { group: 'planner', labelKey: 'plannerSection.goalWeight.label', keywords: 'goals integration projects bonus plan my night' },
+  { group: 'planner', labelKey: 'plannerSection.goalsBy.label', keywords: 'snr signal noise goals clean stack plan my night' },
+  { group: 'planner', labelKey: 'plannerSection.moonTolerance.label', keywords: 'moon moonlight bright plan my night' },
+  { group: 'planner', labelKey: 'plannerSection.avoidMeridian.label', keywords: 'meridian flip mount equatorial eq asiair plan my night' },
+  { group: 'planner', labelKey: 'plannerSection.imaged.label', keywords: 'new unimaged imaged more data plan my night' },
+  { group: 'planner', labelKey: 'plannerSection.wellKnown.label', keywords: 'famous popular named obscure plan my night' },
+  { group: 'planner', labelKey: 'plannerSection.framing.label', keywords: 'field of view fov fit mosaic plan my night' },
+  { group: 'planner', labelKey: 'plannerSection.rememberChoices.label', keywords: 'remember keep last plan my night' },
+
   // Library
   { group: 'library', section: 'display', labelKey: 'librarySection.display.cardPictures.label', keywords: 'reference image my telescope images catalog thumbnail hubble dss2 nasa captures object card' },
   { group: 'library', section: 'gallery', labelKey: 'librarySection.display.galleryProcessedOnly.label', keywords: 'gallery processed finished images filter' },
@@ -41,12 +52,12 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'library', section: 'organization', labelKey: 'librarySection.filterAliases.title', keywords: 'filter names narrowband' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoSolve.label', keywords: 'plate solve astrometry' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoMeasure.label', keywords: 'fwhm hfr quality analyze' },
+  { group: 'library', section: 'processing', labelKey: 'librarySection.organization.snrGoal.label', keywords: 'snr signal noise goal hours left integration' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.solarSystem.label', keywords: 'asteroid comet skybot imcce minor planet annotate' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.comets.label', keywords: 'comet asteroid jpl horizons ephemeris planner' },
 
   // Equipment
   { group: 'hardware', labelKey: 'connectionSection.title', keywords: 'seestar dwarf connect add telescope import' },
-  { group: 'hardware', labelKey: 'connectionSection.autofocus.label', keywords: 'focus autofocus go to goto slew seestar control sharp' },
   { group: 'hardware', labelKey: 'librarySection.calibration.expiryDays.label', keywords: 'darks bias flats calibration frames expire' },
   { group: 'sky', section: 'sites', labelKey: 'sitesSection.title', keywords: 'location latitude longitude bortle horizon imaging window narrowband nautical astronomical twilight dusk dawn' },
   { group: 'sky', section: 'catalogs', labelKey: 'offlineCatalog.title', keywords: 'download ngc offline' },
@@ -63,6 +74,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'storage', section: 'linked', labelKey: 'linkedFolders.title', keywords: 'link watch rescan external' },
   { group: 'storage', section: 'backups', labelKey: 'databaseBackups.title', keywords: 'restore snapshot' },
   { group: 'storage', section: 'cleanup', labelKey: 'libraryCleanup.title', keywords: 'duplicates missing files health' },
+  { group: 'storage', section: 'cleanup', labelKey: 'downloadedData.title', keywords: 'cache sky map tiles thumbnails satellite plate solver astap catalog pictures disk space clear' },
   { group: 'storage', section: 'maintenance', labelKey: 'nightlyMaintenance.title', keywords: 'schedule prefetch housekeeping' },
   { group: 'storage', section: 'maintenance', labelKey: 'nightlyMaintenance.tasks.plannerPrefetch.label' },
   { group: 'storage', section: 'maintenance', labelKey: 'nightlyMaintenance.tasks.catalogData.label' },
@@ -95,6 +107,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'alerts', labelKey: 'alerts.event.goal.reached.label', keywords: 'integration goal hours filter done complete' },
   { group: 'alerts', labelKey: 'alerts.event.goal.close.label', keywords: 'integration goal hours left tonight finish' },
   { group: 'alerts', labelKey: 'alerts.event.night.poor.label', keywords: 'frame quality kept score bad night analysis' },
+  { group: 'alerts', labelKey: 'alerts.event.calibration.missing.label', keywords: 'dark flat bias calibration missing plan tonight' },
   { group: 'alerts', labelKey: 'alerts.event.import.finished.label' },
   { group: 'alerts', labelKey: 'alerts.event.import.failed.label' },
   { group: 'alerts', labelKey: 'alerts.event.update.available.label' },

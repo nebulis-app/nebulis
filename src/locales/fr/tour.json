@@ -15,6 +15,11 @@
       "body": "Voici l'onglet Télescopes. Cliquez sur « Ajouter un télescope intelligent », choisissez votre modèle et saisissez son adresse. Le nom de partage et les valeurs par défaut se remplissent tout seuls.",
       "hint": "Vous n'avez pas besoin d'importer tout de suite, mais cette étape active les imports nocturnes automatiques."
     },
+    "sites": {
+      "title": "Dites où vous observez",
+      "body": "Voici le groupe Ciel. Ouvrez Sites d'observation pour ajouter votre domicile ou un site de ciel sombre. Les prévisions, Cette nuit et le planificateur utilisent le site par défaut.",
+      "hint": "Passé à l'installation ? Ajoutez ici votre premier site."
+    },
     "sync": {
       "title": "Synchronisez votre télescope",
       "body": "Une fois le télescope configuré, ouvrez cette pastille dans la barre du haut et cliquez sur Synchroniser. Elle copie les nouvelles sessions par Wi-Fi (ou USB) et les classe automatiquement dans votre bibliothèque.",

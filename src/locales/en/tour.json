@@ -15,6 +15,11 @@
       "body": "This is the Telescopes tab. Click 'Add smart telescope', pick your model, and enter its address. The share name and defaults fill in on their own.",
       "hint": "You do not need to import right away, but this step unlocks automatic nightly imports."
     },
+    "sites": {
+      "title": "Tell it where you observe",
+      "body": "This is the Sky group. Open Observing sites to add your home or a dark-sky spot. The forecast, Tonight and the planner all read the default site.",
+      "hint": "Skipped it during setup? Add your first site here."
+    },
     "sync": {
       "title": "Sync your telescope",
       "body": "Once a telescope is set up, open this pill in the top bar and hit Sync. It copies new sessions over Wi-Fi (or USB) and files them into your library automatically.",

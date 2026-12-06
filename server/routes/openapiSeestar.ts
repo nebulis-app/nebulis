@@ -290,13 +290,14 @@ export const seestarControlPaths: Record<string, Record<string, Json>> = Object.
   }),
   control('/dew-heater/settings/reset', { post: op(CONTROL, 'Reset the dew heater settings', 'Puts every setting back to its default.', { admin: true, body: empty, ok: 'The settings, defaults and limits' }) }),
   control('/sync-settings', {
-    get: op(CONTROL, 'Sync after imaging settings', 'Which automatic syncs are on for this telescope: after a plan target finishes, after a manual run is stopped or ends, and whether sub-frames are copied too. All are off until switched on.', { ok: 'The settings and their defaults' }),
-    put: op(CONTROL, 'Change the sync after imaging settings', 'Saves any of the three switches. Each is a boolean.', {
+    get: op(CONTROL, 'Sync after imaging settings', 'Which automatic syncs are on for this telescope: after a plan target finishes, after a manual run is stopped or ends, and whether sub-frames are copied too (all off until switched on); whether the telescope\'s Save every frame is turned on before imaging (on by default); and frameSaving, the last such check ({ at, before: plan|mosaic|run, outcome: alreadyOn|turnedOn|failed|skipped, detail }) or null.', { ok: '{ config, defaults, frameSaving }' }),
+    put: op(CONTROL, 'Change the sync after imaging settings', 'Saves any of the four switches. Each is a boolean.', {
       admin: true,
       body: body({
         syncAfterPlanTarget: bool('Sync an object once the telescope reports its plan target complete. A target stopped for a refocus is not complete.'),
         syncAfterManualRun: bool('Sync an object when a manual run is stopped or the telescope ends the stack. Never when a run fails.'),
         syncSubFrames: bool('Also copy the sub-frame files, for both syncs above. Independent of the telescope profile.'),
+        keepFramesSaved: bool('Before a plan, mosaic or run starts, turn on the telescope\'s Save every frame when it saves no frames. On by default. Each check is logged; a change or a failure also goes to the System Log.'),
       }),
       ok: 'The settings and their defaults',
     }),
@@ -499,14 +500,33 @@ export const seestarControlPaths: Record<string, Record<string, Json>> = Object.
               type: 'object',
               properties: {
                 telescopeId: { type: 'string' },
-                sessionIds: { type: 'array', items: { type: 'integer' }, minItems: 1, maxItems: 100 },
+                sessionIds: { type: 'array', items: { type: 'integer' }, maxItems: 100, description: 'The Planner blocks. Empty when the night is all mosaics.' },
+                date: { type: 'string', description: 'The site-local calendar date the panel start minutes count from. Required when panels is set.' },
+                panels: {
+                  type: 'array',
+                  maxItems: 100,
+                  description: 'Mosaic panels, laid out and timed by the app.',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      name: { type: 'string' },
+                      raHours: { type: 'number' },
+                      decDegrees: { type: 'number' },
+                      lightPollutionFilter: { type: 'boolean' },
+                      startMinute: { type: 'integer' },
+                      durationMinutes: { type: 'integer' },
+                    },
+                    required: ['name', 'raHours', 'decDegrees', 'lightPollutionFilter', 'startMinute', 'durationMinutes'],
+                  },
+                },
                 lightPollutionFilter: { type: 'boolean', default: false },
                 autofocus: { type: 'boolean', default: false, description: 'Focus again at every target.' },
                 parkWhenDone: { type: 'boolean', default: false, description: 'Fold the arm and park when the plan ends.' },
                 focusGuard: { type: 'boolean', default: false, description: 'Watch the star size while the plan runs and, if the focus drifts, stop the plan, refocus and send the rest of it again.' },
                 dewHeater: { type: 'boolean', default: false, description: 'Switch the dew heater on and off by itself from the site forecast until the plan ends.' },
+                exposureS: { type: 'integer', minimum: 1, maximum: 60, description: 'Seconds per frame for the whole plan, set before it is sent.' },
               },
-              required: ['telescopeId', 'sessionIds'],
+              required: ['telescopeId'],
             },
           },
         },

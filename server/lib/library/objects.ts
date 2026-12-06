@@ -16,7 +16,6 @@ import {
   parseFilename,
   normalizeCatalogId,
   isRealFile,
-  sessionNightFor,
 } from '../telescopeFiles.js';
 import { resolveCanonicalId, expandSearchAliases, getAliasesForCanonical, normalizeDesignation, isDesignationShaped } from '../catalogAliases.js';
 import { getCatalogEntry } from '../catalogLookup.js';
@@ -55,13 +54,11 @@ import { looksLikeComet, isMovingObject } from './movingObject.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-/** Where a target sits in the user's own processing pipeline (Siril/PixInsight/
- *  etc.), independent of what's actually stored — an object can carry
- *  processed images and still be "processing" (a WIP re-edit) or even
- *  "unprocessed" (a placeholder swap, or the flag just hasn't been touched
- *  yet). Purely a user-set label, never derived from `processedImages`/
- *  `projectArchives` counts, so marking something "processed" doesn't require
- *  actually uploading a deliverable first. */
+/** Where a target sits in the user's own processing pipeline (Siril/PixInsight/etc.).
+ *
+ *  It follows what the object holds (`syncProcessingStatus`): a processed image or a processing project makes it
+ *  "processed", and removing the last one sets it back to "unprocessed". The user can still set any status by hand
+ *  (a re-edit under way is "processing"); it holds until the object's processed images or projects next change. */
 export type ProcessingStatus = 'unprocessed' | 'processing' | 'processed';
 export const PROCESSING_STATUSES: readonly ProcessingStatus[] = ['unprocessed', 'processing', 'processed'];
 export function isProcessingStatus(value: unknown): value is ProcessingStatus {
@@ -912,10 +909,11 @@ export const stmts = {
   setProcessingStatus: db.prepare(
     'UPDATE libraryObjects SET processingStatus = ? WHERE objectId = ? AND deleted = 0'
   ),
-  // A processing project shows work has started: an object still at the default moves to 'processing'. A status the
-  // user chose is left alone (see addProjectArchive and the one-off backfill below).
-  markProcessingIfUnprocessed: db.prepare(
-    "UPDATE libraryObjects SET processingStatus = 'processing' WHERE objectId = ? AND processingStatus = 'unprocessed' AND deleted = 0"
+  // What `syncProcessingStatus` reads: the processed images and processing projects an object holds. A Dwarf's own
+  // re-stack is filed as a processed image by the import, but nobody processed anything: it does not count.
+  countProcessingContent: db.prepare<[string, string], { n: number }>(
+    `SELECT (SELECT COUNT(*) FROM sessionProcessedImages WHERE objectId = ? AND source != 'dwarf-restack')
+          + (SELECT COUNT(*) FROM projectArchives WHERE objectId = ?) AS n`,
   ),
 
   // Sessions
@@ -1166,6 +1164,16 @@ export function setProcessingStatus(objectId: string, status: ProcessingStatus):
   return stmts.setProcessingStatus.run(status, objectId).changes > 0;
 }
 
+/**
+ * Set an object's status from what it holds, after its processed images or processing projects changed: one or
+ * more makes it "processed", none makes it "unprocessed". Called by every path that adds, removes or moves one.
+ * A Dwarf's own re-stack (`source` `dwarf-restack`) is not counted.
+ */
+export function syncProcessingStatus(objectId: string): void {
+  const n = stmts.countProcessingContent.get(objectId, objectId)?.n ?? 0;
+  stmts.setProcessingStatus.run(n > 0 ? 'processed' : 'unprocessed', objectId);
+}
+
 /** Fallback object info for GET /catalog/:id when there is no static catalog
  *  entry — covers Caldwell/custom objects the user has imported. */
 export function getObjectCatalogFallback(objectId: string) {
@@ -1182,8 +1190,25 @@ export function getLibraryObjectNames() {
 
 export { looksLikeComet };
 
-/** Resolve catalog metadata for an object ID and persist it to the DB row. */
-export function resolveCatalogMeta(objectId: string): {
+let folderNameStmt: ReturnType<typeof db.prepare<[string], { folderName: string | null }>> | null = null;
+
+/**
+ * The name shown for an object the catalog does not know: the folder name as the telescope or the person wrote it
+ * ("My Custom Target", "VdB 31"), never the id it is stored under ("MyCustomTarget"). The Mac and iPhone standalone
+ * library names it the same way; `spikes/direct-mode/catalog/catalog.golden.json` pins both.
+ */
+export function unknownObjectName(objectId: string, folderName?: string | null): string {
+  const given = folderName?.trim();
+  if (given) return given;
+  folderNameStmt ??= db.prepare<[string], { folderName: string | null }>('SELECT folderName FROM libraryObjects WHERE objectId = ?');
+  return folderNameStmt.get(objectId)?.folderName?.trim() || objectId;
+}
+
+/**
+ * Resolve catalog metadata for an object ID and persist it to the DB row. `folderName` names an object the catalog does
+ * not know; without it the object's stored folder is used.
+ */
+export function resolveCatalogMeta(objectId: string, folderName?: string | null): {
   catalogId: string; objectName: string; objectType: string;
   constellation: string; description: string; magnitude: number | null;
   ra: string | null; dec: string | null; distanceLy: number | null;
@@ -1207,7 +1232,7 @@ export function resolveCatalogMeta(objectId: string): {
 
   return {
     catalogId: normalized,
-    objectName: entry?.name || objectId,
+    objectName: entry?.name || unknownObjectName(objectId, folderName),
     objectType: entry?.type || (looksLikeComet(objectId) ? 'Comet' : 'Unknown'),
     constellation: entry?.constellation || 'Unknown',
     description,
@@ -1411,8 +1436,8 @@ const notSynthetic = syntheticIds.map(() => '?').join(', ');
 // getCatalogEntry, which merges catalogOverrides.
 {
   const bareNameRows = db
-    .prepare<string[], { objectId: string }>(
-      `SELECT objectId FROM libraryObjects
+    .prepare<string[], { objectId: string; folderName: string | null }>(
+      `SELECT objectId, folderName FROM libraryObjects
        WHERE deleted = 0 AND objectId NOT IN (${notSynthetic})
          AND (objectName = objectId
               OR objectName = catalogId
@@ -1427,7 +1452,8 @@ const notSynthetic = syntheticIds.map(() => '?').join(', ');
     let renamed = 0;
     const run = db.transaction(() => {
       for (const row of bareNameRows) {
-        const meta = resolveCatalogMeta(row.objectId);
+        // An object the catalog does not know gets its folder name back ("MyCustomTarget" -> "My Custom Target").
+        const meta = resolveCatalogMeta(row.objectId, row.folderName);
         renamed += update.run(meta.objectName, row.objectId, meta.objectName).changes;
       }
     });
@@ -1726,24 +1752,22 @@ const CURATED_DESCRIPTION_BACKFILL_VERSION = 1;
   }
 }
 
-// One-off: objects that already had a processing project before uploading one set 'processing' (addProjectArchive)
-// get the same status once, so existing libraries match. Run once only, so an object set back to "Not yet processed"
-// later is not changed again on the next start.
+// One-off: an object still at "unprocessed" that already holds a processed image or project becomes "processed", so
+// existing libraries catch up with `syncProcessingStatus`. A status the user chose ("processing" for a re-edit under
+// way, "processed" with nothing uploaded) is left alone; it follows the object's content from its next change. Run
+// once only, so a status set by hand later is not changed again on the next start.
 {
   const marker = db
-    .prepare<[], { projectStatusBackfillDone: number }>('SELECT projectStatusBackfillDone FROM appSettings WHERE id = 1')
+    .prepare<[], { processingStatusContentSyncDone: number }>('SELECT processingStatusContentSyncDone FROM appSettings WHERE id = 1')
     .get();
-  if (marker && marker.projectStatusBackfillDone === 0) {
+  if (marker && marker.processingStatusContentSyncDone === 0) {
     const changed = db.transaction(() => {
-      const n = db.prepare(
-        `UPDATE libraryObjects SET processingStatus = 'processing'
-          WHERE processingStatus = 'unprocessed' AND deleted = 0
-            AND objectId IN (SELECT objectId FROM projectArchives)`,
-      ).run().changes;
-      db.prepare('UPDATE appSettings SET projectStatusBackfillDone = 1 WHERE id = 1').run();
+      const holds = `objectId IN (SELECT objectId FROM sessionProcessedImages WHERE source != 'dwarf-restack' UNION SELECT objectId FROM projectArchives)`;
+      const n = db.prepare(`UPDATE libraryObjects SET processingStatus = 'processed' WHERE deleted = 0 AND processingStatus = 'unprocessed' AND ${holds}`).run().changes;
+      db.prepare('UPDATE appSettings SET processingStatusContentSyncDone = 1 WHERE id = 1').run();
       return n;
     })();
-    if (changed > 0) console.log(`[library] Marked ${changed} object(s) with a processing project as Processing`);
+    if (changed > 0) console.log(`[library] Set the processing status of ${changed} object(s) from their processed images and projects`);
   }
 }
 
@@ -2205,32 +2229,32 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
   });
 }
 
-export function getLocalThumbnail(objectId: string): Buffer | null {
+export async function getLocalThumbnail(objectId: string): Promise<Buffer | null> {
   const objDir = resolveContainedObjectDir(objectId);
-  if (!objDir || !fs.existsSync(objDir)) return null;
+  if (!objDir || !objectFolderPresent(objectId, objDir)) return null;
 
   // Layout-aware: a nested object keeps its files inside per-session folders,
   // so a top-level readdir sees none of them and the object gets a null
   // thumbnail even though it has pictures (the same trap observations.ts calls
-  // out for the calendar). listObjectFiles knows both layouts.
-  const files = listObjectFiles(objDir, getObjectLayout(objectId))
+  // out for the calendar). The index knows both layouts.
+  const files = listIndexedEntries(objectId, objDir, getObjectLayout(objectId))
     .filter(e => isRealFile(e.fileName));
 
   const isViewable = (f: string) => /\.(jpe?g|png|tiff?)$/i.test(f);
 
   const thn = files.find(f => f.fileName.includes('_thn.') && isViewable(f.fileName));
   if (thn) {
-    try { return fs.readFileSync(path.join(objDir, thn.relPath)); } catch { /* ignore */ }
+    try { return await fs.promises.readFile(path.join(objDir, thn.relPath)); } catch { /* ignore */ }
   }
 
   const stacked = files.find(f => f.fileName.startsWith('Stacked_') && isViewable(f.fileName) && !f.fileName.includes('_thn.'));
   if (stacked) {
-    try { return fs.readFileSync(path.join(objDir, stacked.relPath)); } catch { /* ignore */ }
+    try { return await fs.promises.readFile(path.join(objDir, stacked.relPath)); } catch { /* ignore */ }
   }
 
   const any = files.find(f => isViewable(f.fileName));
   if (any) {
-    try { return fs.readFileSync(path.join(objDir, any.relPath)); } catch { /* ignore */ }
+    try { return await fs.promises.readFile(path.join(objDir, any.relPath)); } catch { /* ignore */ }
   }
 
   return null;
@@ -2358,72 +2382,6 @@ export function listDeletedObjects(): DeletedObjectSummary[] {
   }));
 }
 
-// ─── Integration stats (local files only) ────────────────────────────────────
-
-function formatDuration(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
-}
-
-export function getLocalIntegrationStats(objectId: string) {
-  const objDir = resolveContainedObjectDir(objectId);
-  if (!objDir || !fs.existsSync(objDir)) {
-    return { objectId, totalFrames: 0, totalExposureSec: 0, totalFormatted: '0s', sessions: [] };
-  }
-
-  // Layout-aware, like getLocalThumbnail above: readdir at the object level sees
-  // no files for a nested object, which made it report 0 frames and 0 s of
-  // integration despite full per-session folders.
-  const fitsFiles = listObjectFiles(objDir, getObjectLayout(objectId)).filter(entry => {
-    if (!/\.(fit|fits)$/i.test(entry.fileName)) return false;
-    const parsed = parseFilename(entry.fileName);
-    return parsed.type === 'sub';
-  });
-
-  const sessionMap = new Map<string, { frames: number; exposureSec: number }>();
-  let totalExposureSec = 0;
-
-  for (const entry of fitsFiles) {
-    const parsed = parseFilename(entry.fileName);
-    const dateKey = sessionNightFor(parsed) || 'unknown';
-    const fullPath = path.join(objDir, entry.relPath);
-    try {
-      const fd = fs.openSync(fullPath, 'r');
-      const buf = Buffer.alloc(2880);
-      fs.readSync(fd, buf, 0, 2880, 0);
-      fs.closeSync(fd);
-      const header = parseFitsHeader(buf);
-      const exptime = header.values['EXPTIME'] ?? header.values['EXPOSURE'];
-      // No invented exposure: a header without EXPTIME still counts as a frame,
-      // but its time is unknown, so it adds nothing to the integration total.
-      const exp = exptime ? parseFloat(String(exptime)) : null;
-      const session = sessionMap.get(dateKey) ?? { frames: 0, exposureSec: 0 };
-      session.frames++;
-      if (exp !== null && Number.isFinite(exp)) {
-        session.exposureSec += exp;
-        totalExposureSec += exp;
-      }
-      sessionMap.set(dateKey, session);
-    } catch { /* skip */ }
-  }
-
-  const sessions = Array.from(sessionMap.entries())
-    .map(([date, s]) => ({ date, ...s }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  return {
-    objectId,
-    totalFrames: fitsFiles.length,
-    totalExposureSec: Math.round(totalExposureSec),
-    totalFormatted: formatDuration(totalExposureSec),
-    sessions,
-  };
-}
-
 // ─── FITS header (local file) ─────────────────────────────────────────────────
 
 export function getLocalFitsHeader(relativePath: string) {
@@ -2502,6 +2460,7 @@ export function deleteLocalFile(relativePath: string): void {
     : null;
   if (isProcessedPath) {
     stmts.deleteProcessedImageRowByPath.run(objectId, relSegments[2]);
+    syncProcessingStatus(objectId);
   }
   const objDir = path.join(LIBRARY_DIR, firstSegment);
   // Drop the row before rebuilding sessions below, so the resolver doesn't

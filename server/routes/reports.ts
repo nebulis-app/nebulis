@@ -3,9 +3,7 @@
  * No SMB calls. Sub-frames must be imported first.
  */
 import { Router, Request, Response } from 'express';
-import fs from 'fs';
 import path from 'path';
-import { parseFitsHeader } from '../lib/fitsParser.js';
 import { getLibraryDir } from '../lib/libraryPath.js';
 import { getCatalogEntry } from '../lib/catalogLookup.js';
 import { getById as getDsoById } from '../lib/dsoCatalog.js';
@@ -14,7 +12,7 @@ import { getObjectFolderName } from '../lib/localLibrary.js';
 import { getObjectLayout } from '../lib/library/libraryLayout.js';
 import { listIndexedEntries, objectFolderPresent } from '../lib/library/libraryIndex.js';
 import { resolverFor } from '../lib/library/libraryFiles.js';
-import { normalizeFilterName, getFilterAliasMap, NO_FILTER, MAX_HEADER_BLOCKS } from '../lib/library/integration.js';
+import { normalizeFilterName, getFilterAliasMap, NO_FILTER, readFitsValues, readSubFrameHeaders } from '../lib/library/integration.js';
 import SunCalc from 'suncalc';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
 import { timeZoneOrLocal, zonedDateTimeToUtc } from '../lib/timezone.js';
@@ -35,6 +33,9 @@ setInterval(() => {
   }
 }, INTEGRATION_CACHE_TTL_MS).unref?.();
 
+/** Files opened to find the sensor temperature, gain and start time, which the header cache does not hold. */
+const DETAIL_FILES = 5;
+
 interface SessionStats {
   totalFrames: number;
   totalExposureSec: number;
@@ -48,7 +49,7 @@ interface SessionStats {
  * Read local FITS sub-frames for an object and compute session stats.
  * Looks in LIBRARY_DIR/objectId/ for .fit/.fits files matching the session date.
  */
-function computeSessionStats(objectId: string, sessionDate: string): SessionStats | null {
+async function computeSessionStats(objectId: string, sessionDate: string): Promise<SessionStats | null> {
   const LIBRARY_DIR = getLibraryDir();
   // Contain the path — getObjectFolderName falls back to the raw objectId on a
   // DB miss, so a crafted value can escape LIBRARY_DIR without this guard.
@@ -80,30 +81,21 @@ function computeSessionStats(objectId: string, sessionDate: string): SessionStat
   const filterAliases = getFilterAliasMap();
   const filters = new Set<string>();
 
-  for (const fname of fitsFiles.slice(0, 200)) {
-    const fullPath = path.join(objDir, fname);
-    try {
-      const fd = fs.openSync(fullPath, 'r');
-      // Several header blocks, not one: FILTER and friends can sit past the
-      // first 2880 bytes on headers with many cards.
-      const buf = Buffer.alloc(2880 * MAX_HEADER_BLOCKS);
-      let bytesRead = 0;
-      try {
-        bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
-      } finally {
-        fs.closeSync(fd);
-      }
-      const header = parseFitsHeader(buf.subarray(0, bytesRead - (bytesRead % 80)));
-      const exptime = header.values['EXPTIME'] ?? header.values['EXPOSURE'];
-      if (exptime) stats.totalExposureSec += parseFloat(String(exptime));
-      if (stats.temperature === null && header.values['CCD-TEMP']) stats.temperature = parseFloat(String(header.values['CCD-TEMP']));
-      if (stats.gain === null && header.values['GAIN']) stats.gain = parseFloat(String(header.values['GAIN']));
-      if (header.values['FILTER'] !== undefined) {
-        const f = normalizeFilterName(String(header.values['FILTER']), filterAliases);
-        if (f !== NO_FILTER) filters.add(f);
-      }
-      if (stats.dateObs === null && header.values['DATE-OBS']) stats.dateObs = String(header.values['DATE-OBS']).trim();
-    } catch { /* skip bad files */ }
+  const folder = path.relative(LIBRARY_DIR, objDir);
+  for (const header of (await readSubFrameHeaders(fitsFiles.map(f => `${folder}/${f}`))).values()) {
+    if (!header) continue;
+    stats.totalExposureSec += header.exposureSec ?? 0;
+    const f = normalizeFilterName(header.rawFilter, filterAliases);
+    if (f !== NO_FILTER) filters.add(f);
+  }
+
+  for (const fname of fitsFiles.slice(0, DETAIL_FILES)) {
+    const values = await readFitsValues(path.join(objDir, fname));
+    if (!values) continue;
+    if (stats.temperature === null && values['CCD-TEMP']) stats.temperature = parseFloat(String(values['CCD-TEMP']));
+    if (stats.gain === null && values['GAIN']) stats.gain = parseFloat(String(values['GAIN']));
+    if (stats.dateObs === null && values['DATE-OBS']) stats.dateObs = String(values['DATE-OBS']).trim();
+    if (stats.temperature !== null && stats.gain !== null && stats.dateObs !== null) break;
   }
 
   if (filters.size > 0) stats.filter = [...filters].sort().join(', ');
@@ -120,14 +112,14 @@ function formatDuration(seconds: number): string {
 }
 
 // GET /api/v1/reports/session/:objectId/:sessionDate
-router.get('/session/:objectId/:sessionDate', (req: Request, res: Response) => {
+router.get('/session/:objectId/:sessionDate', async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const sessionDate = String(req.params.sessionDate);
   const normalized = normalizeCatalogId(objectId);
   const catalogEntry = getCatalogEntry(normalized) || getDsoById(normalized);
   const objectName = catalogEntry?.name ?? objectId;
 
-  const stats = computeSessionStats(objectId, sessionDate);
+  const stats = await computeSessionStats(objectId, sessionDate);
 
   const thumbUrl = `/api/v1/library/objects/${encodeURIComponent(objectId)}/thumbnail`;
 
@@ -231,7 +223,7 @@ router.get('/session/:objectId/:sessionDate', (req: Request, res: Response) => {
 
 // GET /api/v1/reports/integration/:objectId
 // Aggregate total integration time across all sessions for an object (from local library)
-router.get('/integration/:objectId', (req: Request, res: Response) => {
+router.get('/integration/:objectId', async (req: Request, res: Response) => {
   const LIBRARY_DIR = getLibraryDir();
   const objectId = String(req.params.objectId);
 
@@ -266,8 +258,9 @@ router.get('/integration/:objectId', (req: Request, res: Response) => {
   const sessionMap = new Map<string, { frames: number; exposureSec: number }>();
   let totalExposureSec = 0;
 
-  for (const entry of fitsFiles.slice(0, 500)) {
-    const fname = entry.relPath;
+  const folder = path.relative(LIBRARY_DIR, objDir);
+  const headers = await readSubFrameHeaders(fitsFiles.map(e => `${folder}/${e.relPath}`));
+  for (const entry of fitsFiles) {
     // Prefer the recorded session; fall back to the digits in the name, which
     // is all this had before and is still right for a flat legacy object.
     const dateMatch = entry.fileName.match(/(\d{8})/);
@@ -276,25 +269,15 @@ router.get('/integration/:objectId', (req: Request, res: Response) => {
         ? `${dateMatch[1].slice(0, 4)}-${dateMatch[1].slice(4, 6)}-${dateMatch[1].slice(6, 8)}`
         : 'unknown');
 
-    try {
-      const fullPath = path.join(objDir, fname);
-      const fd = fs.openSync(fullPath, 'r');
-      const buf = Buffer.alloc(2880);
-      try {
-        fs.readSync(fd, buf, 0, 2880, 0);
-      } finally {
-        fs.closeSync(fd);
-      }
-      const header = parseFitsHeader(buf);
-      const exptime = header.values['EXPTIME'] ?? header.values['EXPOSURE'];
-      const exp = exptime ? parseFloat(String(exptime)) : 10; // default 10s if missing
+    const header = headers.get(`${folder}/${entry.relPath}`);
+    if (!header) continue;
+    const exp = header.exposureSec ?? 10; // default 10s if missing
 
-      const session = sessionMap.get(dateKey) ?? { frames: 0, exposureSec: 0 };
-      session.frames++;
-      session.exposureSec += exp;
-      sessionMap.set(dateKey, session);
-      totalExposureSec += exp;
-    } catch { /* skip */ }
+    const session = sessionMap.get(dateKey) ?? { frames: 0, exposureSec: 0 };
+    session.frames++;
+    session.exposureSec += exp;
+    sessionMap.set(dateKey, session);
+    totalExposureSec += exp;
   }
 
   const sessions = Array.from(sessionMap.entries())

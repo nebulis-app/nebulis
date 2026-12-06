@@ -11,8 +11,21 @@ import { fetchJSON } from './client';
 export const ALERT_CHANNEL_KINDS = ['ntfy', 'discord', 'slack', 'webhook'] as const;
 export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 
-export const ALERT_EVENTS = ['night.clear', 'night.dew', 'night.watchdog', 'iss.pass', 'iss.transit', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'import.finished', 'import.failed', 'update.available'] as const;
+export const ALERT_EVENTS = ['night.clear', 'night.dew', 'night.watchdog', 'iss.pass', 'iss.transit', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'import.finished', 'import.failed', 'update.available'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
+
+/**
+ * The alerts in the order a night runs, for the choices in a channel's or a phone's dialog: what is sent before the
+ * night (forecasts and the evening check), while a telescope is imaging, after the night (imports, goals, how it
+ * went), and about Nebulis itself. Every event is in exactly one group (tests/frontend/alertEventGroups.test.ts).
+ */
+export const ALERT_EVENT_GROUPS = [
+  { id: 'before', events: ['night.clear', 'night.dew', 'goal.close', 'calibration.missing', 'iss.pass', 'iss.transit'] },
+  { id: 'during', events: ['night.watchdog', 'imaging.stalled', 'frames.dropping', 'clouds.arriving', 'storage.low', 'battery.low'] },
+  { id: 'after', events: ['goal.reached', 'night.poor', 'import.finished', 'import.failed'] },
+  { id: 'nebulis', events: ['update.available'] },
+] as const satisfies readonly { id: string; events: readonly AlertEventType[] }[];
+export type AlertEventGroupId = (typeof ALERT_EVENT_GROUPS)[number]['id'];
 
 export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
 export type AlertLanguage = (typeof ALERT_LANGUAGES)[number];

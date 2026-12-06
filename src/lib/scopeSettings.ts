@@ -2,6 +2,7 @@
  * The telescope settings the page may write. Mirrors `server/lib/seestar/native/writableSettings.ts`; the parity test keeps the two
  * lists together. Everything else the telescope reports stays read-only.
  */
+import { setUiSetting } from './uiSettings';
 export type WritableSettingType = 'boolean' | 'number' | 'string';
 
 // `heater_enable` is read-only: the firmware refuses it through set_setting ("unexpected param", fw 9.75). The dew-heater switch
@@ -49,5 +50,5 @@ export function storedHeaterPower(): number {
 }
 
 export function rememberHeaterPower(power: number): void {
-  try { localStorage.setItem(HEATER_POWER_KEY, String(Math.min(100, Math.max(0, Math.round(power))))); } catch { /* the choice still applies this visit */ }
+  try { setUiSetting(HEATER_POWER_KEY, String(Math.min(100, Math.max(0, Math.round(power))))); } catch { /* the choice still applies this visit */ }
 }

@@ -58,6 +58,9 @@ router.post('/register', rateLimit, async (req: Request, res: Response) => {
       username: result.user.username,
       ip: clientIp(req),
     });
+    // Same as login: the web app keeps no token, only this cookie. Without it the setup wizard's
+    // later steps (Finish Setup saves settings) are sent anonymous and fail with 401.
+    setSessionCookie(res, result.token);
     res.apiSuccess(result);
   } catch (err: unknown) {
     if (err instanceof RegistrationClosedError) {

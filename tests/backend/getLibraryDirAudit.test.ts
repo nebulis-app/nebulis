@@ -44,7 +44,12 @@ import { execSync } from 'child_process';
 // 87 after the storage sizes moved to the database and the walk in `routes/storage.ts` was removed.
 // 86 after the sub-frames download (`routes/library.ts`) began asking the database whether an object exists, so it
 // no longer looks for managed folders (one site fewer).
-const EXPECTED_CALL_SITE_COUNT = 86;
+// 87 after chunked uploads check the free space where an upload will land (`chunkedUploads.ts`), bucket D: the managed
+// library root, read for its free space only.
+// 89 after the stored integration totals (`library/integration.ts`: `containedObjectDir` and the night totals'
+// relPaths, two sites, e02c00fa), bucket D: read-only, the managed object folder and header reads. The 87 above was
+// written after these two had landed and missed them.
+const EXPECTED_CALL_SITE_COUNT = 89;
 
 describe('getLibraryDir() call-site audit stays current', () => {
   it('the raw call-site count matches the call-site audit', () => {

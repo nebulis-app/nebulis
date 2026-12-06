@@ -1887,6 +1887,30 @@ var DSOThumbnailControl = (typeof Control !== "undefined")
    : function DSOThumbnailControlMock() {};
 
 /**
+ * Whether the object selected before a reload of the library can stay selected: only when the library comes from the
+ * same server (and key) and still has it. Otherwise the details, nights and a download would point at the old one.
+ */
+function keepSelection(selected, previousSource, source, objects) {
+   if (!selected) return false;
+   if (previousSource !== undefined && previousSource !== source) return false;
+   var id = selected.id || selected.name;
+   for (var i = 0; i < (objects || []).length; ++i) {
+      if ((objects[i].id || objects[i].name) === id) return true;
+   }
+   return false;
+}
+
+/** The thumbnail's file in the temp folder, per server: two servers can have an object with the same id. */
+function thumbnailCacheName(baseUrl, obj) {
+   return "neb_thumb_" + (String(baseUrl || "") + "_" + (obj.id || obj.folderName || "dso")).replace(/[^a-zA-Z0-9_\-]/g, "_") + ".jpg";
+}
+
+/** The object's folder under the workspace: the one the download writes to and the details show. */
+function objectFolderName(obj) {
+   return String(obj.name || obj.id).replace(/[^a-zA-Z0-9_\-]/g, "_");
+}
+
+/**
  * Main PJSR GUI Dialog window for the Nebulis Connector.
  *
  * Provides a tabbed interface with:
@@ -2163,8 +2187,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.pathPreviewLabel.margin = 2;
 
    this.updateWorkspacePathPreview = function() {
-      var objName = self.selectedObject ? (self.selectedObject.name || self.selectedObject.id) : "Target";
-      var lightsP = nebulisConfig.getResolvedLightsDir(objName);
+      var lightsP = self.selectedObject ? self.lightsDirOf(self.selectedObject) : nebulisConfig.getResolvedLightsDir("Target");
       self.pathPreviewLabel.text = "<small style='color: #888;'>Destination: <b>" + lightsP + "</b> &nbsp; <i>(configure directory in ⚙ Settings)</i></small>";
    };
    this.updateWorkspacePathPreview();
@@ -2269,8 +2292,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.calDestNoteLabel = new Label(this);
    this.calDestNoteLabel.useRichText = true;
    this.updateCalPathPreview = function() {
-      var objName = self.selectedObject ? (self.selectedObject.name || self.selectedObject.id) : "Target";
-      var calPath = nebulisConfig.getResolvedCalibrationsDir(objName);
+      var calPath = nebulisConfig.getResolvedCalibrationsDir(self.selectedObject ? objectFolderName(self.selectedObject) : "Target");
       self.calDestNoteLabel.text = "<small style='color: #888;'>Destination: <b>" + calPath + "</b> &nbsp; <i>(configure directory in ⚙ Settings)</i></small>";
    };
    this.updateCalPathPreview();
@@ -2592,7 +2614,36 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       }
    };
 
+   /** Forgets the selected object and everything shown for it: its details, nights, filters and project files. */
+   this.clearSelection = function() {
+      this.selectedObject = null;
+      this.currentSessions = [];
+      this.sessionsTree.clear();
+      this.projFilesTree.clear();
+      this.infoBox.text = "Select an object to inspect details.";
+      this.loadDSOThumbnail(null);
+      this.refreshFilterChoices();
+      this.updateWorkspacePathPreview();
+      this.updateCalPathPreview();
+   };
+
    this.loadLibraryData = function() {
+      // Another server (or key) has other objects: what was selected belongs to the old one, and a download
+      // would ask the new server for it.
+      var source = this.client.normalizeBaseUrl() + "|" + (this.client.config.apiKey || "");
+      if (this.loadedFrom !== undefined && this.loadedFrom !== source) {
+         // The lists too: if the new server or key does not answer, the old objects would still be listed,
+         // and picking one would ask the new server for it.
+         this.clearSelection();
+         this.allObjects = [];
+         this.filterObjectList();
+         this.allCalibrations = [];
+         this.filterCalLibraryTree();
+         this.calChecked = {};
+         this.log("Server or API key changed: the previous library is no longer shown.");
+      }
+      var previousSource = this.loadedFrom;
+      this.loadedFrom = source;
       if (!this.client.config.apiKey || this.client.config.apiKey.trim().length === 0) {
          this.infoBox.text = "<b>API Key Required</b><br/><br/>" +
             "Your Nebulis server requires an API Key.<br/><br/>" +
@@ -2607,6 +2658,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          processUIMessages();
          this.allObjects = this.client.fetchObjects();
          this.log("Fetched " + this.allObjects.length + " objects from Nebulis.");
+         if (this.selectedObject && !keepSelection(this.selectedObject, previousSource, source, this.allObjects)) this.clearSelection();
          this.filterObjectList();
 
          this.loadCalibrationLibraryData();
@@ -2857,8 +2909,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
       try {
          var tmpDir = (typeof File !== "undefined" && File.systemTempDirectory) ? File.systemTempDirectory : "/tmp";
-         var safeId = (obj.id || obj.folderName || "dso").replace(/[^a-zA-Z0-9_\-]/g, "_");
-         var localThumbPath = tmpDir + "/neb_thumb_" + safeId + ".jpg";
+         var localThumbPath = tmpDir + "/" + thumbnailCacheName(this.client.normalizeBaseUrl(), obj);
 
          // Download thumbnail from Nebulis server if not cached
          if (!File.exists(localThumbPath)) {
@@ -2890,7 +2941,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       var objId = found.id || found.name;
       var folderName = found.folderName || found.folder || found.relativePath || found.id || "";
       var observatoryPath = "library/" + folderName;
-      var localPath = nebulisConfig.getResolvedLightsDir(found.folderName || found.name || found.id);
+      // The folder the download writes to, so the two never disagree.
+      var localPath = this.lightsDirOf(found);
 
       var constel = found.constellation && found.constellation !== "Unknown" ? found.constellation : "";
       if (!constel && found.description) {
@@ -3020,7 +3072,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    this.folderNameOf = function(obj) {
-      return (obj.name || obj.id).replace(/[^a-zA-Z0-9_\-]/g, "_");
+      return objectFolderName(obj);
    };
 
    /**
@@ -3714,6 +3766,9 @@ if (typeof module !== "undefined" && module.exports) {
       DSOThumbnailControl: DSOThumbnailControl,
       NebulisProgressBar: NebulisProgressBar,
       NebulisSettingsDialog: NebulisSettingsDialog,
-      NebulisDialog: NebulisDialog
+      NebulisDialog: NebulisDialog,
+      keepSelection: keepSelection,
+      thumbnailCacheName: thumbnailCacheName,
+      objectFolderName: objectFolderName
    };
 }

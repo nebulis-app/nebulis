@@ -1879,6 +1879,20 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       if (resultBox) resultBox.execute();
    };
 
+   /** A project file to the object's archives, in parts from 64 MB up (resumed if an earlier upload was cut), with the progress bar. */
+   this.uploadProject = function(objId, filePath, title) {
+      var dialog = this;
+      this.progress.begin();
+      try {
+         this.client.uploadProjectArchive(objId, filePath, title,
+            { hooks: { log: function(text) { dialog.log(text); }, progress: this.progress } });
+      } catch (err) {
+         throw uploadError(err);
+      } finally {
+         this.progress.end();
+      }
+   };
+
    this.exportWorkspaceIcons = function() {
       if (!this.selectedObject) {
          (new MessageBox("Please select an object first.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
@@ -1897,7 +1911,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             var relativeName = File.extractName(filePath) + File.extractExtension(filePath);
             this.log("Uploading " + relativeName + "...");
             processUIMessages();
-            this.client.uploadProjectArchive(objId, filePath, relativeName);
+            this.uploadProject(objId, filePath, relativeName);
             this.log("Uploaded " + relativeName + " to Nebulis.");
             this.loadProcessingProject();
 
@@ -1951,27 +1965,6 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       }
    };
 
-   /**
-    * A copy of `view`'s image in a temporary file: JPEG 8-bit, or TIFF 16-bit. The copy goes
-    * through a hidden window, so the user's own window keeps its file and its history.
-    */
-   this.exportImageForUpload = function(view, asTiff) {
-      var img = view.image;
-      var tmpDir = File.systemTempDirectory || "/tmp";
-      var path = tmpDir + "/" + safePathPart(view.id) + "_" + Date.now() + (asTiff ? ".tif" : ".jpg");
-      var copy = new ImageWindow(img.width, img.height, img.numberOfChannels, asTiff ? 16 : 8, false, img.isColor, "NebulisExport");
-      try {
-         if (typeof UndoFlag_NoSwapFile !== "undefined") copy.mainView.beginProcess(UndoFlag_NoSwapFile);
-         else copy.mainView.beginProcess();
-         copy.mainView.image.assign(img);
-         copy.mainView.endProcess();
-         if (!copy.saveAs(path, false, false, false, false)) throw new Error("PixInsight could not write " + path);
-      } finally {
-         copy.forceClose();
-      }
-      return path;
-   };
-
    this.publishActiveImage = function() {
       if (!this.selectedObject) {
          (new MessageBox("Please select an object first.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
@@ -1985,9 +1978,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       }
       var view = win.mainView;
       // A linear image only looks right through the screen stretch: as a file it comes out almost black.
-      var median = 1;
-      try { median = view.image.median(); } catch (e) {}
-      if (median < 0.01) {
+      if (isLinearView(view)) {
          var linear = new MessageBox("\"" + view.id + "\" looks linear (not stretched yet): saved as a picture it will look almost black " +
                                      "in Nebulis.\n\nPublish it anyway?", "Nebulis", StdIcon_Question, StdButton_Yes, StdButton_No);
          if (linear.execute() !== StdButton_Yes) return;
@@ -2003,40 +1994,32 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       }
       dates.sort();
 
-      var file = null;
+      var dialog = this;
       var box = null;
       this.publishButton.enabled = false;
+      this.progress.begin();
       try {
-         this.log("Exporting " + view.id + " as " + (asTiff ? "TIFF 16-bit" : "JPEG") + "...");
-         file = this.exportImageForUpload(view, asTiff);
-         this.log("Uploading " + formatBytes(getFileSize(file)) + " to " + (this.selectedObject.name || objId) +
-                  (dates.length > 0 ? " (" + dates.join(", ") + ")" : "") + "...");
-         var runId = dates.length > 1 ? this.client.createProcessingRun(objId, dates, title) : null;
-         // Several nights: filed under the last one and tied to all of them, as the web app does.
-         this.client.uploadProcessedImage(objId, dates.length > 0 ? dates[dates.length - 1] : null, file, title, runId);
-         this.log("Published " + view.id + " to Nebulis.");
+         // The same run as NebulisAPI.publish (NebulisCore.js).
+         var r = runPublish(this.client, this.selectedObject, view,
+            { title: title, nights: dates, format: asTiff ? "tiff" : "jpeg", allowLinear: true,
+              markProcessed: this.markProcessedCheck.checked && this.markProcessedCheck.enabled },
+            { log: function(text) { dialog.log(text); }, progress: this.progress });
          var status = "";
-         if (this.markProcessedCheck.checked && this.markProcessedCheck.enabled) {
-            try {
-               this.client.setProcessingStatus(objId, "processed");
-               this.selectedObject.processingStatus = "processed";
-               status = "\n\nThe object is now marked Processed.";
-            } catch (stErr) {
-               status = "\n\nThe status could not be changed: " + stErr.message;
-            }
+         if (r.processed) {
+            this.selectedObject.processingStatus = "processed";
+            status = "\n\nThe object is now marked Processed.";
+         } else if (r.processedError) {
+            status = "\n\nThe status could not be changed: " + r.processedError;
          }
          box = new MessageBox("Published \"" + view.id + "\" to " + (this.selectedObject.name || objId) + " in Nebulis" +
                               (dates.length > 0 ? ", for " + dates.join(", ") : "") + "." + status,
                               "Nebulis", StdIcon_Information, StdButton_Ok);
       } catch (err) {
-         var msg = err.code === "FORBIDDEN"
-            ? "Publishing needs an admin API key, and the key in the connector's Settings is a viewer key (read-only).\n\n" +
-              "Signed in to Nebulis as an admin, create a key in Settings → API keys, then paste it in ⚙ Settings here."
-            : "Publishing failed: " + err.message;
+         var msg = err.code === "FORBIDDEN" ? err.message : "Publishing failed: " + err.message;
          this.log(msg.split("\n")[0]);
          box = new MessageBox(msg, "Nebulis Error", StdIcon_Error, StdButton_Ok);
       } finally {
-         if (file && File.exists(file)) File.remove(file);
+         this.progress.end();
          this.publishButton.enabled = true;
          this.refreshPublishChoices();
       }
@@ -2063,7 +2046,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             var fileName = File.extractName(filePath) + File.extractExtension(filePath);
             this.log("Uploading " + fileName + " (" + getFileSize(filePath) + " bytes)...");
             processUIMessages();
-            this.client.uploadProjectArchive(objId, filePath, fileName);
+            this.uploadProject(objId, filePath, fileName);
             this.log("Uploaded " + fileName + " to Nebulis.");
             this.loadProcessingProject();
 

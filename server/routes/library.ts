@@ -79,7 +79,6 @@ import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
 import { buildStackingPlan, buildExportEntries, exportFileName, rigFolderByPath } from '../lib/library/stackingExport.js';
-import { buildStackingPlan, buildExportEntries, exportFileName } from '../lib/library/stackingExport.js';
 import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';

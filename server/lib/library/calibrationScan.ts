@@ -23,6 +23,7 @@ import {
   calibrationTypeForFolderName,
   calibrationTypeLabel,
   dwarfCameraFromRelPath,
+  dwarfFlatFilter,
   dwarfDarkSessionFolderInfo,
   parseCalibrationFilename,
   type CalibrationFrameInfo,
@@ -304,6 +305,9 @@ function buildSubfolder(dir: string, name: string, relativeFileNames: string[]):
     if (info) {
       const camera = caliFrameCamera ?? darkSession?.camera;
       if (camera !== undefined) info = { ...info, camera };
+      if (caliFrameCamera !== undefined && info.filterLabel !== undefined) {
+        info = { ...info, filterLabel: dwarfFlatFilter(info.filterLabel, caliFrameCamera) };
+      }
       if (info.binning === undefined && darkSession?.binning !== undefined) {
         info = { ...info, binning: darkSession.binning };
       }

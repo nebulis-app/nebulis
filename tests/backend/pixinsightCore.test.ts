@@ -102,6 +102,19 @@ describe('NebulisClient.request', () => {
   });
 });
 
+describe('planFiltersOf', () => {
+  const { planFiltersOf } = loadCore();
+  it('names the picked filters as the stacking plan does, from each listed file\'s planFilter', () => {
+    const files = [{ filter: 'Halpha', planFilter: 'Ha' }, { filter: 'Halpha', planFilter: 'Ha' }, { filter: 'SII', planFilter: 'SII' }];
+    expect(planFiltersOf(files, ['Halpha', 'SII'])).toEqual(['Ha', 'SII']);
+  });
+  it('keeps all filters as all, and the picked names with an older server or nothing listed', () => {
+    expect(planFiltersOf([{ filter: 'Halpha', planFilter: 'Ha' }], [])).toEqual([]);
+    expect(planFiltersOf([{ filter: 'Halpha' }], ['Halpha'])).toEqual(['Halpha']);
+    expect(planFiltersOf([], ['Ha'])).toEqual(['Ha']);
+  });
+});
+
 describe('NebulisConnector.js', () => {
   it('the core\'s DataType values are pjsr/DataType.jsh\'s', () => {
     const core = loadCore();

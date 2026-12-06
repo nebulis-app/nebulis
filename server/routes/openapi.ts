@@ -2363,7 +2363,7 @@ export const spec = {
         required: ['dates'],
         properties: {
           dates:           { type: 'array', minItems: 1, items: { type: 'string' } },
-          filters:         { type: 'array', items: { type: 'string' } },
+          filters:         { type: 'array', items: { type: 'string' }, description: 'The filters to keep, by the name the files carry (Halpha) or the canonical one the stacking plan groups them under (Ha): both pick the same files' },
           keptOnly:        { type: 'boolean', description: 'Leave out frames the user rejected or graded bad' },
           includeVariants: { type: 'boolean' },
           sirilLayout:     { type: 'boolean', description: 'Flatten every frame into <object>/lights/' },
@@ -2389,6 +2389,7 @@ export const spec = {
                 name: { type: 'string' },
                 night: { type: 'string', format: 'date' },
                 filter: { type: 'string', nullable: true },
+                planFilter: { type: 'string', nullable: true, description: 'The canonical filter name (built-in and user aliases), the one the stacking plan groups this file under' },
                 size: { type: 'integer' },
                 rig: { type: 'string', description: 'With byRig, when the stacking plan has several rigs: the set folder, e.g. RIG_Askar-91F (RIG_unknown for a file in none)' },
               },

@@ -910,7 +910,27 @@ function NebulisClient(config) {
    /**
     * Performs a synchronous HTTP request via curl accelerator or PixInsight NetworkTransfer
     */
+   /**
+    * Waits before each new try when the server answers 429 (RATE_LIMITED). Nebulis counts per minute, and
+    * some routes (the sub-frame list, calibration and ZIP downloads) allow 30 calls a minute, which a
+    * script walking the whole library reaches quickly. These waits add up past one minute.
+    */
+   this.rateLimitWaitsMs = [2000, 5000, 10000, 20000, 30000];
+
    this.request = function(method, endpoint, body) {
+      var res = this.requestOnce(method, endpoint, body);
+      for (var i = 0; i < this.rateLimitWaitsMs.length && res && res.statusCode === 429; ++i) {
+         var until = Date.now() + this.rateLimitWaitsMs[i];
+         while (Date.now() < until) {
+            processUIMessages();
+            sleepMs(Math.min(250, Math.max(0, until - Date.now())));
+         }
+         res = this.requestOnce(method, endpoint, body);
+      }
+      return res;
+   };
+
+   this.requestOnce = function(method, endpoint, body) {
       // 1. Try system curl accelerator first (robust multi-platform header support)
       var curlRes = this.requestViaCurl(method, endpoint, body);
       if (curlRes !== null) {

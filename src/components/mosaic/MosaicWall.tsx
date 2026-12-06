@@ -6,6 +6,7 @@ import { mosaicPictureSize } from '../../lib/mosaic/mosaicPictures';
 import { useTheme } from '../../hooks/useTheme';
 import { MosaicShareDialog } from './MosaicShareDialog';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
+import { setUiSetting, type UiSettingKey } from '../../lib/uiSettings';
 
 export interface MosaicTile {
   id: string;
@@ -25,7 +26,7 @@ interface Props {
   tiles: MosaicTile[];
   onOpen: (id: string) => void;
   /** localStorage key for the names toggle. */
-  labelsStorageKey: string;
+  labelsStorageKey: UiSettingKey;
   ariaLabel: string;
   /** Names the saved picture. Without it the wall offers no share button. */
   shareFileBase?: string;
@@ -323,7 +324,7 @@ export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFi
 
   function toggleLabels() {
     setLabels(v => {
-      try { localStorage.setItem(labelsStorageKey, v ? '0' : '1'); } catch { /* ignore */ }
+      try { setUiSetting(labelsStorageKey, v ? '0' : '1'); } catch { /* ignore */ }
       return !v;
     });
   }

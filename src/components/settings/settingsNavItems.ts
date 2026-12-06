@@ -12,6 +12,7 @@ import {
   Info,
   Puzzle,
   Bell,
+  Sparkles,
 } from 'lucide-react';
 
 /** Sidebar section id -> label key. Absent ids render a divider only. */
@@ -66,6 +67,8 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
       { id: 'processing', labelKey: 'nav.processing' },
     ],
   },
+  // Every user: what Plan My Night favors is each user's own choice (web only).
+  { id: 'planner', labelKey: 'nav.planner', icon: Sparkles, section: 'main' },
   { id: 'hardware', labelKey: 'nav.hardware', icon: Telescope, adminOnly: true, section: 'equipment' },
   {
     id: 'sky',

@@ -1264,7 +1264,7 @@ export async function runImport(
       const objMeta = index.objects[objId];
       try {
         db.transaction(() => {
-          const cat = resolveCatalogMeta(objId);
+          const cat = resolveCatalogMeta(objId, objMeta.folderName);
           stmts.upsertObject.run(
             objId, objMeta.folderName, objMeta.fileCount, objMeta.lastImport,
             objMeta.deleted ? 1 : 0, objMeta.deletedAt || null,
@@ -1627,15 +1627,25 @@ export async function runImport(
     // should be in the normal log rather than behind a debug flag.
     if (run.status.skipped.length > 0) {
       const total = run.status.skipped.reduce((n, s) => n + s.count, 0);
+      // The info line carries counts only. Each reason can hold up to SKIP_SAMPLE_CAP filenames, which made one
+      // line many kilobytes long. The names stay in the import history row (what the UI reads) and in the debug line.
       log.info(
-        { telescopeId: run.status.telescopeId, telescopeName: run.status.telescopeName, skipped: run.status.skipped },
+        {
+          telescopeId: run.status.telescopeId,
+          telescopeName: run.status.telescopeName,
+          skipped: run.status.skipped.map(s => ({ reason: s.reason, label: s.label, count: s.count, bytes: s.bytes })),
+        },
         '[import] Left out %d file(s): %s',
         total,
         run.status.skipped.map(s => `${s.count} ${s.label}`).join('; '),
       );
+      log.debug(
+        { telescopeId: run.status.telescopeId, skipped: run.status.skipped },
+        '[import] Left out files, with sample names',
+      );
     }
     // Save history record + system-log summary (one writer for all four paths).
-    writeImportHistory(run.status, {
+    await writeImportHistory(run.status, {
       newFiles: run.newFiles,
       bytesNew: run.bytesNew,
       objectsTouched: run.objectsTouched,
@@ -1977,7 +1987,7 @@ export async function syncSessionSubFrames(
     if (objMeta) {
       try {
         db.transaction(() => {
-          const cat = resolveCatalogMeta(targetObjectId);
+          const cat = resolveCatalogMeta(targetObjectId, objMeta.folderName);
           stmts.upsertObject.run(
             targetObjectId, objMeta.folderName, objMeta.fileCount, objMeta.lastImport,
             objMeta.deleted ? 1 : 0, objMeta.deletedAt || null,
@@ -2006,7 +2016,7 @@ export async function syncSessionSubFrames(
     // for a night driven by syncObjectSubFrames, which writes one roll-up row.
     if (!rollup) {
       run.status.skipped = summarizeSkips(run.skips);
-      writeImportHistory(run.status, {
+      await writeImportHistory(run.status, {
         newFiles: run.newFiles,
         bytesNew: run.bytesNew,
         objectsTouched: run.objectsTouched,
@@ -2212,7 +2222,7 @@ export async function syncObjectSubFrames(
 
   // One Sync History entry for the whole "sync all sub-frames" run, whether it finished, was canceled
   // or lost the lock: the nights that did sync still have files that need their post-import work.
-  writeImportHistory(finalStatus, {
+  await writeImportHistory(finalStatus, {
     newFiles: acc.newFiles,
     bytesNew: acc.bytesNew,
     objectsTouched: acc.objectsTouched,
@@ -2625,7 +2635,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       const stampedDates = importedDatesByObjectId.get(objectId) ?? null;
       try {
         db.transaction(() => {
-          const cat = resolveCatalogMeta(objectId);
+          const cat = resolveCatalogMeta(objectId, meta.folderName);
           stmts.upsertObject.run(
             objectId, meta.folderName, meta.fileCount, meta.lastImport,
             meta.deleted ? 1 : 0, meta.deletedAt || null,
@@ -3310,7 +3320,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     }
   } finally {
     run.status.skipped = summarizeSkips(run.skips);
-    writeImportHistory(run.status, {
+    await writeImportHistory(run.status, {
       newFiles: run.newFiles,
       bytesNew: run.bytesNew,
       objectsTouched: run.objectsTouched,

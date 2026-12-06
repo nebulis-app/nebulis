@@ -79,6 +79,15 @@ describe('orderRows', () => {
   });
 });
 
+describe('orderRows by camera angle', () => {
+  it('groups the frames of each rotation, frames without an angle last either way', () => {
+    const at = (name: string, angle: number | null) => ({ ...row(name), cameraAngleDeg: angle });
+    const rows = [at('a', 356.5), at('b', 16), at('c', null), at('d', 15.6), at('e', 356.4)];
+    expect(orderRows(rows, { sortKey: 'angle', ascending: true }).map(r => r.name)).toEqual(['d', 'b', 'e', 'a', 'c']);
+    expect(orderRows(rows, { sortKey: 'angle', ascending: false }).map(r => r.name)).toEqual(['a', 'e', 'b', 'd', 'c']);
+  });
+});
+
 describe('needsDecision and the filters', () => {
   const rows = [
     row('a', { score: 30, grade: 'bad', flags: ['clouds'] }),

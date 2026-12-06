@@ -28,15 +28,17 @@
  * invalidated by size/mtime, with the filter stored RAW so alias edits apply
  * immediately without re-reading anything.
  */
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import db from '../db.js';
 import { parseFitsHeader } from '../fitsParser.js';
+import { dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
 import { getLibraryFilesForObject, getLibraryFileRow, sessionDateForRow, resolverFor } from './libraryFiles.js';
 import { getObjectLayout } from './libraryLayout.js';
-import { listIndexedEntries, objectFolderPresent, rowStat } from './libraryIndex.js';
+import { indexedFolderExists, isObjectIndexed, listIndexedEntries, objectFolderPresent, rowStat, type IndexedEntry } from './libraryIndex.js';
 import { getLibraryDir } from '../libraryPath.js';
-import { parseFilename, FITS_EXTENSIONS } from '../telescopeFiles.js';
+import { parseFilename, sessionNightFor, observingNightGroupingEnabled, FITS_EXTENSIONS } from '../telescopeFiles.js';
 import { creditStacks, longerRecord } from './stackCredit.js';
 import { picturedNights } from './observations.js';
 import { resolveLibraryFile } from './fileResolver.js';
@@ -159,6 +161,42 @@ export interface SubFrameHeaderValues {
   exposureSec: number | null;
 }
 
+type FitsValues = ReturnType<typeof parseFitsHeader>['values'];
+
+function headerValuesOf(buf: Buffer, bytesRead: number): FitsValues | null {
+  // Only whole cards: parseFitsHeader bails on a short tail, and a file
+  // shorter than one block is not a FITS file worth counting.
+  if (bytesRead < FITS_BLOCK) return null;
+  return parseFitsHeader(buf.subarray(0, bytesRead - (bytesRead % 80))).values;
+}
+
+function subFrameValuesOf(values: FitsValues): SubFrameHeaderValues {
+  const filter = values['FILTER'];
+  const exp = values['EXPTIME'] ?? values['EXPOSURE'];
+  const expNum = typeof exp === 'number' ? exp : Number.parseFloat(String(exp ?? ''));
+  // A DWARF's renamed filter ("Duo-Band", now "HO") is read under its current name.
+  const rawFilter = filter === undefined || filter === null ? null : String(filter);
+  return {
+    rawFilter: rawFilter !== null && isDwarfHeader(values) ? dwarfFilterName(rawFilter) : rawFilter,
+    exposureSec: Number.isFinite(expNum) && expNum > 0 ? expNum : null,
+  };
+}
+
+/** Every header value of one FITS file, read without blocking the server. Null when it can't be read. */
+export async function readFitsValues(absPath: string): Promise<FitsValues | null> {
+  let file: fs.promises.FileHandle | null = null;
+  try {
+    file = await fs.promises.open(absPath, 'r');
+    const buf = Buffer.alloc(FITS_BLOCK * MAX_HEADER_BLOCKS);
+    const { bytesRead } = await file.read(buf, 0, buf.length, 0);
+    return headerValuesOf(buf, bytesRead);
+  } catch {
+    return null;
+  } finally {
+    await file?.close().catch(() => { /* already closed */ });
+  }
+}
+
 /** Read FILTER and exposure from a FITS file, across up to MAX_HEADER_BLOCKS
  *  header blocks. Returns null when the file can't be read. */
 export function readSubFrameHeader(absPath: string): SubFrameHeaderValues | null {
@@ -167,17 +205,8 @@ export function readSubFrameHeader(absPath: string): SubFrameHeaderValues | null
     fd = fs.openSync(absPath, 'r');
     const buf = Buffer.alloc(FITS_BLOCK * MAX_HEADER_BLOCKS);
     const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
-    // Only whole cards: parseFitsHeader bails on a short tail, and a file
-    // shorter than one block is not a FITS file worth counting.
-    if (bytesRead < FITS_BLOCK) return null;
-    const header = parseFitsHeader(buf.subarray(0, bytesRead - (bytesRead % 80)));
-    const filter = header.values['FILTER'];
-    const exp = header.values['EXPTIME'] ?? header.values['EXPOSURE'];
-    const expNum = typeof exp === 'number' ? exp : Number.parseFloat(String(exp ?? ''));
-    return {
-      rawFilter: filter === undefined || filter === null ? null : String(filter),
-      exposureSec: Number.isFinite(expNum) && expNum > 0 ? expNum : null,
-    };
+    const values = headerValuesOf(buf, bytesRead);
+    return values && subFrameValuesOf(values);
   } catch {
     return null;
   } finally {
@@ -226,6 +255,47 @@ export function getSubFrameHeader(relPath: string): SubFrameHeaderValues | null 
   }
   const values = readSubFrameHeader(resolved.abs);
   if (!values) return null;
+  cacheStmts.put.run(relPath, stat.size, mtimeMs, values.rawFilter, values.exposureSec, new Date().toISOString());
+  return values;
+}
+
+/** Longest stretch of cache lookups before other requests get a turn. */
+const HEADER_LOOKUP_SLICE_MS = 15;
+
+/**
+ * `getSubFrameHeader` for many files, and the only form to use for a whole
+ * object or night: a header the cache lacks is read with async I/O, so a slow
+ * network share delays this caller and nobody else. Null for a file that is
+ * gone or unreadable.
+ */
+export async function readSubFrameHeaders(relPaths: Iterable<string>): Promise<Map<string, SubFrameHeaderValues | null>> {
+  const out = new Map<string, SubFrameHeaderValues | null>();
+  let sliceStart = performance.now();
+  for (const relPath of relPaths) {
+    if (performance.now() - sliceStart >= HEADER_LOOKUP_SLICE_MS) {
+      await new Promise<void>(resolve => setImmediate(resolve));
+      sliceStart = performance.now();
+    }
+    out.set(relPath, await subFrameHeaderAsync(relPath));
+  }
+  return out;
+}
+
+async function subFrameHeaderAsync(relPath: string): Promise<SubFrameHeaderValues | null> {
+  const resolved = resolveLibraryFile(relPath);
+  if (!resolved) return null;
+  const row = getLibraryFileRow(relPath);
+  const stat = (row && row.missingSince === null ? rowStat(row) : undefined)
+    ?? await fs.promises.stat(resolved.abs).catch(() => null);
+  if (!stat) return null;
+  const mtimeMs = Math.floor(stat.mtimeMs);
+  const cached = cacheStmts.get.get(relPath);
+  if (cached && cached.bytes === stat.size && cached.mtimeMs === mtimeMs) {
+    return { rawFilter: cached.rawFilter, exposureSec: cached.exposureSec };
+  }
+  const fits = await readFitsValues(resolved.abs);
+  if (!fits) return null;
+  const values = subFrameValuesOf(fits);
   cacheStmts.put.run(relPath, stat.size, mtimeMs, values.rawFilter, values.exposureSec, new Date().toISOString());
   return values;
 }
@@ -325,7 +395,7 @@ const objectStmts = {
   deletedSessions: db.prepare<[string], { date: string }>('SELECT date FROM libraryDeletedSessions WHERE objectId = ?'),
 };
 
-interface SubFrameRef {
+export interface SubFrameRef {
   /** Library-relative path (`<folder>/…` or `@src/<id>/…`), as fileResolver expects. */
   relPath: string;
   night: string;
@@ -340,7 +410,7 @@ interface SubFrameRef {
  * before the per-file table, or files dropped in by hand), which made the
  * integration total disagree with the object's sub-frame count.
  */
-function listSubFrames(objectId: string): SubFrameRef[] {
+export function listSubFrames(objectId: string): SubFrameRef[] {
   const out: SubFrameRef[] = [];
   for (const { relPath, fileName, night, role } of listObjectFiles(objectId)) {
     if (!isFits(fileName)) continue;
@@ -463,8 +533,7 @@ function mergeBreakdowns(objectId: string, parts: IntegrationBreakdown[]): Integ
   };
 }
 
-/** Header reads between event-loop yields in the async variant. A cold cache
- *  on a Docker bind mount costs ~7 ms per file, so 100 is under a second. */
+/** Frames between event-loop yields in the async variant, which has every header in memory by then. */
 const BREAKDOWN_YIELD_EVERY = 100;
 
 /** Synchronous form, for callers that already run off the request path. */
@@ -477,8 +546,8 @@ export function getIntegrationBreakdown(objectId: string): IntegrationBreakdown 
 }
 
 /**
- * Same result, but hands the event loop back every BREAKDOWN_YIELD_EVERY
- * frames. A big object with a cold header cache (3,000+ subs) used to block
+ * Same result without blocking the server: headers come from
+ * `readSubFrameHeaders`, and the sums yield every BREAKDOWN_YIELD_EVERY frames. A big object with a cold header cache (3,000+ subs) used to block
  * every other request for 20+ seconds, which left the whole page unloadable.
  */
 export async function getIntegrationBreakdownAsync(
@@ -490,12 +559,238 @@ export async function getIntegrationBreakdownAsync(
     for (const id of variantIds) parts.push(await getIntegrationBreakdownAsync(id));
     return mergeBreakdowns(objectId, parts);
   }
-  const steps = breakdownSteps(objectId);
+  // Taken before adding up, so a change made meanwhile leaves a fingerprint the next call does not match.
+  const fingerprint = filterTotalsFingerprint(objectId);
+  if (fingerprint) {
+    const stored = storedTotals(objectId, 'filters', fingerprint);
+    if (isBreakdown(stored, objectId)) return stored;
+  }
+  const headers = await readSubFrameHeaders(listSubFrames(objectId).map(f => f.relPath));
+  // A file that arrived since then is left for the next call, not read here.
+  const steps = breakdownSteps(objectId, relPath => headers.get(relPath) ?? null);
   for (;;) {
     const step = steps.next();
-    if (step.done) return step.value;
+    if (step.done) {
+      // Not with an unreadable header: the next call tries it again.
+      if (fingerprint && step.value.unreadableFrames === 0) storeTotals(objectId, 'filters', fingerprint, step.value);
+      return step.value;
+    }
     await new Promise<void>(resolve => setImmediate(resolve));
   }
+}
+
+// ─── Integration per night (managed sub-frames only, GET /objects/:id/integration) ────────────────────────────────────
+
+function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+/** The object's folder (its saved folder name, else its id, as objects.ts
+ *  `resolveContainedObjectDir`), or null when that would leave the library. */
+function containedObjectDir(objectId: string): string | null {
+  const root = path.resolve(getLibraryDir());
+  const folderName = objectStmts.folder.get(objectId)?.folderName ?? objectId;
+  if (!folderName || folderName === '.' || folderName === '..') return null;
+  if (folderName.includes('/') || folderName.includes('\\') || path.basename(folderName) !== folderName) return null;
+  const dir = path.resolve(root, folderName);
+  return dir !== root && dir.startsWith(root + path.sep) ? dir : null;
+}
+
+type NightTotals = { date: string; frames: number; exposureSec: number };
+
+// ─── Stored totals ───────────────────────────────────────────────────────────
+// Both kinds of totals are kept in `objectIntegrationTotals` with a fingerprint of everything they were added up from,
+// taken from the database alone. A read whose fingerprint matches is answered from the row; any change to the inputs
+// changes the fingerprint, so nothing that changes files, sidecars, aliases or goals has to clear a row. A fingerprint
+// is null when an input cannot be known without the disk (an object the index has not walked, a file whose size and
+// time the index has not read), and then nothing is stored.
+
+/** Raise when the way a kind of totals is added up changes, so every stored row of it is added up again. */
+// 2: a DWARF's "Duo-Band" filter is read as "HO" (dwarfFilters.ts), so totals saved before add up again.
+const TOTALS_VERSION = { nights: 2, filters: 2 } as const;
+type TotalsKind = keyof typeof TOTALS_VERSION;
+
+const totalsStmts = {
+  get: db.prepare<[string, string], { fingerprint: string; totals: string }>(
+    'SELECT fingerprint, totals FROM objectIntegrationTotals WHERE objectId = ? AND kind = ?',
+  ),
+  put: db.prepare<[string, string, string, string, string]>(
+    `INSERT INTO objectIntegrationTotals (objectId, kind, fingerprint, totals, computedAt) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(objectId, kind) DO UPDATE SET
+       fingerprint = excluded.fingerprint, totals = excluded.totals, computedAt = excluded.computedAt`,
+  ),
+};
+
+function storedTotals(objectId: string, kind: TotalsKind, fingerprint: string): unknown {
+  const row = totalsStmts.get.get(objectId, kind);
+  if (!row || row.fingerprint !== fingerprint) return null;
+  try {
+    return JSON.parse(row.totals) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function storeTotals(objectId: string, kind: TotalsKind, fingerprint: string, totals: unknown): void {
+  totalsStmts.put.run(objectId, kind, fingerprint, JSON.stringify(totals), new Date().toISOString());
+}
+
+function newFingerprint(kind: TotalsKind): crypto.Hash {
+  return crypto.createHash('sha1').update(`${kind}\n${TOTALS_VERSION[kind]}\n${observingNightGroupingEnabled() ? 1 : 0}\n`);
+}
+
+const byPath = (a: { relPath: string }, b: { relPath: string }) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0);
+
+/**
+ * What the nightly totals depend on: each managed sub-frame's path, size and modification time as the library index
+ * holds them, the folder, and the setting that decides a frame's night.
+ */
+function nightTotalsFingerprint(objDir: string, files: readonly IndexedEntry[]): string | null {
+  const hash = newFingerprint('nights').update(`${objDir}\n`);
+  for (const file of [...files].sort(byPath)) {
+    if (!file.stat) return null;
+    hash.update(`${file.relPath}\t${file.stat.size}\t${Math.floor(file.stat.mtimeMs)}\n`);
+  }
+  return hash.digest('hex');
+}
+
+const fingerprintStmts = {
+  files: db.prepare<[string], { relPath: string; mtimeMs: number | null; missing: number } & Record<string, unknown>>(
+    `SELECT relPath, fileName, role, captureDate, captureTime, sessionDateOverride, telescopeId, bytes, mtimeMs, sourceId,
+            missingSince IS NOT NULL AS missing
+       FROM libraryFiles WHERE objectId = ? ORDER BY relPath`,
+  ),
+  processedNights: db.prepare<[string], { date: string | null }>(
+    'SELECT DISTINCT date FROM sessionProcessedImages WHERE objectId = ? ORDER BY date',
+  ),
+};
+
+/**
+ * What the per-filter totals (`breakdownSteps`) depend on, all read from the database: every file row of the object,
+ * managed and linked (path, night, role, telescope, size, time), the folder and layout, deleted nights, the capture
+ * sidecars, the nights with a processed picture, the filter aliases and the goals.
+ */
+function filterTotalsFingerprint(objectId: string): string | null {
+  if (!isObjectIndexed(objectId)) return null;
+  const hash = newFingerprint('filters');
+  hash.update(JSON.stringify([
+    objectStmts.folder.get(objectId)?.folderName ?? null,
+    getObjectLayout(objectId),
+    indexedFolderExists(objectId),
+  ]));
+  for (const row of fingerprintStmts.files.all(objectId)) {
+    if (row.mtimeMs === null && !row.missing) return null;
+    hash.update(`${JSON.stringify(row)}\n`);
+  }
+  hash.update(JSON.stringify(objectStmts.deletedSessions.all(objectId).map(r => r.date).sort()));
+  hash.update(JSON.stringify(getCaptureInfoForObject(objectId)));
+  hash.update(JSON.stringify(fingerprintStmts.processedNights.all(objectId)));
+  hash.update(JSON.stringify([...getFilterAliasMap()].sort()));
+  hash.update(JSON.stringify(getIntegrationGoals(objectId)));
+  return hash.digest('hex');
+}
+
+function isNightTotals(value: unknown): value is { totalFrames: number; totalExposureSec: number; sessions: NightTotals[] } {
+  const v = value as { totalFrames?: unknown; totalExposureSec?: unknown; sessions?: unknown } | null;
+  return !!v && typeof v.totalFrames === 'number' && typeof v.totalExposureSec === 'number' && Array.isArray(v.sessions);
+}
+
+function isBreakdown(value: unknown, objectId: string): value is IntegrationBreakdown {
+  const v = value as Partial<IntegrationBreakdown> | null;
+  return !!v && v.objectId === objectId && typeof v.totalFrames === 'number' && typeof v.totalExposureSec === 'number'
+    && v.unreadableFrames === 0 && Array.isArray(v.filters);
+}
+
+/**
+ * Frames and exposure per night for an object's managed sub-frames.
+ *
+ * Stored, not added up on each call. Adding them up reads every sub's FITS header (from the header cache, or the
+ * file), and on a network-share library one object with a few thousand subs held the event loop for 15 seconds or
+ * more, so every other request (telescope status included) timed out and the Mac app reported the server as
+ * unreachable. The library shows these for many objects at once. Now the totals are kept in
+ * `objectIntegrationTotals` with a fingerprint of the files they came from (`nightTotalsFingerprint`), and a call
+ * whose fingerprint still matches is one query. Any change to the files (import, delete, move, a file copied in by
+ * hand once the reconciler has seen it) changes the fingerprint, so the next call adds them up again, without
+ * blocking, and stores the new totals. Totals with an unreadable header are not stored, so they are tried again.
+ */
+export async function getLocalIntegrationStats(objectId: string) {
+  const empty = { objectId, totalFrames: 0, totalExposureSec: 0, totalFormatted: '0s', sessions: [] as NightTotals[] };
+  const objDir = containedObjectDir(objectId);
+  if (!objDir || !objectFolderPresent(objectId, objDir)) return empty;
+
+  // Layout-aware: readdir at the object level sees
+  // no files for a nested object, which made it report 0 frames and 0 s of
+  // integration despite full per-session folders.
+  const fitsFiles = listIndexedEntries(objectId, objDir, getObjectLayout(objectId)).filter(entry => {
+    if (!/\.(fit|fits)$/i.test(entry.fileName)) return false;
+    return parseFilename(entry.fileName).type === 'sub';
+  });
+
+  const fingerprint = nightTotalsFingerprint(objDir, fitsFiles);
+  if (fingerprint) {
+    const stored = storedTotals(objectId, 'nights', fingerprint);
+    if (isNightTotals(stored)) return { objectId, ...stored, totalFormatted: formatDuration(stored.totalExposureSec) };
+  }
+
+  const libraryRoot = path.resolve(getLibraryDir());
+  const sessionMap = new Map<string, { frames: number; exposureSec: number }>();
+  let totalExposureSec = 0;
+  let unreadable = 0;
+  const relPathOf = (entry: { relPath: string }) =>
+    path.relative(libraryRoot, path.join(objDir, entry.relPath)).split(path.sep).join('/');
+  const headers = await readSubFrameHeaders(fitsFiles.map(relPathOf));
+
+  for (const entry of fitsFiles) {
+    const dateKey = sessionNightFor(parseFilename(entry.fileName)) || 'unknown';
+    const header = headers.get(relPathOf(entry));
+    if (!header) {
+      unreadable++;
+      continue;
+    }
+    // No invented exposure: a header without EXPTIME still counts as a frame,
+    // but its time is unknown, so it adds nothing to the integration total.
+    const session = sessionMap.get(dateKey) ?? { frames: 0, exposureSec: 0 };
+    session.frames++;
+    if (header.exposureSec !== null) {
+      session.exposureSec += header.exposureSec;
+      totalExposureSec += header.exposureSec;
+    }
+    sessionMap.set(dateKey, session);
+  }
+
+  const sessions = Array.from(sessionMap.entries())
+    .map(([date, s]) => ({ date, ...s }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const totals = { totalFrames: fitsFiles.length, totalExposureSec: Math.round(totalExposureSec), sessions };
+  if (fingerprint && unreadable === 0) storeTotals(objectId, 'nights', fingerprint, totals);
+  return { objectId, ...totals, totalFormatted: formatDuration(totalExposureSec) };
+}
+
+/**
+ * Work out and store the nightly and per-filter totals of the given objects (default: all), so no page waits for them. The
+ * post-import pipeline's `integration-totals` stage, after the headers it adds up. An object whose files did not
+ * change costs one index query, so the library-wide sweep is cheap.
+ */
+export async function refreshIntegrationTotals(objectIds?: Iterable<string>): Promise<{ objects: number }> {
+  const ids = objectIds ? [...objectIds] : objectStmts.allIds.all().map(r => r.objectId);
+  let objects = 0;
+  for (const objectId of ids) {
+    try {
+      await getLocalIntegrationStats(objectId);
+      await getIntegrationBreakdownAsync(objectId);
+      objects++;
+    } catch (err) {
+      console.warn('[integration-totals]', objectId, '-', err instanceof Error ? err.message : err);
+    }
+    await new Promise<void>(resolve => setImmediate(resolve));
+  }
+  return { objects };
 }
 
 /** Single-flight: the boot sweep and a post-import warm never read the same
@@ -505,9 +800,8 @@ let warmingHeaders = false;
 /**
  * Read and persist the FITS header of every sub-frame of the given objects
  * (default: all), so the first visit to an object page is a table lookup
- * rather than thousands of file reads. Idempotent: `getSubFrameHeader` skips
- * any file whose size and mtime still match its cached row. Yields to the
- * event loop between objects and every BREAKDOWN_YIELD_EVERY files.
+ * rather than thousands of file reads. Idempotent: `readSubFrameHeaders` skips
+ * any file whose size and mtime still match its cached row, and never blocks.
  */
 export async function warmSubFrameHeaders(objectIds?: Iterable<string>): Promise<{ objects: number; frames: number }> {
   if (warmingHeaders) return { objects: 0, frames: 0 };
@@ -519,16 +813,8 @@ export async function warmSubFrameHeaders(objectIds?: Iterable<string>): Promise
       ? [...objectIds]
       : objectStmts.allIds.all().map(r => r.objectId);
     for (const objectId of ids) {
-      let sinceYield = 0;
       try {
-        for (const { relPath } of listSubFrames(objectId)) {
-          getSubFrameHeader(relPath);
-          frames++;
-          if (++sinceYield >= BREAKDOWN_YIELD_EVERY) {
-            sinceYield = 0;
-            await new Promise<void>(resolve => setImmediate(resolve));
-          }
-        }
+        frames += (await readSubFrameHeaders(listSubFrames(objectId).map(f => f.relPath))).size;
         objects++;
       } catch (err) {
         console.warn('[integration-warm]', objectId, '-', err instanceof Error ? err.message : err);
@@ -541,7 +827,10 @@ export async function warmSubFrameHeaders(objectIds?: Iterable<string>): Promise
   return { objects, frames };
 }
 
-function* breakdownSteps(objectId: string): Generator<void, IntegrationBreakdown, void> {
+function* breakdownSteps(
+  objectId: string,
+  headerOf: (relPath: string) => SubFrameHeaderValues | null = getSubFrameHeader,
+): Generator<void, IntegrationBreakdown, void> {
   const aliases = getFilterAliasMap();
 
   // Night-level fallbacks from capture sidecars (Dwarf/SeeStar shotsInfo etc.)
@@ -590,7 +879,7 @@ function* breakdownSteps(objectId: string): Generator<void, IntegrationBreakdown
       sinceYield = 0;
       yield;
     }
-    const header = getSubFrameHeader(relPath);
+    const header = headerOf(relPath);
     if (!header) {
       unreadableFrames++;
       continue;
@@ -707,26 +996,31 @@ const goalObjectsStmt = db.prepare<[], { objectId: string }>(
  * the list stays small. Header reads go through the per-file cache, so after
  * the first visit of each object this only stats files.
  */
-/** Library, Planner and Wishlist all ask for this on load; the walk is synchronous disk work, so a short memo keeps
- *  a burst of page loads from repeating it. Goal and alias edits drop it at once. */
+/** Library, Planner and Wishlist all ask for this on load, so a short memo, shared while it is still being worked out,
+ *  keeps a burst of page loads from repeating it. Goal and alias edits drop it at once. */
 const PROGRESS_MEMO_MS = 30_000;
-let progressMemo: { at: number; value: ObjectIntegrationProgress[] } | null = null;
+let progressMemo: { at: number; value: Promise<ObjectIntegrationProgress[]> } | null = null;
 
 export function invalidateIntegrationProgress(): void {
   progressMemo = null;
 }
 
-export function getIntegrationProgressForGoalObjects(): ObjectIntegrationProgress[] {
+export function getIntegrationProgressForGoalObjects(): Promise<ObjectIntegrationProgress[]> {
   if (progressMemo && Date.now() - progressMemo.at < PROGRESS_MEMO_MS) return progressMemo.value;
-  const value = computeIntegrationProgressForGoalObjects();
-  progressMemo = { at: Date.now(), value };
-  return value;
+  const memo = { at: Date.now(), value: computeIntegrationProgressForGoalObjects() };
+  progressMemo = memo;
+  // The 30 s count from the answer, and a failure is not kept.
+  memo.value.then(
+    () => { memo.at = Date.now(); },
+    () => { if (progressMemo === memo) progressMemo = null; },
+  );
+  return memo.value;
 }
 
-function computeIntegrationProgressForGoalObjects(): ObjectIntegrationProgress[] {
+async function computeIntegrationProgressForGoalObjects(): Promise<ObjectIntegrationProgress[]> {
   const out: ObjectIntegrationProgress[] = [];
   for (const { objectId } of goalObjectsStmt.all()) {
-    const filters: FilterRemaining[] = getIntegrationBreakdown(objectId).filters
+    const filters: FilterRemaining[] = (await getIntegrationBreakdownAsync(objectId)).filters
       .filter((f): f is FilterIntegration & { goalSec: number } => f.goalSec !== null)
       .map(f => ({
         filter: f.filter,

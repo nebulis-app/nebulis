@@ -239,6 +239,33 @@ describe('POST /planner/plan — favorGoals', () => {
   });
 });
 
+describe('POST /planner/plan — preferences (Settings → Planner, sent by the web only)', () => {
+  const h = (hours: number) => hours * 3600;
+  const post = (body: Record<string, unknown>) => fetch(`${baseUrl}/planner/plan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...planRequestBody(baseTarget), ...body }),
+  });
+
+  it('accepts them, and a request without them as before', async () => {
+    expect((await post({ preferences: { goalWeight: 'strong', moonTolerance: 'strict', avoidMeridian: true } })).status).toBe(200);
+    expect((await post({ preferences: {} })).status).toBe(200);
+  });
+
+  it('refuses a value it does not know', async () => {
+    expect((await post({ preferences: { moonTolerance: 'ignore' } })).status).toBe(422);
+  });
+
+  it('applies them: a filter whose stack is clean counts as done only when goals are judged by signal-to-noise', async () => {
+    const clean = { ...baseTarget, goals: [{ filter: 'Ha', goalSec: h(10), remainingSec: h(6), snrHoursLeft: 0 }] };
+    const byTime = await (await post({ targets: [clean], favorGoals: true })).json();
+    const bySnr = await (await post({ targets: [clean], favorGoals: true, preferences: { goalsBy: 'snr' } })).json();
+    expect(byTime.data).toHaveLength(1);
+    expect(bySnr.data).toHaveLength(0);
+    expect(bySnr.meta.goals.complete.map((t: { id: string }) => t.id)).toEqual([baseTarget.id]);
+  });
+});
+
 describe('GET /planner/curve/:objectId', () => {
   // A telescope run names its target as the user picked it, so the Control page asks by common name.
   it('resolves a common name as well as a catalog id', async () => {

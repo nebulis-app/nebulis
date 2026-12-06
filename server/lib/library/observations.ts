@@ -38,6 +38,7 @@ import {
   LIBRARY_API_BASE,
   retainSessions,
   sharesFolder,
+  syncProcessingStatus,
 } from './objects.js';
 import {
   resolverFor,
@@ -60,6 +61,7 @@ import { listObjectFiles, getObjectLayout, setObjectLayout } from './libraryLayo
 import { factsOf, isObjectIndexed, listIndexedEntries, objectFolderPresent, rowStat } from './libraryIndex.js';
 import {
   collectFitsFocalCandidates,
+  fileCameraForSession,
   fitsFocalForSession,
   opticalConfigsByProfile,
   resolveSessionOptics,
@@ -1134,8 +1136,12 @@ export function getLocalSessions(objectId: string) {
         const processedThumb = processedThumbByDate.get(date);
         if (processedThumb) return fileUrlFor(processedThumb);
         // A mosaic's combined preview wins over its panel thumbnails/stacks:
-        // it is the only image that shows every panel of the capture.
-        const best = stats.mosaicPreviewFile ?? stats.thumbnailFile ?? stats.stackedImageFile ?? stats.anyImageFile;
+        // it is the only image that shows every panel of the capture. The
+        // stack beats the telescope's own `_thn` preview, as on the calendar
+        // (getLocalObservations): clients that show this picture large (Compare,
+        // the Apple TV) must get the picture, not the device's small preview.
+        // The card still goes through the resize route, so it stays small.
+        const best = stats.mosaicPreviewFile ?? stats.stackedImageFile ?? stats.thumbnailFile ?? stats.anyImageFile;
         if (!best) return `${LIBRARY_API_BASE}/objects/${encodeURIComponent(objectId)}/thumbnail`;
         // A managed file's `best` is object-relative (needs the folder prefix);
         // a linked file's is already the full '@src/<id>/...' relPath (the loop
@@ -1875,7 +1881,12 @@ export function getLocalObservationDetail(objectId: string, date: string) {
       // telescope's only configuration.
       const optics = resolveSessionOptics(
         telescopeId,
-        row ? { opticalConfigId: row.opticalConfigId, fileFocalMm: fitsFocalForSession(objectId, date, row) } : null,
+        row ? {
+          opticalConfigId: row.opticalConfigId,
+          fileFocalMm: fitsFocalForSession(objectId, date, row),
+          // Read after the focal length: a first look at the night reads both from the same header.
+          fileCamera: fileCameraForSession(objectId, date),
+        } : null,
         opticalConfigsByProfile(),
       );
       return { telescopeId, optics, rigKey: rigKey(telescopeId, optics) };
@@ -2370,6 +2381,11 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
     // Reassign processed-image rows so they surface under the target object.
     db.prepare('UPDATE sessionProcessedImages SET objectId = ? WHERE objectId = ? AND date = ?')
       .run(toObjectId, fromObjectId, date);
+    // The night's processed images went with it: both objects' statuses follow what they now hold.
+    if (processedRows.length > 0) {
+      syncProcessingStatus(fromObjectId);
+      syncProcessingStatus(toObjectId);
+    }
 
     // Recount files for both objects
     const fromRemaining = fs.existsSync(fromDir)

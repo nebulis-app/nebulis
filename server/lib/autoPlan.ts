@@ -29,7 +29,11 @@
  * of the moon) during that slot. This guarantees every block has its object
  * in the sky, instead of just sorting by "best overall tonight" and hoping.
  */
-import { altAz } from './astroCalc.js';
+import { altAz, crossesMeridian } from './astroCalc.js';
+import {
+  GOAL_WEIGHT_FACTOR, IMAGED_LEAN, MERIDIAN_CROSSING_PENALTY, MOON_CAUTION_PENALTY, WELL_KNOWN_BONUS,
+  resolvePlannerPreferences, type PlannerPreferences, type PlannerPreferencesInput,
+} from './plannerPreferences.js';
 import { checkMoonProximity, type FilterBand, type MoonProximityResult } from './moonProximity.js';
 import { bandForFilterName, bandForObjectType } from './filterBands.js';
 import { objectEverVisible, objectVisibleThroughout, type VisibleSkyMap } from './visibilityCheck.js';
@@ -72,6 +76,14 @@ export type FrameFit = 'fits' | 'tight' | 'tiny' | 'mosaic';
  */
 export const FRAME_FIT_SCORE: Record<FrameFit, number> = { fits: 10, tight: 0, tiny: -15, mosaic: -20 };
 
+/** The frame-fit score with the user's framing preference: doubled when strict, and a mosaic costs nothing when
+ *  mosaics are welcome. */
+function frameFitScore(fit: FrameFit, prefs: PlannerPreferences): number {
+  if (prefs.framing === 'strict') return 2 * FRAME_FIT_SCORE[fit];
+  if (prefs.framing === 'mosaics' && fit === 'mosaic') return 0;
+  return FRAME_FIT_SCORE[fit];
+}
+
 /** Moon illumination (%) from which narrowband targets start to gain, and the most they gain at full Moon. */
 export const BRIGHT_MOON_FROM = 50;
 export const BRIGHT_MOON_NARROWBAND_BONUS = 20;
@@ -87,6 +99,9 @@ export interface GoalProgress {
   filter: string | null;
   goalSec: number;
   remainingSec: number;
+  /** Hours still needed to reach the signal-to-noise goal with this filter: 0 once reached, null or absent when not
+   *  known. Read only with the `goalsBy: 'snr'` preference, where it decides over the time goal. */
+  snrHoursLeft?: number | null;
 }
 
 export interface AutoPlanParams {
@@ -131,6 +146,8 @@ export interface AutoPlanParams {
   /** Lean toward narrowband targets as the Moon gets brighter. Set when the plan is for a known telescope that can
    *  shoot narrowband (see server/lib/trainRate.ts); off otherwise, so a plan with no telescope is unchanged. */
   preferNarrowbandOnBrightMoon?: boolean;
+  /** What the user prefers (Settings → Planner, sent by the web only). Absent keys keep today's rules. */
+  preferences?: PlannerPreferencesInput;
 }
 
 export interface SkippedSlot {
@@ -188,14 +205,34 @@ function meanAltitude(
   return samples.reduce((a, b) => a + b, 0) / samples.length;
 }
 
-/** Goals with time left; [] when there are none or all are reached. */
-function openGoals(t: PlanCandidate): GoalProgress[] {
-  return (t.goals ?? []).filter(g => g.goalSec > 0 && g.remainingSec > 0);
+/** A goal still open: with `goalsBy: 'snr'` and a known figure, its signal-to-noise goal not reached; else time left. */
+function goalOpen(g: GoalProgress, prefs: PlannerPreferences): boolean {
+  return prefs.goalsBy === 'snr' && g.snrHoursLeft != null ? g.snrHoursLeft > 0 : g.remainingSec > 0;
 }
 
-function goalsComplete(t: PlanCandidate): boolean {
+/** Goals still open; [] when there are none or all are reached. */
+function openGoals(t: PlanCandidate, prefs: PlannerPreferences): GoalProgress[] {
+  return (t.goals ?? []).filter(g => g.goalSec > 0 && goalOpen(g, prefs));
+}
+
+function goalsComplete(t: PlanCandidate, prefs: PlannerPreferences): boolean {
   const goals = (t.goals ?? []).filter(g => g.goalSec > 0);
-  return goals.length > 0 && goals.every(g => g.remainingSec <= 0);
+  return goals.length > 0 && goals.every(g => !goalOpen(g, prefs));
+}
+
+/** Past this many hours left, a filter counts as far from its signal-to-noise goal, whatever the exact figure. */
+export const SNR_NEAR_HOURS = 10;
+
+/**
+ * The goal a block shoots. With `goalsBy: 'snr'` and figures known, the filter closest to its signal-to-noise goal,
+ * since an hour there brings the object nearest a clean result; else the filter with the most time left.
+ */
+export function pickGoal(allowed: GoalProgress[], prefs: PlannerPreferences = resolvePlannerPreferences(undefined)): GoalProgress {
+  if (prefs.goalsBy === 'snr') {
+    const measured = allowed.filter(g => g.snrHoursLeft != null && g.snrHoursLeft > 0);
+    if (measured.length > 0) return measured.reduce((a, b) => (b.snrHoursLeft! < a.snrHoursLeft! ? b : a));
+  }
+  return allowed.reduce((a, b) => (b.remainingSec > a.remainingSec ? b : a));
 }
 
 /** A filter's band by its name; unknown names count as broadband, the
@@ -213,7 +250,19 @@ function bandOfGoal(g: GoalProgress): FilterBand {
  * almost-finished project lost to every named object). MAX_GOAL_ALT_DEFICIT
  * bounds how far below the best-placed target a boosted one may still win.
  */
-export function goalBonus(goals: GoalProgress[]): number {
+export function goalBonus(goals: GoalProgress[], prefs: PlannerPreferences = resolvePlannerPreferences(undefined)): number {
+  return GOAL_WEIGHT_FACTOR[prefs.goalWeight] * baseGoalBonus(goals, prefs);
+}
+
+function baseGoalBonus(goals: GoalProgress[], prefs: PlannerPreferences): number {
+  if (prefs.goalsBy === 'snr') {
+    // The closer the nearest filter is to a clean stack, the larger the bonus, over the same 32..45 range.
+    const nearest = goals.reduce<number | null>(
+      (m, g) => (g.snrHoursLeft != null && g.snrHoursLeft > 0 && (m === null || g.snrHoursLeft < m) ? g.snrHoursLeft : m),
+      null,
+    );
+    if (nearest !== null) return 32 + 13 * (1 - Math.min(nearest, SNR_NEAR_HOURS) / SNR_NEAR_HOURS);
+  }
   const total = goals.reduce((a, g) => a + Math.max(0, g.goalSec), 0);
   if (total <= 0) return 0;
   const left = goals.reduce((a, g) => a + Math.min(Math.max(0, g.remainingSec), Math.max(0, g.goalSec)), 0);
@@ -241,6 +290,7 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
   const slotMs = Math.max(5, p.slotMinutes) * 60_000;
   const jitter = p.jitter ?? 0;
   const avoid = new Set(p.avoidIds ?? []);
+  const prefs = resolvePlannerPreferences(p.preferences);
 
   // Candidate pool: matching focus and reaching the visible sky at some point
   // in the window. When unimagedOnly is off, already-imaged objects stay in
@@ -250,12 +300,12 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
   const pool = p.targets.filter(t => {
     if (!matchesFocus(t, p.focus ?? 'all')) return false;
     if (p.unimagedOnly && t.isAlreadyImaged) return false;
-    if (p.favorGoals && goalsComplete(t)) {
+    if (p.favorGoals && goalsComplete(t, prefs)) {
       completed.push(t);
       return false;
     }
     // A quasar is a faint dot, and the score below does not look at brightness: only plan one the user asked for.
-    if (t.type === 'Quasar' && !(p.favorGoals && openGoals(t).length > 0)) return false;
+    if (t.type === 'Quasar' && !(p.favorGoals && openGoals(t, prefs).length > 0)) return false;
     if (
       !objectEverVisible(t.ra, t.dec, p.observerLat, p.observerLon, p.windowStart, p.windowEnd, p.visibleSkyMap)
     ) {
@@ -312,7 +362,7 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
       // only when the Moon is well clear (as the block details suggest),
       // narrowband ones unless it would wreck them. Otherwise the object
       // type decides the band, as before.
-      const goals = p.favorGoals ? openGoals(t) : [];
+      const goals = p.favorGoals ? openGoals(t, prefs) : [];
       let band: FilterBand;
       let moon: MoonProximityResult;
       let goal: GoalProgress | null = null;
@@ -328,7 +378,7 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
           return moonFor(bandOfGoal(g)).verdict !== 'warning';
         });
         if (allowed.length === 0) continue; // the Moon rules out every filter with time left
-        goal = allowed.reduce((a, b) => (b.remainingSec > a.remainingSec ? b : a));
+        goal = pickGoal(allowed, prefs);
         band = bandOfGoal(goal);
         moon = moonFor(band);
       } else {
@@ -348,14 +398,19 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
       //   + frame fit: how the object fills the telescope's field (only when the client sent it)
       //   + bright-Moon narrowband bonus (only for a telescope that can shoot narrowband)
       //   + jitter for "Shuffle", minus AVOID_PENALTY for what the last take already showed
-      // Already-imaged status has no score effect here: unimagedOnly (above)
-      // is the sole switch for whether imaged objects are eligible at all.
-      const moonPenalty = moon.verdict === 'caution' ? 10 : 0;
-      const popularBonus = t.commonNames.length > 0 ? 30 : 0;
-      const bonus = goalBonus(goals);
-      const fitScore = t.frameFit ? FRAME_FIT_SCORE[t.frameFit] : 0;
+      //   ± the user's preferences (Settings → Planner, web only): new or imaged lean, meridian crossing
+      // With the default preferences already-imaged status has no score effect: unimagedOnly (above) is the switch
+      // for whether imaged objects are eligible at all.
+      const moonPenalty = moon.verdict === 'caution' ? MOON_CAUTION_PENALTY[prefs.moonTolerance] : 0;
+      const popularBonus = t.commonNames.length > 0 ? WELL_KNOWN_BONUS[prefs.wellKnown] : 0;
+      const bonus = goalBonus(goals, prefs);
+      const fitScore = t.frameFit ? frameFitScore(t.frameFit, prefs) : 0;
       const moonBandBonus = p.preferNarrowbandOnBrightMoon && band === 'narrowband' ? brightMoonNarrowbandBonus(p.moonIllumination) : 0;
+      const imagedLean = prefs.imaged === 'new' ? (t.isAlreadyImaged ? 0 : IMAGED_LEAN)
+        : prefs.imaged === 'more' ? (t.isAlreadyImaged ? IMAGED_LEAN : 0) : 0;
+      const meridianPenalty = prefs.avoidMeridian && crossesMeridian(t.ra, p.observerLon, start, end) ? MERIDIAN_CROSSING_PENALTY : 0;
       const score = meanAlt - moonPenalty + popularBonus + seeingAdjustment(sky, t) + bonus + fitScore + moonBandBonus
+        + imagedLean - meridianPenalty
         + (jitter > 0 ? (Math.random() * 2 - 1) * jitter : 0)
         - (avoid.has(t.id) ? AVOID_PENALTY : 0);
       const candidate = { target: t, meanAlt, moon, band, goal, score, boosted: bonus > 0 };

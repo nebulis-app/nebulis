@@ -22,6 +22,7 @@ import {
   getFolderName,
   resolveContainedObjectDir,
   LIBRARY_API_BASE,
+  syncProcessingStatus,
   type ProjectArchiveRow,
 } from './objects.js';
 
@@ -149,8 +150,7 @@ export function addProjectArchive(
 
   const uploadedAt = new Date().toISOString();
   stmts.insertProjectArchive.run(id, objectId, filename, originalName, title, notes, software, size, mimeType, uploadedAt);
-  // Work has started on this object: "Not yet processed" becomes "Processing". A status the user chose stays.
-  stmts.markProcessingIfUnprocessed.run(objectId);
+  syncProcessingStatus(objectId);
 
   const folderName = getFolderName(objectId);
   return {
@@ -188,4 +188,5 @@ export function deleteProjectArchive(id: string): void {
     if (!isErrnoException(err) || err.code !== 'ENOENT') throw err;
   }
   stmts.deleteProjectArchiveRow.run(id);
+  syncProcessingStatus(row.objectId);
 }

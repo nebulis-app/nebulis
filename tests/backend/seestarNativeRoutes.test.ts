@@ -110,6 +110,8 @@ const behavior = {
   focus: 996,
   /** The telescope's expert mode, which unlocks 2 s and 5 s stacking exposures. */
   expertMode: false,
+  /** The telescope's "Save every frame"; a write through set_setting changes it, as the firmware does. */
+  saveFrames: true,
   /** An aim that never finishes on its own, so a test can stop it. */
   aimPends: false,
   /** The zoom of the planet view's live stream the scope reports in its settings; null leaves it out. */
@@ -131,7 +133,11 @@ function handler(frame: Frame, s: FakeScope) {
   if (frame.method === 'get_view_state') return { result: { View: { state: behavior.viewState } } };
   if (frame.method === 'scope_get_equ_coord') return { result: behavior.position };
   if (frame.method === 'get_focuser_position') return { result: behavior.focus };
-  if (frame.method === 'get_setting') return { result: { ...(behavior.expertMode ? { expert_mode: true } : {}), ...(behavior.rtspScale === null ? {} : { rtsp_roi_scale: behavior.rtspScale }) } };
+  if (frame.method === 'get_setting') return { result: { ...(behavior.expertMode ? { expert_mode: true } : {}), ...(behavior.rtspScale === null ? {} : { rtsp_roi_scale: behavior.rtspScale }), stack: { save_discrete_frame: behavior.saveFrames, save_discrete_ok_frame: false } } };
+  if (frame.method === 'set_setting') {
+    const stack = (frame.params as { stack?: { save_discrete_frame?: unknown } } | undefined)?.stack;
+    if (typeof stack?.save_discrete_frame === 'boolean') behavior.saveFrames = stack.save_discrete_frame;
+  }
   if (frame.method === 'save_image') setTimeout(() => s.push({ Event: 'SaveImage', state: 'complete', fullname: 'MyWorks/Planetary_photo/2026-11-04-200000-Jupiter.jpg' }), 10);
   if (frame.method === 'iscope_get_app_state') {
     if (behavior.runningView) return { result: { View: behavior.runningView, ...(behavior.planState ? { ViewPlan: { state: behavior.planState, plan: { list: [] } } } : {}) } };
@@ -205,6 +211,7 @@ afterEach(async () => {
   behavior.aimPends = false;
   behavior.focus = 996;
   behavior.expertMode = false;
+  behavior.saveFrames = true;
   behavior.rtspScale = null;
   behavior.position = { ra: sky(5.588, -5.39)[0], dec: sky(5.588, -5.39)[1] };
   vi.useRealTimers();
@@ -1371,9 +1378,9 @@ describe('the telescope\'s own imaging', () => {
   });
 
   it('keeps the sync-after-imaging switches and refuses anything that is not a known boolean', async () => {
-    const off = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false };
+    const off = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true };
     const first = (await call('GET', '/sync-settings')).json.data;
-    expect(first).toEqual({ config: off, defaults: off });
+    expect(first).toMatchObject({ config: off, defaults: off });
     const saved = await call('PUT', '/sync-settings', { syncAfterManualRun: true, syncSubFrames: true });
     expect(saved.json.data.config).toEqual({ ...off, syncAfterManualRun: true, syncSubFrames: true });
     expect((await call('GET', '/sync-settings')).json.data.config.syncSubFrames).toBe(true);
@@ -1391,6 +1398,29 @@ describe('the telescope\'s own imaging', () => {
     await call('POST', '/native/imaging/stop');
   });
 
+  it('turns on Save every frame before a run when the telescope saves no frames, and reports it on the Storage card', async () => {
+    behavior.saveFrames = false;
+    expect((await call('POST', '/native/imaging', { target: { name: 'M42', ra: 5.588, dec: -5.39 }, exposureS: 20 })).status).toBe(200);
+    await settle();
+    const writes = scope.received.filter(f => f.method === 'set_setting' || f.method === 'iscope_start_view').map(f => f.method === 'set_setting' ? f.params : 'start view');
+    // Before the view starts: the telescope refuses setting changes once it stacks.
+    expect(writes.indexOf('start view')).toBeGreaterThan(writes.findIndex(w => JSON.stringify(w) === JSON.stringify({ stack: { save_discrete_frame: true } })));
+    expect(behavior.saveFrames).toBe(true);
+    expect((await call('GET', '/sync-settings')).json.data.frameSaving).toMatchObject({ before: 'run', outcome: 'turnedOn' });
+    await call('POST', '/native/imaging/stop');
+  });
+
+  it('leaves the telescope\'s frame saving alone when the Storage switch is off', async () => {
+    behavior.saveFrames = false;
+    await call('PUT', '/sync-settings', { keepFramesSaved: false });
+    expect((await call('POST', '/native/imaging', { target: { name: 'M42', ra: 5.588, dec: -5.39 }, exposureS: 20 })).status).toBe(200);
+    await settle();
+    expect(behavior.saveFrames).toBe(false);
+    expect((await call('GET', '/sync-settings')).json.data.frameSaving).toMatchObject({ before: 'run', outcome: 'skipped' });
+    await call('PUT', '/sync-settings', { keepFramesSaved: true });
+    await call('POST', '/native/imaging/stop');
+  });
+
   it('sets the exposure, aims, starts stacking, holds the camera, and lets it go on stop', async () => {
     const start = await call('POST', '/native/imaging', { target: { name: 'M42', ra: 5.588, dec: -5.39 }, exposureS: 20, lightPollutionFilter: true, autofocus: true });
     expect(start.status).toBe(200);
@@ -1400,7 +1430,8 @@ describe('the telescope\'s own imaging', () => {
     expect((await call('GET', '/native/imaging')).json.data).toMatchObject({ running: true, phase: 'stacking', target: 'M42', exposureS: 20 });
     expect(sent().slice(0, 3)).toEqual(['iscope_get_app_state', 'get_device_state', 'iscope_get_app_state']);
     // The commands, in order. The watch reads the state every 25 ms here, so on a slow machine a read lands between two of them.
-    expect(sent().filter(m => m !== 'iscope_get_app_state' && m !== 'get_device_state').slice(0, 5))
+    // get_setting is the frame-saving check, which finds this telescope already saving and writes nothing.
+    expect(sent().filter(m => m !== 'iscope_get_app_state' && m !== 'get_device_state' && m !== 'get_setting').slice(0, 5))
       .toEqual(['set_setting', 'set_setting', 'iscope_start_view', 'scope_set_track_state', 'iscope_start_stack']);
     expect(sent()).toContain('iscope_start_stack');
     expect(scope.received.find(f => f.method === 'scope_set_track_state')?.params).toBe(true);

@@ -59,7 +59,7 @@ export function DewHeaterStatus({ isDark, id, isAdmin, running, statusOnly = fal
       {line && (
         <p
           role={trouble ? 'alert' : undefined}
-          className={`text-xs ${trouble ? 'rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-amber-600 dark:text-amber-400' : isDark ? 'text-slate-300' : 'text-slate-600'}`}
+          className={`text-xs ${trouble ? `rounded-lg bg-amber-500/15 px-2.5 py-1.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}` : isDark ? 'text-slate-300' : 'text-slate-600'}`}
         >
           {line}
         </p>

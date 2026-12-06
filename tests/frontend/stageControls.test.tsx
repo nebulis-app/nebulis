@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import type { SeestarStatus } from '../../src/lib/api/seestarControl';
 import { QuickControls } from '../../src/components/telescopeControl/QuickControls';
@@ -142,7 +142,7 @@ describe('the Sky tab', () => {
 
 describe('the mission card and the rail in every language', () => {
   it.each(['en', 'de', 'es', 'fr', 'nl'])('leaves no key showing in %s', async lang => {
-    await i18n.changeLanguage(lang);
+    await loadLanguage(lang);
     const html = render(
       <>
         <CapturePanel isDark id="a" capture={null} targetName="M45" goTo={null} usable focuserUsable isAdmin aim={<p>AIM</p>} planRun={null} />

@@ -6,6 +6,7 @@
  * It lives outside React because the upload window that triggers it closes as the offer appears.
  */
 import type { AstroObject } from '../types';
+import { setUiSetting } from './uiSettings';
 
 export interface MarkProcessedOffer {
   objectId: string;
@@ -37,7 +38,7 @@ export async function offerMarkProcessed(objectId: string, loadObjects: () => Pr
     const object = (await loadObjects()).find(o => o.id === objectId);
     const asked = askedIds();
     if (!object || object.processingStatus !== 'processing' || asked.includes(objectId)) return;
-    try { localStorage.setItem(ASKED_KEY, JSON.stringify([...asked, objectId])); } catch { /* storage full or off */ }
+    try { setUiSetting(ASKED_KEY, JSON.stringify([...asked, objectId])); } catch { /* storage full or off */ }
     publish({ objectId, name: object.name });
   } catch {
     // The upload succeeded; failing to offer a status change must not make it look otherwise.

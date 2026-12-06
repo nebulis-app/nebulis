@@ -36,6 +36,21 @@ function lstHours(date: Date, lon: number): number {
   return (gmstHours(date) + lon / 15 + 24) % 24;
 }
 
+/**
+ * Hour angle of a fixed object in hours, from -12 (east, rising) to +12 (west, setting); 0 is the upper meridian.
+ * @param ra RA in decimal hours
+ * @param lon Observer longitude in decimal degrees (east positive)
+ */
+export function hourAngle(ra: number, lon: number, date: Date): number {
+  const ha = (lstHours(date, lon) - ra + 24) % 24;
+  return ha >= 12 ? ha - 24 : ha;
+}
+
+/** Whether the object crosses the upper meridian between `start` and `end` (a span shorter than 12 hours). */
+export function crossesMeridian(ra: number, lon: number, start: Date, end: Date): boolean {
+  return hourAngle(ra, lon, start) < 0 && hourAngle(ra, lon, end) >= 0;
+}
+
 export interface AltAz {
   alt: number;   // altitude in degrees (-90 to +90)
   az: number;    // azimuth in degrees (0=N, 90=E, 180=S, 270=W)

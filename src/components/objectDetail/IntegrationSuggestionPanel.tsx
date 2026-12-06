@@ -18,6 +18,7 @@ import {
   type SuggestionRig,
 } from '../../lib/integrationSuggestion';
 import { Select } from '../ui/Select';
+import { setUiSetting, type UiSettingKey } from '../../lib/uiSettings';
 
 const TELESCOPE_KEY = 'nebulis.integrationSuggest.telescope';
 
@@ -25,8 +26,8 @@ function readStored(key: string): string | null {
   try { return localStorage.getItem(key) || null; } catch { return null; }
 }
 
-function writeStored(key: string, value: string): void {
-  try { localStorage.setItem(key, value); } catch { /* a remembered pick is a convenience only */ }
+function writeStored(key: UiSettingKey, value: string): void {
+  try { setUiSetting(key, value); } catch { /* a remembered pick is a convenience only */ }
 }
 
 /**

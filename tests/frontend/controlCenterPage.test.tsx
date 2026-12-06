@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { choosePaneTelescope, defaultCompanion, pairHref, pickCompanion, pickTelescope, readRemembered, remember, REMEMBER_KEY } from '../../src/lib/controlTelescope';
 import { OpsTabs } from '../../src/components/telescopeControl/ops/OpsTabs';
@@ -90,7 +90,7 @@ describe('telescope switcher', () => {
 
   it('reads in every language', async () => {
     for (const lang of ['de', 'es', 'fr', 'nl']) {
-      await i18n.changeLanguage(lang);
+      await loadLanguage(lang);
       expect(page(<TelescopeSwitcher isDark scopes={list} activeId="seestar-2" search="" />)).not.toMatch(/telescopeControl\./);
     }
     await i18n.changeLanguage('en');
@@ -180,7 +180,7 @@ describe('side by side', () => {
     const markup = render();
     expect(markup).toContain('href="/control/a?with=b"');
     for (const lang of ['de', 'es', 'fr', 'nl', 'en']) {
-      await i18n.changeLanguage(lang);
+      await loadLanguage(lang);
       expect(render()).not.toMatch(/telescopeControl\./);
     }
   });

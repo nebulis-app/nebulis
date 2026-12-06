@@ -610,3 +610,19 @@ export const repairLibrary = (category: RepairCategory) =>
     method: 'POST',
     body: JSON.stringify({ category }),
   });
+
+export type DownloadedSourceId = 'skyTiles' | 'surveyTiles' | 'resizedPictures' | 'thumbnails';
+
+export interface DownloadedSourceUsage {
+  id: DownloadedSourceId;
+  bytes: number;
+  files: number;
+  newestMs: number | null;
+  limitBytes: number | null;
+}
+
+export const getDownloadedData = () =>
+  fetchJSON<{ sources: DownloadedSourceUsage[] }>('/storage/downloaded-data');
+
+export const clearDownloadedData = (id: DownloadedSourceId) =>
+  fetchJSON<{ freedBytes: number; files: number }>(`/storage/downloaded-data/${id}`, { method: 'DELETE' });

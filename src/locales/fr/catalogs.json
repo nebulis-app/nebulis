@@ -19,12 +19,7 @@
     "closest": "Le plus avancé",
     "imaged": "Photographiés",
     "catalogObjects": "Objets du catalogue",
-    "title": "Catalogues",
-    "filterLabel": "Afficher les catalogues",
-    "filterEmpty": "Aucun catalogue sélectionné. Choisissez-en au moins un pour voir sa progression.",
-    "filterShowAll": "Tout afficher",
-    "filterAll": "Tous les catalogues",
-    "filterCount": "{{selected}} sur {{total}} catalogues"
+    "title": "Catalogues"
   },
   "catalogMeta": {
     "messier": {
@@ -61,6 +56,31 @@
       "label": "Amas ouverts Berkeley",
       "tagline": "89 amas ouverts anciens et dispersés du catalogue Berkeley.",
       "blurb": "Le catalogue Berkeley rassemble des amas ouverts anciens repérés sur les plaques Palomar, souvent dispersés et faibles. Ce sont des cibles visuelles subtiles et des projets photo originaux ; Berkeley 17 est l'un des amas ouverts les plus anciens connus."
+    },
+    "vdb": {
+      "label": "Nébuleuses par réflexion van den Bergh",
+      "tagline": "158 nébuleuses par réflexion : de la poussière éclairée en bleu par une étoile proche.",
+      "blurb": "Sidney van den Bergh a répertorié chaque étoile qu'il voyait éclairer un nuage de poussière sur les plaques du Palomar Sky Survey. Ces nébuleuses bleues se prêtent à l'imagerie en large bande sous un ciel sombre ; la nébuleuse de l'Iris (vdB 139), M78 (vdB 59) et la nébuleuse du Fantôme (vdB 141) en sont les vedettes."
+    },
+    "barnard": {
+      "label": "Nébuleuses obscures de Barnard",
+      "tagline": "349 nuages de poussière sombres qui masquent la Voie lactée derrière eux.",
+      "blurb": "E. E. Barnard a catalogué ces objets sombres à partir de ses photographies grand champ de la Voie lactée. La plupart sont étendus et demandent une courte focale, un champ d'étoiles riche et un ciel sombre ; la Tête de Cheval (B33), le Serpent (B72) et le « E » de Barnard (B142 et B143) sont les classiques."
+    },
+    "arp": {
+      "label": "Galaxies particulières d'Arp",
+      "tagline": "338 galaxies déformées, déchirées ou fusionnées par leurs voisines.",
+      "blurb": "Halton Arp a rassemblé des galaxies aux formes étranges, pour la plupart en interaction, afin d'étudier la formation des galaxies. Beaucoup sont petites et demandent une longue focale ; le Tourbillon (Arp 85), les Antennes (Arp 244) et le Quintette de Stephan (Arp 319) sont les plus connues."
+    },
+    "ldn": {
+      "label": "Nébuleuses obscures de Lynds",
+      "tagline": "1 787 nuages sombres relevés sur tout le Palomar Sky Survey.",
+      "blurb": "Beverly Lynds a mesuré chaque nuage sombre visible sur les plaques du Palomar et noté son opacité de 1 à 6. La plupart sont faibles et étendus, à photographier en large bande et grand champ sous un ciel sombre ; LDN 1622 dans Orion et LDN 1251 dans Céphée sont des favoris."
+    },
+    "lbn": {
+      "label": "Nébuleuses brillantes de Lynds",
+      "tagline": "1 125 nuages de gaz et de poussière qui brillent ou réfléchissent la lumière.",
+      "blurb": "Le catalogue compagnon de Beverly Lynds recense les nébuleuses brillantes des plaques du Palomar, notées de 1 (la plus brillante) à 6. Beaucoup sont connues sous d'autres numéros ; les autres sont des taches faibles qui récompensent les longues poses, comme LBN 437 dans le Lézard."
     }
   },
   "objectClass": {
@@ -68,6 +88,15 @@
     "nebula": "Nébuleuses",
     "cluster": "Amas",
     "other": "Autres"
+  },
+  "catalogRow": {
+    "objects": "Objets",
+    "imaged": "Photographiés",
+    "toGo": "Restants",
+    "sessions": "Séances",
+    "view": "Affichage",
+    "grid": "Grille",
+    "list": "Liste"
   },
   "catalogPanel": {
     "nothingImaged": "Rien d’imagé pour l’instant",
@@ -168,9 +197,9 @@
         "rationale": "La lumière est ici large sur tout le spectre, un filtre ne ferait que réduire le signal."
       },
       "no-filter-lrgb": {
-        "label": "Aucun filtre, LRGB large bande",
-        "short": "LRGB",
-        "rationale": "Le LRGB large bande donne la couleur la plus fidèle pour ce type d'objet, un filtre à bande étroite rejetterait l'essentiel de sa lumière."
+        "label": "Aucun filtre (large bande)",
+        "short": "Aucun filtre",
+        "rationale": "Une caméra couleur enregistre déjà la couleur en large bande : photographiez sans filtre (tout au plus un filtre UV/IR cut). Un filtre à bande étroite rejetterait l'essentiel de la lumière de cet objet."
       },
       "lrgb": {
         "label": "LRGB large bande",

@@ -11,7 +11,8 @@ import { cancelNativeAutofocus, nativeAutofocusState, startNativeAutofocus } fro
 import { getHealthTracker } from '../lib/seestar/sessionHealth.js';
 import { scopeRecorder } from '../lib/seestar/scopeRecorder.js';
 import { getSkyConditions } from '../lib/seestar/skyConditions.js';
-import { getScopeLink, type ScopeLink } from '../lib/seestar/scopeLink.js';
+import { getScopeLink, ScopeLinkError, type ScopeLink } from '../lib/seestar/scopeLink.js';
+import { log } from '../lib/logger.js';
 import { sendControlError } from './controlErrorResponse.js';
 import { currentTelescopeActivity, type ActivityOptions } from '../lib/seestar/native/activity.js';
 import { controlHostRefusal } from '../lib/seestar/controlHost.js';
@@ -38,6 +39,7 @@ import {
   DEW_HEATER_DEFAULTS, DEW_HEATER_LIMITS, dewHeaterConfigPatchSchema, getDewHeaterConfig, resetDewHeaterConfig, saveDewHeaterConfig,
 } from '../lib/seestar/dewHeaterConfig.js';
 import { SCOPE_SYNC_DEFAULTS, getScopeSyncConfig, saveScopeSyncConfig, scopeSyncConfigPatchSchema } from '../lib/seestar/scopeSyncConfig.js';
+import { lastFrameSavingCheck } from '../lib/seestar/native/frameSaving.js';
 import { getTelemetry } from '../lib/seestar/telemetry.js';
 import { ControlStreamLoop, STREAM_TICK_MS } from '../lib/seestar/controlStream.js';
 import { PLANET_ZOOMS, readSettings, setSettings } from '../lib/seestar/native/commands.js';
@@ -133,11 +135,32 @@ async function statusFor(target: ControlTarget, force = false): Promise<SeestarS
   // Nebulis has let go of this telescope: nothing is asked of it until Connect.
   if (isNativeDisconnected(target.id)) return disconnectedStatus(target.profile.name);
   try {
-    return statusFromTelemetry(await getTelemetry(linkFor(target), force));
+    const status = statusFromTelemetry(await getTelemetry(linkFor(target), force));
+    noteStatusError(target, null);
+    return status;
   } catch (err) {
     const message = err instanceof Error ? err.message : 'The telescope is unreachable.';
+    noteStatusError(target, err);
     return unreachableStatus(target.profile.name, message);
   }
+}
+
+/** The last reason each telescope's status read failed, so the log says when it starts failing, why, and when it
+ *  answers again, once each, not on every poll. The page shows the reason only in its Unreachable notice; a log line
+ *  is what a user can send to tell a firmware that hangs up after sign-in ("closed") from a network problem. */
+const lastStatusError = new Map<string, string>();
+function noteStatusError(target: ControlTarget, err: unknown): void {
+  const key = target.id;
+  if (err === null) {
+    if (lastStatusError.delete(key)) log.info({ telescopeId: key }, '[control] telescope answers again');
+    return;
+  }
+  const kind = err instanceof ScopeLinkError ? err.kind : 'other';
+  const message = err instanceof Error ? err.message : String(err);
+  const reason = `${kind}: ${message}`;
+  if (lastStatusError.get(key) === reason) return;
+  lastStatusError.set(key, reason);
+  log.warn({ telescopeId: key, kind, error: message }, '[control] telescope status could not be read');
 }
 
 // GET /status: cached snapshot, safe for several tabs to poll.
@@ -814,7 +837,8 @@ telescopeControlRouter.post('/dew-heater/settings/reset', requireAdmin, (req: Re
   res.apiSuccess(dewHeaterSettingsView(target.id));
 });
 
-const scopeSyncSettingsView = (id: string) => ({ config: getScopeSyncConfig(id), defaults: SCOPE_SYNC_DEFAULTS });
+// `frameSaving`: the last time Nebulis checked that the telescope saves its sub-frames before imaging, or null since the server started.
+const scopeSyncSettingsView = (id: string) => ({ config: getScopeSyncConfig(id), defaults: SCOPE_SYNC_DEFAULTS, frameSaving: lastFrameSavingCheck(id) });
 
 /** What Nebulis copies from this telescope by itself after imaging (`scopeAutoSync.ts`). */
 telescopeControlRouter.get('/sync-settings', (req: Request, res: Response) => {

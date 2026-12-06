@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { isSolarBodyId, PLANET_ZOOMS, SOLAR_BODY_IDS, type PlanetViewState } from '../../src/lib/api/seestarControl';
 import { PlanetaryControls } from '../../src/components/telescopeControl/PlanetaryControls';
@@ -144,7 +144,7 @@ describe('choosing a body for the telescope\'s own view', () => {
 
 describe('the planet controls in every language', () => {
   it.each(['en', 'de', 'es', 'fr', 'nl'])('leaves no key showing in %s', async lang => {
-    await i18n.changeLanguage(lang);
+    await loadLanguage(lang);
     const html = render(
       <>
         <PlanetaryControls isDark id="a" planet={{ zoom: 2, centered: true, recording: null, lastPhoto: 'MyWorks/Planetary_photo/a.jpg' }} isAdmin onState={() => {}} />
@@ -188,7 +188,7 @@ describe('the saved-picture line', () => {
   });
 
   it.each(['en', 'de', 'es', 'fr', 'nl'])('has its text in %s', async lang => {
-    await i18n.changeLanguage(lang);
+    await loadLanguage(lang);
     const line = i18n.t('telescopeControl.mission.native.planet.saved', { ns: 'settings', path: 'MyWorks/a.jpg' });
     expect(line).toContain('MyWorks/a.jpg');
     expect(line).not.toMatch(/telescopeControl\./);
@@ -251,7 +251,7 @@ describe('the autofocus button', () => {
 
   it('has its text in every language', async () => {
     for (const lang of ['en', 'de', 'es', 'fr', 'nl']) {
-      await i18n.changeLanguage(lang);
+      await loadLanguage(lang);
       for (const key of ['autofocus', 'autofocusStop', 'autofocusHint']) {
         const text = i18n.t(`telescopeControl.mission.native.planet.${key}`, { ns: 'settings' });
         expect(text, `${lang} ${key}`).not.toMatch(/telescopeControl\./);

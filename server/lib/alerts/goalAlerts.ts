@@ -138,7 +138,7 @@ export function hoursUpTonight(objectId: string, site: ObservingSite, night: str
 
 /** Where the checks read from; tests swap them for fixed data. */
 export interface GoalAlertSources {
-  progress: () => ObjectIntegrationProgress[];
+  progress: () => ObjectIntegrationProgress[] | Promise<ObjectIntegrationProgress[]>;
   names: () => Map<string, string>;
   hoursUp: (objectId: string, site: ObservingSite, night: string, sky: TonightSky) => number | null;
   /** The hourly forecast for the site, or null when there is none to judge by. */
@@ -169,7 +169,7 @@ export async function runGoalAlerts(now: Date, sources: GoalAlertSources = libra
     && isClearNightCheckDue(now, getAlertConfig().clearNight.checkTime, siteTimeZone(site), getAlertState<string>(CLOSE_NIGHT_KEY));
   if (!reachedDue && !closeDue) return 0;
 
-  const progress = sources.progress();
+  const progress = await sources.progress();
   const names = sources.names();
   const nameOf = (id: string) => names.get(id) ?? id;
   const at = now.toISOString();

@@ -151,6 +151,15 @@ describe('readSubFrameHeader', () => {
     expect(readSubFrameHeader(file)).toEqual({ rawFilter: 'OIII', exposureSec: 300 });
   });
 
+  it('reads a DWARF "Duo-Band" filter under its current name, "HO", and no other make', () => {
+    const dwarf = path.join(LIBRARY_DIR, 'dwarf-duo.fits');
+    fs.writeFileSync(dwarf, fitsBuffer([['FILTER', 'Duo-Band'], ['TELESCOP', 'DWARF 3'], ['EXPTIME', 60]]));
+    expect(readSubFrameHeader(dwarf)).toEqual({ rawFilter: 'HO', exposureSec: 60 });
+    const zwo = path.join(LIBRARY_DIR, 'zwo-duo.fits');
+    fs.writeFileSync(zwo, fitsBuffer([['FILTER', 'Duo-Band'], ['TELESCOP', 'ZWO AM5'], ['EXPTIME', 60]]));
+    expect(readSubFrameHeader(zwo)).toEqual({ rawFilter: 'Duo-Band', exposureSec: 60 });
+  });
+
   it('returns null for an unreadable or truncated file', () => {
     expect(readSubFrameHeader(path.join(LIBRARY_DIR, 'missing.fits'))).toBeNull();
     const short = path.join(LIBRARY_DIR, 'short.fits');
@@ -309,7 +318,7 @@ describe('integration goals', () => {
 });
 
 describe('getIntegrationProgressForGoalObjects', () => {
-  it('lists only objects with goals, largest-first order left to the UI, with remaining time floored at 0', () => {
+  it('lists only objects with goals, largest-first order left to the UI, with remaining time floored at 0', async () => {
     addSub('d1a.fits', '2026-09-20', [['FILTER', 'D1'], ['EXPTIME', 3600]]);
     addSub('d1b.fits', '2026-09-21', [['FILTER', 'D1'], ['EXPTIME', 3600]]);
     addSub('d2.fits', '2026-09-21', [['FILTER', 'D2'], ['EXPTIME', 3600]]);
@@ -319,7 +328,7 @@ describe('getIntegrationProgressForGoalObjects', () => {
     ]);
     stmts.upsertObject.run('M31', 'M31', 0, new Date().toISOString(), 0, null, null, null, null, null, null, null, null, null, null);
 
-    expect(getIntegrationProgressForGoalObjects()).toEqual([{
+    expect(await getIntegrationProgressForGoalObjects()).toEqual([{
       objectId: OBJECT_ID,
       complete: false,
       filters: [
@@ -329,10 +338,10 @@ describe('getIntegrationProgressForGoalObjects', () => {
     }]);
   });
 
-  it('marks an object complete when every goal is reached', () => {
+  it('marks an object complete when every goal is reached', async () => {
     addSub('d1.fits', '2026-09-20', [['FILTER', 'D1'], ['EXPTIME', 3600]]);
     setIntegrationGoals(OBJECT_ID, [{ filter: 'D1', goalSec: 3600 }]);
-    expect(getIntegrationProgressForGoalObjects()[0].complete).toBe(true);
+    expect((await getIntegrationProgressForGoalObjects())[0].complete).toBe(true);
   });
 });
 

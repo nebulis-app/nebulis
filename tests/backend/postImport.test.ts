@@ -29,6 +29,10 @@ vi.mock('../../server/lib/library/integration.js', () => ({
     calls.push(`headers:${ids ? [...ids].join(',') : 'ALL'}`);
     return { objects: 1, frames: 2 };
   }),
+  refreshIntegrationTotals: vi.fn(async (ids?: Iterable<string>) => {
+    calls.push(`totals:${ids ? [...ids].join(',') : 'ALL'}`);
+    return { objects: 1 };
+  }),
 }));
 
 import { runPostImport, waitUpTo, ENRICH_MAX_WAIT_MS } from '../../server/lib/library/postImport';
@@ -44,6 +48,7 @@ describe('runPostImport', () => {
       'gallery:M31',
       'session:telescope-import',
       'headers:M31',
+      'totals:M31',
     ]);
   });
 
@@ -60,6 +65,7 @@ describe('runPostImport', () => {
     await runPostImport({ reason: 'linked-folder', touched: ['NGC7000'] }).done;
     expect(calls).toContain('gallery:NGC7000');
     expect(calls).toContain('headers:NGC7000');
+    expect(calls).toContain('totals:NGC7000');
   });
 
   it('touched objects with no new files only get enrichment and weather', async () => {
@@ -69,14 +75,14 @@ describe('runPostImport', () => {
 
   it('a library-wide sweep runs only the background stages, over everything', async () => {
     await runPostImport({ reason: 'boot' }).done;
-    expect(calls).toEqual(['session:boot', 'headers:ALL']);
+    expect(calls).toEqual(['session:boot', 'headers:ALL', 'totals:ALL']);
   });
 
   it('one failing stage never stops the others', async () => {
     fail.add('enrich');
     fail.add('gallery');
     await runPostImport({ reason: 'telescope-import', touched: ['M31'] }).done;
-    expect(calls).toEqual(['enrich:M31', 'weather:M31', 'gallery:M31', 'session:telescope-import', 'headers:M31']);
+    expect(calls).toEqual(['enrich:M31', 'weather:M31', 'gallery:M31', 'session:telescope-import', 'headers:M31', 'totals:M31']);
   });
 
   it('passes gallery-thumbnail progress through to the caller', async () => {

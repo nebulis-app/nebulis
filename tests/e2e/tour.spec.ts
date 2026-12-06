@@ -62,8 +62,9 @@ test.describe('Guided tour', () => {
     await page.getByRole('button', { name: 'Start the guided tour' }).click();
     await page.getByRole('button', { name: 'Start the tour' }).click();
 
-    // Library → telescopes (/settings) → sync (no route) → planner (/planner).
+    // Library → telescopes (/settings) → sites (/settings) → sync (no route) → planner (/planner).
     await page.getByRole('button', { name: 'Next' }).click(); // telescopes
+    await page.getByRole('button', { name: 'Next' }).click(); // sites
     await page.getByRole('button', { name: 'Next' }).click(); // sync
     await page.getByRole('button', { name: 'Next' }).click(); // planner
 

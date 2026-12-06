@@ -7,8 +7,8 @@
  */
 import { memo, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, Check, ChevronDown, Compass, Crosshair, Ellipsis, Hourglass, Telescope, Trash2 } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CalendarPlus, Check, ChevronDown, Compass, Crosshair, Ellipsis, Hourglass, Map as MapIcon, Telescope, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IntegrationRemainingChips } from './IntegrationRemainingChips';
 import { formatObjectName } from '../../lib/utils';
@@ -87,6 +87,7 @@ export const WishlistCard = memo(function WishlistCard({
 }: Props) {
   const { t } = useTranslation('planner');
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, () => setMenuOpen(false), { enabled: menuOpen, closeOnEscape: true });
@@ -373,6 +374,19 @@ export const WishlistCard = memo(function WishlistCard({
                   >
                     <Crosshair className="h-3.5 w-3.5" />
                     {tCatalogs('catalogObjectModal.openInPlanner')}
+                  </button>
+                  <button
+                    role="menuitem"
+                    className={menuItem}
+                    aria-label={t('wishlistPanel.openInSkyMapNamed', { name: item.name })}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      // The map's back button returns to this page, with its tab and filters.
+                      navigate(`/sky?object=${encodeURIComponent(item.objectId)}`, { state: { from: `${location.pathname}${location.search}` } });
+                    }}
+                  >
+                    <MapIcon className="h-3.5 w-3.5" />
+                    {t('wishlistPanel.openInSkyMap')}
                   </button>
                   {onEditGoals && (
                     <button

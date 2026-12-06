@@ -178,6 +178,29 @@ html {
   --color-accent-200: #f9d9b0;
   --color-accent-300: #f2c48d;
 }
+/* The sky map's stage is a night sky in every theme, so inside it the light theme's darker text and amber steps
+   would sit on near-black. It takes the dark theme's values back. */
+.sky-stage { --sky-stage-bg: #05070f; }
+.light .sky-stage {
+  --color-white: #ffffff;
+  --color-slate-50: #f4f6fa;
+  --color-slate-100: #e8edf4;
+  --color-slate-200: #d0dae8;
+  --color-slate-300: #a8bdd4;
+  --color-slate-400: #7b93b3;
+  --color-slate-500: #546b8a;
+  --color-accent-100: #fef3c7;
+  --color-accent-200: #fde68a;
+  --color-accent-300: #fcd34d;
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+  --color-action: #fbbf24;
+  --color-action-hover: #f59e0b;
+  --color-action-ink: #0a0e17;
+}
+.light .sky-stage .filter-on { color: var(--color-accent-400); }
+
 .light body {
   background-color: var(--color-slate-50);
   color: var(--color-slate-800);
@@ -1259,4 +1282,55 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
   outline: 2px solid var(--color-accent-500);
   outline-offset: 2px;
   border-radius: 9999px;
+}
+
+/* A slider laid over a painted band (the sky map's night): the band is the track, so the input's own track is clear
+   and the thumb is a bar the band's full height, like the "now" line it replaces. */
+.nebulis-scrub {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.nebulis-scrub::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.nebulis-scrub::-moz-range-track { height: 100%; background: transparent; }
+.nebulis-scrub::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 100%;
+  width: 6px;
+  border-radius: 3px;
+  border: 0;
+  /* Always white: the map is dark in every theme, and Light remaps --color-white. */
+  background: rgb(255 255 255);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 0 6px rgb(0 0 0 / 0.5);
+}
+.nebulis-scrub::-moz-range-thumb {
+  height: 100%;
+  width: 6px;
+  border-radius: 3px;
+  border: 0;
+  /* Always white: the map is dark in every theme, and Light remaps --color-white. */
+  background: rgb(255 255 255);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 0 6px rgb(0 0 0 / 0.5);
+}
+.night .nebulis-scrub::-webkit-slider-thumb { background: var(--color-red-500); }
+.night .nebulis-scrub::-moz-range-thumb { background: var(--color-red-500); }
+.nebulis-scrub:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+/* Printed reports (components/print/PrintDocument.tsx): only the document goes on paper, in ink on white, whatever the
+   theme, the nav, the banners or the nebula backdrop. Colors that carry meaning (a missing calibration) print as such. */
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  html, body { background: #fff !important; }
+  body * { visibility: hidden; }
+  [data-print-document], [data-print-document] * { visibility: visible; }
+  [data-print-document] { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  [data-print-document] * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

@@ -123,7 +123,7 @@ const highest = (values: Array<number | null>): number | null => {
   return known.length === 0 ? null : Math.max(...known);
 };
 
-/** The mosaic a run is, when its parts are that mosaic's panels: its name and how many panels it took. */
+/** The mosaic a run is, when its parts are that mosaic's panels: its name and how many different panels it took. */
 export interface MosaicRun {
   name: string;
   panels: number;
@@ -163,7 +163,8 @@ export function mergeRuns<T extends ScopeLogSession>(sessions: T[]): Array<T & {
     const panels = parts.map(p => mosaicPanelOf(p.target));
     const shared = panels[0]?.key ?? null;
     const mosaic: MosaicRun | null = parts.length > 1 && shared !== null && panels.every(p => p?.key === shared)
-      ? { name: (panels[0] as MosaicPanel).name, panels: parts.length }
+      // Different panels, not visits: a rotated mosaic goes back to the same panel.
+      ? { name: (panels[0] as MosaicPanel).name, panels: new Set(parts.map(p => targetKey(p.target))).size }
       : null;
     return {
       ...last,

@@ -1,4 +1,5 @@
 import { stopPreview } from '../lib/seestar/native/previewView.js';
+import { setStackExposure } from '../lib/seestar/native/commands.js';
 import { Router, Request, Response } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { planRunBody, telescopePlanBody } from '../lib/seestar/controlSchemas.js';
@@ -19,6 +20,7 @@ import { blocksFromPanels, buildPanelFirmwarePlan, PanelPlanBodySchema } from '.
 import { log } from '../lib/logger.js';
 import { startFocusGuard, stopFocusGuard } from '../lib/seestar/focusGuard.js';
 import { startDewHeater, stopDewHeater } from '../lib/seestar/dewHeater.js';
+import { ensureFramesSaved } from '../lib/seestar/native/frameSaving.js';
 
 /**
  * Mounted at /plan-runs. The Planner hands a night's plan to the telescope, which runs it by itself.
@@ -85,14 +87,24 @@ planRunRouter.post('/telescope-plan', requireAdmin, async (req: Request, res: Re
   const telescope = telescopeFor(parsed.data.telescopeId, res);
   if (!telescope) return;
   if (!hasConnectionKey()) { res.apiError(409, 'NO_CONNECTION_KEY', 'The telescope plan needs the Seestar app key. Import the app file in Setup.'); return; }
-  const blocks = blocksFromSessions(parsed.data.sessionIds);
+  const timeZone = activeSiteTimeZone();
+  // The Planner's blocks and any booked mosaic panels are one plan: the telescope runs targets in start order, whatever
+  // made them. A panel carries its own firmware id so it cannot collide with a planner session's id.
+  const panelBlocks = parsed.data.panels?.length
+    ? blocksFromPanels(parsed.data.panels, parsed.data.date ?? '', timeZone)
+    : [];
+  const blocks = [...blocksFromSessions(parsed.data.sessionIds), ...panelBlocks].sort((a, b) => a.startMs - b.startMs);
   if (blocks.length === 0) { res.apiError(422, 'NOTHING_TO_RUN', 'None of those sessions can be run.'); return; }
   try {
     const check = await preflight(telescope, blocks);
     if (!check.ok) { res.apiSuccess({ sent: false, preflight: check, plan: null }); return; }
     // A preview from the Control page is ours to end before the plan takes the camera.
     await stopPreview(telescope.id, telescope.link);
-    const plan = buildFirmwarePlan(blocks, activeSiteTimeZone(), 'Nebulis plan', parsed.data.lightPollutionFilter);
+    const plan = buildFirmwarePlan(blocks, timeZone, 'Nebulis plan', parsed.data.lightPollutionFilter);
+    // While the telescope is still idle: it refuses setting changes once the plan runs. Reported, never a reason to refuse the plan.
+    await ensureFramesSaved(telescope.id, telescope.link, 'plan');
+    // A mosaic target has no exposure of its own; set it after the check and before the send so no frame is shot at the old one.
+    if (typeof parsed.data.exposureS === 'number') await setStackExposure(telescope.link, parsed.data.exposureS);
     try {
       await sendFirmwarePlan(telescope.link, plan, { autofocusEachTarget: shouldAutofocus(parsed.data.autofocus), goHomeWhenDone: parsed.data.parkWhenDone });
     } catch (err) {
@@ -143,6 +155,8 @@ planRunRouter.post('/telescope-panel-plan', requireAdmin, async (req: Request, r
   const blocks = blocksFromPanels(parsed.data.panels, parsed.data.date, timeZone);
   try {
     const check = evaluatePreflight(await gatherNativeEnvironment(telescope.link, telescope.id, blocks), blocks, { center: false });
+    const profile = getProfileById(telescope.id);
+    const guarded = parsed.data.focusGuard === true && profile !== null && profile !== undefined;
     const plan = buildPanelFirmwarePlan(parsed.data.panels, parsed.data.date, 'Nebulis mosaic');
     try {
       const held = await readRunningPlan(telescope.link);
@@ -151,17 +165,23 @@ planRunRouter.post('/telescope-panel-plan', requireAdmin, async (req: Request, r
     if (!check.ok) { res.apiSuccess({ sent: false, preflight: check, plan: null }); return; }
     // A preview from the Control page is ours to end before the plan takes the camera.
     await stopPreview(telescope.id, telescope.link);
+    // After the check, so a refused plan leaves the telescope's settings alone; before the send, so no frame is shot at the old one.
+    if (typeof parsed.data.exposureS === 'number') await setStackExposure(telescope.link, parsed.data.exposureS);
+    // The live mosaic is built from the sub-frames, so a telescope that keeps none has nothing to show.
+    await ensureFramesSaved(telescope.id, telescope.link, 'mosaic');
     try {
       await sendFirmwarePlan(telescope.link, plan, {
-        autofocusEachTarget: shouldAutofocus(parsed.data.autofocus),
+        // The guard focuses at the start and when the stars soften, so "autofocus after going to a target" has nothing left to protect.
+        autofocusEachTarget: guarded ? false : shouldAutofocus(parsed.data.autofocus),
         goHomeWhenDone: parsed.data.parkWhenDone,
       });
     } catch (err) {
       log.warn({ plan, err: err instanceof Error ? err.message : err }, '[telescope-panel-plan] the telescope refused the plan');
       throw err;
     }
-    // Guards from an earlier plan must not carry on over this one. A mosaic has none of its own in this phase.
+    // Guards from an earlier plan must not carry on over this one; a mosaic has its own focus guard, if it was asked for.
     stopFocusGuard(telescope.id);
+    if (guarded && profile) startFocusGuard(profile.id, profile, telescope.link, 'plan', { startsAtMs: Math.min(...blocks.map(b => b.startMs)) });
     await stopDewHeater(telescope.id);
     res.apiSuccess({ sent: true, preflight: check, plan });
   } catch (err) {

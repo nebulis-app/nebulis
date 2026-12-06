@@ -1,4 +1,4 @@
-/* eslint-disable local/no-off-scale-radius -- 4px inner swatch of a checkbox row, as in CatalogFilterMenu */
+/* eslint-disable local/no-off-scale-radius -- 4px inner swatch of a checkbox row, as in the settings checkboxes */
 /**
  * The narrowing controls used now and then (which catalog, not yet imaged,
  * fits my scope), behind one "Filters" button so they do not take rows of the

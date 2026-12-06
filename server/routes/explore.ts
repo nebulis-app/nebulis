@@ -130,6 +130,8 @@ export interface ExploreRow {
   name: string;
   designation: string;
   aliases: string[];
+  /** The object's other common names ("Network Nebula"), without its own `name`, its catalog numbers or a designation spelled out. */
+  commonNames: string[];
   type: string;
   typeCode: string;
   category: Exclude<ExploreCategoryId, 'showpieces'> | null;
@@ -154,6 +156,21 @@ export interface ExploreRow {
   libraryObjectId: string | null;
 }
 
+/** A name that is only a catalog number ("C37", "NGC6882", "Messier 42"): it is already in `aliases`, and a person reads it as one. */
+const DESIGNATION_NAME = /^(?:m|messier|ngc|ic|c|caldwell|sh\s*2?|sharpless|ugc|mel|melotte|b|barnard|cr|collinder)\s*-?\s*\d+[a-z]?$/i;
+
+function otherCommonNames(entry: DsoEntry, aliases: readonly string[]): string[] {
+  const taken = new Set([entry.id, entry.name, ...aliases].map(n => n.toLowerCase().replace(/\s+/g, '')));
+  const out: string[] = [];
+  for (const name of entry.commonNames) {
+    const key = name.toLowerCase().replace(/\s+/g, '');
+    if (DESIGNATION_NAME.test(name.trim()) || taken.has(key)) continue;
+    taken.add(key);
+    out.push(name);
+  }
+  return out.slice(0, 3);
+}
+
 function toRow(entry: DsoEntry, ctx: ExploreContext): ExploreRow {
   const aliases = designationsFor(entry);
   return {
@@ -161,6 +178,7 @@ function toRow(entry: DsoEntry, ctx: ExploreContext): ExploreRow {
     name: entry.name,
     designation: entry.id,
     aliases: aliases.slice(0, 4),
+    commonNames: otherCommonNames(entry, aliases),
     type: entry.type,
     typeCode: entry.typeCode,
     category: categoryOf(entry),

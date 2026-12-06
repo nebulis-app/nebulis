@@ -11,8 +11,8 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { X, ExternalLink, Telescope, CalendarDays, CalendarPlus, MapPin, ZoomIn, EyeOff, Plus, Trash2, Star, ChevronLeft, ChevronRight, Frame, MoreHorizontal } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { X, ExternalLink, Telescope, CalendarDays, CalendarPlus, MapPin, ZoomIn, EyeOff, Plus, Trash2, Star, ChevronLeft, ChevronRight, Frame, MoreHorizontal, Map as MapIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { getCatalogObjectInfo } from '../../lib/api/catalog';
@@ -127,6 +127,7 @@ export function WishlistObjectModal({
   const { t } = useTranslation('planner');
   const { t: tCatalogs } = useTranslation('catalogs');
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAdmin } = useAuth();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [framingOpen, setFramingOpen] = useState(false);
@@ -515,6 +516,15 @@ export function WishlistObjectModal({
                 onClick: handlePlannerClick, disabled: notVisibleTonight,
                 title: notVisibleTonight ? tCatalogs('catalogObjectModal.notVisibleTitle') : undefined,
               },
+              // Where it is in tonight's sky, with the rest of the user's objects around it.
+              sky: {
+                key: 'sky', label: t('wishlistObjectModal.showOnSkyMap'), icon: <MapIcon className="w-4 h-4" />,
+                onClick: () => {
+                  // The map's back button returns to this page, with its tab and filters.
+                  navigate(`/sky?object=${encodeURIComponent(item.objectId)}`, { state: { from: `${location.pathname}${location.search}` } });
+                  onClose();
+                },
+              },
               framing: FRAMING_MOSAIC_ENABLED ? {
                 key: 'framing', label: tCatalogs('catalogObjectModal.framingButton'), icon: <Frame className="w-4 h-4" />,
                 onClick: () => setFramingOpen(true), title: tCatalogs('catalogObjectModal.framingButtonTitle'),
@@ -530,7 +540,7 @@ export function WishlistObjectModal({
               : !notVisibleTonight ? 'planner'
               : null;
             const primary = primaryKey ? actions[primaryKey] : null;
-            const rest = ['observations', 'plan', 'planner']
+            const rest = ['observations', 'plan', 'planner', 'sky']
               .filter(k => k !== primaryKey)
               .map(k => actions[k])
               .filter((a): a is Action => !!a);

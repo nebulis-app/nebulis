@@ -42,11 +42,12 @@ import {
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { libraryRouter } from '../../server/routes/library';
 
-/** A minimal FITS header (no data) carrying FOCALLEN when given. */
-function fitsWith(focal: number | null): Buffer {
+/** A minimal FITS header (no data) carrying FOCALLEN and/or INSTRUME when given. */
+function fitsWith(focal: number | null, camera: string | null = null): Buffer {
   const card = (k: string, v: string) => `${k.padEnd(8)}= ${v.padStart(20)}`.padEnd(80);
   const cards = [card('SIMPLE', 'T'), card('BITPIX', '16'), card('NAXIS', '0')];
   if (focal !== null) cards.push(card('FOCALLEN', String(focal)));
+  if (camera !== null) cards.push(card('INSTRUME', camera));
   cards.push('END'.padEnd(80));
   const header = cards.join('');
   return Buffer.from(header.padEnd(Math.ceil(header.length / 2880) * 2880), 'ascii');
@@ -163,8 +164,26 @@ describe('sessions', () => {
     invalidateSessionFocal('M27', '2026-09-04');
     expect(getLocalObservations().find(o => o.date === '2026-09-04')?.optics.focalLengthMm).toBeNull();
     backfillSessionFocals();
-    await new Promise(r => setTimeout(r, 100));
-    expect(getLocalObservations().find(o => o.date === '2026-09-04')?.optics.focalLengthMm).toBe(250);
+    // The fill reads asynchronously now, so wait for the row rather than for a fixed pause.
+    await vi.waitFor(() => {
+      expect(getLocalObservations().find(o => o.date === '2026-09-04')?.optics.focalLengthMm).toBe(250);
+    }, { timeout: 5_000 });
+  });
+
+  it('fills the camera the frames named in the same background pass', async () => {
+    const date = '2026-09-20';
+    stmts.addSessionStamped.run('M27', date, elendil);
+    const fileName = `Light_M27_180.0s_Bin1_H_${date.replace(/-/g, '')}-230000_0001.fit`;
+    fs.writeFileSync(path.join(LIBRARY_DIR, 'M27', fileName), fitsWith(609, 'ZWO ASI2600MM Pro'));
+    recordLibraryFile({ objectId: 'M27', folderName: 'M27', fileName, role: 'sub', captureDate: date, captureTime: '230000', telescopeId: elendil });
+
+    backfillSessionFocals();
+    await vi.waitFor(() => {
+      const row = db.prepare('SELECT fileCamera, focalResolved FROM librarySessions WHERE objectId = ? AND date = ?').get('M27', date) as
+        { fileCamera: string | null; focalResolved: number };
+      expect(row.focalResolved).toBe(1);
+      expect(row.fileCamera).toBe('ZWO ASI2600MM Pro');
+    }, { timeout: 5_000 });
   });
 
   it('lets the user choose, refuses another telescope’s configuration, and resets on a telescope change', () => {

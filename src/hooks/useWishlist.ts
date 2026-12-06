@@ -40,7 +40,11 @@ export function useWishlist() {
   const idSet = useMemo(() => new Set(items.map(i => i.objectId)), [items]);
 
   const invalidate = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: ['wishlist'] }),
+    () => {
+      // The sky map marks wishlist objects, so it changes with the list.
+      void queryClient.invalidateQueries({ queryKey: ['skydome'] });
+      return queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+    },
     [queryClient],
   );
 

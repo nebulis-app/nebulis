@@ -82,7 +82,7 @@ export function EnterCodeModal({ isDark, onClose }: { isDark: boolean; onClose: 
   }, [linked, queryClient, onClose]);
 
   const codeReady = raw.length === CODE_LEN;
-  const headerBorder = 'border-slate-200/60 dark:border-slate-800/60';
+  const headerBorder = isDark ? 'border-slate-800/60' : 'border-slate-200/60';
 
   // No idle border: the modal already draws a card border, so a second border
   // around the input reads as a double outline. Feedback states still get a

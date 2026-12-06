@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Map as MapIcon, Moon, Orbit, Sun } from 'lucide-react';
 import { getIssTransits, type IssTransit } from '../../lib/api/iss';
+import { orbitAgeLabel } from './orbitAge';
 import { formatDate } from '../../lib/formatLocale';
 import { formatDistance, fromKm, radiusChoices, toKm, type DistanceUnit } from '../../lib/distance';
 import { useDistanceUnit } from '../../hooks/useDistanceUnit';
@@ -18,6 +19,7 @@ import { compassKey } from '../../lib/compass';
 import { scaleBarKm, toLocalKm } from '../../lib/transitMap';
 import { Select } from '../ui/Select';
 import { Tip } from '../ui/Tip';
+import { setUiSetting } from '../../lib/uiSettings';
 
 // The map library loads only when someone opens a transit on a map.
 const IssTransitMapDialog = lazy(() => import('./IssTransitMapDialog'));
@@ -114,7 +116,7 @@ export function IssTransits({ siteId, isDark, timeZone }: { siteId: string | nul
             onChange={e => {
               const v = Number(e.target.value);
               setRadiusKm(v);
-              try { localStorage.setItem(RADIUS_KEY, String(v)); } catch { /* not remembered */ }
+              try { setUiSetting(RADIUS_KEY, String(v)); } catch { /* not remembered */ }
             }}
             isDark={isDark} size="sm" className="w-auto"
           >
@@ -184,7 +186,7 @@ export function IssTransits({ siteId, isDark, timeZone }: { siteId: string | nul
 
       {data?.tle && (
         <p className={`mt-2 text-[0.6875rem] ${data.tle.stale ? warning : footnote}`}>
-          {t('issTransits.recompute', { hours: Math.round(data.tle.ageHours) })}
+          {t('issTransits.recompute', { age: orbitAgeLabel(t, data.tle.ageHours) })}
         </p>
       )}
 

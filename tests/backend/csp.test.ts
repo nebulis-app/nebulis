@@ -35,7 +35,8 @@ describe('the app CSP and the sky view', () => {
   });
 
   it.skipIf(!hasGenerator)('keeps the generated sky page free of third-party and inline scripts', () => {
-    const mirror = fs.readFileSync(path.join(process.cwd(), 'scripts', 'mirror-stellarium.mjs'), 'utf8');
+    // The page edits live in stellarium-rewrite.mjs, shared by the mirror and the install.
+    const mirror = fs.readFileSync(path.join(process.cwd(), 'scripts', 'stellarium-rewrite.mjs'), 'utf8');
     expect(mirror).not.toContain('const STUB =');
     expect(mirror).toContain('googletagmanager');
     expect(mirror).toContain('jsdelivr');

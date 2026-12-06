@@ -15,6 +15,11 @@
       "body": "Das ist der Reiter Teleskope. Klicken Sie auf „Smart-Teleskop hinzufügen“, wählen Sie Ihr Modell und geben Sie die Adresse ein. Freigabename und Standardwerte werden automatisch ausgefüllt.",
       "hint": "Sie müssen nicht sofort importieren, aber dieser Schritt schaltet die automatischen nächtlichen Importe frei."
     },
+    "sites": {
+      "title": "Sag ihm, wo du beobachtest",
+      "body": "Das ist die Gruppe Himmel. Öffne Beobachtungsorte, um deinen Wohnort oder einen dunklen Platz hinzuzufügen. Vorhersage, Heute Nacht und die Planung nutzen den Standardort.",
+      "hint": "Bei der Einrichtung übersprungen? Füge hier deinen ersten Ort hinzu."
+    },
     "sync": {
       "title": "Synchronisieren Sie Ihr Teleskop",
       "body": "Sobald ein Teleskop eingerichtet ist, öffnen Sie diese Schaltfläche in der oberen Leiste und klicken auf Sync. Neue Sitzungen werden per WLAN (oder USB) kopiert und automatisch in Ihre Bibliothek einsortiert.",

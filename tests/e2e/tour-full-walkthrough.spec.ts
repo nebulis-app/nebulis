@@ -106,9 +106,10 @@ test.describe('Guided tour: full walkthrough', () => {
     }));
     await startTour(page);
 
-    // welcome -> library -> telescopes -> sync.
-    await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+    // welcome -> library -> telescopes -> sites -> sync.
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+    }
 
     const dialog = page.getByRole('dialog');
     await expect(dialog).toHaveAttribute('aria-label', 'Sync your telescope');
@@ -152,8 +153,8 @@ test.describe('Guided tour: full walkthrough', () => {
     }));
     await startTour(page);
 
-    // welcome -> library -> telescopes -> sync -> planner -> processed.
-    for (let i = 0; i < 4; i++) {
+    // welcome -> library -> telescopes -> sites -> sync -> planner -> processed.
+    for (let i = 0; i < 5; i++) {
       await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
     }
 

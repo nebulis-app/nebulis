@@ -3,7 +3,7 @@
  *
  * Public on purpose (PixInsight's updater sends no credentials) and read-only: it
  * only serves the connector script and packages built from it. The whole router
- * answers 404 unless an admin turned on Settings → Features → PixInsight integration.
+ * answers 404 unless an admin turned on Settings → Integrations → PixInsight integration.
  *
  *   GET /updates.xri              update manifest
  *   GET /NebulisConnector.tar.gz  package PixInsight installs
@@ -27,7 +27,7 @@ function baseUrlFor(req: Request): string {
 
 pixinsightRepoRouter.use((_req: Request, res: Response, next: NextFunction) => {
   if (getSettingsData().pixinsightEnabled !== true) {
-    res.status(404).type('text/plain').send('PixInsight integration is turned off. An admin can enable it in Settings → Features.');
+    res.status(404).type('text/plain').send('PixInsight integration is turned off. An admin can enable it in Settings → Integrations.');
     return;
   }
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -115,6 +115,7 @@ li{margin-bottom:8px}
 <li>Open <b>Script &gt; Nebulis &gt; Nebulis Connector</b>, then enter this server's address and an API key (Nebulis &rarr; Settings &rarr; Account &rarr; API keys).</li>
 </ol>
 <h2>Manual download</h2>
+<p>If PixInsight will not accept this address (Nebulis serves plain http, and some PixInsight versions want https), download <b>NebulisConnector.js</b> into a folder of its own, then in PixInsight choose <b>Script &gt; Feature Scripts &gt; Add</b> and pick that folder. It appears under <b>Script &gt; Nebulis &gt; Nebulis Connector</b>. A script added this way does not update itself.</p>
 <ul>
 <li><a href="NebulisConnector.tar.gz">NebulisConnector.tar.gz</a> <small>sha1 ${escapeHtml(a.tarGzSha1)}</small></li>
 <li><a href="NebulisConnector.zip">NebulisConnector.zip</a> <small>sha1 ${escapeHtml(a.zipSha1)}</small></li>

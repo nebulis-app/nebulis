@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, skipToken } from '@tanstack/reac
 import {
   getAnnotations, getSolarSystemAnnotations, installPlateSolver, startAnnotationSolve, type AnnotationData, type SolarSystemData,
 } from '../../lib/api/annotate';
+import { setUiSetting } from '../../lib/uiSettings';
 
 const POLL_MS = 1500;
 const EMPTY_IDS: ReadonlySet<string> = new Set();
@@ -29,7 +30,7 @@ function readLayers(): AnnotationLayers {
 }
 
 function writeLayers(layers: AnnotationLayers): void {
-  try { localStorage.setItem(LAYERS_KEY, JSON.stringify(layers)); } catch { /* not remembered */ }
+  try { setUiSetting(LAYERS_KEY, JSON.stringify(layers)); } catch { /* not remembered */ }
 }
 
 /**

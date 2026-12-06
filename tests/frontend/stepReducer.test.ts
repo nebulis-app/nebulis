@@ -3,6 +3,7 @@ import {
   stepReducer,
   initialStepState,
   TOTAL_STEPS,
+  STEP,
   type StepState,
 } from '../../src/components/onboarding/stepReducer';
 
@@ -77,26 +78,60 @@ describe('stepReducer', () => {
     });
   });
 
+  describe('BEGIN_GOTO', () => {
+    const review: StepState = { step: STEP.review, pendingDir: 0, transitioning: false };
+
+    it('lands on the chosen earlier step after the fade, not one step back', () => {
+      const armed = stepReducer(review, { type: 'BEGIN_GOTO', to: STEP.storage });
+      expect(armed.transitioning).toBe(true);
+      expect(stepReducer(armed, { type: 'COMMIT' })).toEqual({ step: 2, pendingDir: 0, transitioning: false });
+    });
+
+    it('never jumps forward or to the current step, so a step cannot be skipped', () => {
+      const mid: StepState = { step: STEP.telescope, pendingDir: 0, transitioning: false };
+      expect(stepReducer(mid, { type: 'BEGIN_GOTO', to: STEP.review })).toBe(mid);
+      expect(stepReducer(mid, { type: 'BEGIN_GOTO', to: STEP.telescope })).toBe(mid);
+    });
+
+    it('is a no-op while a transition is in flight', () => {
+      const busy: StepState = { step: 5, pendingDir: 1, transitioning: true };
+      expect(stepReducer(busy, { type: 'BEGIN_GOTO', to: STEP.account })).toBe(busy);
+    });
+
+    it('a later plain COMMIT does not reuse an old target', () => {
+      const armed = stepReducer(review, { type: 'BEGIN_GOTO', to: STEP.account });
+      const landed = stepReducer(armed, { type: 'COMMIT' });
+      const back = stepReducer(stepReducer(landed, { type: 'BEGIN_FORWARD' }), { type: 'COMMIT' });
+      expect(back.step).toBe(2);
+    });
+  });
+
   describe('full forward / back walk', () => {
     function go(state: StepState, type: 'BEGIN_FORWARD' | 'BEGIN_BACK'): StepState {
       const armed = stepReducer(state, { type });
       return stepReducer(armed, { type: 'COMMIT' });
     }
 
-    it('walks 1 → 2 → 3 → 4 → 4 (clamped)', () => {
+    it('walks 1 → 2 → 3 → 4 → 5 → 6 → 6 (clamped)', () => {
       let s = initialStepState;
-      s = go(s, 'BEGIN_FORWARD'); expect(s.step).toBe(2);
-      s = go(s, 'BEGIN_FORWARD'); expect(s.step).toBe(3);
-      s = go(s, 'BEGIN_FORWARD'); expect(s.step).toBe(4);
-      s = go(s, 'BEGIN_FORWARD'); expect(s.step).toBe(4); // no-op at last
+      for (const expected of [2, 3, 4, 5, 6, 6]) {
+        s = go(s, 'BEGIN_FORWARD');
+        expect(s.step).toBe(expected); // the last is a no-op at the end
+      }
     });
 
-    it('walks back 4 → 3 → 2 → 1 → 1 (clamped)', () => {
-      let s: StepState = { step: 4, pendingDir: 0, transitioning: false };
-      s = go(s, 'BEGIN_BACK'); expect(s.step).toBe(3);
-      s = go(s, 'BEGIN_BACK'); expect(s.step).toBe(2);
-      s = go(s, 'BEGIN_BACK'); expect(s.step).toBe(1);
-      s = go(s, 'BEGIN_BACK'); expect(s.step).toBe(1); // no-op at first
+    it('walks back 6 → 5 → 4 → 3 → 2 → 1 → 1 (clamped)', () => {
+      let s: StepState = { step: 6, pendingDir: 0, transitioning: false };
+      for (const expected of [5, 4, 3, 2, 1, 1]) {
+        s = go(s, 'BEGIN_BACK');
+        expect(s.step).toBe(expected);
+      }
+    });
+
+    it('puts the location step between storage and the telescope', () => {
+      expect(STEP.location).toBe(STEP.storage + 1);
+      expect(STEP.telescope).toBe(STEP.location + 1);
+      expect(TOTAL_STEPS).toBe(Object.keys(STEP).length);
     });
   });
 });

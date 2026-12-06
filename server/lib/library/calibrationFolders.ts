@@ -316,7 +316,8 @@ function parseAsiairCalibrationFilename(name: string): CalibrationFrameInfo | nu
  * one). `_ir_<n>` (flat only, cam_0 only in the sample) is the IR-cut filter
  * position; folded into `filterLabel` as `IR<n>` since it plays the same
  * "which optical state was this shot in" role ASIAIR's filter-wheel token
- * does. `_stack_<n>` is how many raw frames Dwarf's own firmware combined
+ * does, then named after the filter once the camera is known
+ * (`dwarfFlatFilter`, applied by the caller). `_stack_<n>` is how many raw frames Dwarf's own firmware combined
  * into this master — CALI_FRAME already holds pre-stacked masters, not raw
  * subs, unlike ASIAIR's calibration folders.
  *
@@ -433,4 +434,21 @@ export function dwarfCameraFromRelPath(relName: string): string | undefined {
   const dir = posixName.includes('/') ? posixName.slice(0, posixName.lastIndexOf('/')) : '';
   const leaf = dir.includes('/') ? dir.slice(dir.lastIndexOf('/') + 1) : dir;
   return DWARF_CAMERA_FOLDER_RE.test(leaf) ? leaf.toLowerCase() : undefined;
+}
+
+/**
+ * The filter a Dwarf 3 tele-camera (`cam_0`) flat was shot through, from its
+ * `_ir_<n>` IR-cut position (`IR<n>` once parsed): 0 is VIS, 1 Astro and 2 the
+ * Hα + OIII filter, which current firmware calls "HO" in its lights' file
+ * names, FITS FILTER card and shotsInfo.json. The flats' own FITS header has
+ * no FILTER card, so the position is all there is to go on, and as `IR2` a
+ * flat never matched its lights' filter (nebulis-app/nebulis#115). Order
+ * confirmed by a DWARF 3 owner on firmware V1.5.5.1. Any other camera, or a
+ * position past 2, keeps its `IR<n>` label: the user can still alias it.
+ */
+const DWARF_TELE_IR_FILTERS: Readonly<Record<string, string>> = { IR0: 'VIS', IR1: 'Astro', IR2: 'HO' };
+
+export function dwarfFlatFilter(filterLabel: string | undefined, camera: string | undefined): string | undefined {
+  if (filterLabel === undefined || camera !== 'cam_0') return filterLabel;
+  return DWARF_TELE_IR_FILTERS[filterLabel.toUpperCase()] ?? filterLabel;
 }

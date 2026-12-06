@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, Telescope, ChevronDown, Compass, Menu, X, MapPin } from 'lucide-react';
+import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon } from 'lucide-react';
 import { isSeestarKind } from '../lib/telescopePresets';
 import { useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { getUpdateStatus } from '../lib/api/update';
 import { clearAuthToken, getAuthToken } from '../lib/api/client';
 import { logoutUser } from '../lib/api/auth';
 import { markSignedOut } from '../lib/signOutMark';
+import { flushUiSettings } from '../lib/uiSettings';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useRefreshLibraryOnImport } from '../hooks/useRefreshLibraryOnImport';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -94,6 +95,9 @@ export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
   planner: {
     to: '/planner', icon: <Crosshair className="w-4 h-4" />, isActive: (p) => p === '/planner',
   },
+  sky: {
+    to: '/sky', icon: <MapIcon className="w-4 h-4" />, isActive: (p) => p === '/sky',
+  },
   control: {
     to: '/control', icon: <Telescope className="w-4 h-4" />, isActive: (p) => p.startsWith('/control'),
   },
@@ -105,6 +109,9 @@ export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
   },
   calibrations: {
     to: '/calibrations', icon: <Aperture className="w-4 h-4" />, isActive: (p) => p.startsWith('/calibrations'),
+  },
+  logbook: {
+    to: '/logbook', icon: <NotebookPen className="w-4 h-4" />, isActive: (p) => p.startsWith('/logbook'),
   },
   settings: {
     to: '/settings', icon: <Settings className="w-4 h-4" />, isActive: (p) => p === '/settings', tourAnchorId: 'nav-settings',
@@ -332,6 +339,8 @@ export function Layout({ children }: LayoutProps) {
   }, [isCompactNav, navSignature]);
 
   async function handleLogout() {
+    // Send any setting changed in the last moment while the token is still valid.
+    await flushUiSettings();
     // Clear the httpOnly cookie on the server as well as the page's flag. If the server cannot be reached the cookie stays, so
     // the login screen is told not to use it.
     await logoutUser().catch(() => markSignedOut());
@@ -959,7 +968,10 @@ export function Layout({ children }: LayoutProps) {
       <main
         id="main-content"
         tabIndex={-1}
-        className="max-w-[112.5rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 focus:outline-none"
+        // The sky map fills the window under the nav, edge to edge; every other page keeps the one width.
+        className={location.pathname === '/sky'
+          ? 'focus:outline-none'
+          : 'max-w-[112.5rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 focus:outline-none'}
       >
         <LibraryUnavailableBanner />
         {children}

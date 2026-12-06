@@ -25,8 +25,8 @@ const CALDWELL_TOTAL = 109;
  * carries it.
  *
  * A pack named after a catalog is installed on its own, so it has to be
- * self-contained: Abell 21 (Sh2-274) and Berkeley 59 (NGC 7822) are cross-listed
- * objects that an earlier tier owns, and without them the pack would be missing
+ * self-contained: Abell 21 (Sh2-274) is a cross-listed object that an earlier
+ * tier owns, and without it the pack would be missing
  * the showpieces of the very catalog it is named for. The duplicate is the same
  * canonical id, so the builder fetches one master and writes identical bytes
  * into both archives, and ownership — and the catalog display — stays with the

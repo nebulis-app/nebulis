@@ -1,4 +1,62 @@
 # Changelog
+## Unreleased
+### New
+- **Downloaded data:** **Settings -> Storage -> Cleanup** now lists what Nebulis has downloaded or built for itself and how much room each takes: Sky map tiles, framing and mosaic pictures, resized catalog pictures and thumbnails. **Clear** empties one, and it is fetched or built again when needed. Web only.
+
+### Updated
+- **Backup Status:** the page opens on the same plain header as Library and Gallery instead of a banner, with **Sync now** or **Cancel** beside the title and the last sync, telescopes online and recent totals on one line. While a sync runs, a progress bar with the object, percent, files, data, speed and time left sits under it. Before, the bar was hidden whenever the banner was collapsed.
+- **Faster first load:** a first visit downloads 0.4 MB of the web app instead of 3.3 MB. Responses are now compressed, and the four languages you are not using are no longer downloaded. The pages look and work as before.
+- **PixInsight guide:** the Help page now says what to do when PixInsight will not take the repository address (Nebulis serves plain http): download **NebulisConnector.js** and add it under **Script -> Feature Scripts**. The repository's setup page says the same, and a switched-off repository now points to **Settings -> Integrations**, where the switch is.
+- **Wishlist:** the toolbar controls share one size, an empty list hides the bulk buttons and links to Catalogs and the Planner, and the filter box appears only once the list is long enough to need it. **View** holds the order and a new **List** layout, and a card's **…** menu has **Open in sky map**. Web only.
+- **Clear a goal:** an X on each goal in the Integration card removes it when you save, **Clear all goals** removes every one, and Cancel undoes it. The Mac and iPhone goal editors have it too.
+- **Sky map from a link:** **Open in sky map** and **Show on sky map** select the object without drawing the telescope's field on it. The **Field of view** pill turns it on.
+
+### Fixed
+- **PixInsight connector after changing server:** after a new server address or API key, the object, its nights and its details from the old server stayed selected, and **Download** asked the new server for an object it does not have. The selection, the object list and the calibration sets are now cleared, and a refresh keeps the object only if it is still there. Thumbnails are cached per server, and **Local Lights** in the details shows the same folder the download writes to. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **Sub-frames gone from a linked folder:** a linked folder is only read again when it is rescanned, so files deleted from it stayed listed, and the PixInsight connector failed on each of them. The download now leaves out the files that are no longer on disk, the connector says how many and to rescan the folder, and when none is left the error says so. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **DWARF 3 flats and their bias:** the flats in `CALI_FRAME/flat/cam_0` were labeled IR0, IR1 and IR2 and never matched a night's lights. They are now named after their filter, VIS, Astro and HO, so they match by themselves. A flat is also calibrated by a bias shot at its own gain, even when the lights were shot at another one, as a DWARF does (flats and bias at gain 2, lights at 60): such nights no longer report "no dark or bias for the flat". (thanks [@tomansi](https://github.com/tomansi) for the report)
+
+## 2.3.2 (336) - December 5th, 2026
+### New
+- **Sky map:** a new page shows tonight's sky over your site, drawn by Stellarium, with your imaged objects, your wishlist, the catalog and your horizon. Scrub through the night and pick an object to see your telescope's field on it, with rotation and mosaic. A **Universe** view places your objects at their real distance. Open it from **Explore -> Sky map**, or add it to the nav bar in **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **A logbook for each night:** a **Logbook** tab on the night page keeps timed notes on what you saw and what went wrong. Nights with entries get a mark on the object's **Nights** tab, and a **Logbook** page lists them all (in **Settings -> General -> Navigation bar**). (thanks [@jjmartres](https://github.com/jjmartres))
+- **Printable reports:** a night, an object or the logbook prints as a clean A4 sheet or saves as a PDF, from **Print / PDF** in the **…** menu. A night's report has the integration per filter, frames kept, calibration, conditions, rig, notes and logbook. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Four more catalogs:** boards for van den Bergh's 158 reflection nebulas, Barnard's 349 dark nebulas, Arp's 338 peculiar galaxies, and Lynds' dark and bright nebulas. An entry that is already a Messier, NGC, IC or Sharpless object counts with it, and every number works in search ("vdB 139", "B72", "Arp 85"). (thanks [@jjmartres](https://github.com/jjmartres))
+- **Your rig's hardware:** an ASIAIR or custom rig's new **Setup** tab in **Settings -> Telescopes** holds its telescope, camera, filters, mount, focuser, rotator and optical configurations. **Link automatically** fills it in from your frames, night pages show it, and the planner reads color or mono and the filters from it. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Calibration:** Nebulis now shows what each night has and what you still need to shoot. (thanks [@jjmartres](https://github.com/jjmartres))
+  - **On the Nights tab:** a **Calibration** column shows **Darks**, **Flats** and **Bias** for each night: found, worth a look or missing, matched like **Export for stacking**.
+  - **What's missing:** the **Calibrations** page opens with the sets your nights of the last 7, 30 or 90 days have none for, and says what keeps a near match out (gain 120 instead of 100, a reducer's focal length).
+  - **Calibration missing alert:** at the evening check, lists the sets tonight's planned targets will need and the library lacks. Off by default, in **Settings -> Alerts**.
+  - **Flats by camera angle:** with a rotator, flats are kept per camera angle. Flats from either side of a meridian flip calibrate the whole night. Flats only match lights shot at the same focal length.
+- **Signal-to-noise and hours left per filter:** the object page's **Integration** card gives each filter's signal-to-noise from the frames Frame Analysis measured, and the hours still needed to reach the goal in **Settings -> Library -> Signal-to-noise goal**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Planner preferences:** **Settings -> Planner** sets what Plan My Night and **Plan tonight** favor: integration goals by time or signal-to-noise, the Moon, meridian flips, new objects or more data, well-known objects, and how strict framing is. Ranking starts as before, Plan My Night now reopens with your last choices, and **Restore defaults** resets both. Web only for now.
+- **Your settings follow you:** theme, language, navigation bar, sort orders, planner choices, framing rigs and Control defaults are saved with your account, so they appear in any browser you sign in to. Layouts and tile sizes stay with each browser. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Large uploads:** project archives and processed images upload in parts, so a 3 to 4 GB PixInsight project no longer fails, and an interrupted upload resumes where it stopped. (thanks [@jjmartres](https://github.com/jjmartres))
+
+### Updated
+- **PixInsight connector:** pick the nights and filters to download, with their matching darks, flats and bias, in one folder per night, filter and rig, with a progress bar and resume. **Publish to Nebulis** sends the open picture to the object, and **Find** looks for your server on the network. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Control:** type or paste RA and Dec into the Go to search in hours or degrees. Before imaging, Nebulis turns on the Seestar's frame saving if it is off (**Setup -> Storage**). **Autofocus after going to a target** moved to **Setup -> Alignment and focus**.
+- **Telescope editor tabs:** editing an ASIAIR or custom rig has four tabs, **Telescope**, **Connect**, **Import** and **Setup**. **What it shoots with** is gone: its camera and filters come from the hardware. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Processing status follows your images:** uploading a processed image or a project marks the object **Processed**, and removing the last one sets it back. A status you set by hand holds until those change. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Delete any calibration set:** the bin on a Calibrations row now deletes flats and flat darks too, and removes them from the objects they were attached to. Frames in a linked folder are never deleted. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Catalogs:** a **Grid** / **List** switch shows the catalogs as posters or compact rows. The **Show catalogs** filter is gone; every catalog is always shown.
+- **Planner:** each target in the library list has a bar showing when it is up tonight, with a tick at its highest point.
+- **Alerts:** a channel's alerts sit in four folding groups, Before the night, While imaging, After the night and Nebulis, one line each with its explanation behind the (i).
+- **Settings:** tidier panes. The header no longer repeats each pane's description, longer explanations sit behind the (i), and the Devices and API keys lists match the rest.
+- **Security updates:** the third-party packages Nebulis is built on are updated to versions with the latest security fixes.
+- **First-run setup:** a clearer flow with a welcome, a skippable location step, and a review where you can edit each choice. New installs check the telescope every hour.
+
+### Fixed
+- **First-time setup failed at the last step:** on a new install, **Finish Setup** said "Authentication required" because creating the first account did not sign you in. It does now. If you are stuck on this, reload the page and sign in with the account you made.
+- **Server froze while the apps loaded your library:** imaging time per night was read from every sub-frame on each request, which on a network share could stall the server for 15 seconds or more. It is now worked out once after an import.
+- **PixInsight nights list:** showed "No filter" and no exposure. It now shows each night's filters and exposures. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **DWARF 3 Duo-Band and HO were two filters:** newer firmware renamed Duo-Band to **HO**. DWARF frames now read as **HO** either way, goals move over, and DWARF sub-frames get their exposure from the file name. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Control when a Seestar does not answer:** the readiness board said "Press Connect above" while Connect was unavailable, and now says the telescope does not answer. Labels no longer cut off on a tablet, and a mosaic's history counts panels, not visits. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Colors in the wrong theme:** some list lines, dialog borders and warnings followed your computer's light or dark setting instead of the Nebulis theme.
+- **Unknown objects named by their folder:** an object the catalog does not know showed its stored id ("VDB31") instead of the folder name you gave it.
+- **Docker healthcheck on another port:** a container on a port other than 8080 was reported unhealthy. The healthcheck now follows `PORT`, so a compose file needs no healthcheck of its own. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Smaller fixes:** Berkeley 59 is its own open cluster, not part of NGC 7822. Filter advice for a color camera says to shoot without a filter, not LRGB. The ISS orbit data age uses one unit everywhere.
+
 ## 2.3.1 (331) - November 30th, 2026
 ### New
 - **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))

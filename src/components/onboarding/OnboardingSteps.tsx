@@ -1,10 +1,12 @@
 import { OnboardingStep1 } from './OnboardingStep1';
+import { OnboardingStepStorage } from './OnboardingStepStorage';
+import { OnboardingStepLocation, type OnboardingPlace } from './OnboardingStepLocation';
 import { OnboardingStep2, type TestStatus } from './OnboardingStep2';
 import { OnboardingStep3 } from './OnboardingStep3';
 import { OnboardingStep4 } from './OnboardingStep4';
 import type { TelescopeKind } from '../../lib/telescopePresets';
 import type { ConnectionType } from '../../lib/api/telescopes';
-import type { StepNumber } from './stepReducer';
+import { STEP, type StepNumber } from './stepReducer';
 
 interface OnboardingStepsProps {
   step: StepNumber;
@@ -12,9 +14,8 @@ interface OnboardingStepsProps {
   inputClass: string;
   labelClass: string;
   helperClass: string;
-  subText: string;
 
-  // Step 1
+  // Account
   username: string;
   password: string;
   confirmPassword: string;
@@ -24,7 +25,16 @@ interface OnboardingStepsProps {
   onConfirmPasswordChange: (value: string) => void;
   onSubmitStep1: () => void;
 
-  // Step 2
+  // Location
+  place: OnboardingPlace | null;
+  /** The name of the site that was actually saved, or '' when the step was skipped. */
+  savedPlaceLabel: string;
+  siteName: string;
+  locationError: string;
+  onPlaceChange: (place: OnboardingPlace | null) => void;
+  onSiteNameChange: (name: string) => void;
+
+  // Telescope
   kind: TelescopeKind | '';
   isLocalKind: boolean;
   transportMode?: ConnectionType;
@@ -36,6 +46,7 @@ interface OnboardingStepsProps {
   smbPassword: string;
   testStatus: TestStatus;
   testMessage: string;
+  skipError: string;
   onKindChange: (kind: TelescopeKind | '') => void;
   onTransportModeChange?: (mode: ConnectionType) => void;
   onTelescopeNameChange: (value: string) => void;
@@ -46,7 +57,7 @@ interface OnboardingStepsProps {
   onSmbPasswordChange: (value: string) => void;
   onTestConnection: () => void;
 
-  // Step 3
+  // Storage and import
   autoImportInterval: number;
   importJpg: boolean;
   importFits: boolean;
@@ -58,13 +69,14 @@ interface OnboardingStepsProps {
   onImportSubFramesChange: (value: boolean) => void;
   onPrefetchCatalogAssetsChange: (value: boolean) => void;
 
-  // Step 4
+  // Review
   finishError: Error | null;
+  onEdit: (step: StepNumber) => void;
 }
 
 export function OnboardingSteps(p: OnboardingStepsProps) {
   switch (p.step) {
-    case 1:
+    case STEP.account:
       return (
         <OnboardingStep1
           username={p.username}
@@ -74,14 +86,36 @@ export function OnboardingSteps(p: OnboardingStepsProps) {
           isDark={p.isDark}
           inputClass={p.inputClass}
           labelClass={p.labelClass}
-          subText={p.subText}
+          helperClass={p.helperClass}
           onUsernameChange={p.onUsernameChange}
           onPasswordChange={p.onPasswordChange}
           onConfirmPasswordChange={p.onConfirmPasswordChange}
           onSubmit={p.onSubmitStep1}
         />
       );
-    case 2:
+    case STEP.storage:
+      return (
+        <OnboardingStepStorage
+          isDark={p.isDark}
+          prefetchCatalogAssets={p.prefetchCatalogAssets}
+          onPrefetchCatalogAssetsChange={p.onPrefetchCatalogAssetsChange}
+        />
+      );
+    case STEP.location:
+      return (
+        <OnboardingStepLocation
+          isDark={p.isDark}
+          inputClass={p.inputClass}
+          labelClass={p.labelClass}
+          helperClass={p.helperClass}
+          place={p.place}
+          siteName={p.siteName}
+          saveError={p.locationError}
+          onPlaceChange={p.onPlaceChange}
+          onSiteNameChange={p.onSiteNameChange}
+        />
+      );
+    case STEP.telescope:
       return (
         <OnboardingStep2
           kind={p.kind}
@@ -96,11 +130,11 @@ export function OnboardingSteps(p: OnboardingStepsProps) {
           smbPassword={p.smbPassword}
           testStatus={p.testStatus}
           testMessage={p.testMessage}
+          skipError={p.skipError}
           isDark={p.isDark}
           inputClass={p.inputClass}
           labelClass={p.labelClass}
           helperClass={p.helperClass}
-          subText={p.subText}
           onKindChange={p.onKindChange}
           onTelescopeNameChange={p.onTelescopeNameChange}
           onHostnameChange={p.onHostnameChange}
@@ -111,29 +145,27 @@ export function OnboardingSteps(p: OnboardingStepsProps) {
           onTestConnection={p.onTestConnection}
         />
       );
-    case 3:
+    case STEP.import:
       return (
         <OnboardingStep3
           autoImportInterval={p.autoImportInterval}
           importJpg={p.importJpg}
           importFits={p.importFits}
           importSubFrames={p.importSubFrames}
-          prefetchCatalogAssets={p.prefetchCatalogAssets}
           isDark={p.isDark}
           labelClass={p.labelClass}
           helperClass={p.helperClass}
-          subText={p.subText}
           onAutoImportIntervalChange={p.onAutoImportIntervalChange}
           onImportJpgChange={p.onImportJpgChange}
           onImportFitsChange={p.onImportFitsChange}
           onImportSubFramesChange={p.onImportSubFramesChange}
-          onPrefetchCatalogAssetsChange={p.onPrefetchCatalogAssetsChange}
         />
       );
-    case 4:
+    case STEP.review:
       return (
         <OnboardingStep4
           username={p.username}
+          placeLabel={p.savedPlaceLabel}
           kind={p.kind}
           isLocalKind={p.isLocalKind}
           telescopeName={p.telescopeName}
@@ -143,14 +175,15 @@ export function OnboardingSteps(p: OnboardingStepsProps) {
           importJpg={p.importJpg}
           importFits={p.importFits}
           importSubFrames={p.importSubFrames}
+          prefetchCatalogAssets={p.prefetchCatalogAssets}
           testStatus={p.testStatus}
           finishError={p.finishError}
           isDark={p.isDark}
-          subText={p.subText}
+          onEdit={p.onEdit}
         />
       );
     default: {
-      // A fifth step must render something; without this it would silently
+      // A sixth step must render something; without this it would silently
       // render nothing at all.
       const _exhaustive: never = p.step;
       void _exhaustive;

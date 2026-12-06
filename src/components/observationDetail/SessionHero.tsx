@@ -39,7 +39,7 @@ import {
   NotebookPen,
   Pencil,
   Sparkles,
-  Trash2, Layers } from 'lucide-react';
+  Trash2, Layers, Printer } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
 import { FitsPreview } from '../FitsPreview';
@@ -115,6 +115,8 @@ interface Props {
   onOpenNotes: (() => void) | null;
   /** Exports this night's lights with their calibration. Null when there are no sub-frames, or for a viewer. */
   onExport?: (() => void) | null;
+  /** Opens the night's printable report. */
+  onPrint?: (() => void) | null;
   /** Menu items standing in for a tab that is left out while empty (the Sun, Moon and planets). */
   emptyTabActions?: EmptyTabActions;
   /** What the night was like, where it was shot and the note, under the actions. */
@@ -151,7 +153,7 @@ export function SessionHero({
   media, badge, onOpenMedia, onResetCrown, emptyReason,
   telescope, telescopes, isAdmin, optics,
   captureMetrics, accent, sidePanel,
-  onOpenNotes, hasNote, onExport = null, emptyTabActions, details = null, onMove, onDelete,
+  onOpenNotes, hasNote, onExport = null, onPrint = null, emptyTabActions, details = null, onMove, onDelete,
 }: Props) {
   const { t } = useTranslation('observations');
   const [showLocation, setShowLocation] = useState(false);
@@ -496,6 +498,7 @@ export function SessionHero({
               onShowLocation={() => setShowLocation(true)}
               onMove={onMove}
               onDelete={onDelete}
+              onPrint={onPrint}
             />
           </div>
           {details}
@@ -544,9 +547,10 @@ function Badge({ badge }: { badge: NonNullable<HeroBadge> }) {
  *  Drops back onto a solid surface once open, same as ObjectHero's menu:
  *  a translucent menu over a photograph is unreadable. */
 function OverflowMenu({
-  onShowLocation, onMove, onDelete, emptyTabActions,
+  onShowLocation, onMove, onDelete, onPrint = null, emptyTabActions,
 }: {
   emptyTabActions?: EmptyTabActions;
+  onPrint?: (() => void) | null;
   onShowLocation: () => void;
   onMove: (() => void) | null;
   onDelete: (() => void) | null;
@@ -629,6 +633,16 @@ function OverflowMenu({
             <FolderOpen className="h-3.5 w-3.5 text-slate-400" />
             {t('observationDetail.hero.showFileLocation')}
           </button>
+          {onPrint && (
+            <button
+              role="menuitem"
+              onClick={() => { setOpen(false); onPrint(); }}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+            >
+              <Printer className="h-3.5 w-3.5 text-slate-400" />
+              {t('observationDetail.hero.print')}
+            </button>
+          )}
           {onMove && (
             <button
               role="menuitem"

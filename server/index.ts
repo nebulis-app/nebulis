@@ -37,6 +37,7 @@ import { authRouter } from './routes/auth.js';
 import { oidcRouter } from './routes/oidc.js';
 import { observationsRouter } from './routes/observations.js';
 import { libraryRouter } from './routes/library.js';
+import { uploadsRouter } from './routes/uploads.js';
 import { annotateRouter } from './routes/annotate.js';
 import { restoreSpaceStrippedFolders, repairAliasDirectories, sweepStaleTmpFiles } from './lib/library/objects.js';
 import { backfillLibraryFiles, migrateLinkedCaptureDates, rebuildFromManifests } from './lib/library/libraryFiles.js';
@@ -46,6 +47,7 @@ import { importLegacyOriginalBackups } from './lib/library/replaceFile.js';
 import { isLibraryAvailable, reconcilePinnedLibraryConfig } from './lib/libraryPath.js';
 import { purgeSampleObject } from './lib/library/sampleLibrary.js';
 import { setDistCacheHeaders } from './lib/staticAssets.js';
+import { compressResponses } from './lib/compression.js';
 import { CSP_DIRECTIVES } from './lib/csp.js';
 import { skyPageHeaders } from './lib/skyPage.js';
 import { spaFallback } from './middleware/spaFallback.js';
@@ -55,6 +57,7 @@ import { gearRouter } from './routes/gear.js';
 import { journalRouter } from './routes/journal.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
+import { clientMetricsRouter } from './routes/clientMetrics.js';
 import { reportsRouter } from './routes/reports.js';
 import { preferencesRouter } from './routes/preferences.js';
 import { pairRouter } from './routes/pair.js';
@@ -73,6 +76,7 @@ import { startForecastRefresh } from './lib/forecastCache.js';
 import { startLinkedSourceScheduler } from './lib/library/linkedSourceScheduler.js';
 import { startAutoSolveScheduler } from './lib/annotate/autoSolve.js';
 import { startAutoMeasureScheduler } from './lib/frameAnalysis/autoMeasure.js';
+import { startUploadExpiryScheduler } from './lib/library/chunkedUploads.js';
 import { startAlerts } from './lib/alerts/index.js';
 import { startScopeRecorder } from './lib/seestar/scopeRecorder.js';
 import { startScopeAutoSync } from './lib/seestar/scopeAutoSync.js';
@@ -101,6 +105,7 @@ import { cancelArchiveRun } from './lib/archive/archivePipeline.js';
 import db, { startupBackupOutcome } from './lib/db.js';
 import { logEvent } from './lib/systemLog.js';
 import { resolveUnder, safeCdnRelPath } from './lib/stellariumCdnPath.js';
+import { StellariumCdnCache, cacheLimitFromEnv, isPlausibleTilePath } from './lib/stellariumCdn.js';
 import { tightenDataPermissions } from './lib/dataPermissions.js';
 import fs from 'fs';
 import dgram from 'dgram';
@@ -118,6 +123,12 @@ runMigration();
 reconcilePinnedLibraryConfig();
 
 const app = express();
+
+// Compress before anything writes a body: the SPA bundles, the HTML shell and
+// every /api JSON response. Why gzip, and why not brotli, is in
+// server/lib/compression.ts.
+app.use(compressResponses);
+
 const PORT = process.env.PORT || 3002;
 // Set by the Import Lab (tests/e2e-real, docker/lab): a throwaway server must not advertise itself
 // on the LAN, bind the discovery port, or phone home. Unset in every real deployment.
@@ -433,6 +444,7 @@ v1.use('/sites', sitesRouter);
 v1.use('/forecast', forecastRouter);
 v1.use('/observations', observationsRouter);
 v1.use('/library', libraryRouter);
+v1.use('/uploads', uploadsRouter);
 v1.use('/annotate', annotateRouter);
 v1.use('/planner', plannerRouter);
 v1.use('/sky-events', skyEventsRouter);
@@ -446,6 +458,9 @@ v1.use('/preferences', preferencesRouter);
 v1.use('/pair', pairRouter);
 v1.use('/devices', devicesRouter);
 v1.use('/meta', metaRouter);
+// Web performance reports from the browser (src/lib/webVitals.ts). Authenticated
+// like everything else here, so a signed-out page view is not recorded.
+v1.use('/client-metrics', clientMetricsRouter);
 v1.use('/catalogs', catalogsRouter);
 v1.use('/explore', exploreRouter);
 v1.use('/system-log', systemLogRouter);
@@ -460,7 +475,7 @@ v1.use('/alerts', alertsRouter);
 // tests/backend/apiPrefixes.test.ts checks both prefixes against a real server.
 app.use(['/api/v1', '/api'], v1);
 
-// --- PixInsight update repository (Settings → Features → PixInsight integration) ---
+// --- PixInsight update repository (Settings → Integrations → PixInsight integration) ---
 // Public, read-only, and 404 unless the admin enabled it. PixInsight builds the manifest URL as
 // repoUrl + 'updates.xri' and resolves the package relative to it, so a repo added without the
 // trailing slash lands on the two fall-through paths below.
@@ -484,13 +499,16 @@ const distPath = 'pkg' in process
   ? path.resolve(path.dirname(process.execPath), 'dist')
   : path.resolve(__dirname, '..', 'dist');
 // The mirrored Stellarium page keeps its CDN URLs under /stellarium/cdn/<host>/<path>. The mirror only has
-// what the page fetched when it was captured; zooming asks for more (DSO/star asset packs). Fetch a missing
-// file from the original CDN, cache it, and serve it from our origin so the survey imagery appears.
+// the base set in scripts/stellarium-files.json; zooming asks for more. Fetch a missing file from the original CDN, cache it,
+// and serve it from our origin so the survey imagery appears. Only /surveys/ works: the CDN answers 403 to a plain request for
+// anything under /stellarium-web/ (the extended star packs), and those 403s are remembered rather than asked again.
 const STELLARIUM_CDN_HOSTS = new Set([
   'stellarium.sfo2.cdn.digitaloceanspaces.com',
   'stellarium.sfo2.digitaloceanspaces.com',
 ]);
 const stellariumCache = path.join(DATA_DIR, 'stellarium-cdn');
+// Size-capped (STELLARIUM_CACHE_MB, default 512), refuses tile orders that do not exist, shares one fetch between identical requests.
+const stellariumCdn = new StellariumCdnCache({ dir: stellariumCache, maxBytes: cacheLimitFromEnv(process.env.STELLARIUM_CACHE_MB) });
 
 // The sky page is framed with `sandbox="allow-scripts"` (no allow-same-origin); these headers let its opaque-origin document load
 // its own assets without letting it read the app's storage.
@@ -513,20 +531,13 @@ app.use('/stellarium/cdn', (req: express.Request, res: express.Response, next: e
   if (!rel || !cached || !mirrored) { res.status(400).end(); return; }
   if (fs.existsSync(mirrored)) return next();
   if (fs.existsSync(cached)) return res.sendFile(rel, { root: hostCache, dotfiles: 'deny' });
-  void (async () => {
-    try {
-      const upstream = await fetch(`https://${host}/${tail}`);
-      if (!upstream.ok) { res.status(upstream.status).end(); return; }
-      const body = Buffer.from(await upstream.arrayBuffer());
-      res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/octet-stream');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.end(body);
-      await fs.promises.mkdir(path.dirname(cached), { recursive: true });
-      await fs.promises.writeFile(cached, body);
-    } catch {
-      res.status(502).end();
-    }
-  })();
+  if (!isPlausibleTilePath(rel)) { res.status(400).end(); return; }
+  void stellariumCdn.fetchThrough(host, rel, cached).then(answer => {
+    if (answer.kind === 'status') { res.status(answer.status).end(); return; }
+    res.setHeader('Content-Type', answer.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.end(answer.body);
+  });
 });
 
 app.use(express.static(distPath, {
@@ -670,7 +681,7 @@ const DISCOVERY_PORT = 47890;
 // Docker's NAT rewrites the source to the host's LAN IP. The payload `url` is only a
 // hint, and in a container without ADVERTISED_HOST it is null rather than the bridge
 // address (getAdvertisedHost). A broadcast ping never reaches a bridge-mode container,
-// so the Apple TV also does a unicast sweep of its own /24.
+// so the Apple apps also do a unicast sweep of their own /24 from the connect screens.
 
 /**
  * Returns a friendly hostname suitable for display in clients (e.g. "Brent-MacBook"),
@@ -833,6 +844,8 @@ function onListening(): void {
     startScopeAutoSync();
     startArmCloseWatcher();
     startRunAdoption();
+    // Drop chunked uploads left unfinished past their expiry.
+    startUploadExpiryScheduler();
   }
 
   // Library-wide sweep of the post-import pipeline (session thumbnails and

@@ -40,10 +40,17 @@ export const PanelPlanBodySchema = z.object({
       return day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
     }, 'date must be a real calendar date'),
   panels: z.array(PanelPlanPanelSchema).min(1).max(100),
-  /** Focus again at every panel. */
+  /** Focus again at every panel. Not used when `focusGuard` is on. */
   autofocus: z.boolean().default(false),
+  /** Watch the focus for the whole mosaic: focus once at the start and again only when the stars soften, not at every panel. */
+  focusGuard: z.boolean().nullable().optional(),
   /** Fold the arm and park when the plan ends. */
   parkWhenDone: z.boolean().default(false),
+  /**
+   * Seconds per frame. A firmware plan target carries no exposure of its own, so the telescope shoots at whatever its stack
+   * exposure was last set to (10 s on a fresh one). When given, it is set just before the plan is sent. Left out, it is untouched.
+   */
+  exposureS: z.number().int().min(1).max(60).nullable().optional(),
 });
 
 export type PanelPlanBody = z.infer<typeof PanelPlanBodySchema>;
@@ -83,6 +90,7 @@ export function blocksFromPanels(panels: PanelPlanPanel[], date: string, timeZon
     const startMs = zonedDateTimeToUtc(date, { hour: 0, minute: panel.startMinute }, timeZone).getTime();
     return {
       sessionId: index + 1,
+      targetId: panelTargetId(index),
       objectId: panel.name,
       objectName: panel.name,
       raHours: panel.raHours,

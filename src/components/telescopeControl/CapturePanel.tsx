@@ -7,6 +7,7 @@ import { TonightsPlan } from './TonightsPlan';
 import { SkyLauncher } from './SkyLauncher';
 import { Tip } from '../ui/Tip';
 import { TAB_ACTIVE } from '../filters/selection';
+import { setUiSetting } from '../../lib/uiSettings';
 
 interface Props {
   isDark: boolean;
@@ -58,7 +59,7 @@ export function CapturePanel({ isDark, id, targetName, goTo, isAdmin, keyPresent
   const mode = picked ?? (planRunning || openOnPlan === true ? 'plan' : 'target');
   useEffect(() => {
     if (mode !== 'plan' || openOnPlan !== true || tonight.nightStart === null) return;
-    try { localStorage.setItem(`nebulis_control_plan_seen_${id}`, tonight.nightStart); } catch { /* not remembered */ }
+    try { setUiSetting(`nebulis_control_plan_seen_${id}`, tonight.nightStart); } catch { /* not remembered */ }
   }, [mode, openOnPlan, id, tonight.nightStart]);
   useEffect(() => { onModeChange?.(mode); }, [mode, onModeChange]);
   const modes = onOpenSky ? (['target', 'best', 'sky', 'plan'] as const) : (['target', 'best', 'plan'] as const);

@@ -486,6 +486,13 @@
   },
   {
     "method": "GET",
+    "path": "/catalog/skydome",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/catalogs/:catalog/cover",
     "guards": [
       "<anonymous>"
@@ -532,6 +539,21 @@
     "method": "GET",
     "path": "/catalogs/wall/images/:objectId",
     "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/client-metrics",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/client-metrics/summary",
+    "guards": [
+      "requireAdmin",
       "<anonymous>"
     ]
   },
@@ -954,6 +976,14 @@
   },
   {
     "method": "GET",
+    "path": "/library/calibrations/needs",
+    "guards": [
+      "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/cluster",
     "guards": [
       "<anonymous>"
@@ -986,6 +1016,14 @@
   {
     "method": "POST",
     "path": "/library/download/objects/:objectId/subframes",
+    "guards": [
+      "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/download/objects/:objectId/subframes/list",
     "guards": [
       "<anonymous>",
       "<anonymous>"
@@ -1463,6 +1501,13 @@
   },
   {
     "method": "GET",
+    "path": "/library/objects/:objectId/integration/snr",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/objects/:objectId/linked-files",
     "guards": [
       "requireAdmin",
@@ -1495,7 +1540,8 @@
     "path": "/library/objects/:objectId/processed-images",
     "guards": [
       "requireAdmin",
-      "multerMiddleware",
+      "rejectOversizedBody",
+      "multerSingleFile",
       "<anonymous>"
     ]
   },
@@ -1512,7 +1558,8 @@
     "path": "/library/objects/:objectId/processed-images/:id",
     "guards": [
       "requireAdmin",
-      "multerMiddleware",
+      "rejectOversizedBody",
+      "multerSingleFile",
       "<anonymous>"
     ]
   },
@@ -1551,8 +1598,9 @@
     "path": "/library/objects/:objectId/project-archives",
     "guards": [
       "requireAdmin",
+      "rejectOversizedBody",
       "checkArchiveUploadSpace",
-      "multerMiddleware",
+      "multerSingleFile",
       "<anonymous>"
     ]
   },
@@ -1661,7 +1709,8 @@
     "path": "/library/objects/:objectId/sessions/:date/processed-images",
     "guards": [
       "requireAdmin",
-      "multerMiddleware",
+      "rejectOversizedBody",
+      "multerSingleFile",
       "<anonymous>"
     ]
   },
@@ -2327,6 +2376,20 @@
   },
   {
     "method": "GET",
+    "path": "/preferences/ui",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/preferences/ui",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/preferences/watermarks",
     "guards": [
       "<anonymous>"
@@ -2818,6 +2881,23 @@
     "path": "/storage/db-backups/:name/download",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/storage/downloaded-data",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/storage/downloaded-data/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>",
       "<anonymous>"
     ]
   },
@@ -3797,6 +3877,14 @@
   },
   {
     "method": "GET",
+    "path": "/telescopes/:id/seen-gear",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/telescopes/:id/transports",
     "guards": [
       "requireAdmin",
@@ -3891,6 +3979,46 @@
   {
     "method": "POST",
     "path": "/telescopes/test-connection",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/uploads",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/uploads/:uploadId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/uploads/:uploadId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/uploads/:uploadId/chunks/:index",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/uploads/:uploadId/complete",
     "guards": [
       "requireAdmin",
       "<anonymous>"

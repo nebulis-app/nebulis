@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import i18n from '../../src/i18n';
+import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import type { ScopeSyncSettings } from '../../src/lib/api/seestarControl';
 import { StoragePanel } from '../../src/components/telescopeControl/ops/StoragePanel';
@@ -12,7 +12,8 @@ import { SCOPE_SYNC_SETTINGS_KEY } from '../../src/components/telescopeControl/o
 beforeAll(async () => { await i18n.changeLanguage('en'); });
 afterEach(async () => { await i18n.changeLanguage('en'); });
 
-const off = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false };
+const off = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true };
+const KEEP = 'Make sure the telescope saves every frame';
 
 function render(node: ReactElement, settings?: ScopeSyncSettings): string {
   const client = new QueryClient();
@@ -27,17 +28,48 @@ const switchState = (html: string, name: string): string | null => {
 };
 
 describe('the Storage card on Setup', () => {
-  it('has the three switches, all off by default', () => {
+  it('has the three sync switches off and the frame-saving switch on by default', () => {
     const html = render(<StoragePanel isDark id="a" canEdit />, { config: off, defaults: off });
     expect(html).toContain('Storage');
     for (const name of ['Sync when a plan target finishes', 'Sync when I stop a manual run', 'Also sync sub-frames']) {
       expect(html).toContain(name);
       expect(switchState(html, name)).toBe('false');
     }
+    expect(switchState(html, KEEP)).toBe('true');
+    expect(html).toContain('Not checked since the server started.');
+  });
+
+  it('says what the last frame-saving check found or did', () => {
+    const at = '2026-12-05T01:37:00.000Z';
+    const turned = render(<StoragePanel isDark id="a" canEdit />, { config: off, defaults: off, frameSaving: { at, before: 'mosaic', outcome: 'turnedOn', detail: null } });
+    expect(turned).toContain('before the mosaic: Save every frame was off, so Nebulis turned it on.');
+    const already = render(<StoragePanel isDark id="a" canEdit />, { config: off, defaults: off, frameSaving: { at, before: 'plan', outcome: 'alreadyOn', detail: null } });
+    expect(already).toContain('before the plan: the telescope was already saving its frames.');
+    const failed = render(<StoragePanel isDark id="a" canEdit />, { config: off, defaults: off, frameSaving: { at, before: 'run', outcome: 'failed', detail: 'timed out' } });
+    expect(failed).toContain('could not be turned on (timed out). Turn it on in the Seestar app.');
+    expect(failed).toContain('text-red-500');
+  });
+
+  it('offers no frame-saving switch when an older server does not have it', () => {
+    const older = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false } as typeof off;
+    const html = render(<StoragePanel isDark id="a" canEdit />, { config: older, defaults: older });
+    expect(html).not.toContain(KEEP);
+    expect(html).not.toContain('Not checked since the server started.');
+  });
+
+  it('says the frame-saving check in every language', async () => {
+    for (const lang of ['de', 'es', 'fr', 'nl']) {
+      await loadLanguage(lang);
+      const html = render(<StoragePanel isDark id="a" canEdit />, { config: off, defaults: off, frameSaving: { at: '2026-12-05T01:37:00.000Z', before: 'mosaic', outcome: 'turnedOn', detail: null } });
+      expect(html).not.toContain('frameSaving.');
+      expect(html).not.toContain('switches.keepFramesSaved');
+      expect(html).not.toContain('before.mosaic');
+    }
   });
 
   it('shows each switch as it is saved', () => {
-    const html = render(<StoragePanel isDark id="a" canEdit />, { config: { syncAfterPlanTarget: true, syncAfterManualRun: false, syncSubFrames: true }, defaults: off });
+    const html = render(<StoragePanel isDark id="a" canEdit />, { config: { syncAfterPlanTarget: true, syncAfterManualRun: false, syncSubFrames: true, keepFramesSaved: false }, defaults: off });
+    expect(switchState(html, KEEP)).toBe('false');
     expect(switchState(html, 'Sync when a plan target finishes')).toBe('true');
     expect(switchState(html, 'Sync when I stop a manual run')).toBe('false');
     expect(switchState(html, 'Also sync sub-frames')).toBe('true');
@@ -53,7 +85,7 @@ describe('the Storage card on Setup', () => {
     const html = render(<StoragePanel isDark id="a" canEdit={false} />, { config: off, defaults: off });
     expect(html).toContain('Only an admin can change these.');
     const tags = html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [];
-    expect(tags).toHaveLength(3);
+    expect(tags).toHaveLength(4);
     for (const tag of tags) expect(tag).toContain('disabled=""');
   });
 

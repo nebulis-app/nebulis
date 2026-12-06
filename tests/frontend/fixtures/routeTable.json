@@ -75,6 +75,11 @@
     "export": null
   },
   {
+    "path": "/logbook",
+    "module": "./pages/Logbook",
+    "export": "Logbook"
+  },
+  {
     "path": "/object/:objectId",
     "module": "./pages/ObjectDetail",
     "export": "ObjectDetail"
@@ -105,9 +110,29 @@
     "export": "PlannerPage"
   },
   {
+    "path": "/print/logbook",
+    "module": "./pages/print/LogbookReport",
+    "export": "LogbookReport"
+  },
+  {
+    "path": "/print/night/:objectId/:date",
+    "module": "./pages/print/NightReport",
+    "export": "NightReport"
+  },
+  {
+    "path": "/print/object/:objectId",
+    "module": "./pages/print/ObjectReport",
+    "export": "ObjectReport"
+  },
+  {
     "path": "/settings",
     "module": "./pages/Settings",
     "export": "SettingsPage"
+  },
+  {
+    "path": "/sky",
+    "module": "./pages/SkyMapPage",
+    "export": "SkyMapPage"
   },
   {
     "path": "/storage",

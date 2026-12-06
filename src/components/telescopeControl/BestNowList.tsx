@@ -19,6 +19,7 @@ import { Tip } from '../ui/Tip';
 import { ControlObjectModal, type ImageNowMosaic } from './ControlObjectModal';
 import type { PlannerTarget } from '../../lib/api/planner';
 import { FILTER_ON } from '../filters/selection';
+import { setUiSetting } from '../../lib/uiSettings';
 
 interface Props {
   isDark: boolean;
@@ -58,7 +59,7 @@ function readStored(): { kinds: BestNowKind[]; hideImaged: boolean } {
 }
 
 function writeStored(value: { kinds: BestNowKind[]; hideImaged: boolean }): void {
-  try { localStorage.setItem(FILTERS_KEY, JSON.stringify(value)); } catch { /* the choice just is not remembered */ }
+  try { setUiSetting(FILTERS_KEY, JSON.stringify(value)); } catch { /* the choice just is not remembered */ }
 }
 
 /**

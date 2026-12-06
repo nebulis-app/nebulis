@@ -1,5 +1,5 @@
 /**
- * Page header for Explore: title, the Discover / Wishlist tabs and the global
+ * Page header for Explore: title, the Discover / Wishlist tabs and the Sky map link and the global
  * search on one row, so the pictures start near the top of the window. On a
  * phone it stacks as title, search, tabs, which keeps the tabs sitting on the
  * rule they underline.
@@ -27,7 +27,9 @@ export function ExploreHeader({ isDark, tabs, children }: Props) {
         {t('explore.hero.title')}
       </h1>
       <div className="order-3 -mb-px w-full self-end md:order-2 md:w-auto">{tabs}</div>
-      <div className="order-2 w-full md:order-3 md:ml-auto md:w-auto md:max-w-xl md:flex-1">{children}</div>
+      <div className="order-2 flex w-full items-center gap-2 md:order-3 md:ml-auto md:w-auto md:max-w-xl md:flex-1">
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </header>
   );
 }

@@ -15,10 +15,12 @@
     "observations": "Observaciones",
     "forecast": "Pronóstico",
     "planner": "Planificador",
+    "sky": "Mapa del cielo",
     "control": "Control",
     "explore": "Explorar",
     "catalogs": "Catálogos",
     "calibrations": "Calibraciones",
+    "logbook": "Bitácora",
     "settings": "Configuración",
     "help": "Ayuda"
   },
@@ -393,5 +395,11 @@
   "heroToggle": {
     "collapse": "Contraer banner",
     "expand": "Expandir banner"
+  },
+  "print": {
+    "back": "Volver",
+    "hint": "Para un PDF, elige «Guardar como PDF» en el cuadro de impresión.",
+    "print": "Imprimir / PDF",
+    "footer": "Nebulis · impreso el {{date}}"
   }
 }

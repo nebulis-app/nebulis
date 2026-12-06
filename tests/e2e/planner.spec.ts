@@ -115,6 +115,13 @@ test.describe('Planner Page', () => {
     expect(restored.find(p => p.id === 1)?.startTime).toBe(at(1));
   });
 
+  // Each row carries its own night on the schedule's clock, so two targets compare without opening either.
+  test('a library row shows when the target is up tonight', async ({ page }) => {
+    const bars = page.locator('[data-night-bar]');
+    await expect(bars.first()).toBeVisible();
+    expect(await bars.count()).toBeGreaterThan(1);
+  });
+
   // The chevron on a library row expands a condensed altitude chart inline,
   // as an alternative to opening the full details modal. Distinct from the
   // modal's own chart (covered by "scrubbing the altitude chart..." below):

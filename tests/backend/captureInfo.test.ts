@@ -75,7 +75,8 @@ describe('parseCaptureInfo', () => {
       // `exp` arrives as a string; stored as a number.
       exposureSec: 60,
       gain: 60,
-      filter: 'Duo-Band',
+      // Older firmware's "Duo-Band", read under the filter's current name.
+      filter: 'HO',
       binning: '1*1',
       framesStacked: 209,
       framesTaken: 215,

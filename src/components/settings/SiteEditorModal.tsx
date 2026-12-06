@@ -398,7 +398,7 @@ export function SiteEditorModal({
 
 // ─── City / place autocomplete, scoped to this modal's local state ────────────
 
-function SiteLocationSearch({
+export function SiteLocationSearch({
   isDark,
   savedName,
   query,

@@ -16,6 +16,7 @@ export type TourStepId =
   | 'welcome'
   | 'library'
   | 'telescopes'
+  | 'sites'
   | 'sync'
   | 'planner'
   | 'processed'
@@ -76,6 +77,13 @@ const TOUR_STEPS: TourStep[] = [
     route: '/settings',
     placement: { side: 'right', align: 'center' },
     icon: 'telescope',
+  },
+  {
+    id: 'sites',
+    anchorKey: 'settings-nav-sky',
+    route: '/settings',
+    placement: { side: 'right', align: 'center' },
+    icon: 'compass',
   },
   {
     id: 'sync',

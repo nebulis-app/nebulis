@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockAllRoutes, ok } from './fixtures/mocks';
+import { mockFreshInstall, reachTelescopeStep } from './fixtures/onboarding';
 
 /**
  * Regression coverage for the guided tour auto-launching on top of the
@@ -27,11 +28,7 @@ test.describe('Guided tour vs What\'s New gating', () => {
     await mockAllRoutes(page);
 
     // Fresh install: no admin account yet, so App.tsx renders OnboardingModal.
-    await page.route('**/api/auth/status', r => r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(ok({ hasUsers: false, requiresSetup: true })),
-    }));
+    await mockFreshInstall(page);
 
     await page.route('**/api/meta/version', r => r.fulfill({
       status: 200,
@@ -62,7 +59,9 @@ test.describe('Guided tour vs What\'s New gating', () => {
 
     // Land on the onboarding wizard and skip it — the fastest legitimate path
     // to onboardingDismissed=true, which is what arms the tour's autoStart.
-    await expect(page.getByText('Create Admin Account')).toBeVisible();
+    // "Set up later" only exists on the telescope step: the account comes first.
+    await expect(page.getByText('Welcome to Nebulis')).toBeVisible();
+    await reachTelescopeStep(page);
     await page.getByRole('button', { name: 'Set up later' }).click();
 
     // The v2.0 screenshot reel opens automatically (never-seen-before version).
@@ -84,6 +83,7 @@ test.describe('Guided tour vs What\'s New gating', () => {
 
   test('"View full release notes" still opens them, and closing them ends the chain', async ({ page }) => {
     await page.goto('/');
+    await reachTelescopeStep(page);
     await page.getByRole('button', { name: 'Set up later' }).click();
     await expect(page.locator('h2:not(.sr-only)', { hasText: 'What\'s new in Nebulis 2.0' })).toBeVisible();
 
@@ -97,6 +97,7 @@ test.describe('Guided tour vs What\'s New gating', () => {
 
   test('tour auto-starts once the popup is dismissed with "Remind me later"', async ({ page }) => {
     await page.goto('/');
+    await reachTelescopeStep(page);
     await page.getByRole('button', { name: 'Set up later' }).click();
 
     const reelHeading = page.locator('h2:not(.sr-only)', { hasText: 'What\'s new in Nebulis 2.0' });

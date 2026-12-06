@@ -1,4 +1,40 @@
 {
+  "logbook": {
+    "kind": {
+      "observation": "Waarneming",
+      "problem": "Probleem",
+      "note": "Notitie"
+    },
+    "kindLabel": "Soort gebeurtenis",
+    "time": "Tijd",
+    "onlyObject": "Alleen {{name}}",
+    "placeholder": {
+      "observation": "Wat je zag: helder en rustig, koud, dauw op de tubus…",
+      "problem": "Wat misging: rotator vast bij de meridiaan, pooluitlijning twee keer gedaan…",
+      "note": "Een notitie over de nacht"
+    },
+    "text": "Wat er gebeurde",
+    "save": "Opslaan",
+    "add": "Noteren",
+    "cancel": "Annuleren",
+    "saveFailed": "De notitie kon niet worden opgeslagen",
+    "writtenAt": "Geen tijd opgegeven: wanneer het werd geschreven",
+    "keptTo": "Alleen {{name}}",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "confirmDelete": "Deze notitie verwijderen?",
+    "emptyAdmin": "Nog niets genoteerd voor deze nacht. Noteer wat je ziet en wat misgaat, terwijl het gebeurt.",
+    "empty": "Niets genoteerd voor deze nacht.",
+    "allNights": "Logboek van alle nachten",
+    "pageTitle": "Logboek",
+    "pageSubtitle": "Wat je zag en wat misging, nacht na nacht",
+    "night": "Nacht",
+    "allKinds": "Alles",
+    "imaged": "Gefotografeerd:",
+    "search": "Zoeken in het logboek",
+    "noMatch": "Geen notitie komt overeen.",
+    "emptyAll": "Nog niets genoteerd. Elke nacht heeft een tab Logboek, en hier kun je elke nacht noteren."
+  },
   "monthYearMenu": {
     "jumpToMonth": "Ga naar een maand",
     "showYear": "Toon {{year}}"
@@ -128,8 +164,24 @@
     "saveObservation": "Waarneming opslaan"
   },
   "observationDetail": {
-    "nightFacts": {"conditions": "Omstandigheden", "moon": "Maan", "location": "Locatie", "cloud": "{{label}}, {{percent}}% bewolking", "humidity": "{{percent}}% luchtvochtigheid", "wind": "Wind {{speed}}", "moonUp": "Maan {{percent}}% verlicht, {{degrees}}° van het doel", "moonDown": "Maan {{percent}}% verlicht, onder de horizon"},
-    "scopeLog": {"stacked_one": "{{formatted}} opname gestapeld", "stacked_other": "{{formatted}} opnamen gestapeld", "dropped_one": "{{formatted}} afgewezen", "dropped_other": "{{formatted}} afgewezen", "openHistory": "Openen in de geschiedenis van Bediening"},
+    "nightFacts": {
+      "gear": "Apparatuur",
+      "conditions": "Omstandigheden",
+      "moon": "Maan",
+      "location": "Locatie",
+      "cloud": "{{label}}, {{percent}}% bewolking",
+      "humidity": "{{percent}}% luchtvochtigheid",
+      "wind": "Wind {{speed}}",
+      "moonUp": "Maan {{percent}}% verlicht, {{degrees}}° van het doel",
+      "moonDown": "Maan {{percent}}% verlicht, onder de horizon"
+    },
+    "scopeLog": {
+      "stacked_one": "{{formatted}} opname gestapeld",
+      "stacked_other": "{{formatted}} opnamen gestapeld",
+      "dropped_one": "{{formatted}} afgewezen",
+      "dropped_other": "{{formatted}} afgewezen",
+      "openHistory": "Openen in de geschiedenis van Bediening"
+    },
     "frameReview": {
       "action": {
         "label": "Acties",
@@ -233,6 +285,7 @@
     },
     "tabs": {
       "telescopeLog": "Telescooplogboek",
+      "logbook": "Logboek",
       "sessionFiles": "Sessiebestanden",
       "images": "Afbeeldingen",
       "subframes": "Subframes",
@@ -417,7 +470,8 @@
       "move": "Verplaatsen naar een ander object",
       "moveTitle": "Verplaats de bestanden van deze sessie naar een ander object",
       "delete": "Sessie verwijderen",
-      "deleteTitle": "Waarneming verwijderen"
+      "deleteTitle": "Waarneming verwijderen",
+      "print": "Afdrukken / PDF"
     },
     "page": {
       "sessionDetails": "Sessiedetails",
@@ -648,6 +702,7 @@
       "notMeasured": "Niet gemeten",
       "column": {
         "time": "Tijd",
+        "angle": "Hoek",
         "score": "Score",
         "flags": "Markeringen",
         "stars": "Sterren",
@@ -683,6 +738,7 @@
       "timelineLabel": "Eén streepje per opname door de nacht, gekleurd naar cijfer",
       "sortHint": {
         "time": "Sorteren op opnametijd",
+        "angle": "Sorteren op camerahoek op de rotator. Flats corrigeren alleen opnamen met dezelfde hoek.",
         "score": "Sorteren op score, slechtste eerst",
         "flags": "Sorteren op hoeveel er mis is met de opname",
         "stars": "Sorteren op gevonden sterren",
@@ -776,6 +832,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} gepland. Openen in de planner."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Kalibratiebeelden zoeken",
+      "precalibrated": "Al gekalibreerd",
+      "notNeeded": "Niet nodig: geen flats om te kalibreren",
+      "status": {
+        "ok": "gevonden",
+        "warn": "gevonden, even nakijken",
+        "missing": "ontbreken",
+        "none": "niet nodig"
+      }
+    },
     "title": "Exporteren om te stacken",
     "close": "Sluiten",
     "intro": "De lights die je bewaart, met de darks, flats, flat darks en bias uit de kalibratiebibliotheek die erbij passen, in één ZIP klaar voor je stacksoftware.",
@@ -847,5 +914,48 @@
   "libraryIndexNotice": {
     "indexing": "Bibliotheek indexeren: {{done}} van {{total}} mappen",
     "unreachable": "Bibliotheekmap niet bereikbaar. De laatst bekende inhoud wordt getoond."
+  },
+  "printReport": {
+    "night": {
+      "kind": "Nacht",
+      "summary": "Samenvatting"
+    },
+    "object": {
+      "kind": "Object",
+      "summary": "Integratie",
+      "nights": "Nachten",
+      "printTitle": "Een afdrukbaar verslag van dit object, om af te drukken of als PDF op te slaan"
+    },
+    "integration": "Integratie",
+    "frames": "Opnamen",
+    "time": "Tijd",
+    "site": "Locatie",
+    "filter": "Filter",
+    "quality": "Kwaliteit van de opnamen",
+    "kept": "Behouden",
+    "rejected": "Afgewezen",
+    "gradedBad": "Als slecht beoordeeld",
+    "measured": "Gemeten",
+    "lights": "Lights",
+    "calibration": "Kalibratie",
+    "conditions": "Omstandigheden",
+    "temperature": "Temperatuur",
+    "dewPoint": "Dauwpunt",
+    "humidity": "Luchtvochtigheid",
+    "cloudCover": "Bewolking",
+    "wind": "Wind",
+    "notes": "Notities",
+    "logbook": "Logboek",
+    "nights": "Nachten",
+    "goal": "Doel",
+    "problems_one": "{{count}} probleem",
+    "problems_other": "{{count}} problemen",
+    "state": {
+      "ok": "gevonden",
+      "warn": "nakijken",
+      "missing": "ontbreken",
+      "none": "niet nodig"
+    },
+    "hardware": "Apparatuur"
   }
 }

@@ -1,4 +1,40 @@
 {
+  "logbook": {
+    "kind": {
+      "observation": "Beobachtung",
+      "problem": "Problem",
+      "note": "Notiz"
+    },
+    "kindLabel": "Art des Ereignisses",
+    "time": "Uhrzeit",
+    "onlyObject": "Nur {{name}}",
+    "placeholder": {
+      "observation": "Was Sie gesehen haben: klar und ruhig, kalt, Tau am Tubus…",
+      "problem": "Was schiefging: Rotator am Meridian hängen geblieben, Einnordung zweimal gemacht…",
+      "note": "Eine Notiz zur Nacht"
+    },
+    "text": "Was passiert ist",
+    "save": "Speichern",
+    "add": "Eintragen",
+    "cancel": "Abbrechen",
+    "saveFailed": "Eintrag konnte nicht gespeichert werden",
+    "writtenAt": "Keine Uhrzeit angegeben: Zeitpunkt des Eintrags",
+    "keptTo": "Nur {{name}}",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "confirmDelete": "Diesen Eintrag löschen?",
+    "emptyAdmin": "Für diese Nacht ist noch nichts eingetragen. Notieren Sie, was Sie sehen und was schiefgeht, während es passiert.",
+    "empty": "Für diese Nacht ist nichts eingetragen.",
+    "allNights": "Logbuch aller Nächte",
+    "pageTitle": "Logbuch",
+    "pageSubtitle": "Was Sie gesehen haben und was schiefging, Nacht für Nacht",
+    "night": "Nacht",
+    "allKinds": "Alle",
+    "imaged": "Aufgenommen:",
+    "search": "Logbuch durchsuchen",
+    "noMatch": "Kein Eintrag passt.",
+    "emptyAll": "Noch nichts eingetragen. Jede Nacht hat einen Logbuch-Tab, und hier können Sie jede Nacht eintragen."
+  },
   "monthYearMenu": {
     "jumpToMonth": "Zu einem Monat springen",
     "showYear": "{{year}} anzeigen"
@@ -128,8 +164,24 @@
     "saveObservation": "Beobachtung speichern"
   },
   "observationDetail": {
-    "nightFacts": {"conditions": "Bedingungen", "moon": "Mond", "location": "Standort", "cloud": "{{label}}, {{percent}} % Wolken", "humidity": "{{percent}} % Luftfeuchte", "wind": "Wind {{speed}}", "moonUp": "Mond zu {{percent}} % beleuchtet, {{degrees}}° vom Ziel", "moonDown": "Mond zu {{percent}} % beleuchtet, unter dem Horizont"},
-    "scopeLog": {"stacked_one": "{{formatted}} Bild gestapelt", "stacked_other": "{{formatted}} Bilder gestapelt", "dropped_one": "{{formatted}} verworfen", "dropped_other": "{{formatted}} verworfen", "openHistory": "Im Verlauf der Steuerung öffnen"},
+    "nightFacts": {
+      "gear": "Ausrüstung",
+      "conditions": "Bedingungen",
+      "moon": "Mond",
+      "location": "Standort",
+      "cloud": "{{label}}, {{percent}} % Wolken",
+      "humidity": "{{percent}} % Luftfeuchte",
+      "wind": "Wind {{speed}}",
+      "moonUp": "Mond zu {{percent}} % beleuchtet, {{degrees}}° vom Ziel",
+      "moonDown": "Mond zu {{percent}} % beleuchtet, unter dem Horizont"
+    },
+    "scopeLog": {
+      "stacked_one": "{{formatted}} Bild gestapelt",
+      "stacked_other": "{{formatted}} Bilder gestapelt",
+      "dropped_one": "{{formatted}} verworfen",
+      "dropped_other": "{{formatted}} verworfen",
+      "openHistory": "Im Verlauf der Steuerung öffnen"
+    },
     "frameReview": {
       "action": {
         "label": "Aktionen",
@@ -233,6 +285,7 @@
     },
     "tabs": {
       "telescopeLog": "Teleskop-Protokoll",
+      "logbook": "Logbuch",
       "sessionFiles": "Sitzungsdateien",
       "images": "Bilder",
       "subframes": "Subframes",
@@ -417,7 +470,8 @@
       "move": "Zu anderem Objekt verschieben",
       "moveTitle": "Die Dateien dieser Sitzung zu einem anderen Objekt verschieben",
       "delete": "Sitzung löschen",
-      "deleteTitle": "Beobachtung löschen"
+      "deleteTitle": "Beobachtung löschen",
+      "print": "Drucken / PDF"
     },
     "page": {
       "sessionDetails": "Sitzungsdetails",
@@ -648,6 +702,7 @@
       "notMeasured": "Nicht gemessen",
       "column": {
         "time": "Zeit",
+        "angle": "Winkel",
         "score": "Wertung",
         "flags": "Markierungen",
         "stars": "Sterne",
@@ -683,6 +738,7 @@
       "timelineLabel": "Eine Markierung je Bild über die Nacht, nach Note gefärbt",
       "sortHint": {
         "time": "Nach Aufnahmezeit sortieren",
+        "angle": "Nach Kamerawinkel am Rotator sortieren. Flats korrigieren nur Aufnahmen mit demselben Winkel.",
         "score": "Nach Wertung sortieren, schlechteste zuerst",
         "flags": "Danach sortieren, wie viel am Bild nicht stimmt",
         "stars": "Nach gefundenen Sternen sortieren",
@@ -776,6 +832,17 @@
     "plannedTitle": "{{name}}: {{status}}, {{planned}} geplant. Im Planer öffnen."
   },
   "stackingExport": {
+    "nightCalibration": {
+      "loading": "Kalibrierbilder werden zugeordnet",
+      "precalibrated": "Bereits kalibriert",
+      "notNeeded": "Nicht nötig: keine Flats zu kalibrieren",
+      "status": {
+        "ok": "gefunden",
+        "warn": "gefunden, bitte prüfen",
+        "missing": "fehlen",
+        "none": "nicht nötig"
+      }
+    },
     "title": "Export zum Stacken",
     "close": "Schließen",
     "intro": "Die behaltenen Lights mit den passenden Darks, Flats, Flat-Darks und Bias aus der Kalibrierbibliothek, in einem ZIP für deine Stacking-Software.",
@@ -847,5 +914,48 @@
   "libraryIndexNotice": {
     "indexing": "Bibliothek wird indiziert: {{done}} von {{total}} Ordnern",
     "unreachable": "Bibliotheksordner nicht erreichbar. Es wird der zuletzt bekannte Inhalt angezeigt."
+  },
+  "printReport": {
+    "night": {
+      "kind": "Nacht",
+      "summary": "Zusammenfassung"
+    },
+    "object": {
+      "kind": "Objekt",
+      "summary": "Integration",
+      "nights": "Nächte",
+      "printTitle": "Ein druckbarer Bericht zu diesem Objekt, zum Drucken oder als PDF"
+    },
+    "integration": "Integration",
+    "frames": "Einzelbilder",
+    "time": "Zeit",
+    "site": "Standort",
+    "filter": "Filter",
+    "quality": "Bildqualität",
+    "kept": "Behalten",
+    "rejected": "Verworfen",
+    "gradedBad": "Als schlecht bewertet",
+    "measured": "Gemessen",
+    "lights": "Lights",
+    "calibration": "Kalibrierung",
+    "conditions": "Bedingungen",
+    "temperature": "Temperatur",
+    "dewPoint": "Taupunkt",
+    "humidity": "Luftfeuchtigkeit",
+    "cloudCover": "Bewölkung",
+    "wind": "Wind",
+    "notes": "Notizen",
+    "logbook": "Logbuch",
+    "nights": "Nächte",
+    "goal": "Ziel",
+    "problems_one": "{{count}} Problem",
+    "problems_other": "{{count}} Probleme",
+    "state": {
+      "ok": "gefunden",
+      "warn": "prüfen",
+      "missing": "fehlen",
+      "none": "nicht nötig"
+    },
+    "hardware": "Ausrüstung"
   }
 }

@@ -10,6 +10,7 @@ const stopDewHeater = vi.hoisted(() => vi.fn());
 const sendFirmwarePlan = vi.hoisted(() => vi.fn());
 const stopFirmwarePlan = vi.hoisted(() => vi.fn());
 const evaluatePreflight = vi.hoisted(() => vi.fn());
+const ensureFramesSaved = vi.hoisted(() => vi.fn());
 const profile = vi.hoisted(() => ({ id: 'seestar-1', kind: 'seestar-s50', hostname: '192.0.2.10', name: 'Seestar' }));
 const link = vi.hoisted(() => ({ tag: 'link' }));
 const autofocusAfterGoto = vi.hoisted(() => ({ on: false }));
@@ -37,6 +38,7 @@ vi.mock('../../server/lib/seestar/native/planView.js', () => ({ describeFirmware
 vi.mock('../../server/lib/seestar/native/prefs.js', () => ({ hasConnectionKey: () => true }));
 vi.mock('../../server/lib/seestar/focusGuard.js', () => ({ startFocusGuard, stopFocusGuard }));
 vi.mock('../../server/lib/seestar/dewHeater.js', () => ({ startDewHeater, stopDewHeater }));
+vi.mock('../../server/lib/seestar/native/frameSaving.js', () => ({ ensureFramesSaved }));
 
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { planRunRouter } from '../../server/routes/planRun';
@@ -62,10 +64,23 @@ beforeEach(() => {
   sendFirmwarePlan.mockResolvedValue({});
   stopFirmwarePlan.mockResolvedValue({});
   evaluatePreflight.mockReturnValue({ ok: true, items: [] });
+  ensureFramesSaved.mockReset().mockResolvedValue({ outcome: 'alreadyOn' });
 });
 
 const send = (body: Record<string, unknown>) => fetch(`${base}/plan-runs/telescope-plan`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ telescopeId: profile.id, sessionIds: [1], ...body }),
+});
+
+describe('frame saving before a plan', () => {
+  it('makes sure the telescope saves its frames before the plan is sent, and not for a blocked plan', async () => {
+    await send({});
+    expect(ensureFramesSaved).toHaveBeenCalledWith(profile.id, link, 'plan');
+    expect(ensureFramesSaved.mock.invocationCallOrder[0]).toBeLessThan(sendFirmwarePlan.mock.invocationCallOrder[0]);
+    ensureFramesSaved.mockClear();
+    evaluatePreflight.mockReturnValue({ ok: false, items: [{ code: 'noKey', level: 'fail' }] });
+    await send({});
+    expect(ensureFramesSaved).not.toHaveBeenCalled();
+  });
 });
 
 describe('autofocus on a plan sent to the telescope', () => {

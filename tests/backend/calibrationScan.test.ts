@@ -190,7 +190,23 @@ describe('listCalibrationLibrary', () => {
     expect(biasSub.files[0].info?.exposureSec).toBeUndefined();
 
     const flatSub = mixed.subfolders.find(s => s.name === 'flat')!;
-    expect(flatSub.files[0].info).toMatchObject({ gain: 2, binning: 1, filterLabel: 'IR1', camera: 'cam_0' });
+    // The IR-cut position is named after the filter the lights carry.
+    expect(flatSub.files[0].info).toMatchObject({ gain: 2, binning: 1, filterLabel: 'Astro', camera: 'cam_0' });
+  });
+
+  it("names a Dwarf 3 tele flat's IR-cut position after its filter (VIS, Astro, HO)", () => {
+    const profile = createProfile({ name: 'Dwarf 3 flats', kind: 'dwarf-3', connectionType: 'local', localPath: '/tmp/dwarf3-flats' });
+    const flatDir = path.join(getArchiveDir(profile.id), 'CALI_FRAME', 'flat');
+    for (const ir of [0, 1, 2]) writeFrame(path.join(flatDir, 'cam_0'), `flat_gain_2_bin_1_ir_${ir}.fits`);
+    writeFrame(path.join(flatDir, 'cam_1'), 'flat_gain_2_bin_1_ir_2.fits');
+
+    const flatSub = listCalibrationLibrary().find(g => g.scope === profile.id)!.subfolders.find(s => s.name === 'flat')!;
+    const label = (name: string) => flatSub.files.find(f => f.name === name)?.info?.filterLabel;
+    expect(label('cam_0/flat_gain_2_bin_1_ir_0.fits')).toBe('VIS');
+    expect(label('cam_0/flat_gain_2_bin_1_ir_1.fits')).toBe('Astro');
+    expect(label('cam_0/flat_gain_2_bin_1_ir_2.fits')).toBe('HO');
+    // The wide camera's positions are not confirmed: left as they are.
+    expect(label('cam_1/flat_gain_2_bin_1_ir_2.fits')).toBe('IR2');
   });
 
   // Real-shape fixture from an actual Dwarf 3 export that had accumulated

@@ -1,6 +1,7 @@
 /**
- * What Nebulis copies from a telescope by itself after imaging, for each telescope (`scopeAutoSync.ts`). Every switch is off until
- * someone turns it on in Setup on the Control page. `syncSubFrames` is its own choice, not the telescope profile's sub-frame setting.
+ * What Nebulis copies from a telescope by itself after imaging, for each telescope (`scopeAutoSync.ts`). The sync switches are off until
+ * someone turns them on in Setup on the Control page. `syncSubFrames` is its own choice, not the telescope profile's sub-frame setting.
+ * `keepFramesSaved` is on by default: before imaging, Nebulis makes sure the telescope saves its sub-frames (`native/frameSaving.ts`).
  */
 import { z } from 'zod';
 import db from '../db.js';
@@ -12,15 +13,18 @@ export interface ScopeSyncConfig {
   syncAfterManualRun: boolean;
   /** Also copy the sub-frame files, for both of the above. */
   syncSubFrames: boolean;
+  /** Before a plan, mosaic or run starts, turn on the telescope's "Save every frame" if it saves no frames. */
+  keepFramesSaved: boolean;
 }
 
-export const SCOPE_SYNC_DEFAULTS: ScopeSyncConfig = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false };
+export const SCOPE_SYNC_DEFAULTS: ScopeSyncConfig = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true };
 
 /** The body of a save: any subset of the switches. */
 export const scopeSyncConfigPatchSchema = z.object({
   syncAfterPlanTarget: z.boolean(),
   syncAfterManualRun: z.boolean(),
   syncSubFrames: z.boolean(),
+  keepFramesSaved: z.boolean(),
 }).partial().strict();
 
 /** The stored switches, with the default for any that is missing or not a boolean (an old row, a hand-edited one). */

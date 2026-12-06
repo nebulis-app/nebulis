@@ -20,7 +20,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal,
-  PackageCheck, Pencil, Play, PlusCircle, RefreshCw, Shuffle, Star, Telescope, Trash2,
+  PackageCheck, Pencil, Play, PlusCircle, Printer, RefreshCw, Shuffle, Star, Telescope, Trash2,
 } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
@@ -132,6 +132,8 @@ interface Props {
   /** Opens the planner with this object searched. Null when it has no
    *  coordinates to plan against. */
   onPlan: (() => void) | null;
+  /** Opens the object's printable report. */
+  onPrint?: (() => void) | null;
   onEditDetails: (() => void) | null;
   onDelete: (() => void) | null;
   /** Opens the Reclassify modal: move everything under this object to a
@@ -171,7 +173,7 @@ export function ObjectHero({
   isFavorite, onToggleFavorite,
   processingStatus, onChangeProcessingStatus,
   onAddObservation, nextStep = null, onCompare, onCombine, onStackingExport, onFraming, onDownloadAll, downloadPending = false, onSyncAllSubframes,
-  onPlan, onEditDetails, onDelete, onReclassify,
+  onPlan, onPrint = null, onEditDetails, onDelete, onReclassify,
   objectId, hideTargetActions = false,
 }: Props) {
   const { t } = useTranslation('library');
@@ -257,6 +259,10 @@ export function ObjectHero({
       onSelect: downloadPending ? undefined : () => setShowDownloadConfirm(true),
     });
   }
+  if (onPrint) {
+    demotedActions.push({ id: 'print', icon: Printer, label: tObs('observationDetail.hero.print'), title: tObs('printReport.object.printTitle'), onSelect: onPrint });
+  }
+
 
   return (
     <section

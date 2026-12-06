@@ -176,9 +176,9 @@ router.get('/objects/:objectId', (req: Request, res: Response) => {
 
 // ─── Object thumbnail (from local library) ──────────────────────────
 
-router.get('/objects/:objectId/thumbnail', (req: Request, res: Response) => {
+router.get('/objects/:objectId/thumbnail', async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
-  const data = getLocalThumbnail(objectId);
+  const data = await getLocalThumbnail(objectId);
 
   if (!data) {
     res.apiError(404, 'NO_THUMBNAIL', 'No thumbnail found in local library. Run a sync first.');

@@ -20,8 +20,9 @@ describe('pack tier membership', () => {
   it('lets a self-contained pack carry a cross-listed object without taking ownership', () => {
     expect(ownedMembers('abell')).toContain('SH2-274'); // Abell 21, the Medusa Nebula
     expect(ownerTier('SH2-274')).toBe('sharpless');
-    expect(ownedMembers('berkeley')).toContain('NGC7822'); // Berkeley 59
-    expect(ownerTier('NGC7822')).toBe('popular');
+    // Berkeley 59 is its own record (the cluster inside NGC 7822), so the Berkeley pack owns it.
+    expect(ownedMembers('berkeley')).toContain('BERK59');
+    expect(ownedMembers('berkeley')).not.toContain('NGC7822');
   });
 
   it('makes the catalog packs self-contained', () => {

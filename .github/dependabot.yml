@@ -1,0 +1,33 @@
+# npm: one pull request a week for the minor and patch updates, grouped so they do not pile
+# up, plus Dependabot's own security updates; majors stay a deliberate upgrade.
+#
+# Docker: keeps the Docker image's pinned base images (docker/Dockerfile) current: one pull request a
+# week with the new Node 24 version and digests, for the Alpine build stage and the Debian
+# runtime together. A new Node major is left to a deliberate upgrade.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+    groups:
+      node-base-images:
+        patterns: ["node"]
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: chore(docker)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: chore(deps)

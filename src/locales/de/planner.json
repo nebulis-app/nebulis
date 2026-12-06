@@ -179,6 +179,7 @@
     "peaksAt": "{{deg}}°",
     "peaksAtAround": "{{deg}}° · Höchststand {{time}}",
     "peaksAtTitle": "Erreicht {{deg}}° in dieser Nacht",
+    "upWindowTitle": "Über Ihrer Mindesthöhe von {{from}} bis {{to}}. Der Strich ist der höchste Punkt.",
     "peaksAtAroundTitle": "Erreicht {{deg}}° gegen {{time}}",
     "showDetailsFor": "Details für {{name}} anzeigen",
     "showDetails": "Details anzeigen",
@@ -256,6 +257,7 @@
     "planTonightTitle": "Heute planen: {{length}} am höchsten freien Punkt",
     "planAnotherNight": "Andere Nacht planen …",
     "openPlanner": "Planer öffnen",
+    "openCatalogs": "Kataloge öffnen",
     "scheduledToastMany": "{{count}} Ziele für heute Nacht eingeplant",
     "scheduledToast": "{{name}} eingeplant für {{start}}–{{end}}",
     "scheduledAt": "Geplant {{range}}",
@@ -280,8 +282,14 @@
     "scheduleFailedNoRoom": "{{name}} konnte nicht hinzugefügt werden. Im heutigen Zeitfenster ist nicht genug Zeit für einen vollständigen Block übrig.",
     "scheduleFailedSomeNoRoom": "{{scheduled}} von {{total}} hinzugefügt. Der Rest passte nicht mehr in das verbleibende heutige Zeitfenster.",
     "notesPlaceholder": "Notiz hinzufügen...",
-    "searchPlaceholder": "Wunschliste durchsuchen...",
+    "searchPlaceholder": "Wunschliste filtern...",
     "sortLabel": "Sortieren:",
+    "viewButton": "Ansicht",
+    "viewLabel": "Ansichtsoptionen",
+    "layoutHeading": "Layout",
+    "layoutGrid": "Karten",
+    "layoutList": "Liste",
+    "sortHeading": "Sortieren nach",
     "sortPriority": "Priorität",
     "sortName": "Name",
     "sortMagnitude": "Helligkeit",
@@ -309,6 +317,8 @@
     "windowUnavailable": "Koordinaten für dieses Objekt nicht gefunden.",
     "setLocationForWindow": "Legen Sie Ihren Standort in den Einstellungen fest, um das beste Aufnahmefenster zu sehen.",
     "openInPlanner": "{{name}} im Planer öffnen",
+    "openInSkyMap": "In der Himmelskarte öffnen",
+    "openInSkyMapNamed": "{{name}} in der Himmelskarte öffnen",
     "findSimilar": "Mehr wie {{name}} in Entdecken finden",
     "checkingTonight": "Heute Nacht wird geprüft..."
   },
@@ -357,7 +367,8 @@
     "addToWishlist": "Zur Wunschliste hinzufügen",
     "viewLargerImage": "Größeres Bild anzeigen",
     "referenceImageAlt": "Referenzbild von {{id}}",
-    "planNight": "Nacht planen"
+    "planNight": "Nacht planen",
+    "showOnSkyMap": "Auf der Himmelskarte zeigen"
   },
   "planCalendar": {
     "previousMonth": "Vorheriger Monat",
@@ -632,5 +643,141 @@
     "objectTitle": "Wo er steht",
     "openPlanner": "Einplanen",
     "ephemeris": "Ephemeriden von {{designation}} (JPL)"
+  },
+  "skyMap": {
+    "title": "Himmelskarte",
+    "backTo": "Zurück zu {{page}}",
+    "back": "Zurück",
+    "subtitle": "Der Himmel heute Nacht über {{site}}: was du fotografiert hast, was auf deiner Wunschliste steht und der Rest des Katalogs.",
+    "subtitleNoSite": "Der Himmel heute Nacht: was du fotografiert hast, was auf deiner Wunschliste steht und der Rest des Katalogs.",
+    "locationPrompt": "Lege deinen Standort fest, um deinen Himmel zu sehen.",
+    "loading": "Himmel wird geladen…",
+    "loadFailed": "Deine Objekte konnten nicht geladen werden. Die Sterne werden weiter angezeigt.",
+    "filterLabel": "Auf der Karte zeigen",
+    "status": {
+      "imaged": "Fotografiert",
+      "wishlist": "Wunschliste",
+      "catalog": "Katalog"
+    },
+    "resetView": "Ansicht zurücksetzen",
+    "canvasLabel": "Himmelskarte von {{site}} um {{time}}. Mit der Liste deiner Objekte neben der Karte wählst du sie per Tastatur aus.",
+    "fold": {
+      "hide": "{{panel}} einklappen",
+      "show": "{{panel}} anzeigen"
+    },
+    "hint": "Ziehen zum Verschieben, mit zwei Fingern oder dem Mausrad zoomen, ein Objekt antippen für Details.",
+    "time": {
+      "label": "Uhrzeit in der Nacht",
+      "now": "Jetzt",
+      "shownAt": "Himmel um {{time}}"
+    },
+    "marks": {
+      "sunset": "Sonnenuntergang",
+      "nightFalls": "Dunkel",
+      "nightEnds": "Morgen",
+      "sunrise": "Sonnenaufgang",
+      "imagingShort": "Aufnahme {{from}} bis {{to}}"
+    },
+    "moonShortUp": "Mond {{percent}} %, {{alt}}° hoch",
+    "moonShortDown": "Mond {{percent}} %, unter dem Horizont",
+    "moonGlare": "Der schattierte Kreis um den Mond zeigt, wo er ein Breitbandziel überstrahlt.",
+    "fov": {
+      "show": "Bildfeld",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Drehung {{deg}}°",
+      "columns": "Mosaikspalten",
+      "rows": "Mosaikzeilen"
+    },
+    "panel": {
+      "empty": "Tippe ein Objekt auf der Karte an oder wähle eines aus der Liste, um zu sehen, wo es steht, und es einzurahmen.",
+      "close": "Schließen",
+      "type": "Typ",
+      "magnitude": "Helligkeit",
+      "altitude": "Höhe",
+      "azimuth": "Azimut",
+      "status": "Status",
+      "at": "Um",
+      "belowHorizon": "Zu dieser Zeit unter dem Horizont.",
+      "blocked": "Aufgegangen, aber hinter deinem Horizont oder außerhalb deines sichtbaren Himmels.",
+      "openObject": "Objektseite öffnen",
+      "openCatalog": "Katalogseite öffnen",
+      "distance": "Entfernung"
+    },
+    "list": {
+      "title": "Deine Objekte oben",
+      "folded": "Deine Objekte oben: {{count}}",
+      "empty": "Keines deiner fotografierten Objekte oder Wunschziele steht zu dieser Zeit über dem Horizont.",
+      "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Ansicht",
+      "sky": "Himmel",
+      "universe": "Universum"
+    },
+    "tools": {
+      "play": "Die Nacht abspielen",
+      "pause": "Pause",
+      "download": "Als Bild herunterladen",
+      "layers": "Ebenen",
+      "fullscreen": "Vollbild",
+      "exitFullscreen": "Vollbild beenden"
+    },
+    "search": {
+      "label": "Ziel finden",
+      "placeholder": "Ziel finden…"
+    },
+    "sky": {
+      "title": "Der Himmel heute Nacht"
+    },
+    "universe": {
+      "galacticCenter": "Galaktisches Zentrum",
+      "sun": "Sonne",
+      "youAreHere": "Sie sind hier",
+      "arms": {
+        "perseus": "Perseus-Arm",
+        "sagittariusCarina": "Sagittarius-Carina-Arm",
+        "scutumCentaurus": "Scutum-Centaurus-Arm",
+        "norma": "Norma-Arm",
+        "outer": "Äußerer Arm",
+        "local": "Lokaler Arm"
+      },
+      "canvasLabel": "Die Milchstraße von oben, mit Ihren Zielen in ihrer Entfernung",
+      "minimap": "Milchstraße · von oben",
+      "wider": "Ansicht größer als die Galaxis",
+      "viewWidth": "Breite der Ansicht",
+      "region": {
+        "milkyWay": "Milchstraße"
+      },
+      "title": {
+        "milkyWay": "Die Milchstraße",
+        "localGroup": "Die Lokale Gruppe",
+        "deepSky": "Der tiefe Himmel"
+      },
+      "across": "{{width}} breit · maßstabsgetreu",
+      "noDistances": "Für keines der gezeigten Objekte ist eine Entfernung bekannt.",
+      "unit": {
+        "ly": "Lj",
+        "kly": "kLj",
+        "Mly": "Mio. Lj",
+        "Gly": "Mrd. Lj"
+      }
+    },
+    "stellarium": {
+      "layers": "Stellarium-Ebenen",
+      "layer": {
+        "constellations": "Sternbilder",
+        "atmosphere": "Atmosphäre",
+        "landscape": "Boden",
+        "azGrid": "Azimutales Gitter",
+        "eqGrid": "Äquatoriales Gitter",
+        "dsos": "Deep-Sky-Objekte",
+        "milkyway": "Milchstraße",
+        "dss": "Himmelsdurchmusterung"
+      },
+      "picked": "Am Himmel gewählt",
+      "otherNames": "Auch bekannt als",
+      "creditBy": "Himmel von",
+      "source": "Quellcode (AGPL-3.0)"
+    }
   }
 }

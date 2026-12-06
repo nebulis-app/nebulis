@@ -192,6 +192,45 @@ test.describe('Seestar control page', () => {
     await expect(page.getByRole('button', { name: 'Go to', exact: true })).toBeDisabled();
   });
 
+  test('goes to a coordinate pair pasted into the search box', async ({ page }) => {
+    await setup(page, connected);
+    await page.route('**/api/explore/search**', r => r.fulfill(json(ok({ results: [], total: 0, constellation: null, locationSet: true }))));
+    const slews: unknown[] = [];
+    await page.route('**/api/telescopes/seestar-1/control/slew', async r => {
+      slews.push(r.request().postDataJSON());
+      await r.fulfill(json(ok({ ...connected, mount: { ...connected.mount, slewing: true } })));
+    });
+    await page.goto('/control/seestar-1');
+
+    // As Stellarium and SIMBAD copy it out: RA then signed Dec on one line.
+    await page.getByLabel('Search for an object').fill('05 35 17.3 -05 23 28');
+    const typed = page.getByTestId('goto-typed-coordinates');
+    await expect(typed).toContainText('05h 35m 17.3s');
+    await expect(typed).toContainText('-05° 23′ 28″');
+    await typed.click();
+    await expect(page.getByRole('textbox', { name: 'Right ascension' })).toHaveValue('05h 35m 17.3s');
+    await expect(page.getByRole('textbox', { name: 'Declination' })).toHaveValue('-05° 23′ 28″');
+    await page.getByRole('button', { name: 'Go to', exact: true }).click();
+    await expect.poll(() => slews.length).toBe(1);
+    expect(slews[0]).toMatchObject({ ra: expect.closeTo(5.588139, 4), dec: expect.closeTo(-5.391111, 4) });
+  });
+
+  test('reads RA in degrees with a degree sign and says how it was read', async ({ page }) => {
+    await setup(page, connected);
+    await page.goto('/control/seestar-1');
+    await page.getByRole('button', { name: 'Enter coordinates' }).click();
+    const ra = page.getByRole('textbox', { name: 'Right ascension' });
+    await ra.fill('83.82');
+    await page.getByRole('textbox', { name: 'Declination' }).fill('-5.39');
+    // Too big for hours: the alert says to add a degree sign rather than a plain "not valid".
+    await expect(page.getByRole('alert')).toContainText('83.82°');
+    await ra.fill('83.82°');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByTestId('goto-ra-read')).toHaveText('= 05h 35m 16.8s');
+    await expect(page.getByTestId('goto-dec-read')).toHaveText('= -05° 23′ 24″');
+    await expect(page.getByRole('button', { name: 'Go to', exact: true })).toBeEnabled();
+  });
+
   test('finds Uranus by name, images it with the telescope\'s planet view and drives that view\'s controls', async ({ page }) => {
     await setup(page, connected);
     await page.route('**/api/explore/search**', r => r.fulfill(json(ok({ results: [], total: 0, constellation: null, locationSet: true }))));

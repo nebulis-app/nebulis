@@ -179,6 +179,7 @@
     "peaksAt": "{{deg}}°",
     "peaksAtAround": "{{deg}}° · piek {{time}}",
     "peaksAtTitle": "Bereikt deze nacht een maximale hoogte van {{deg}}°",
+    "upWindowTitle": "Boven uw minimumhoogte van {{from}} tot {{to}}. De streep is het hoogste punt.",
     "peaksAtAroundTitle": "Bereikt rond {{time}} een maximale hoogte van {{deg}}°",
     "showDetailsFor": "Toon details voor {{name}}",
     "showDetails": "Details tonen",
@@ -256,6 +257,7 @@
     "planTonightTitle": "Plan vannacht: {{length}} op het hoogste beschikbare punt",
     "planAnotherNight": "Een andere nacht plannen…",
     "openPlanner": "Planner openen",
+    "openCatalogs": "Catalogi openen",
     "scheduledToastMany": "{{count}} doelen gepland voor vannacht",
     "scheduledToast": "{{name}} gepland van {{start}} tot {{end}}",
     "scheduledAt": "Gepland {{range}}",
@@ -280,8 +282,14 @@
     "scheduleFailedNoRoom": "{{name}} kon niet worden toegevoegd. Er is vannacht niet genoeg tijd over voor een volledig blok.",
     "scheduleFailedSomeNoRoom": "{{scheduled}} van {{total}} toegevoegd. De overige objecten pasten niet in de resterende waarneemperiode voor vannacht.",
     "notesPlaceholder": "Voeg een notitie toe...",
-    "searchPlaceholder": "Zoek in je verlanglijst...",
+    "searchPlaceholder": "Filter je verlanglijst...",
     "sortLabel": "Sorteren:",
+    "viewButton": "Weergave",
+    "viewLabel": "Weergaveopties",
+    "layoutHeading": "Indeling",
+    "layoutGrid": "Kaarten",
+    "layoutList": "Lijst",
+    "sortHeading": "Sorteren op",
     "sortPriority": "Prioriteit",
     "sortName": "Naam",
     "sortMagnitude": "Magnitude",
@@ -309,6 +317,8 @@
     "windowUnavailable": "De coördinaten van dit object konden niet worden gevonden.",
     "setLocationForWindow": "Stel je locatie in via Instellingen om de beste opnameperiode te zien.",
     "openInPlanner": "{{name}} openen in de planner",
+    "openInSkyMap": "Openen in de hemelkaart",
+    "openInSkyMapNamed": "{{name}} openen in de hemelkaart",
     "findSimilar": "Meer zoals {{name}} vinden in Verkennen",
     "checkingTonight": "Vannacht wordt gecontroleerd..."
   },
@@ -357,7 +367,8 @@
     "addToWishlist": "Toevoegen aan verlanglijst",
     "viewLargerImage": "Bekijk grotere afbeelding",
     "referenceImageAlt": "Referentiebeeld van {{id}}",
-    "planNight": "Een nacht plannen"
+    "planNight": "Een nacht plannen",
+    "showOnSkyMap": "Op de hemelkaart tonen"
   },
   "planCalendar": {
     "previousMonth": "Vorige maand",
@@ -632,5 +643,141 @@
     "objectTitle": "Waar hij staat",
     "openPlanner": "Inplannen",
     "ephemeris": "Efemeriden van {{designation}} (JPL)"
+  },
+  "skyMap": {
+    "title": "Hemelkaart",
+    "backTo": "Terug naar {{page}}",
+    "back": "Terug",
+    "subtitle": "De hemel van vannacht boven {{site}}: wat je hebt gefotografeerd, wat op je verlanglijst staat en de rest van de catalogus.",
+    "subtitleNoSite": "De hemel van vannacht: wat je hebt gefotografeerd, wat op je verlanglijst staat en de rest van de catalogus.",
+    "locationPrompt": "Stel je locatie in om je hemel te zien.",
+    "loading": "Hemel laden…",
+    "loadFailed": "Je objecten konden niet worden geladen. De sterren blijven zichtbaar.",
+    "filterLabel": "Op de kaart tonen",
+    "status": {
+      "imaged": "Gefotografeerd",
+      "wishlist": "Verlanglijst",
+      "catalog": "Catalogus"
+    },
+    "resetView": "Weergave herstellen",
+    "canvasLabel": "Hemelkaart van {{site}} om {{time}}. Met de lijst van je objecten naast de kaart kies je ze met het toetsenbord.",
+    "fold": {
+      "hide": "{{panel}} inklappen",
+      "show": "{{panel}} tonen"
+    },
+    "hint": "Sleep om te verschuiven, knijp of scroll om te zoomen, tik op een object voor details.",
+    "time": {
+      "label": "Tijdstip in de nacht",
+      "now": "Nu",
+      "shownAt": "Hemel om {{time}}"
+    },
+    "marks": {
+      "sunset": "Zonsondergang",
+      "nightFalls": "Donker",
+      "nightEnds": "Dageraad",
+      "sunrise": "Zonsopkomst",
+      "imagingShort": "Opname {{from}} tot {{to}}"
+    },
+    "moonShortUp": "Maan {{percent}}%, {{alt}}° hoog",
+    "moonShortDown": "Maan {{percent}}%, onder de horizon",
+    "moonGlare": "De gearceerde cirkel rond de maan is waar hij een breedbanddoel overstraalt.",
+    "fov": {
+      "show": "Beeldveld",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Rotatie {{deg}}°",
+      "columns": "Mozaïekkolommen",
+      "rows": "Mozaïekrijen"
+    },
+    "panel": {
+      "empty": "Tik op een object op de kaart, of kies er een uit de lijst, om te zien waar het staat en het in te kaderen.",
+      "close": "Sluiten",
+      "type": "Type",
+      "magnitude": "Magnitude",
+      "altitude": "Hoogte",
+      "azimuth": "Azimut",
+      "status": "Status",
+      "at": "Om",
+      "belowHorizon": "Op dit moment onder de horizon.",
+      "blocked": "Boven de horizon, maar achter je eigen horizon of buiten je zichtbare hemel.",
+      "openObject": "Objectpagina openen",
+      "openCatalog": "Cataloguspagina openen",
+      "distance": "Afstand"
+    },
+    "list": {
+      "title": "Je objecten boven",
+      "folded": "Je objecten boven: {{count}}",
+      "empty": "Geen van je gefotografeerde objecten of verlanglijstdoelen staat op dit moment boven de horizon.",
+      "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Weergave",
+      "sky": "Hemel",
+      "universe": "Heelal"
+    },
+    "tools": {
+      "play": "De nacht afspelen",
+      "pause": "Pauze",
+      "download": "Downloaden als afbeelding",
+      "layers": "Lagen",
+      "fullscreen": "Volledig scherm",
+      "exitFullscreen": "Volledig scherm sluiten"
+    },
+    "search": {
+      "label": "Doel zoeken",
+      "placeholder": "Doel zoeken…"
+    },
+    "sky": {
+      "title": "De hemel vannacht"
+    },
+    "universe": {
+      "galacticCenter": "Galactisch centrum",
+      "sun": "Zon",
+      "youAreHere": "U bent hier",
+      "arms": {
+        "perseus": "Perseusarm",
+        "sagittariusCarina": "Sagittarius-Carinaarm",
+        "scutumCentaurus": "Scutum-Centaurusarm",
+        "norma": "Winkelhaakarm",
+        "outer": "Buitenste arm",
+        "local": "Lokale arm"
+      },
+      "canvasLabel": "De Melkweg van bovenaf gezien, met uw doelen op hun afstand",
+      "minimap": "Melkweg · van bovenaf",
+      "wider": "Weergave breder dan de Melkweg",
+      "viewWidth": "Breedte van de weergave",
+      "region": {
+        "milkyWay": "Melkweg"
+      },
+      "title": {
+        "milkyWay": "De Melkweg",
+        "localGroup": "De Lokale Groep",
+        "deepSky": "De diepe hemel"
+      },
+      "across": "{{width}} breed · op ware schaal",
+      "noDistances": "Van geen van de getoonde objecten is al een afstand bekend.",
+      "unit": {
+        "ly": "lj",
+        "kly": "klj",
+        "Mly": "Mlj",
+        "Gly": "Glj"
+      }
+    },
+    "stellarium": {
+      "layers": "Stellarium-lagen",
+      "layer": {
+        "constellations": "Sterrenbeelden",
+        "atmosphere": "Atmosfeer",
+        "landscape": "Grond",
+        "azGrid": "Azimutaal raster",
+        "eqGrid": "Equatoriaal raster",
+        "dsos": "Deep-sky-objecten",
+        "milkyway": "Melkweg",
+        "dss": "Hemelatlas"
+      },
+      "picked": "Gekozen aan de hemel",
+      "otherNames": "Ook bekend als",
+      "creditBy": "Hemel door",
+      "source": "Broncode (AGPL-3.0)"
+    }
   }
 }

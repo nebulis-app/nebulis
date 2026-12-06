@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 import type { ScopeTelemetry } from '../../../lib/api/seestarScope';
 import { ArmPowerPanel } from './ArmPowerPanel';
+import { AutofocusPanel } from './AutofocusPanel';
 import { DewHeaterPanel } from './DewHeaterPanel';
 import { FocusGuardPanel } from './FocusGuardPanel';
 import { KeyManager } from './KeyManager';
@@ -70,6 +71,7 @@ export function SetupTab({ isDark, id, paneKey, compact, telemetry, busy, canEdi
         <div className={grid}>
           {telemetry && <PolarAlignPanel isDark={isDark} id={id} telemetry={telemetry} busy={busy} />}
           <FocusGuardPanel isDark={isDark} id={id} canEdit={canEdit} />
+          <AutofocusPanel isDark={isDark} canEdit={canEdit} />
         </div>
       ))}
 

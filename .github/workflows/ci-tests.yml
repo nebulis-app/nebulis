@@ -37,6 +37,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Known vulnerabilities in what ships: the production dependencies must have none rated
+      # high or critical. The dev tools are listed in the run's log without failing it, since
+      # some wait on upstream (@yao-pkg/pkg still pins tar 7).
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level high
+
+      - name: Audit dev dependencies (report only)
+        continue-on-error: true
+        run: pnpm audit --audit-level high
+
       # Cheap checks first, so a type or lint error fails in seconds rather than
       # after the whole suite. Neither was gated here before: `tsc` and `eslint`
       # ran only on a developer's machine, so both could regress unnoticed while
@@ -53,6 +63,17 @@ jobs:
 
       - name: Run tests with coverage
         run: pnpm test:coverage
+
+      # Every file index.html names must arrive before any route paints. The
+      # 2026-12-06 audit found 1.00 MiB of it was translations nobody read, and
+      # nothing here measured payload size, so it went unnoticed for months.
+      # Mirrors the Docker web stage: ensure the mirrored Stellarium files, build,
+      # then check the budget (scripts/check-web-payload.mjs).
+      - name: Web payload budget
+        run: |
+          node scripts/stellarium-files.mjs --ensure
+          pnpm exec vite build
+          node scripts/check-web-payload.mjs
 
       - name: Upload coverage report
         if: always()

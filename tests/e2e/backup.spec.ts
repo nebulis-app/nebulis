@@ -125,10 +125,8 @@ test.describe('Backup Status — running import', () => {
   });
 
   test('shows syncing in progress heading', async ({ page }) => {
-    await expect(
-      page.getByText(/syncing in progress/i)
-        .or(page.getByText(/sync/i).filter({ hasText: /progress/i }))
-    ).toBeVisible();
+    // The progress panel is a labeled region now that the page has no banner.
+    await expect(page.getByRole('region', { name: /syncing in progress/i })).toBeVisible();
   });
 
   test('shows the current object being imported', async ({ page }) => {

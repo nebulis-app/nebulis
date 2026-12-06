@@ -3,17 +3,16 @@
  *
  * The page answers three questions, in this order: is my library current, is
  * each telescope covered, and what has happened lately. That is why it is a
- * hero, a row of telescope cards, and a history list, rather than the three
- * equal-weight panels it used to be. The old page also carried a "Ready to
- * Sync" card that restated the header and a stat grid that only existed during
- * a run: both now live inside the hero, which is the one thing that changes
- * shape between idle and syncing.
+ * header, a row of telescope cards, and a history list, rather than the three
+ * equal-weight panels it used to be. The standard page header carries the
+ * figures and the sync action, and a progress panel appears under it only
+ * while a run is in flight.
  */
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, AlertTriangle, Ban, Telescope, Plus } from 'lucide-react';
+import { AlertTriangle, Ban, Telescope, Plus } from 'lucide-react';
 import {
   getImportStatus, triggerImport, cancelImport, getImportHistory,
   type ImportHistoryEntry, type ImportSkip,
@@ -22,7 +21,7 @@ import { getAllTelescopeStatus, listTelescopes, type TelescopeProfile } from '..
 import { useTheme } from '../hooks/useTheme';
 import { SkippedNotice } from '../components/SkippedNotice';
 import { DriveMismatchAction } from '../components/DriveMismatchAction';
-import { BackupHero, type BackupRollup } from '../components/backup/BackupHero';
+import { BackupHeader, type BackupRollup } from '../components/backup/BackupHeader';
 import { TelescopeCard, type TelescopeCardModel } from '../components/backup/TelescopeCard';
 import { AddTelescopeModal } from '../components/settings/AddTelescopeModal';
 import { SyncHistoryPanel } from '../components/backup/SyncHistoryPanel';
@@ -30,19 +29,14 @@ import { SkippedFilesModal } from '../components/backup/SkippedFilesModal';
 import { DeletedSessionsModal } from '../components/backup/DeletedSessionsModal';
 import { formatRelativeTime } from '../lib/timeFormat';
 
-/** How far back the hero's "recent" figures look, when history reaches that far. */
+/** How far back the header's "recent" figures look, when history reaches that far. */
 const WINDOW_DAYS = 30;
 /** Server caps the history page at 50 rows; the rollup asks for all of them. */
 const ROLLUP_ROWS = 50;
 
 export function BackupStatus() {
   const { t } = useTranslation('library');
-  const { isDark, isNight, isSpace } = useTheme();
-  // The hero is night-side in every theme (a picture of the sky), so it takes
-  // the bright accent hex directly rather than the light-mode-darkened token,
-  // matching the Library, Gallery and Observations banners.
-  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
+  const { isDark } = useTheme();
   const queryClient = useQueryClient();
 
   const [inspectSkip, setInspectSkip] = useState<ImportSkip | null>(null);
@@ -76,7 +70,7 @@ export function BackupStatus() {
     staleTime: 60_000,
   });
 
-  // Recent runs, for the hero figures and each card's "last synced". Shares the
+  // Recent runs, for the header figures and each card's "last synced". Shares the
   // ['import-history', ...] prefix with the history list so one invalidation
   // refreshes both.
   const { data: recentHistory, isLoading: historyLoading } = useQuery({
@@ -119,7 +113,7 @@ export function BackupStatus() {
   // The finished run's history row is written server-side right as `running`
   // flips back to false, so catching that transition (already visible here via
   // the 1s status poll while a sync is active) is enough to refresh the history
-  // and the hero figures the moment a run ends. No manual reload, and no
+  // and the header figures the moment a run ends. No manual reload, and no
   // polling of the history endpoint itself.
   const wasRunningRef = useRef(isRunning);
   useEffect(() => {
@@ -150,19 +144,10 @@ export function BackupStatus() {
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/"
-        className={`inline-flex items-center gap-2 text-sm font-medium transition ${
-          isDark ? 'text-slate-400 hover:text-accent-400' : 'text-slate-500 hover:text-accent-600'
-        }`}
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('backupStatus.backToLibrary')}
-      </Link>
-
-      <BackupHero
+      <BackupHeader
         status={status}
-        accent={accent}
+        isDark={isDark}
+        back={{ to: '/', label: t('backupStatus.backToLibrary') }}
         telescopesOnline={allTelescopeStatus?.filter(scope => scope.online).length ?? 0}
         telescopesTotal={allTelescopeStatus?.length ?? 0}
         rollup={rollup}
@@ -174,7 +159,7 @@ export function BackupStatus() {
         cancelPending={cancelMutation.isPending}
       />
 
-      {/* The full text of a failed or canceled run. The hero only flags that it
+      {/* The full text of a failed or canceled run. The header only flags that it
           happened: an SMB error runs long, and it reads far better on a panel
           than reversed out over artwork. */}
       {lastFailure && (
@@ -265,7 +250,7 @@ export function BackupStatus() {
 
       {/* Why the run brought fewer files than the telescope holds. A footnote to
           the figures above, so it sits after the sources rather than wedged
-          between the hero and them. Shown in both states: it grows as a run
+          between the header and them. Shown in both states: it grows as a run
           walks each object, and the question is asked just as often once the
           run is over. Renders nothing when there is nothing to explain. */}
       <SkippedNotice
@@ -304,7 +289,7 @@ function lastSuccessFor(entries: ImportHistoryEntry[], telescopeId: string): str
 }
 
 /**
- * Roll the recent runs up into the figures the hero shows.
+ * Roll the recent runs up into the figures the header shows.
  *
  * `total` is the server's full history count. When it exceeds the rows we
  * fetched, the window may not actually reach back 30 days, so the label is

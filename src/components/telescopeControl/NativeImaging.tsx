@@ -19,6 +19,7 @@ import { useAutofocusAlways } from '../../hooks/useAutofocusAlways';
 import { MOSAIC_SCALE_MAX, MOSAIC_SCALE_MIN, MOSAIC_SCALE_STEP, formatMosaicScale, snapMosaicScale } from '../../lib/seestarMosaic';
 import { NATIVE_EXPOSURES as EXPOSURES, NATIVE_KEYS as KEYS, storedNativeSettings, type NativeOptions as Options } from './nativeImagingOptions';
 import { STREAM_SAFETY_POLL_MS, useStreamLive } from '../../hooks/useControlStream';
+import { setUiSetting, type UiSettingKey } from '../../lib/uiSettings';
 
 interface Props {
   isDark: boolean;
@@ -58,7 +59,7 @@ function RunWatch({ isDark, watch }: { isDark: boolean; watch: NativeRunWatch })
   return (
     <div className="space-y-1.5 text-sm">
       {warnings.map(w => (
-        <p key={w} role="alert" className="rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-amber-600 dark:text-amber-400">{w}</p>
+        <p key={w} role="alert" className={`rounded-lg bg-amber-500/15 px-2.5 py-1.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>{w}</p>
       ))}
       {watch.trackingRestored && <p className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{m('trackingRestored')}</p>}
     </div>
@@ -148,7 +149,7 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
   });
   const solarRunning = running && current?.phase === 'live' && !current.stack;
 
-  const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* the choice still applies this visit */ } };
+  const remember = (key: UiSettingKey, value: string) => { try { setUiSetting(key, value); } catch { /* the choice still applies this visit */ } };
   const pickExposure = (value: number) => { setExposureS(value); remember(KEYS.exposure, String(value)); };
   const toggle = (key: keyof Options) => {
     const next = { ...options, [key]: !options[key] };
@@ -166,7 +167,7 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
     setOptions(previous => {
       if (previous.lightPollution === recommendedLp) return previous;
       const next = { ...previous, lightPollution: recommendedLp };
-      try { localStorage.setItem(KEYS.options, JSON.stringify(next)); } catch { /* the choice still applies this visit */ }
+      try { setUiSetting(KEYS.options, JSON.stringify(next)); } catch { /* the choice still applies this visit */ }
       return next;
     });
   }, [recommendedLp, targetKey]);
@@ -283,7 +284,7 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
             <OptionCheck isDark={isDark} label={m('planet.center')} hint={m('planet.centerHint')} checked={options.centerPlanet} disabled={!canStart} onChange={() => toggle('centerPlanet')} />
           )}
           {effectiveSolar === 'sun' && (
-            <label className="flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400">
+            <label className={`flex items-start gap-2 text-xs ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
               <input type="checkbox" className="mt-0.5" checked={solarFilterConfirmed} onChange={e => setFilterConfirmedFor(e.target.checked ? targetKey : '')} />
               <span>{m('solar.confirm')}</span>
             </label>
@@ -330,7 +331,7 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
                 value={mosaicAngle}
                 disabled={!canStart}
                 onChange={e => setMosaicAngle(Math.min(180, Math.max(-180, Math.round(Number(e.target.value) || 0))))}
-                className="w-20 rounded-lg border border-slate-300 bg-white px-1.5 py-0.5 text-right font-mono text-xs text-slate-900 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className={`w-20 rounded-lg border px-1.5 py-0.5 text-right font-mono text-xs disabled:opacity-40 ${isDark ? 'border-slate-700 bg-slate-950 text-slate-100' : 'border-slate-300 bg-white text-slate-900'}`}
                 aria-label={m('mosaic.rotation')}
               />
               <span className="opacity-60">°</span>

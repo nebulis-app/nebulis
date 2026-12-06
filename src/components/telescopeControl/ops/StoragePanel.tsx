@@ -10,16 +10,16 @@ import { SessionPanel } from '../../ui/Panel';
 import { SettingRow, Switch } from './settingsKit';
 import { SCOPE_SYNC_SETTINGS_KEY } from './helpers';
 import {
-  getScopeSyncSettings, saveScopeSyncSettings, type ScopeSyncConfig, type ScopeSyncSettings,
+  getScopeSyncSettings, saveScopeSyncSettings, type FrameSavingCheck, type ScopeSyncConfig, type ScopeSyncSettings,
 } from '../../../lib/api/seestarControl';
 
-const SWITCHES: ReadonlyArray<keyof ScopeSyncConfig> = ['syncAfterPlanTarget', 'syncAfterManualRun', 'syncSubFrames'];
-const OFF: ScopeSyncConfig = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false };
+const SWITCHES: ReadonlyArray<keyof ScopeSyncConfig> = ['syncAfterPlanTarget', 'syncAfterManualRun', 'syncSubFrames', 'keepFramesSaved'];
+const OFF: ScopeSyncConfig = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: false };
 
 export function StoragePanel({ isDark, id, canEdit }: { isDark: boolean; id: string; canEdit: boolean }) {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
-  const s = (key: string) => t(`telescopeControl.ops.storage.${key}`);
+  const s = (key: string, options?: Record<string, unknown>) => t(`telescopeControl.ops.storage.${key}`, options);
 
   const settings = useQuery({ queryKey: SCOPE_SYNC_SETTINGS_KEY(id), queryFn: () => getScopeSyncSettings(id), retry: false });
   const save = useMutation({
@@ -42,6 +42,8 @@ export function StoragePanel({ isDark, id, canEdit }: { isDark: boolean; id: str
           {SWITCHES.map(key => {
             const on = (config ?? OFF)[key];
             const label = s(`switches.${key}.label`);
+            // An older server has no frame-saving check: its switch is not offered.
+            if (key === 'keepFramesSaved' && config && config.keepFramesSaved === undefined) return null;
             return (
               <SettingRow key={key} isDark={isDark} label={label} hint={s(`switches.${key}.hint`)}>
                 <Switch isDark={isDark} label={label} checked={on} disabled={!canEdit || !config || save.isPending} onChange={next => save.mutate({ [key]: next })} />
@@ -49,7 +51,19 @@ export function StoragePanel({ isDark, id, canEdit }: { isDark: boolean; id: str
             );
           })}
         </div>
+        {config?.keepFramesSaved !== undefined && (
+          <p className={`text-xs ${settings.data?.frameSaving?.outcome === 'failed' ? 'text-red-500' : muted}`} aria-live="polite">
+            {frameSavingSentence(settings.data?.frameSaving ?? null, s)}
+          </p>
+        )}
       </div>
     </SessionPanel>
   );
+}
+
+/** The last frame-saving check, in a sentence: when it ran, what was about to start, and what it found or did. */
+function frameSavingSentence(check: FrameSavingCheck | null, s: (key: string, options?: Record<string, unknown>) => string): string {
+  if (!check) return s('frameSaving.none');
+  const when = new Date(check.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return s(`frameSaving.${check.outcome}`, { when, before: s(`before.${check.before}`), detail: (check.detail ?? '').replace(/[.\s]+$/, '') });
 }

@@ -39,6 +39,7 @@
  */
 import { getSettingsData } from './telescopes.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from './timezone.js';
+import { dwarfFilterName } from './dwarfFilters.js';
 
 export interface ParsedFilename {
   /** The name that was parsed. */
@@ -436,17 +437,20 @@ function parseFilenameFormat(filename: string): ParsedFilename {
   // to each other, which is the classic shape a static analyzer (and a
   // crafted filename) can turn into polynomial-time backtracking.
   const dwarfRawTeleMatch = filename.match(
-    /^(?:failed_)?(.+?)_(\d+(?:\.\d+)?s\d*)_([A-Za-z0-9-]+)_(\d{4})(\d{2})(\d{2})-(\d{6})\d*_\d+C\.(fits?|jpe?g|png)$/i,
+    /^(?:failed_)?(.+?)_(\d+(?:\.\d+)?)s\d*_([A-Za-z0-9-]+)_(\d{4})(\d{2})(\d{2})-(\d{6})\d*_\d+C\.(fits?|jpe?g|png)$/i,
   );
   if (dwarfRawTeleMatch) {
-    const [, target, , mode, y, mo, d, hms] = dwarfRawTeleMatch;
+    // `60s60` is the exposure (60 s) then the gain (60): only the exposure is kept, in the same `<n>s` form as the
+    // other devices' names.
+    const [, target, seconds, mode, y, mo, d, hms] = dwarfRawTeleMatch;
     const ts = `${y}${mo}${d}-${hms}`;
     return {
       type: 'sub',
       target,
-      filter: mode || undefined,
+      filter: dwarfFilterName(mode) || undefined,
       timestamp: ts,
       date: `${y}-${mo}-${d}`,
+      exposure: `${seconds}s`,
       extension: ext,
       isThumbnail: false,
     };
@@ -516,7 +520,7 @@ function parseFilenameFormat(filename: string): ParsedFilename {
       type: isSub ? 'sub' : 'stacked',
       subIndex: idx ? parseInt(idx) : undefined,
       target: target.replace(/_/g, ' '),
-      filter: mode || undefined,
+      filter: dwarfFilterName(mode) || undefined,
       timestamp: `${y}${mo}${d}-${hh}${mm}${ss}`,
       date: `${y}-${mo}-${d}`,
       extension: ext,
@@ -607,7 +611,7 @@ export function observingNightAnchor(now: Date, timeZone?: string | null): Date 
  * Defaults true (fails open) if the settings row can't be read for any
  * reason, matching the DB column's own default.
  */
-function groupingEnabled(): boolean {
+export function observingNightGroupingEnabled(): boolean {
   try {
     return getSettingsData().groupObservingNights !== false;
   } catch {
@@ -625,7 +629,7 @@ function groupingEnabled(): boolean {
  * outright when the user has turned grouping off in Settings.
  */
 export function observingNightDate(date: string, hms: string | null | undefined, fileName?: string): string {
-  if (!groupingEnabled()) return date;
+  if (!observingNightGroupingEnabled()) return date;
   return rolloverDateUnconditional(date, hms, fileName);
 }
 
@@ -695,7 +699,7 @@ export function sessionNightFor(parsed: ParsedFilename): string | null {
  * in Settings, since nothing rolls over in that mode anyway.
  */
 export function clampToNightSafeTime(hms: string): string {
-  if (!groupingEnabled()) return hms;
+  if (!observingNightGroupingEnabled()) return hms;
   const hour = parseInt(hms.slice(0, 2), 10);
   if (Number.isFinite(hour) && hour < OBSERVING_NIGHT_ROLLOVER_HOUR) {
     return `${String(OBSERVING_NIGHT_ROLLOVER_HOUR).padStart(2, '0')}${hms.slice(2)}`;

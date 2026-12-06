@@ -51,6 +51,8 @@ export interface SessionOptics {
   source: OpticsSource | null;
   /** What the FITS recorded, reported even when a choice outranks it. */
   fileFocalMm: number | null;
+  /** The camera the night's FITS named (INSTRUME), when known. */
+  fileCamera?: string | null;
 }
 
 /** The facts on a session row this needs. */
@@ -65,8 +67,11 @@ const stmts = {
   read: db.prepare<[string, string], SessionOpticsRow>(
     'SELECT opticalConfigId, fileFocalMm, focalResolved, telescopeId FROM librarySessions WHERE objectId = ? AND date = ?',
   ),
-  writeFocal: db.prepare<[number | null, string, string]>(
-    'UPDATE librarySessions SET fileFocalMm = ?, focalResolved = 1 WHERE objectId = ? AND date = ?',
+  writeFocal: db.prepare<[number | null, string | null, string, string]>(
+    'UPDATE librarySessions SET fileFocalMm = ?, fileCamera = ?, focalResolved = 1 WHERE objectId = ? AND date = ?',
+  ),
+  camera: db.prepare<[string, string], { fileCamera: string | null }>(
+    'SELECT fileCamera FROM librarySessions WHERE objectId = ? AND date = ?',
   ),
   invalidate: db.prepare<[string, string]>(
     'UPDATE librarySessions SET focalResolved = 0 WHERE objectId = ? AND date = ?',
@@ -91,7 +96,18 @@ const FOCAL_TOLERANCE = 0.05;
 /** What a header read found. `unreadable` (open or read failed) is not the
  *  same fact as "no FOCALLEN": the file may just be on a drive that is
  *  offline right now. */
-type FocalRead = { readable: true; focal: number | null } | { readable: false };
+type FocalRead = { readable: true; focal: number | null; camera: string | null } | { readable: false };
+
+/** FOCALLEN and INSTRUME from one header buffer; shared by the sync (request) and async (background) readers. */
+function focalFromHeader(buf: Buffer, bytesRead: number): FocalRead {
+  if (bytesRead < 80) return { readable: true, focal: null, camera: null };
+  const header = parseFitsHeader(bytesRead === FITS_HEADER_BYTES ? buf : buf.subarray(0, bytesRead));
+  const focal = headerNumber(header.values, 'FOCALLEN', 'FOCAL');
+  // The camera, read in the same pass: it links the night to the camera of an optical configuration.
+  const instrument = header.values['INSTRUME'];
+  const camera = typeof instrument === 'string' && instrument.trim() !== '' ? instrument.trim().slice(0, 80) : null;
+  return { readable: true, focal: focal !== undefined && focal > 0 && focal < 100_000 ? focal : null, camera };
+}
 
 function readFitsFocalChecked(fitsPath: string): FocalRead {
   let fd: number | null = null;
@@ -99,16 +115,29 @@ function readFitsFocalChecked(fitsPath: string): FocalRead {
     fd = fs.openSync(fitsPath, 'r');
     const buf = Buffer.alloc(FITS_HEADER_BYTES);
     const read = fs.readSync(fd, buf, 0, FITS_HEADER_BYTES, 0);
-    if (read < 80) return { readable: true, focal: null };
-    const header = parseFitsHeader(read === FITS_HEADER_BYTES ? buf : buf.subarray(0, read));
-    const focal = headerNumber(header.values, 'FOCALLEN', 'FOCAL');
-    return { readable: true, focal: focal !== undefined && focal > 0 && focal < 100_000 ? focal : null };
+    return focalFromHeader(buf, read);
   } catch {
     return { readable: false };
   } finally {
     if (fd !== null) {
       try { fs.closeSync(fd); } catch { /* best-effort */ }
     }
+  }
+}
+
+/** The same read without blocking the event loop: the background fill runs next to live requests, and a network
+ *  share answers in hundreds of milliseconds where a local disk answers in one. */
+async function readFitsFocalCheckedAsync(fitsPath: string): Promise<FocalRead> {
+  let handle: Awaited<ReturnType<typeof fs.promises.open>> | null = null;
+  try {
+    handle = await fs.promises.open(fitsPath, 'r');
+    const buf = Buffer.alloc(FITS_HEADER_BYTES);
+    const { bytesRead } = await handle.read(buf, 0, FITS_HEADER_BYTES, 0);
+    return focalFromHeader(buf, bytesRead);
+  } catch {
+    return { readable: false };
+  } finally {
+    await handle?.close().catch(() => { /* already closed */ });
   }
 }
 
@@ -241,6 +270,7 @@ export function fitsFocalForSession(
   // folders were all reachable. Anything else is "unknown" and not cached.
   let settled = candidates.length === 0 && complete;
   let focal: number | null = null;
+  let camera: string | null = null;
   for (const c of candidates) {
     if (c.sourceId && skipSources?.has(c.sourceId)) continue;
     const r = readFitsFocalChecked(c.abs);
@@ -250,15 +280,78 @@ export function fitsFocalForSession(
     }
     settled = true;
     focal = r.focal;
+    camera = r.camera;
     break;
   }
   if (settled) {
-    try { stmts.writeFocal.run(focal, objectId, date); } catch { /* best-effort */ }
+    try { stmts.writeFocal.run(focal, camera, objectId, date); } catch { /* best-effort */ }
+  }
+  return focal;
+}
+
+/**
+ * Re-read the nights an import just touched, awaited, without holding the event loop: the run ends with its
+ * sessions' optical train known, and a network share answering slowly delays this promise, not every request.
+ * A night that cannot be read stays unresolved for the background fill, so nothing here throws.
+ */
+export async function refreshSessionFocals(
+  sessions: Iterable<{ objectId: string; date: string }>,
+): Promise<void> {
+  const skipSources = new Set<string>();
+  let objectId = '';
+  let precomputed: FitsFocalCandidates | undefined;
+  for (const s of sessions) {
+    invalidateSessionFocal(s.objectId, s.date);
+    if (s.objectId !== objectId) {
+      objectId = s.objectId;
+      try { precomputed = collectFitsFocalCandidates(objectId); } catch { precomputed = undefined; }
+    }
+    try { await fitsFocalForSessionAsync(s.objectId, s.date, skipSources, precomputed); } catch { /* retried by the fill */ }
+  }
+}
+
+/** {@link fitsFocalForSession} with the header read awaited, for the background fill. Same answer and same cache
+ *  write; the difference is that a slow share delays only the caller between files, not every other request. */
+async function fitsFocalForSessionAsync(
+  objectId: string,
+  date: string,
+  skipSources?: Set<string>,
+  precomputed?: FitsFocalCandidates,
+): Promise<number | null> {
+  const row = stmts.read.get(objectId, date);
+  if (row && row.focalResolved === 1) return row.fileFocalMm;
+
+  // One walk of the object's files per batch object, not one per night (see collectFitsFocalCandidates).
+  const { candidates, complete } = precomputed
+    ? candidatesForDate(precomputed, date)
+    : focalCandidates(objectId, date);
+  let settled = candidates.length === 0 && complete;
+  let focal: number | null = null;
+  let camera: string | null = null;
+  for (const c of candidates) {
+    if (c.sourceId && skipSources?.has(c.sourceId)) continue;
+    const r = await readFitsFocalCheckedAsync(c.abs);
+    if (!r.readable) {
+      if (c.sourceId) skipSources?.add(c.sourceId);
+      continue;
+    }
+    settled = true;
+    focal = r.focal;
+    camera = r.camera;
+    break;
+  }
+  if (settled) {
+    try { stmts.writeFocal.run(focal, camera, objectId, date); } catch { /* best-effort */ }
   }
   return focal;
 }
 
 /** New files on a session may carry a focal length the old ones did not. */
+/** The camera this session's FITS named (INSTRUME), read with its focal length; null until then or when none. */
+export function fileCameraForSession(objectId: string, date: string): string | null {
+  return stmts.camera.get(objectId, date)?.fileCamera ?? null;
+}
+
 export function invalidateSessionFocal(objectId: string, date: string): void {
   try { stmts.invalidate.run(objectId, date); } catch { /* best-effort */ }
 }
@@ -295,13 +388,14 @@ export function opticalConfigsByProfile(): Map<string, TelescopeOpticalConfig[]>
  */
 export function resolveSessionOptics(
   telescopeId: string | null,
-  row: { opticalConfigId: string | null; fileFocalMm: number | null } | null,
+  row: { opticalConfigId: string | null; fileFocalMm: number | null; fileCamera?: string | null } | null,
   configsByProfile: Map<string, TelescopeOpticalConfig[]>,
 ): SessionOptics {
   const fileFocalMm = row?.fileFocalMm ?? null;
+  const fileCamera = row?.fileCamera ?? null;
   const configs = telescopeId ? configsByProfile.get(telescopeId) ?? [] : [];
   const pick = (c: TelescopeOpticalConfig, source: OpticsSource): SessionOptics => ({
-    configId: c.id, configName: c.name, focalLengthMm: c.focalLengthMm, source, fileFocalMm,
+    configId: c.id, configName: c.name, focalLengthMm: c.focalLengthMm, source, fileFocalMm, fileCamera,
   });
 
   const chosen = row?.opticalConfigId ? configs.find(c => c.id === row.opticalConfigId) : undefined;
@@ -309,7 +403,7 @@ export function resolveSessionOptics(
   const byFocal = matchConfigByFocal(configs, fileFocalMm);
   if (byFocal) return pick(byFocal, 'fits');
   if (configs.length === 1) return pick(configs[0]!, 'only');
-  return { configId: null, configName: null, focalLengthMm: fileFocalMm, source: null, fileFocalMm };
+  return { configId: null, configName: null, focalLengthMm: fileFocalMm, source: null, fileFocalMm, fileCamera };
 }
 
 /**
@@ -393,27 +487,40 @@ let backfillRunning = false;
  * Read the FITS focal length of every session not looked at yet, a batch at a
  * time between other work, so the observations list can group the whole
  * library without each night waiting for its object page to be opened.
- * Each session costs one header read, once. Nights that could not be looked
- * at (offline library, unreachable linked folder) stay unresolved and are
- * tried again on the next start, not in a loop: the walk moves forward with a
- * cursor, and a linked source that fails is skipped for the rest of the pass.
+ * Each session costs one header read, once. The read is async: the pass runs
+ * beside live requests, and on a network share it must not hold them while a
+ * file is opened. Nights that could not be looked at (offline library,
+ * unreachable linked folder) stay unresolved and are tried again on the next
+ * start, not in a loop: the walk moves forward with a cursor, and a linked
+ * source that fails is skipped for the rest of the pass.
  */
 export function backfillSessionFocals(batch = 25): void {
   if (backfillRunning) return;
   backfillRunning = true;
   const skipSources = new Set<string>();
   let cursor: { objectId: string; date: string } = { objectId: '', date: '' };
-  const step = () => {
+  const step = async () => {
     let rows: { objectId: string; date: string }[] = [];
     try {
       rows = stmts.unresolvedAfter.all(cursor.objectId, cursor.objectId, cursor.date, batch);
-      for (const r of rows) fitsFocalForSession(r.objectId, r.date, undefined, skipSources);
+      // Awaited one file at a time: the pass is a background job, and on a network share a synchronous read here
+      // would hold every other request for as long as the share takes to answer. The rows are ordered by object,
+      // so the batch's files are walked once per object instead of once per night.
+      let objectId = '';
+      let precomputed: FitsFocalCandidates | undefined;
+      for (const r of rows) {
+        if (r.objectId !== objectId) {
+          objectId = r.objectId;
+          precomputed = collectFitsFocalCandidates(objectId);
+        }
+        await fitsFocalForSessionAsync(r.objectId, r.date, skipSources, precomputed);
+      }
       if (rows.length > 0) cursor = rows[rows.length - 1]!;
     } catch {
       rows = [];
     }
-    if (rows.length === batch) setTimeout(step, 50);
+    if (rows.length === batch) setTimeout(() => void step(), 50);
     else backfillRunning = false;
   };
-  setTimeout(step, 0);
+  setTimeout(() => void step(), 0);
 }

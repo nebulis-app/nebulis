@@ -1,4 +1,5 @@
 import { fetchJSON, fetchJSONWithMeta } from './client';
+import type { plannerPreferencesForRequest } from '../plannerPreferences';
 import type { AutoPlanFocus, PlanBlock, PlanCandidate, PlanGoalsSummary, PlanWeatherSummary } from '../planTypes';
 import type { VisibleSkyMap } from '../visibilityCheck';
 import type { BlockVisibilityResult } from '../visibilityCheck';
@@ -304,6 +305,8 @@ export interface AutoPlanRequest {
   /** The telescope that will shoot: its own filters decide narrowband, and narrowband targets gain on a bright Moon
    *  when it has them. Omit to plan as before. */
   telescopeId?: string;
+  /** Settings → Planner, only the choices that differ from the default (`plannerPreferencesForRequest`). */
+  preferences?: ReturnType<typeof plannerPreferencesForRequest>;
 }
 
 interface WirePlanBlock {

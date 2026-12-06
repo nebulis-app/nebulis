@@ -6,10 +6,13 @@ import { Hourglass, ChevronRight, ChevronDown, Pencil, Plus, X, Loader2, AlertTr
 import { useTheme } from '../../hooks/useTheme';
 import {
   getIntegrationByFilter,
+  getObjectSignalToNoise,
   saveIntegrationGoals,
   type FilterIntegration,
+  type FilterSignalToNoise,
   type IntegrationGoal,
 } from '../../lib/api/library';
+import { Tip } from '../ui/Tip';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import type { SuggestedFilter } from '../../lib/integrationSuggestion';
@@ -83,6 +86,15 @@ export function ObjectIntegrationSection({
 
   const filters = data?.filters ?? [];
   const hasContent = filters.length > 0;
+  // Signal-to-noise reached per filter: read only once the integration is, and only where there are frames.
+  const { data: snr } = useQuery({
+    queryKey: ['object-snr', objectId],
+    queryFn: () => getObjectSignalToNoise(objectId),
+    enabled: !!objectId && hasContent,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const snrOf = (filter: string | null) => snr?.filters.find(f => f.filter === filter);
 
   // Same null-means-follow-default / reset-on-object-change pattern as
   // ObjectProcessedSection.
@@ -133,6 +145,15 @@ export function ObjectIntegrationSection({
 
   const addDraft = () => {
     setDrafts(d => [...(d ?? []), { key: `new-${Date.now()}`, filter: '', hours: '', isNew: true }]);
+  };
+
+  /** A row that was already saved keeps its place with an empty goal, so Save removes the goal and Cancel still undoes it.
+   *  A row added in this editor just goes away. */
+  const clearDraft = (i: number) => {
+    setDrafts(ds => (ds ?? []).flatMap((x, j) => (j !== i ? [x] : x.isNew ? [] : [{ ...x, hours: '' }])));
+  };
+  const clearAllDrafts = () => {
+    setDrafts(ds => (ds ?? []).flatMap(x => (x.isNew ? [] : [{ ...x, hours: '' }])));
   };
 
   /** Fill the goal fields from a suggestion. Rows for a filter that already
@@ -250,6 +271,7 @@ export function ObjectIntegrationSection({
                 <FilterRow
                   key={rowKey(f.filter)}
                   row={f}
+                  snr={snrOf(f.filter)}
                   label={filterLabel(f.filter)}
                   isDark={isDark}
                   compact={compact}
@@ -289,7 +311,7 @@ export function ObjectIntegrationSection({
             <p className={`text-sm ${subtle}`}>{t('objectDetail.integrationSection.noFiltersYet')}</p>
           )}
           {drafts.map((d, i) => (
-            <div key={d.key} className="flex items-center gap-2">
+            <div key={d.key} className={`flex items-center gap-2 ${!d.isNew && !(parseHours(d.hours) ?? 1) ? 'opacity-60' : ''}`}>
               {d.isNew ? (
                 <input
                   type="text"
@@ -313,16 +335,18 @@ export function ObjectIntegrationSection({
                 className={`w-20 text-right ${inputCls}`}
               />
               <span className={`text-xs w-3 ${muted}`}>{t('objectDetail.integrationSection.hoursUnit')}</span>
-              {d.isNew && (
-                <button
-                  type="button"
-                  onClick={() => setDrafts(ds => ds!.filter((_, j) => j !== i))}
-                  className={`p-1.5 rounded-lg ${isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'}`}
-                  aria-label={t('objectDetail.integrationSection.removeRow')}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => clearDraft(i)}
+                disabled={!d.isNew && !d.hours.trim()}
+                className={`p-1.5 rounded-lg disabled:opacity-30 disabled:cursor-default ${isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'}`}
+                aria-label={d.isNew
+                  ? t('objectDetail.integrationSection.removeRow')
+                  : t('objectDetail.integrationSection.clearGoalFor', { filter: filterLabel(d.filter) })}
+                title={d.isNew ? undefined : t('objectDetail.integrationSection.clearGoal')}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           ))}
           {error && <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{error}</p>}
@@ -331,6 +355,11 @@ export function ObjectIntegrationSection({
               <Plus className="w-3.5 h-3.5" />
               {t('objectDetail.integrationSection.addFilter')}
             </button>
+            {drafts.filter(d => (parseHours(d.hours) ?? 0) > 0).length > 1 && (
+              <button type="button" onClick={clearAllDrafts} className={buttonCls}>
+                {t('objectDetail.integrationSection.clearAll')}
+              </button>
+            )}
             <div className="flex-1" />
             <button type="button" onClick={() => { setDrafts(null); setError(null); }} disabled={saving} className={buttonCls}>
               {t('objectDetail.integrationSection.cancel')}
@@ -353,6 +382,7 @@ export function ObjectIntegrationSection({
 
 function FilterRow({
   row,
+  snr,
   label,
   isDark,
   compact,
@@ -360,6 +390,7 @@ function FilterRow({
   onToggle,
 }: {
   row: FilterIntegration;
+  snr?: FilterSignalToNoise;
   label: string;
   isDark: boolean;
   compact: boolean;
@@ -416,6 +447,7 @@ function FilterRow({
           </>
         )}
       </button>
+      {snr && snr.measuredFrames > 0 && <SnrLine snr={snr} isDark={isDark} />}
       {open && hasNights && (
         <ul className={`mt-2 space-y-0.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
           {row.nights.map(n => (
@@ -432,5 +464,40 @@ function FilterRow({
         </ul>
       )}
     </div>
+  );
+}
+
+/** Past this, hours left say more about the estimate than about the night: the filter is very faint here, or the object
+ *  fills the frame and barely stands out of what surrounds it. */
+const FAR_HOURS = 100;
+
+/** Hours as the row shows them, to the nearest 10 minutes and never under 10. */
+function hoursText(hours: number): string {
+  return formatDuration(Math.max(600, Math.round(hours * 3600 / 600) * 600));
+}
+
+/**
+ * How far this filter's stack is from a clean result: the signal-to-noise reached against the goal, and the hours of
+ * exposure still needed at the rate this filter's frames bring. The tooltip says how it is worked out.
+ */
+function SnrLine({ snr, isDark }: { snr: FilterSignalToNoise; isDark: boolean }) {
+  const { t } = useTranslation('library');
+  const reached = snr.hoursLeft === 0;
+  const tip = [
+    t('objectDetail.integrationSection.snr.how', { measured: snr.measuredFrames, frames: snr.frames }),
+    snr.perHour !== null ? t('objectDetail.integrationSection.snr.rate', { perHour: Math.round(Math.sqrt(snr.perHour)) }) : null,
+    t('objectDetail.integrationSection.snr.goalWhere', { goal: snr.goal }),
+    snr.hoursLeft !== null && snr.hoursLeft > FAR_HOURS ? t('objectDetail.integrationSection.snr.farWhy') : null,
+  ].filter(Boolean).join(' ');
+  return (
+    <Tip text={tip} focusable className={`mt-1 block text-[0.6875rem] ${reached ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : (isDark ? 'text-slate-400' : 'text-slate-500')}`}>
+      {reached
+        ? t('objectDetail.integrationSection.snr.reached', { snr: Math.round(snr.snr), goal: snr.goal })
+        : snr.hoursLeft !== null && snr.hoursLeft > FAR_HOURS
+          ? t('objectDetail.integrationSection.snr.far', { snr: Math.round(snr.snr), goal: snr.goal, hours: FAR_HOURS })
+          : snr.hoursLeft !== null
+          ? t('objectDetail.integrationSection.snr.left', { snr: Math.round(snr.snr), goal: snr.goal, duration: hoursText(snr.hoursLeft) })
+          : t('objectDetail.integrationSection.snr.only', { snr: Math.round(snr.snr), goal: snr.goal })}
+    </Tip>
   );
 }

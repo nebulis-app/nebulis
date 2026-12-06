@@ -334,8 +334,17 @@ export interface ScopeSyncConfig {
   syncAfterPlanTarget: boolean;
   syncAfterManualRun: boolean;
   syncSubFrames: boolean;
+  keepFramesSaved: boolean;
 }
-export interface ScopeSyncSettings { config: ScopeSyncConfig; defaults: ScopeSyncConfig }
+/** Mirrors FrameSavingCheck in server/lib/seestar/native/frameSaving.ts. */
+export interface FrameSavingCheck {
+  at: string;
+  before: 'plan' | 'mosaic' | 'run';
+  outcome: 'alreadyOn' | 'turnedOn' | 'failed' | 'skipped';
+  detail: string | null;
+}
+/** `frameSaving` is absent from an older server. */
+export interface ScopeSyncSettings { config: ScopeSyncConfig; defaults: ScopeSyncConfig; frameSaving?: FrameSavingCheck | null }
 
 /** Mirrors DewHeaterState in server/lib/seestar/dewHeater.ts. */
 export type DewHeaterPhase = 'off' | 'watching' | 'manual' | 'alreadyOn';

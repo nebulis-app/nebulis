@@ -7,6 +7,7 @@ import { Fact, Meter, Well } from './parts';
 import { DASH, show } from './helpers';
 import { formatNumber } from '../../../lib/formatLocale';
 import type { ScopeCameraFacts, ScopeFocuserFacts, ScopeTelemetry } from '../../../lib/api/seestarScope';
+import { setUiSetting } from '../../../lib/uiSettings';
 
 /** Both cameras in one table, a column each, so a row such as "pixel size" is read across instead of down two boxes. */
 function CameraTable({ isDark, cameras }: { isDark: boolean; cameras: Array<{ title: string; camera: ScopeCameraFacts }> }) {
@@ -68,7 +69,7 @@ function storedOpen(): boolean {
 
 function rememberOpen(open: boolean): void {
   try {
-    localStorage.setItem(OPEN_KEY, open ? '1' : '0');
+    setUiSetting(OPEN_KEY, open ? '1' : '0');
   } catch {
     // Private windows and blocked storage just forget it.
   }

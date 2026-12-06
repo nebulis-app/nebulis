@@ -68,7 +68,7 @@ export function ConnectDeviceModal({ isDark, onClose }: { isDark: boolean; onClo
   }, [connected, queryClient, onClose]);
 
   const isLoading = generate.isPending && !enrollment;
-  const headerBorder = 'border-slate-200/60 dark:border-slate-800/60';
+  const headerBorder = isDark ? 'border-slate-800/60' : 'border-slate-200/60';
 
   return (
     <Modal

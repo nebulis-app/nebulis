@@ -27,6 +27,11 @@ import { LISTED_ROWS } from '../server/lib/dsoCatalogData.js';
 import { getAllCatalogEntries, getBaseCatalogEntry } from '../server/data/catalog.js';
 import { HERSCHEL400_IDS } from '../server/lib/herschel400Catalog.js';
 import { SHARPLESS_CATALOG } from '../server/lib/sharplessCatalog.js';
+import { VDB_IDS } from '../server/lib/vdbCatalog.js';
+import { BARNARD_IDS } from '../server/lib/barnardCatalog.js';
+import { ARP_IDS } from '../server/lib/arpCatalog.js';
+import { LDN_IDS } from '../server/lib/ldnCatalog.js';
+import { LBN_IDS } from '../server/lib/lbnCatalog.js';
 import { raToHours, decToDegs } from '../server/lib/astroCalc.js';
 import { MAX_COMPANION_SEP_DEG, KIND_FOV_DEG, companionKey } from '../server/lib/companionGeometry.js';
 
@@ -64,6 +69,8 @@ function boardIds(): string[] {
   for (let n = 1; n <= 109; n++) ids.push(`C${n}`);
   ids.push(...HERSCHEL400_IDS);
   ids.push(...SHARPLESS_CATALOG.map(e => e.id));
+  // The van den Bergh, Barnard, Arp and Lynds boards credit an object the same way: B33 sits in the frame of IC434.
+  ids.push(...VDB_IDS, ...BARNARD_IDS, ...ARP_IDS, ...LDN_IDS, ...LBN_IDS);
   return ids;
 }
 

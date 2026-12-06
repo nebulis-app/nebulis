@@ -1063,6 +1063,25 @@ db.exec(`
   );
 `);
 
+// An object's integration totals, kept with a fingerprint of everything they were added up from (integration.ts):
+// kind 'nights' for GET /objects/:id/integration, 'filters' for the per-filter card and goal progress. Reads compare
+// the fingerprint, taken from the database, and add up again only when it differs, so no code that changes files
+// has to remember to clear this. A cache: an earlier shape of it is dropped rather than migrated.
+{
+  const totalsCols = db.prepare<[], { name: string }>('PRAGMA table_info(objectIntegrationTotals)').all();
+  if (totalsCols.length > 0 && !totalsCols.some(c => c.name === 'kind')) db.exec('DROP TABLE objectIntegrationTotals');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS objectIntegrationTotals (
+      objectId    TEXT NOT NULL,
+      kind        TEXT NOT NULL,
+      fingerprint TEXT NOT NULL,
+      totals      TEXT NOT NULL,
+      computedAt  TEXT NOT NULL,
+      PRIMARY KEY (objectId, kind)
+    )
+  `);
+}
+
 // ─── Column migrations for existing databases ────────────────────────────────
 {
   // Where a logging session took place, written once from its first reading.
@@ -1116,6 +1135,13 @@ db.exec(`
   if (!pairingCols.some(c => c.name === 'pkceChallenge')) {
     db.prepare('ALTER TABLE devicePairings ADD COLUMN pkceChallenge TEXT').run();
   }
+}
+{
+  // Journal entries as a night's logbook: what kind of event an entry records and when it happened, both optional so the
+  // notes written before keep reading as they did (see lib/journal.ts).
+  const journalCols = db.prepare<[], { name: string }>('PRAGMA table_info(journalEntries)').all();
+  if (!journalCols.some(c => c.name === 'kind')) db.prepare('ALTER TABLE journalEntries ADD COLUMN kind TEXT').run();
+  if (!journalCols.some(c => c.name === 'at')) db.prepare('ALTER TABLE journalEntries ADD COLUMN at TEXT').run();
 }
 {
   // A site's imaging window (see lib/imagingWindow.ts): the twilight it starts from and how many minutes either end
@@ -1493,6 +1519,12 @@ db.exec(`
   if (!upCols.some(c => c.name === 'controlIntroSeenAt')) {
     db.prepare('ALTER TABLE userPreferences ADD COLUMN controlIntroSeenAt TEXT').run();
   }
+  // The web client's UI settings (theme, sort orders, view modes, …) as a JSON object of string values keyed by the
+  // browser storage key. The browser keeps its own copy for a flicker-free first paint; this one survives clearing
+  // site data and follows the user to other browsers. See src/lib/uiSettings.ts.
+  if (!upCols.some(c => c.name === 'uiSettings')) {
+    db.prepare("ALTER TABLE userPreferences ADD COLUMN uiSettings TEXT NOT NULL DEFAULT '{}'").run();
+  }
 
   // Version of the curated-description backfill that has been applied to
   // libraryObjects. curated-descriptions.json was merged into the one catalog
@@ -1506,9 +1538,15 @@ db.exec(`
     db.prepare('ALTER TABLE appSettings ADD COLUMN curatedDescriptionBackfillVersion INTEGER NOT NULL DEFAULT 0').run();
   }
 
-  // Whether objects that already had a processing project have been moved to 'processing' (objects.ts, once).
+  // Set by the 2.3.1 one-off that moved objects with a processing project to 'processing'. No longer read: the
+  // content sync below replaced it. Kept so the column's existence does not depend on the version that created it.
   if (!asColsForCurated.some(c => c.name === 'projectStatusBackfillDone')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN projectStatusBackfillDone INTEGER NOT NULL DEFAULT 0').run();
+  }
+
+  // Whether every object's status has been set once from what it holds (objects.ts, `syncProcessingStatus`).
+  if (!asColsForCurated.some(c => c.name === 'processingStatusContentSyncDone')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN processingStatusContentSyncDone INTEGER NOT NULL DEFAULT 0').run();
   }
 
   const lsCols = db.prepare<[], { name: string }>('PRAGMA table_info(librarySessions)').all();
@@ -1588,6 +1626,17 @@ db.exec(`
   if (!lsCols.some(c => c.name === 'focalResolved')) {
     db.prepare('ALTER TABLE librarySessions ADD COLUMN focalResolved INTEGER NOT NULL DEFAULT 0').run();
   }
+  // The camera the night's FITS named (INSTRUME), read with FOCALLEN. Nights read before the column existed are read
+  // again once (one header each, by the background fill), so their camera is known too.
+  if (!lsCols.some(c => c.name === 'fileCamera')) {
+    db.prepare('ALTER TABLE librarySessions ADD COLUMN fileCamera TEXT').run();
+    db.prepare('UPDATE librarySessions SET focalResolved = 0 WHERE focalResolved = 1').run();
+  }
+
+  // The reducer an optical configuration puts in, as gear (lib/gear.ts); null for the native train. The rest of the rig
+  // is gear attached to the telescope (gearItems.telescopeId).
+  const ocCols = db.prepare<[], { name: string }>('PRAGMA table_info(telescopeOpticalConfigs)').all();
+  if (!ocCols.some(c => c.name === 'reducerGearId')) db.prepare('ALTER TABLE telescopeOpticalConfigs ADD COLUMN reducerGearId TEXT').run();
 
   const loCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryObjects)').all();
   if (!loCols.some(c => c.name === 'primaryTelescopeId')) {
@@ -1675,7 +1724,7 @@ db.exec(`
   }
 }
 
-// Settings → Features → "PixInsight integration". Off by default: it exposes the
+// Settings → Integrations → "PixInsight integration". Off by default: it exposes the
 // /plugins/pixinsight update feed and the connector script, so an admin opts in.
 {
   const pixinsightCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
@@ -1738,6 +1787,15 @@ db.exec(`
   }
 }
 
+// Settings → Library → "Signal-to-noise goal". The stacked signal-to-noise of an object's brighter part that counts
+// as a clean result, for the hours left per filter (server/lib/library/signalToNoise.ts).
+{
+  const snrCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  if (!snrCols.some(c => c.name === 'snrGoal')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN snrGoal INTEGER NOT NULL DEFAULT 100').run();
+  }
+}
+
 // Settings → Library → "Analyze frames after import". Off by default: measuring reads every FITS frame, so it is
 // opt-in. Opening a night's frame list still measures that night on demand.
 {
@@ -1767,6 +1825,20 @@ db.exec(`
     keywords TEXT NOT NULL
   )
 `);
+
+// Core Web Vitals reported by the browser, one row per metric per page view (clientMetrics.ts).
+// No identifier, no user agent, no query string: the route path and the number.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS clientMetrics (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    receivedAt TEXT NOT NULL,
+    path       TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    value      REAL NOT NULL,
+    rating     TEXT NOT NULL
+  )
+`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_clientMetrics_name_received ON clientMetrics (name, receivedAt)');
 
 // The local date the nightly batch last finished, so a restart does not repeat it (nightlyState.ts).
 {
@@ -1955,6 +2027,38 @@ for (const table of ['alertChannels', 'alertDevices']) {
       console.log(`[library] Cleared ${cleared.changes} DWARF session coordinate cache entr(ies) for GPS re-resolution`);
     }
     db.prepare('UPDATE libraryMeta SET dwarfExifCoordsRechecked = 1 WHERE id = 1').run();
+  }
+}
+
+// ─── DWARF 3 filter renamed "Duo-Band" → "HO" ────────────────────────────────
+// Newer DWARF 3 firmware names its Hα + OIII filter "HO" where older firmware
+// wrote "Duo-Band"; frames from a DWARF are now read under the current name
+// (see dwarfFilters.ts). What was saved under the old name moves over once:
+// - the header cache forgets "Duo-Band" entries, so they are read again, and
+//   the re-read decides (a ZWO "Duo-Band" filter keeps its name);
+// - DWARF sidecar rows (shotsInfo.json; not a user's meta.json) take "HO";
+// - an integration goal on "Duo-Band" for an object holding DWARF sessions
+//   moves to "HO", unless that object already has an "HO" goal.
+{
+  const lmCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryMeta)').all();
+  if (!lmCols.some(c => c.name === 'dwarfHoFilterRenamed')) {
+    db.prepare('ALTER TABLE libraryMeta ADD COLUMN dwarfHoFilterRenamed INTEGER NOT NULL DEFAULT 0').run();
+    const old = "('duo-band', 'duo-band filter')";
+    const dwarfObjects = `SELECT DISTINCT objectId FROM libraryFiles
+                           WHERE relPath LIKE '%DWARF!_RAW!_%' ESCAPE '!' OR relPath LIKE '%DWARF3!_RAW!_%' ESCAPE '!'`;
+    db.transaction(() => {
+      db.prepare(`DELETE FROM subFrameHeaderCache WHERE lower(trim(rawFilter)) IN ${old}`).run();
+      db.prepare(
+        `UPDATE captureInfo SET filter = 'HO'
+          WHERE lower(trim(filter)) IN ${old}
+            AND (sourceRelPath IS NULL OR lower(sourceRelPath) NOT LIKE '%meta.json')`,
+      ).run();
+      db.prepare(
+        `UPDATE OR IGNORE objectIntegrationGoals SET filter = 'HO'
+          WHERE lower(trim(filter)) IN ${old} AND objectId IN (${dwarfObjects})`,
+      ).run();
+      db.prepare('UPDATE libraryMeta SET dwarfHoFilterRenamed = 1 WHERE id = 1').run();
+    })();
   }
 }
 
@@ -2471,6 +2575,7 @@ export const RESET_LIBRARY_TABLES = [
   'sessionProcessedImages',
   'calibrationAttachments',
   'subFrameHeaderCache',
+  'objectIntegrationTotals',
   'frameReview',
   'frameMetrics',
   'frameMeasureFailures',

@@ -114,7 +114,7 @@ describe('CalibrationHeader', () => {
 });
 
 describe('SettingsHeader', () => {
-  const render = () => wrap(<SettingsHeader isDark isAdmin subtitle="Appearance and units." />);
+  const render = () => wrap(<SettingsHeader isDark isAdmin />);
 
   it('is a plain header, not a banner', () => {
     const html = render();
@@ -122,9 +122,8 @@ describe('SettingsHeader', () => {
     expect(html).not.toContain('hero-panel');
   });
 
-  it('describes the tab instead of showing zero figures while the counts load', () => {
+  it('shows no zero figures while the counts load', () => {
     const html = render();
-    expect(html).toContain('Appearance and units.');
     // No data has arrived, so the labels must not appear beside a zero.
     expect(html).not.toContain(i18n.t('hero.telescopesOnline', { ns: 'settings' }));
   });

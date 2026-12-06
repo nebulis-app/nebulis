@@ -15,10 +15,12 @@
     "observations": "Observations",
     "forecast": "Forecast",
     "planner": "Planner",
+    "sky": "Sky map",
     "control": "Control",
     "explore": "Explore",
     "catalogs": "Catalogs",
     "calibrations": "Calibrations",
+    "logbook": "Logbook",
     "settings": "Settings",
     "help": "Help"
   },
@@ -393,5 +395,11 @@
   "heroToggle": {
     "collapse": "Collapse banner",
     "expand": "Expand banner"
+  },
+  "print": {
+    "back": "Back",
+    "hint": "Choose \"Save as PDF\" in the print dialog for a PDF.",
+    "print": "Print / PDF",
+    "footer": "Nebulis · printed {{date}}"
   }
 }

@@ -23,6 +23,7 @@ import {
   calibrationTypeForFolderName,
   calibrationTypeLabel,
   dwarfCameraFromRelPath,
+  dwarfFlatFilter,
   dwarfDarkSessionFolderInfo,
   parseCalibrationFilename,
   type CalibrationFrameInfo,
@@ -33,6 +34,7 @@ import type { CalibrationAttachmentSummary } from './calibrationAttachmentTypes.
 import { getAllProfiles, getSettingsData } from '../telescopes.js';
 import { ASIAIR_MODE_FOLDERS } from '../walkers/asiairWalker.js';
 import { isLinkedScope, linkedScopeFor, listLinkedCalibrationFolders } from './linkedCalibration.js';
+import { angleGroups } from '../stackingMatch.js';
 
 /** Same bound archiveFolders.ts's own tree walk uses, so a pathological
  *  subfolder depth can't hang a request. Calibration trees are shallow in
@@ -109,6 +111,14 @@ export interface CalibrationSettingsGroup {
    *  get no such tolerance — those are discrete settings a user picks
    *  exactly, not an analog reading that drifts. */
   sensorTempC: number | null;
+  /** Camera angle on a rotator, flats only: a flat holds the dust shadows of one rotation, so flats shot at
+   *  different angles are different bundles. Frames within FLAT_ANGLE_TOLERANCE_DEG count as one angle, the
+   *  smallest of them (stackingMatch.ts's `angleGroups`, the rule the stacking export matches lights with).
+   *  `null` for every other type and for flats whose name carries no angle. */
+  cameraAngleDeg: number | null;
+  /** The key this bundle had before flats were split by angle, when it differs from `key`. A flat attached
+   *  under that key (calibrationAttachments.ts) still finds its frames: `findCalibrationBundle` falls back to it. */
+  legacyKey?: string;
   fileCount: number;
   bytes: number;
   modifiedAt: string | null;
@@ -295,6 +305,9 @@ function buildSubfolder(dir: string, name: string, relativeFileNames: string[]):
     if (info) {
       const camera = caliFrameCamera ?? darkSession?.camera;
       if (camera !== undefined) info = { ...info, camera };
+      if (caliFrameCamera !== undefined && info.filterLabel !== undefined) {
+        info = { ...info, filterLabel: dwarfFlatFilter(info.filterLabel, caliFrameCamera) };
+      }
       if (info.binning === undefined && darkSession?.binning !== undefined) {
         info = { ...info, binning: darkSession.binning };
       }
@@ -411,7 +424,43 @@ interface CoarseBucket {
   exposureSec: number | null;
   binning: number | null;
   gain: number | null;
+  /** Set only on flats split by angle; see `CalibrationSettingsGroup.cameraAngleDeg`. */
+  cameraAngleDeg: number | null;
   files: CalibrationFile[];
+}
+
+/** A bundle's key. The angle is appended only when there is one, so every bundle without an angle (darks,
+ *  bias, flats from a rig with no rotator) keeps the key it always had, and attachments stored under it stay valid. */
+function settingsGroupKey(bucket: CoarseBucket, sensorTempC: number | null): string {
+  const part = (v: number | null) => (v === null ? UNKNOWN_KEY_TOKEN : String(v));
+  const parts = [bucket.frameType ?? UNKNOWN_KEY_TOKEN, bucket.camera ?? UNKNOWN_KEY_TOKEN, part(bucket.exposureSec), part(bucket.binning), part(bucket.gain), part(sensorTempC)];
+  if (bucket.cameraAngleDeg !== null) parts.push(`${bucket.cameraAngleDeg}deg`);
+  return parts.join('|');
+}
+
+/** Temperature clusters of one bucket, the files without a reading as their own group first. */
+function temperatureGroups(files: readonly CalibrationFile[]): Array<{ files: CalibrationFile[]; sensorTempC: number | null }> {
+  const withoutTemp = files.filter(f => f.info?.sensorTempC === undefined);
+  const out: Array<{ files: CalibrationFile[]; sensorTempC: number | null }> = [];
+  if (withoutTemp.length > 0) out.push({ files: withoutTemp, sensorTempC: null });
+  for (const cluster of clusterByTemperature(files.filter(f => f.info?.sensorTempC !== undefined))) {
+    out.push({ files: cluster.files, sensorTempC: cluster.representative });
+  }
+  return out;
+}
+
+/** Split a flat bucket by camera angle (see `CalibrationSettingsGroup.cameraAngleDeg`). Any other bucket,
+ *  or a flat bucket with no angle at all, comes back whole. */
+function splitByAngle(bucket: CoarseBucket, frameType: CalibrationFrameType | 'mixed'): CoarseBucket[] {
+  if (frameType !== 'flat') return [bucket];
+  const angles = angleGroups(bucket.files.map(f => f.info?.cameraAngleDeg ?? null));
+  if (angles.every(a => a === null)) return [bucket];
+  const byAngle = new Map<number | null, CalibrationFile[]>();
+  bucket.files.forEach((f, i) => {
+    const list = byAngle.get(angles[i]);
+    if (list) list.push(f); else byAngle.set(angles[i], [f]);
+  });
+  return [...byAngle].map(([cameraAngleDeg, files]) => ({ ...bucket, cameraAngleDeg, files }));
 }
 
 /** Build one `CalibrationSettingsGroup` from an already-decided set of files
@@ -426,8 +475,7 @@ function finishSettingsGroup(
   sensorTempC: number | null,
   groupType: CalibrationFrameType | 'mixed',
 ): CalibrationSettingsGroup {
-  const part = (v: number | null) => (v === null ? UNKNOWN_KEY_TOKEN : String(v));
-  const key = [bucket.frameType ?? UNKNOWN_KEY_TOKEN, bucket.camera ?? UNKNOWN_KEY_TOKEN, part(bucket.exposureSec), part(bucket.binning), part(bucket.gain), part(sensorTempC)].join('|');
+  const key = settingsGroupKey(bucket, sensorTempC);
 
   let bytes = 0;
   let latestMs: number | null = null;
@@ -447,6 +495,7 @@ function finishSettingsGroup(
     binning: bucket.binning,
     gain: bucket.gain,
     sensorTempC,
+    cameraAngleDeg: bucket.cameraAngleDeg,
     fileCount: files.length,
     bytes,
     modifiedAt: isoOrNull(latestMs),
@@ -508,6 +557,7 @@ function buildSettingsGroups(subfolders: readonly CalibrationSubfolder[], type: 
           exposureSec: orNull(file.info?.exposureSec),
           binning: orNull(file.info?.binning),
           gain: orNull(file.info?.gain),
+          cameraAngleDeg: null,
           files: [],
         };
         coarseBuckets.set(key, bucket);
@@ -518,14 +568,22 @@ function buildSettingsGroups(subfolders: readonly CalibrationSubfolder[], type: 
 
   const groups: CalibrationSettingsGroup[] = [];
   for (const bucket of coarseBuckets.values()) {
-    const withTemp = bucket.files.filter(f => f.info?.sensorTempC !== undefined);
-    const withoutTemp = bucket.files.filter(f => f.info?.sensorTempC === undefined);
-
-    if (withoutTemp.length > 0) {
-      groups.push(finishSettingsGroup(bucket, withoutTemp, null, type));
+    const parts = splitByAngle(bucket, resolveFrameType(type, bucket.frameType));
+    // The key each file had before the split, so an attachment stored under it still resolves.
+    const legacyKeyOf = new Map<CalibrationFile, string>();
+    if (parts.length > 1 || parts[0].cameraAngleDeg !== null) {
+      for (const t of temperatureGroups(bucket.files)) {
+        const key = settingsGroupKey(bucket, t.sensorTempC);
+        for (const f of t.files) legacyKeyOf.set(f, key);
+      }
     }
-    for (const cluster of clusterByTemperature(withTemp)) {
-      groups.push(finishSettingsGroup(bucket, cluster.files, cluster.representative, type));
+    for (const part of parts) {
+      for (const t of temperatureGroups(part.files)) {
+        const group = finishSettingsGroup(part, t.files, t.sensorTempC, type);
+        const legacyKey = legacyKeyOf.get(t.files[0]);
+        if (legacyKey !== undefined && legacyKey !== group.key) group.legacyKey = legacyKey;
+        groups.push(group);
+      }
     }
   }
 
@@ -545,7 +603,8 @@ function buildSettingsGroups(subfolders: readonly CalibrationSubfolder[], type: 
     || rank(a.exposureSec) - rank(b.exposureSec)
     || rank(a.binning) - rank(b.binning)
     || rank(a.gain) - rank(b.gain)
-    || rank(a.sensorTempC) - rank(b.sensorTempC),
+    || rank(a.sensorTempC) - rank(b.sensorTempC)
+    || rank(a.cameraAngleDeg) - rank(b.cameraAngleDeg),
   );
 }
 
@@ -696,6 +755,13 @@ function settingsToken(value: number | null, suffix: string): string {
   return value === null ? 'unk' : `${value}${suffix}`;
 }
 
+/** Another bundle of the group with the same settings but shot at another camera angle. */
+function hasOtherAngle(group: CalibrationGroup, set: CalibrationSettingsGroup): boolean {
+  return group.settingsGroups.some(o => o !== set && o.cameraAngleDeg !== null && o.cameraAngleDeg !== set.cameraAngleDeg
+    && o.frameType === set.frameType && o.camera === set.camera && o.exposureSec === set.exposureSec
+    && o.binning === set.binning && o.gain === set.gain);
+}
+
 /** Human-facing base name for a bundle ZIP, e.g. `Darks_60s_Bin1_gain100_-8C`
  *  (or, for one bundle inside a Dwarf 3's mixed CALI_FRAME, `Bias_cam1_..._unk`
  *  — using the bundle's own resolved frame type, not the group's generic
@@ -710,6 +776,9 @@ export function calibrationBundleName(group: CalibrationGroup, set: CalibrationS
     `Bin${set.binning ?? 'unk'}`,
     set.gain === null ? 'unk' : `gain${set.gain}`,
     settingsToken(set.sensorTempC, 'C'),
+    // The angle only tells bundles apart when the same settings were shot at another angle too; alone, the
+    // name stays what it always was (stacking exports name their flat folders with it).
+    ...(set.cameraAngleDeg !== null && hasOtherAngle(group, set) ? [`${set.cameraAngleDeg}deg`] : []),
   ];
   return parts.join('_');
 }
@@ -728,9 +797,32 @@ export function findCalibrationBundle(
 ): { group: CalibrationGroup; set: CalibrationSettingsGroup } | null {
   const group = listCalibrationLibrary().find(g => g.scope === scope && g.folderName === folderName);
   if (!group) return null;
-  const set = group.settingsGroups.find(s => s.key === key);
+  const set = group.settingsGroups.find(s => s.key === key) ?? legacyBundle(group.settingsGroups, key);
   if (!set) return null;
   return { group, set };
+}
+
+/**
+ * A bundle stored under its key from before flats were split by angle: the frames that made it up then, now
+ * spread over one bundle per angle, put back together. Null when no bundle came from that key.
+ */
+function legacyBundle(sets: readonly CalibrationSettingsGroup[], key: string): CalibrationSettingsGroup | null {
+  const parts = sets.filter(s => s.legacyKey === key);
+  if (parts.length === 0) return null;
+  if (parts.length === 1) return parts[0];
+  const files = parts.flatMap(s => s.files);
+  const latest = (values: (string | null)[]) => values.filter((v): v is string => v !== null).sort().at(-1) ?? null;
+  return {
+    ...parts[0],
+    key,
+    cameraAngleDeg: null,
+    legacyKey: undefined,
+    fileCount: files.length,
+    bytes: parts.reduce((sum, s) => sum + s.bytes, 0),
+    modifiedAt: latest(parts.map(s => s.modifiedAt)),
+    capturedAt: latest(parts.map(s => s.capturedAt)),
+    files,
+  };
 }
 
 export interface DeleteBundleResult {
@@ -742,10 +834,10 @@ export interface DeleteBundleResult {
  * Permanently removes every file in one bundle from the archive on disk —
  * unlike detaching a flat/flat-dark (calibrationAttachments.ts), which only
  * removes a database pointer, this deletes the actual bytes. Meant for
- * expired bias/dark sets a user wants to reclaim disk space from once
- * they've re-shot fresh ones; the route layer restricts this to bias/dark
- * bundles only (flats/flat-darks are managed by attaching them to an
- * object, not by deleting them here).
+ * sets a user wants to reclaim disk space from: expired bias/darks once
+ * they've re-shot fresh ones, flats once their night is processed. The
+ * route layer then drops the bundle's attachments, since this module has
+ * no database.
  *
  * Re-derives the file list from a fresh scan via `findCalibrationBundle`
  * rather than trusting anything client-supplied — same reasoning as the

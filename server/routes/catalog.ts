@@ -56,6 +56,7 @@ import { getOverride, saveOverride, deleteOverride, getOverrideRecord } from '..
 import { getCuratedDescription, getSiblingDescription } from '../lib/curatedDescriptions.js';
 import { lookupTimeZoneForCoordinates } from '../lib/observerTimezone.js';
 import { catalogImageCacheControl } from '../lib/catalogImageCache.js';
+import { getSkyDome, SkyDomeQuerySchema } from '../lib/skyDome.js';
 
 /** Max requested thumbnail size — caps Sharp work and disk usage. */
 const MAX_REQUEST_DIMENSION = 1920;
@@ -136,6 +137,24 @@ router.get('/nearest', (req: Request, res: Response) => {
   }
   const record = recordFor(near.id);
   res.apiSuccess(record ? { id: record.id, name: record.name, type: record.type } : { id: near.id, name: near.label, type: null });
+});
+
+// What the sky map draws: the catalog to a magnitude limit, plus every imaged and wishlisted object, with status.
+// Registered before `/:id`, which would otherwise take "skydome" for an object id.
+router.get('/skydome', (req: Request, res: Response) => {
+  const parsed = SkyDomeQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(400, 'INVALID_QUERY', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
+    return;
+  }
+  try {
+    // Private: the statuses come from the library. Not kept by the browser, so a wishlist change shows on the next
+    // visit; the server's own cache keeps a reload cheap.
+    res.setHeader('Cache-Control', 'private, no-cache');
+    res.apiSuccess(getSkyDome(parsed.data.magLimit));
+  } catch (err) {
+    res.apiError(500, 'SKYDOME_FAILED', err instanceof Error ? err.message : 'Failed to build the sky map');
+  }
 });
 
 // In-flight resize lock — prevents duplicate Sharp work and clobbering writes

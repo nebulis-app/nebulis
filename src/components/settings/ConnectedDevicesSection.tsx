@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Tv, Trash2, Pencil, Check, X, Loader2, QrCode } from 'lucide-react';
+import { Tv, Trash2, Pencil, Check, X, Loader2, QrCode, Smartphone, Tablet, Laptop, type LucideIcon } from 'lucide-react';
 import { ConnectDeviceModal } from './ConnectDeviceModal';
 import {
   getConnectedDevices,
@@ -28,6 +28,15 @@ function relativeTime(ms: number): string {
   if (day < 30) return formatRelativeDuration(day, 'day', 'narrow');
   const mo = Math.round(day / 30);
   return formatRelativeDuration(mo, 'month', 'narrow');
+}
+
+/** The server keeps no device type, only the name the device gave itself when it paired
+ *  ("Apple TV 4K (3rd generation)", "iPad Pro", "Phone"), so the icon is read from that. */
+function deviceIcon(name: string): LucideIcon {
+  if (/\btv\b/i.test(name)) return Tv;
+  if (/ipad|tablet/i.test(name)) return Tablet;
+  if (/\bmac|laptop/i.test(name)) return Laptop;
+  return Smartphone;
 }
 
 type Scope = 'mine' | 'all';
@@ -124,7 +133,7 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
     >
       {showConnect && <ConnectDeviceModal isDark={isDark} onClose={() => setShowConnect(false)} />}
 
-      <div className={`flex items-start justify-between gap-4 px-5 py-4 border-b ${isDark ? 'border-slate-800/70' : 'border-slate-100'}`}>
+      <div className={`flex items-center justify-between gap-4 px-5 py-3.5 border-b ${isDark ? 'border-slate-800/70' : 'border-slate-100'}`}>
         <p className={`text-xs flex-1 min-w-0 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
           {scope === 'all'
             ? t('connectedDevices.allDevicesNote')
@@ -156,16 +165,17 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
         )}
       </div>
 
-      <div className="p-4">
+      {/* Rows run edge to edge like every Settings panel; only the loading and empty states get padding. */}
+      <div>
         {isLoading && (
-          <div className={`flex items-center gap-2 text-sm py-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          <div className={`flex items-center gap-2 text-sm px-5 py-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             <Loader2 className="w-4 h-4 animate-spin" />
             {t('connectedDevices.loading')}
           </div>
         )}
 
         {!isLoading && devices && devices.length === 0 && (
-          <div className={`text-center py-10 rounded-xl border-2 border-dashed ${isDark ? 'border-slate-800 text-slate-500' : 'border-slate-200 text-slate-400'}`}>
+          <div className={`m-4 text-center py-10 rounded-xl border-2 border-dashed ${isDark ? 'border-slate-800 text-slate-500' : 'border-slate-200 text-slate-400'}`}>
             <Tv className="w-8 h-8 mx-auto mb-2 opacity-40" />
             <p className="text-sm">{t('connectedDevices.noDevices')}</p>
             {scope === 'mine' && (
@@ -182,19 +192,22 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
         )}
 
         {!isLoading && devices && devices.length > 0 && (
-          <ul className="divide-y divide-slate-200/60 dark:divide-slate-800/60">
+          <ul>
             {devices.map(d => {
               const isEditing = editingId === d.id;
               const isConfirming = confirmingId === d.id;
               // Only present in the "all" view; falls through to undefined
               // in the user-scoped view so the JSX below can branch on it.
               const owner = 'ownerUsername' in d ? d : null;
+              const Icon = deviceIcon(d.name);
               return (
-                <li key={d.id} className="py-3 flex items-center gap-4">
-                  <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${
-                    isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-100 text-accent-600'
+                <li key={d.id} className={`px-5 py-3 flex items-center gap-3.5 border-b last:border-b-0 ${
+                  isDark ? 'border-slate-800/70' : 'border-slate-100'
+                }`}>
+                  <div className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${
+                    isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
                   }`}>
-                    <Tv className="w-5 h-5" />
+                    <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
                   </div>
 
                   <div className="flex-1 min-w-0">
@@ -211,7 +224,7 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
                       />
                     ) : (
                       <>
-                        <div className={`text-sm font-medium truncate ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+                        <div className={`text-[0.8125rem] font-medium truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                           {d.name}
                           {owner && (
                             <span className={`ml-2 text-xs font-normal ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -242,7 +255,7 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
                           aria-label={t('connectedDevices.saveName')}
                           onClick={commitRename}
                           disabled={rename.isPending}
-                          className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-emerald-400' : 'hover:bg-slate-100 text-emerald-600'}`}
+                          className={`p-2.5 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-emerald-400' : 'hover:bg-slate-100 text-emerald-600'}`}
                         >
                           <Check className="w-4 h-4" />
                         </button>
@@ -250,7 +263,7 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
                           type="button"
                           aria-label={t('connectedDevices.cancel')}
                           onClick={() => setEditingId(null)}
-                          className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
+                          className={`p-2.5 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -263,14 +276,14 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
                         <button
                           type="button"
                           onClick={() => { revokeDevice(d.id); setConfirmingId(null); }}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500 text-white hover:bg-rose-600 transition-colors"
+                          className="h-9 px-3 rounded-lg text-xs font-semibold bg-rose-500 text-white hover:bg-rose-600 transition-colors"
                         >
                           {t('connectedDevices.disconnect')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmingId(null)}
-                          className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
+                          className={`p-2.5 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -284,7 +297,7 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
                             type="button"
                             aria-label={t('connectedDevices.renameDevice')}
                             onClick={() => beginRename(d)}
-                            className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-700'}`}
+                            className={`p-2.5 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-700'}`}
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -293,7 +306,7 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
                           type="button"
                           aria-label={t('connectedDevices.disconnectDevice')}
                           onClick={() => setConfirmingId(d.id)}
-                          className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-rose-500/15 text-slate-400 hover:text-rose-400' : 'hover:bg-rose-50 text-slate-500 hover:text-rose-600'}`}
+                          className={`p-2.5 rounded-lg transition-colors ${isDark ? 'hover:bg-rose-500/15 text-slate-400 hover:text-rose-400' : 'hover:bg-rose-50 text-slate-500 hover:text-rose-600'}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

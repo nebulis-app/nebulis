@@ -10,6 +10,7 @@
  */
 const PREFIXES: Record<string, string> = {
   m: 'M', ngc: 'NGC', ic: 'IC', b: 'B', c: 'C', mel: 'Mel', cr: 'Cr', tr: 'Tr', ldn: 'LDN', lbn: 'LBN',
+  vdb: 'vdB', arp: 'Arp',
 };
 
 const DESIGNATION = /^([A-Za-z]{1,3})\s?0*(\d+)([A-Za-z]?)$/;

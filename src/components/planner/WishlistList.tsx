@@ -12,6 +12,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowUp, CalendarPlus, Check, Search, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { IntegrationRemainingChips } from './IntegrationRemainingChips';
 import { formatObjectName } from '../../lib/utils';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
@@ -23,15 +24,21 @@ import type { PlannerTarget } from '../../lib/api/planner';
 import { WishlistObjectModal } from './WishlistObjectModal';
 import { WishlistCard } from './WishlistCard';
 import { useAuth } from '../../contexts/AuthContext';
-import { choiceSelected } from '../filters/selection';
+import { choiceSelected, toolbarIdle } from '../filters/selection';
 import { SortMenu } from '../filters/SortMenu';
+import { WishlistViewMenu } from './WishlistViewMenu';
+
+const FILTER_MIN_ITEMS = 12;
 
 export interface WishlistListProps {
   items: WishlistItem[];
   /** 'list' (default): compact rows, used by the popup where space is tight.
    *  'grid': picture-forward cards that fill the available width, used by
-   *  the full `/wishlist` page. */
+   *  the full wishlist on Explore. */
   layout?: 'list' | 'grid';
+  /** Given only by a page that lets the person pick the layout: the toolbar then shows one View button
+   *  (layout and order) instead of Sort, and nothing sticks (a page has the main nav above it). */
+  onLayoutChange?: (next: 'list' | 'grid') => void;
   /** Tonight's observable targets, used to say which wishlist items are up
    *  tonight and to feed "add to plan" real coordinates. An item not in here
    *  either isn't visible tonight or the site/night hasn't loaded yet. */
@@ -110,6 +117,7 @@ function matchesQuery(item: WishlistItem, needle: string): boolean {
 export function WishlistList({
   items,
   layout = 'list',
+  onLayoutChange,
   targets,
   itemsPending = false,
   targetsPending = false,
@@ -212,7 +220,12 @@ export function WishlistList({
     setSelected(new Set());
   }
 
+  const [filterFocused, setFilterFocused] = useState(false);
   const subtle = isDark ? 'text-slate-400' : 'text-slate-600';
+  const hasItems = items.length > 0;
+  // A short list is all on screen already; a filter box above six cards is noise. It stays while the person is in it,
+  // so emptying the box does not pull the field out from under the cursor, and while a filter is typed so it can be cleared.
+  const showFilter = items.length >= FILTER_MIN_ITEMS || search !== '' || filterFocused;
   const border = isDark ? 'border-slate-800' : 'border-slate-200';
 
   return (
@@ -224,68 +237,87 @@ export function WishlistList({
           and the plain page this component renders inside of. "Select all"
           lives here now instead of as its own row above the grid, so the
           toolbar is the one place bulk actions live. */}
-      <div className={`pb-2.5 border-b ${border} flex flex-wrap items-center gap-2 ${
-        layout === 'list' ? `sticky top-0 z-10 pt-3 ${isDark ? 'bg-slate-900' : 'bg-white'}` : ''
+      <div className={`pb-3 border-b ${border} flex flex-wrap items-center gap-2 ${
+        layout === 'list' && !onLayoutChange ? `sticky top-0 z-10 pt-3 ${isDark ? 'bg-slate-900' : 'bg-white'}` : ''
       }`}>
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={allFilteredSelected}
-          onClick={toggleSelectAll}
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition ${
-            allFilteredSelected
-              ? `${choiceSelected(isDark)} ring-transparent`
-              : isDark ? 'text-slate-300 ring-slate-700 hover:bg-slate-800' : 'text-slate-600 ring-slate-300 hover:bg-slate-100'
-          }`}
-        >
-          {allFilteredSelected && <Check className="h-3 w-3" strokeWidth={3} />}
-          {t('wishlistPanel.selectAll')}
-        </button>
-        <div className="relative ml-auto flex-1 min-w-[140px] max-w-xs">
-          <Search className={`absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${subtle}`} />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('wishlistPanel.searchPlaceholder')}
-            className={`w-full rounded-lg pl-8 pr-3 py-1.5 text-sm outline-none transition ${
-              isDark
-                ? 'border border-slate-700 bg-slate-900 text-slate-100 placeholder:text-slate-500 focus:border-accent-500'
-                : 'border border-slate-200 bg-slate-100 text-slate-900 placeholder:text-slate-500 focus:border-accent-500'
+        {hasItems && (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={allFilteredSelected}
+            onClick={toggleSelectAll}
+            className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium ring-1 ring-inset transition-colors ${
+              allFilteredSelected ? `${choiceSelected(isDark)} ring-transparent` : toolbarIdle(isDark)
             }`}
+          >
+            {allFilteredSelected && <Check className="h-4 w-4" strokeWidth={3} />}
+            {t('wishlistPanel.selectAll')}
+          </button>
+        )}
+        {showFilter && (
+          <div className="relative min-w-[160px] flex-1 sm:w-64 sm:flex-none">
+            <Search className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 ${subtle}`} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onFocus={() => setFilterFocused(true)}
+              onBlur={() => setFilterFocused(false)}
+              placeholder={t('wishlistPanel.searchPlaceholder')}
+              aria-label={t('wishlistPanel.searchPlaceholder')}
+              className={`h-10 w-full rounded-xl border pl-10 pr-3 text-sm outline-none transition ${
+                isDark
+                  ? 'border-slate-700 bg-slate-800/70 text-slate-100 placeholder:text-slate-500 focus:border-accent-500'
+                  : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-500 focus:border-accent-500'
+              }`}
+            />
+          </div>
+        )}
+        {hasItems && (onLayoutChange ? (
+          <WishlistViewMenu
+            className="ml-auto"
+            isDark={isDark}
+            layout={layout}
+            onLayoutChange={onLayoutChange}
+            sort={sortKey}
+            sortOptions={SORT_ORDER.map(key => ({ value: key, label: t(SORT_LABEL_KEY[key]) }))}
+            onSortChange={setSortKey}
           />
-        </div>
-
-        <SortMenu
-          isDark={isDark}
-          value={sortKey}
-          options={SORT_ORDER.map(key => ({ value: key, label: t(SORT_LABEL_KEY[key]) }))}
-          onChange={setSortKey}
-          ariaLabel={`${t('wishlistPanel.sortLabel').replace(/:$/, '')}: ${t(SORT_LABEL_KEY[sortKey])}`}
-        />
-        <div className="flex items-center gap-2">
+        ) : (
+          <SortMenu
+            className="ml-auto"
+            isDark={isDark}
+            value={sortKey}
+            options={SORT_ORDER.map(key => ({ value: key, label: t(SORT_LABEL_KEY[key]) }))}
+            onChange={setSortKey}
+            ariaLabel={`${t('wishlistPanel.sortLabel').replace(/:$/, '')}: ${t(SORT_LABEL_KEY[sortKey])}`}
+          />
+        ))}
+        <div className={`flex items-center gap-2 ${hasItems ? '' : 'ml-auto'}`}>
           {selected.size > 0 && (
             <button
               onClick={removeSelected}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium bg-red-500/15 text-red-400 hover:bg-red-500/25 transition"
+              className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium bg-red-500/15 text-red-400 hover:bg-red-500/25 transition"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="h-4 w-4" />
               {t('wishlistPanel.removeSelected', { count: selected.size })}
             </button>
           )}
+          {hasItems && (
           <button
             onClick={() => onAddAllVisibleToPlan(schedulableTonight)}
             disabled={schedulableTonight.length === 0 || addingAll || targetsPending}
             title={!targetsPending && schedulableTonight.length === 0 ? t('wishlistPanel.nothingToAddTonight') : undefined}
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold bg-action hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed text-action-ink transition"
+            className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-action hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed text-action-ink transition"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="h-4 w-4" />
             {addingAll
               ? t('wishlistPanel.addingAll')
               : targetsPending
                 ? t('wishlistPanel.checkingTonight')
                 : t('wishlistPanel.addAllVisibleTonight', { count: schedulableTonight.length })}
           </button>
+          )}
           {toolbarEnd}
         </div>
       </div>
@@ -294,10 +326,26 @@ export function WishlistList({
       <div>
         {sorted.length === 0 ? (
           <div className={`text-center py-16 ${subtle}`}>
-            <Star className="w-8 h-8 mx-auto mb-3 opacity-40" />
+            <Star className="w-10 h-10 mx-auto mb-4 opacity-50" />
             <p className="text-sm max-w-sm mx-auto">
               {itemsPending ? '\u00a0' : items.length === 0 ? t('wishlistPanel.empty') : t('wishlistPanel.noSearchMatch')}
             </p>
+            {!itemsPending && items.length === 0 && (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <Link
+                  to="/catalogs"
+                  className={`inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium ring-1 ring-inset transition-colors ${toolbarIdle(isDark)}`}
+                >
+                  {t('wishlistPanel.openCatalogs')}
+                </Link>
+                <Link
+                  to="/planner"
+                  className={`inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium ring-1 ring-inset transition-colors ${toolbarIdle(isDark)}`}
+                >
+                  {t('wishlistPanel.openPlanner')}
+                </Link>
+              </div>
+            )}
           </div>
         ) : (
           <div className="pt-3">

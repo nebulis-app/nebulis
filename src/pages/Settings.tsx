@@ -11,6 +11,7 @@ import { SettingsNav } from '../components/settings/SettingsNav';
 import { SETTINGS_NAV, normalizeSettingsSection, visibleSettingsNav } from '../components/settings/settingsNavItems';
 import { SettingsHeader } from '../components/settings/SettingsHeader';
 import { GeneralSection } from '../components/settings/GeneralSection';
+import { PlannerSection } from '../components/settings/PlannerSection';
 import { LibrarySection, type LibraryPane } from '../components/settings/LibrarySection';
 import { SoftwareUpdateCard } from '../components/settings/SoftwareUpdateCard';
 import { UsersSection } from '../components/settings/UsersSection';
@@ -27,6 +28,7 @@ import { SkySection } from '../components/settings/SkySection';
 import { StorageLocationSection } from '../components/settings/StorageLocationSection';
 import { DatabaseBackupsSection } from '../components/settings/DatabaseBackupsSection';
 import { LibraryCleanupSection } from '../components/settings/LibraryCleanupSection';
+import { DownloadedDataSection } from '../components/settings/DownloadedDataSection';
 import { LinkedFoldersSection } from '../components/settings/LinkedFoldersSection';
 import { ArchiveSection } from '../components/settings/ArchiveSection';
 import { SystemLogSection } from '../components/settings/SystemLogSection';
@@ -172,7 +174,6 @@ export function SettingsPage() {
   }
 
   const showSaveBar = isDirty || justSaved;
-  const subtitleKey = subtitleKeyFor(resolvedGroup, resolvedSection);
 
   function renderActive() {
     switch (resolvedGroup) {
@@ -180,6 +181,8 @@ export function SettingsPage() {
         return <GeneralSection isDark={isDark} form={form} setForm={setForm} />;
       case 'library':
         return <LibrarySection isDark={isDark} form={form} setForm={setForm} pane={(resolvedSection ?? 'display') as LibraryPane} />;
+      case 'planner':
+        return <PlannerSection isDark={isDark} />;
       case 'updates':
         return <SoftwareUpdateCard isDark={isDark} form={form} setForm={setForm} />;
       case 'account':
@@ -200,7 +203,7 @@ export function SettingsPage() {
       case 'storage':
         if (resolvedSection === 'archive') return <ArchiveSection isDark={isDark} />;
         if (resolvedSection === 'linked') return <LinkedFoldersSection isDark={isDark} />;
-        if (resolvedSection === 'cleanup') return <LibraryCleanupSection isDark={isDark} />;
+        if (resolvedSection === 'cleanup') return <><LibraryCleanupSection isDark={isDark} /><DownloadedDataSection isDark={isDark} /></>;
         if (resolvedSection === 'maintenance') return <NightlyMaintenanceSection isDark={isDark} form={form} setForm={setForm} />;
         if (resolvedSection === 'backups') return <DatabaseBackupsSection isDark={isDark} />;
         return <StorageLocationSection isDark={isDark} />;
@@ -231,7 +234,6 @@ export function SettingsPage() {
         <SettingsHeader
           isDark={isDark}
           isAdmin={isAdmin}
-          subtitle={subtitleKey ? t(subtitleKey) : ''}
         />
 
         {isViewer && (
@@ -316,38 +318,4 @@ export function SettingsPage() {
       </div>
     </div>
   );
-}
-
-// Builds a settings.json key rather than returning English directly: this
-// function is called from SettingsPage's render body, not a component of its
-// own, so it cannot call useTranslation() itself (see the file header
-// comment on labelKey in SettingsNav.tsx for the same constraint). The
-// caller resolves the key via t(subtitleKeyFor(...), { ns: 'settings' }).
-function subtitleKeyFor(groupId: string, sectionId: string | null): string {
-  switch (groupId) {
-    case 'general':  return 'subtitle.general';
-    case 'library':
-      if (sectionId === 'organization') return 'subtitle.libraryOrganization';
-      if (sectionId === 'processing') return 'subtitle.libraryProcessing';
-      if (sectionId === 'slideshow') return 'subtitle.librarySlideshow';
-      if (sectionId === 'gallery') return 'subtitle.libraryGallery';
-      return 'subtitle.library';
-    case 'updates':  return 'subtitle.updates';
-    case 'account':
-      if (sectionId === 'api-keys') return 'subtitle.apiKeys';
-      if (sectionId === 'sso') return 'subtitle.sso';
-      return sectionId === 'devices' ? 'subtitle.accountDevices' : 'subtitle.accountUsers';
-    case 'hardware': return 'subtitle.hardware';
-    case 'sky':      return sectionId === 'catalogs' ? 'subtitle.catalogs' : 'subtitle.sky';
-    case 'integrations': return 'subtitle.features';
-    case 'storage':
-      if (sectionId === 'cleanup') return 'subtitle.libraryCleanup';
-      if (sectionId === 'maintenance') return 'subtitle.maintenance';
-      return 'subtitle.storage';
-    case 'alerts':   return 'subtitle.alerts';
-    case 'log':      return 'subtitle.log';
-    case 'danger':   return 'subtitle.danger';
-    case 'about':    return 'subtitle.about';
-    default:         return '';
-  }
 }

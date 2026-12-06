@@ -1,4 +1,5 @@
 /** Which telescope the control center shows, and remembering it between visits. */
+import { setUiSetting } from './uiSettings';
 
 export interface ScopeChoice {
   id: string;
@@ -31,7 +32,7 @@ export function readRemembered(): string | null {
 
 export function remember(id: string): void {
   try {
-    localStorage.setItem(REMEMBER_KEY, id);
+    setUiSetting(REMEMBER_KEY, id);
   } catch {
     // Not remembered; the next visit picks again.
   }

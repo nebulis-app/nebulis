@@ -15,6 +15,11 @@
       "body": "Dit is het tabblad Telescopen. Klik op 'Slimme telescoop toevoegen', kies je model en voer het adres in. De sharenaam en standaardwaarden worden vanzelf ingevuld.",
       "hint": "Je hoeft niet meteen te importeren, maar met deze stap schakel je de automatische nachtelijke imports in."
     },
+    "sites": {
+      "title": "Vertel waar je observeert",
+      "body": "Dit is de groep Hemel. Open Waarneemlocaties om je huis of een donkere plek toe te voegen. De voorspelling, Vannacht en de planner gebruiken de standaardlocatie.",
+      "hint": "Overgeslagen tijdens de installatie? Voeg hier je eerste locatie toe."
+    },
     "sync": {
       "title": "Synchroniseer je telescoop",
       "body": "Zodra een telescoop is ingesteld, open je deze knop in de bovenbalk en klik je op Synchroniseren. Nieuwe sessies worden via wifi (of USB) gekopieerd en automatisch in je bibliotheek geplaatst.",

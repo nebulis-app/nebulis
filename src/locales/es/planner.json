@@ -179,6 +179,7 @@
     "peaksAt": "{{deg}}°",
     "peaksAtAround": "{{deg}}° · máx. {{time}}",
     "peaksAtTitle": "Alcanza {{deg}}° esta noche",
+    "upWindowTitle": "Sobre tu altura mínima de {{from}} a {{to}}. La marca es su punto más alto.",
     "peaksAtAroundTitle": "Alcanza {{deg}}° hacia las {{time}}",
     "showDetailsFor": "Mostrar detalles de {{name}}",
     "showDetails": "Mostrar detalles",
@@ -256,6 +257,7 @@
     "planTonightTitle": "Planificar hoy: {{length}} en su punto más alto disponible",
     "planAnotherNight": "Planificar otra noche…",
     "openPlanner": "Abrir el planificador",
+    "openCatalogs": "Abrir los catálogos",
     "scheduledToastMany": "{{count}} objetos planificados para esta noche",
     "scheduledToast": "{{name}} planificado de {{start}} a {{end}}",
     "scheduledAt": "Programado {{range}}",
@@ -280,8 +282,14 @@
     "scheduleFailedNoRoom": "No se pudo añadir {{name}}: no queda tiempo suficiente en la ventana de esta noche para un bloque completo.",
     "scheduleFailedSomeNoRoom": "Se añadieron {{scheduled}} de {{total}}. El resto no cupo en lo que queda de la ventana de esta noche.",
     "notesPlaceholder": "Añadir una nota...",
-    "searchPlaceholder": "Buscar en tu lista de deseos...",
+    "searchPlaceholder": "Filtrar tu lista de deseos...",
     "sortLabel": "Ordenar:",
+    "viewButton": "Vista",
+    "viewLabel": "Opciones de vista",
+    "layoutHeading": "Diseño",
+    "layoutGrid": "Tarjetas",
+    "layoutList": "Lista",
+    "sortHeading": "Ordenar por",
     "sortPriority": "Prioridad",
     "sortName": "Nombre",
     "sortMagnitude": "Magnitud",
@@ -309,6 +317,8 @@
     "windowUnavailable": "No se encontraron las coordenadas de este objeto.",
     "setLocationForWindow": "Configura tu ubicación en Ajustes para ver la mejor ventana de captura.",
     "openInPlanner": "Abrir {{name}} en el planificador",
+    "openInSkyMap": "Abrir en el mapa del cielo",
+    "openInSkyMapNamed": "Abrir {{name}} en el mapa del cielo",
     "findSimilar": "Encontrar más como {{name}} en Explorar",
     "checkingTonight": "Comprobando esta noche..."
   },
@@ -357,7 +367,8 @@
     "addToWishlist": "Añadir a la lista de deseos",
     "viewLargerImage": "Ver imagen más grande",
     "referenceImageAlt": "Imagen de referencia de {{id}}",
-    "planNight": "Planificar una noche"
+    "planNight": "Planificar una noche",
+    "showOnSkyMap": "Ver en el mapa del cielo"
   },
   "planCalendar": {
     "previousMonth": "Mes anterior",
@@ -632,5 +643,141 @@
     "objectTitle": "Dónde está",
     "openPlanner": "Planificarlo",
     "ephemeris": "Efemérides de {{designation}} (JPL)"
+  },
+  "skyMap": {
+    "title": "Mapa del cielo",
+    "backTo": "Volver a {{page}}",
+    "back": "Volver",
+    "subtitle": "El cielo de esta noche sobre {{site}}: lo que has fotografiado, lo que está en tu lista de deseos y el resto del catálogo.",
+    "subtitleNoSite": "El cielo de esta noche: lo que has fotografiado, lo que está en tu lista de deseos y el resto del catálogo.",
+    "locationPrompt": "Indica tu ubicación para ver tu cielo.",
+    "loading": "Cargando el cielo…",
+    "loadFailed": "No se pudieron cargar tus objetos. Las estrellas siguen visibles.",
+    "filterLabel": "Mostrar en el mapa",
+    "status": {
+      "imaged": "Fotografiados",
+      "wishlist": "Lista de deseos",
+      "catalog": "Catálogo"
+    },
+    "resetView": "Restablecer la vista",
+    "canvasLabel": "Mapa del cielo de {{site}} a las {{time}}. La lista de tus objetos junto al mapa permite elegirlos con el teclado.",
+    "fold": {
+      "hide": "Plegar {{panel}}",
+      "show": "Mostrar {{panel}}"
+    },
+    "hint": "Arrastra para moverte, pellizca o usa la rueda para ampliar, toca un objeto para ver sus detalles.",
+    "time": {
+      "label": "Hora de la noche",
+      "now": "Ahora",
+      "shownAt": "Cielo a las {{time}}"
+    },
+    "marks": {
+      "sunset": "Puesta de sol",
+      "nightFalls": "Noche",
+      "nightEnds": "Alba",
+      "sunrise": "Salida del sol",
+      "imagingShort": "Captura de {{from}} a {{to}}"
+    },
+    "moonShortUp": "Luna {{percent}} %, a {{alt}}°",
+    "moonShortDown": "Luna {{percent}} %, bajo el horizonte",
+    "moonGlare": "El círculo sombreado alrededor de la Luna es donde apaga un objetivo de banda ancha.",
+    "fov": {
+      "show": "Campo de visión",
+      "rig": "{{rig}}: {{width}} × {{height}}",
+      "rotation": "Rotación {{deg}}°",
+      "columns": "Columnas del mosaico",
+      "rows": "Filas del mosaico"
+    },
+    "panel": {
+      "empty": "Toca un objeto en el mapa, o elige uno de la lista, para ver dónde está y encuadrarlo.",
+      "close": "Cerrar",
+      "type": "Tipo",
+      "magnitude": "Magnitud",
+      "altitude": "Altura",
+      "azimuth": "Acimut",
+      "status": "Estado",
+      "at": "A las",
+      "belowHorizon": "Bajo el horizonte a esta hora.",
+      "blocked": "Sobre el horizonte, pero detrás de tu horizonte local o fuera de tu cielo visible.",
+      "openObject": "Abrir la página del objeto",
+      "openCatalog": "Abrir la página del catálogo",
+      "distance": "Distancia"
+    },
+    "list": {
+      "title": "Tus objetos visibles",
+      "folded": "Tus objetos visibles: {{count}}",
+      "empty": "Ninguno de tus objetos fotografiados o de tu lista de deseos está sobre el horizonte a esta hora.",
+      "alt": "{{alt}}°"
+    },
+    "mode": {
+      "label": "Vista",
+      "sky": "Cielo",
+      "universe": "Universo"
+    },
+    "tools": {
+      "play": "Reproducir la noche",
+      "pause": "Pausa",
+      "download": "Descargar como imagen",
+      "layers": "Capas",
+      "fullscreen": "Pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa"
+    },
+    "search": {
+      "label": "Buscar un objetivo",
+      "placeholder": "Buscar un objetivo…"
+    },
+    "sky": {
+      "title": "El cielo de esta noche"
+    },
+    "universe": {
+      "galacticCenter": "Centro galáctico",
+      "sun": "Sol",
+      "youAreHere": "Usted está aquí",
+      "arms": {
+        "perseus": "Brazo de Perseo",
+        "sagittariusCarina": "Brazo de Sagitario–Carina",
+        "scutumCentaurus": "Brazo de Escudo–Centauro",
+        "norma": "Brazo de Norma",
+        "outer": "Brazo exterior",
+        "local": "Brazo local"
+      },
+      "canvasLabel": "La Vía Láctea vista desde arriba, con sus objetivos a su distancia",
+      "minimap": "Vía Láctea · desde arriba",
+      "wider": "Vista más amplia que la Galaxia",
+      "viewWidth": "Anchura de la vista",
+      "region": {
+        "milkyWay": "Vía Láctea"
+      },
+      "title": {
+        "milkyWay": "La Vía Láctea",
+        "localGroup": "El Grupo Local",
+        "deepSky": "El cielo profundo"
+      },
+      "across": "{{width}} de ancho · a escala real",
+      "noDistances": "Ninguno de los objetos mostrados tiene aún una distancia conocida.",
+      "unit": {
+        "ly": "al",
+        "kly": "kal",
+        "Mly": "Mal",
+        "Gly": "Gal"
+      }
+    },
+    "stellarium": {
+      "layers": "Capas de Stellarium",
+      "layer": {
+        "constellations": "Constelaciones",
+        "atmosphere": "Atmósfera",
+        "landscape": "Suelo",
+        "azGrid": "Rejilla altacimutal",
+        "eqGrid": "Rejilla ecuatorial",
+        "dsos": "Objetos de cielo profundo",
+        "milkyway": "Vía Láctea",
+        "dss": "Sondeo del cielo"
+      },
+      "picked": "Elegido en el cielo",
+      "otherNames": "También conocido como",
+      "creditBy": "Cielo de",
+      "source": "Código fuente (AGPL-3.0)"
+    }
   }
 }

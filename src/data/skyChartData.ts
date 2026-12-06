@@ -1,7 +1,7 @@
 /**
- * Bundled sky-chart data for the planner sky preview.
+ * Bundled sky-chart data for the planner sky preview and the sky map.
  *
- * Derived from the d3-celestial datasets (BSD-2-Clause, Olaf Frohn):
+ * Derived from the d3-celestial datasets (BSD-3-Clause, Olaf Frohn; source and license in README.md here):
  * https://github.com/ofrohn/d3-celestial — stars to mag 5.5, IAU constellation
  * stick-figure lines, and constellation label positions. Coordinates are J2000
  * equatorial: RA in degrees (0-360), Dec in degrees (-90..90).

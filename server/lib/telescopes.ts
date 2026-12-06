@@ -26,6 +26,7 @@ import {
 } from './telescopeTransports.js';
 import { isUpdateChannel } from './appUpdate/manifest.js';
 import { isPreferredCatalog, isObjectPageLayout } from './types/appSettings.js';
+import { detachGearFromTelescope } from './gear.js';
 
 export type { TelescopeKind, TransportKind };
 
@@ -201,7 +202,8 @@ const appSettingsStmts = {
     autofocusAfterGoto = ?,
     scheduleTimeZone = ?,
     annotateSolarSystem = ?,
-    cometEphemerides = ?
+    cometEphemerides = ?,
+    snrGoal = ?
     WHERE id = 1`),
   setApiKey: db.prepare('UPDATE appSettings SET apiKey = ? WHERE id = 1'),
 };
@@ -344,6 +346,7 @@ interface AppSettingsRow {
   scheduleTimeZone: string;
   annotateSolarSystem: number;
   cometEphemerides: number;
+  snrGoal: number;
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -422,6 +425,7 @@ function rowToSettings(row: AppSettingsRow): Record<string, unknown> {
     scheduleTimeZone: row.scheduleTimeZone ?? '',
     annotateSolarSystem: Boolean(row.annotateSolarSystem ?? 0),
     cometEphemerides: Boolean(row.cometEphemerides ?? 0),
+    snrGoal: typeof row.snrGoal === 'number' && row.snrGoal > 0 ? row.snrGoal : 100,
   };
 }
 
@@ -486,6 +490,7 @@ function saveSettingsRow(data: Record<string, unknown>): void {
     str(data.scheduleTimeZone, ''),
     boolToInt(data.annotateSolarSystem, 0),
     boolToInt(data.cometEphemerides, 0),
+    num(data.snrGoal, 100),
   );
   settingsCache = null;
 }
@@ -746,6 +751,7 @@ export function deleteProfile(id: string): boolean {
 
   if (getAllProfiles().length <= 1) return false;
 
+  detachGearFromTelescope(id);
   profileStmts.delete.run(id);
   return true;
 }

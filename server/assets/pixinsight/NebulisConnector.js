@@ -1209,64 +1209,15 @@ var NebulisDialog = (typeof Dialog !== "undefined")
     * `fileDone`/`setDone`/`failed` count what came; `partial` is the bytes of the file being fetched now.
     * The bar repaints at most four times a second.
     */
-   this.progress = {
-      dialog: this,
-      begin: function() {
-         this.state = { filesDone: 0, filesTotal: 0, setsDone: 0, setsTotal: 0, failed: 0, bytesDone: 0, bytesTotal: 0 };
-         this.inFlight = 0;
-         this.startedAt = Date.now();
-         this.shownAt = 0;
-         this.dialog.progressBar.visible = true;
-         this.show(true);
-      },
-      add: function(files, sets, bytes) {
-         this.state.filesTotal += files;
-         this.state.setsTotal += sets;
-         this.state.bytesTotal += bytes || 0;
-         this.show(true);
-      },
-      fileDone: function(bytes) {
-         this.state.filesDone++;
-         this.state.bytesDone += bytes || 0;
-         this.inFlight = 0;
-         this.show(true);
-      },
-      setDone: function(bytes) {
-         this.state.setsDone++;
-         this.state.bytesDone += bytes || 0;
-         this.inFlight = 0;
-         this.show(true);
-      },
-      /** A file or set that failed: counted as failed, its bytes leave what is left to fetch. */
-      failed: function(bytes) {
-         this.state.failed++;
-         this.state.bytesTotal -= bytes || 0;
-         this.inFlight = 0;
-         this.show(true);
-      },
-      partial: function(bytes) {
-         this.inFlight = bytes;
-         this.show(false);
-      },
-      show: function(now) {
-         if (!this.state) return;
-         var t = Date.now();
-         if (!now && t - this.shownAt < 250) return;
-         this.shownAt = t;
-         var view = {
-            filesDone: this.state.filesDone, filesTotal: this.state.filesTotal,
-            setsDone: this.state.setsDone, setsTotal: this.state.setsTotal, failed: this.state.failed,
-            bytesDone: this.state.bytesDone + this.inFlight, bytesTotal: this.state.bytesTotal
-         };
-         var p = progressText(view, (t - this.startedAt) / 1000);
-         this.dialog.progressBar.setProgress(p.fraction, p.text);
-         processUIMessages();
-      },
-      end: function() {
-         this.state = null;
-         this.dialog.progressBar.visible = false;
-      }
-   };
+   var progressOwner = this;
+   this.progress = new DownloadProgress(function(view) {
+      progressOwner.progressBar.setProgress(view.fraction, view.text);
+      processUIMessages();
+   }, function() {
+      progressOwner.progressBar.visible = true;
+   }, function() {
+      progressOwner.progressBar.visible = false;
+   });
 
    this.openSettingsDialog = function() {
       var dlg = new NebulisSettingsDialog(this.client);
@@ -1732,21 +1683,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
    /** Unpacks a zip with the system's own tool (tar on Windows 10+/macOS, unzip elsewhere). */
    this.unzipInto = function(zipPath, destDir) {
-      if (typeof ExternalProcess === "undefined") return false;
-      var attempts = [["tar", ["-xf", zipPath, "-C", destDir]], ["unzip", ["-o", "-q", zipPath, "-d", destDir]]];
-      for (var a = 0; a < attempts.length; ++a) {
-         try {
-            var proc = new ExternalProcess;
-            if (!proc.start(attempts[a][0], attempts[a][1])) continue;
-            while (proc.isStarting) processUIMessages();
-            while (proc.isRunning) {
-               processUIMessages();
-               sleepMs(100);
-            }
-            if (proc.exitCode === 0) return true;
-         } catch (e) { /* try the next tool */ }
-      }
-      return false;
+      return unzipInto(zipPath, destDir);
    };
 
    /** The ticked nights' sessions. */
@@ -1882,19 +1819,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          return;
       }
 
-      var objId = this.selectedObject.id || this.selectedObject.name;
-      var objCleanName = (this.selectedObject.name || objId).replace(/[^a-zA-Z0-9_\-]/g, "_");
-
-      var targetObjDir = nebulisConfig.getResolvedWorkspaceDir(objCleanName);
-      var lightsDir = this.lightsDirOf(this.selectedObject);
-      var projDir = nebulisConfig.getResolvedProjectDir(objCleanName);
-      var calDir = nebulisConfig.getResolvedCalibrationsDir(objCleanName);
-
-      this.log("Starting lights download for " + objCleanName + ": " + pick.dates.length + " night(s)" +
-               (pick.filters.length > 0 ? ", filters " + pick.filters.join(", ") : ", all filters") +
-               (pick.keptOnly ? ", kept sub-frames only" : ""));
-      this.log("Object folder: " + targetObjDir);
-
+      var dialog = this;
+      var obj = this.selectedObject;
       this.downloading = true;
       this.stopRequested = false;
       var buttonText = this.downloadButton.text;
@@ -1903,50 +1829,39 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       // The message comes up once the button is back to Download: shown inside the try, it said Stop until OK.
       var resultBox = null;
       try {
-         if (!File.directoryExists(targetObjDir)) {
-            File.createDirectory(targetObjDir, true);
-         }
-         if (!File.directoryExists(lightsDir)) {
-            File.createDirectory(lightsDir, true);
-         }
-         if (!File.directoryExists(projDir)) {
-            File.createDirectory(projDir, true);
-         }
-
-         // Everything to fetch is counted first, so the bar knows the whole run from the start.
-         var lightsPlan = this.zipCheck.checked ? null : this.planLights(objId, pick, this.rigLightsDirs(this.selectedObject));
-         var calPlan = null;
-         var calError = null;
-         if (this.calibrationCheck.checked) {
-            try {
-               calPlan = this.planCalibrations(objId, pick, this.rigCalibrationDirs(this.selectedObject));
-            } catch (planErr) {
-               calError = planErr;
-            }
-         }
-
-         var summary = lightsPlan ? this.fetchLights(lightsPlan) : this.downloadLightsAsZip(objId, pick, lightsDir);
+         // The same run as NebulisAPI.download (NebulisCore.js), so the dialog and scripts cannot drift.
+         var r = runDownload(this.client, obj, pick,
+            { calibrations: this.calibrationCheck.checked, asZip: this.zipCheck.checked },
+            {
+               log: function(text) { dialog.log(text); },
+               progress: this.progress,
+               isCancelled: function() { return dialog.stopRequested; },
+               parallel: nebulisConfig.parallelDownloads,
+               packing: function(done, total) {
+                  dialog.progressBar.setProgress(total > 0 ? done / total : 0, "Server is packing sub-frames: " + done + " / " + total);
+               }
+            });
 
          var calSummary = "";
-         if (calError) {
-            this.log("Calibration frames: " + calError.message);
-            calSummary = "\n\nCalibration frames could not be fetched: " + calError.message;
-         } else if (calPlan) {
-            calSummary = "\n\n" + this.fetchCalibrations(calPlan) +
-                         (calPlan.byRig ? "\n• Calibrations saved in each rig's folder." : "\n• Calibrations saved to:\n  " + calDir);
+         if (r.calibrationError) {
+            calSummary = "\n\nCalibration frames could not be fetched: " + r.calibrationError;
+         } else if (r.calibration) {
+            calSummary = "\n\n" + calibrationSummaryText(r.calibration, r.issues) +
+                         (r.calibrationByRig ? "\n• Calibrations saved in each rig's folder." : "\n• Calibrations saved to:\n  " + r.calibrationsFolder);
          }
 
-         var rigs = lightsPlan ? lightsPlan.rigs : [];
-         var whereTo = rigs.length > 1
-            ? "• Lights saved in one folder per rig, under:\n  " + targetObjDir + "\n  (" + rigs.join(", ") + "): run WBPP on each apart."
-            : "• Lights saved to:\n  " + lightsDir;
+         var rigNames = [];
+         for (var rg = 0; rg < r.rigs.length; ++rg) rigNames.push(r.rigs[rg].rig);
+         var whereTo = rigNames.length > 1
+            ? "• Lights saved in one folder per rig, under:\n  " + r.folder + "\n  (" + rigNames.join(", ") + "): run WBPP on each apart."
+            : "• Lights saved to:\n  " + r.lightsFolder;
          // WBPP cannot be opened with files from a script (see docs/PIXINSIGHT.md): say what to do there.
          // + Directory adds a folder's tree: not the object folder, which also holds processing_project.
-         var next = this.stopRequested ? "" : (rigs.length > 1
+         var next = r.stopped ? "" : (rigNames.length > 1
             ? "\n\nNext, in WBPP, one rig at a time: + Directory with that RIG_ folder's lights, then its calibrations."
-            : "\n\nNext, in WBPP: + Directory with the lights folder" + (calPlan ? ", then the calibrations folder." : "."));
-         var summaryMsg = summary + "\n\n" +
-                          "• Target Object: " + (this.selectedObject.name || objId) + "\n" +
+            : "\n\nNext, in WBPP: + Directory with the lights folder" + (r.calibration ? ", then the calibrations folder." : "."));
+         var summaryMsg = lightsSummaryText(r.lights) + "\n\n" +
+                          "• Target Object: " + r.object.name + "\n" +
                           whereTo + calSummary + next;
          resultBox = new MessageBox(summaryMsg, "Nebulis", StdIcon_Information, StdButton_Ok);
       } catch (err) {
@@ -1962,230 +1877,6 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       if (!this.zipCheck.checked) this.markDownloadedNights(false);
       processUIMessages();
       if (resultBox) resultBox.execute();
-   };
-
-   /**
-    * Which sub-frames to fetch into `<lights>/<night>/<filter>/` (one lights folder per rig when
-    * there are several, see rigLightsDirs): a file already there at the same
-    * size is skipped, so running it again only fetches what is missing or was cut.
-    */
-   this.planLights = function(objId, pick, lightsDir) {
-      var files = this.client.listSubframes(objId, pick);
-      var plan = planSubframeFiles(files, lightsDir, function(p) {
-         return File.exists(p) ? getFileSize(p) : -1;
-      });
-      plan.rigs = [];
-      for (var r = 0; r < files.length; ++r) {
-         if (files[r].rig && plan.rigs.indexOf(files[r].rig) < 0) plan.rigs.push(files[r].rig);
-      }
-      if (plan.rigs.length > 1) {
-         this.log("Shot through " + plan.rigs.length + " rigs: one folder each, so WBPP never mixes them (" + plan.rigs.join(", ") + ").");
-      }
-      this.log(files.length + " sub-frame(s): " + plan.skip.length + " already here, " + plan.fetch.length +
-               " to download (" + formatBytes(plan.bytes) + ").");
-      var gone = this.client.lastMissing || [];
-      if (gone.length > 0) {
-         this.log(gone.length + " sub-frame(s) are listed in Nebulis but no longer on its disk, so they are skipped. " +
-                  "If you moved or deleted them, press Rescan on their folder in Nebulis (Settings > Linked folders).");
-      }
-      this.progress.add(plan.fetch.length, 0, plan.bytes);
-      return plan;
-   };
-
-   /**
-    * The files `planLights` chose, up to `parallelDownloads` at once with curl (one at a time
-    * without it). Stop ends the transfers under way at once: their `.part` files stay, and the
-    * next download resumes them.
-    */
-   this.fetchLights = function(plan) {
-      var self2 = this;
-      var client = this.client;
-      var slots = Math.max(1, Math.min(4, nebulisConfig.parallelDownloads || 1));
-      var total = plan.fetch.length;
-      var fetched = 0;
-      var failed = [];
-      var cut = 0;
-      var next = 0;
-      var active = [];
-      var polledAt = 0;
-      if (slots > 1 && total > 1) this.log("Downloading " + slots + " sub-frames at once.");
-
-      var done = function(item) {
-         fetched++;
-         self2.progress.fileDone(item.file.size);
-         self2.log("[" + item.index + "/" + total + "] " + item.file.night + " / " + (item.file.filter || "No filter") + " / " + item.file.name);
-      };
-      var fail = function(item, e) {
-         failed.push(item.file.name);
-         self2.progress.failed(item.file.size);
-         self2.log("[" + item.index + "/" + total + "] " + item.file.name + " failed: " + e.message);
-      };
-      var showInFlight = function() {
-         var bytes = 0;
-         for (var k = 0; k < active.length; ++k) bytes += File.exists(active[k].part) ? getFileSize(active[k].part) : 0;
-         self2.progress.partial(bytes);
-         polledAt = Date.now();
-      };
-
-      while (active.length > 0 || (next < total && !this.stopRequested)) {
-         // Fill the free slots.
-         while (!this.stopRequested && active.length < slots && next < total) {
-            var item = plan.fetch[next];
-            item.index = ++next;
-            var t = null;
-            try {
-               t = client.startLibraryFile(item.file.path, item.target, item.file.size);
-            } catch (startErr) {
-               fail(item, startErr);
-               continue;
-            }
-            if (t === null) {
-               // No curl: this file alone, the old way.
-               try {
-                  client.downloadLibraryFile(item.file.path, item.target, item.file.size, function(bytes) {
-                     self2.progress.partial(bytes);
-                  });
-                  done(item);
-               } catch (e) {
-                  fail(item, e);
-               }
-               continue;
-            }
-            t.item = item;
-            active.push(t);
-         }
-         if (this.stopRequested && active.length > 0) {
-            for (var a = 0; a < active.length; ++a) client.stopLibraryFile(active[a]);
-            cut = active.length;
-            this.log("Stopped " + cut + " transfer(s) under way: they resume where they stopped next time.");
-            active = [];
-            break;
-         }
-         if (active.length === 0) continue;
-
-         processUIMessages();
-         sleepMs(20);
-         var still = [];
-         var ended = false;
-         for (var j = 0; j < active.length; ++j) {
-            var tr = active[j];
-            if (client.transferRunning(tr)) {
-               still.push(tr);
-               continue;
-            }
-            ended = true;
-            try {
-               client.finishLibraryFile(tr);
-               done(tr.item);
-            } catch (finishErr) {
-               fail(tr.item, finishErr);
-            }
-         }
-         active = still;
-         if (ended || Date.now() - polledAt >= 250) showInFlight();
-      }
-
-      var msg = (this.stopRequested ? "Lights download stopped." : "Lights download completed.") + "\n\n" +
-                "• Downloaded: " + fetched + " file(s)\n" +
-                "• Already here: " + plan.skip.length + " file(s)";
-      if (this.stopRequested) {
-         msg += "\n• Not fetched: " + (total - fetched - failed.length) + " file(s)" +
-                (cut > 0 ? ", " + cut + " of them cut halfway (kept as .part, resumed next time)" : "");
-      }
-      if (failed.length > 0) msg += "\n• Failed: " + failed.length + " file(s)";
-      if (failed.length > 0 || this.stopRequested) msg += "\n\nDownload again to fetch the rest: the files already here are skipped.";
-      return msg;
-   };
-
-   /**
-    * The darks, flats, flat-darks and bias the server matches to the ticked lights. A set already
-    * unpacked in `<calibrations>/<type>/<set>/` is not fetched again.
-    */
-   this.planCalibrations = function(objId, pick, calDirOf) {
-      this.log("Matching calibration frames on the server...");
-      var plan = this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly);
-      var match = calibrationBundlesFor(plan, pick.filters);
-      for (var p = 0; p < match.problems.length; ++p) {
-         this.log("Calibration " + match.problems[p].severity + ": " + match.problems[p].text);
-      }
-      var out = { match: match, fetch: [], here: 0, byRig: false };
-      for (var b = 0; b < match.bundles.length; ++b) {
-         var cal = match.bundles[b];
-         if (cal.rig) out.byRig = true;
-         var typeDir = calDirOf(cal.rig) + "/" + (CALIBRATION_FOLDERS[cal.type] || cal.type);
-         var setDir = typeDir + "/" + safePathPart(cal.name || cal.key);
-         if (File.directoryExists(setDir)) {
-            out.here++;
-            this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " (" + cal.rig + ")" : "") + ": already here.");
-            continue;
-         }
-         out.fetch.push({ cal: cal, typeDir: typeDir, setDir: setDir });
-         this.progress.add(0, 1, cal.bytes || 0);
-      }
-      return out;
-   };
-
-   /** One zip per set, as `planCalibrations` chose them, unpacked into the set's folder. */
-   this.fetchCalibrations = function(plan) {
-      var match = plan.match;
-      if (match.groups === 0) return "No calibration needed: these lights are already calibrated.";
-
-      var self2 = this;
-      var fetched = 0;
-      var failed = 0;
-      for (var b = 0; b < plan.fetch.length; ++b) {
-         if (this.stopRequested) break;
-         var cal = plan.fetch[b].cal;
-         var typeDir = plan.fetch[b].typeDir;
-         var setDir = plan.fetch[b].setDir;
-         try {
-            var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key);
-            var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
-            this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " for " + cal.rig : "") + " (" + cal.fileCount + " file(s))...");
-            this.client.downloadFileToDisk(link.url || link.downloadUrl, zipPath, function(bytes) {
-               self2.progress.partial(bytes);
-            });
-            File.createDirectory(setDir, true);
-            if (this.unzipInto(zipPath, setDir)) {
-               File.remove(zipPath);
-            } else {
-               this.log("Could not unpack " + zipPath + ": unzip it into " + setDir + ".");
-            }
-            fetched++;
-            this.progress.setDone(cal.bytes || 0);
-         } catch (e) {
-            failed++;
-            this.progress.failed(cal.bytes || 0);
-            this.log("Calibration " + cal.type + " " + cal.name + " failed: " + e.message);
-         }
-      }
-
-      var errors = 0;
-      for (var q = 0; q < match.problems.length; ++q) if (match.problems[q].severity === "error") errors++;
-      var msg = "Calibration frames: " + fetched + " set(s) downloaded, " + plan.here + " already here" +
-                (failed > 0 ? ", " + failed + " failed" : "") +
-                (this.stopRequested && fetched + failed < plan.fetch.length ? ", " + (plan.fetch.length - fetched - failed) + " not fetched (stopped)" : "") + ".";
-      if (match.problems.length > 0) {
-         msg += "\n• " + errors + " missing, " + (match.problems.length - errors) + " to check (see the log).";
-      }
-      return msg;
-   };
-
-   /** The server zips the frames, the connector downloads and unpacks the zip (the older way, kept for slow links). */
-   this.downloadLightsAsZip = function(objId, pick, lightsDir) {
-      var zipDest = lightsDir + "/subframes.zip";
-      var self2 = this;
-      this.log("Preparing sub-frames from " + pick.dates.length + " session(s) on the server...");
-      var zipBytes = this.client.downloadSubframes(objId, pick, zipDest, function(done, total) {
-         self2.progressBar.setProgress(total > 0 ? done / total : 0, "Server is packing sub-frames: " + done + " / " + total);
-      }, function(bytes) {
-         self2.progress.partial(bytes);
-      });
-      this.log("Downloaded " + formatBytes(zipBytes) + ". Unpacking...");
-      var unpacked = this.unzipInto(zipDest, lightsDir);
-      if (unpacked) File.remove(zipDest);
-      return "Lights download completed." +
-             (unpacked ? "" : "\n\nThe archive could not be unpacked automatically. Unzip subframes.zip in that folder.");
    };
 
    this.exportWorkspaceIcons = function() {

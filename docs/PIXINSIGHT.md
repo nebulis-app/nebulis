@@ -32,6 +32,25 @@ The connector lays the files out for WBPP but does not open it. WBPP is a script
 
 So, after a download: open WBPP, click **+ Directory** and pick the `lights` folder, then again with the `calibrations` folder (with several rigs, one `RIG_…` folder's pair at a time). Not the object's folder: WBPP adds a folder's whole tree, and that one also holds `processing_project`. WBPP sorts lights, darks, flats and bias by their FITS headers (`IMAGETYP`, `FILTER`, `EXPTIME`).
 
+## manifest.json
+
+Each download writes or updates `manifest.json` in the object's folder, so the next tool (a WBPP helper, a documentation generator, an agent) knows what is there without opening every FITS header. With several rigs there is also one in each `RIG_…` folder, holding that rig's groups only, as in *Export for stacking*.
+
+It is the stacking plan, the same JSON as the `manifest.json` of *Export for stacking*, so one reader handles both:
+
+- `objectId`, `nights`, `includeNotKept`, `precalibrated`, `unmeasuredByNight`.
+- `groups`: lights stacked together (night, filter, exposure, gain, binning, offset, camera angle, camera, telescope, `frames` and `kept`), each with the calibration set matched to it (`dark`, `flat`, `flatDark`, `bias`: name, key, file count, settings) and its `issues` (`code`, `severity`, and for a missing dark or flat the `nearest` set and what keeps it out).
+- `rigs` (several rigs) or `rig` (in a rig's folder): the rig's label, folder, telescope, camera and nights.
+- `totals`: lights, frames left out, calibration frames, bytes, errors and warnings, counted over `groups`.
+
+The connector adds:
+
+- `objectName`.
+- `download`: the latest run: `tool`, `connectorVersion`, `serverVersion`, `downloadedAt`, `nights`, `filters` (empty: all) and `keptOnly`.
+- `downloads`: every run, oldest first.
+
+A later download updates it instead of starting over: the groups of the nights and filters it fetched are replaced, the others stay. Only the downloaded filters are listed. A stopped download leaves it as it was.
+
 ## API keys
 
 - A key acts as its owner, with the owner's role. Demoting a user demotes their keys; deleting a user deletes them.

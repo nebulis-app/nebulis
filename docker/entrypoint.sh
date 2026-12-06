@@ -16,6 +16,19 @@
 # upgrade never turns into "imports fail with permission denied".
 set -eu
 
+# A container made from an older image keeps that image's start command (Watchtower,
+# Portainer and similar tools copy the old container's settings onto the new one), and
+# before 2.3.2 it was `node --import tsx server/index.ts`. The image now ships compiled
+# JavaScript and no tsx, so that command dies with ERR_MODULE_NOT_FOUND. Swap it for the
+# current one; an unrelated command is left alone.
+if [ "$#" -gt 0 ]; then
+  for last; do :; done
+  if [ "$last" = "server/index.ts" ]; then
+    echo "[entrypoint] NOTICE: this container still has the old start command (tsx server/index.ts); starting server/index.js instead. Recreating the container from the image removes this notice." >&2
+    set -- node --enable-source-maps server/index.js
+  fi
+fi
+
 # Already unprivileged (compose `user:` or `docker run --user`): nothing to do.
 if [ "$(id -u)" != "0" ]; then
   exec "$@"

@@ -41,13 +41,14 @@ done
 [ -n "\${probe:-}" ] && { [ "$last" = "$DATA_DIR" ] && exit 0; exit "\${STUB_LIB_EXIT:-0}"; }
 echo "SETPRIV $* HOME=$HOME"`);
   stub('chown', `touch "${chownMarker}"`);
+  stub('node', 'echo "NODE $*"');
 });
 
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
-function run(env: Record<string, string>) {
+function run(env: Record<string, string>, command: string[] = ['echo', 'RAN']) {
   fs.rmSync(chownMarker, { force: true });
-  const r = spawnSync('sh', [entrypoint, 'echo', 'RAN'], {
+  const r = spawnSync('sh', [entrypoint, ...command], {
     env: { PATH: `${stubs}:/usr/bin:/bin`, HOME: '/root', DATA_DIR: dataDir, ...env },
     encoding: 'utf8',
   });
@@ -57,6 +58,18 @@ function run(env: Record<string, string>) {
 describe('docker/entrypoint.sh', () => {
   it('has valid shell syntax', () => {
     expect(spawnSync('sh', ['-n', entrypoint]).status).toBe(0);
+  });
+
+  it('swaps the pre-2.3.2 tsx start command a recreated container still carries', () => {
+    const r = run({ STUB_ID: '1000' }, ['node', '--import', 'tsx', 'server/index.ts']);
+    expect(r.out).toBe('NODE --enable-source-maps server/index.js');
+    expect(r.err).toContain('old start command');
+  });
+
+  it('leaves any other command alone', () => {
+    const r = run({ STUB_ID: '1000' }, ['echo', '--version']);
+    expect(r.out).toBe('--version');
+    expect(r.err).toBe('');
   });
 
   it('does nothing when already unprivileged', () => {

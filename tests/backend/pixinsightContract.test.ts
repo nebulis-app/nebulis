@@ -374,6 +374,39 @@ describe('connector → server contract: response shapes', () => {
   });
 });
 
+describe('connector script: what stays selected after the library reloads', () => {
+  const objects = [{ id: 'NGC1499', name: 'California Nebula' }, { id: 'NGC6992', name: 'Eastern Veil' }];
+
+  it('keeps the object on a refresh of the same server that still has it', () => {
+    const m = loadScript();
+    expect(m.keepSelection(objects[1], 'http://a|k', 'http://a|k', objects)).toBe(true);
+  });
+
+  it('drops it when the server or key changed, even if the new one has an object with the same id', () => {
+    const m = loadScript();
+    expect(m.keepSelection(objects[1], 'http://a|k', 'http://b|k', objects)).toBe(false);
+    expect(m.keepSelection(objects[1], 'http://a|k', 'http://a|other', objects)).toBe(false);
+  });
+
+  it('drops it when the library no longer has it', () => {
+    const m = loadScript();
+    expect(m.keepSelection({ id: 'NGC7000', name: 'North America' }, 'http://a|k', 'http://a|k', objects)).toBe(false);
+    expect(m.keepSelection(null, 'http://a|k', 'http://a|k', objects)).toBe(false);
+  });
+
+  it('caches thumbnails per server', () => {
+    const m = loadScript();
+    expect(m.thumbnailCacheName('http://a:3000', objects[0])).not.toBe(m.thumbnailCacheName('http://b:3000', objects[0]));
+    expect(m.thumbnailCacheName('http://a:3000', objects[0])).toMatch(/^neb_thumb_[A-Za-z0-9_-]+\.jpg$/);
+  });
+
+  it('names the object folder from its name, as the download does', () => {
+    const m = loadScript();
+    expect(m.objectFolderName({ id: 'NGC1499', name: 'California Nebula', folderName: 'NGC1499' })).toBe('California_Nebula');
+    expect(m.objectFolderName({ id: 'NGC1499' })).toBe('NGC1499');
+  });
+});
+
 describe('connector script: loads outside PixInsight and parses real server responses', () => {
 
   it('exports its classes', () => {

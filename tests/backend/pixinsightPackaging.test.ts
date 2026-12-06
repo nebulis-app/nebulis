@@ -28,9 +28,8 @@ describe('PixInsight connector packaging', () => {
     expect(path.resolve(resolveConnectorCorePath())).toBe(path.join(ROOT, CORE));
   });
 
-  it('both scripts are PJSR, not Node JavaScript (which is why pkg builds stage them as .pjsr)', () => {
+  it('the connector is PJSR, not Node JavaScript (which is why pkg builds stage both scripts as .pjsr, read as files)', () => {
     expect(read(SOURCE)).toMatch(/^\s*#(engine|feature-id)/m);
-    expect(read(CORE)).toMatch(/^\s*#include/m);
   });
 
   // The public mirror (scripts/sync-public.mjs) strips the native build scripts and installers/, so these

@@ -1,0 +1,73 @@
+name: Security scan
+
+# Trivy on the Docker image: what npm audit cannot see (the base image's system packages, the
+# binaries in it) as well as the node modules that ship. Runs when the image's inputs change,
+# on main, and every week, since new advisories land on an unchanged image too.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - docker/**
+      - package.json
+      - pnpm-lock.yaml
+      - .github/workflows/security-scan.yml
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Upload the findings to the repository's Security tab, next to CodeQL's.
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: nebulis:scan
+          cache-from: type=gha,scope=amd64
+
+      # Pinned by commit: a moved tag cannot change what runs here.
+      - name: Scan the image (all findings, to the Security tab)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: nebulis:scan
+          format: sarif
+          output: trivy.sarif
+          severity: CRITICAL,HIGH,MEDIUM
+          exit-code: '0'
+
+      - name: Upload to code scanning
+        # A pull request from a fork gets a read-only token: its findings stay in the log.
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image
+
+      # The gate: a critical finding that has a fix fails the run. Findings without a fix are
+      # only reported, since nothing here can act on them yet.
+      - name: Fail on fixable critical findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: nebulis:scan
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true

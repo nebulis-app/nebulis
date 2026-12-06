@@ -204,7 +204,7 @@ describe('the poor-night check', () => {
 
 describe('the poor-night text', () => {
   it('names the object, the night and both figures in every language', () => {
-    for (const lang of ['en', 'fr', 'de', 'es', 'nl'] as const) {
+    for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it'] as const) {
       const m = formatAlert({
         type: 'night.poor', occurredAt: '',
         data: { objectId: 'NGC891', objectName: 'NGC 891', night: '2026-11-27', frames: 60, keptPercent: 50, score: 41, usualKeptPercent: 87, usualScore: 78, otherNights: 2 },

@@ -2,6 +2,7 @@
 ## Unreleased
 ### New
 - **Downloaded data:** **Settings -> Storage -> Cleanup** now lists what Nebulis has downloaded or built for itself and how much room each takes: Sky map tiles, framing and mosaic pictures, resized catalog pictures and thumbnails. **Clear** empties one, and it is fetched or built again when needed. Web only.
+- **Italian:** Nebulis is now in Italian too, the whole app and its Help, and alerts can be sent in Italian. Pick **Italiano** in **Settings -> General -> Display language**, and in **Settings -> Alerts -> Message language** for the alerts. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Updated
 - **Backup Status:** the page opens on the same plain header as Library and Gallery instead of a banner, with **Sync now** or **Cancel** beside the title and the last sync, telescopes online and recent totals on one line. While a sync runs, a progress bar with the object, percent, files, data, speed and time left sits under it. Before, the bar was hidden whenever the banner was collapsed.

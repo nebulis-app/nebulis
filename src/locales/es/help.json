@@ -550,7 +550,7 @@
     "step1Alt": "Configuración → Alertas, con una lista de canales y el formulario para añadir un canal",
     "step1Caption": "Configuración → Alertas → Canales",
     "step2Title": "Elegir los eventos",
-    "step2Body": "Elige los eventos de cada canal: se acerca una noche despejada, termina o falla una importación, o hay una actualización disponible. Los canales se pueden pausar. La comprobación de noches despejadas se ejecuta una vez cada tarde, a la hora que elijas. Los mensajes están en inglés, francés, alemán, español y neerlandés. Falta calibración para esta noche indica, a la misma hora de la tarde, los darks, flats y bias que necesitarán los objetivos planificados y que faltan en tu biblioteca de calibración, para que puedas tomarlos antes.",
+    "step2Body": "Elige los eventos de cada canal: se acerca una noche despejada, termina o falla una importación, o hay una actualización disponible. Los canales se pueden pausar. La comprobación de noches despejadas se ejecuta una vez cada tarde, a la hora que elijas. Los mensajes están en inglés, francés, alemán, español, neerlandés e italiano. Falta calibración para esta noche indica, a la misma hora de la tarde, los darks, flats y bias que necesitarán los objetivos planificados y que faltan en tu biblioteca de calibración, para que puedas tomarlos antes.",
     "step2Alt": "Los interruptores de eventos de un canal y la hora de la noche despejada",
     "step2Caption": "Alertas → Eventos",
     "step3Title": "Notificaciones push al iPhone",

@@ -27,7 +27,7 @@ export const ALERT_EVENT_GROUPS = [
 ] as const satisfies readonly { id: string; events: readonly AlertEventType[] }[];
 export type AlertEventGroupId = (typeof ALERT_EVENT_GROUPS)[number]['id'];
 
-export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
+export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl', 'it'] as const;
 export type AlertLanguage = (typeof ALERT_LANGUAGES)[number];
 
 /** Optional lines of the clear-night alert, chosen separately for each channel and each phone. Both are off until chosen. */

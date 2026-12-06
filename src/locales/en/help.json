@@ -550,7 +550,7 @@
     "step1Alt": "Settings → Alerts, with a channel list and the Add channel form",
     "step1Caption": "Settings → Alerts → Channels",
     "step2Title": "Choose the events",
-    "step2Body": "Pick events for each channel: a clear night is coming, an import finishes or fails, or an update is available. Channels can be paused. The clear-night check runs once each evening, at a time you choose. Messages come in English, French, German, Spanish and Dutch. Calibration missing for tonight lists, at the same evening time, the darks, flats and bias tonight's planned targets will need and your Calibration Library lacks, so you can shoot them first.",
+    "step2Body": "Pick events for each channel: a clear night is coming, an import finishes or fails, or an update is available. Channels can be paused. The clear-night check runs once each evening, at a time you choose. Messages come in English, French, German, Spanish, Dutch and Italian. Calibration missing for tonight lists, at the same evening time, the darks, flats and bias tonight's planned targets will need and your Calibration Library lacks, so you can shoot them first.",
     "step2Alt": "A channel's event switches and the clear-night time",
     "step2Caption": "Alerts → Events",
     "step3Title": "Push to iPhones",

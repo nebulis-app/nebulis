@@ -14,7 +14,7 @@ export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'update.available', 'iss.pass', 'iss.transit'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
-export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
+export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl', 'it'] as const;
 export type AlertLanguage = (typeof ALERT_LANGUAGES)[number];
 
 export interface AlertChannel {

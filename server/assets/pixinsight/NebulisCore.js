@@ -1197,8 +1197,18 @@ function NebulisClient(config) {
          var chunked = this.uploadChunked("project-archive", objectId, filePath, fields, opts.hooks);
          if (chunked !== null) return chunked;
       }
-      return this.uploadFile("/api/v1/library/objects/" + encodeURIComponent(objectId) + "/project-archives",
-                             "archive", filePath, fields);
+      return this.uploadWhole("/api/v1/library/objects/" + encodeURIComponent(objectId) + "/project-archives",
+                              "archive", filePath, fields, opts.hooks);
+   };
+
+   /** `uploadFile` in one request, counted in `hooks.progress` as one file, as the parts of a chunked upload are. */
+   this.uploadWhole = function(endpoint, fieldName, filePath, fields, hooks) {
+      var progress = (hooks && hooks.progress) || null;
+      var size = getFileSize(filePath);
+      if (progress) progress.add(1, 0, size);
+      var record = this.uploadFile(endpoint, fieldName, filePath, fields);
+      if (progress) progress.fileDone(size);
+      return record;
    };
 
    /**
@@ -1415,7 +1425,7 @@ function NebulisClient(config) {
       var endpoint = date
          ? "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/sessions/" + encodeURIComponent(date) + "/processed-images"
          : "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/processed-images";
-      return this.uploadFile(endpoint, "image", filePath, { title: title || "", runId: runId || "" });
+      return this.uploadWhole(endpoint, "image", filePath, { title: title || "", runId: runId || "" }, hooks);
    };
 
    /** Unprocessed, processing or processed, as on the object page. */

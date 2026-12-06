@@ -2629,7 +2629,17 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       // Another server (or key) has other objects: what was selected belongs to the old one, and a download
       // would ask the new server for it.
       var source = this.client.normalizeBaseUrl() + "|" + (this.client.config.apiKey || "");
-      if (this.loadedFrom !== undefined && this.loadedFrom !== source) this.clearSelection();
+      if (this.loadedFrom !== undefined && this.loadedFrom !== source) {
+         // The lists too: if the new server or key does not answer, the old objects would still be listed,
+         // and picking one would ask the new server for it.
+         this.clearSelection();
+         this.allObjects = [];
+         this.filterObjectList();
+         this.allCalibrations = [];
+         this.filterCalLibraryTree();
+         this.calChecked = {};
+         this.log("Server or API key changed: the previous library is no longer shown.");
+      }
       var previousSource = this.loadedFrom;
       this.loadedFrom = source;
       if (!this.client.config.apiKey || this.client.config.apiKey.trim().length === 0) {

@@ -58,6 +58,13 @@ describe('NebulisConnector.js', () => {
     expect(DIALOG_SOURCE).not.toMatch(/\bfunction (NebulisClient|NebulisSettings)\s*\(/);
   });
 
+  it('downloads through the same run as NebulisAPI.download, so the two cannot drift', () => {
+    expect(DIALOG_SOURCE).toMatch(/\brunDownload\(this\.client,/);
+    for (const own of ['planSubframeFiles(', 'startLibraryFile(', 'writeDownloadManifests(', 'lightsAsZip(']) {
+      expect(DIALOG_SOURCE, own).not.toContain(own);
+    }
+  });
+
   it('adds the dialog to the core exports', () => {
     const all = loadConnector();
     expect(typeof all.NebulisClient).toBe('function');

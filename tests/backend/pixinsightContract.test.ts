@@ -568,7 +568,7 @@ describe('connector script: choosing and placing sub-frames', () => {
     const all = m.calibrationBundlesFor(plan, []);
     expect(all.bundles.map((b: { type: string; name: string }) => `${b.type}:${b.name}`)).toEqual(['dark:D180', 'flat:F-H', 'bias:B', 'flat:F-S']);
     expect(all.groups).toBe(4);
-    expect(all.problems).toEqual([{ severity: 'error', text: '2026-09-05 / H: no flat' }]);
+    expect(all.problems).toEqual([{ severity: 'error', text: '2026-09-05 / H: no flat', code: 'no_flat', night: '2026-09-05', filter: 'H', nearest: null }]);
     const h = m.calibrationBundlesFor(plan, ['H']);
     expect(h.bundles.map((b: { name: string }) => b.name)).toEqual(['D180', 'F-H', 'B']);
   });
@@ -665,11 +665,31 @@ describe('script API (NebulisAPI)', () => {
 
   afterAll(() => fs.rmSync(downloadDir, { recursive: true, force: true }));
 
-  /** The core with a PixInsight-like File and FileInfo over the real disk, and its client replaying `answers`. */
-  function core(answers: Map<string, Answer>, missing: Array<{ key: string; method: string; endpoint: string; body: unknown }>) {
-    const File = { homeDirectory: downloadDir, exists: (p: string) => fs.existsSync(p) };
-    function FileInfo(this: { size: number }, p: string) { this.size = fs.statSync(p).size; }
-    const m = evalPjsr(CORE_SOURCE, { File, FileInfo });
+  /** Answers of the server, shared by every call below: a request asked once is replayed after. */
+  const answers = new Map<string, Answer>();
+  /** Library files by path, for the download tests (fetched from GET /library/file beforehand). */
+  const library = new Map<string, Buffer>();
+
+  /** PixInsight's File and FileInfo, over the real disk. */
+  const File = {
+    get homeDirectory() { return downloadDir; },
+    systemTempDirectory: os.tmpdir(),
+    exists: (p: string) => fs.existsSync(p) && fs.statSync(p).isFile(),
+    directoryExists: (p: string) => fs.existsSync(p) && fs.statSync(p).isDirectory(),
+    createDirectory: (p: string) => { fs.mkdirSync(p, { recursive: true }); },
+    remove: (p: string) => { fs.rmSync(p, { force: true }); },
+    move: (from: string, to: string) => { fs.renameSync(from, to); },
+    readTextFile: (p: string) => fs.readFileSync(p, 'utf8'),
+    writeTextFile: (p: string, text: string) => { fs.writeFileSync(p, text); },
+  };
+  function FileInfo(this: { size: number }, p: string) { this.size = fs.statSync(p).size; }
+
+  /**
+   * The core, its client replaying `answers` (an unknown request goes to `missing` and stops the run) and
+   * fetching library files from `library`, as the no-curl path does: through `.part`, then renamed.
+   */
+  function core(missing: Array<{ key: string; method: string; endpoint: string; body: unknown }>) {
+    const m = evalPjsr(CORE_SOURCE, { File, FileInfo, console: { writeln: () => {} } });
     m.nebulisConfig.downloadDir = downloadDir;
     m.NebulisAPI.client = () => {
       const client = new m.NebulisClient(m.nebulisConfig);
@@ -680,23 +700,42 @@ describe('script API (NebulisAPI)', () => {
         if (!a) { missing.push({ key, method, endpoint, body }); throw NEED; }
         return client.parseApiText(a.text, a.status);
       };
+      client.startLibraryFile = () => null;
+      client.downloadLibraryFile = (libPath: string, target: string, size: number) => {
+        const bytes = library.get(libPath);
+        if (!bytes) throw new Error(`not in the test library: ${libPath}`);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(`${target}.part`, bytes);
+        if (bytes.length !== size) throw new Error('size differs');
+        fs.renameSync(`${target}.part`, target);
+      };
+      client.downloadFileToDisk = (_url: string, target: string) => {
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, 'PK-calibration');
+      };
       return client;
     };
     return m;
   }
 
+  /**
+   * Runs `call(NebulisAPI)` until it needs no new request, then returns its result after a JSON round trip
+   * (what a caller reads is what survives JSON.stringify). `reset` runs before each attempt, so a run that
+   * writes files starts from the same state every time.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async function run(call: (api: any) => unknown): Promise<any> {
-    const answers = new Map<string, Answer>();
+  async function run(call: (api: any) => unknown, reset?: () => void): Promise<any> {
     for (let round = 0; round < 10; round++) {
       const missing: Array<{ key: string; method: string; endpoint: string; body: unknown }> = [];
-      const m = core(answers, missing);
+      if (reset) reset();
+      const m = core(missing);
+      let result: unknown;
       try {
-        // A JSON round trip: what a caller reads is exactly what survives JSON.stringify.
-        return JSON.parse(JSON.stringify(call(m.NebulisAPI)));
+        result = JSON.parse(JSON.stringify(call(m.NebulisAPI) ?? null));
       } catch (err) {
         if (err !== NEED) throw err;
       }
+      if (missing.length === 0) return result;
       for (const r of missing) {
         const res = await fetch(`${baseUrl}${r.endpoint}`, {
           method: r.method,
@@ -775,6 +814,110 @@ describe('script API (NebulisAPI)', () => {
       try { client.fetchStackingPlan('NOPE', ['2024-10-08']); } catch (e) { if (e === NEED) throw e; return e; }
     });
     expect(serverError).toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+
+  describe('download(ref, options)', () => {
+    const dest = () => path.join(downloadDir, 'dl');
+    /** Every file of the object's nights, as the server serves it. */
+    async function fillLibrary(ref: string) {
+      const list = await run(api => api.subframes(ref, { keptOnly: false }));
+      for (const f of list.files) {
+        library.set(f.path, Buffer.from(await (await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(f.path)}`)).arrayBuffer()));
+      }
+      return list.files as Array<{ path: string; name: string; night: string; filter: string }>;
+    }
+    const partsLeft = (dir: string): string[] =>
+      fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.part'));
+
+    it('stopped through isCancelled, then run again: every file byte for byte, no .part left', async () => {
+      const files = await fillLibrary('M76');
+      let asked = 0;
+      const progress: Array<{ filesDone: number; filesTotal: number; text: string }> = [];
+      const stopped = await run(api => api.download('M76', {
+        dest: dest(), calibrations: false,
+        // Stops once the first file is in: asked before each file and while it runs.
+        isCancelled: () => ++asked > 2,
+        onProgress: (v: { filesDone: number; filesTotal: number; text: string }) => progress.push(v),
+      }), () => { asked = 0; progress.length = 0; fs.rmSync(dest(), { recursive: true, force: true }); });
+      expect(stopped.stopped).toBe(true);
+      expect(stopped.lights).toMatchObject({ total: 3, skipped: 0, stopped: true });
+      expect(stopped.lights.downloaded).toBeGreaterThan(0);
+      expect(stopped.lights.downloaded).toBeLessThan(3);
+      expect(stopped.manifests).toEqual([]);
+      expect(progress.some(v => v.filesTotal === 3 && v.filesDone === 0)).toBe(true);
+
+      const again = await run(api => api.download('M76', { dest: dest(), calibrations: false }));
+      expect(again.stopped).toBe(false);
+      expect(again.lights).toMatchObject({ total: 3 - stopped.lights.downloaded, skipped: stopped.lights.downloaded, failed: [] });
+      expect(again.progress).toMatchObject({ filesDone: 3 - stopped.lights.downloaded, fraction: 1 });
+      for (const f of files) {
+        const local = path.join(dest(), 'lights', f.night, f.filter, f.name);
+        expect(fs.readFileSync(local)).toEqual(library.get(f.path));
+      }
+      expect(partsLeft(dest())).toEqual([]);
+    });
+
+    it('fetches the matched calibration into calibrations/<type>/<set>/ and reports what is missing', async () => {
+      await fillLibrary('M31');
+      const res = await run(api => api.download('M31', { dest: path.join(downloadDir, 'm31'), dates: ['2024-10-08'] }),
+        () => fs.rmSync(path.join(downloadDir, 'm31'), { recursive: true, force: true }));
+      expect(res.lights.failed).toEqual([]);
+      expect(res.calibration.needed).toBe(true);
+      expect(res.calibration.downloaded + res.calibration.here).toBeGreaterThan(0);
+      // No unzip tool outside PixInsight here: the zip stays where it came, and the summary says so.
+      expect(res.calibration.notUnpacked.length).toBe(res.calibration.downloaded);
+      for (const issue of res.issues) {
+        expect(Object.keys(issue).sort()).toEqual(['code', 'filter', 'nearest', 'night', 'severity', 'text']);
+        expect(issue.night).toBe('2024-10-08');
+      }
+    });
+
+    describe('manifest.json', () => {
+      beforeAll(() => {
+        // A second night for M76, downloaded on its own after the first.
+        fs.writeFileSync(path.join(LIBRARY_DIR, 'M76', 'M 76_60s60_Astro_20261105-210052583_18C.fits'), 'fits-night-2');
+        stmts.addSession.run('M76', '2026-11-05');
+        // The library changed: the answers recorded before are out of date.
+        answers.clear();
+      });
+
+      it('one download, then another of a new night: one manifest listing both, as the files on disk', async () => {
+        const where = path.join(downloadDir, 'manifest');
+        await fillLibrary('M76');
+        const first = await run(api => api.download('M76', { dest: where, dates: ['2026-11-03'], calibrations: false }),
+          () => fs.rmSync(where, { recursive: true, force: true }));
+        expect(first.manifests).toEqual([path.join(where, 'manifest.json')]);
+        const one = JSON.parse(fs.readFileSync(first.manifests[0], 'utf8'));
+        expect(one).toMatchObject({ objectId: 'M76', objectName: expect.any(String), nights: ['2026-11-03'] });
+        expect(one.download).toMatchObject({ tool: 'Nebulis Connector for PixInsight', nights: ['2026-11-03'], filters: [], keptOnly: true,
+          serverVersion: expect.any(String), connectorVersion: expect.any(String) });
+
+        await run(api => api.download('M76', { dest: where, dates: ['2026-11-05'], calibrations: false }));
+        const both = JSON.parse(fs.readFileSync(path.join(where, 'manifest.json'), 'utf8'));
+        expect(both.nights).toEqual(['2026-11-03', '2026-11-05']);
+        expect(both.downloads.map((d: { nights: string[] }) => d.nights)).toEqual([['2026-11-03'], ['2026-11-05']]);
+
+        // The manifest's groups and the lights on disk tell the same story.
+        const onDisk = fs.readdirSync(path.join(where, 'lights'), { recursive: true, encoding: 'utf8' })
+          .filter(f => /\.fits?$/i.test(f)).map(f => f.split(path.sep).slice(0, 2).join('/'));
+        const inManifest = both.groups.flatMap((g: { night: string; filter: string; frames: number }) => Array(g.frames).fill(`${g.night}/${g.filter}`));
+        expect(onDisk.sort()).toEqual(inManifest.sort());
+        expect(both.totals.lights).toBe(onDisk.length);
+      });
+
+      it('downloading a night again replaces its groups instead of adding them twice', () => {
+        const m = loadScript();
+        const group = (night: string, filter: string, frames: number) => ({ night, filter, frames, kept: frames, bytes: 1, issues: [] });
+        const plan = (groups: unknown[]) => ({ objectId: 'X', includeNotKept: false, groups, unmeasuredByNight: {}, totals: {} });
+        const meta = { objectName: 'X', connectorVersion: '1', downloadedAt: 'now' };
+        const first = m.downloadManifest(plan([group('n1', 'H', 3), group('n1', 'O', 2)]), { dates: ['n1'], filters: [], keptOnly: true }, meta, null);
+        const again = m.downloadManifest(plan([group('n1', 'H', 4), group('n1', 'O', 9)]), { dates: ['n1'], filters: ['H'], keptOnly: true }, meta, null);
+        const merged = m.mergeManifest(m.mergeManifest(null, first), again);
+        expect(merged.groups.map((g: { filter: string; frames: number }) => `${g.filter}:${g.frames}`)).toEqual(['H:4', 'O:2']);
+        expect(merged.totals.lights).toBe(6);
+        expect(merged.downloads).toHaveLength(2);
+      });
+    });
   });
 
   it('an ambiguous name lists the candidates instead of guessing', () => {

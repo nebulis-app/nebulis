@@ -1052,9 +1052,15 @@ describe('script API (NebulisAPI)', () => {
         // Each attempt starts without the upload a previous attempt left in Settings.
         () => { asked = 0; saved.delete('Nebulis/PendingUploads'); });
       expect(stopped).toMatchObject({ stopped: true, sentBytes: 1024 * 1024, size: bytes.length });
+      // A stop is not a failure, and the progress keeps what reached the server.
+      expect(stopped.progress).toMatchObject({ failed: 0, filesDone: 0, filesTotal: 1, bytesDone: 1024 * 1024, bytesTotal: bytes.length });
 
       const before = sentBodies.length;
-      const record = await run(api => api.uploadProject(archive(), 'M31', { title: 'Project' }));
+      const views: Array<{ bytesDone: number; filesTotal: number }> = [];
+      const record = await run(api => api.uploadProject(archive(), 'M31', { title: 'Project', onProgress: (v: { bytesDone: number; filesTotal: number }) => views.push(v) }),
+        () => { views.length = 0; });
+      // The resumed upload starts from what the server has, not from zero: the first view that knows the file says so.
+      expect(views.find(v => v.filesTotal > 0)?.bytesDone).toBe(1024 * 1024);
       const sentNow = sentBodies.slice(before).map(r => r.endpoint);
       // No new upload, and part 0 is not sent again.
       expect(sentNow.filter(e => e === '/api/v1/uploads')).toEqual([]);

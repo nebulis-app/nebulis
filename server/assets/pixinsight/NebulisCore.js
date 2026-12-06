@@ -10,11 +10,12 @@
 //              Another script, or an agent going through an MCP server, can include
 //              this file alone: loading it reads the saved settings (server, API key,
 //              folders) as the dialog does, writes nothing to the console and opens
-//              nothing.
+//              nothing. Then NebulisAPI (at the end of this file) does the rest:
 //
 //                 #include "/path/to/src/scripts/Nebulis/NebulisCore.js"
-//                 var client = new NebulisClient(nebulisConfig);
-//                 console.writeln(JSON.stringify(client.testConnection()));
+//                 console.writeln(JSON.stringify(NebulisAPI.status()));
+//
+//              (With pixinsight-connector: run_pjsr with this file in `include`.)
 //
 //              It has no #feature-id, so it does not appear in the Script menu.
 //
@@ -23,14 +24,15 @@
 // License: MIT
 // ----------------------------------------------------------------------------
 
-#include <pjsr/DataType.jsh>
-#include <pjsr/UndoFlag.jsh>
+// No #include or other directive here: an MCP server's run_pjsr evaluates included files as they are,
+// without PixInsight's preprocessor. The DataType values below are pjsr/DataType.jsh's; a script that
+// includes that header first (as NebulisConnector.js does) gets its own.
 
 var DT_Boolean = (typeof DataType_Boolean !== "undefined") ? DataType_Boolean : 0;
 var DT_Int32 = (typeof DataType_Int32 !== "undefined") ? DataType_Int32 : 5;
 var DT_Double = (typeof DataType_Double !== "undefined") ? DataType_Double : 10;
 var DT_String = (typeof DataType_String !== "undefined") ? DataType_String : 13;
-var DT_ByteArray = (typeof DataType_ByteArray !== "undefined") ? DataType_ByteArray : 14;
+var DT_ByteArray = (typeof DataType_ByteArray !== "undefined") ? DataType_ByteArray : 15;
 
 var NEBULIS_VERSION = "2.1.0";
 var SETTINGS_MODULE = "Nebulis";
@@ -2389,8 +2391,8 @@ function exportImageForUpload(view, asTiff) {
    var path = tmpDir + "/" + safePathPart(view.id) + "_" + Date.now() + (asTiff ? ".tif" : ".jpg");
    var copy = new ImageWindow(img.width, img.height, img.numberOfChannels, asTiff ? 16 : 8, false, img.isColor, "NebulisExport");
    try {
-      if (typeof UndoFlag_NoSwapFile !== "undefined") copy.mainView.beginProcess(UndoFlag_NoSwapFile);
-      else copy.mainView.beginProcess();
+      // UndoFlag_NoSwapFile (pjsr/UndoFlag.jsh): no undo data for a copy that is thrown away.
+      copy.mainView.beginProcess(typeof UndoFlag_NoSwapFile !== "undefined" ? UndoFlag_NoSwapFile : 0xffffffff);
       copy.mainView.image.assign(img);
       copy.mainView.endProcess();
       if (!copy.saveAs(path, false, false, false, false)) throw new Error("PixInsight could not write " + path);

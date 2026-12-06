@@ -18,6 +18,8 @@ function pixinsightGlobals(saved: Record<string, unknown>) {
 describe('NebulisCore.js', () => {
   it('has no menu entry, no window and no entry point', () => {
     expect(CORE_SOURCE).not.toMatch(/^#feature-id/m);
+    // run_pjsr (pixinsight-connector) evaluates included files without PixInsight's preprocessor.
+    expect(CORE_SOURCE).not.toMatch(/^\s*#/m);
     expect(CORE_SOURCE).not.toMatch(/\bfunction main\s*\(/);
     expect(CORE_SOURCE).not.toMatch(/\b(Dialog|Sizer|PushButton|MessageBox)\b/);
     expect(CORE_SOURCE).not.toMatch(/console\.show/);
@@ -51,6 +53,14 @@ describe('NebulisCore.js', () => {
 });
 
 describe('NebulisConnector.js', () => {
+  it('the core\'s DataType values are pjsr/DataType.jsh\'s', () => {
+    const core = loadCore();
+    // Read with no header included: the fallbacks in NebulisCore.js are what a run_pjsr include gets.
+    const dt = evalPjsr(`${CORE_SOURCE}\nmodule.exports.dt = [DT_Boolean, DT_Int32, DT_Double, DT_String, DT_ByteArray];`).dt;
+    expect(dt).toEqual([0, 5, 10, 13, 15]);
+    expect(typeof core.NebulisAPI).toBe('object');
+  });
+
   it('includes the core from its own folder and defines none of it again', () => {
     expect(DIALOG_SOURCE).toMatch(/^#include "NebulisCore\.js"$/m);
     expect(DIALOG_SOURCE).toMatch(/^#feature-id\s+NebulisConnector/m);

@@ -9,11 +9,13 @@ import { updateSettingsData } from '../../server/lib/telescopes';
 import {
   getPixInsightRepoArtifacts,
   readConnectorScript,
+  readConnectorCore,
   extractScriptVersion,
   generateUpdatesXri,
   getAppVersion,
   resetRepoArtifactsCache,
   PACKAGE_SCRIPT_PATH,
+  PACKAGE_CORE_PATH,
 } from '../../server/lib/pixinsightRepo';
 
 // The repository is public and read-only, and an admin switch (Settings → Features) gates it.
@@ -40,7 +42,7 @@ beforeEach(() => {
 });
 
 describe('PixInsight repository: enable switch', () => {
-  const paths = ['/', '/updates.xri', '/release.json', '/NebulisConnector.js', '/NebulisConnector.tar.gz', '/NebulisConnector.zip'];
+  const paths = ['/', '/updates.xri', '/release.json', '/NebulisConnector.js', '/NebulisCore.js', '/NebulisConnector.tar.gz', '/NebulisConnector.zip'];
 
   it.each(paths)('%s is 404 while the feature is off', async p => {
     updateSettingsData({ pixinsightEnabled: false });
@@ -61,10 +63,21 @@ describe('PixInsight repository: enable switch', () => {
 });
 
 describe('PixInsight repository: artifacts', () => {
-  it('pins the script version to the app version', () => {
-    const script = readConnectorScript('9.9.9');
-    expect(extractScriptVersion(script)).toBe('9.9.9');
-    expect(extractScriptVersion(readConnectorScript())).toBe(getAppVersion());
+  it('pins the core version to the app version', () => {
+    expect(extractScriptVersion(readConnectorCore('9.9.9'))).toBe('9.9.9');
+    expect(extractScriptVersion(readConnectorCore())).toBe(getAppVersion());
+  });
+
+  it('the dialog script takes its version from the core', () => {
+    expect(extractScriptVersion(readConnectorScript())).toBeNull();
+    expect(readConnectorScript()).toContain('#include "NebulisCore.js"');
+  });
+
+  it('serves the core next to the dialog script', async () => {
+    const core = await (await fetch(`${baseUrl}/NebulisCore.js`)).text();
+    expect(core).toBe(readConnectorCore());
+    const page = await (await fetch(`${baseUrl}/`)).text();
+    expect(page).toContain('href="NebulisCore.js"');
   });
 
   it('manifest SHA-1 matches the tarball actually served', async () => {
@@ -74,13 +87,23 @@ describe('PixInsight repository: artifacts', () => {
     expect(xri).toContain(`sha1="${sha1}"`);
     expect(xri).toContain('fileName="NebulisConnector.tar.gz"');
     expect(xri).toContain(PACKAGE_SCRIPT_PATH);
+    expect(xri).toContain(PACKAGE_CORE_PATH);
   });
 
-  it('tarball contains the version-pinned script at the PixInsight install path', async () => {
+  it('tarball contains both scripts, the core version-pinned, at the PixInsight install path', async () => {
     const a = await getPixInsightRepoArtifacts();
     const raw = zlib.gunzipSync(a.tarGzBuffer).toString('latin1');
     expect(raw).toContain(PACKAGE_SCRIPT_PATH);
+    expect(raw).toContain(PACKAGE_CORE_PATH);
     expect(raw).toContain(`NEBULIS_VERSION = "${getAppVersion()}"`);
+    expect(raw).toContain('#include "NebulisCore.js"');
+  });
+
+  it('zip contains both scripts', async () => {
+    const a = await getPixInsightRepoArtifacts();
+    const raw = a.zipBuffer.toString('latin1');
+    expect(raw).toContain(PACKAGE_SCRIPT_PATH);
+    expect(raw).toContain(PACKAGE_CORE_PATH);
   });
 
   it('packages are byte-stable across rebuilds (so the SHA-1 only changes with the script)', async () => {

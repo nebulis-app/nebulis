@@ -13,7 +13,7 @@ The Nebulis Connector is a PixInsight script that talks to your Nebulis server. 
 3. **Create an API key.** Settings → API keys → New key. Copy it; it is shown once.
 4. **Connect.** In PixInsight: Script → Nebulis → Nebulis Connector → Settings. **Find** looks for Nebulis servers on your network and fills in the address (or type it: `http://<server>:<port>`, not the repository URL). Paste the key and test the connection.
 
-No repository? You can also download `NebulisConnector.js` from `/plugins/pixinsight/` and add it through Script → Feature Scripts.
+No repository? You can also download `NebulisConnector.js` and `NebulisCore.js` from `/plugins/pixinsight/`, put both in the same folder (the first includes the second), and add that folder through Script → Feature Scripts.
 
 ## Requirements
 
@@ -41,6 +41,9 @@ So, after a download: open WBPP, click **+ Directory** and pick the `lights` fol
 
 ## For maintainers
 
-- The script lives at `server/assets/pixinsight/NebulisConnector.js`. The server pins its `NEBULIS_VERSION` to the app version when it serves it.
+- The connector is two files in `server/assets/pixinsight/`, shipped together in the same folder:
+  - `NebulisCore.js`: the saved settings, the API client, LAN discovery and the helpers that plan where files go. No window, no menu entry, no `main()`; loading it reads the saved settings and prints nothing, so another script can `#include` it.
+  - `NebulisConnector.js`: the dialog and `main()`. It includes the core with `#include "NebulisCore.js"`.
+- The server pins the core's `NEBULIS_VERSION` to the app version when it serves it.
 - It can't run in CI. `tests/backend/pixinsightContract.test.ts` is the guard: it lists every endpoint the script calls and checks every response field it reads. If you change an API shape that test covers, update the script in the same commit.
-- Release builds (Windows, macOS) stage the script as `assets/pixinsight/NebulisConnector.pjsr` next to the bundled server, because `pkg` would otherwise try to compile it as Node JavaScript. See `scripts/build-win.mjs` and `scripts/build-mac.mjs`.
+- Release builds (Windows, macOS) stage both scripts as `assets/pixinsight/NebulisConnector.pjsr` and `NebulisCore.pjsr` next to the bundled server, because `pkg` would otherwise try to compile them as Node JavaScript. See `scripts/build-win.mjs` and `scripts/build-mac.mjs`.

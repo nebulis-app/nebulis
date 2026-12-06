@@ -1481,6 +1481,22 @@ function NebulisClient(config) {
       return Array.isArray(res.data.files) ? res.data.files : [];
    };
 
+   /** One night's Frame Analysis report, as GET …/sessions/:date/frame-analysis returns it. */
+   this.fetchFrameAnalysis = function(objectId, date) {
+      var res = this.request("GET", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/sessions/" +
+                             encodeURIComponent(date) + "/frame-analysis");
+      if (!res.ok) throw apiFailure(res, "Failed to read the frame analysis of " + date);
+      return res.data || {};
+   };
+
+   /** Keep / reject decisions ([{ path, keep }], at most 500) in one request: { updated: [path], failures: [{ path, message }] }. */
+   this.saveFrameReviews = function(decisions) {
+      var res = this.request("POST", "/api/v1/library/frame-analysis/review", { decisions: decisions });
+      if (!res.ok) throw apiFailure(res, "Failed to save the reviews");
+      var data = res.data || {};
+      return { updated: Array.isArray(data.updated) ? data.updated : [], failures: Array.isArray(data.failures) ? data.failures : [] };
+   };
+
    /** `pick.filters` as the stacking plan names them (see planFiltersOf). The names as picked when the list fails. */
    this.planFilters = function(objectId, pick) {
       if (!pick.filters || pick.filters.length === 0) return [];
@@ -2531,6 +2547,110 @@ function runPublish(client, obj, view, options, hooks) {
 // gives { code, status, message }. Nothing opens a window or a message box.
 // ----------------------------------------------------------------------------
 
+/** The server takes at most this many decisions per request. */
+var REVIEW_BATCH_SIZE = 500;
+
+/** Copies the listed fields of `from` that it has, so a script gets the same keys whatever the server adds. */
+function pickFields(from, names) {
+   var out = {};
+   for (var i = 0; i < names.length; ++i) {
+      var v = from[names[i]];
+      out[names[i]] = v === undefined ? null : JSON.parse(JSON.stringify(v));
+   }
+   return out;
+}
+
+/** What NebulisAPI.object returns for a library object. */
+function objectSummary(obj) {
+   var out = pickFields(obj, ["id", "catalogId", "name", "type", "constellation", "ra", "dec", "sizeArcmin", "magnitude",
+                              "primaryTelescopeId", "processingStatus", "sessionCount", "lastSessionDate"]);
+   out.aliases = Array.isArray(obj.aliases) ? obj.aliases.slice() : [];
+   out.nicknames = Array.isArray(obj.nicknames) ? obj.nicknames.slice() : [];
+   out.telescopeIds = Array.isArray(obj.telescopeIds) ? obj.telescopeIds.slice() : [];
+   return out;
+}
+
+/**
+ * A telescope as NebulisAPI.telescopes returns it: what it is and shoots with, never how Nebulis reaches it
+ * (hostname, share, user, password, local path, transports).
+ */
+function telescopeSummary(t) {
+   var out = pickFields(t, ["id", "name", "model", "kind", "color", "sessionCount", "rig", "activeOpticalConfigId"]);
+   out.archived = !!t.archivedAt;
+   out.usedFilters = Array.isArray(t.usedFilters) ? t.usedFilters.slice() : [];
+   out.opticalConfigs = Array.isArray(t.opticalConfigs) ? JSON.parse(JSON.stringify(t.opticalConfigs)) : [];
+   return out;
+}
+
+/** The active site as NebulisAPI.site returns it. */
+function siteSummary(s) {
+   var out = pickFields(s, ["id", "name", "latitude", "longitude", "timezone", "bortleClass", "darkness"]);
+   out.minAltitude = typeof s.minAlt === "number" ? s.minAlt : null;
+   return out;
+}
+
+/** A path compared the same way on Windows and elsewhere. */
+function samePathKey(p) {
+   return String(p).split("\\").join("/");
+}
+
+/**
+ * One night of NebulisAPI.analysis from the server's report: each frame with its night, its filter and where a
+ * download puts it (`listed` maps a library path to its sub-frame list entry).
+ */
+function analysisNight(report, date, listed, lightsDir) {
+   var frames = Array.isArray(report.frames) ? report.frames : [];
+   var out = [];
+   for (var i = 0; i < frames.length; ++i) {
+      var f = frames[i];
+      var entry = listed[f.path] || null;
+      out.push({
+         path: f.path,
+         name: f.name,
+         night: entry ? entry.night : date,
+         filter: entry ? (entry.filter || null) : null,
+         timestamp: f.timestamp || null,
+         metrics: f.metrics || null,
+         verdict: f.verdict || null,
+         review: f.review || null,
+         kept: !!f.kept,
+         localPath: entry ? subframeLocalPath(lightsDir, entry) : null
+      });
+   }
+   return { date: report.date || date, measured: report.measured || 0, total: report.total || frames.length,
+            graded: report.graded !== false, reference: report.reference || null, frames: out };
+}
+
+/**
+ * Splits review decisions into the frames of the object (by library path or download path) and the rest.
+ * Returns { entries: [{ frame, path, keep }], unmatched: [{ frame, message }] }; a bad `keep` is unmatched too.
+ */
+function matchReviewFrames(decisions, listed, lightsDir) {
+   var byKey = {};
+   for (var i = 0; i < listed.length; ++i) {
+      byKey[samePathKey(listed[i].path)] = listed[i].path;
+      byKey[samePathKey(subframeLocalPath(lightsDir, listed[i]))] = listed[i].path;
+   }
+   var entries = [];
+   var unmatched = [];
+   for (var d = 0; d < decisions.length; ++d) {
+      var dec = decisions[d] || {};
+      var frame = dec.frame === undefined || dec.frame === null ? "" : String(dec.frame);
+      var keep = dec.keep === undefined ? null : dec.keep;
+      if (keep !== null && keep !== true && keep !== false) {
+         unmatched.push({ frame: frame, message: "keep must be true, false or null." });
+         continue;
+      }
+      var path = frame ? byKey[samePathKey(frame)] : undefined;
+      if (!path) {
+         unmatched.push({ frame: frame, message: "Not a sub-frame of this object." });
+         continue;
+      }
+      entries.push({ frame: frame, path: path, keep: keep });
+   }
+   return { entries: entries, unmatched: unmatched };
+}
+
 /** A view by id (an image's main view or a preview), or the active window's main view. Throws NOT_FOUND. */
 function findView(viewId) {
    if (typeof ImageWindow === "undefined") throw nebulisError("NOT_AVAILABLE", "Publishing needs PixInsight's image windows.", 0);
@@ -2576,8 +2696,11 @@ function withProgress(opts, work) {
 }
 
 var NebulisAPI = {
-   /** Raised on a breaking change of a function below (a removed or renamed field, a changed argument). */
-   version: 1,
+   /**
+    * Raised when functions are added (2: object, analysis, review, telescopes, site, snr) and on a breaking
+    * change of a function below (a removed or renamed field, a changed argument).
+    */
+   version: 2,
 
    /** A client on the saved settings, read again so a change made in the dialog counts. */
    client: function() {
@@ -2756,6 +2879,108 @@ var NebulisAPI = {
       });
    },
 
+   /**
+    * The object `ref` names: { id, catalogId, name, type, constellation, ra, dec, sizeArcmin, magnitude, aliases,
+    * nicknames, primaryTelescopeId, telescopeIds, processingStatus, sessionCount, lastSessionDate }.
+    */
+   object: function(ref) {
+      return objectSummary(this.lookup(ref).object);
+   },
+
+   /**
+    * Frame Analysis of the object's nights, as the web app's Frame Analysis shows it. Per night: { date, measured,
+    * total, graded, reference, frames }; per frame: { path, name, night, filter, timestamp, metrics, verdict,
+    * review, kept, localPath }. `metrics` and `verdict` are null for a frame not measured yet (measuring is left
+    * to the web app), `review` is the user's call ("keep", "reject" or null) and `kept` whether a stack takes it.
+    * Options: { dates (all nights when left out), dest, onProgress({ done, total, night }), isCancelled() }, asked
+    * between nights. Returns { object, folder, nights, stopped }.
+    */
+   analysis: function(ref, options) {
+      var opts = options || {};
+      var found = this.lookup(ref);
+      var obj = found.object;
+      var dates = (opts.dates && opts.dates.length > 0) ? opts.dates : this.nightsOf(found.client, obj);
+      var folders = objectFolders(nebulisConfig, obj, opts.dest);
+      var listed = found.client.listSubframes(obj.id, { dates: dates, filters: [], keptOnly: false });
+      var byPath = {};
+      for (var i = 0; i < listed.length; ++i) byPath[listed[i].path] = listed[i];
+      var nights = [];
+      var stopped = false;
+      for (var d = 0; d < dates.length; ++d) {
+         if (opts.isCancelled && opts.isCancelled()) { stopped = true; break; }
+         if (opts.onProgress) {
+            try { opts.onProgress({ done: d, total: dates.length, night: dates[d] }); } catch (e) { /* a broken hook does not stop the run */ }
+         }
+         var report = found.client.fetchFrameAnalysis(obj.id, dates[d]);
+         nights.push(analysisNight(report, dates[d], byPath, folders.lights));
+      }
+      return { object: { id: obj.id, name: obj.name || obj.id }, folder: folders.workspace, nights: nights, stopped: stopped };
+   },
+
+   /**
+    * Stores keep / reject decisions on raw frames, as the web app's Frame Analysis does: a stacking plan and a
+    * download then follow them. `decisions` is [{ frame, keep }]: `frame` is a library path or the `localPath` a
+    * download gave it, `keep` true (keep), false (reject) or null (follow the grade again). Options: { dest }.
+    * Returns { updated: [{ frame, path, keep }], unmatched: [{ frame, message }] }. Needs an admin key.
+    */
+   review: function(ref, decisions, options) {
+      var opts = options || {};
+      if (!Array.isArray(decisions) || decisions.length === 0) {
+         throw nebulisError("BAD_ARGUMENT", "review() takes a list of { frame, keep }.", 0);
+      }
+      var found = this.lookup(ref);
+      var obj = found.object;
+      var folders = objectFolders(nebulisConfig, obj, opts.dest);
+      var listed = found.client.listSubframes(obj.id, { dates: this.nightsOf(found.client, obj), filters: [], keptOnly: false });
+      var matched = matchReviewFrames(decisions, listed, folders.lights);
+      var updated = [];
+      var unmatched = matched.unmatched;
+      for (var start = 0; start < matched.entries.length; start += REVIEW_BATCH_SIZE) {
+         var batch = matched.entries.slice(start, start + REVIEW_BATCH_SIZE);
+         var saved = found.client.saveFrameReviews(batch.map(function(e) { return { path: e.path, keep: e.keep }; }));
+         var done = {};
+         for (var u = 0; u < saved.updated.length; ++u) done[saved.updated[u]] = true;
+         var failed = {};
+         for (var f = 0; f < saved.failures.length; ++f) failed[saved.failures[f].path] = saved.failures[f].message;
+         for (var b = 0; b < batch.length; ++b) {
+            if (done[batch[b].path]) updated.push(batch[b]);
+            else unmatched.push({ frame: batch[b].frame, message: failed[batch[b].path] || "The server did not save it." });
+         }
+      }
+      return { updated: updated, unmatched: unmatched };
+   },
+
+   /**
+    * The telescopes: { id, name, model, kind, color, archived, sessionCount, rig, usedFilters, opticalConfigs,
+    * activeOpticalConfigId }. Never how Nebulis reaches them (address, share, user, password, paths).
+    */
+   telescopes: function() {
+      var res = this.client().request("GET", "/api/v1/telescopes");
+      if (!res.ok) throw apiFailure(res, "Failed to list the telescopes");
+      return (Array.isArray(res.data) ? res.data : []).map(telescopeSummary);
+   },
+
+   /** The active observing site: { id, name, latitude, longitude, timezone, minAltitude, bortleClass, darkness }. */
+   site: function() {
+      var res = this.client().request("GET", "/api/v1/sites/active");
+      if (!res.ok) throw apiFailure(res, "Failed to read the observing site");
+      return siteSummary(res.data || {});
+   },
+
+   /**
+    * The object's signal-to-noise per filter, as its Integration card shows it: { object, goal, filters: [{ filter,
+    * snr, goal, hoursLeft, frames, measuredFrames, exposureSec, perHour }] }. Rejected frames are left out.
+    */
+   snr: function(ref) {
+      var found = this.lookup(ref);
+      var res = found.client.request("GET", "/api/v1/library/objects/" + encodeURIComponent(found.object.id) + "/integration/snr");
+      if (!res.ok) throw apiFailure(res, "Failed to read the signal-to-noise");
+      var data = res.data || {};
+      return { object: { id: found.object.id, name: found.object.name || found.object.id },
+               goal: typeof data.goal === "number" ? data.goal : null,
+               filters: Array.isArray(data.filters) ? data.filters : [] };
+   },
+
    /** Every night of the object, for a call that names none. */
    nightsOf: function(client, obj) {
       var sessions = client.fetchSessions(obj.id);
@@ -2780,6 +3005,11 @@ if (typeof module !== "undefined" && module.exports) {
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,
       planFiltersOf: planFiltersOf,
+      objectSummary: objectSummary,
+      telescopeSummary: telescopeSummary,
+      siteSummary: siteSummary,
+      analysisNight: analysisNight,
+      matchReviewFrames: matchReviewFrames,
       formatIntegration: formatIntegration,
       formatBytes: formatBytes,
       formatDuration: formatDuration,

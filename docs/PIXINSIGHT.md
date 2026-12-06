@@ -62,7 +62,7 @@ From PJSR, `getEnvironmentVariable("PXI_SRCDIR") + "/scripts/Nebulis/NebulisCore
 }
 ```
 
-Check `NebulisAPI.version` (an integer, raised on a breaking change) or `status().apiVersion` before relying on a function.
+Check `NebulisAPI.version` (an integer, raised when functions are added and on a breaking change) or `status().apiVersion` before relying on a function. Version 2 added `object`, `analysis`, `review`, `telescopes`, `site` and `snr`.
 
 ### NebulisAPI
 
@@ -79,6 +79,12 @@ Every function takes plain arguments and returns plain JSON. An object (`ref`) i
 | `images(ref)`, `projects(ref)` | The processed images and project archives already stored, to avoid sending one twice. |
 | `publish(viewId, ref, { title?, nights?, format?, markProcessed?, allowLinear? })` | Publishes a view (the active window's when `viewId` is null), as *Publish the finished picture* does. One night files it under that night, several under the last with a processing run tying them, none under the object. `format` is `"jpeg"` (default) or `"tiff"` (16-bit). A linear view is refused unless `allowLinear`. |
 | `uploadProject(path, ref, { title?, notes?, software? })` | Stores a `.zip`, `.xpsm` or `.pxiproject` under *Project archives*. From 64 MB up it goes in parts through `/uploads` (see [CHUNKED_UPLOADS.md](CHUNKED_UPLOADS.md)), with its sha256 checked: an upload that was cut or stopped sends only the missing parts next time. A server without `/uploads` gets one POST. |
+| `object(ref)` | `{ id, catalogId, name, type, constellation, ra, dec, sizeArcmin, magnitude, aliases, nicknames, primaryTelescopeId, telescopeIds, processingStatus, sessionCount, lastSessionDate }`. |
+| `analysis(ref, { dates?, dest? })` | Frame Analysis, night by night: `{ object, folder, nights, stopped }`. See below. |
+| `review(ref, decisions, { dest? })` | Keeps or rejects frames, as the Frame Analysis list does. See below. |
+| `telescopes()` | Each telescope: `{ id, name, model, kind, color, archived, sessionCount, rig, usedFilters, opticalConfigs, activeOpticalConfigId }`. How Nebulis reaches it (address, share, user, password, paths) is never returned. |
+| `site()` | The active observing site: `{ id, name, latitude, longitude, timezone, minAltitude, bortleClass, darkness }`. |
+| `snr(ref)` | The signal-to-noise per filter, as the object's Integration card shows it: `{ object, goal, filters: [{ filter, snr, goal, hoursLeft, frames, measuredFrames, exposureSec, perHour }] }`. Rejected frames are left out. |
 
 `dates` defaults to every night of the object; `filters` (empty: all) and `keptOnly` (default true) work as the ticks in the dialog; `dest` replaces `<download folder>/<object>`. A filter goes by two names: the one its files carry (`filter`, as `sessions()` lists it, e.g. `Halpha`) and the canonical one the stacking plan and `manifest.json` group them under after the filter aliases (`planFilter` of each file, e.g. `Ha`). `filters` takes either.
 
@@ -87,7 +93,26 @@ Every function takes plain arguments and returns plain JSON. An object (`ref`) i
 - `lights`: `skipped` (already there at the right size), `total` (what was left to fetch, so `total + skipped` is the whole pick), `downloaded`, `failed` (each with its `reason`), `notFetched`, `cut`.
 - `calibration`: `needed` (false when every group is already calibrated, as with Telescope.live data: nothing is fetched then), `downloaded`, `here`, `failed`, `notUnpacked`; `issues`: each missing or doubtful match, with `code`, `night`, `filter` and, for a missing dark or flat, the `nearest` set and what keeps it out.
 
-Publishing and uploading need an admin key. A viewer key gets `FORBIDDEN`, with the message the dialog shows.
+`analysis(ref, options)` reads what Frame Analysis has measured; it never starts a measure (the web app does, or the server on its own after an import). Each night is `{ date, measured, total, graded, reference, frames }`: `reference` is what a typical frame of the night looks like, `graded` is false for the Sun, Moon and planets. Each frame is `{ path, name, night, filter, timestamp, metrics, verdict, review, kept, localPath }`:
+
+- `metrics`: stars, `fwhm`, `elongation`, `background`, `noise`, `gradient`, `peakSNR`, `signal`, `streak`…; null until the frame is measured.
+- `verdict`: `{ score, grade, flags, reasons }`, `grade` being `good`, `fair` or `bad` and `flags` what was seen (clouds, trails, soft focus, a streak, noise); null until measured.
+- `review`: the user's own call, `"keep"`, `"reject"` or null; `kept`: whether a stack takes the frame (the review, else not graded bad).
+- `localPath`: where `download()` puts it, so a script can match a frame it has on disk.
+
+It takes `isCancelled()` (asked between nights) and `onProgress({ done, total, night })`.
+
+`review(ref, decisions, options)` takes `[{ frame, keep }]`: `frame` is the frame's library `path` or its `localPath` (either slash), `keep` is true, false, or null to follow the grade again. It returns `{ updated: [{ frame, path, keep }], unmatched: [{ frame, message }] }`: a frame that is not a sub-frame of the object, or a `keep` of another kind, is left out and listed in `unmatched` without stopping the others. The decisions are the same as in the web app, so `plan()`, `subframes()` and `download()` then leave the rejected frames out (unless `keptOnly: false` or `includeNotKept`). Up to 500 frames go in one request.
+
+```js
+// Reject the frames Frame Analysis graded bad on one night, then plan without them
+var a = NebulisAPI.analysis("NGC 6888", { dates: ["2026-09-14"] });
+var bad = a.nights[0].frames.filter(function (f) { return f.verdict && f.verdict.grade === "bad"; });
+NebulisAPI.review("NGC 6888", bad.map(function (f) { return { frame: f.localPath, keep: false }; }));
+JSON.stringify(NebulisAPI.plan("NGC 6888", { dates: ["2026-09-14"] }).groups.length);
+```
+
+Publishing, uploading and reviewing need an admin key. A viewer key gets `FORBIDDEN`, with the message the dialog shows.
 
 ### Progress and stop
 

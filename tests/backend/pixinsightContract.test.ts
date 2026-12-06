@@ -24,6 +24,11 @@ import { libraryRouter } from '../../server/routes/library';
 import { metaRouter } from '../../server/routes/meta';
 import { authRouter } from '../../server/routes/auth';
 import { uploadsRouter } from '../../server/routes/uploads';
+import { telescopesRouter } from '../../server/routes/telescopes';
+import { sitesRouter } from '../../server/routes/sites';
+import { createProfile } from '../../server/lib/telescopes';
+import { addTransport } from '../../server/lib/telescopeTransports';
+import { createSite, setActiveSite } from '../../server/lib/observingSites';
 import { registerUser, createApiKeyForUser } from '../../server/lib/auth';
 import { stmts } from '../../server/lib/library/objects';
 import { getArchiveDir } from '../../server/lib/library/archiveFolders';
@@ -65,6 +70,8 @@ beforeAll(async () => {
   app.use('/api/v1/meta', metaRouter);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/uploads', uploadsRouter);
+  app.use('/api/v1/telescopes', telescopesRouter);
+  app.use('/api/v1/sites', sitesRouter);
   server = http.createServer(app);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -125,10 +132,13 @@ describe('connector → server contract: endpoint list', () => {
       '/api/v1/library/download/status/',
       '/api/v1/library/download/tmp/',
       '/api/v1/library/file',
+      '/api/v1/library/frame-analysis/review',
       '/api/v1/library/objects',
       '/api/v1/library/objects/',
       '/api/v1/auth/me',
       '/api/v1/meta/version',
+      '/api/v1/sites/active',
+      '/api/v1/telescopes',
       '/api/v1/uploads',
       '/api/v1/uploads/',
     ].sort());
@@ -137,7 +147,7 @@ describe('connector → server contract: endpoint list', () => {
   it('only builds object sub-paths the server has (sessions, files, thumbnail, project-archives, subframes)', () => {
     const subs = [...SCRIPT.matchAll(/"\/api\/v1\/library\/(?:objects|download\/objects)\/" \+ [^;]*?\+ "(\/[a-z/-]+)"/g)].map(m => m[1]);
     expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list', '/stacking-export/plan',
-      '/processing-runs', '/processed-images', '/processing-status', '/sessions/']));
+      '/processing-runs', '/processed-images', '/processing-status', '/sessions/', '/integration/snr']));
     // `/sessions/` + date + `/processed-images`: the per-night upload.
     expect(SCRIPT).toContain('"/sessions/" + encodeURIComponent(date) + "/processed-images"');
   });
@@ -837,12 +847,12 @@ describe('script API (NebulisAPI)', () => {
   }
 
   it('has a version number', () => {
-    expect(loadScript().NebulisAPI.version).toBe(1);
+    expect(loadScript().NebulisAPI.version).toBe(2);
   });
 
   it('status(): server version, connector version and who the key acts as', async () => {
     const status = await run(api => api.status());
-    expect(status.apiVersion).toBe(1);
+    expect(status.apiVersion).toBe(2);
     expect(typeof status.connectorVersion).toBe('string');
     expect(status.server).toEqual({ url: baseUrl, version: expect.any(String) });
     expect(status.user).toEqual({ username: 'scripter', displayName: expect.anything(), role: 'admin' });
@@ -1149,6 +1159,101 @@ describe('script API (NebulisAPI)', () => {
       const m = loadScript();
       expect(() => m.runPublish({}, { id: 'M31' }, view, {}, {})).toThrow(/looks linear/);
     });
+  });
+
+  it('object(ref): what the object is, without the library\'s own bookkeeping', async () => {
+    const obj = await run(api => api.object('Andromeda'));
+    expect(obj).toMatchObject({ id: 'M31', name: 'Andromeda Galaxy', type: 'Galaxy', constellation: 'Andromeda',
+      aliases: expect.any(Array), nicknames: expect.any(Array), telescopeIds: expect.any(Array) });
+    expect(Object.keys(obj).sort()).toEqual(['aliases', 'catalogId', 'constellation', 'dec', 'id', 'lastSessionDate', 'magnitude',
+      'name', 'nicknames', 'primaryTelescopeId', 'processingStatus', 'ra', 'sessionCount', 'sizeArcmin', 'telescopeIds', 'type']);
+  });
+
+  it('analysis(ref, options): every frame of each night with its verdict, review and download path', async () => {
+    const nights: string[] = [];
+    const res = await run(api => api.analysis('M76', { dates: ['2026-11-03'], onProgress: (v: { night: string }) => nights.push(v.night) }),
+      () => { nights.length = 0; });
+    expect(res.object).toEqual({ id: 'M76', name: expect.any(String) });
+    expect(res.stopped).toBe(false);
+    expect(nights).toEqual(['2026-11-03']);
+    expect(res.nights).toHaveLength(1);
+    const night = res.nights[0];
+    expect(night).toMatchObject({ date: '2026-11-03', total: 3, measured: 0, graded: true });
+    expect(night.frames).toHaveLength(3);
+    for (const f of night.frames) {
+      expect(Object.keys(f).sort()).toEqual(['filter', 'kept', 'localPath', 'metrics', 'name', 'night', 'path', 'review',
+        'timestamp', 'verdict']);
+      // Not measured here: no metrics, no verdict, kept by default.
+      expect(f).toMatchObject({ night: '2026-11-03', metrics: null, verdict: null, review: null, kept: true });
+      expect(f.localPath).toBe(`${res.folder}/lights/2026-11-03/${f.filter}/${f.name}`);
+    }
+    const stopped = await run(api => api.analysis('M76', { dates: ['2026-11-03'], isCancelled: () => true }));
+    expect(stopped).toMatchObject({ stopped: true, nights: [] });
+  });
+
+  it('review(ref, decisions): a frame rejected by its download path leaves the kept sub-frames, and comes back', async () => {
+    const before = await run(api => api.analysis('M76', { dates: ['2026-11-03'] }));
+    const target = before.nights[0].frames[0];
+    const res = await run(api => api.review('M76', [
+      { frame: target.localPath.split('/').join('\\'), keep: false },
+      { frame: 'M31/not-a-frame.fit', keep: false },
+      { frame: before.nights[0].frames[1].path, keep: 'yes' },
+    ]));
+    expect(res.updated).toEqual([{ frame: target.localPath.split('/').join('\\'), path: target.path, keep: false }]);
+    expect(res.unmatched.map((u: { frame: string }) => u.frame)).toEqual(['M31/not-a-frame.fit', before.nights[0].frames[1].path]);
+
+    // Fresh answers from here on: the server's state changed.
+    answers.clear();
+    const after = await run(api => api.analysis('M76', { dates: ['2026-11-03'] }));
+    expect(after.nights[0].frames.find((f: { path: string }) => f.path === target.path)).toMatchObject({ review: 'reject', kept: false });
+    const kept = await run(api => api.subframes('M76', { dates: ['2026-11-03'] }));
+    expect(kept.files.map((f: { path: string }) => f.path)).not.toContain(target.path);
+    expect(kept.files).toHaveLength(2);
+
+    // keep: null follows the grade again.
+    answers.clear();
+    const reset = await run(api => api.review('M76', [{ frame: target.path, keep: null }]));
+    expect(reset.updated).toEqual([{ frame: target.path, path: target.path, keep: null }]);
+    answers.clear();
+    expect((await run(api => api.subframes('M76', { dates: ['2026-11-03'] }))).files).toHaveLength(3);
+
+    const bad = await run(api => { try { api.review('M76', []); } catch (e) { if (e === NEED) throw e; return e; } });
+    expect(bad).toMatchObject({ code: 'BAD_ARGUMENT' });
+  });
+
+  it('telescopes(): what each one is, never how Nebulis reaches it', async () => {
+    const profile = createProfile({ name: 'Backyard refractor', model: 'Custom', kind: 'other', hostname: 'scope-host.example',
+      shareName: 'secret-share', username: 'scope-user', password: 'scope-password', localPath: '/mnt/scope-drive' });
+    addTransport(profile.id, { kind: 'smb', hostname: 'transport-host.example', username: 'transport-user', password: 'transport-password' });
+    const list = await run(api => api.telescopes());
+    const mine = list.find((t: { id: string }) => t.id === profile.id);
+    expect(mine).toMatchObject({ name: 'Backyard refractor', model: 'Custom', archived: false, usedFilters: [], opticalConfigs: [] });
+    expect(Object.keys(mine).sort()).toEqual(['activeOpticalConfigId', 'archived', 'color', 'id', 'kind', 'model', 'name',
+      'opticalConfigs', 'rig', 'sessionCount', 'usedFilters']);
+    const text = JSON.stringify(list);
+    for (const secret of ['scope-host', 'secret-share', 'scope-user', 'scope-password', 'scope-drive', 'transport-host', 'transport-user',
+      'transport-password', 'transports', 'hostname', 'password']) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it('site(): the active observing site', async () => {
+    const site = createSite({ name: 'Test field', latitude: 12.5, longitude: -3.25, timezone: 'UTC', bortleClass: 4 });
+    setActiveSite(site.id);
+    const res = await run(api => api.site());
+    expect(res).toEqual({ id: site.id, name: 'Test field', latitude: 12.5, longitude: -3.25, timezone: 'UTC', bortleClass: 4,
+      darkness: expect.any(String), minAltitude: expect.any(Number) });
+  });
+
+  it('snr(ref): the signal-to-noise per filter, against the goal', async () => {
+    const res = await run(api => api.snr('M31'));
+    expect(res.object).toEqual({ id: 'M31', name: expect.any(String) });
+    expect(typeof res.goal).toBe('number');
+    expect(Array.isArray(res.filters)).toBe(true);
+    for (const f of res.filters) {
+      expect(f).toEqual(expect.objectContaining({ filter: expect.anything(), snr: expect.any(Number), goal: expect.any(Number),
+        frames: expect.any(Number), measuredFrames: expect.any(Number) }));
+    }
   });
 
   it('an ambiguous name lists the candidates instead of guessing', () => {

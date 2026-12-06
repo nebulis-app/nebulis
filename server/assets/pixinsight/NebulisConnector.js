@@ -1764,24 +1764,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
     * through several rigs, the usual lights folder otherwise. Each rig's folder runs in WBPP alone.
     */
    this.rigLightsDirs = function(obj) {
-      var name = this.folderNameOf(obj);
-      var single = nebulisConfig.getResolvedLightsDir(name);
-      return function(rig) {
-         if (!rig) return single;
-         return nebulisConfig.getResolvedWorkspaceDir(name) + "/" + safePathPart(rig) + "/" + (nebulisConfig.lightsSubfolder || "lights");
-      };
+      return objectFolders(nebulisConfig, obj).lights;
    };
 
    /** The calibrations folder of a rig, the same way: `<object>/<RIG_…>/calibrations`, or `<shared folder>/<RIG_…>`. */
    this.rigCalibrationDirs = function(obj) {
-      var name = this.folderNameOf(obj);
-      var single = nebulisConfig.getResolvedCalibrationsDir(name);
-      var shared = nebulisConfig.useDedicatedCalibrationsDir && nebulisConfig.calibrationsDir && nebulisConfig.calibrationsDir.trim().length > 0;
-      return function(rig) {
-         if (!rig) return single;
-         if (shared) return single + "/" + safePathPart(rig);
-         return nebulisConfig.getResolvedWorkspaceDir(name) + "/" + safePathPart(rig) + "/" + (nebulisConfig.calibrationsSubfolder || "calibrations");
-      };
+      return objectFolders(nebulisConfig, obj).calibrations;
    };
 
    /**

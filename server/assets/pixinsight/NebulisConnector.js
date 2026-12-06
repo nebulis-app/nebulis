@@ -28,6 +28,7 @@
 #include <pjsr/StdIcon.jsh>
 #include <pjsr/StdButton.jsh>
 #include <pjsr/UndoFlag.jsh>
+#include <pjsr/DataType.jsh>
 
 // The settings, the API client and the helpers: everything that opens no window.
 #include "NebulisCore.js"

@@ -61,6 +61,47 @@ describe('NebulisCore.js', () => {
   });
 });
 
+describe('NebulisClient.request', () => {
+  /** A client whose single request answers in turn from `answers`, and no wait between tries. */
+  function clientAnswering(answers: Array<{ ok: boolean; statusCode: number; code?: string }>) {
+    const core = loadCore();
+    const client = new core.NebulisClient(core.nebulisConfig);
+    const calls: string[] = [];
+    client.requestOnce = (method: string, endpoint: string) => { calls.push(`${method} ${endpoint}`); return answers.shift(); };
+    client.rateLimitWaitsMs = [0, 0, 0];
+    return { client, calls };
+  }
+
+  it('tries again when the server says too many requests, and returns the answer that came through', () => {
+    const { client, calls } = clientAnswering([
+      { ok: false, statusCode: 429, code: 'RATE_LIMITED' },
+      { ok: false, statusCode: 429, code: 'RATE_LIMITED' },
+      { ok: true, statusCode: 200 },
+    ]);
+    expect(client.request('POST', '/api/v1/library/download/objects/M78/subframes/list', {}).ok).toBe(true);
+    expect(calls).toHaveLength(3);
+  });
+
+  it('gives up once the waits are spent, with RATE_LIMITED for the caller', () => {
+    const { client, calls } = clientAnswering(Array.from({ length: 5 }, () => ({ ok: false, statusCode: 429, code: 'RATE_LIMITED' })));
+    const res = client.request('GET', '/api/v1/library/objects');
+    expect(res).toMatchObject({ ok: false, statusCode: 429, code: 'RATE_LIMITED' });
+    expect(calls).toHaveLength(4);
+  });
+
+  it('does not try again on any other failure', () => {
+    const { client, calls } = clientAnswering([{ ok: false, statusCode: 500 }, { ok: true, statusCode: 200 }]);
+    expect(client.request('GET', '/api/v1/library/objects').ok).toBe(false);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('waits long enough by default to see a new one-minute window', () => {
+    const core = loadCore();
+    const client = new core.NebulisClient(core.nebulisConfig);
+    expect(client.rateLimitWaitsMs.reduce((a: number, b: number) => a + b, 0)).toBeGreaterThan(60_000);
+  });
+});
+
 describe('NebulisConnector.js', () => {
   it('the core\'s DataType values are pjsr/DataType.jsh\'s', () => {
     const core = loadCore();

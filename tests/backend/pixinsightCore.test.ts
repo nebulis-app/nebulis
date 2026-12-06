@@ -25,6 +25,15 @@ describe('NebulisCore.js', () => {
     expect(CORE_SOURCE).not.toMatch(/console\.show/);
   });
 
+  it('has no regular expression that PixInsight\'s preprocessor would cut as a comment', () => {
+    // PixInsight runs the C-like preprocessor on every script before evaluating it: in a pattern
+    // like /^.*\//, the two slashes start a comment and the rest of the line disappears.
+    for (const source of [CORE_SOURCE, DIALOG_SOURCE]) {
+      const code = source.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line));
+      expect(code.filter((line) => /\\\/\/|\\\/\*/.test(line))).toEqual([]);
+    }
+  });
+
   it('loads silently and reads the saved settings as the dialog does', () => {
     const { calls, globals } = pixinsightGlobals({
       'Nebulis/ServerUrl': 'http://nebulis.example:8090',

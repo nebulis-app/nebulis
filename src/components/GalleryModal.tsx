@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  Clock, Download, FileCode, FileImage, MoreHorizontal, Pencil, RotateCcw, Star, Trash2,
+  Clock, Download, FileCode, FileImage, Images, MoreHorizontal, Pencil, PenLine, RotateCcw, Star, Trash2,
 } from 'lucide-react';
 import { deleteLibraryFile } from '../lib/api/library';
 import { isLinkedPath } from '../lib/linkedPaths';
@@ -12,6 +12,7 @@ import { FitsThumbnail } from './FitsThumbnail';
 import { ConfirmModal } from './ConfirmModal';
 import { Tip } from './ui/Tip';
 import { ImageHistoryPanel } from './gallery/ImageHistoryPanel';
+import { AddToAlbumDialog } from './share/AddToAlbumDialog';
 import type { SessionFile, ProcessedImage } from '../types';
 import { previewSrcFor, thumbSrcFor, canPreviewImage } from '../lib/sessionImageSrc';
 import { isRenderableProcessed, isFitsProcessed } from '../lib/processedFormats';
@@ -183,6 +184,8 @@ export function GalleryModal({
   favorite,
 }: Props) {
   const { t } = useTranslation('library');
+  const { t: tb } = useTranslation('blog');
+  const goTo = useNavigate();
   const queryClient = useQueryClient();
 
   // Snapshot of `items` taken on open, so deletions can be reflected without
@@ -208,6 +211,7 @@ export function GalleryModal({
   // The picture's prior states, from the more menu. Shown only when the item carries
   // history, so the menu never carries an empty promise.
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
   if (!isOpen && historyOpen) setHistoryOpen(false);
   // The queue finishing while the viewer is open: the last decision lands, and the viewer says it is done. Opening on a
   // night that is already decided shows nothing, and undoing a decision takes the card away.
@@ -636,6 +640,13 @@ export function GalleryModal({
         onSelect: () => void frameReview.decide(reviewPath, null),
       }]
       : []),
+    // Albums are what Nebulis shares (from the Shares page): only a format the server can render goes in one.
+    ...(isAdmin && item.kind === 'processed' && isRenderableProcessed(item.img.originalName)
+      ? [
+        { key: 'add-to-album', label: t('galleryModal.addToAlbum'), icon: <Images className="h-4 w-4" />, onSelect: () => setAlbumOpen(true) },
+        { key: 'write-post', label: tb('writePost'), icon: <PenLine className="h-4 w-4" />, onSelect: () => goTo(`/blog/new?kind=picture&image=${encodeURIComponent(item.img.id)}&title=${encodeURIComponent(objectName || item.img.title || item.img.originalName)}`) },
+      ]
+      : []),
     ...(isAdmin && item.kind === 'processed'
       ? [{
         key: 'gallery',
@@ -930,6 +941,16 @@ export function GalleryModal({
 
       {exporter.dialog}
       {mark.dialog}
+
+      {item.kind === 'processed' && (
+        <AddToAlbumDialog
+          isOpen={albumOpen}
+          onClose={() => setAlbumOpen(false)}
+          processedImageId={item.img.id}
+          title={item.img.title || item.img.originalName}
+          suggestedAlbum={objectName || item.img.title || item.img.originalName}
+        />
+      )}
 
       {historyOpen && (
         <ImageHistoryPanel

@@ -46,6 +46,9 @@ const CatalogBoard = lazyRoute(() => import('./pages/CatalogBoard').then(m => ({
 const MyCatalogWall = lazyRoute(() => import('./pages/MyCatalogWall').then(m => ({ default: m.MyCatalogWall })));
 const CalibrationLibrary = lazyRoute(() => import('./pages/CalibrationLibrary').then(m => ({ default: m.CalibrationLibrary })));
 const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: m.Logbook })));
+const AlbumsPage = lazyRoute(() => import('./pages/AlbumsPage').then(m => ({ default: m.AlbumsPage })));
+const BlogPage = lazyRoute(() => import('./pages/BlogPage').then(m => ({ default: m.BlogPage })));
+const BlogEditorPage = lazyRoute(() => import('./pages/BlogEditorPage').then(m => ({ default: m.BlogEditorPage })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
 const SkyMapPage = lazyRoute(() => import('./pages/SkyMapPage').then(m => ({ default: m.SkyMapPage })));
@@ -202,6 +205,11 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/catalogs/:catalog/mine" element={<MyCatalogWall />} />
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
                 <Route path="/logbook" element={<Logbook />} />
+                <Route path="/albums" element={<AlbumsPage />} />
+                <Route path="/shares" element={<Navigate to="/albums" replace />} />
+                <Route path="/blog" element={<BlogPage />} />
+                <Route path="/blog/new" element={<BlogEditorPage />} />
+                <Route path="/blog/:id" element={<BlogEditorPage />} />
                 <Route path="/backup" element={<BackupStatus />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/control" element={<ControlCenter />} />

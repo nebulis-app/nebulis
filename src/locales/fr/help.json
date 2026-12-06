@@ -45,7 +45,8 @@
     "troubleshooting": "Dépannage",
     "control": "Centre de pilotage",
     "controlSetup": "Configuration du pilotage",
-    "logbook": "Journal de bord"
+    "logbook": "Journal de bord",
+    "blog": "Blog"
   },
   "whatIsNebulis": {
     "title": "Qu'est-ce que Nebulis",
@@ -483,6 +484,27 @@
     "step3Body": "La page Journal de bord liste les entrées de chaque nuit avec les objets photographiés. Filtrez par type, cherchez dans le texte, ou ajoutez une entrée pour n'importe quelle nuit. Son entrée de menu est masquée au départ : activez-la dans Paramètres → Général → Barre de navigation.",
     "step3Alt": "La page Journal de bord avec les entrées d'une nuit regroupées sous sa date",
     "step3Caption": "Journal de bord"
+  },
+  "blog": {
+    "title": "Blog",
+    "lead": "Écrivez sur vos images et vos nuits, et laissez Nebulis en faire un petit blog : des pages simples à déposer chez n’importe quel hébergeur, pour que votre serveur ne soit jamais exposé à Internet.",
+    "step1Title": "Écrire un article",
+    "step1Body": "Depuis la page Blog, commencez un article Image, Nuit ou Note, ou choisissez Écrire un article dans le menu d’une image traitée, sur la page d’une nuit ou d’un objet. Écrivez en Markdown. Ce que votre bibliothèque sait (objet, nuits, intégration, équipement, Lune, météo) s’affiche avec l’article : masquez ce que vous préférez garder pour vous. Un article de nuit part du journal de la nuit.",
+    "step1Alt": "L’éditeur d’article avec les informations de la bibliothèque",
+    "step1Caption": "Blog -> un article",
+    "step2Title": "Construire, prévisualiser, télécharger",
+    "step2Body": "Publiez un article pour le mettre sur le blog ; les brouillons restent dans Nebulis. Construire fabrique le site à partir des articles publiés, Aperçu l’ouvre comme un visiteur le verrait, et Télécharger le zip vous donne tout le site à déposer sur GitHub Pages, Netlify ou n’importe quel hébergement. Sous Publier, ajoutez une fois GitHub Pages ou Netlify : Publier montre alors ce qui va changer, n’envoie que cela, et garde un historique pour revenir en arrière. Les Réglages fixent son nom, son auteur (pour le copyright en bas de chaque page), sa couleur, sa langue, sa page À propos, son avatar et son adresse publique.",
+    "step2Alt": "La page Blog avec le panneau du site et les articles",
+    "step2Caption": "Blog",
+    "step3Title": "Ce que voient les visiteurs",
+    "step3Body": "Une page d’accueil avec vos derniers articles, une page par article avec son image, les informations et les nuits une à une, des tags, des séries et une page À propos. Clair ou sombre selon le système du visiteur. Les images sont réencodées sans métadonnées, en plusieurs tailles, et un article peut proposer son image en taille réelle.",
+    "step3Alt": "Un article publié avec son image et ses nuits",
+    "step3Caption": "Le blog construit",
+    "step4Title": "Les séries du blog",
+    "step4Body": "Une série du blog réunit des images de n’importe quels objets avec leurs articles : son texte, ses articles, puis ses images. Ajoutez des images avec Ajouter à une série du blog… dans le menu d’une image, puis modifiez la série sur la page Séries du blog (bouton Séries du blog de la page Blog) pour la mettre sur le blog, listée (sur la page Séries) ou non listée (seulement pour qui a son adresse).",
+    "step4Alt": "L’éditeur de série du blog avec sa place sur le blog et ses articles",
+    "step4Caption": "Blog -> Séries du blog -> Modifier",
+    "note": "Le blog n’affiche jamais la position de votre site, les noms de fichiers ni les adresses des télescopes, et les brouillons ne quittent jamais Nebulis. L’adresse publique des Réglages sert aux flux, au plan du site et aux images des aperçus de liens. Après chaque construction, une vérification de confidentialité liste ce qui semble encore privé dans le site (coordonnées, nom de votre site, adresses réseau, chemins de fichiers, adresses e-mail, métadonnées d’image), avec l’article d’où cela vient ; le téléchargement attend que chaque point soit corrigé ou accepté."
   },
   "control": {
     "title": "Centre de pilotage",

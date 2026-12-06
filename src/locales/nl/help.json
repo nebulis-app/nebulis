@@ -45,7 +45,8 @@
     "troubleshooting": "Problemen oplossen",
     "control": "Bedieningscentrum",
     "controlSetup": "Bediening instellen",
-    "logbook": "Logboek"
+    "logbook": "Logboek",
+    "blog": "Blog"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -483,6 +484,27 @@
     "step3Body": "De pagina Logboek toont de notities van elke nacht met de objecten die die nacht zijn gefotografeerd. Filter op soort, zoek in de tekst, of voeg een notitie toe voor een willekeurige nacht. Het menu-item is eerst verborgen: zet het aan via Instellingen → Algemeen → Navigatiebalk.",
     "step3Alt": "De pagina Logboek met de notities van een nacht onder de datum",
     "step3Caption": "Logboek"
+  },
+  "blog": {
+    "title": "Blog",
+    "lead": "Schrijf over uw foto’s en nachten, en laat Nebulis er een kleine blog van maken: eenvoudige pagina’s die u bij elke webhost zet, zodat uw server nooit aan internet blootstaat.",
+    "step1Title": "Een bericht schrijven",
+    "step1Body": "Begin op de Blog-pagina een Foto-, Nacht- of Notitiebericht, of kies Bericht schrijven in het menu van een bewerkte foto, op de pagina van een nacht of een object. Schrijf in Markdown. Wat uw bibliotheek weet (object, nachten, integratie, opstelling, Maan, weer) staat bij het bericht: verberg wat u liever voor uzelf houdt. Een nachtbericht begint met het logboek van de nacht.",
+    "step1Alt": "De berichteditor met de gegevens uit de bibliotheek",
+    "step1Caption": "Blog -> een bericht",
+    "step2Title": "Bouwen, bekijken, downloaden",
+    "step2Body": "Publiceer een bericht om het op de blog te zetten; concepten blijven in Nebulis. Bouwen maakt de site van de gepubliceerde berichten, Voorbeeld opent hem zoals een bezoeker hem ziet, en Zip downloaden geeft de hele site om op GitHub Pages, Netlify of elke webruimte te zetten. Voeg onder Publiceren één keer GitHub Pages of Netlify toe: Publiceren toont dan wat er verandert, verstuurt alleen dat en houdt een geschiedenis bij waar u naar terug kunt. In Instellingen kiest u de naam, auteur (voor het copyright onderaan elke pagina), kleur, taal, Over-pagina, profielfoto en het openbare adres.",
+    "step2Alt": "De Blog-pagina met het sitepaneel en de berichten",
+    "step2Caption": "Blog",
+    "step3Title": "Wat bezoekers zien",
+    "step3Body": "Een startpagina met uw nieuwste berichten, een pagina per bericht met de foto, de gegevens en de nachten één voor één, labels, series en een Over-pagina. Licht of donker volgt het systeem van de bezoeker. Foto’s worden zonder metadata opnieuw gecodeerd, in meerdere formaten, en een bericht kan de foto op volledige grootte aanbieden.",
+    "step3Alt": "Een gepubliceerd bericht met zijn foto en nachten",
+    "step3Caption": "De gebouwde blog",
+    "step4Title": "Blogreeksen",
+    "step4Body": "Een blogreeks brengt foto’s van willekeurige objecten samen met hun berichten: de tekst, de berichten en dan de foto’s. Voeg foto’s toe met Aan blogreeks toevoegen… in het menu van een foto en bewerk de reeks daarna op de pagina Blogreeksen (knop Blogreeksen op de Blog-pagina) om ze op de blog te zetten, openbaar (op de pagina Series) of verborgen (alleen voor wie het adres heeft).",
+    "step4Alt": "De editor van een blogreeks met zijn plek op de blog en zijn berichten",
+    "step4Caption": "Blog -> Blogreeksen -> Bewerken",
+    "note": "De blog toont nooit de positie van uw locatie, bestandsnamen of telescoopadressen, en concepten verlaten Nebulis nooit. Het openbare adres in Instellingen dient voor de feeds, de sitemap en de afbeeldingen in linkvoorbeelden. Na elke bouw toont een privacycontrole wat er op de site nog privé lijkt (coördinaten, de naam van uw locatie, netwerkadressen, bestandspaden, e-mailadressen, beeldmetadata), met het bericht waar het vandaan komt; de download wacht tot elke bevinding is hersteld of geaccepteerd."
   },
   "control": {
     "title": "Bedieningscentrum",

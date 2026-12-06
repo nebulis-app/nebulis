@@ -45,7 +45,8 @@
     "troubleshooting": "Solución de problemas",
     "control": "Centro de control",
     "controlSetup": "Configuración de Control",
-    "logbook": "Bitácora"
+    "logbook": "Bitácora",
+    "blog": "Blog"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -483,6 +484,27 @@
     "step3Body": "La página Bitácora muestra las entradas de cada noche con los objetos fotografiados esa noche. Filtra por tipo, busca en el texto o añade una entrada para cualquier noche. Su elemento de menú está oculto al principio: actívalo en Configuración → General → Barra de navegación.",
     "step3Alt": "La página Bitácora con las entradas de una noche bajo su fecha",
     "step3Caption": "Bitácora"
+  },
+  "blog": {
+    "title": "Blog",
+    "lead": "Escribe sobre tus imágenes y tus noches, y deja que Nebulis haga con ellas un pequeño blog: páginas sencillas que subes a cualquier alojamiento, para que tu servidor nunca quede expuesto a internet.",
+    "step1Title": "Escribir una entrada",
+    "step1Body": "Desde la página Blog, empieza una entrada de Imagen, Noche o Nota, o elige Escribir una entrada en el menú de una imagen procesada, en la página de una noche o de un objeto. Escribe en Markdown. Lo que sabe tu biblioteca (objeto, noches, integración, equipo, Luna, tiempo) se muestra con la entrada: oculta lo que prefieras guardar para ti. Una entrada de noche parte del diario de la noche.",
+    "step1Alt": "El editor de entradas con los datos de la biblioteca",
+    "step1Caption": "Blog -> una entrada",
+    "step2Title": "Generar, previsualizar, descargar",
+    "step2Body": "Publica una entrada para ponerla en el blog; los borradores se quedan en Nebulis. Generar crea el sitio a partir de las entradas publicadas, Vista previa lo abre como lo vería un visitante, y Descargar zip te da todo el sitio para subirlo a GitHub Pages, Netlify o cualquier alojamiento. En Publicar, añade una vez GitHub Pages o Netlify: Publicar muestra entonces qué va a cambiar, envía solo eso y guarda un historial al que puedes volver. En Ajustes eliges su nombre, autor (para el copyright al pie de cada página), color, idioma, página Acerca de, avatar y dirección pública.",
+    "step2Alt": "La página Blog con el panel del sitio y las entradas",
+    "step2Caption": "Blog",
+    "step3Title": "Lo que ven los visitantes",
+    "step3Body": "Una portada con tus últimas entradas, una página por entrada con su imagen, los datos y las noches una a una, etiquetas, series y una página Acerca de. Claro u oscuro según el sistema del visitante. Las imágenes se recodifican sin metadatos, en varios tamaños, y una entrada puede ofrecer su imagen a tamaño completo.",
+    "step3Alt": "Una entrada publicada con su imagen y sus noches",
+    "step3Caption": "El blog generado",
+    "step4Title": "Las series del blog",
+    "step4Body": "Una serie del blog reúne imágenes de cualquier objeto con sus entradas: su texto, sus entradas y luego sus imágenes. Añade imágenes con Añadir a una serie del blog… en el menú de una imagen y luego edita la serie en la página Series del blog (botón Series del blog de la página Blog) para ponerla en el blog, pública (en la página Series) u oculta (solo para quien tenga su dirección).",
+    "step4Alt": "El editor de series del blog con su lugar en el blog y sus entradas",
+    "step4Caption": "Blog -> Series del blog -> Editar",
+    "note": "El blog nunca muestra la posición de tu sitio, los nombres de archivo ni las direcciones de los telescopios, y los borradores nunca salen de Nebulis. La dirección pública de Ajustes sirve para los feeds, el mapa del sitio y las imágenes de las vistas previas de enlaces. Tras cada generación, una comprobación de privacidad enumera lo que aún parece privado en el sitio (coordenadas, el nombre de tu sitio, direcciones de red, rutas de archivo, direcciones de correo, metadatos de imagen), con la entrada de la que viene; la descarga espera hasta que cada hallazgo se corrija o se acepte."
   },
   "control": {
     "title": "Centro de control",

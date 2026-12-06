@@ -73,6 +73,8 @@ export const OBJECT_ID_TABLES = [
   'sessionImportLog',
   'calibrationAttachments',
   'journalEntries',
+  // A blog post follows its object (a night post's object; a picture post points at the processed image instead).
+  'blogPosts',
   'projectArchives',
   'catalogCache',
   'catalogOverrides',

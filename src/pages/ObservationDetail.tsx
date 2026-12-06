@@ -1,4 +1,4 @@
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { isDiscTarget, isSunObject } from '../lib/solarObject';
 import { SolarObjectContext, useSunWording } from '../components/objectMedia/solarObjectContext';
 import { useQuery, useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
@@ -115,6 +115,7 @@ function ObservationDetailPage() {
   const { t } = useTranslation('observations');
   const { isDark, isNight, isSpace } = useTheme();
   const { isAdmin } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { openSync } = useSyncSubframes();
 
@@ -828,6 +829,7 @@ if (isLoading) {
         onOpenNotes={observation && (isAdmin || !!existingNote) ? () => setNotesModalOpen(true) : null}
         hasNote={!!existingNote}
         onExport={isAdmin && subFrames.length > 0 ? () => setExportOpen(true) : null}
+        onWritePost={isAdmin && objectId && date ? () => navigate(`/blog/new?kind=night&night=${encodeURIComponent(date)}&object=${encodeURIComponent(objectId)}&title=${encodeURIComponent(displayName)}`) : null}
         emptyTabActions={disc && isAdmin ? {
           syncSubframes: subFrames.length === 0 && objectId && date ? { run: () => openSync(objectId, date), online: telescopeOnline } : null,
           addProcessed: processedImages.length === 0 ? () => { setPendingUploadFile(null); setShowUploadModal(true); } : null,

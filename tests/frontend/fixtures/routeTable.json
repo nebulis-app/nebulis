@@ -10,9 +10,29 @@
     "export": "Gallery"
   },
   {
+    "path": "/albums",
+    "module": "./pages/AlbumsPage",
+    "export": "AlbumsPage"
+  },
+  {
     "path": "/backup",
     "module": "./pages/BackupStatus",
     "export": "BackupStatus"
+  },
+  {
+    "path": "/blog",
+    "module": "./pages/BlogPage",
+    "export": "BlogPage"
+  },
+  {
+    "path": "/blog/:id",
+    "module": "./pages/BlogEditorPage",
+    "export": "BlogEditorPage"
+  },
+  {
+    "path": "/blog/new",
+    "module": "./pages/BlogEditorPage",
+    "export": "BlogEditorPage"
   },
   {
     "path": "/calibrations",

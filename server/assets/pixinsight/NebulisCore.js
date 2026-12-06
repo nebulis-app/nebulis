@@ -510,6 +510,43 @@ function getTransferErrorInfo(transfer) {
 }
 
 // ----------------------------------------------------------------------------
+// API errors
+// ----------------------------------------------------------------------------
+
+/** The message of an API error, which the server sends as `{ code, message }` (older paths: a string). */
+function apiErrorMessage(error) {
+   if (!error) return "";
+   if (typeof error === "string") return error;
+   return error.message ? String(error.message) : "";
+}
+
+/** The code of an API error (`NOT_FOUND`, `FORBIDDEN`...), or "". */
+function apiErrorCode(error) {
+   return (error && typeof error === "object" && error.code) ? String(error.code) : "";
+}
+
+/**
+ * A failed request (`{ ok: false, error, code, statusCode }`) as an Error with `code` and `status`.
+ * `JSON.stringify` of it gives `{ code, status, message }`, which is what a script or an agent reads.
+ */
+function apiFailure(res, fallback) {
+   var status = (res && typeof res.statusCode === "number") ? res.statusCode : 0;
+   var code = (res && res.code) || apiErrorCode(res && res.error);
+   if (!code) code = status === 401 ? "UNAUTHORIZED" : status === 403 ? "FORBIDDEN" : status === 404 ? "NOT_FOUND"
+                   : status === 0 ? "NETWORK_ERROR" : "API_ERROR";
+   return nebulisError(code, apiErrorMessage(res && res.error) || fallback, status);
+}
+
+/** An Error with a `code` (and the HTTP `status`, 0 when there was no answer) that survives `JSON.stringify`. */
+function nebulisError(code, message, status) {
+   var err = new Error(message);
+   err.code = code;
+   err.status = status || 0;
+   err.toJSON = function() { return { code: this.code, status: this.status, message: this.message }; };
+   return err;
+}
+
+// ----------------------------------------------------------------------------
 // Configuration & Settings Persistence
 // ----------------------------------------------------------------------------
 
@@ -679,25 +716,28 @@ function NebulisClient(config) {
    /**
     * Turns a response body from the Nebulis API into { ok, data | error, statusCode }.
     * The server always answers `{ ok, data }` or `{ ok: false, error: { code, message } }`.
+    * `httpStatus`, when known, is the response's HTTP status.
     */
-   this.parseApiText = function(rawText) {
+   this.parseApiText = function(rawText, httpStatus) {
       var parsed = null;
       try {
          parsed = JSON.parse(rawText);
       } catch (parseErr) {
          if (/^\s*</.test(rawText)) {
             return { ok: false, error: "This address answers with a web page, not the Nebulis API. In Settings, enter only " +
-                                      "the server's address, like http://192.168.1.10:3002 (not the /plugins/pixinsight/ URL).", statusCode: 0 };
+                                      "the server's address, like http://192.168.1.10:3002 (not the /plugins/pixinsight/ URL).",
+                     code: "NOT_NEBULIS", statusCode: httpStatus || 0 };
          }
-         return { ok: false, error: "Unexpected response from server (not JSON): " + rawText.substring(0, 120), statusCode: 0 };
+         return { ok: false, error: "Unexpected response from server (not JSON): " + rawText.substring(0, 120),
+                  code: "BAD_RESPONSE", statusCode: httpStatus || 0 };
       }
       if (parsed && parsed.ok === true) {
-         return { ok: true, data: parsed.data, statusCode: 200 };
+         return { ok: true, data: parsed.data, statusCode: httpStatus || 200 };
       }
       var code = (parsed && parsed.error && parsed.error.code) ? parsed.error.code : "";
       var msg = (parsed && parsed.error && parsed.error.message) ? parsed.error.message : "API error";
       var isAuth = (code === "UNAUTHORIZED" || code === "AUTH_REQUIRED" || code === "NO_TOKEN" || code === "INVALID_TOKEN");
-      return { ok: false, error: msg, code: code, statusCode: isAuth ? 401 : 400 };
+      return { ok: false, error: msg, code: code, statusCode: httpStatus || (isAuth ? 401 : 400) };
    };
 
    /**
@@ -712,7 +752,8 @@ function NebulisClient(config) {
          var tmpFile = tmpDir + "/neb_api_" + Date.now() + "_" + Math.floor(Math.random() * 100000) + ".json";
 
          var headerFile = this.writeCurlHeaderFile();
-         var curlArgs = ["-s", "-L", fullUrl, "-o", tmpFile];
+         // -w prints the HTTP status on stdout, so an error carries it (401, 403, 404...).
+         var curlArgs = ["-s", "-L", fullUrl, "-o", tmpFile, "-w", "%{http_code}"];
          curlArgs.push("-H", "Accept: application/json");
          if (headerFile) curlArgs.push("-H", "@" + headerFile);
 
@@ -750,7 +791,9 @@ function NebulisClient(config) {
                File.remove(tmpFile);
 
                if (headerFile && File.exists(headerFile)) File.remove(headerFile);
-               if (rawText.length > 0) return this.parseApiText(rawText);
+               var httpCode = 0;
+               try { httpCode = parseInt(String(proc.stdout.utf8ToString()).trim(), 10) || 0; } catch (eCode) { httpCode = 0; }
+               if (rawText.length > 0) return this.parseApiText(rawText, httpCode);
             }
          }
       } catch (err) {
@@ -863,15 +906,16 @@ function NebulisClient(config) {
             if (parsedJson.ok) {
                return { ok: true, data: parsedJson.data !== undefined ? parsedJson.data : parsedJson };
             } else {
-               return { ok: false, error: parsedJson.error || ("API error (code " + statusCode + ")") };
+               return { ok: false, error: apiErrorMessage(parsedJson.error) || ("API error (code " + statusCode + ")"),
+                        code: apiErrorCode(parsedJson.error), statusCode: statusCode };
             }
          }
          return { ok: true, data: parsedJson || responseText, raw: responseText };
       }
 
-      var errMsg = (parsedJson && (parsedJson.error || parsedJson.message)) ||
+      var errMsg = (parsedJson && (apiErrorMessage(parsedJson.error) || parsedJson.message)) ||
                    ("HTTP error " + statusCode + " from " + fullUrl);
-      return { ok: false, error: errMsg, statusCode: statusCode };
+      return { ok: false, error: errMsg, code: parsedJson ? apiErrorCode(parsedJson.error) : "", statusCode: statusCode };
    };
 
    this.testConnection = function() {
@@ -888,13 +932,13 @@ function NebulisClient(config) {
    // and here together.
    this.fetchObjects = function() {
       var res = this.request("GET", "/api/v1/library/objects");
-      if (!res.ok) throw new Error(res.error || "Failed to fetch objects");
+      if (!res.ok) throw apiFailure(res, "Failed to fetch objects");
       return Array.isArray(res.data) ? res.data : [];
    };
 
    this.fetchSessions = function(objectId) {
       var res = this.request("GET", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/sessions");
-      if (!res.ok) throw new Error(res.error || "Failed to fetch sessions");
+      if (!res.ok) throw apiFailure(res, "Failed to fetch sessions");
       return Array.isArray(res.data) ? res.data : [];
    };
 
@@ -1102,11 +1146,19 @@ function NebulisClient(config) {
    };
 
    /** The server's stacking plan for these nights: light groups, each with its matched calibration sets. */
-   this.fetchStackingPlan = function(objectId, dates, includeNotKept) {
-      var res = this.request("POST", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/stacking-export/plan",
-                             { dates: dates, includeNotKept: !!includeNotKept });
-      if (!res.ok) throw new Error(res.error || "The server could not match calibration frames");
+   this.fetchStackingPlan = function(objectId, dates, includeNotKept, precalibrated) {
+      var body = { dates: dates, includeNotKept: !!includeNotKept };
+      if (precalibrated) body.precalibrated = true;
+      var res = this.request("POST", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/stacking-export/plan", body);
+      if (!res.ok) throw apiFailure(res, "The server could not match calibration frames");
       return res.data;
+   };
+
+   /** Who the API key acts as ({ username, displayName, role }), or null when the server cannot say (a legacy key, an older server). */
+   this.fetchKeyOwner = function() {
+      var res = this.request("GET", "/api/v1/auth/me");
+      if (!res.ok || !res.data) return null;
+      return { username: res.data.username || null, displayName: res.data.displayName || null, role: res.data.role || null };
    };
 
    /**
@@ -1117,7 +1169,7 @@ function NebulisClient(config) {
    this.listSubframes = function(objectId, pick) {
       var res = this.request("POST", "/api/v1/library/download/objects/" + encodeURIComponent(objectId) + "/subframes/list",
                              this.subframesBody(pick, true));
-      if (!res.ok) throw new Error(res.error || "The server could not list the sub-frames");
+      if (!res.ok) throw apiFailure(res, "The server could not list the sub-frames");
       // Files Nebulis still lists but no longer finds on disk (a linked folder not rescanned since they went).
       this.lastMissing = Array.isArray(res.data.missing) ? res.data.missing : [];
       return Array.isArray(res.data.files) ? res.data.files : [];
@@ -1345,6 +1397,198 @@ function objectFolderName(obj) {
    return String(obj.name || obj.id).replace(/[^a-zA-Z0-9_\-]/g, "_");
 }
 
+/**
+ * The folders a download of `obj` writes to, as the dialog lays them out: the object's folder (`workspace`),
+ * and the lights and calibrations folders of a rig (`lights(rig)`, `calibrations(rig)`; rig null with one rig,
+ * `<object>/<RIG_…>/lights` with several). `dest`, when given, is the object's folder in place of
+ * `<download folder>/<object>`.
+ */
+function objectFolders(config, obj, dest) {
+   var name = objectFolderName(obj);
+   var workspace = dest ? String(dest).replace(/[\/\\]+$/, "") : config.getResolvedWorkspaceDir(name);
+   var lightsSub = config.lightsSubfolder || "lights";
+   var calSub = config.calibrationsSubfolder || "calibrations";
+   var shared = !!(config.useDedicatedCalibrationsDir && config.calibrationsDir && config.calibrationsDir.trim().length > 0);
+   var singleCal = shared ? config.calibrationsDir.replace(/\/+$/, "") : workspace + "/" + calSub;
+   return {
+      workspace: workspace,
+      lights: function(rig) {
+         return rig ? workspace + "/" + safePathPart(rig) + "/" + lightsSub : workspace + "/" + lightsSub;
+      },
+      calibrations: function(rig) {
+         if (!rig) return singleCal;
+         return shared ? singleCal + "/" + safePathPart(rig) : workspace + "/" + safePathPart(rig) + "/" + calSub;
+      }
+   };
+}
+
+/**
+ * The object `ref` names in a library list: its id, or a name, catalog number, alias or nickname in any
+ * spacing ("NGC 6888", "ngc6888", "Crescent"). An exact match wins; otherwise the one object the search
+ * finds. Throws NOT_FOUND, or AMBIGUOUS with the candidates' ids in the message.
+ */
+function resolveObject(objects, ref) {
+   if (ref && typeof ref === "object") ref = ref.id || ref.name;
+   var text = String(ref === undefined || ref === null ? "" : ref).trim();
+   if (!text) throw nebulisError("BAD_ARGUMENT", "No object given.", 0);
+   var list = objects || [];
+   for (var i = 0; i < list.length; ++i) {
+      if (list[i].id === text) return list[i];
+   }
+   var key = searchKey(text);
+   var exact = [];
+   for (var j = 0; j < list.length; ++j) {
+      var o = list[j];
+      var names = [o.id, o.name, o.displayName, o.catalogId, o.folderName].concat(o.aliases || [], o.nicknames || []);
+      for (var n = 0; n < names.length; ++n) {
+         if (names[n] && searchKey(names[n]) === key) { exact.push(o); break; }
+      }
+   }
+   var found = exact.length > 0 ? exact : list.filter(function(o) { return objectMatchesSearch(o, text); });
+   if (found.length === 1) return found[0];
+   if (found.length === 0) throw nebulisError("NOT_FOUND", "No object in the library answers \"" + text + "\".", 404);
+   var ids = found.slice(0, 10).map(function(o) { return o.id; });
+   throw nebulisError("AMBIGUOUS", "\"" + text + "\" names " + found.length + " objects: " + ids.join(", ") +
+                      (found.length > ids.length ? ", ..." : "") + ". Give the id.", 0);
+}
+
+/** A file's size on disk, or -1 when it is not there. */
+function localFileSize(filePath) {
+   if (typeof File === "undefined" || !File.exists(filePath)) return -1;
+   return getFileSize(filePath);
+}
+
+// ----------------------------------------------------------------------------
+// Script API: what another script, or an agent through an MCP server, calls.
+//
+//    #include "<PixInsight>/src/scripts/Nebulis/NebulisCore.js"
+//    JSON.stringify(NebulisAPI.sessions("NGC 6888"));
+//
+// Every function takes plain arguments and returns plain JSON; it uses the server and API key saved in the
+// connector's Settings, which the caller never sees. A failure throws an Error with `code` (the server's,
+// or NOT_FOUND, AMBIGUOUS, BAD_ARGUMENT, NETWORK_ERROR...) and the HTTP `status`; JSON.stringify of it
+// gives { code, status, message }. Nothing opens a window or a message box.
+// ----------------------------------------------------------------------------
+
+var NebulisAPI = {
+   /** Raised on a breaking change of a function below (a removed or renamed field, a changed argument). */
+   version: 1,
+
+   /** A client on the saved settings, read again so a change made in the dialog counts. */
+   client: function() {
+      nebulisConfig.load();
+      return new NebulisClient(nebulisConfig);
+   },
+
+   /** The object `ref` names (id, name, catalog number, alias, nickname), with the client that found it. */
+   lookup: function(ref) {
+      var client = this.client();
+      return { client: client, object: resolveObject(client.fetchObjects(), ref) };
+   },
+
+   /**
+    * The server, the connector and who the key acts as:
+    * { apiVersion, connectorVersion, server: { url, version }, user: { username, displayName, role } | null }.
+    */
+   status: function() {
+      var client = this.client();
+      var res = client.request("GET", "/api/v1/meta/version");
+      if (!res.ok) throw apiFailure(res, "The Nebulis server did not answer");
+      return {
+         apiVersion: this.version,
+         connectorVersion: NEBULIS_VERSION,
+         server: { url: client.normalizeBaseUrl(), version: (res.data && res.data.version) || null },
+         user: client.fetchKeyOwner()
+      };
+   },
+
+   /** The library's objects, those `search` finds when given (the dialog's search: name, catalog number, alias, nickname). */
+   objects: function(search) {
+      var all = this.client().fetchObjects();
+      if (search === undefined || search === null || String(search).trim() === "") return all;
+      return all.filter(function(o) { return objectMatchesSearch(o, search); });
+   },
+
+   /**
+    * The object's nights, as GET …/sessions returns them, each with `downloaded`: every sub-frame of the night
+    * is in the lights folder already, at the right size (kept sub-frames only unless `keptOnly` is false).
+    * Options: { dest, keptOnly }. Returns { object: { id, name }, folder, sessions }.
+    */
+   sessions: function(ref, options) {
+      var opts = options || {};
+      var found = this.lookup(ref);
+      var obj = found.object;
+      var sessions = found.client.fetchSessions(obj.id);
+      var dates = [];
+      for (var i = 0; i < sessions.length; ++i) {
+         if (sessions[i].date && dates.indexOf(sessions[i].date) < 0) dates.push(sessions[i].date);
+      }
+      var folders = objectFolders(nebulisConfig, obj, opts.dest);
+      var done = [];
+      if (dates.length > 0) {
+         var files = found.client.listSubframes(obj.id, { dates: dates, filters: [], keptOnly: opts.keptOnly !== false });
+         done = downloadedNights(files, folders.lights, localFileSize);
+      }
+      var out = [];
+      for (var k = 0; k < sessions.length; ++k) {
+         var night = JSON.parse(JSON.stringify(sessions[k]));
+         night.downloaded = done.indexOf(sessions[k].date) >= 0;
+         out.push(night);
+      }
+      return { object: { id: obj.id, name: obj.name || obj.id }, folder: folders.workspace, sessions: out };
+   },
+
+   /**
+    * The stacking plan for these nights, as POST …/stacking-export/plan returns it (light groups, each with
+    * its matched calibration sets and issues), plus `calibration`: the sets to fetch, each once, and what is
+    * missing or doubtful, for the groups of `filters` (all when empty). Options: { dates (all nights when
+    * left out), filters, includeNotKept, precalibrated }.
+    */
+   plan: function(ref, options) {
+      var opts = options || {};
+      var found = this.lookup(ref);
+      var dates = (opts.dates && opts.dates.length > 0) ? opts.dates : this.nightsOf(found.client, found.object);
+      var plan = found.client.fetchStackingPlan(found.object.id, dates, !!opts.includeNotKept, !!opts.precalibrated);
+      plan.calibration = calibrationBundlesFor(plan, opts.filters || []);
+      return plan;
+   },
+
+   /**
+    * The raw sub-frames of these nights, as POST …/subframes/list returns them ({ path, name, night, filter,
+    * size, rig? }), each with `localPath` (where a download puts it) and `onDisk` (there already, at that
+    * size). Options: { dates (all nights when left out), filters, keptOnly (default true), dest }.
+    * Returns { object, folder, files, missing }: `missing` lists what the server lists but no longer finds.
+    */
+   subframes: function(ref, options) {
+      var opts = options || {};
+      var found = this.lookup(ref);
+      var obj = found.object;
+      var dates = (opts.dates && opts.dates.length > 0) ? opts.dates : this.nightsOf(found.client, obj);
+      var files = found.client.listSubframes(obj.id, { dates: dates, filters: opts.filters || [], keptOnly: opts.keptOnly !== false });
+      var folders = objectFolders(nebulisConfig, obj, opts.dest);
+      var out = [];
+      for (var i = 0; i < files.length; ++i) {
+         var f = JSON.parse(JSON.stringify(files[i]));
+         f.localPath = subframeLocalPath(folders.lights, files[i]);
+         f.onDisk = localFileSize(f.localPath) === files[i].size;
+         out.push(f);
+      }
+      return { object: { id: obj.id, name: obj.name || obj.id }, folder: folders.workspace, files: out,
+               missing: found.client.lastMissing || [] };
+   },
+
+   /** Every night of the object, for a call that names none. */
+   nightsOf: function(client, obj) {
+      var sessions = client.fetchSessions(obj.id);
+      var dates = [];
+      for (var i = 0; i < sessions.length; ++i) {
+         if (sessions[i].date && dates.indexOf(sessions[i].date) < 0) dates.push(sessions[i].date);
+      }
+      if (dates.length === 0) throw nebulisError("NO_NIGHTS", "The object has no night in the library.", 0);
+      return dates;
+   }
+};
+
 // Export for automated testing / headless environments
 if (typeof module !== "undefined" && module.exports) {
    module.exports = {
@@ -1370,6 +1614,11 @@ if (typeof module !== "undefined" && module.exports) {
       parseDiscoveryReplies: parseDiscoveryReplies,
       keepSelection: keepSelection,
       thumbnailCacheName: thumbnailCacheName,
-      objectFolderName: objectFolderName
+      objectFolderName: objectFolderName,
+      objectFolders: objectFolders,
+      resolveObject: resolveObject,
+      apiFailure: apiFailure,
+      nebulisError: nebulisError,
+      NebulisAPI: NebulisAPI
    };
 }

@@ -21,11 +21,13 @@ import { LIBRARY_DIR } from '../../server/lib/paths';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { libraryRouter } from '../../server/routes/library';
 import { metaRouter } from '../../server/routes/meta';
+import { authRouter } from '../../server/routes/auth';
+import { registerUser, createApiKeyForUser } from '../../server/lib/auth';
 import { stmts } from '../../server/lib/library/objects';
 import { getArchiveDir } from '../../server/lib/library/archiveFolders';
 import { commitSource } from '../../server/lib/library/librarySources';
 import db from '../../server/lib/db';
-import { CONNECTOR_SOURCE, loadConnector } from './helpers/pixinsightScript';
+import { CONNECTOR_SOURCE, CORE_SOURCE, evalPjsr, loadConnector } from './helpers/pixinsightScript';
 
 /**
  * The PixInsight connector (server/assets/pixinsight/NebulisCore.js, which holds the API client, and
@@ -51,6 +53,7 @@ beforeAll(async () => {
   app.use((req, _res, next) => { req.userRole = 'admin'; next(); });
   app.use('/api/v1/library', libraryRouter);
   app.use('/api/v1/meta', metaRouter);
+  app.use('/api/v1/auth', authRouter);
   server = http.createServer(app);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -113,6 +116,7 @@ describe('connector → server contract: endpoint list', () => {
       '/api/v1/library/file',
       '/api/v1/library/objects',
       '/api/v1/library/objects/',
+      '/api/v1/auth/me',
       '/api/v1/meta/version',
     ].sort());
   });
@@ -638,5 +642,146 @@ describe('connector script: choosing and placing sub-frames', () => {
       .toEqual({ fraction: 0.5, text: '1 / 3 files  ·  1 failed' });
     expect(m.progressText({ filesDone: 0, filesTotal: 0, setsDone: 0, setsTotal: 0, bytesDone: 0, bytesTotal: 0 }, 0).text)
       .toBe('Preparing the download...');
+  });
+});
+
+/**
+ * NebulisAPI, the script API (#86), run in Node against the real routes. The PJSR client is synchronous and
+ * this server lives in the same process, so each call runs twice or more: the first runs record the requests
+ * the API makes, these are sent to the server for real, and the next run replays the answers (through the
+ * client's own parseApiText, HTTP status included) until a run needs nothing new.
+ */
+describe('script API (NebulisAPI)', () => {
+  type Answer = { text: string; status: number };
+  const NEED = { need: true };
+  let apiKey = '';
+  let downloadDir = '';
+
+  beforeAll(async () => {
+    const { user } = await registerUser('scripter', 'password123');
+    apiKey = createApiKeyForUser(user.id, 'agent').apiKey;
+    downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'neb-api-'));
+  });
+
+  afterAll(() => fs.rmSync(downloadDir, { recursive: true, force: true }));
+
+  /** The core with a PixInsight-like File and FileInfo over the real disk, and its client replaying `answers`. */
+  function core(answers: Map<string, Answer>, missing: Array<{ key: string; method: string; endpoint: string; body: unknown }>) {
+    const File = { homeDirectory: downloadDir, exists: (p: string) => fs.existsSync(p) };
+    function FileInfo(this: { size: number }, p: string) { this.size = fs.statSync(p).size; }
+    const m = evalPjsr(CORE_SOURCE, { File, FileInfo });
+    m.nebulisConfig.downloadDir = downloadDir;
+    m.NebulisAPI.client = () => {
+      const client = new m.NebulisClient(m.nebulisConfig);
+      client.normalizeBaseUrl = () => baseUrl;
+      client.request = (method: string, endpoint: string, body?: unknown) => {
+        const key = `${method} ${endpoint} ${JSON.stringify(body ?? null)}`;
+        const a = answers.get(key);
+        if (!a) { missing.push({ key, method, endpoint, body }); throw NEED; }
+        return client.parseApiText(a.text, a.status);
+      };
+      return client;
+    };
+    return m;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function run(call: (api: any) => unknown): Promise<any> {
+    const answers = new Map<string, Answer>();
+    for (let round = 0; round < 10; round++) {
+      const missing: Array<{ key: string; method: string; endpoint: string; body: unknown }> = [];
+      const m = core(answers, missing);
+      try {
+        // A JSON round trip: what a caller reads is exactly what survives JSON.stringify.
+        return JSON.parse(JSON.stringify(call(m.NebulisAPI)));
+      } catch (err) {
+        if (err !== NEED) throw err;
+      }
+      for (const r of missing) {
+        const res = await fetch(`${baseUrl}${r.endpoint}`, {
+          method: r.method,
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+          body: r.body === undefined || r.body === null ? undefined : JSON.stringify(r.body),
+        });
+        answers.set(r.key, { text: await res.text(), status: res.status });
+      }
+    }
+    throw new Error('the API kept asking for new requests');
+  }
+
+  it('has a version number', () => {
+    expect(loadScript().NebulisAPI.version).toBe(1);
+  });
+
+  it('status(): server version, connector version and who the key acts as', async () => {
+    const status = await run(api => api.status());
+    expect(status.apiVersion).toBe(1);
+    expect(typeof status.connectorVersion).toBe('string');
+    expect(status.server).toEqual({ url: baseUrl, version: expect.any(String) });
+    expect(status.user).toEqual({ username: 'scripter', displayName: expect.anything(), role: 'admin' });
+  });
+
+  it('objects(search): matched like the dialog search, in any spacing', async () => {
+    const all = await run(api => api.objects());
+    expect(all.map((o: { id: string }) => o.id)).toEqual(expect.arrayContaining(['M31', 'M76']));
+    expect((await run(api => api.objects('andromeda'))).map((o: { id: string }) => o.id)).toEqual(['M31']);
+    expect((await run(api => api.objects('m 76'))).map((o: { id: string }) => o.id)).toEqual(['M76']);
+  });
+
+  it('sessions(ref): nights with filters and exposures, and whether each is downloaded', async () => {
+    const before = await run(api => api.sessions('Little Dumbbell'));
+    expect(before.object).toEqual({ id: 'M76', name: expect.any(String) });
+    expect(before.folder).toBe(`${downloadDir}/${loadScript().objectFolderName(before.object)}`);
+    expect(before.sessions).toHaveLength(1);
+    expect(before.sessions[0]).toMatchObject({ date: '2026-11-03', filters: ['Astro', 'VIS'], exposures: [60, 120], downloaded: false });
+
+    // Every sub-frame of the night where a download puts it, at its size: the night reads downloaded.
+    const list = await run(api => api.subframes('M76'));
+    for (const f of list.files) {
+      fs.mkdirSync(path.dirname(f.localPath), { recursive: true });
+      fs.writeFileSync(f.localPath, 'x'.repeat(f.size));
+    }
+    const after = await run(api => api.sessions('M76'));
+    expect(after.sessions[0].downloaded).toBe(true);
+  });
+
+  it('subframes(ref, options): the file list with each file\'s local path and whether it is there', async () => {
+    const dest = path.join(downloadDir, 'elsewhere');
+    const res = await run(api => api.subframes('M76', { dates: ['2026-11-03'], filters: ['VIS'], dest }));
+    expect(res.folder).toBe(dest);
+    expect(res.files).toHaveLength(1);
+    expect(res.files[0]).toMatchObject({ night: '2026-11-03', filter: 'VIS', onDisk: false });
+    expect(res.files[0].localPath).toBe(`${dest}/lights/2026-11-03/VIS/${res.files[0].name}`);
+    expect(res.missing).toEqual([]);
+  });
+
+  it('plan(ref, options): the stacking plan, with the calibration sets to fetch', async () => {
+    const plan = await run(api => api.plan('M31', { dates: ['2024-10-08'] }));
+    expect(Array.isArray(plan.groups)).toBe(true);
+    expect(plan.groups[0]).toMatchObject({ night: '2024-10-08', filter: 'LP' });
+    expect(plan.calibration).toEqual({ bundles: expect.any(Array), problems: expect.any(Array), groups: 1 });
+    // Every night when none is given.
+    const all = await run(api => api.plan('M31'));
+    const nights = (await run(api => api.sessions('M31'))).sessions.map((n: { date: string }) => n.date);
+    expect([...new Set(all.groups.map((g: { night: string }) => g.night))].sort()).toEqual(nights.sort());
+  });
+
+  it('errors carry a code and the HTTP status, and survive JSON.stringify', async () => {
+    const notFound = await run(api => { try { api.sessions('NGC 9999'); } catch (e) { if (e === NEED) throw e; return e; } });
+    expect(notFound).toEqual({ code: 'NOT_FOUND', status: 404, message: expect.stringContaining('NGC 9999') });
+
+    const serverError = await run(api => {
+      const client = api.client();
+      try { client.fetchStackingPlan('NOPE', ['2024-10-08']); } catch (e) { if (e === NEED) throw e; return e; }
+    });
+    expect(serverError).toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+
+  it('an ambiguous name lists the candidates instead of guessing', () => {
+    const m = loadScript();
+    const objects = [{ id: 'NGC7000', name: 'North America Nebula' }, { id: 'IC5070', name: 'Pelican Nebula' }];
+    expect(() => m.resolveObject(objects, 'nebula')).toThrow(/NGC7000, IC5070/);
+    expect(m.resolveObject(objects, 'ngc 7000').id).toBe('NGC7000');
+    expect(m.resolveObject(objects, 'pelican').id).toBe('IC5070');
   });
 });

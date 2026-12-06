@@ -4407,10 +4407,10 @@ export const spec = {
       get: {
         summary: 'The signed-in user',
         tags: ['Auth'],
-        description: 'Validates the session (the httpOnly cookie for the web app, or a bearer token for native clients), including device revocation and password-change invalidation, and returns the current account.',
+        description: 'Validates the session (the httpOnly cookie for the web app, or a bearer token for native clients), including device revocation and password-change invalidation, and returns the current account. Sent with a personal API key (X-API-Key, or a bearer neb-… key), returns the key\'s owner, whose role the key acts with, and viaApiKey: true.',
         responses: {
           200: jsonResponse('The current user', 'AuthUser'),
-          401: { description: 'NO_TOKEN, AUTH_FAILED, DEVICE_REVOKED, USER_NOT_FOUND or SESSION_INVALIDATED' },
+          401: { description: 'NO_TOKEN, AUTH_FAILED, DEVICE_REVOKED, USER_NOT_FOUND, SESSION_INVALIDATED or INVALID_API_KEY' },
         },
       },
     },

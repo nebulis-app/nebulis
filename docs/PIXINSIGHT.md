@@ -84,8 +84,8 @@ Every function takes plain arguments and returns plain JSON. An object (`ref`) i
 
 `download(ref, options)` runs the same download as the **Download** button: `lights/<night>/<filter>/`, `calibrations/<darks|flats|flat-darks|bias>/<set>/`, one `RIG_…` folder each with several rigs, files already there skipped, cut files resumed from their `.part`, and `manifest.json` (below). Options: `dest`, `dates`, `filters`, `keptOnly`, `calibrations` (default true), `parallel` (1 to 4, default from Settings), `precalibrated`. It returns `{ object, folder, lightsFolder, calibrationsFolder, rigs, lights, calibration, issues, manifests, stopped, progress }`:
 
-- `lights`: `total`, `downloaded`, `skipped`, `failed` (each with its `reason`), `notFetched`, `cut`.
-- `calibration`: `downloaded`, `here`, `failed`, `notUnpacked`; `issues`: each missing or doubtful match, with `code`, `night`, `filter` and, for a missing dark or flat, the `nearest` set and what keeps it out.
+- `lights`: `skipped` (already there at the right size), `total` (what was left to fetch, so `total + skipped` is the whole pick), `downloaded`, `failed` (each with its `reason`), `notFetched`, `cut`.
+- `calibration`: `needed` (false when every group is already calibrated, as with Telescope.live data: nothing is fetched then), `downloaded`, `here`, `failed`, `notUnpacked`; `issues`: each missing or doubtful match, with `code`, `night`, `filter` and, for a missing dark or flat, the `nearest` set and what keeps it out.
 
 Publishing and uploading need an admin key. A viewer key gets `FORBIDDEN`, with the message the dialog shows.
 

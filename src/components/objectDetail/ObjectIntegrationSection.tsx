@@ -94,7 +94,8 @@ export function ObjectIntegrationSection({
     staleTime: 60_000,
     retry: false,
   });
-  const snrOf = (filter: string | null) => snr?.filters.find(f => f.filter === filter);
+  // An answer without `filters` (an older server, a proxy's error page) leaves the SNR out instead of the whole card.
+  const snrOf = (filter: string | null) => snr?.filters?.find(f => f.filter === filter);
 
   // Same null-means-follow-default / reset-on-object-change pattern as
   // ObjectProcessedSection.

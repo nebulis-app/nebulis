@@ -31,6 +31,14 @@ import { commitSource } from '../../server/lib/library/librarySources';
 import db from '../../server/lib/db';
 import { CONNECTOR_SOURCE, CORE_SOURCE, evalPjsr, loadConnector } from './helpers/pixinsightScript';
 
+// The server's per-minute limits are not what this file checks, and the many calls of its script runs would reach
+// the tightest one (30 a minute). The connector's answer to a 429 is tested in pixinsightCore.test.ts.
+vi.mock('../../server/middleware/rateLimit', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../server/middleware/rateLimit')>();
+  const pass = (_req: unknown, _res: unknown, next: () => void) => next();
+  return { ...actual, apiRateLimiter: pass, burstyRateLimiter: pass, strictRateLimiter: pass };
+});
+
 /**
  * The PixInsight connector (server/assets/pixinsight/NebulisCore.js, which holds the API client, and
  * NebulisConnector.js, the dialog) is written in PJSR and
@@ -278,6 +286,24 @@ describe('connector → server contract: response shapes', () => {
     const none = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], filters: ['Ha'] });
     expect(none.status).toBe(404);
     expect(none.body.error?.code).toBe('NO_FILES');
+  });
+
+  it('sub-frame list: a filter is found by the name its files carry or by the plan\'s canonical name, and each file says the latter', async () => {
+    const pick = { dates: ['2026-11-03'], keptOnly: true, includeVariants: true };
+    const plain = await api('POST', '/library/download/objects/M76/subframes/list', { ...pick, filters: ['VIS'] });
+    expect(plain.body.data.files.map((f: { filter: string; planFilter: string }) => [f.filter, f.planFilter])).toEqual([['VIS', 'VIS']]);
+
+    // With VIS aliased to L, the stacking plan groups these frames under L: asking for either name finds them.
+    db.prepare('INSERT OR REPLACE INTO filterAliases (alias, canonical) VALUES (?, ?)').run('vis', 'L');
+    try {
+      for (const name of ['VIS', 'L']) {
+        const { status, body } = await api('POST', '/library/download/objects/M76/subframes/list', { ...pick, filters: [name] });
+        expect(status, name).toBe(200);
+        expect(body.data.files.map((f: { filter: string; planFilter: string }) => [f.filter, f.planFilter]), name).toEqual([['VIS', 'L']]);
+      }
+    } finally {
+      db.prepare('DELETE FROM filterAliases WHERE alias = ?').run('vis');
+    }
   });
 
   it('sub-frame list: a linked file the index lists but the disk no longer has is left out and reported apart', async () => {
@@ -931,6 +957,31 @@ describe('script API (NebulisAPI)', () => {
       for (const issue of res.issues) {
         expect(Object.keys(issue).sort()).toEqual(['code', 'filter', 'nearest', 'night', 'severity', 'text']);
         expect(issue.night).toBe('2024-10-08');
+      }
+    });
+
+    it('a filter picked by the name its files carry still finds the plan\'s groups, named after the alias', async () => {
+      // With LP aliased to LPro, the files say LP and the plan groups them under LPro.
+      db.prepare('INSERT OR REPLACE INTO filterAliases (alias, canonical) VALUES (?, ?)').run('lp', 'LPro');
+      answers.clear();
+      try {
+        const plan = await run(api => api.plan('M31', { dates: ['2024-10-08'], filters: ['LP'] }));
+        expect(plan.groups[0]).toMatchObject({ night: '2024-10-08', filter: 'LPro' });
+        expect(plan.calibration.groups).toBe(1);
+
+        await fillLibrary('M31');
+        const where = path.join(downloadDir, 'alias');
+        const res = await run(api => api.download('M31', { dest: where, dates: ['2024-10-08'], filters: ['LP'] }),
+          () => fs.rmSync(where, { recursive: true, force: true }));
+        expect(res.lights.failed).toEqual([]);
+        expect(res.lights.total + res.lights.skipped).toBeGreaterThan(0);
+        expect(res.calibration.needed).toBe(true);
+        const manifest = JSON.parse(fs.readFileSync(path.join(where, 'manifest.json'), 'utf8'));
+        expect(manifest.groups.map((g: { filter: string }) => g.filter)).toEqual(['LPro']);
+        expect(manifest.download.filters).toEqual(['LPro']);
+      } finally {
+        db.prepare('DELETE FROM filterAliases WHERE alias = ?').run('lp');
+        answers.clear();
       }
     });
 

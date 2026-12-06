@@ -18,6 +18,7 @@ import type { GeometryEdit } from '../lib/annotate/wcs.js';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
+import { getFilterAliasMap, normalizeFilterName } from '../lib/library/integration.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { sessionsForObjectNight } from '../lib/seestar/sessionFigures.js';
 import { strictRateLimiter, burstyRateLimiter } from '../middleware/rateLimit.js';
@@ -3548,6 +3549,8 @@ interface PickedSubFrame {
   name: string;
   size: number;
   filter: string | null;
+  /** The filter's canonical name, the one the stacking plan groups the file under. */
+  planFilter: string | null;
   /** Where the bytes are: in the library, or in a linked folder. */
   abs: string;
   /** In a linked folder (its own layout in a zip). */
@@ -3571,7 +3574,12 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
   }
   const { dates, filters, includeVariants, keptOnly } = bodyParsed.data;
 
+  // A filter is asked for by the name its files carry ("Halpha") or by the one the stacking plan groups them under
+  // ("Ha", the canonical name after the built-in and user aliases): both pick the same files.
+  const aliases = getFilterAliasMap();
+  const canonicalOf = (raw: string | null | undefined): string | null => normalizeFilterName(raw, aliases) || null;
   const filterSet = filters && filters.length > 0 ? new Set(filters) : null;
+  const canonicalSet = filters && filters.length > 0 ? new Set(filters.map(canonicalOf).filter((f): f is string => f !== null)) : null;
   // A mosaic/Ha/etc. variant's sub-frames live in that variant's own object
   // folder, not the base object's — see resolveVariantIds. Uses getLocalFiles
   // (same layout-aware, libraryFiles-backed accessor `getLocalSessions` uses)
@@ -3594,7 +3602,7 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
       const notKept = keptOnly ? notKeptSubFrames(id, night) : null;
       for (const f of getLocalFiles(id, night)) {
         if (f.fileType !== 'sub') continue;
-        if (filterSet !== null && (!f.filter || !filterSet.has(f.filter))) continue;
+        if (filterSet !== null && (!f.filter || !(filterSet.has(f.filter) || canonicalSet?.has(canonicalOf(f.filter) ?? '')))) continue;
         if (notKept && notKept.has(f.path)) continue;
         // Never join libPath onto the library folder: a linked file is not in it.
         const resolved = resolveLibraryFile(f.path);
@@ -3602,7 +3610,7 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
           missing.push({ libPath: f.path, night, name: f.name });
           continue;
         }
-        frames.push({ id, libPath: f.path, night, name: f.name, size: f.size, filter: f.filter, abs: resolved.abs, linked: resolved.sourceId !== null });
+        frames.push({ id, libPath: f.path, night, name: f.name, size: f.size, filter: f.filter, planFilter: canonicalOf(f.filter), abs: resolved.abs, linked: resolved.sourceId !== null });
       }
     }
   }
@@ -3636,7 +3644,7 @@ router.post('/download/objects/:objectId/subframes/list', strictRateLimiter, asy
     }
   }
   const files = picked.frames.map(f => ({
-    path: f.libPath, name: f.name, night: f.night, filter: f.filter, size: f.size,
+    path: f.libPath, name: f.name, night: f.night, filter: f.filter, planFilter: f.planFilter, size: f.size,
     ...(rigOf ? { rig: rigOf.get(f.libPath) ?? 'RIG_unknown' } : {}),
   }));
   // The files the index lists but the disk no longer has, so the client can say why they do not come.

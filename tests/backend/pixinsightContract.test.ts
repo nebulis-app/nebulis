@@ -1129,6 +1129,9 @@ describe('script API (NebulisAPI)', () => {
       }, () => { uploads.length = 0; });
       expect(res).toMatchObject({ view: 'M31_final', nights: ['2024-10-08', '2026-01-01'], format: 'jpeg', processed: true, image: { id: 'img' } });
       expect(typeof res.runId).toBe('string');
+      // The upload counts as one file in the progress, not as a download that never started.
+      expect(res.progress).toMatchObject({ filesTotal: 1, filesDone: 1 });
+      expect(res.progress.text).not.toMatch(/Preparing/);
       expect(uploads).toEqual([{ endpoint: '/api/v1/library/objects/M31/sessions/2026-01-01/processed-images',
         fields: { title: 'Final', runId: res.runId } }]);
       const objects = await run(api => api.objects('M31'));

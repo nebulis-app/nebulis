@@ -3513,14 +3513,21 @@ interface PickedSubFrame {
   name: string;
   size: number;
   filter: string | null;
+  /** Where the bytes are: in the library, or in a linked folder. */
+  abs: string;
+  /** In a linked folder (its own layout in a zip). */
+  linked: boolean;
 }
+
+/** A picked sub-frame the index still lists but that is no longer on disk. */
+interface MissingSubFrame { libPath: string; night: string; name: string }
 
 /**
  * The raw sub-frames a sub-frame download asks for: the nights, then the filters and the kept frames when given. Shared
  * by the ZIP job and the file list, so both always pick the same frames. Answers the error itself and returns null on a
  * bad body, an unknown object or nothing to send.
  */
-function pickSubFrames(req: Request, res: Response): { objectId: string; body: z.infer<typeof SubframesBodySchema>; frames: PickedSubFrame[] } | null {
+function pickSubFrames(req: Request, res: Response): { objectId: string; body: z.infer<typeof SubframesBodySchema>; frames: PickedSubFrame[]; missing: MissingSubFrame[] } | null {
   const objectId = String(req.params.objectId);
   const bodyParsed = SubframesBodySchema.safeParse(req.body);
   if (!bodyParsed.success) {
@@ -3544,6 +3551,9 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
   }
 
   const frames: PickedSubFrame[] = [];
+  // The index can list a file that is gone: a linked folder is only checked again when it is rescanned, and a
+  // one-time link never is. Such a file would fail on the client, so it is left out and reported apart.
+  const missing: MissingSubFrame[] = [];
   for (const id of ids) {
     for (const night of dates) {
       const notKept = keptOnly ? notKeptSubFrames(id, night) : null;
@@ -3551,16 +3561,25 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
         if (f.fileType !== 'sub') continue;
         if (filterSet !== null && (!f.filter || !filterSet.has(f.filter))) continue;
         if (notKept && notKept.has(f.path)) continue;
-        frames.push({ id, libPath: f.path, night, name: f.name, size: f.size, filter: f.filter });
+        // Never join libPath onto the library folder: a linked file is not in it.
+        const resolved = resolveLibraryFile(f.path);
+        if (!resolved || !fs.existsSync(resolved.abs)) {
+          missing.push({ libPath: f.path, night, name: f.name });
+          continue;
+        }
+        frames.push({ id, libPath: f.path, night, name: f.name, size: f.size, filter: f.filter, abs: resolved.abs, linked: resolved.sourceId !== null });
       }
     }
   }
 
   if (frames.length === 0) {
-    res.apiError(404, 'NO_FILES', 'No subframes found for the selected sessions');
+    res.apiError(404, 'NO_FILES', missing.length > 0
+      ? `The ${missing.length} sub-frame(s) of the selected sessions are no longer on disk: rescan the folder they came from`
+      : 'No subframes found for the selected sessions');
     return null;
   }
-  return { objectId, body: bodyParsed.data, frames };
+  if (missing.length > 0) log.warn({ objectId, missing: missing.length }, '[library] sub-frames listed in the index but gone from disk');
+  return { objectId, body: bodyParsed.data, frames, missing };
 }
 
 // The same pick as the ZIP below, as a list to fetch one file at a time from `/library/file` (the PixInsight
@@ -3583,7 +3602,9 @@ router.post('/download/objects/:objectId/subframes/list', strictRateLimiter, asy
     path: f.libPath, name: f.name, night: f.night, filter: f.filter, size: f.size,
     ...(rigOf ? { rig: rigOf.get(f.libPath) ?? 'RIG_unknown' } : {}),
   }));
-  res.apiSuccess({ files, totalBytes: files.reduce((n, f) => n + f.size, 0) });
+  // The files the index lists but the disk no longer has, so the client can say why they do not come.
+  const missing = picked.missing.map(m => ({ path: m.libPath, name: m.name, night: m.night }));
+  res.apiSuccess({ files, totalBytes: files.reduce((n, f) => n + f.size, 0), missing });
 });
 
 // Phase 1 — start async ZIP job
@@ -3610,10 +3631,8 @@ router.post('/download/objects/:objectId/subframes', strictRateLimiter, (req: Re
   // as-is: SeeStar and Dwarf sub-frame names already carry a per-frame timestamp.
   const entryName = zipEntryNamer(sirilLayout ? `${getObjectFolderName(objectId)}/lights` : null);
   const entries: ZipJobEntry[] = [];
-  for (const { id, libPath } of subFrames) {
-    // Never join libPath onto the library folder: a linked file is not in it.
-    const resolved = resolveLibraryFile(libPath);
-    if (resolved) entries.push({ name: entryName(libPath, id, resolved.sourceId !== null), abs: resolved.abs });
+  for (const { id, libPath, abs, linked } of subFrames) {
+    entries.push({ name: entryName(libPath, id, linked), abs });
   }
 
   // Respond immediately so client can start polling

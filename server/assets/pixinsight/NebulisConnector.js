@@ -1155,6 +1155,8 @@ function NebulisClient(config) {
       var res = this.request("POST", "/api/v1/library/download/objects/" + encodeURIComponent(objectId) + "/subframes/list",
                              this.subframesBody(pick, true));
       if (!res.ok) throw new Error(res.error || "The server could not list the sub-frames");
+      // Files Nebulis still lists but no longer finds on disk (a linked folder not rescanned since they went).
+      this.lastMissing = Array.isArray(res.data.missing) ? res.data.missing : [];
       return Array.isArray(res.data.files) ? res.data.files : [];
    };
 
@@ -3257,6 +3259,11 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       }
       this.log(files.length + " sub-frame(s): " + plan.skip.length + " already here, " + plan.fetch.length +
                " to download (" + formatBytes(plan.bytes) + ").");
+      var gone = this.client.lastMissing || [];
+      if (gone.length > 0) {
+         this.log(gone.length + " sub-frame(s) are listed in Nebulis but no longer on its disk, so they are skipped. " +
+                  "If you moved or deleted them, press Rescan on their folder in Nebulis (Settings > Linked folders).");
+      }
       this.progress.add(plan.fetch.length, 0, plan.bytes);
       return plan;
    };

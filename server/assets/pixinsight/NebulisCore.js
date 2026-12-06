@@ -53,6 +53,13 @@ function sleepMs(ms) {
    }
 }
 
+// The file's name without its folder. No regular expression here: PixInsight's preprocessor reads
+// the two slashes of a pattern like /^.*\// as the start of a comment.
+function fileBaseName(filePath) {
+   var path = String(filePath).split("\\").join("/");
+   return path.substring(path.lastIndexOf("/") + 1);
+}
+
 function getFileSize(filePath) {
    try {
       if (typeof FileInfo !== "undefined") {
@@ -1175,7 +1182,7 @@ function NebulisClient(config) {
          try { return !!(h.isCancelled && h.isCancelled()); } catch (e) { return false; }
       };
       var size = getFileSize(filePath);
-      var name = String(filePath).replace(/\\/g, "/").replace(/^.*\//, "");
+      var name = fileBaseName(filePath);
       var key = pendingUploadKey(target, objectId, filePath, size);
       var pending = readPendingUploads();
       var uploadId = pending[key] ? pending[key].uploadId : null;
@@ -2674,7 +2681,7 @@ var NebulisAPI = {
          throw nebulisError("UNSUPPORTED_FILE_TYPE", "Project archives are .zip, .xpsm or .pxiproject files.", 0);
       }
       var found = this.lookup(ref);
-      var name = String(filePath).replace(/\\/g, "/").replace(/^.*\//, "");
+      var name = fileBaseName(filePath);
       return withProgress(opts, function(hooks) {
          try {
             return found.client.uploadProjectArchive(found.object.id, filePath, opts.title || name,

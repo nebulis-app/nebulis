@@ -15,8 +15,9 @@
  *     state when they were shot.
  *   - flat darks: attached first, else same exposure, gain and binning as the
  *     picked flats, closest in time.
- *   - bias: same gain and binning. Only required when the flats have no flat
- *     darks, but included whenever found (stackers use it for the flats).
+ *   - bias: same gain, offset and binning as the picked flats first, else
+ *     as the lights. Only required when the flats have no flat darks, but
+ *     included whenever found (stackers use it for the flats).
  *
  * Every frame must also come from the same camera as the lights (INSTRUME,
  * sensor size and pixel size, see `sameCamera`), and flats from the same
@@ -380,11 +381,24 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
   return { pick: { candidate: chosen, source: 'matched', deltaTempC: round1(delta(chosen)) }, issues };
 }
 
-function pickBias(group: LightGroupInput, all: CalCandidate[]): CalPick | null {
+/**
+ * Bias for the group. It is there to calibrate the flats, so a bias at the
+ * picked flat's gain, offset and binning comes first: a DWARF 3 shoots its
+ * flats and bias at gain 2 and its lights at 60, and a bias held to the
+ * lights' settings never qualified (nebulis-app/nebulis#115). A setting the
+ * flat does not record takes the lights' value. Without one, a bias at the
+ * lights' settings, as before.
+ */
+function pickBias(group: LightGroupInput, all: CalCandidate[], flat: CalCandidate | null = null): CalPick | null {
+  const fitsSettings = (c: CalCandidate, s: { gain: number | null; binning: number | null; offset?: number | null }) =>
+    sameSetting(c.gain, s.gain) && sameOffset(c, s) && sameSetting(c.binning, s.binning);
+  const flatSettings = flat && {
+    gain: flat.gain ?? group.gain, binning: flat.binning ?? group.binning, offset: flat.offset ?? group.offset ?? null,
+  };
+  const forFlat = (c: CalCandidate) => flatSettings !== null && sameCamera(c.rig, flat?.rig) && fitsSettings(c, flatSettings);
   const chosen = best(
-    all.filter(c => c.type === 'bias' && sameCamera(c.rig, group.rig) && sameSetting(c.gain, group.gain) && sameOffset(c, group)
-      && sameSetting(c.binning, group.binning)),
-    c => [group.scope && c.scope !== group.scope ? 1 : 0, c.isExpired ? 1 : 0, timeScore(c), -c.fileCount],
+    all.filter(c => c.type === 'bias' && sameCamera(c.rig, group.rig) && (forFlat(c) || fitsSettings(c, group))),
+    c => [forFlat(c) ? 0 : 1, group.scope && c.scope !== group.scope ? 1 : 0, c.isExpired ? 1 : 0, timeScore(c), -c.fileCount],
   );
   return chosen ? { candidate: chosen, source: 'matched' } : null;
 }
@@ -495,7 +509,7 @@ export function matchGroup(
   const flat = pickFlat(group, all, attached, nightFilterCount);
   issues.push(...flat.issues);
   const flatDark = flat.pick ? pickFlatDark(flat.pick.candidate, group.night, all, attached, group.rig ?? null, group.timeZone ?? null) : null;
-  const bias = pickBias(group, all);
+  const bias = pickBias(group, all, flat.pick?.candidate ?? null);
 
   if (flat.pick && !flatDark && !bias) issues.push({ code: 'no_flat_calibration', severity: 'error' });
   if (bias?.candidate.isExpired && !flatDark) issues.push({ code: 'bias_expired', severity: 'warning', params: { bundle: bias.candidate.name } });

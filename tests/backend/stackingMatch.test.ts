@@ -188,3 +188,22 @@ describe('night window', () => {
     expect(_internal.daysFromNight(NIGHT, `${NIGHT}T00:30:00Z`, 'Pacific/Auckland')).toBe(0);
   });
 });
+
+// Last in the file: `cal` numbers its sets, and earlier tests expect those numbers.
+describe('bias for the flats', () => {
+  it("prefers a bias at the flats' gain to one at the lights'", () => {
+    // A DWARF 3 shoots its lights at gain 60, its flats and bias at gain 2.
+    const lights = group({ filter: 'HO', exposureSec: 60, gain: 60, sensorTempC: null });
+    const dwarfFlat = cal('flat', { filter: 'HO', gain: 2, capturedAt: '2026-09-06T06:00:00' });
+    const flatBias = cal('bias', { gain: 2, name: 'flat-bias' });
+    const lightBias = cal('bias', { gain: 60, name: 'light-bias' });
+    const m = matchGroup(lights, [dwarfFlat, flatBias, lightBias], [], 1);
+    expect(m.bias?.candidate.name).toBe('flat-bias');
+    expect(m.issues.map(i => i.code)).not.toContain('no_flat_calibration');
+    // A bias at the flats' gain alone is enough to calibrate them.
+    expect(matchGroup(lights, [dwarfFlat, flatBias], [], 1).issues.map(i => i.code)).not.toContain('no_flat_calibration');
+    // Without one, or without flats, the bias at the lights' gain, as before.
+    expect(matchGroup(lights, [dwarfFlat, lightBias], [], 1).bias?.candidate.name).toBe('light-bias');
+    expect(matchGroup(lights, [flatBias, lightBias], [], 1).bias?.candidate.name).toBe('light-bias');
+  });
+});

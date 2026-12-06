@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import http from 'http';
 import type { AddressInfo } from 'net';
@@ -22,6 +23,8 @@ import { libraryRouter } from '../../server/routes/library';
 import { metaRouter } from '../../server/routes/meta';
 import { stmts } from '../../server/lib/library/objects';
 import { getArchiveDir } from '../../server/lib/library/archiveFolders';
+import { commitSource } from '../../server/lib/library/librarySources';
+import db from '../../server/lib/db';
 
 /**
  * The PixInsight connector (server/assets/pixinsight/NebulisConnector.js) is written in PJSR and
@@ -270,6 +273,30 @@ describe('connector → server contract: response shapes', () => {
     const none = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], filters: ['Ha'] });
     expect(none.status).toBe(404);
     expect(none.body.error?.code).toBe('NO_FILES');
+  });
+
+  it('sub-frame list: a linked file the index lists but the disk no longer has is left out and reported apart', async () => {
+    // A linked folder is only read again when it is rescanned: until then the index keeps listing what was deleted.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'neb-linked-'));
+    const folder = path.join(root, 'M 31 - Andromeda');
+    fs.mkdirSync(folder, { recursive: true });
+    const names = [1, 2, 3].map(n => `Light_M 31_10.0s_IRCUT_20260101-20000${n}.fit`);
+    for (const n of names) fs.writeFileSync(path.join(folder, n), 'fits');
+    await commitSource(root, { importJpg: true, importFits: true, importSubFrames: true }, { label: 'linked' });
+    const objectId = (db.prepare('SELECT DISTINCT objectId FROM libraryFiles WHERE sourceId IS NOT NULL').get() as { objectId: string }).objectId;
+    const night = (await api('GET', `/library/objects/${encodeURIComponent(objectId)}/sessions`)).body.data[0].date as string;
+    fs.rmSync(path.join(folder, names[1]!));
+
+    const { status, body } = await api('POST', `/library/download/objects/${encodeURIComponent(objectId)}/subframes/list`, { dates: [night] });
+    expect(status).toBe(200);
+    expect(body.data.files.map((f: { name: string }) => f.name).sort()).toEqual([names[0], names[2]]);
+    expect(body.data.missing).toEqual([expect.objectContaining({ name: names[1], night })]);
+
+    // All gone: nothing to send, and the answer says why.
+    for (const n of [names[0], names[2]]) fs.rmSync(path.join(folder, n!));
+    const none = await api('POST', `/library/download/objects/${encodeURIComponent(objectId)}/subframes/list`, { dates: [night] });
+    expect(none.status).toBe(404);
+    expect(none.body.error?.message).toMatch(/no longer on disk/);
   });
 
   it('POST /library/objects/:id/stacking-export/plan → groups with the calibration sets the connector downloads', async () => {

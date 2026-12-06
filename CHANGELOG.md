@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
 ### New
+- **Italian:** Nebulis is now in Italian too, the whole app and its Help, and alerts can be sent in Italian. Pick **Italiano** in **Settings -> General -> Display language**, and in **Settings -> Alerts -> Message language** for the alerts. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Sky map:** a **Sky map** button next to **Slideshow** in the Gallery shows your site's sky tonight: stars, constellations, your horizon, and your objects as imaged, on your wishlist or not yet. Scrub through the night, and tap an object for its altitude, a link to it and your telescope's frame on it. It can also go in the navigation bar from **Settings -> General -> Navigation bar**. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Fixed

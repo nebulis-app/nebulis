@@ -548,7 +548,7 @@
     "step1Alt": "Paramètres → Alertes, avec une liste de canaux et le formulaire d'ajout d'un canal",
     "step1Caption": "Paramètres → Alertes → Canaux",
     "step2Title": "Choisir les événements",
-    "step2Body": "Choisissez les événements de chaque canal : une nuit dégagée approche, un import se termine ou échoue, ou une mise à jour est disponible. Les canaux peuvent être mis en pause. La vérification des nuits dégagées s'exécute une fois chaque soir, à l'heure de votre choix. Les messages existent en anglais, français, allemand, espagnol et néerlandais. Calibration manquante pour cette nuit liste, à la même heure du soir, les darks, flats et bias dont les cibles planifiées auront besoin et qui manquent dans votre bibliothèque de calibration, pour que vous puissiez les faire avant.",
+    "step2Body": "Choisissez les événements de chaque canal : une nuit dégagée approche, un import se termine ou échoue, ou une mise à jour est disponible. Les canaux peuvent être mis en pause. La vérification des nuits dégagées s'exécute une fois chaque soir, à l'heure de votre choix. Les messages existent en anglais, français, allemand, espagnol, néerlandais et italien. Calibration manquante pour cette nuit liste, à la même heure du soir, les darks, flats et bias dont les cibles planifiées auront besoin et qui manquent dans votre bibliothèque de calibration, pour que vous puissiez les faire avant.",
     "step2Alt": "Les interrupteurs d'événements d'un canal et l'heure de la vérification des nuits dégagées",
     "step2Caption": "Alertes → Événements",
     "step3Title": "Notifications push sur iPhone",

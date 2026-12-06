@@ -157,7 +157,7 @@ describe('the dew warning', () => {
   });
 
   it('is written in every language, with nothing left unfilled', () => {
-    for (const lang of ['fr', 'de', 'es', 'nl'] as const) {
+    for (const lang of ['fr', 'de', 'es', 'nl', 'it'] as const) {
       const m = formatAlert(dew(), lang);
       expect(m.title).toContain('Franklin, TN');
       for (const text of [m.title, m.body]) expect(text).not.toMatch(/\{\w+\}/);
@@ -240,7 +240,7 @@ describe('the lines a person can add', () => {
   });
 
   it('has the new lines in every language', () => {
-    for (const lang of ['fr', 'de', 'es', 'nl'] as const) {
+    for (const lang of ['fr', 'de', 'es', 'nl', 'it'] as const) {
       const body = formatAlert(event({ dew: { level: 'likely', from: '2026-10-16T00:00:00.000Z', lowTempC: 2 }, plan: { objects: [], blocks: 0 } }), lang,
         { details: both }).body.split('\n');
       expect(body).toHaveLength(5);

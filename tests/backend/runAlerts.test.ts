@@ -143,7 +143,7 @@ describe('the check', () => {
 
 describe('the alert text', () => {
   it('names what it is about, in every language', () => {
-    for (const lang of ['en', 'fr', 'de', 'es', 'nl'] as const) {
+    for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it'] as const) {
       const battery = formatAlert({ type: 'battery.low', occurredAt: '2026-11-20T00:30:00Z', data: { telescopeName: 'Seestar', percent: 18, minutesLeft: 25 } }, lang);
       expect(battery.title, lang).toContain('Seestar');
       expect(battery.body, lang).toContain('18');

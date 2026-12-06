@@ -1,7 +1,7 @@
 /**
  * i18next setup. Resources are bundled as static imports rather than fetched
- * through i18next-http-backend: with five shipped languages (English,
- * German, Spanish, French, Dutch) there is nothing worth a network round trip for.
+ * through i18next-http-backend: with six shipped languages (English,
+ * German, Spanish, French, Dutch, Italian) there is nothing worth a network round trip for.
  * Namespaces are per-feature so a translator can claim one file (see
  * src/locales/CONTRIBUTING-TRANSLATIONS.md); revisit lazy-loading only once
  * a namespace is actually large enough to matter for bundle size.
@@ -69,12 +69,24 @@ import nlErrors from './locales/nl/errors.json';
 import nlHelp from './locales/nl/help.json';
 import nlOnboarding from './locales/nl/onboarding.json';
 import nlTour from './locales/nl/tour.json';
+import itCommon from './locales/it/common.json';
+import itSettings from './locales/it/settings.json';
+import itLibrary from './locales/it/library.json';
+import itPlanner from './locales/it/planner.json';
+import itForecast from './locales/it/forecast.json';
+import itObservations from './locales/it/observations.json';
+import itCatalogs from './locales/it/catalogs.json';
+import itErrors from './locales/it/errors.json';
+import itHelp from './locales/it/help.json';
+import itOnboarding from './locales/it/onboarding.json';
+import itTour from './locales/it/tour.json';
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English' },
   { code: 'de', label: 'Deutsch' },
   { code: 'es', label: 'Español' },
   { code: 'fr', label: 'Français' },
+  { code: 'it', label: 'Italiano' },
   { code: 'nl', label: 'Nederlands' },
 ] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]['code'];
@@ -151,6 +163,19 @@ void i18n
         help: nlHelp,
         onboarding: nlOnboarding,
         tour: nlTour,
+      },
+      it: {
+        common: itCommon,
+        settings: itSettings,
+        library: itLibrary,
+        planner: itPlanner,
+        forecast: itForecast,
+        observations: itObservations,
+        catalogs: itCatalogs,
+        errors: itErrors,
+        help: itHelp,
+        onboarding: itOnboarding,
+        tour: itTour,
       },
     },
     fallbackLng: 'en',

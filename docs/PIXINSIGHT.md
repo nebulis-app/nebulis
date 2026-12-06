@@ -32,6 +32,89 @@ The connector lays the files out for WBPP but does not open it. WBPP is a script
 
 So, after a download: open WBPP, click **+ Directory** and pick the `lights` folder, then again with the `calibrations` folder (with several rigs, one `RIG_…` folder's pair at a time). Not the object's folder: WBPP adds a folder's whole tree, and that one also holds `processing_project`. WBPP sorts lights, darks, flats and bias by their FITS headers (`IMAGETYP`, `FILTER`, `EXPTIME`).
 
+## Scripts and agents
+
+The connector can be driven without its window, by another PixInsight script or by an agent going through an MCP server such as [pixinsight-connector](https://github.com/mxcoppell/pixinsight-connector). It uses the server and API key saved in the connector's Settings, so a caller never handles the key: set them once in the dialog.
+
+### Where it is
+
+PixInsight installs the repository's package into its own folder, under `src/scripts/Nebulis/`:
+
+| System | Folder |
+|---|---|
+| macOS | `/Applications/PixInsight/src/scripts/Nebulis/` |
+| Windows | `C:\Program Files\PixInsight\src\scripts\Nebulis\` |
+| Linux | `/opt/PixInsight/src/scripts/Nebulis/` |
+
+From PJSR, `getEnvironmentVariable("PXI_SRCDIR") + "/scripts/Nebulis/NebulisCore.js"` gives the path wherever PixInsight was installed. Without the repository, download `NebulisCore.js` from `/plugins/pixinsight/NebulisCore.js` on your server and keep it anywhere.
+
+### Loading it
+
+`NebulisCore.js` is the connector without its window: the settings, the API client and `NebulisAPI`. Loading it reads the saved settings, prints nothing and opens nothing. It holds no `#` directive, so it loads both ways:
+
+- From a script file: `#include "/Applications/PixInsight/src/scripts/Nebulis/NebulisCore.js"`.
+- From pixinsight-connector: `run_pjsr` with the file in `include` (which runs it before `code`, in the same scope):
+
+```json
+{
+  "include": ["/Applications/PixInsight/src/scripts/Nebulis/NebulisCore.js"],
+  "code": "JSON.stringify(NebulisAPI.status())"
+}
+```
+
+Check `NebulisAPI.version` (an integer, raised on a breaking change) or `status().apiVersion` before relying on a function.
+
+### NebulisAPI
+
+Every function takes plain arguments and returns plain JSON. An object (`ref`) is its id, or its name, catalog number, alias or nickname in any spacing (`"NGC 6888"`, `"ngc6888"`, `"Crescent"`). A name that fits several objects is refused with their ids.
+
+| Function | Returns |
+|---|---|
+| `status()` | `{ apiVersion, connectorVersion, server: { url, version }, user: { username, displayName, role } }`. `role` is `admin` or `viewer`; `user` is null with an old shared key. |
+| `objects(search?)` | The library's objects, or those the search finds, as the dialog's search does. |
+| `sessions(ref, { dest?, keptOnly? })` | `{ object, folder, sessions }`: each night with its filters, exposures and integration, and `downloaded` when all its sub-frames are in the lights folder already. |
+| `plan(ref, { dates?, filters?, includeNotKept?, precalibrated? })` | The stacking plan, as *Export for stacking* builds it, plus `calibration`: the sets to fetch and what is missing or doubtful. |
+| `subframes(ref, { dates?, filters?, keptOnly?, dest? })` | `{ object, folder, files, missing }`: each file with `localPath` (where a download puts it) and `onDisk`. |
+| `download(ref, options)` | See below. |
+| `images(ref)`, `projects(ref)` | The processed images and project archives already stored, to avoid sending one twice. |
+| `publish(viewId, ref, { title?, nights?, format?, markProcessed?, allowLinear? })` | Publishes a view (the active window's when `viewId` is null), as *Publish the finished picture* does. One night files it under that night, several under the last with a processing run tying them, none under the object. `format` is `"jpeg"` (default) or `"tiff"` (16-bit). A linear view is refused unless `allowLinear`. |
+| `uploadProject(path, ref, { title?, notes?, software? })` | Stores a `.zip`, `.xpsm` or `.pxiproject` under *Project archives*. From 64 MB up it goes in parts through `/uploads` (see [CHUNKED_UPLOADS.md](CHUNKED_UPLOADS.md)), with its sha256 checked: an upload that was cut or stopped sends only the missing parts next time. A server without `/uploads` gets one POST. |
+
+`dates` defaults to every night of the object; `filters` (empty: all) and `keptOnly` (default true) work as the ticks in the dialog; `dest` replaces `<download folder>/<object>`.
+
+`download(ref, options)` runs the same download as the **Download** button: `lights/<night>/<filter>/`, `calibrations/<darks|flats|flat-darks|bias>/<set>/`, one `RIG_…` folder each with several rigs, files already there skipped, cut files resumed from their `.part`, and `manifest.json` (below). Options: `dest`, `dates`, `filters`, `keptOnly`, `calibrations` (default true), `parallel` (1 to 4, default from Settings), `precalibrated`. It returns `{ object, folder, lightsFolder, calibrationsFolder, rigs, lights, calibration, issues, manifests, stopped, progress }`:
+
+- `lights`: `total`, `downloaded`, `skipped`, `failed` (each with its `reason`), `notFetched`, `cut`.
+- `calibration`: `downloaded`, `here`, `failed`, `notUnpacked`; `issues`: each missing or doubtful match, with `code`, `night`, `filter` and, for a missing dark or flat, the `nearest` set and what keeps it out.
+
+Publishing and uploading need an admin key. A viewer key gets `FORBIDDEN`, with the message the dialog shows.
+
+### Progress and stop
+
+`download`, `publish` and `uploadProject` take three callbacks, so any MCP server can wire its own hooks:
+
+- `onProgress(view)`: `filesDone`, `filesTotal`, `setsDone`, `setsTotal`, `failed`, `bytesDone`, `bytesTotal`, `bytesPerSec`, `secondsLeft`, `fraction` (0 to 1) and `text` (what the dialog's bar says), at most four times a second.
+- `isCancelled()`: asked between files and while transfers run. A stopped download keeps its `.part` files and a stopped upload its parts on the server; running the same call again resumes.
+- `onLog(text)`: each line the dialog's log would show.
+
+Without them, the progress (every 5 seconds) and the log go to PixInsight's console. PixInsight's own Pause and Abort still work: the transfers let it process its events.
+
+With pixinsight-connector, run long jobs with `async` and hand its hooks over:
+
+```js
+// code of a run_pjsr call with "async": true and NebulisCore.js in "include"
+var r = NebulisAPI.download("NGC 6888", {
+   dates: ["2026-09-14", "2026-09-15"],
+   onProgress: function (v) { mcpProgress(v.text); },
+   isCancelled: function () { return mcpCancelRequested(); }
+});
+JSON.stringify({ downloaded: r.lights.downloaded, failed: r.lights.failed.length, folder: r.folder, issues: r.issues.length });
+```
+
+### Errors
+
+A failure throws an `Error` with `code` and `status` (the HTTP status, 0 when there was no answer): the server's code (`UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `UPLOAD_INCOMPLETE`…), or the connector's own (`AMBIGUOUS`, `NO_NIGHTS`, `LINEAR_IMAGE`, `BAD_ARGUMENT`, `NETWORK_ERROR`). `JSON.stringify(err)` gives `{ code, status, message }`. Nothing opens a message box.
+
 ## manifest.json
 
 Each download writes or updates `manifest.json` in the object's folder, so the next tool (a WBPP helper, a documentation generator, an agent) knows what is there without opening every FITS header. With several rigs there is also one in each `RIG_…` folder, holding that rig's groups only, as in *Export for stacking*.

@@ -2,6 +2,7 @@
 ## Unreleased
 ### New
 - **Downloaded data:** **Settings -> Storage -> Cleanup** now lists what Nebulis has downloaded or built for itself and how much room each takes: Sky map tiles, framing and mosaic pictures, resized catalog pictures and thumbnails. **Clear** empties one, and it is fetched or built again when needed. Web only.
+- **PixInsight connector for scripts and agents:** another PixInsight script, or an agent through an MCP server such as pixinsight-connector, can now use the connector without its window. It loads `NebulisCore.js`, installed with the connector, and calls `NebulisAPI` to list objects and nights, read the stacking plan, download lights and matched calibration with progress and stop, publish a picture and upload a project, all with the server and key saved in the connector's Settings. Every download, from the dialog too, writes a `manifest.json` next to the files, in the same format as Export for stacking. Project archives from 64 MB up are sent in parts and resume after a cut. See docs/PIXINSIGHT.md. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Updated
 - **Backup Status:** the page opens on the same plain header as Library and Gallery instead of a banner, with **Sync now** or **Cancel** beside the title and the last sync, telescopes online and recent totals on one line. While a sync runs, a progress bar with the object, percent, files, data, speed and time left sits under it. Before, the bar was hidden whenever the banner was collapsed.

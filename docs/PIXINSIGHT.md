@@ -115,6 +115,10 @@ JSON.stringify({ downloaded: r.lights.downloaded, failed: r.lights.failed.length
 
 A failure throws an `Error` with `code` and `status`: the server's code with its HTTP status (`UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `UPLOAD_INCOMPLETE`…), or the connector's own with status 0, as the server never saw the request or never answered (`AMBIGUOUS`, `NO_NIGHTS`, `LINEAR_IMAGE`, `BAD_ARGUMENT`, `NETWORK_ERROR`). `JSON.stringify(err)` gives `{ code, status, message }`. Nothing opens a message box.
 
+Nebulis limits how often a client may call it. The sub-frame list, calibration and ZIP downloads share the tightest limit: 30 calls a minute. When the server answers `RATE_LIMITED` (429), the connector waits and tries again, for a little over a minute in all, before it throws. A script that walks the whole library (`sessions()` on every object, for instance) therefore slows down rather than fails.
+
+`run_pjsr` reports an error the code did not catch as its message only. To get the `code`, catch it: `try { … } catch (e) { JSON.stringify(e) }`.
+
 ## manifest.json
 
 Each download writes or updates `manifest.json` in the object's folder, so the next tool (a WBPP helper, a documentation generator, an agent) knows what is there without opening every FITS header. With several rigs there is also one in each `RIG_…` folder, holding that rig's groups only, as in *Export for stacking*.

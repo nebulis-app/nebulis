@@ -1411,7 +1411,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       try {
          this.log("Matching calibration frames for " + (this.selectedObject.name || objId) + "...");
          processUIMessages();
-         var match = calibrationBundlesFor(this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly), pick.filters);
+         var match = calibrationBundlesFor(this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly),
+                                           this.client.planFilters(objId, pick));
          this.calChecked = {};
          for (var b = 0; b < match.bundles.length; ++b) this.calChecked[calibrationSetId(match.bundles[b])] = true;
          var ticked = 0;

@@ -1494,6 +1494,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               { title: t('pixinsight.step4Title'), body: t('pixinsight.step4Body') },
             ]}
           />
+          <p className={`text-sm mt-4 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t('pixinsight.scripts')}</p>
           <p className={`text-xs mt-4 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{t('pixinsight.troubleshooting')}</p>
         </GuideCard>
       );

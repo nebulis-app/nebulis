@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import http from 'http';
+import { spawnSync } from 'child_process';
 import type { AddressInfo } from 'net';
 import express from 'express';
 
@@ -21,22 +22,35 @@ import { LIBRARY_DIR } from '../../server/lib/paths';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { libraryRouter } from '../../server/routes/library';
 import { metaRouter } from '../../server/routes/meta';
+import { authRouter } from '../../server/routes/auth';
+import { uploadsRouter } from '../../server/routes/uploads';
+import { registerUser, createApiKeyForUser } from '../../server/lib/auth';
 import { stmts } from '../../server/lib/library/objects';
 import { getArchiveDir } from '../../server/lib/library/archiveFolders';
 import { commitSource } from '../../server/lib/library/librarySources';
 import db from '../../server/lib/db';
+import { CONNECTOR_SOURCE, CORE_SOURCE, evalPjsr, loadConnector } from './helpers/pixinsightScript';
+
+// The server's per-minute limits are not what this file checks, and the many calls of its script runs would reach
+// the tightest one (30 a minute). The connector's answer to a 429 is tested in pixinsightCore.test.ts.
+vi.mock('../../server/middleware/rateLimit', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../server/middleware/rateLimit')>();
+  const pass = (_req: unknown, _res: unknown, next: () => void) => next();
+  return { ...actual, apiRateLimiter: pass, burstyRateLimiter: pass, strictRateLimiter: pass };
+});
 
 /**
- * The PixInsight connector (server/assets/pixinsight/NebulisConnector.js) is written in PJSR and
+ * The PixInsight connector (server/assets/pixinsight/NebulisCore.js, which holds the API client, and
+ * NebulisConnector.js, the dialog) is written in PJSR and
  * cannot run in CI, so this file is what keeps it honest. It does two things:
  *
  *   1. Pins the exact list of server endpoints the script calls. Add a call to the script and this
  *      fails until the endpoint is listed (and covered) here.
  *   2. Calls each of those endpoints on the real router and checks every response field the script
- *      reads. Rename or reshape one and this fails: update NebulisConnector.js in the same commit.
+ *      reads. Rename or reshape one and this fails: update the connector in the same commit.
  */
 
-const SCRIPT = fs.readFileSync(path.join(process.cwd(), 'server', 'assets', 'pixinsight', 'NebulisConnector.js'), 'utf8');
+const SCRIPT = CONNECTOR_SOURCE;
 
 let server: http.Server;
 let baseUrl: string;
@@ -49,6 +63,8 @@ beforeAll(async () => {
   app.use((req, _res, next) => { req.userRole = 'admin'; next(); });
   app.use('/api/v1/library', libraryRouter);
   app.use('/api/v1/meta', metaRouter);
+  app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/uploads', uploadsRouter);
   server = http.createServer(app);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -83,13 +99,7 @@ afterAll(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
-// PJSR `#directives` are not JavaScript; stripping them lets Node evaluate the script's pure logic.
-function loadScript() {
-  const code = SCRIPT.replace(/^#.*$/gm, '// pjsr directive');
-  const mod: { exports: any } = { exports: {} }; // eslint-disable-line @typescript-eslint/no-explicit-any
-  new Function('module', 'exports', code)(mod, mod.exports);
-  return mod.exports;
-}
+const loadScript = loadConnector;
 
 type Env = { ok: boolean; data: any; error?: { code: string; message: string } }; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function api(method: string, p: string, body?: unknown): Promise<{ status: number; body: Env }> {
@@ -117,7 +127,10 @@ describe('connector → server contract: endpoint list', () => {
       '/api/v1/library/file',
       '/api/v1/library/objects',
       '/api/v1/library/objects/',
+      '/api/v1/auth/me',
       '/api/v1/meta/version',
+      '/api/v1/uploads',
+      '/api/v1/uploads/',
     ].sort());
   });
 
@@ -273,6 +286,24 @@ describe('connector → server contract: response shapes', () => {
     const none = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], filters: ['Ha'] });
     expect(none.status).toBe(404);
     expect(none.body.error?.code).toBe('NO_FILES');
+  });
+
+  it('sub-frame list: a filter is found by the name its files carry or by the plan\'s canonical name, and each file says the latter', async () => {
+    const pick = { dates: ['2026-11-03'], keptOnly: true, includeVariants: true };
+    const plain = await api('POST', '/library/download/objects/M76/subframes/list', { ...pick, filters: ['VIS'] });
+    expect(plain.body.data.files.map((f: { filter: string; planFilter: string }) => [f.filter, f.planFilter])).toEqual([['VIS', 'VIS']]);
+
+    // With VIS aliased to L, the stacking plan groups these frames under L: asking for either name finds them.
+    db.prepare('INSERT OR REPLACE INTO filterAliases (alias, canonical) VALUES (?, ?)').run('vis', 'L');
+    try {
+      for (const name of ['VIS', 'L']) {
+        const { status, body } = await api('POST', '/library/download/objects/M76/subframes/list', { ...pick, filters: [name] });
+        expect(status, name).toBe(200);
+        expect(body.data.files.map((f: { filter: string; planFilter: string }) => [f.filter, f.planFilter]), name).toEqual([['VIS', 'L']]);
+      }
+    } finally {
+      db.prepare('DELETE FROM filterAliases WHERE alias = ?').run('vis');
+    }
   });
 
   it('sub-frame list: a linked file the index lists but the disk no longer has is left out and reported apart', async () => {
@@ -568,7 +599,7 @@ describe('connector script: choosing and placing sub-frames', () => {
     const all = m.calibrationBundlesFor(plan, []);
     expect(all.bundles.map((b: { type: string; name: string }) => `${b.type}:${b.name}`)).toEqual(['dark:D180', 'flat:F-H', 'bias:B', 'flat:F-S']);
     expect(all.groups).toBe(4);
-    expect(all.problems).toEqual([{ severity: 'error', text: '2026-09-05 / H: no flat' }]);
+    expect(all.problems).toEqual([{ severity: 'error', text: '2026-09-05 / H: no flat', code: 'no_flat', night: '2026-09-05', filter: 'H', nearest: null }]);
     const h = m.calibrationBundlesFor(plan, ['H']);
     expect(h.bundles.map((b: { name: string }) => b.name)).toEqual(['D180', 'F-H', 'B']);
   });
@@ -642,5 +673,489 @@ describe('connector script: choosing and placing sub-frames', () => {
       .toEqual({ fraction: 0.5, text: '1 / 3 files  ·  1 failed' });
     expect(m.progressText({ filesDone: 0, filesTotal: 0, setsDone: 0, setsTotal: 0, bytesDone: 0, bytesTotal: 0 }, 0).text)
       .toBe('Preparing the download...');
+  });
+});
+
+/**
+ * NebulisAPI, the script API (#86), run in Node against the real routes. The PJSR client is synchronous and
+ * this server lives in the same process, so each call runs twice or more: the first runs record the requests
+ * the API makes, these are sent to the server for real, and the next run replays the answers (through the
+ * client's own parseApiText, HTTP status included) until a run needs nothing new.
+ */
+describe('script API (NebulisAPI)', () => {
+  type Answer = { text: string; status: number };
+  const NEED = { need: true };
+  let apiKey = '';
+  let downloadDir = '';
+
+  beforeAll(async () => {
+    const { user } = await registerUser('scripter', 'password123');
+    apiKey = createApiKeyForUser(user.id, 'agent').apiKey;
+    downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'neb-api-'));
+  });
+
+  afterAll(() => fs.rmSync(downloadDir, { recursive: true, force: true }));
+
+  type Missing = { key: string; method: string; endpoint: string; body: unknown; headers?: Record<string, string> };
+  /** Answers of the server, shared by every call below: a request asked once is replayed after. */
+  const answers = new Map<string, Answer>();
+  /** Library files by path, for the download tests (fetched from GET /library/file beforehand). */
+  const library = new Map<string, Buffer>();
+  /** Every request actually sent to the server, in order. */
+  const sentBodies: Array<{ endpoint: string; body: unknown }> = [];
+
+  /** PixInsight's File (static helpers, and an instance that reads and writes bytes) over the real disk. */
+  class File {
+    static get homeDirectory() { return downloadDir; }
+    static systemTempDirectory = os.tmpdir();
+    static exists(p: string) { return fs.existsSync(p) && fs.statSync(p).isFile(); }
+    static directoryExists(p: string) { return fs.existsSync(p) && fs.statSync(p).isDirectory(); }
+    static createDirectory(p: string) { fs.mkdirSync(p, { recursive: true }); }
+    static remove(p: string) { fs.rmSync(p, { force: true }); }
+    static move(from: string, to: string) { fs.renameSync(from, to); }
+    static readTextFile(p: string) { return fs.readFileSync(p, 'utf8'); }
+    static writeTextFile(p: string, text: string) { fs.writeFileSync(p, text); }
+    fd = -1;
+    position = 0;
+    openForReading(p: string) { this.fd = fs.openSync(p, 'r'); this.position = 0; }
+    createForWriting(p: string) { this.fd = fs.openSync(p, 'w'); }
+    get size() { return fs.fstatSync(this.fd).size; }
+    read(_type: number, n: number) {
+      const b = Buffer.alloc(n);
+      const got = fs.readSync(this.fd, b, 0, n, this.position);
+      this.position += got;
+      return b.subarray(0, got);
+    }
+    write(b: Buffer) { fs.writeSync(this.fd, b); }
+    close() { fs.closeSync(this.fd); }
+  }
+  function FileInfo(this: { size: number; lastModified: Date }, p: string) {
+    const st = fs.statSync(p);
+    this.size = st.size;
+    this.lastModified = st.mtime;
+  }
+  /** PixInsight's ExternalProcess, run to the end at once; curl is refused (it would wait on this same process). */
+  class ExternalProcess {
+    isStarting = false;
+    isRunning = false;
+    exitCode = -1;
+    stdout = { utf8ToString: () => '' };
+    start(program: string, args: string[]) {
+      if (program === 'curl') throw new Error('no curl in these tests');
+      const r = spawnSync(program, args);
+      if (r.error) return false;
+      this.exitCode = r.status ?? -1;
+      const out = r.stdout?.toString() ?? '';
+      this.stdout = { utf8ToString: () => out };
+      return true;
+    }
+    kill() {}
+  }
+  /** PixInsight's Settings, kept for the whole file (uploads in progress live there). */
+  const saved = new Map<string, unknown>();
+  const Settings = { read: (k: string) => saved.get(k), write: (k: string, _t: number, v: unknown) => { saved.set(k, v); } };
+
+  /**
+   * The core, its client replaying `answers` (an unknown request goes to `missing` and stops the run) and
+   * fetching library files from `library`, as the no-curl path does: through `.part`, then renamed.
+   */
+  function core(missing: Missing[]) {
+    const m = evalPjsr(CORE_SOURCE, { File, FileInfo, ExternalProcess, Settings, console: { writeln: () => {} } });
+    // The state of an upload changes with every chunk sent: its key counts them, so it is asked again after each.
+    let chunksSent = 0;
+    m.nebulisConfig.downloadDir = downloadDir;
+    m.NebulisAPI.client = () => {
+      const client = new m.NebulisClient(m.nebulisConfig);
+      client.normalizeBaseUrl = () => baseUrl;
+      client.chunkedUploadMinBytes = 1;
+      client.request = (method: string, endpoint: string, body?: unknown) => {
+        const key = `${method} ${endpoint} ${JSON.stringify(body ?? null)}${/^\/api\/v1\/uploads\/[^/]+$/.test(endpoint) ? ` #${chunksSent}` : ''}`;
+        const a = answers.get(key);
+        if (!a) { missing.push({ key, method, endpoint, body }); throw NEED; }
+        return client.parseApiText(a.text, a.status);
+      };
+      client.sendChunk = (uploadId: string, index: number, chunkFile: string, start: number, length: number, size: number) => {
+        const endpoint = `/api/v1/uploads/${uploadId}/chunks/${index}`;
+        const key = `PUT ${endpoint}`;
+        const a = answers.get(key);
+        chunksSent++;
+        if (!a) {
+          missing.push({ key, method: 'PUT', endpoint, body: fs.readFileSync(chunkFile),
+            headers: { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${start}-${start + length - 1}/${size}` } });
+          throw NEED;
+        }
+        return client.parseApiText(a.text, a.status);
+      };
+      client.startLibraryFile = () => null;
+      client.downloadLibraryFile = (libPath: string, target: string, size: number) => {
+        const bytes = library.get(libPath);
+        if (!bytes) throw new Error(`not in the test library: ${libPath}`);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(`${target}.part`, bytes);
+        if (bytes.length !== size) throw new Error('size differs');
+        fs.renameSync(`${target}.part`, target);
+      };
+      client.downloadFileToDisk = (_url: string, target: string) => {
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, 'PK-calibration');
+      };
+      return client;
+    };
+    return m;
+  }
+
+  /**
+   * Runs `call(NebulisAPI)` until it needs no new request, then returns its result after a JSON round trip
+   * (what a caller reads is what survives JSON.stringify). `reset` runs before each attempt, so a run that
+   * writes files starts from the same state every time.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function run(call: (api: any) => unknown, reset?: () => void): Promise<any> {
+    for (let round = 0; round < 10; round++) {
+      const missing: Missing[] = [];
+      if (reset) reset();
+      const m = core(missing);
+      let result: unknown;
+      try {
+        result = JSON.parse(JSON.stringify(call(m.NebulisAPI) ?? null));
+      } catch (err) {
+        if (err !== NEED) throw err;
+      }
+      if (missing.length === 0) return result;
+      for (const r of missing) {
+        const raw = Buffer.isBuffer(r.body);
+        const res = await fetch(`${baseUrl}${r.endpoint}`, {
+          method: r.method,
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey, ...(r.headers ?? {}) },
+          body: r.body === undefined || r.body === null ? undefined : raw ? new Uint8Array(r.body as Buffer) : JSON.stringify(r.body),
+        });
+        answers.set(r.key, { text: await res.text(), status: res.status });
+        sentBodies.push({ endpoint: r.endpoint, body: r.body });
+      }
+    }
+    throw new Error('the API kept asking for new requests');
+  }
+
+  it('has a version number', () => {
+    expect(loadScript().NebulisAPI.version).toBe(1);
+  });
+
+  it('status(): server version, connector version and who the key acts as', async () => {
+    const status = await run(api => api.status());
+    expect(status.apiVersion).toBe(1);
+    expect(typeof status.connectorVersion).toBe('string');
+    expect(status.server).toEqual({ url: baseUrl, version: expect.any(String) });
+    expect(status.user).toEqual({ username: 'scripter', displayName: expect.anything(), role: 'admin' });
+  });
+
+  it('objects(search): matched like the dialog search, in any spacing', async () => {
+    const all = await run(api => api.objects());
+    expect(all.map((o: { id: string }) => o.id)).toEqual(expect.arrayContaining(['M31', 'M76']));
+    expect((await run(api => api.objects('andromeda'))).map((o: { id: string }) => o.id)).toEqual(['M31']);
+    expect((await run(api => api.objects('m 76'))).map((o: { id: string }) => o.id)).toEqual(['M76']);
+  });
+
+  it('sessions(ref): nights with filters and exposures, and whether each is downloaded', async () => {
+    const before = await run(api => api.sessions('Little Dumbbell'));
+    expect(before.object).toEqual({ id: 'M76', name: expect.any(String) });
+    expect(before.folder).toBe(`${downloadDir}/${loadScript().objectFolderName(before.object)}`);
+    expect(before.sessions).toHaveLength(1);
+    expect(before.sessions[0]).toMatchObject({ date: '2026-11-03', filters: ['Astro', 'VIS'], exposures: [60, 120], downloaded: false });
+
+    // Every sub-frame of the night where a download puts it, at its size: the night reads downloaded.
+    const list = await run(api => api.subframes('M76'));
+    for (const f of list.files) {
+      fs.mkdirSync(path.dirname(f.localPath), { recursive: true });
+      fs.writeFileSync(f.localPath, 'x'.repeat(f.size));
+    }
+    const after = await run(api => api.sessions('M76'));
+    expect(after.sessions[0].downloaded).toBe(true);
+  });
+
+  it('subframes(ref, options): the file list with each file\'s local path and whether it is there', async () => {
+    const dest = path.join(downloadDir, 'elsewhere');
+    const res = await run(api => api.subframes('M76', { dates: ['2026-11-03'], filters: ['VIS'], dest }));
+    expect(res.folder).toBe(dest);
+    expect(res.files).toHaveLength(1);
+    expect(res.files[0]).toMatchObject({ night: '2026-11-03', filter: 'VIS', onDisk: false });
+    expect(res.files[0].localPath).toBe(`${dest}/lights/2026-11-03/VIS/${res.files[0].name}`);
+    expect(res.missing).toEqual([]);
+  });
+
+  it('plan(ref, options): the stacking plan, with the calibration sets to fetch', async () => {
+    const plan = await run(api => api.plan('M31', { dates: ['2024-10-08'] }));
+    expect(Array.isArray(plan.groups)).toBe(true);
+    expect(plan.groups[0]).toMatchObject({ night: '2024-10-08', filter: 'LP' });
+    expect(plan.calibration).toEqual({ bundles: expect.any(Array), problems: expect.any(Array), groups: 1 });
+    // Every night when none is given.
+    const all = await run(api => api.plan('M31'));
+    const nights = (await run(api => api.sessions('M31'))).sessions.map((n: { date: string }) => n.date);
+    expect([...new Set(all.groups.map((g: { night: string }) => g.night))].sort()).toEqual(nights.sort());
+  });
+
+  it('errors carry a code and the HTTP status, and survive JSON.stringify', async () => {
+    const notFound = await run(api => { try { api.sessions('NGC 9999'); } catch (e) { if (e === NEED) throw e; return e; } });
+    expect(notFound).toEqual({ code: 'NOT_FOUND', status: 404, message: expect.stringContaining('NGC 9999') });
+
+    const serverError = await run(api => {
+      const client = api.client();
+      try { client.fetchStackingPlan('NOPE', ['2024-10-08']); } catch (e) { if (e === NEED) throw e; return e; }
+    });
+    expect(serverError).toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+
+  describe('download(ref, options)', () => {
+    const dest = () => path.join(downloadDir, 'dl');
+    /** Every file of the object's nights, as the server serves it. */
+    async function fillLibrary(ref: string) {
+      const list = await run(api => api.subframes(ref, { keptOnly: false }));
+      for (const f of list.files) {
+        library.set(f.path, Buffer.from(await (await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(f.path)}`)).arrayBuffer()));
+      }
+      return list.files as Array<{ path: string; name: string; night: string; filter: string }>;
+    }
+    const partsLeft = (dir: string): string[] =>
+      fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.part'));
+
+    it('stopped through isCancelled, then run again: every file byte for byte, no .part left', async () => {
+      const files = await fillLibrary('M76');
+      let asked = 0;
+      const progress: Array<{ filesDone: number; filesTotal: number; text: string }> = [];
+      const stopped = await run(api => api.download('M76', {
+        dest: dest(), calibrations: false,
+        // Stops once the first file is in: asked before each file and while it runs.
+        isCancelled: () => ++asked > 2,
+        onProgress: (v: { filesDone: number; filesTotal: number; text: string }) => progress.push(v),
+      }), () => { asked = 0; progress.length = 0; fs.rmSync(dest(), { recursive: true, force: true }); });
+      expect(stopped.stopped).toBe(true);
+      expect(stopped.lights).toMatchObject({ total: 3, skipped: 0, stopped: true });
+      expect(stopped.lights.downloaded).toBeGreaterThan(0);
+      expect(stopped.lights.downloaded).toBeLessThan(3);
+      expect(stopped.manifests).toEqual([]);
+      expect(progress.some(v => v.filesTotal === 3 && v.filesDone === 0)).toBe(true);
+
+      const again = await run(api => api.download('M76', { dest: dest(), calibrations: false }));
+      expect(again.stopped).toBe(false);
+      expect(again.lights).toMatchObject({ total: 3 - stopped.lights.downloaded, skipped: stopped.lights.downloaded, failed: [] });
+      expect(again.progress).toMatchObject({ filesDone: 3 - stopped.lights.downloaded, fraction: 1 });
+      for (const f of files) {
+        const local = path.join(dest(), 'lights', f.night, f.filter, f.name);
+        expect(fs.readFileSync(local)).toEqual(library.get(f.path));
+      }
+      expect(partsLeft(dest())).toEqual([]);
+    });
+
+    it('fetches the matched calibration into calibrations/<type>/<set>/ and reports what is missing', async () => {
+      await fillLibrary('M31');
+      const res = await run(api => api.download('M31', { dest: path.join(downloadDir, 'm31'), dates: ['2024-10-08'] }),
+        () => fs.rmSync(path.join(downloadDir, 'm31'), { recursive: true, force: true }));
+      expect(res.lights.failed).toEqual([]);
+      expect(res.calibration.needed).toBe(true);
+      expect(res.calibration.downloaded + res.calibration.here).toBeGreaterThan(0);
+      // No unzip tool outside PixInsight here: the zip stays where it came, and the summary says so.
+      expect(res.calibration.notUnpacked.length).toBe(res.calibration.downloaded);
+      for (const issue of res.issues) {
+        expect(Object.keys(issue).sort()).toEqual(['code', 'filter', 'nearest', 'night', 'severity', 'text']);
+        expect(issue.night).toBe('2024-10-08');
+      }
+    });
+
+    it('a filter picked by the name its files carry still finds the plan\'s groups, named after the alias', async () => {
+      // With LP aliased to LPro, the files say LP and the plan groups them under LPro.
+      db.prepare('INSERT OR REPLACE INTO filterAliases (alias, canonical) VALUES (?, ?)').run('lp', 'LPro');
+      answers.clear();
+      try {
+        const plan = await run(api => api.plan('M31', { dates: ['2024-10-08'], filters: ['LP'] }));
+        expect(plan.groups[0]).toMatchObject({ night: '2024-10-08', filter: 'LPro' });
+        expect(plan.calibration.groups).toBe(1);
+
+        await fillLibrary('M31');
+        const where = path.join(downloadDir, 'alias');
+        const res = await run(api => api.download('M31', { dest: where, dates: ['2024-10-08'], filters: ['LP'] }),
+          () => fs.rmSync(where, { recursive: true, force: true }));
+        expect(res.lights.failed).toEqual([]);
+        expect(res.lights.total + res.lights.skipped).toBeGreaterThan(0);
+        expect(res.calibration.needed).toBe(true);
+        const manifest = JSON.parse(fs.readFileSync(path.join(where, 'manifest.json'), 'utf8'));
+        expect(manifest.groups.map((g: { filter: string }) => g.filter)).toEqual(['LPro']);
+        expect(manifest.download.filters).toEqual(['LPro']);
+      } finally {
+        db.prepare('DELETE FROM filterAliases WHERE alias = ?').run('lp');
+        answers.clear();
+      }
+    });
+
+    describe('manifest.json', () => {
+      beforeAll(() => {
+        // A second night for M76, downloaded on its own after the first.
+        fs.writeFileSync(path.join(LIBRARY_DIR, 'M76', 'M 76_60s60_Astro_20261105-210052583_18C.fits'), 'fits-night-2');
+        stmts.addSession.run('M76', '2026-11-05');
+        // The library changed: the answers recorded before are out of date.
+        answers.clear();
+      });
+
+      it('one download, then another of a new night: one manifest listing both, as the files on disk', async () => {
+        const where = path.join(downloadDir, 'manifest');
+        await fillLibrary('M76');
+        const first = await run(api => api.download('M76', { dest: where, dates: ['2026-11-03'], calibrations: false }),
+          () => fs.rmSync(where, { recursive: true, force: true }));
+        expect(first.manifests).toEqual([path.join(where, 'manifest.json')]);
+        const one = JSON.parse(fs.readFileSync(first.manifests[0], 'utf8'));
+        expect(one).toMatchObject({ objectId: 'M76', objectName: expect.any(String), nights: ['2026-11-03'] });
+        expect(one.download).toMatchObject({ tool: 'Nebulis Connector for PixInsight', nights: ['2026-11-03'], filters: [], keptOnly: true,
+          serverVersion: expect.any(String), connectorVersion: expect.any(String) });
+
+        await run(api => api.download('M76', { dest: where, dates: ['2026-11-05'], calibrations: false }));
+        const both = JSON.parse(fs.readFileSync(path.join(where, 'manifest.json'), 'utf8'));
+        expect(both.nights).toEqual(['2026-11-03', '2026-11-05']);
+        expect(both.downloads.map((d: { nights: string[] }) => d.nights)).toEqual([['2026-11-03'], ['2026-11-05']]);
+
+        // The manifest's groups and the lights on disk tell the same story.
+        const onDisk = fs.readdirSync(path.join(where, 'lights'), { recursive: true, encoding: 'utf8' })
+          .filter(f => /\.fits?$/i.test(f)).map(f => f.split(path.sep).slice(0, 2).join('/'));
+        const inManifest = both.groups.flatMap((g: { night: string; filter: string; frames: number }) => Array(g.frames).fill(`${g.night}/${g.filter}`));
+        expect(onDisk.sort()).toEqual(inManifest.sort());
+        expect(both.totals.lights).toBe(onDisk.length);
+      });
+
+      it('downloading a night again replaces its groups instead of adding them twice', () => {
+        const m = loadScript();
+        const group = (night: string, filter: string, frames: number) => ({ night, filter, frames, kept: frames, bytes: 1, issues: [] });
+        const plan = (groups: unknown[]) => ({ objectId: 'X', includeNotKept: false, groups, unmeasuredByNight: {}, totals: {} });
+        const meta = { objectName: 'X', connectorVersion: '1', downloadedAt: 'now' };
+        const first = m.downloadManifest(plan([group('n1', 'H', 3), group('n1', 'O', 2)]), { dates: ['n1'], filters: [], keptOnly: true }, meta, null);
+        const again = m.downloadManifest(plan([group('n1', 'H', 4), group('n1', 'O', 9)]), { dates: ['n1'], filters: ['H'], keptOnly: true }, meta, null);
+        const merged = m.mergeManifest(m.mergeManifest(null, first), again);
+        expect(merged.groups.map((g: { filter: string; frames: number }) => `${g.filter}:${g.frames}`)).toEqual(['H:4', 'O:2']);
+        expect(merged.totals.lights).toBe(6);
+        expect(merged.downloads).toHaveLength(2);
+      });
+    });
+  });
+
+  describe('uploadProject(path, ref, options): chunked and resumable', () => {
+    const archive = () => path.join(downloadDir, 'M31_project.zip');
+    let bytes: Buffer;
+
+    beforeAll(() => {
+      // 1 MiB chunks (the server's smallest), so a 2.5 MiB file goes in three.
+      process.env.NEBULIS_UPLOAD_CHUNK_BYTES = String(1024 * 1024);
+      bytes = Buffer.alloc(Math.round(2.5 * 1024 * 1024));
+      for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 7919) % 251;
+      fs.writeFileSync(archive(), bytes);
+    });
+    afterAll(() => { delete process.env.NEBULIS_UPLOAD_CHUNK_BYTES; });
+
+    it('stopped after the first part, then uploaded again: only the missing parts go, and the sha256 is checked', async () => {
+      let asked = 0;
+      const stopped = await run(api => api.uploadProject(archive(), 'M31', { title: 'Project', isCancelled: () => ++asked > 1 }),
+        // Each attempt starts without the upload a previous attempt left in Settings.
+        () => { asked = 0; saved.delete('Nebulis/PendingUploads'); });
+      expect(stopped).toMatchObject({ stopped: true, sentBytes: 1024 * 1024, size: bytes.length });
+      // A stop is not a failure, and the progress keeps what reached the server.
+      expect(stopped.progress).toMatchObject({ failed: 0, filesDone: 0, filesTotal: 1, bytesDone: 1024 * 1024, bytesTotal: bytes.length });
+
+      const before = sentBodies.length;
+      const views: Array<{ bytesDone: number; filesTotal: number }> = [];
+      const record = await run(api => api.uploadProject(archive(), 'M31', { title: 'Project', onProgress: (v: { bytesDone: number; filesTotal: number }) => views.push(v) }),
+        () => { views.length = 0; });
+      // The resumed upload starts from what the server has, not from zero: the first view that knows the file says so.
+      expect(views.find(v => v.filesTotal > 0)?.bytesDone).toBe(1024 * 1024);
+      const sentNow = sentBodies.slice(before).map(r => r.endpoint);
+      // No new upload, and part 0 is not sent again.
+      expect(sentNow.filter(e => e === '/api/v1/uploads')).toEqual([]);
+      expect(sentNow.filter(e => /\/chunks\//.test(e)).map(e => e.replace(/.*\/chunks\//, ''))).toEqual(['1', '2']);
+      expect(record).toMatchObject({ chunked: true });
+      expect(JSON.stringify(record)).toContain('M31_project.zip');
+
+      const start = sentBodies.find(r => r.endpoint === '/api/v1/uploads');
+      const sha = spawnSync('sha256sum', [archive()]).stdout.toString().slice(0, 64);
+      expect((start?.body as { sha256: string }).sha256).toBe(sha);
+      // Done: nothing left to resume.
+      expect(JSON.parse(String(saved.get('Nebulis/PendingUploads')))).toEqual({});
+
+      const stored = await run(api => api.projects('M31'));
+      expect(JSON.stringify(stored)).toContain('M31_project.zip');
+    });
+
+    it('a server without /uploads gets the single POST', () => {
+      const m = evalPjsr(CORE_SOURCE, { File, FileInfo, ExternalProcess, Settings, console: { writeln: () => {} } });
+      const client = new m.NebulisClient(new m.NebulisSettings());
+      client.chunkedUploadMinBytes = 1;
+      client.request = () => ({ ok: false, error: 'Cannot POST', code: 'NOT_NEBULIS', statusCode: 404 });
+      const posts: string[] = [];
+      client.uploadFile = (endpoint: string) => { posts.push(endpoint); return { id: 'single' }; };
+      expect(client.uploadProjectArchive('M31', archive(), 'x')).toEqual({ id: 'single' });
+      expect(posts).toEqual(['/api/v1/library/objects/M31/project-archives']);
+    });
+
+    it('refuses what is not a project file, and tells a viewer key what to do', async () => {
+      const notProject = path.join(downloadDir, 'notes.txt');
+      fs.writeFileSync(notProject, 'x');
+      const err = await run(api => { try { api.uploadProject(notProject, 'M31'); } catch (e) { if (e === NEED) throw e; return e; } });
+      expect(err).toMatchObject({ code: 'UNSUPPORTED_FILE_TYPE' });
+      const m = loadScript();
+      expect(m.uploadError(Object.assign(new Error('Admin only'), { code: 'FORBIDDEN' })).message).toBe(m.ADMIN_KEY_NEEDED);
+    });
+  });
+
+  describe('publish(viewId, ref, options)', () => {
+    /** A PixInsight view and image window, enough for the export: the hidden copy writes a small file. */
+    function pixinsight(median: number) {
+      const view = { id: 'M31_final', isNull: false, image: { width: 4, height: 3, numberOfChannels: 3, isColor: true, median: () => median } };
+      class ImageWindow {
+        static activeWindow = { isNull: false, mainView: view };
+        static windowById(id: string) { return id === view.id ? ImageWindow.activeWindow : { isNull: true }; }
+        mainView = { beginProcess() {}, endProcess() {}, image: { assign() {} } };
+        saveAs(p: string) { fs.writeFileSync(p, 'jpeg-bytes'); return true; }
+        forceClose() {}
+      }
+      return { view, ImageWindow };
+    }
+
+    it('under two nights: a processing run ties them, and the object shows Processed', async () => {
+      const { ImageWindow } = pixinsight(0.2);
+      const uploads: Array<{ endpoint: string; fields: Record<string, string> }> = [];
+      const res = await run(api => {
+        const make = api.client;
+        api.client = () => {
+          const client = make();
+          client.uploadFile = (endpoint: string, _field: string, _file: string, fields: Record<string, string>) => {
+            uploads.push({ endpoint, fields });
+            return { id: 'img' };
+          };
+          return client;
+        };
+        (globalThis as Record<string, unknown>).ImageWindow = ImageWindow;
+        try {
+          return api.publish('M31_final', 'M31', { title: 'Final', nights: ['2026-01-01', '2024-10-08'], markProcessed: true });
+        } finally {
+          delete (globalThis as Record<string, unknown>).ImageWindow;
+        }
+      }, () => { uploads.length = 0; });
+      expect(res).toMatchObject({ view: 'M31_final', nights: ['2024-10-08', '2026-01-01'], format: 'jpeg', processed: true, image: { id: 'img' } });
+      expect(typeof res.runId).toBe('string');
+      // The upload counts as one file in the progress, not as a download that never started.
+      expect(res.progress).toMatchObject({ filesTotal: 1, filesDone: 1 });
+      expect(res.progress.text).not.toMatch(/Preparing/);
+      expect(uploads).toEqual([{ endpoint: '/api/v1/library/objects/M31/sessions/2026-01-01/processed-images',
+        fields: { title: 'Final', runId: res.runId } }]);
+      const objects = await run(api => api.objects('M31'));
+      expect(objects[0].processingStatus).toBe('processed');
+    });
+
+    it('refuses a linear view unless asked', () => {
+      const { view } = pixinsight(0.001);
+      const m = loadScript();
+      expect(() => m.runPublish({}, { id: 'M31' }, view, {}, {})).toThrow(/looks linear/);
+    });
+  });
+
+  it('an ambiguous name lists the candidates instead of guessing', () => {
+    const m = loadScript();
+    const objects = [{ id: 'NGC7000', name: 'North America Nebula' }, { id: 'IC5070', name: 'Pelican Nebula' }];
+    expect(() => m.resolveObject(objects, 'nebula')).toThrow(/NGC7000, IC5070/);
+    expect(m.resolveObject(objects, 'ngc 7000').id).toBe('NGC7000');
+    expect(m.resolveObject(objects, 'pelican').id).toBe('IC5070');
   });
 });

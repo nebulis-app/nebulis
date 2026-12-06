@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { registerUser, loginUser, verifyToken, getUserById, getUserCount, getAllUsers, deleteUser, updateUserPassword, updateUserRole, updateUserProfile, getUserTokenVersion, isOnlyPasswordAdmin } from '../lib/auth.js';
+import { registerUser, loginUser, verifyToken, verifyApiKey, API_KEY_PREFIX, getUserById, getUserCount, getAllUsers, deleteUser, updateUserPassword, updateUserRole, updateUserProfile, getUserTokenVersion, isOnlyPasswordAdmin } from '../lib/auth.js';
 import { listIdentities, unlinkIdentity } from '../lib/oidc/identities.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { clearSessionCookie, sessionToken, setSessionCookie } from '../lib/sessionCookie.js';
@@ -124,9 +124,37 @@ router.post('/logout', (_req: Request, res: Response) => {
   res.apiSuccess({ ok: true });
 });
 
-// Get current user (validate token)
+/** A personal API key sent as `X-API-Key`, or as `Authorization: Bearer neb-…`. */
+function apiKeyFrom(req: Request): string | null {
+  const header = req.headers['x-api-key'];
+  if (typeof header === 'string' && header.length > 0) return header;
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith(`Bearer ${API_KEY_PREFIX}`)) return authHeader.slice(7);
+  return null;
+}
+
+// Get current user (validate token), or the owner of a personal API key: a script asks who its key acts as.
 router.get('/me', async (req: Request, res: Response) => {
   try {
+    const apiKey = apiKeyFrom(req);
+    if (apiKey) {
+      const owner = verifyApiKey(apiKey);
+      const keyUser = owner ? getUserById(owner.userId) : undefined;
+      if (!keyUser) {
+        res.apiError(401, 'INVALID_API_KEY', 'This API key is not valid. Create one in Settings → API keys.');
+        return;
+      }
+      res.apiSuccess({
+        id: keyUser.id,
+        username: keyUser.username,
+        displayName: keyUser.displayName,
+        email: keyUser.email,
+        createdAt: keyUser.createdAt,
+        role: keyUser.role,
+        viaApiKey: true,
+      });
+      return;
+    }
     const token = extractToken(req);
     if (!token) {
       res.apiError(401, 'NO_TOKEN', 'Authentication required');

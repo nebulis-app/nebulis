@@ -1,11 +1,13 @@
 /**
  * @fileoverview PixInsight update-repository packaging.
  *
- * Packages the Nebulis PJSR connector script (`server/assets/pixinsight/NebulisConnector.js`)
- * into deterministic `.tar.gz` / `.zip` bundles with SHA-1 checksums, and builds the
- * `updates.xri` manifest PixInsight reads under Resources > Updates > Manage Repositories.
+ * Packages the Nebulis PJSR connector into deterministic `.tar.gz` / `.zip` bundles with SHA-1
+ * checksums, and builds the `updates.xri` manifest PixInsight reads under Resources > Updates >
+ * Manage Repositories. The connector is two files in `server/assets/pixinsight/`:
+ * `NebulisCore.js` (settings, API client, helpers; no window, so other scripts can include it)
+ * and `NebulisConnector.js` (the dialog, which includes the core). Both always ship together.
  *
- * The script's `NEBULIS_VERSION` is rewritten to the running app version on the way out,
+ * The core's `NEBULIS_VERSION` is rewritten to the running app version on the way out,
  * so the plugin, the packages and the manifest can never disagree with the server.
  */
 
@@ -21,31 +23,42 @@ const __dirname = path.dirname(__filename);
 
 /** Install path inside the PixInsight package (relative to the PixInsight install dir). */
 export const PACKAGE_SCRIPT_PATH = 'src/scripts/Nebulis/NebulisConnector.js';
+/** The core the connector includes (`#include "NebulisCore.js"`), next to it. */
+export const PACKAGE_CORE_PATH = 'src/scripts/Nebulis/NebulisCore.js';
 
 export interface PixInsightRepoArtifacts {
   version: string;
   /** PixInsight XRI release date (YYYYMMDD). */
   releaseDate: string;
   scriptContent: string;
+  /** NebulisCore.js, version-pinned. */
+  coreContent: string;
   tarGzBuffer: Buffer;
   tarGzSha1: string;
   zipBuffer: Buffer;
   zipSha1: string;
   updatesXri: string;
-  /** mtimeMs of the source script plus the app version this was built for. */
+  /** mtimeMs of both source files plus the app version this was built for. */
   cacheKey: string;
 }
 
 let cachedArtifacts: PixInsightRepoArtifacts | null = null;
 
-/** Locates NebulisConnector.js: source tree, bundled server, `pkg` snapshot, or an env override. */
-export function resolveConnectorScriptPath(): string {
+/** Finds `<name>.js` (or `.pjsr`): source tree, bundled server, `pkg` snapshot, or beside an env override. */
+function resolvePixInsightAsset(name: string): string {
   const override = process.env.PIXINSIGHT_CONNECTOR_PATH;
-  if (override && fs.existsSync(override)) return override;
+  // The release builds stage the scripts as `.pjsr`: `pkg` compiles every `.js` it is told to
+  // include into bytecode, and these files (PJSR `#` directives) are not valid Node JavaScript.
+  const files = [`${name}.js`, `${name}.pjsr`];
+  if (override && fs.existsSync(override)) {
+    if (name === 'NebulisConnector') return override;
+    for (const f of files) {
+      const beside = path.join(path.dirname(override), f);
+      if (fs.existsSync(beside)) return beside;
+    }
+  }
 
-  // The release builds stage the script as `.pjsr`: `pkg` compiles every `.js` it is told to
-  // include into bytecode, and this file (PJSR `#engine` directive) is not valid Node JavaScript.
-  const rels = ['NebulisConnector.js', 'NebulisConnector.pjsr'].map(f => path.join('assets', 'pixinsight', f));
+  const rels = files.map(f => path.join('assets', 'pixinsight', f));
   const roots = [
     path.resolve(__dirname, '..'),                    // server/lib → server/assets
     __dirname,                                        // bundled beside index.cjs
@@ -58,7 +71,17 @@ export function resolveConnectorScriptPath(): string {
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
   }
-  throw new Error(`NebulisConnector.js not found. Looked in: ${candidates.join(', ')}`);
+  throw new Error(`${name}.js not found. Looked in: ${candidates.join(', ')}`);
+}
+
+/** Locates NebulisConnector.js (the dialog). */
+export function resolveConnectorScriptPath(): string {
+  return resolvePixInsightAsset('NebulisConnector');
+}
+
+/** Locates NebulisCore.js, which the connector includes. Beside PIXINSIGHT_CONNECTOR_PATH when that is set. */
+export function resolveConnectorCorePath(): string {
+  return resolvePixInsightAsset('NebulisCore');
 }
 
 /** The running app's version from the package.json stub the build writes (same candidates as /meta/version). */
@@ -81,12 +104,20 @@ export function getAppVersion(): string {
 
 const VERSION_DECL = /var\s+NEBULIS_VERSION\s*=\s*["'][^"']*["']/;
 
-/** Reads the script and pins `NEBULIS_VERSION` to the app version. */
-export function readConnectorScript(appVersion: string = getAppVersion()): string {
-  const content = fs.readFileSync(resolveConnectorScriptPath(), 'utf8');
+function pinVersion(content: string, appVersion: string): string {
   return VERSION_DECL.test(content)
     ? content.replace(VERSION_DECL, `var NEBULIS_VERSION = ${JSON.stringify(appVersion)}`)
     : content;
+}
+
+/** Reads the dialog script (its version comes from the core, but a declaration there is pinned too). */
+export function readConnectorScript(appVersion: string = getAppVersion()): string {
+  return pinVersion(fs.readFileSync(resolveConnectorScriptPath(), 'utf8'), appVersion);
+}
+
+/** Reads the core and pins `NEBULIS_VERSION` to the app version. */
+export function readConnectorCore(appVersion: string = getAppVersion()): string {
+  return pinVersion(fs.readFileSync(resolveConnectorCorePath(), 'utf8'), appVersion);
 }
 
 /** The version the script itself declares (after pinning, this equals the app version). */
@@ -130,7 +161,8 @@ export function generateUpdatesXri(options: {
             Nebulis Connector for PixInsight (v${xmlEscape(options.version)})
          </title>
          <remove>
-            ${PACKAGE_SCRIPT_PATH}
+            ${PACKAGE_SCRIPT_PATH},
+            ${PACKAGE_CORE_PATH}
          </remove>
          <description>
             <p>
@@ -143,9 +175,15 @@ export function generateUpdatesXri(options: {
 `;
 }
 
+/** One file of a package: its content and its path under the PixInsight install folder. */
+export interface PackageFile {
+  name: string;
+  content: string | Buffer;
+}
+
 function buildArchive(
   kind: 'tar' | 'zip',
-  scriptContent: string | Buffer,
+  files: PackageFile[],
   entryDate: Date,
 ): Promise<{ buffer: Buffer; sha1: string }> {
   return new Promise((resolve, reject) => {
@@ -157,44 +195,52 @@ function buildArchive(
       resolve({ buffer, sha1: crypto.createHash('sha1').update(buffer).digest('hex') });
     });
     archive.on('error', reject);
-    archive.append(scriptContent, { name: PACKAGE_SCRIPT_PATH, date: entryDate, mode: 0o644 });
+    for (const f of files) archive.append(f.content, { name: f.name, date: entryDate, mode: 0o644 });
     void archive.finalize();
   });
 }
 
 /** `.tar.gz` bundle. Fixed entry date keeps the bytes (and so the SHA-1) stable between rebuilds. */
 export const buildTarGzPackage = (
-  scriptContent: string | Buffer,
+  files: PackageFile[],
   entryDate: Date = new Date(Date.UTC(2026, 0, 1)),
-) => buildArchive('tar', scriptContent, entryDate);
+) => buildArchive('tar', files, entryDate);
 
 /** `.zip` bundle, same layout and determinism rules as the tarball. */
 export const buildZipPackage = (
-  scriptContent: string | Buffer,
+  files: PackageFile[],
   entryDate: Date = new Date(Date.UTC(2026, 0, 1)),
-) => buildArchive('zip', scriptContent, entryDate);
+) => buildArchive('zip', files, entryDate);
 
-/** Compiled artifacts, cached until the script file or app version changes. */
+/** Compiled artifacts, cached until either script file or the app version changes. */
 export async function getPixInsightRepoArtifacts(forceRebuild = false): Promise<PixInsightRepoArtifacts> {
-  const scriptPath = resolveConnectorScriptPath();
-  const stat = fs.statSync(scriptPath);
+  const scriptStat = fs.statSync(resolveConnectorScriptPath());
+  const coreStat = fs.statSync(resolveConnectorCorePath());
   const appVersion = getAppVersion();
-  const cacheKey = `${stat.mtimeMs}:${appVersion}`;
+  const cacheKey = `${scriptStat.mtimeMs}:${coreStat.mtimeMs}:${appVersion}`;
   if (!forceRebuild && cachedArtifacts && cachedArtifacts.cacheKey === cacheKey) return cachedArtifacts;
 
   const scriptContent = readConnectorScript(appVersion);
-  const entryDate = new Date(Date.UTC(stat.mtime.getUTCFullYear(), stat.mtime.getUTCMonth(), stat.mtime.getUTCDate()));
-  const releaseDate = formatXriReleaseDate(stat.mtime);
+  const coreContent = readConnectorCore(appVersion);
+  // The newer of the two files dates the release.
+  const mtime = scriptStat.mtimeMs >= coreStat.mtimeMs ? scriptStat.mtime : coreStat.mtime;
+  const entryDate = new Date(Date.UTC(mtime.getUTCFullYear(), mtime.getUTCMonth(), mtime.getUTCDate()));
+  const releaseDate = formatXriReleaseDate(mtime);
 
+  const files: PackageFile[] = [
+    { name: PACKAGE_CORE_PATH, content: coreContent },
+    { name: PACKAGE_SCRIPT_PATH, content: scriptContent },
+  ];
   const [tarGz, zip] = await Promise.all([
-    buildTarGzPackage(scriptContent, entryDate),
-    buildZipPackage(scriptContent, entryDate),
+    buildTarGzPackage(files, entryDate),
+    buildZipPackage(files, entryDate),
   ]);
 
   cachedArtifacts = {
     version: appVersion,
     releaseDate,
     scriptContent,
+    coreContent,
     tarGzBuffer: tarGz.buffer,
     tarGzSha1: tarGz.sha1,
     zipBuffer: zip.buffer,

@@ -25,18 +25,20 @@ import { stmts } from '../../server/lib/library/objects';
 import { getArchiveDir } from '../../server/lib/library/archiveFolders';
 import { commitSource } from '../../server/lib/library/librarySources';
 import db from '../../server/lib/db';
+import { CONNECTOR_SOURCE, loadConnector } from './helpers/pixinsightScript';
 
 /**
- * The PixInsight connector (server/assets/pixinsight/NebulisConnector.js) is written in PJSR and
+ * The PixInsight connector (server/assets/pixinsight/NebulisCore.js, which holds the API client, and
+ * NebulisConnector.js, the dialog) is written in PJSR and
  * cannot run in CI, so this file is what keeps it honest. It does two things:
  *
  *   1. Pins the exact list of server endpoints the script calls. Add a call to the script and this
  *      fails until the endpoint is listed (and covered) here.
  *   2. Calls each of those endpoints on the real router and checks every response field the script
- *      reads. Rename or reshape one and this fails: update NebulisConnector.js in the same commit.
+ *      reads. Rename or reshape one and this fails: update the connector in the same commit.
  */
 
-const SCRIPT = fs.readFileSync(path.join(process.cwd(), 'server', 'assets', 'pixinsight', 'NebulisConnector.js'), 'utf8');
+const SCRIPT = CONNECTOR_SOURCE;
 
 let server: http.Server;
 let baseUrl: string;
@@ -83,13 +85,7 @@ afterAll(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
-// PJSR `#directives` are not JavaScript; stripping them lets Node evaluate the script's pure logic.
-function loadScript() {
-  const code = SCRIPT.replace(/^#.*$/gm, '// pjsr directive');
-  const mod: { exports: any } = { exports: {} }; // eslint-disable-line @typescript-eslint/no-explicit-any
-  new Function('module', 'exports', code)(mod, mod.exports);
-  return mod.exports;
-}
+const loadScript = loadConnector;
 
 type Env = { ok: boolean; data: any; error?: { code: string; message: string } }; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function api(method: string, p: string, body?: unknown): Promise<{ status: number; body: Env }> {

@@ -2638,20 +2638,24 @@ function revealFolderCommand(platform, dir) {
 }
 
 /**
- * The programs that put `text` on the clipboard, to try in order. All take the text as an argument, none
- * reads it from standard input: AppleScript on macOS, PowerShell on Windows, wl-copy, xclip or xsel on Linux.
+ * The programs that put `text` on the clipboard, to try in order: pbcopy (then AppleScript) on macOS,
+ * PowerShell on Windows, wl-copy, xclip or xsel on Linux. The text is always an argument: a shell pipes
+ * its `$1` into the tool, so nothing in a path is ever run.
  */
 function copyTextCommands(platform, text) {
    var value = String(text);
+   var pipe = "printf %s \"$1\" | ";
    if (platform === "MACOSX") {
       var quoted = "\"" + value.split("\\").join("\\\\").split("\"").join("\\\"") + "\"";
-      return [{ program: "osascript", args: ["-e", "set the clipboard to " + quoted] }];
+      return [
+         { program: "/bin/sh", args: ["-c", pipe + "/usr/bin/pbcopy", "sh", value] },
+         { program: "/usr/bin/osascript", args: ["-e", "set the clipboard to " + quoted] }
+      ];
    }
    if (platform === "MSWindows") {
       var script = "Set-Clipboard -Value '" + value.split("'").join("''") + "'";
       return [{ program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(script)] }];
    }
-   var pipe = "printf %s \"$1\" | ";
    return [
       { program: "sh", args: ["-c", pipe + "wl-copy", "sh", value] },
       { program: "sh", args: ["-c", pipe + "xclip -selection clipboard", "sh", value] },
@@ -2659,35 +2663,45 @@ function copyTextCommands(platform, text) {
    ];
 }
 
-/** Runs a short command and waits for it, up to 5 s: true when it ran and exited with 0. */
+/**
+ * Runs a short command and waits for it, up to 10 s: { ok, why }. `ok` when it ran and exited with 0;
+ * `why` says what went wrong otherwise ("not started", "exit 1: <its error output>", "timed out").
+ */
 function runShortCommand(cmd) {
-   if (typeof ExternalProcess === "undefined") return false;
+   if (typeof ExternalProcess === "undefined") return { ok: false, why: "no ExternalProcess" };
    try {
       var proc = new ExternalProcess;
-      if (!proc.start(cmd.program, cmd.args)) return false;
+      if (!proc.start(cmd.program, cmd.args)) return { ok: false, why: "not started" };
       var t0 = Date.now();
-      while ((proc.isStarting || proc.isRunning) && Date.now() - t0 < 5000) {
+      while ((proc.isStarting || proc.isRunning) && Date.now() - t0 < 10000) {
          processUIMessages();
          sleepMs(20);
       }
       if (proc.isRunning) {
          try { proc.terminate(); } catch (e) {}
-         return false;
+         return { ok: false, why: "timed out" };
       }
-      return proc.exitCode === 0;
+      if (proc.exitCode === 0) return { ok: true, why: "" };
+      var err = "";
+      try { err = String(proc.stderr.utf8ToString()).trim().split("\n")[0]; } catch (e2) { err = ""; }
+      return { ok: false, why: "exit " + proc.exitCode + (err ? ": " + err : "") };
    } catch (e) {
-      return false;
+      return { ok: false, why: e.message || String(e) };
    }
 }
 
-/** Puts `text` on the clipboard. Returns false when no program here could. */
+/** Puts `text` on the clipboard: { ok, tried }. `tried` names each tool that failed, and why. */
 function copyToClipboard(text) {
    var platform = typeof corePlatform !== "undefined" ? corePlatform : "";
    var cmds = copyTextCommands(platform, text);
+   var tried = [];
    for (var i = 0; i < cmds.length; ++i) {
-      if (runShortCommand(cmds[i])) return true;
+      var r = runShortCommand(cmds[i]);
+      if (r.ok) return { ok: true, tried: tried };
+      var tool = cmds[i].program === "/bin/sh" || cmds[i].program === "sh" ? cmds[i].args[1].split("| ")[1] : cmds[i].program;
+      tried.push(tool + ": " + r.why);
    }
-   return false;
+   return { ok: false, tried: tried };
 }
 
 /**
@@ -2708,7 +2722,7 @@ function revealFolder(path) {
          return "";
       }
    }
-   return runShortCommand(cmd) ? dir : "";
+   return runShortCommand(cmd).ok ? dir : "";
 }
 
 /** The lights part of a download's summary, as the dialog shows it. */
@@ -3200,6 +3214,7 @@ if (typeof module !== "undefined" && module.exports) {
       downloadSizeText: downloadSizeText,
       revealFolderCommand: revealFolderCommand,
       copyTextCommands: copyTextCommands,
+      copyToClipboard: copyToClipboard,
       API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,

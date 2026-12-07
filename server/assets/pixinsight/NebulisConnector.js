@@ -1056,16 +1056,17 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    destinationSizer.add(this.showFolderButton);
    destinationSizer.addStretch();
 
-   var whereSizer = new VerticalSizer;
-   whereSizer.spacing = 2;
-   whereSizer.add(destinationSizer);
-   whereSizer.add(this.downloadSizeLabel);
+   // Two rows: on one, the destination with its two buttons squeezed "Go to Calibration Library" until its text was cut.
+   var goSizer = new HorizontalSizer;
+   goSizer.spacing = 8;
+   goSizer.add(this.downloadSizeLabel, 100);
+   goSizer.add(this.openCalTabButton);
+   goSizer.add(this.downloadButton);
 
-   var actionSizer = new HorizontalSizer;
-   actionSizer.spacing = 8;
-   actionSizer.add(whereSizer, 100);
-   actionSizer.add(this.openCalTabButton);
-   actionSizer.add(this.downloadButton);
+   var actionSizer = new VerticalSizer;
+   actionSizer.spacing = 4;
+   actionSizer.add(destinationSizer);
+   actionSizer.add(goSizer);
 
    var tab1Sizer = new VerticalSizer;
    tab1Sizer.spacing = 8;
@@ -1883,10 +1884,11 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    /** The lights folder, as Destination shows it, on the clipboard. */
    this.copyDestination = function() {
       var path = this.selectedObject ? this.lightsDirOf(this.selectedObject) : nebulisConfig.getResolvedLightsDir("Target");
-      if (copyToClipboard(path)) {
+      var copy = copyToClipboard(path);
+      if (copy.ok) {
          this.log("Copied to the clipboard: " + path);
       } else {
-         this.log("Could not reach the clipboard here. The lights folder is: " + path);
+         this.log("Could not reach the clipboard here (" + copy.tried.join("; ") + "). The lights folder is: " + path);
       }
    };
 

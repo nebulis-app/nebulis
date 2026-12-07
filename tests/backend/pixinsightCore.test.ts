@@ -437,7 +437,7 @@ describe('the size of a download, and the room on the disk (jjmartres/nebulis#99
 
   it('shows in the dialog, counts again when a tick changes, and asks before a download the disk cannot hold', () => {
     // Under the destination, beside Download: in the options column it pushed the Tick buttons into the nights list.
-    expect(DIALOG_SOURCE).toContain('whereSizer.add(this.downloadSizeLabel)');
+    expect(DIALOG_SOURCE).toContain('goSizer.add(this.downloadSizeLabel, 100)');
     expect(DIALOG_SOURCE).not.toContain('downloadOptionsSizer.add(this.downloadSizeLabel)');
     for (const hook of ['this.filterTree.onNodeUpdated', 'this.keptOnlyCheck.onCheck', 'this.zipCheck.onCheck', 'this.calibrationCheck.onCheck']) {
       const body = DIALOG_SOURCE.slice(DIALOG_SOURCE.indexOf(hook), DIALOG_SOURCE.indexOf('};', DIALOG_SOURCE.indexOf(hook)));
@@ -459,9 +459,11 @@ describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
     expect(core.revealFolderCommand('Linux', '/home/astro/M31')).toEqual({ program: 'xdg-open', args: ['/home/astro/M31'] });
   });
 
-  it('quotes the path for AppleScript, backslashes and quotes included', () => {
-    const [cmd] = core.copyTextCommands('MACOSX', '/Users/astro/Say "hi"\\x');
-    expect(cmd).toEqual({ program: 'osascript', args: ['-e', 'set the clipboard to "/Users/astro/Say \\"hi\\"\\\\x"'] });
+  it('copies with pbcopy on macOS, the path as an argument, then AppleScript with the path quoted', () => {
+    const [pb, osa] = core.copyTextCommands('MACOSX', '/Users/astro/Say "hi"\\x');
+    // osascript alone failed in PixInsight on macOS: pbcopy comes first.
+    expect(pb).toEqual({ program: '/bin/sh', args: ['-c', 'printf %s "$1" | /usr/bin/pbcopy', 'sh', '/Users/astro/Say "hi"\\x'] });
+    expect(osa).toEqual({ program: '/usr/bin/osascript', args: ['-e', 'set the clipboard to "/Users/astro/Say \\"hi\\"\\\\x"'] });
   });
 
   it('quotes the path for PowerShell', () => {
@@ -481,6 +483,22 @@ describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
     // The same command with cat for the clipboard prints the path as it is.
     const out = spawnSync(cmds[0].program, [cmds[0].args[0], cmds[0].args[1].replace('wl-copy', 'cat'), ...cmds[0].args.slice(2)]);
     expect(out.stdout.toString()).toBe(tricky);
+  });
+
+  it('says which tool failed and why when none reaches the clipboard', () => {
+    class ExternalProcess {
+      isStarting = false; isRunning = false; exitCode = 1;
+      stderr = { utf8ToString: () => 'No pasteboard\nmore' };
+      start(program: string) { return program !== '/usr/bin/osascript'; }
+      terminate() {}
+    }
+    const m = evalPjsr(CORE_SOURCE, { ExternalProcess, corePlatform: 'MACOSX', console: { writeln: () => {} } });
+    expect(m.copyToClipboard('/x')).toEqual({ ok: false, tried: ['/usr/bin/pbcopy: exit 1: No pasteboard', '/usr/bin/osascript: not started'] });
+  });
+
+  it('puts the destination and its two buttons on a row of their own, so Go to Calibration Library keeps its text', () => {
+    expect(DIALOG_SOURCE).toMatch(/actionSizer\.add\(destinationSizer\);\s*actionSizer\.add\(goSizer\);/);
+    expect(DIALOG_SOURCE).toMatch(/goSizer\.add\(this\.downloadSizeLabel, 100\);\s*goSizer\.add\(this\.openCalTabButton\);\s*goSizer\.add\(this\.downloadButton\);/);
   });
 
   it('puts Copy path and Show folder next to the destination, and says so after a download', () => {

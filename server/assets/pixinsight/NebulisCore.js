@@ -2627,6 +2627,147 @@ function downloadSizeText(est) {
 }
 
 // ----------------------------------------------------------------------------
+// The new nights of every object at once (jjmartres/nebulis#98)
+// ----------------------------------------------------------------------------
+
+/**
+ * What Fetch new nights would bring, without downloading. An object counts when it was downloaded here before
+ * (a sub-frame of it is in its lights folder); its new nights are the ones after the last night on disk with no
+ * sub-frame here yet. An older night left out on purpose, or a night taken with some filters only, stays as it is,
+ * and an object never downloaded is left for a first download by hand.
+ * `options`: { keptOnly (default true), isCancelled() }. `sizeOf(path)` gives a local file's size or -1, and
+ * `folderExists(path)` says whether a folder is there; both read the disk when left out.
+ * Returns { objects: [{ object, nights, files, bytes }], files, bytes, checked, errors: [{ object, message }] }.
+ */
+function planNewNights(client, objects, options, sizeOf, folderExists) {
+   var opts = options || {};
+   var size = sizeOf || localFileSize;
+   var exists = folderExists || function(p) { return typeof File !== "undefined" && File.directoryExists(p); };
+   var out = { objects: [], files: 0, bytes: 0, checked: 0, errors: [] };
+   var list = objects || [];
+   for (var i = 0; i < list.length; ++i) {
+      if (opts.isCancelled && opts.isCancelled()) break;
+      var obj = list[i];
+      var objId = obj.id || obj.name;
+      var folders = objectFolders(client.config, obj);
+      if (!exists(folders.workspace)) continue;
+      out.checked++;
+      try {
+         var sessions = client.fetchSessions(objId);
+         var dates = [];
+         for (var s = 0; s < sessions.length; ++s) {
+            if (sessions[s].date && dates.indexOf(sessions[s].date) < 0) dates.push(sessions[s].date);
+         }
+         if (dates.length === 0) continue;
+         var plan = planSubframeFiles(client.listSubframes(objId, { dates: dates, filters: [], keptOnly: opts.keptOnly !== false }),
+                                      folders.lights, size);
+         // The last night with a sub-frame on disk: what comes after it is new.
+         var last = "";
+         for (var k = 0; k < plan.skip.length; ++k) {
+            if (String(plan.skip[k].file.night) > last) last = String(plan.skip[k].file.night);
+         }
+         if (!last) continue;
+         var started = {};
+         for (var h = 0; h < plan.skip.length; ++h) started[plan.skip[h].file.night] = true;
+         var item = { object: obj, nights: [], files: 0, bytes: 0 };
+         for (var f = 0; f < plan.fetch.length; ++f) {
+            var file = plan.fetch[f].file;
+            var night = String(file.night);
+            if (night <= last || started[night]) continue;
+            if (item.nights.indexOf(night) < 0) item.nights.push(night);
+            item.files++;
+            item.bytes += file.size || 0;
+         }
+         if (item.nights.length === 0) continue;
+         item.nights.sort();
+         out.objects.push(item);
+         out.files += item.files;
+         out.bytes += item.bytes;
+      } catch (e) {
+         out.errors.push({ object: obj.name || objId, message: e.message });
+      }
+   }
+   return out;
+}
+
+/**
+ * Downloads a planNewNights plan, one object after the other, as Download does for each: every filter of the
+ * new nights, the same kept-only choice, the matched calibration unless `options.calibrations` is false.
+ * A stop ends the run after the current file. Returns { objects: [{ object, nights, result | error }], stopped }.
+ */
+function runNewNights(client, plan, options, hooks) {
+   var opts = options || {};
+   var h = hooks || {};
+   var log = h.log || function() {};
+   var out = { objects: [], stopped: false };
+   var items = plan.objects || [];
+   for (var i = 0; i < items.length; ++i) {
+      if (h.isCancelled && h.isCancelled()) { out.stopped = true; break; }
+      var item = items[i];
+      log("Object " + (i + 1) + " of " + items.length + ": " + (item.object.name || item.object.id) + ", " +
+          item.nights.length + " new night(s)");
+      try {
+         var r = runDownload(client, item.object, { dates: item.nights, filters: [], keptOnly: opts.keptOnly !== false },
+                             { calibrations: opts.calibrations !== false }, h);
+         out.objects.push({ object: item.object, nights: item.nights, result: r });
+         if (r.stopped) { out.stopped = true; break; }
+      } catch (e) {
+         log("Could not download " + (item.object.name || item.object.id) + ": " + e.message);
+         out.objects.push({ object: item.object, nights: item.nights, error: e.message });
+      }
+   }
+   return out;
+}
+
+/** What a planNewNights plan will bring, for the question before the download. */
+function newNightsPlanText(plan) {
+   var lines = [];
+   if (plan.objects.length === 0) {
+      lines.push(plan.checked > 0
+         ? "No new night: the " + plan.checked + " object(s) downloaded here are up to date."
+         : "No object downloaded here yet: download an object once, from its nights, and Fetch new nights keeps it up to date.");
+   } else {
+      lines.push("New nights for " + plan.objects.length + " object(s):");
+      for (var i = 0; i < plan.objects.length; ++i) {
+         var it = plan.objects[i];
+         lines.push("• " + (it.object.name || it.object.id) + ": " + it.nights.join(", ") + " (" + it.files + " sub-frame(s), " +
+                    formatBytes(it.bytes) + ")");
+      }
+      lines.push("");
+      lines.push("In all: " + plan.files + " sub-frame(s), " + formatBytes(plan.bytes) + ", with every filter of these nights" +
+                 ", plus their matching calibration when it is ticked.");
+   }
+   if (plan.errors.length > 0) {
+      lines.push("");
+      lines.push("Could not check:");
+      for (var e = 0; e < plan.errors.length; ++e) lines.push("• " + plan.errors[e].object + ": " + plan.errors[e].message);
+   }
+   return lines.join("\n");
+}
+
+/** The summary after runNewNights: one line per object. */
+function newNightsSummaryText(run) {
+   var lines = [run.stopped ? "Fetch new nights stopped." : "New nights fetched.", ""];
+   for (var i = 0; i < run.objects.length; ++i) {
+      var o = run.objects[i];
+      var name = o.object.name || o.object.id;
+      if (o.error) {
+         lines.push("• " + name + ": failed, " + o.error);
+         continue;
+      }
+      var l = o.result.lights;
+      var parts = [o.nights.length + " night(s)", l.downloaded + " file(s) downloaded"];
+      if (l.failed && l.failed.length > 0) parts.push(l.failed.length + " failed");
+      if (o.result.calibration && o.result.calibration.needed) parts.push(o.result.calibration.downloaded + " calibration set(s)");
+      if (o.result.calibrationError) parts.push("calibration not fetched");
+      lines.push("• " + name + ": " + parts.join(", "));
+   }
+   if (run.stopped) lines.push("", "Fetch new nights again to get the rest: the files already here are skipped.");
+   else lines.push("", "Next, in WBPP: + Directory with each object's lights folder, as after Download.");
+   return lines.join("\n");
+}
+
+// ----------------------------------------------------------------------------
 // The downloaded folders, for WBPP's + Directory (jjmartres/nebulis#102)
 // ----------------------------------------------------------------------------
 
@@ -2958,6 +3099,10 @@ var CONNECTOR_HELP = [
            "<p><b>Download</b> writes the lights into a folder per night and filter, and the calibration next to them. " +
            "An object shot through several rigs gets one folder per rig, so WBPP never mixes them. Click it again " +
            "(<b>Stop</b>) to stop: the cut files stay, to resume next time.</p>" +
+           "<p><b>Fetch new nights</b>, next to <b>Refresh</b>, does it for every object at once: for each object " +
+           "downloaded here, it finds the nights taken since its last night on disk, says what it found and how much, " +
+           "and asks before downloading them, one object after the other, with every filter and, when ticked, the " +
+           "matching calibration. An older night left out stays out, and an object never downloaded is left alone.</p>" +
            "<p>Then, in WBPP, <i>+ Directory</i> wants the lights folder: <b>Copy path</b>, under the object's details, puts it " +
            "on the clipboard to paste in WBPP's folder dialog, and <b>Show folder</b> opens the object's folder in Finder, " +
            "Explorer or your file manager.</p>" },
@@ -3153,6 +3298,37 @@ var NebulisAPI = {
                               { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated });
    },
 
+   /**
+    * The new nights of every object downloaded here, as Fetch new nights finds them, without downloading:
+    * { objects: [{ object, nights, files, bytes }], files, bytes, checked, errors }. Options: { keptOnly }.
+    */
+   newNights: function(options) {
+      var opts = options || {};
+      var client = this.client();
+      var plan = planNewNights(client, client.fetchObjects(), { keptOnly: opts.keptOnly !== false });
+      for (var i = 0; i < plan.objects.length; ++i) {
+         var o = plan.objects[i].object;
+         plan.objects[i].object = { id: o.id, name: o.name || o.id };
+      }
+      return plan;
+   },
+
+   /**
+    * Downloads the new nights of every object downloaded here, one object after the other, as Fetch new nights
+    * in Library & Download does. Options: { keptOnly, calibrations (default true), onProgress, isCancelled, onLog }.
+    * Returns { plan, objects: [{ object, nights, result | error }], stopped, progress }.
+    */
+   fetchNewNights: function(options) {
+      var opts = options || {};
+      var client = this.client();
+      var plan = planNewNights(client, client.fetchObjects(), { keptOnly: opts.keptOnly !== false });
+      return withProgress(opts, function(hooks) {
+         var run = runNewNights(client, plan, { keptOnly: opts.keptOnly !== false, calibrations: opts.calibrations !== false }, hooks);
+         run.plan = { files: plan.files, bytes: plan.bytes, checked: plan.checked, errors: plan.errors };
+         return run;
+      });
+   },
+
    /** The processed images already stored for the object (every night and the object's own), as the web app lists them. */
    images: function(ref) {
       var found = this.lookup(ref);
@@ -3234,6 +3410,10 @@ if (typeof module !== "undefined" && module.exports) {
       parseFreeSpace: parseFreeSpace,
       estimateDownload: estimateDownload,
       downloadSizeText: downloadSizeText,
+      planNewNights: planNewNights,
+      runNewNights: runNewNights,
+      newNightsPlanText: newNightsPlanText,
+      newNightsSummaryText: newNightsSummaryText,
       revealFolderCommand: revealFolderCommand,
       copyTextCommands: copyTextCommands,
       copyToClipboard: copyToClipboard,

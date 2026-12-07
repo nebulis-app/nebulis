@@ -842,10 +842,25 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       self.loadLibraryData();
    };
 
+   // Every object downloaded here, its nights after the last one on disk (jjmartres/nebulis#98).
+   this.fetchNewButton = new PushButton(this);
+   this.fetchNewButton.text = "Fetch new nights";
+   this.fetchNewButton.toolTip = "For every object downloaded here, download the nights taken since its last night on disk, " +
+                                 "with every filter and, when ticked, the matching calibration. It asks first.";
+   this.fetchNewButton.onClick = function() {
+      if (self.downloading) {
+         self.stopRequested = true;
+         self.fetchNewButton.text = "Stopping...";
+         return;
+      }
+      self.fetchNewNights();
+   };
+
    var searchSizer = new HorizontalSizer;
    searchSizer.spacing = 8;
    searchSizer.add(this.searchLabel);
    searchSizer.add(this.searchEdit, 100);
+   searchSizer.add(this.fetchNewButton);
    searchSizer.add(this.refreshButton);
 
    // Objects TreeBox
@@ -2148,6 +2163,77 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       }
       // The nights just fetched now show as downloaded; the ticks stay as they were.
       if (!this.zipCheck.checked) this.markDownloadedNights(false);
+      this.scheduleDownloadSize();
+      processUIMessages();
+      if (resultBox) resultBox.execute();
+   };
+
+   /**
+    * Fetch new nights: finds the nights each object downloaded here is missing since its last night on disk,
+    * says what it found and asks, then downloads them one object after the other (jjmartres/nebulis#98).
+    */
+   this.fetchNewNights = function() {
+      if (this.downloading) return;
+      if (!this.allObjects || this.allObjects.length === 0) {
+         (new MessageBox("No object loaded: connect to Nebulis first (Refresh).", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
+         return;
+      }
+      if (this.sizeTimer) this.sizeTimer.stop();
+      var dialog = this;
+      var keptOnly = this.keptOnlyCheck.checked;
+      this.log("Looking for new nights in " + this.allObjects.length + " object(s)...");
+      this.progressBar.setProgress(0, "Looking for new nights...");
+      processUIMessages();
+      var plan;
+      try {
+         plan = planNewNights(this.client, this.allObjects, { keptOnly: keptOnly });
+      } catch (err) {
+         this.log("Could not look for new nights: " + err.message);
+         (new MessageBox("Could not look for new nights: " + err.message, "Nebulis Error", StdIcon_Error, StdButton_Ok)).execute();
+         return;
+      } finally {
+         this.progressBar.setProgress(0, "");
+      }
+      var text = newNightsPlanText(plan);
+      this.log(text);
+      if (plan.objects.length === 0) {
+         (new MessageBox(text, "Nebulis", StdIcon_Information, StdButton_Ok)).execute();
+         return;
+      }
+      var room = freeDiskSpace(nebulisConfig.downloadDir);
+      if (room && room.free < plan.bytes) {
+         text += "\n\nNot enough room on " + room.volume + ": " + formatBytes(plan.bytes) + " needed, " + formatBytes(room.free) + " free.";
+      }
+      var answer = (new MessageBox(text + "\n\nDownload them?", "Nebulis", StdIcon_Question, StdButton_Yes, StdButton_No)).execute();
+      if (answer !== StdButton_Yes) return;
+
+      this.downloading = true;
+      this.stopRequested = false;
+      var buttonText = this.fetchNewButton.text;
+      this.fetchNewButton.text = "Stop";
+      this.progress.begin();
+      var resultBox = null;
+      try {
+         var run = runNewNights(this.client, plan, { keptOnly: keptOnly, calibrations: this.calibrationCheck.checked }, {
+            log: function(line) { dialog.log(line); },
+            progress: this.progress,
+            isCancelled: function() { return dialog.stopRequested; },
+            parallel: nebulisConfig.parallelDownloads
+         });
+         var summary = newNightsSummaryText(run);
+         this.log(summary);
+         resultBox = new MessageBox(summary, "Nebulis", StdIcon_Information, StdButton_Ok);
+      } catch (err) {
+         this.log("Fetch new nights failed: " + err.message);
+         resultBox = new MessageBox("Fetch new nights failed: " + err.message, "Nebulis Error", StdIcon_Error, StdButton_Ok);
+      } finally {
+         this.downloading = false;
+         this.stopRequested = false;
+         this.fetchNewButton.text = buttonText;
+         this.progress.end();
+      }
+      // The selected object's nights may be among them: they now show as downloaded.
+      if (this.selectedObject) this.markDownloadedNights(false);
       this.scheduleDownloadSize();
       processUIMessages();
       if (resultBox) resultBox.execute();

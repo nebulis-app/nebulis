@@ -524,3 +524,86 @@ describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
     expect(DIALOG_SOURCE).toContain('Copy path, under the object\'s details, puts the lights folder on the clipboard.');
   });
 });
+
+describe('the new nights of every object at once (jjmartres/nebulis#98)', () => {
+  const MB = 1024 * 1024;
+  const f = (night: string, name: string, filter = 'Ha') => ({ path: `p/${name}`, name, night, filter, planFilter: filter, size: MB });
+  const FILES: Record<string, ReturnType<typeof f>[]> = {
+    m31: [f('2026-10-01', 'old.fits'), f('2026-11-01', 'a.fits'), f('2026-11-01', 'b.fits', 'OIII'),
+          f('2026-12-01', 'c.fits'), f('2026-12-01', 'd.fits', 'OIII'), f('2026-12-03', 'e.fits')],
+    never: [f('2026-12-01', 'x.fits')],
+    m42: [f('2026-11-01', 'y.fits')],
+  };
+  const OBJECTS = [
+    { id: 'm31', name: 'Andromeda' },
+    { id: 'm33', name: 'Triangulum' },
+    { id: 'never', name: 'Never' },
+    { id: 'm42', name: 'Orion' },
+    { id: 'broken', name: 'Broken' },
+  ];
+
+  function setup() {
+    const m = loadCore();
+    m.nebulisConfig.downloadDir = '/astro';
+    const client = new m.NebulisClient(m.nebulisConfig);
+    client.fetchSessions = (id: string) => {
+      if (id === 'broken') throw new Error('Server is down');
+      return [...new Set((FILES[id] || []).map(x => x.night))].map(date => ({ date }));
+    };
+    const asked: unknown[] = [];
+    client.listSubframes = (id: string, pick: unknown) => { asked.push(pick); return FILES[id] || []; };
+    // On disk: Andromeda's 2026-11-01 (one filter of it) and Orion's only night; Triangulum was never downloaded.
+    const onDisk = new Set(['/astro/Andromeda/lights/2026-11-01/Ha/a.fits', '/astro/Orion/lights/2026-11-01/Ha/y.fits']);
+    const folders = new Set(['/astro/Andromeda', '/astro/Never', '/astro/Orion', '/astro/Broken']);
+    const plan = m.planNewNights(client, OBJECTS, {}, (p: string) => (onDisk.has(p) ? MB : -1), (p: string) => folders.has(p));
+    return { m, client, plan, asked };
+  }
+
+  it('finds the nights after the last one on disk, for the objects downloaded here only', () => {
+    const { plan, asked } = setup();
+    // An older night left out stays out, and so does the other filter of a night already started.
+    expect(plan.objects.map((o: { object: { id: string }; nights: string[]; files: number }) => [o.object.id, o.nights, o.files]))
+      .toEqual([['m31', ['2026-12-01', '2026-12-03'], 3]]);
+    expect(plan.files).toBe(3);
+    expect(plan.bytes).toBe(3 * MB);
+    // Triangulum has no folder: never asked. Never has a folder but nothing in it. Orion is up to date.
+    expect(plan.checked).toBe(4);
+    expect(plan.errors).toEqual([{ object: 'Broken', message: 'Server is down' }]);
+    expect(asked).toEqual(Array(3).fill({ dates: expect.any(Array), filters: [], keptOnly: true }));
+  });
+
+  it('says what it found before asking, and what came after', () => {
+    const { m, plan } = setup();
+    const text = m.newNightsPlanText(plan);
+    expect(text).toContain('New nights for 1 object(s):');
+    expect(text).toContain('• Andromeda: 2026-12-01, 2026-12-03 (3 sub-frame(s), 3.0 MB)');
+    expect(text).toContain('Could not check:\n• Broken: Server is down');
+    expect(m.newNightsPlanText({ objects: [], files: 0, bytes: 0, checked: 2, errors: [] }))
+      .toBe('No new night: the 2 object(s) downloaded here are up to date.');
+    expect(m.newNightsPlanText({ objects: [], files: 0, bytes: 0, checked: 0, errors: [] })).toContain('No object downloaded here yet');
+
+    const summary = m.newNightsSummaryText({ stopped: false, objects: [
+      { object: { name: 'Andromeda' }, nights: ['2026-12-01'], result: { lights: { downloaded: 3, failed: [] }, calibration: { needed: true, downloaded: 2 } } },
+      { object: { name: 'Orion' }, nights: ['2026-12-02'], error: 'Server is down' },
+    ] });
+    expect(summary).toContain('• Andromeda: 1 night(s), 3 file(s) downloaded, 2 calibration set(s)');
+    expect(summary).toContain('• Orion: failed, Server is down');
+    expect(summary).toContain('+ Directory');
+  });
+
+  it('stops before the next object when asked', () => {
+    const { m, client, plan } = setup();
+    const run = m.runNewNights(client, plan, {}, { isCancelled: () => true });
+    expect(run).toEqual({ objects: [], stopped: true });
+  });
+
+  it('has a Fetch new nights button that asks first, and a script call', () => {
+    expect(DIALOG_SOURCE).toContain('this.fetchNewButton.text = "Fetch new nights"');
+    expect(DIALOG_SOURCE).toContain('searchSizer.add(this.fetchNewButton)');
+    expect(DIALOG_SOURCE).toMatch(/newNightsPlanText\(plan\)[\s\S]{0,800}StdButton_Yes, StdButton_No/);
+    expect(DIALOG_SOURCE).toContain('runNewNights(this.client, plan,');
+    const m = loadCore();
+    expect(typeof m.NebulisAPI.newNights).toBe('function');
+    expect(typeof m.NebulisAPI.fetchNewNights).toBe('function');
+  });
+});

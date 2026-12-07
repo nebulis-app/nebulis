@@ -484,6 +484,112 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
      }
    : function NebulisSettingsDialogMock() {};
 
+/**
+ * The connector's own help: one topic at a time, picked in the list on the left (CONNECTOR_HELP in NebulisCore.js).
+ * Nebulis's Help page keeps the pictures; its address is at the bottom, to copy into a browser.
+ *
+ * @constructor
+ * @extends {Dialog}
+ */
+var NebulisHelpDialog = (typeof Dialog !== "undefined")
+   ? class NebulisHelpDialog extends Dialog {
+        constructor() {
+           super();
+           this.restyle();
+
+           var self = this;
+           this.windowTitle = "Nebulis Connector Help";
+           this.userResizable = true;
+           this.setScaledMinSize(780, 540);
+
+           var header = new Control(this);
+           header.backgroundColor = NEBULIS_COLORS.night;
+           header.styleSheet = "QWidget { background-color: " + NEBULIS_COLORS.nightCss + "; }";
+
+           var titleLabel = new Label(header);
+           titleLabel.useRichText = true;
+           titleLabel.text = "<b>Nebulis</b> <span style='color: " + NEBULIS_COLORS.mistCss + ";'>Help</span>";
+           titleLabel.styleSheet = "font-size: 13pt; color: " + NEBULIS_COLORS.amberCss + ";";
+
+           var subLabel = new Label(header);
+           subLabel.text = "How to use the connector, one part at a time.";
+           subLabel.styleSheet = "font-size: 9pt; color: " + NEBULIS_COLORS.slateCss + ";";
+
+           var headerSizer = new VerticalSizer;
+           headerSizer.margin = 10;
+           headerSizer.spacing = 2;
+           headerSizer.add(titleLabel);
+           headerSizer.add(subLabel);
+           header.sizer = headerSizer;
+
+           this.topicTree = new TreeBox(this);
+           this.topicTree.headerVisible = false;
+           this.topicTree.numberOfColumns = 1;
+           this.topicTree.rootDecoration = false;
+           this.topicTree.setScaledMinWidth(190);
+           this.topicTree.setScaledMaxWidth(230);
+           for (var i = 0; i < CONNECTOR_HELP.length; ++i) {
+              var node = new TreeBoxNode(this.topicTree);
+              node.setText(0, CONNECTOR_HELP[i].title);
+              node.index = i;
+           }
+
+           this.topicLabel = new Label(this);
+           this.topicLabel.useRichText = true;
+           this.topicLabel.wordWrapping = true;
+           this.topicLabel.margin = 8;
+           this.topicLabel.textAlignment = TextAlign_Left | TextAlign_Top;
+
+           this.topicTree.onCurrentNodeUpdated = function() {
+              var node = self.topicTree.currentNode;
+              if (node) self.showTopic(node.index);
+           };
+
+           var body = new HorizontalSizer;
+           body.spacing = 8;
+           body.add(this.topicTree);
+           body.add(this.topicLabel, 100);
+
+           var linkLabel = new Label(this);
+           linkLabel.text = "With pictures, in Nebulis:";
+           linkLabel.textAlignment = TextAlign_Right | TextAlign_VertCenter;
+
+           this.helpUrlEdit = new Edit(this);
+           this.helpUrlEdit.readOnly = true;
+           this.helpUrlEdit.text = connectorHelpUrl(nebulisConfig.serverUrl);
+           this.helpUrlEdit.toolTip = "Nebulis's Help page for the connector: copy it into a browser";
+
+           this.closeHelpButton = new PushButton(this);
+           this.closeHelpButton.text = "Close";
+           this.closeHelpButton.onClick = function() {
+              self.ok();
+           };
+
+           var bottom = new HorizontalSizer;
+           bottom.spacing = 6;
+           bottom.add(linkLabel);
+           bottom.add(this.helpUrlEdit, 100);
+           bottom.addSpacing(12);
+           bottom.add(this.closeHelpButton);
+
+           this.sizer = new VerticalSizer;
+           this.sizer.margin = 8;
+           this.sizer.spacing = 8;
+           this.sizer.add(header);
+           this.sizer.add(body, 100);
+           this.sizer.add(bottom);
+
+           this.showTopic(0);
+           if (this.topicTree.numberOfChildren > 0) this.topicTree.currentNode = this.topicTree.child(0);
+        }
+
+        showTopic(index) {
+           var topic = CONNECTOR_HELP[index];
+           if (topic) this.topicLabel.text = "<h3>" + topic.title + "</h3>" + topic.html;
+        }
+     }
+   : function NebulisHelpDialogMock() {};
+
 // ----------------------------------------------------------------------------
 // PixInsight Main User Interface Dialog
 // ----------------------------------------------------------------------------
@@ -659,6 +765,14 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       self.openSettingsDialog();
    };
 
+   this.helpToolButton = new ToolButton(this.headerControl);
+   this.helpToolButton.text = "? Help";
+   this.helpToolButton.styleSheet = "color: " + NEBULIS_COLORS.mistCss + ";";
+   this.helpToolButton.toolTip = "How to use the connector";
+   this.helpToolButton.onClick = function() {
+      self.openHelpDialog();
+   };
+
    // The app's icon, from the server's favicon (public). Falls back to the older logo, then to none.
    this.logoControl = new DSOThumbnailControl(this.headerControl);
    this.logoControl.boxColor = NEBULIS_COLORS.night;
@@ -699,6 +813,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    headerSizer.spacing = 12;
    headerSizer.add(this.logoControl);
    headerSizer.add(titleLeftSizer, 100);
+   headerSizer.add(this.helpToolButton);
    headerSizer.add(this.settingsToolButton);
    this.headerControl.sizer = headerSizer;
 
@@ -1223,6 +1338,10 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    }, function() {
       progressOwner.progressBar.visible = false;
    });
+
+   this.openHelpDialog = function() {
+      (new NebulisHelpDialog()).execute();
+   };
 
    this.openSettingsDialog = function() {
       var dlg = new NebulisSettingsDialog(this.client);

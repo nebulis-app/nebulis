@@ -6,6 +6,8 @@ The Nebulis Connector is a PixInsight script that talks to your Nebulis server. 
 - **Calibration Library**: list your darks, flats, bias and flat-darks, suggest the ones that match your lights, and download them.
 - **Project Sync**: **Publish the finished picture** sends the active image window to the object as a processed image (JPEG for display, or 16-bit TIFF), with a title and the nights it was made from, and can mark the object *Processed*. It also stores process icons (`.xpsm`), `.pxiproject` files or a `.zip` of a whole project with the object, under *Project archives* (the same place the web app shows them). Publishing and uploading need an **admin** key.
 
+**? Help**, next to **⚙ Settings** in the header, opens the connector's own guide, one topic per part of it. Its text is `CONNECTOR_HELP` in `NebulisCore.js`; a test checks that every control it names in bold exists in the dialog.
+
 ## Set up
 
 1. **Turn it on.** Settings → Integrations → PixInsight integration, then save. It is off by default; while off, `/plugins/pixinsight/` answers 404.

@@ -222,3 +222,44 @@ describe('NebulisConnector.js', () => {
     expect(typeof all.svgForQt).toBe('function');
   });
 });
+
+describe('the connector\'s own help (jjmartres/nebulis#94)', () => {
+  const core = loadCore();
+  const topics = core.CONNECTOR_HELP as Array<{ id: string; title: string; html: string }>;
+
+  it('has a topic for each part of the connector, each with its title and text', () => {
+    expect(topics.map(t => t.id)).toEqual(['start', 'library', 'calibration', 'project', 'settings', 'scripts', 'trouble']);
+    for (const t of topics) {
+      expect(t.title, t.id).toBeTruthy();
+      expect(t.html.length, t.id).toBeGreaterThan(80);
+    }
+  });
+
+  it('closes every tag it opens, so a topic never swallows the next', () => {
+    for (const t of topics) {
+      for (const tag of ['p', 'ul', 'ol', 'li', 'b', 'i', 'pre']) {
+        const open = (t.html.match(new RegExp(`<${tag}>`, 'g')) ?? []).length;
+        const close = (t.html.match(new RegExp(`</${tag}>`, 'g')) ?? []).length;
+        expect(close, `${t.id} <${tag}>`).toBe(open);
+      }
+    }
+  });
+
+  it('names in bold only controls the dialog has, with the words they show', () => {
+    const literals = [...DIALOG_SOURCE.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => m[1].replace(/&&/g, '&'));
+    const named = topics.flatMap(t => [...t.html.matchAll(/<b>(.*?)<\/b>/g)].map(m => m[1].replace(/&amp;/g, '&')));
+    expect(named.length).toBeGreaterThan(20);
+    expect(named.filter(name => !literals.some(l => l.includes(name)))).toEqual([]);
+  });
+
+  it('points to Nebulis\'s own Help page on the server in Settings', () => {
+    expect(core.connectorHelpUrl('http://nebulis.local:8080/')).toBe('http://nebulis.local:8080/help?section=pixinsight');
+    expect(core.connectorHelpUrl('')).toBe('http://<your Nebulis server>/help?section=pixinsight');
+  });
+
+  it('opens from a ? Help button in the header', () => {
+    expect(DIALOG_SOURCE).toContain('this.helpToolButton.text = "? Help"');
+    expect(DIALOG_SOURCE).toContain('headerSizer.add(this.helpToolButton)');
+    expect(DIALOG_SOURCE).toContain('(new NebulisHelpDialog()).execute()');
+  });
+});

@@ -2611,6 +2611,85 @@ function withProgress(opts, work) {
    }
 }
 
+// ==========================================
+// Help shown inside the connector (? Help in the header)
+// ==========================================
+// Short and task-oriented; Nebulis's own Help page (/help?section=pixinsight) keeps the pictures and the five
+// languages. Each <b>…</b> names a control of the dialog as the user sees it (tests/backend/pixinsightCore.test.ts checks
+// that each one exists in NebulisConnector.js); <i>…</i> is a menu in Nebulis or a message.
+var CONNECTOR_HELP = [
+   { id: "start", title: "Getting started",
+     html: "<p>The connector works with your Nebulis server: it lists your library, downloads nights and calibration " +
+           "frames, and sends your work back to the object it belongs to.</p>" +
+           "<ol><li>In Nebulis, open <i>Settings → API keys</i>, create a key named for this computer and copy it. " +
+           "It is shown only once.</li>" +
+           "<li>Here, click <b>⚙ Settings</b>. <b>Find</b> looks for your server on this network and fills in its address, " +
+           "or type it, such as http://192.168.1.10:8080 (the server's address, not the repository URL).</li>" +
+           "<li>Paste the key, click <b>Test Connection</b>, then <b>Save Settings</b>.</li></ol>" +
+           "<p>The key has your access: an admin key can publish pictures and upload project files, a viewer key can " +
+           "only browse and download.</p>" },
+   { id: "library", title: "Library & Download",
+     html: "<p>Pick an object in the list (<b>Search:</b> takes a name, a catalog number or an alias such as Crescent), " +
+           "then tick what to download.</p>" +
+           "<ul><li>The nights list: each night with its filters, sub-frames and rig. Nights already downloaded come unticked: " +
+           "<b>Tick new only</b> ticks the others, <b>Tick all</b> ticks them all.</li>" +
+           "<li><b>Filters</b>: the ones to download from those nights.</li>" +
+           "<li><b>Kept sub-frames only</b> leaves out the frames rejected in Nebulis, by you or by Frame Analysis.</li>" +
+           "<li><b>With matching darks, flats and bias</b> also downloads the calibration Nebulis matches to these lights, " +
+           "the same choice as Export for stacking.</li>" +
+           "<li><b>As one zip (built on the server)</b> downloads one archive instead of one file at a time. Off, a second " +
+           "run only fetches what is missing, and a stopped run resumes where it stopped.</li></ul>" +
+           "<p><b>Download</b> writes the lights into a folder per night and filter, and the calibration next to them. " +
+           "An object shot through several rigs gets one folder per rig, so WBPP never mixes them. Click it again " +
+           "(<b>Stop</b>) to stop: the cut files stay, to resume next time.</p>" },
+   { id: "calibration", title: "Calibration Library",
+     html: "<p>All the darks, flats, bias and flat darks of your Nebulis library, whatever object they were shot for.</p>" +
+           "<ul><li><b>Filter Calibrations:</b> narrows the list by frame type, rig, linked object, gain or exposure.</li>" +
+           "<li>Tick sets (<b>Select All</b> and <b>Deselect All</b> help), then <b>Download</b>.</li></ul>" +
+           "<p>A set of flats shot through several filters, such as a DWARF's, comes down one filter at a time when the " +
+           "download comes from Library & Download: each night gets the flats of its own filter and camera angle.</p>" },
+   { id: "project", title: "Project Sync & Publish",
+     html: "<p>Keep your processing with the object, in Nebulis's <i>Project archives</i>.</p>" +
+           "<ul><li><b>Sync Process Icons (.xpsm) to Nebulis...</b> uploads a saved process icons file.</li>" +
+           "<li><b>Upload Project File or .zip...</b> uploads a project file, or a .zip of a whole project. Large files go up " +
+           "in parts and resume after a cut.</li>" +
+           "<li><b>Refresh Server Project Files</b> lists what the object already holds.</li></ul>" +
+           "<p><b>Publish the finished picture</b>: open the picture in PixInsight, give it a title, choose the format and " +
+           "the nights it was made from, then <b>Publish to Nebulis</b>. <b>Mark the object as Processed</b> sets its " +
+           "status. Publishing and uploading need an admin API key.</p>" },
+   { id: "settings", title: "Settings",
+     html: "<ul><li><b>Download Directory / Projects Root:</b> where each object gets its folder.</li>" +
+           "<li><b>Subfolder Names (inside Object folder):</b> the names of the lights, calibrations and project folders.</li>" +
+           "<li><b>Save calibrations in a dedicated shared folder (instead of inside object folder)</b> keeps one calibration " +
+           "folder for all objects.</li>" +
+           "<li><b>Sub-frames downloaded at once:</b> one to four. Two is a good start; more helps on a fast network.</li>" +
+           "<li><b>Enable Fast Download Acceleration (curl via ExternalProcess)</b> downloads with curl, which resumes and " +
+           "runs in parallel. Windows 10 and later, macOS and most Linux systems include it.</li></ul>" },
+   { id: "scripts", title: "Scripts & agents",
+     html: "<p>A script or an agent can use the connector without its window. It loads NebulisCore.js, installed next " +
+           "to this script, and calls NebulisAPI with the server and key saved in Settings:</p>" +
+           "<pre>#include \"NebulisCore.js\"\nvar m31 = NebulisAPI.lookup(\"M31\");\nvar r = NebulisAPI.download(\"M31\", { keptOnly: true });</pre>" +
+           "<p>It can browse the library, download, publish and upload. Each call returns JSON; a failure throws an error " +
+           "with a code. docs/PIXINSIGHT.md, in the Nebulis repository on GitHub, lists every function.</p>" },
+   { id: "trouble", title: "Troubleshooting",
+     html: "<ul><li><i>API Key required or invalid</i>: create a key in Nebulis (<i>Settings → API keys</i>) and paste it " +
+           "in <b>⚙ Settings</b>.</li>" +
+           "<li><i>Nothing at the repository URL</i>: the integration is switched off in Nebulis, <i>Settings → " +
+           "Integrations</i>.</li>" +
+           "<li><b>Find</b> sees no server: it needs PowerShell (Windows), Perl or Python 3, and UDP port 47890 open to the " +
+           "server. Type the address instead.</li>" +
+           "<li><i>Files no longer on disk</i>: a linked folder is read again only when rescanned. Rescan it in Nebulis " +
+           "and download again.</li>" +
+           "<li><i>Too many requests</i>: the connector waits and tries again by itself.</li>" +
+           "<li>A hand-installed connector does not update itself: download it again after a Nebulis upgrade.</li></ul>" }
+];
+
+/** The address of Nebulis's own Help page for the connector, on the server in Settings. */
+function connectorHelpUrl(serverUrl) {
+   var base = String(serverUrl || "").replace(/\/+$/, "");
+   return (base || "http://<your Nebulis server>") + "/help?section=pixinsight";
+}
+
 var NebulisAPI = {
    /** Raised on a breaking change of a function below (a removed or renamed field, a changed argument). */
    version: 1,
@@ -2808,6 +2887,8 @@ var NebulisAPI = {
 if (typeof module !== "undefined" && module.exports) {
    module.exports = {
       NEBULIS_VERSION: NEBULIS_VERSION,
+      CONNECTOR_HELP: CONNECTOR_HELP,
+      connectorHelpUrl: connectorHelpUrl,
       NebulisSettings: NebulisSettings,
       NebulisClient: NebulisClient,
       nebulisConfig: nebulisConfig,

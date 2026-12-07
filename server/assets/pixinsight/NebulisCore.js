@@ -2477,7 +2477,7 @@ function existingFolderOf(path) {
 
 /** The program that tells the free room of `dir`'s disk, on `platform` (PJSR's corePlatform). */
 function freeSpaceCommand(platform, dir) {
-   if (platform === "MSWindows") {
+   if (platformKind(platform) === "windows") {
       var quoted = "'" + String(dir).split("'").join("''") + "'";
       var script = "$d = (Get-Item -LiteralPath " + quoted + ").PSDrive; if ($d) { $d.Name + \"`t\" + $d.Free }";
       return { program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(script)] };
@@ -2489,7 +2489,7 @@ function freeSpaceCommand(platform, dir) {
 /** { free (bytes), volume (a mount point or a drive letter) } from the command's output, or null. */
 function parseFreeSpace(platform, text) {
    var lines = String(text || "").split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
-   if (platform === "MSWindows") {
+   if (platformKind(platform) === "windows") {
       var parts = (lines[lines.length - 1] || "").split("\t");
       var bytes = parseInt(parts[1], 10);
       return parts.length === 2 && bytes >= 0 ? { free: bytes, volume: parts[0].trim() + ":" } : null;
@@ -2630,10 +2630,29 @@ function downloadSizeText(est) {
 // The downloaded folders, for WBPP's + Directory (jjmartres/nebulis#102)
 // ----------------------------------------------------------------------------
 
+/**
+ * "mac", "windows" or "unix" from PJSR's corePlatform. Its exact spelling on macOS is not "MACOSX" (the
+ * clipboard got the Linux tools there), so any spelling with mac, osx or darwin counts, and a system with
+ * macOS's own folders counts too.
+ */
+function platformKind(platform) {
+   var p = String(platform || "").toLowerCase();
+   if (p.indexOf("mac") !== -1 || p.indexOf("osx") !== -1 || p.indexOf("darwin") !== -1) return "mac";
+   if (p.indexOf("win") !== -1) return "windows";
+   if (typeof File !== "undefined" && typeof File.directoryExists === "function" && File.directoryExists("/System/Library/CoreServices")) return "mac";
+   return "unix";
+}
+
+/** PJSR's corePlatform, or "" outside PixInsight. */
+function currentPlatform() {
+   return typeof corePlatform !== "undefined" ? String(corePlatform) : "";
+}
+
 /** The program that shows `dir` in the system's file manager, on `platform` (PJSR's corePlatform). */
 function revealFolderCommand(platform, dir) {
-   if (platform === "MSWindows") return { program: "explorer", args: [String(dir).split("/").join("\\")] };
-   if (platform === "MACOSX") return { program: "open", args: [dir] };
+   var kind = platformKind(platform);
+   if (kind === "windows") return { program: "explorer", args: [String(dir).split("/").join("\\")] };
+   if (kind === "mac") return { program: "/usr/bin/open", args: [dir] };
    return { program: "xdg-open", args: [dir] };
 }
 
@@ -2645,14 +2664,15 @@ function revealFolderCommand(platform, dir) {
 function copyTextCommands(platform, text) {
    var value = String(text);
    var pipe = "printf %s \"$1\" | ";
-   if (platform === "MACOSX") {
+   var kind = platformKind(platform);
+   if (kind === "mac") {
       var quoted = "\"" + value.split("\\").join("\\\\").split("\"").join("\\\"") + "\"";
       return [
          { program: "/bin/sh", args: ["-c", pipe + "/usr/bin/pbcopy", "sh", value] },
          { program: "/usr/bin/osascript", args: ["-e", "set the clipboard to " + quoted] }
       ];
    }
-   if (platform === "MSWindows") {
+   if (kind === "windows") {
       var script = "Set-Clipboard -Value '" + value.split("'").join("''") + "'";
       return [{ program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(script)] }];
    }
@@ -2690,18 +2710,18 @@ function runShortCommand(cmd) {
    }
 }
 
-/** Puts `text` on the clipboard: { ok, tried }. `tried` names each tool that failed, and why. */
+/** Puts `text` on the clipboard: { ok, tried, platform }. `tried` names each tool that failed, and why. */
 function copyToClipboard(text) {
-   var platform = typeof corePlatform !== "undefined" ? corePlatform : "";
+   var platform = currentPlatform();
    var cmds = copyTextCommands(platform, text);
    var tried = [];
    for (var i = 0; i < cmds.length; ++i) {
       var r = runShortCommand(cmds[i]);
-      if (r.ok) return { ok: true, tried: tried };
+      if (r.ok) return { ok: true, tried: tried, platform: platform };
       var tool = cmds[i].program === "/bin/sh" || cmds[i].program === "sh" ? cmds[i].args[1].split("| ")[1] : cmds[i].program;
       tried.push(tool + ": " + r.why);
    }
-   return { ok: false, tried: tried };
+   return { ok: false, tried: tried, platform: platform };
 }
 
 /**
@@ -2711,18 +2731,20 @@ function copyToClipboard(text) {
  */
 function revealFolder(path) {
    var dir = existingFolderOf(path);
-   if (!dir || typeof ExternalProcess === "undefined") return "";
-   var platform = typeof corePlatform !== "undefined" ? corePlatform : "";
+   if (!dir) return { ok: false, folder: "", why: "no folder", platform: currentPlatform() };
+   var platform = currentPlatform();
    var cmd = revealFolderCommand(platform, dir);
-   if (platform === "MSWindows") {
+   if (platformKind(platform) === "windows") {
       try {
          var proc = new ExternalProcess;
-         return proc.start(cmd.program, cmd.args) ? dir : "";
+         return proc.start(cmd.program, cmd.args) ? { ok: true, folder: dir, why: "", platform: platform }
+                                                  : { ok: false, folder: dir, why: "explorer: not started", platform: platform };
       } catch (e) {
-         return "";
+         return { ok: false, folder: dir, why: "explorer: " + (e.message || e), platform: platform };
       }
    }
-   return runShortCommand(cmd).ok ? dir : "";
+   var r = runShortCommand(cmd);
+   return { ok: r.ok, folder: dir, why: r.ok ? "" : cmd.program + ": " + r.why, platform: platform };
 }
 
 /** The lights part of a download's summary, as the dialog shows it. */
@@ -3215,6 +3237,7 @@ if (typeof module !== "undefined" && module.exports) {
       revealFolderCommand: revealFolderCommand,
       copyTextCommands: copyTextCommands,
       copyToClipboard: copyToClipboard,
+      platformKind: platformKind,
       API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,

@@ -1893,7 +1893,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       if (copy.ok) {
          this.log("Copied to the clipboard: " + path);
       } else {
-         this.log("Could not reach the clipboard here (" + copy.tried.join("; ") + "). The lights folder is: " + path);
+         this.log("Could not reach the clipboard here (platform " + (copy.platform || "?") + ": " + copy.tried.join("; ") +
+                  "). The lights folder is: " + path);
       }
    };
 
@@ -1901,10 +1902,10 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.showDestination = function() {
       var folder = this.selectedObject ? objectFolders(nebulisConfig, this.selectedObject).workspace : nebulisConfig.downloadDir;
       var shown = revealFolder(folder);
-      if (!shown) {
-         this.log("Could not open a file manager here. The folder is: " + folder);
-      } else if (shown !== folder) {
-         this.log("Nothing downloaded yet for this object: showing " + shown);
+      if (!shown.ok) {
+         this.log("Could not open a file manager here (platform " + (shown.platform || "?") + ": " + shown.why + "). The folder is: " + folder);
+      } else if (shown.folder !== folder) {
+         this.log("Nothing downloaded yet for this object: showing " + shown.folder);
       }
    };
 

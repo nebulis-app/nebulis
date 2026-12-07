@@ -453,8 +453,18 @@ describe('the size of a download, and the room on the disk (jjmartres/nebulis#99
 describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
   const core = loadCore();
 
+  it('knows macOS by any spelling of corePlatform, or by its own folders', () => {
+    // PixInsight on macOS does not say "MACOSX": the clipboard got the Linux tools there.
+    for (const p of ['MACOSX', 'MacOSX', 'macOS', 'Darwin', 'OSX']) expect(core.platformKind(p), p).toBe('mac');
+    for (const p of ['MSWindows', 'Windows', 'win64']) expect(core.platformKind(p), p).toBe('windows');
+    expect(core.platformKind('Linux')).toBe('unix');
+    const onMac = evalPjsr(CORE_SOURCE, { File: { directoryExists: (d: string) => d === '/System/Library/CoreServices', homeDirectory: '/Users/a' } });
+    expect(onMac.platformKind('')).toBe('mac');
+    expect(onMac.copyTextCommands(undefined, '/x')[0].args[1]).toContain('/usr/bin/pbcopy');
+  });
+
   it('shows a folder with the file manager of each system', () => {
-    expect(core.revealFolderCommand('MACOSX', '/Users/astro/M 31')).toEqual({ program: 'open', args: ['/Users/astro/M 31'] });
+    expect(core.revealFolderCommand('MACOSX', '/Users/astro/M 31')).toEqual({ program: '/usr/bin/open', args: ['/Users/astro/M 31'] });
     expect(core.revealFolderCommand('MSWindows', 'C:/Users/astro/M31')).toEqual({ program: 'explorer', args: ['C:\\Users\\astro\\M31'] });
     expect(core.revealFolderCommand('Linux', '/home/astro/M31')).toEqual({ program: 'xdg-open', args: ['/home/astro/M31'] });
   });
@@ -493,7 +503,7 @@ describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
       terminate() {}
     }
     const m = evalPjsr(CORE_SOURCE, { ExternalProcess, corePlatform: 'MACOSX', console: { writeln: () => {} } });
-    expect(m.copyToClipboard('/x')).toEqual({ ok: false, tried: ['/usr/bin/pbcopy: exit 1: No pasteboard', '/usr/bin/osascript: not started'] });
+    expect(m.copyToClipboard('/x')).toEqual({ ok: false, platform: 'MACOSX', tried: ['/usr/bin/pbcopy: exit 1: No pasteboard', '/usr/bin/osascript: not started'] });
   });
 
   it('keeps the row under the lists one row, and puts the two buttons under the object\'s details', () => {

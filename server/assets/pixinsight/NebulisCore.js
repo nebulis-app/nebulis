@@ -2456,6 +2456,176 @@ function runDownload(client, obj, pick, options, hooks) {
    };
 }
 
+// ----------------------------------------------------------------------------
+// Size of a download, and room on the disk (jjmartres/nebulis#99)
+// ----------------------------------------------------------------------------
+
+/** The nearest folder of `path` that exists (the path itself, or a parent), or "" when none does. */
+function existingFolderOf(path) {
+   var dir = String(path || "").split("\\").join("/");
+   while (dir.length > 0) {
+      if (typeof File !== "undefined" && File.directoryExists(dir)) return dir;
+      var cut = dir.lastIndexOf("/");
+      if (cut < 0) return "";
+      var parent = cut === 0 ? "/" : dir.substring(0, cut);
+      if (/^[A-Za-z]:$/.test(parent)) parent += "/";
+      if (parent === dir) return "";
+      dir = parent;
+   }
+   return "";
+}
+
+/** The program that tells the free room of `dir`'s disk, on `platform` (PJSR's corePlatform). */
+function freeSpaceCommand(platform, dir) {
+   if (platform === "MSWindows") {
+      var quoted = "'" + String(dir).split("'").join("''") + "'";
+      var script = "$d = (Get-Item -LiteralPath " + quoted + ").PSDrive; if ($d) { $d.Name + \"`t\" + $d.Free }";
+      return { program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(script)] };
+   }
+   // -P: one line per disk whatever the name's length; -k: in KB on every Unix.
+   return { program: "df", args: ["-Pk", dir] };
+}
+
+/** { free (bytes), volume (a mount point or a drive letter) } from the command's output, or null. */
+function parseFreeSpace(platform, text) {
+   var lines = String(text || "").split(/\r?\n/).filter(function(l) { return l.trim().length > 0; });
+   if (platform === "MSWindows") {
+      var parts = (lines[lines.length - 1] || "").split("\t");
+      var bytes = parseInt(parts[1], 10);
+      return parts.length === 2 && bytes >= 0 ? { free: bytes, volume: parts[0].trim() + ":" } : null;
+   }
+   if (lines.length < 2) return null;
+   var cols = lines[lines.length - 1].trim().split(/\s+/);
+   var kb = parseInt(cols[3], 10);
+   if (cols.length < 6 || !(kb >= 0)) return null;
+   return { free: kb * 1024, volume: cols.slice(5).join(" ") };
+}
+
+/** The free room of the disk `path` is on, or will be on: { free, volume }, or null when the system does not say. */
+function freeDiskSpace(path) {
+   if (typeof ExternalProcess === "undefined") return null;
+   var dir = existingFolderOf(path);
+   if (!dir) return null;
+   var platform = typeof corePlatform !== "undefined" ? corePlatform : "";
+   var cmd = freeSpaceCommand(platform, dir);
+   try {
+      var proc = new ExternalProcess;
+      if (!proc.start(cmd.program, cmd.args)) return null;
+      var t0 = Date.now();
+      while ((proc.isStarting || proc.isRunning) && Date.now() - t0 < 10000) {
+         processUIMessages();
+         sleepMs(20);
+      }
+      if (proc.isRunning) {
+         try { proc.terminate(); } catch (e) {}
+         return null;
+      }
+      if (proc.exitCode !== 0) return null;
+      return parseFreeSpace(platform, proc.stdout.utf8ToString());
+   } catch (e) {
+      return null;
+   }
+}
+
+/**
+ * What a download would bring, without downloading: the same plan as `runDownload`, so the files already
+ * on disk and the calibration sets already here are left out as the run leaves them out.
+ * Returns { lights: { files, bytes, here }, calibration: { sets, files, bytes, here } | null, calibrationError,
+ * files, bytes, disks: [{ volume, folder, bytes, free }], enough (true, false, or null when a disk's room is
+ * unknown) }. As one zip, the lights count whole and twice on disk: the zip, then what it unpacks to.
+ * `freeSpaceOf(folder)` is for tests; it defaults to asking the system.
+ */
+function estimateDownload(client, obj, pick, options, freeSpaceOf) {
+   var opts = options || {};
+   var dl = new NebulisDownload(client, {});
+   var folders = objectFolders(client.config, obj, opts.dest);
+   var objId = obj.id || obj.name;
+   var withCalibration = opts.calibrations !== false;
+   var out = { lights: { files: 0, bytes: 0, here: 0 }, calibration: null, calibrationError: null, files: 0, bytes: 0, disks: [], enough: null };
+
+   var lightsPlan = dl.planLights(objId, pick, folders.lights);
+   var lightsRoom;
+   if (opts.asZip) {
+      var all = lightsPlan.bytes;
+      for (var s = 0; s < lightsPlan.skip.length; ++s) all += lightsPlan.skip[s].file.size || 0;
+      out.lights = { files: lightsPlan.fetch.length + lightsPlan.skip.length, bytes: all, here: 0 };
+      lightsRoom = all * 2;
+   } else {
+      out.lights = { files: lightsPlan.fetch.length, bytes: lightsPlan.bytes, here: lightsPlan.skip.length };
+      lightsRoom = lightsPlan.bytes;
+   }
+
+   var calRoom = 0;
+   if (withCalibration) {
+      try {
+         var plan = client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly, !!opts.precalibrated);
+         var planPick = { dates: pick.dates, keptOnly: pick.keptOnly, filters: lightsPlan.planFilters };
+         var calPlan = dl.planCalibrations(plan, planPick, folders.calibrations);
+         out.calibration = { sets: calPlan.fetch.length, files: 0, bytes: 0, here: calPlan.here };
+         for (var c = 0; c < calPlan.fetch.length; ++c) {
+            out.calibration.files += calPlan.fetch[c].cal.fileCount || 0;
+            out.calibration.bytes += calPlan.fetch[c].cal.bytes || 0;
+         }
+         // Each set comes as a zip, unpacked next to it, then the zip goes.
+         calRoom = out.calibration.bytes * 2;
+      } catch (e) {
+         out.calibrationError = e.message;
+      }
+   }
+   out.files = out.lights.files + (out.calibration ? out.calibration.files : 0);
+   out.bytes = out.lights.bytes + (out.calibration ? out.calibration.bytes : 0);
+
+   // The calibrations can live on another disk (a dedicated folder in Settings): one need per disk.
+   var room = freeSpaceOf || freeDiskSpace;
+   var needs = [{ folder: folders.workspace, bytes: lightsRoom }];
+   if (calRoom > 0) needs.push({ folder: folders.calibrations(null), bytes: calRoom });
+   var byVolume = {};
+   for (var n = 0; n < needs.length; ++n) {
+      if (needs[n].bytes <= 0) continue;
+      var space = room(needs[n].folder);
+      var key = space ? space.volume : needs[n].folder;
+      if (!byVolume[key]) {
+         byVolume[key] = { volume: space ? space.volume : null, folder: needs[n].folder, bytes: 0, free: space ? space.free : null };
+         out.disks.push(byVolume[key]);
+      }
+      byVolume[key].bytes += needs[n].bytes;
+   }
+   out.enough = true;
+   for (var d = 0; d < out.disks.length; ++d) {
+      if (out.disks[d].free === null) { out.enough = null; continue; }
+      if (out.disks[d].bytes > out.disks[d].free) { out.enough = false; break; }
+   }
+   return out;
+}
+
+/** The line under the download options: { text, warn }. `warn` when a disk has not enough room. */
+function downloadSizeText(est) {
+   if (!est) return { text: "", warn: false };
+   var parts = [];
+   if (est.lights.files > 0) parts.push(est.lights.files + " sub-frame(s), " + formatBytes(est.lights.bytes));
+   if (est.calibration && est.calibration.sets > 0) {
+      parts.push(est.calibration.sets + " calibration set(s), " + formatBytes(est.calibration.bytes));
+   }
+   if (parts.length === 0) {
+      return { text: "Nothing to download: the ticked nights are here already" +
+                     (est.calibration && est.calibration.here > 0 ? ", with their calibration." : "."), warn: false };
+   }
+   var text = "To download: " + parts.join(" + ");
+   if (parts.length > 1) text += " (" + formatBytes(est.bytes) + " in all)";
+   text += ".";
+   var short = null;
+   for (var d = 0; d < est.disks.length; ++d) {
+      if (est.disks[d].free !== null && est.disks[d].bytes > est.disks[d].free) { short = est.disks[d]; break; }
+   }
+   if (short) {
+      return { text: text + " Not enough room on " + short.volume + ": " + formatBytes(short.bytes) + " needed, " +
+                     formatBytes(short.free) + " free.", warn: true };
+   }
+   var known = est.disks.filter(function(x) { return x.free !== null; });
+   if (known.length === 1) text += " " + formatBytes(known[0].free) + " free on the disk.";
+   return { text: text, warn: false };
+}
+
 /** The lights part of a download's summary, as the dialog shows it. */
 function lightsSummaryText(lights) {
    if (lights.asZip) {
@@ -2662,6 +2832,8 @@ var CONNECTOR_HELP = [
            "the same choice as Export for stacking.</li>" +
            "<li><b>As one zip (built on the server)</b> downloads one archive instead of one file at a time. Off, a second " +
            "run only fetches what is missing, and a stopped run resumes where it stopped.</li></ul>" +
+           "<p>Under the options, a line says how many files and how much the ticks will bring, without what is already " +
+           "there, and the room left on the disk. It turns red when the disk is short, and <b>Download</b> then asks first.</p>" +
            "<p><b>Download</b> writes the lights into a folder per night and filter, and the calibration next to them. " +
            "An object shot through several rigs gets one folder per rig, so WBPP never mixes them. Click it again " +
            "(<b>Stop</b>) to stop: the cut files stay, to resume next time.</p>" },
@@ -2842,6 +3014,21 @@ var NebulisAPI = {
       });
    },
 
+   /**
+    * What `download` with the same options would bring, without downloading: { lights: { files, bytes, here },
+    * calibration: { sets, files, bytes, here } | null, calibrationError, files, bytes,
+    * disks: [{ volume, folder, bytes, free }], enough }. `enough` is false when a disk has less room than
+    * the download needs, null when the system does not say.
+    */
+   estimate: function(ref, options) {
+      var opts = options || {};
+      var found = this.lookup(ref);
+      var dates = (opts.dates && opts.dates.length > 0) ? opts.dates : this.nightsOf(found.client, found.object);
+      var pick = { dates: dates, filters: opts.filters || [], keptOnly: opts.keptOnly !== false };
+      return estimateDownload(found.client, found.object, pick,
+                              { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated });
+   },
+
    /** The processed images already stored for the object (every night and the object's own), as the web app lists them. */
    images: function(ref) {
       var found = this.lookup(ref);
@@ -2918,6 +3105,11 @@ if (typeof module !== "undefined" && module.exports) {
       sessionFilterText: sessionFilterText,
       objectMatchesSearch: objectMatchesSearch,
       objectToolTip: objectToolTip,
+      existingFolderOf: existingFolderOf,
+      freeSpaceCommand: freeSpaceCommand,
+      parseFreeSpace: parseFreeSpace,
+      estimateDownload: estimateDownload,
+      downloadSizeText: downloadSizeText,
       API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,

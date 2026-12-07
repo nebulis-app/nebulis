@@ -908,6 +908,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.filterTree.rootDecoration = false;
    this.filterTree.setScaledMinSize(160, 80);
    this.filterTree.toolTip = "Tick the filters to download";
+   this.filterTree.onNodeUpdated = function() {
+      self.scheduleDownloadSize();
+   };
 
    this.keptOnlyCheck = new CheckBox(this);
    this.keptOnlyCheck.text = "Kept sub-frames only";
@@ -917,6 +920,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    // What counts as downloaded depends on it: the rejected frames are in the list or not.
    this.keptOnlyCheck.onCheck = function() {
       self.markDownloadedNights(false);
+      self.scheduleDownloadSize();
    };
 
    this.zipCheck = new CheckBox(this);
@@ -924,6 +928,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.zipCheck.checked = false;
    this.zipCheck.toolTip = "Download one zip and unpack it, as before. Off: one file at a time, skipping the files " +
                            "already in the lights folder and resuming a cut transfer.";
+   this.zipCheck.onCheck = function() {
+      self.scheduleDownloadSize();
+   };
 
    this.calibrationCheck = new CheckBox(this);
    this.calibrationCheck.text = "With matching darks, flats and bias";
@@ -933,6 +940,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.calibrationCheck.onCheck = function(checked) {
       nebulisConfig.autoMatchCalibrations = checked;
       try { nebulisConfig.save(); } catch (e) { /* kept for this session only */ }
+      self.scheduleDownloadSize();
    };
 
    // The nights already on disk come unticked: these put the ticks back, or take them off again.
@@ -956,6 +964,14 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.tickAllButton.setScaledMinHeight(NEBULIS_BUTTON_HEIGHT);
    this.tickNewButton.setScaledMinHeight(NEBULIS_BUTTON_HEIGHT);
 
+   // How much the ticks will bring, and the room on the disk (jjmartres/nebulis#99).
+   this.downloadSizeLabel = new Label(this);
+   this.downloadSizeLabel.wordWrapping = true;
+   this.downloadSizeLabel.text = "";
+   this.downloadSizeLabel.toolTip = "What the ticked nights and filters will bring, without the files already in the lights folder, " +
+                                    "and the room left on the disk they go to";
+   this.downloadEstimate = null;
+
    var downloadOptionsSizer = new VerticalSizer;
    downloadOptionsSizer.spacing = 4;
    downloadOptionsSizer.add(tickSizer);
@@ -963,6 +979,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    downloadOptionsSizer.add(this.keptOnlyCheck);
    downloadOptionsSizer.add(this.calibrationCheck);
    downloadOptionsSizer.add(this.zipCheck);
+   downloadOptionsSizer.addSpacing(4);
+   downloadOptionsSizer.add(this.downloadSizeLabel);
    downloadOptionsSizer.addStretch();
 
    var pickSizer = new HorizontalSizer;
@@ -1924,6 +1942,55 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          node.checked = was[filters[f]] !== undefined ? was[filters[f]] : true;
          node.setText(0, filters[f]);
       }
+      this.scheduleDownloadSize();
+   };
+
+   /**
+    * Counts the download again a moment after the last tick, so ticking ten nights asks the server once.
+    * Without a Timer (an old PixInsight) it counts at once.
+    */
+   this.scheduleDownloadSize = function() {
+      this.downloadEstimate = null;
+      if (this.downloading) return;
+      if (typeof Timer === "undefined") {
+         this.updateDownloadSize();
+         return;
+      }
+      if (!this.sizeTimer) {
+         this.sizeTimer = new Timer;
+         this.sizeTimer.interval = 0.7;
+         this.sizeTimer.periodic = false;
+         this.sizeTimer.onTimeout = function() {
+            self.updateDownloadSize();
+         };
+      }
+      this.sizeTimer.stop();
+      this.downloadSizeLabel.text = this.selectedObject && this.downloadPick() ? "Counting..." : "";
+      this.downloadSizeLabel.styleSheet = "";
+      this.sizeTimer.start();
+   };
+
+   /** The size line for the ticks as they are now. Returns the estimate, or null when nothing is ticked or the count failed. */
+   this.updateDownloadSize = function() {
+      var pick = this.selectedObject ? this.downloadPick() : null;
+      if (!pick || this.downloading) {
+         this.downloadSizeLabel.text = "";
+         this.downloadSizeLabel.styleSheet = "";
+         return null;
+      }
+      try {
+         var est = estimateDownload(this.client, this.selectedObject, pick,
+                                    { calibrations: this.calibrationCheck.checked, asZip: this.zipCheck.checked });
+         var line = downloadSizeText(est);
+         this.downloadSizeLabel.text = line.text;
+         this.downloadSizeLabel.styleSheet = line.warn ? "color: red;" : "";
+         this.downloadEstimate = est;
+         return est;
+      } catch (e) {
+         this.downloadSizeLabel.text = "Could not count the download: " + e.message;
+         this.downloadSizeLabel.styleSheet = "";
+         return null;
+      }
    };
 
    /**
@@ -1957,6 +2024,14 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       if (!pick) {
          (new MessageBox("Tick at least one night and one filter to download.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
          return;
+      }
+      // Not enough room: say so before the disk fills halfway through.
+      if (this.sizeTimer) this.sizeTimer.stop();
+      var est = this.downloadEstimate || this.updateDownloadSize();
+      if (est && est.enough === false) {
+         var line = downloadSizeText(est);
+         var answer = (new MessageBox(line.text + "\n\nDownload anyway?", "Nebulis", StdIcon_Warning, StdButton_Yes, StdButton_No)).execute();
+         if (answer !== StdButton_Yes) return;
       }
 
       var dialog = this;
@@ -2015,6 +2090,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       }
       // The nights just fetched now show as downloaded; the ticks stay as they were.
       if (!this.zipCheck.checked) this.markDownloadedNights(false);
+      this.scheduleDownloadSize();
       processUIMessages();
       if (resultBox) resultBox.execute();
    };

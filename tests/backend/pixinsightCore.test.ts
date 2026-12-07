@@ -303,3 +303,146 @@ describe('a refused API key (jjmartres/nebulis#96)', () => {
     expect(DIALOG_SOURCE + CORE_SOURCE).not.toContain('Account > API Key');
   });
 });
+
+describe('the size of a download, and the room on the disk (jjmartres/nebulis#99)', () => {
+  const MB = 1024 * 1024;
+  const NIGHT1 = '2026-11-01';
+  const NIGHT2 = '2026-11-02';
+  const FILES = [
+    { path: 'p/a.fits', name: 'a.fits', night: NIGHT1, filter: 'Ha', planFilter: 'Ha', size: 100 * MB },
+    { path: 'p/b.fits', name: 'b.fits', night: NIGHT1, filter: 'Ha', planFilter: 'Ha', size: 200 * MB },
+    { path: 'p/c.fits', name: 'c.fits', night: NIGHT2, filter: 'Ha', planFilter: 'Ha', size: 300 * MB },
+  ];
+  const DARK = { scope: null, folderName: 'DARKS', key: 'd1', name: 'Dark_300s', fileCount: 20, bytes: 1000 * MB };
+  const LIGHTS = '/astro/Crescent_Nebula/lights';
+  const OBJ = { id: 'ngc-6888', name: 'Crescent Nebula' };
+  const PICK = { dates: [NIGHT1, NIGHT2], filters: [], keptOnly: true };
+
+  /** The core over a fake disk: `onDisk` gives each file's size, `dirs` the folders that exist. */
+  function setup(onDisk: Record<string, number> = {}, dirs: string[] = []) {
+    const File = { homeDirectory: '/home/astro', exists: (p: string) => p in onDisk, directoryExists: (p: string) => dirs.includes(p) };
+    class FileInfo { size: number; constructor(p: string) { this.size = onDisk[p] ?? 0; } }
+    const m = evalPjsr(CORE_SOURCE, { File, FileInfo, Settings: { read: () => undefined, write: () => {} }, console: { writeln: () => {} } });
+    m.nebulisConfig.downloadDir = '/astro';
+    m.nebulisConfig.useDedicatedCalibrationsDir = false;
+    const client = new m.NebulisClient(m.nebulisConfig);
+    client.listSubframes = () => FILES;
+    client.lastMissing = [];
+    client.fetchStackingPlan = () => ({ groups: [{ night: NIGHT1, filter: 'Ha', dark: DARK, issues: [] }] });
+    return { m, client };
+  }
+  const roomy = () => ({ free: 100000 * MB, volume: '/' });
+
+  it('counts what is still to fetch, the lights already there at their size left out, and the calibration', () => {
+    const { m, client } = setup({ [`${LIGHTS}/${NIGHT1}/Ha/a.fits`]: 100 * MB });
+    const est = m.estimateDownload(client, OBJ, PICK, {}, roomy);
+    expect(est.lights).toEqual({ files: 2, bytes: 500 * MB, here: 1 });
+    expect(est.calibration).toEqual({ sets: 1, files: 20, bytes: 1000 * MB, here: 0 });
+    expect([est.files, est.bytes]).toEqual([22, 1500 * MB]);
+    // The dark comes as a zip unpacked next to it: twice its size on the disk while it unpacks.
+    expect(est.disks).toEqual([{ volume: '/', folder: '/astro/Crescent_Nebula', bytes: 2500 * MB, free: 100000 * MB }]);
+    expect(est.enough).toBe(true);
+  });
+
+  it('leaves out a calibration set already here, and the calibration when it is not asked for', () => {
+    const { m, client } = setup({}, ['/astro/Crescent_Nebula/calibrations/darks/Dark_300s']);
+    expect(m.estimateDownload(client, OBJ, PICK, {}, roomy).calibration).toEqual({ sets: 0, files: 0, bytes: 0, here: 1 });
+    const without = m.estimateDownload(client, OBJ, PICK, { calibrations: false }, roomy);
+    expect(without.calibration).toBeNull();
+    expect(without.bytes).toBe(600 * MB);
+  });
+
+  it('counts every light as one zip, twice on the disk: the zip, then what it unpacks to', () => {
+    const { m, client } = setup({ [`${LIGHTS}/${NIGHT1}/Ha/a.fits`]: 100 * MB });
+    const est = m.estimateDownload(client, OBJ, PICK, { asZip: true, calibrations: false }, roomy);
+    expect(est.lights).toEqual({ files: 3, bytes: 600 * MB, here: 0 });
+    expect(est.disks[0].bytes).toBe(1200 * MB);
+  });
+
+  it('says when a disk is short, and checks a dedicated calibration folder on its own disk', () => {
+    const { m, client } = setup();
+    m.nebulisConfig.useDedicatedCalibrationsDir = true;
+    m.nebulisConfig.calibrationsDir = '/Volumes/Cal';
+    const freeOf = (folder: string) => folder.startsWith('/Volumes/Cal')
+      ? { free: 1500 * MB, volume: '/Volumes/Cal' } : { free: 100000 * MB, volume: '/' };
+    const est = m.estimateDownload(client, OBJ, PICK, {}, freeOf);
+    expect(est.disks.map((d: { volume: string; bytes: number }) => [d.volume, d.bytes / MB])).toEqual([['/', 600], ['/Volumes/Cal', 2000]]);
+    expect(est.enough).toBe(false);
+    const line = m.downloadSizeText(est);
+    expect(line.warn).toBe(true);
+    expect(line.text).toBe('To download: 3 sub-frame(s), 600.0 MB + 1 calibration set(s), 1000.0 MB (1.56 GB in all). ' +
+                           'Not enough room on /Volumes/Cal: 1.95 GB needed, 1.46 GB free.');
+  });
+
+  it('still counts the lights when the calibration cannot be matched, and does not guess an unknown disk', () => {
+    const { m, client } = setup();
+    client.fetchStackingPlan = () => { throw new Error('The server did not answer'); };
+    const est = m.estimateDownload(client, OBJ, PICK, {}, () => null);
+    expect(est.calibration).toBeNull();
+    expect(est.calibrationError).toBe('The server did not answer');
+    expect(est.lights.files).toBe(3);
+    expect(est.enough).toBeNull();
+    expect(m.downloadSizeText(est)).toEqual({ text: 'To download: 3 sub-frame(s), 600.0 MB.', warn: false });
+  });
+
+  it('words the line for one disk with room, and for nothing left to fetch', () => {
+    const { m, client } = setup();
+    expect(m.downloadSizeText(m.estimateDownload(client, OBJ, PICK, { calibrations: false }, roomy)).text)
+      .toBe('To download: 3 sub-frame(s), 600.0 MB. 97.66 GB free on the disk.');
+    const all = Object.fromEntries(FILES.map(f => [`${LIGHTS}/${f.night}/Ha/${f.name}`, f.size]));
+    const done = setup(all, ['/astro/Crescent_Nebula/calibrations/darks/Dark_300s']);
+    expect(done.m.downloadSizeText(done.m.estimateDownload(done.client, OBJ, PICK, {}, roomy)))
+      .toEqual({ text: 'Nothing to download: the ticked nights are here already, with their calibration.', warn: false });
+  });
+
+  it('reads the free room from df on macOS and Linux, and from PowerShell on Windows', () => {
+    const { parseFreeSpace } = loadCore();
+    const mac = 'Filesystem   1024-blocks      Used Available Capacity  Mounted on\n' +
+                '/dev/disk5s1  1952560000 900000000 1052560000    47%    /Volumes/Astro Data\n';
+    expect(parseFreeSpace('MACOSX', mac)).toEqual({ free: 1052560000 * 1024, volume: '/Volumes/Astro Data' });
+    const linux = 'Filesystem     1024-blocks     Used Available Capacity Mounted on\n/dev/nvme0n1p2  960000000 400000000 512000000      44% /\n';
+    expect(parseFreeSpace('Linux', linux)).toEqual({ free: 512000000 * 1024, volume: '/' });
+    expect(parseFreeSpace('MSWindows', 'D\t734003200\r\n')).toEqual({ free: 734003200, volume: 'D:' });
+    expect(parseFreeSpace('MSWindows', '')).toBeNull();
+    expect(parseFreeSpace('Linux', 'df: /nowhere: No such file or directory')).toBeNull();
+  });
+
+  it('asks df for one line in KB, and PowerShell for the drive of the folder, quotes and all', () => {
+    const { freeSpaceCommand } = loadCore();
+    expect(freeSpaceCommand('MACOSX', '/Users/astro/Astro Projects')).toEqual({ program: 'df', args: ['-Pk', '/Users/astro/Astro Projects'] });
+    const win = freeSpaceCommand('MSWindows', "C:/Users/O'Brien/Astro");
+    expect(win.program).toBe('powershell');
+    expect(win.args.slice(0, 3)).toEqual(['-NoProfile', '-NonInteractive', '-EncodedCommand']);
+    const script = Buffer.from(win.args[3], 'base64').toString('utf16le');
+    expect(script).toContain("Get-Item -LiteralPath 'C:/Users/O''Brien/Astro'");
+    expect(script).toContain('.PSDrive');
+  });
+
+  it('measures the room of the nearest folder that exists, as the download creates the rest', () => {
+    const { m } = setup({}, ['/astro', 'C:/Users']);
+    expect(m.existingFolderOf('/astro/Crescent_Nebula/lights')).toBe('/astro');
+    expect(m.existingFolderOf('C:\\Users\\astro\\Nebulis')).toBe('C:/Users');
+    expect(m.existingFolderOf('/nowhere/at/all')).toBe('');
+  });
+
+  it('is in NebulisAPI for scripts, with the options of download', () => {
+    const { m, client } = setup();
+    m.NebulisAPI.client = () => client;
+    client.fetchObjects = () => [OBJ];
+    const est = m.NebulisAPI.estimate('Crescent Nebula', { dates: [NIGHT1], calibrations: false });
+    expect(est.lights.files).toBe(3);
+    expect(typeof est.enough === 'boolean' || est.enough === null).toBe(true);
+  });
+
+  it('shows in the dialog, counts again when a tick changes, and asks before a download the disk cannot hold', () => {
+    expect(DIALOG_SOURCE).toContain('downloadOptionsSizer.add(this.downloadSizeLabel)');
+    for (const hook of ['this.filterTree.onNodeUpdated', 'this.keptOnlyCheck.onCheck', 'this.zipCheck.onCheck', 'this.calibrationCheck.onCheck']) {
+      const body = DIALOG_SOURCE.slice(DIALOG_SOURCE.indexOf(hook), DIALOG_SOURCE.indexOf('};', DIALOG_SOURCE.indexOf(hook)));
+      expect(body, hook).toContain('self.scheduleDownloadSize()');
+    }
+    const refresh = DIALOG_SOURCE.slice(DIALOG_SOURCE.indexOf('this.refreshFilterChoices = function'));
+    expect(refresh.slice(0, refresh.indexOf('\n   };'))).toContain('this.scheduleDownloadSize()');
+    expect(DIALOG_SOURCE).toMatch(/est && est\.enough === false[\s\S]{0,300}StdButton_Yes, StdButton_No/);
+    expect(DIALOG_SOURCE).toContain('estimateDownload(this.client, this.selectedObject, pick,');
+  });
+});

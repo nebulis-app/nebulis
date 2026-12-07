@@ -102,6 +102,15 @@ describe('NebulisClient.request', () => {
   });
 });
 
+describe('NebulisConnector.js widgets', () => {
+  it('uses no control it never creates (the Calibration Library Download read a destination field the dialog no longer has)', () => {
+    const control = /\b(?:this|self|self2)\.([A-Za-z_]\w*(?:Edit|Label|Button|Combo|Tree|CheckBox|Box|Bar|Sizer|Control))\b/g;
+    const used = new Set([...DIALOG_SOURCE.matchAll(control)].map(m => m[1]));
+    const made = new Set([...DIALOG_SOURCE.matchAll(/\b(?:this|self)\.([A-Za-z_]\w*)\s*=\s*(?:new|function)\b/g)].map(m => m[1]));
+    expect([...used].filter(name => !made.has(name))).toEqual([]);
+  });
+});
+
 describe('calibration sets (nebulis-app/nebulis#138)', () => {
   const core = loadCore();
   it('reads a set\'s own type in a folder that holds several, as the server does', () => {

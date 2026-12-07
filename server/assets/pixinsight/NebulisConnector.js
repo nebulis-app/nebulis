@@ -976,8 +976,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    // Destination folder note (download directory configured in Settings window!)
    this.calDestNoteLabel = new Label(this);
    this.calDestNoteLabel.useRichText = true;
+   /** Where the Calibration Library tab puts its downloads, as Settings names it. */
+   this.calibrationsDir = function() {
+      return nebulisConfig.getResolvedCalibrationsDir(self.selectedObject ? objectFolderName(self.selectedObject) : "Target");
+   };
    this.updateCalPathPreview = function() {
-      var calPath = nebulisConfig.getResolvedCalibrationsDir(self.selectedObject ? objectFolderName(self.selectedObject) : "Target");
+      var calPath = self.calibrationsDir();
       self.calDestNoteLabel.text = "<small style='color: #888;'>Destination: <b>" + calPath + "</b> &nbsp; <i>(configure directory in ⚙ Settings)</i></small>";
    };
    this.updateCalPathPreview();
@@ -1436,7 +1440,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    this.downloadSelectedCalibrations = function() {
-      var destDir = this.calLibDestDirEdit.text.trim();
+      // The tab shows this folder under the list; Settings is where it changes (there is no field for it here).
+      var destDir = this.calibrationsDir();
       if (!destDir) {
          (new MessageBox("Please specify a destination folder for calibrations.", "Nebulis", StdIcon_Warning, StdButton_Ok)).execute();
          return;

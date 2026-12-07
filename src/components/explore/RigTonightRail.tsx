@@ -94,7 +94,7 @@ export function RigTonightRail({ siteId, sitesReady, fov, night, upLabel, observ
   if (data && !data.locationSet) return null;
   const rows = data?.results ?? [];
   const scope = active.find(s => s.id === pick.telescopeId);
-  const configs = data?.configs ?? scope?.opticalConfigs.map(c => ({ id: c.id, name: c.name, focalLengthMm: c.focalLengthMm })) ?? [];
+  const configs = data?.configs ?? scope?.opticalConfigs?.map(c => ({ id: c.id, name: c.name, focalLengthMm: c.focalLengthMm })) ?? [];
 
   const choose = (next: Pick) => {
     setStored(next);

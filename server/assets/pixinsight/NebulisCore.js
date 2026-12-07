@@ -2942,6 +2942,121 @@ function isLinearView(view) {
    try { return view.image.median() < 0.01; } catch (e) { return false; }
 }
 
+// ----------------------------------------------------------------------------
+// The picture to publish and the chosen object (jjmartres/nebulis#100)
+// ----------------------------------------------------------------------------
+
+/** The numbers of a sexagesimal or decimal text: "05h 35m 17.3s", "05 35 17.3", "5:35:17", "-05° 23′ 28″", "5.588". */
+function sexagesimalParts(text) {
+   var nums = String(text).match(/\d+(?:\.\d+)?|\.\d+/g);
+   if (!nums) return null;
+   var value = parseFloat(nums[0]) + (nums.length > 1 ? parseFloat(nums[1]) / 60 : 0) + (nums.length > 2 ? parseFloat(nums[2]) / 3600 : 0);
+   return isFinite(value) ? { value: value, single: nums.length === 1 } : null;
+}
+
+/** A library object's RA in degrees, or null. Nebulis keeps it in hours; a lone number above 24 can only be degrees. */
+function raDegrees(ra) {
+   if (ra === null || ra === undefined || ra === "") return null;
+   if (typeof ra === "number") return isFinite(ra) ? ((ra <= 24 ? ra * 15 : ra) % 360) : null;
+   var p = sexagesimalParts(ra);
+   if (!p) return null;
+   return (p.single && p.value > 24 ? p.value : p.value * 15) % 360;
+}
+
+/** A library object's declination in degrees, or null. The minus may be a typographic one. */
+function decDegrees(dec) {
+   if (dec === null || dec === undefined || dec === "") return null;
+   if (typeof dec === "number") return isFinite(dec) ? dec : null;
+   var p = sexagesimalParts(dec);
+   if (!p || p.value > 90) return null;
+   return /^\s*[-−]/.test(String(dec)) ? -p.value : p.value;
+}
+
+/** The angle between two points of the sky, in degrees. */
+function angularDistance(ra1, dec1, ra2, dec2) {
+   var r = Math.PI / 180;
+   var a = Math.sin((dec2 - dec1) * r / 2);
+   var b = Math.sin((ra2 - ra1) * r / 2);
+   var h = a * a + Math.cos(dec1 * r) * Math.cos(dec2 * r) * b * b;
+   return 2 * Math.asin(Math.min(1, Math.sqrt(h))) / r;
+}
+
+/**
+ * Where a library object is: { ra, dec, radius } in degrees, `radius` half its largest size (0 when unknown).
+ * Null for an object that moves (planet, comet, the Moon...) or has no coordinates.
+ */
+function objectSkyPosition(obj) {
+   if (!obj || /planet|comet|asteroid|moon|sun|solar|satellite|minor/i.test(String(obj.type || ""))) return null;
+   var ra = raDegrees(obj.ra);
+   var dec = decDegrees(obj.dec);
+   if (ra === null || dec === null) return null;
+   var sizes = String(obj.sizeArcmin || "").match(/\d+(?:\.\d+)?/g) || [];
+   var largest = 0;
+   for (var i = 0; i < sizes.length; ++i) largest = Math.max(largest, parseFloat(sizes[i]));
+   return { ra: ra, dec: dec, radius: largest / 2 / 60 };
+}
+
+/** { ra, dec } from what imageToCelestial or a property gives: a Point (x = RA, y = Dec), an Array or a Vector. */
+function celestialPoint(p) {
+   if (!p) return null;
+   var ra = p.x !== undefined ? p.x : (typeof p.at === "function" ? p.at(0) : p[0]);
+   var dec = p.y !== undefined ? p.y : (typeof p.at === "function" ? p.at(1) : p[1]);
+   return (typeof ra === "number" && typeof dec === "number" && isFinite(ra) && isFinite(dec)) ? { ra: ra, dec: dec } : null;
+}
+
+/**
+ * Where the picture points, from its astrometric solution (ImageSolver, WBPP, SPFC): { ra, dec, radius } in
+ * degrees, `radius` from the centre to a corner (null when PixInsight only gives the reference point).
+ * Null without a solution: such a picture is not checked.
+ */
+function viewSkyPosition(view) {
+   if (!view || view.isNull) return null;
+   var win = view.window;
+   try {
+      if (win && win.hasAstrometricSolution && typeof win.imageToCelestial === "function" && typeof Point !== "undefined") {
+         var w = view.image.width;
+         var h = view.image.height;
+         var c = celestialPoint(win.imageToCelestial(new Point(w / 2, h / 2)));
+         if (c) {
+            var corner = celestialPoint(win.imageToCelestial(new Point(0, 0)));
+            return { ra: c.ra, dec: c.dec, radius: corner ? angularDistance(c.ra, c.dec, corner.ra, corner.dec) : null };
+         }
+      }
+   } catch (e) { /* the reference point below */ }
+   try {
+      if (typeof view.propertyValue === "function") {
+         var ref = celestialPoint(view.propertyValue("PCL:AstrometricSolution:ReferenceCelestialCoordinates"));
+         if (ref) return { ra: ref.ra, dec: ref.dec, radius: null };
+      }
+   } catch (e) { /* no solution */ }
+   return null;
+}
+
+/** A number of degrees as people read it: 0.4° as 24′, 3.21° as 3.2°. */
+function formatDegrees(deg) {
+   return deg < 1 ? Math.round(deg * 60) + "′" : (Math.round(deg * 10) / 10) + "°";
+}
+
+/**
+ * Whether the picture (viewSkyPosition) shows the object: { checked, inField, distance, limit, text }.
+ * In the field: the centre is closer to the object than the picture's centre-to-corner distance (1° when only the
+ * reference point is known) plus half the object's size. `checked` is false, and nothing is said, when either
+ * position is unknown.
+ */
+function publishTargetCheck(obj, picture) {
+   var target = objectSkyPosition(obj);
+   if (!target || !picture) return { checked: false, inField: null, distance: null, limit: null, text: "" };
+   var distance = angularDistance(picture.ra, picture.dec, target.ra, target.dec);
+   var limit = (picture.radius !== null && picture.radius !== undefined ? picture.radius : 1) + target.radius;
+   var inField = distance <= limit;
+   var name = obj.name || obj.id;
+   return {
+      checked: true, inField: inField, distance: distance, limit: limit,
+      text: inField ? "" : "The picture's astrometric solution puts its centre " + formatDegrees(distance) + " away from " + name +
+                           ", which is outside the picture (" + formatDegrees(limit) + " at most): it may be of another object."
+   };
+}
+
 /**
  * A copy of `view`'s image in a temporary file: JPEG 8-bit, or TIFF 16-bit. The copy goes
  * through a hidden window, so the user's own window keeps its file and its history.
@@ -2978,6 +3093,12 @@ function runPublish(client, obj, view, options, hooks) {
    if (!opts.allowLinear && isLinearView(view)) {
       throw nebulisError("LINEAR_IMAGE", "\"" + view.id + "\" looks linear (not stretched yet): saved as a picture it would look almost " +
                          "black in Nebulis. Stretch it first, or publish it anyway with allowLinear.", 0);
+   }
+   if (!opts.allowOtherObject) {
+      var check = publishTargetCheck(obj, viewSkyPosition(view));
+      if (check.checked && !check.inField) {
+         throw nebulisError("OTHER_OBJECT", check.text + " Pick the right object, or publish it anyway with allowOtherObject.", 0);
+      }
    }
    var dates = (opts.nights || []).slice().sort();
    var asTiff = String(opts.format || "jpeg").toLowerCase() === "tiff";
@@ -3120,7 +3241,10 @@ var CONNECTOR_HELP = [
            "<li><b>Refresh Server Project Files</b> lists what the object already holds.</li></ul>" +
            "<p><b>Publish the finished picture</b>: open the picture in PixInsight, give it a title, choose the format and " +
            "the nights it was made from, then <b>Publish to Nebulis</b>. <b>Mark the object as Processed</b> sets its " +
-           "status. Publishing and uploading need an admin API key.</p>" },
+           "status. Publishing and uploading need an admin API key.</p>" +
+           "<p>A picture with an astrometric solution (ImageSolver, or WBPP's) says where it points: when the object picked " +
+           "in the list is not in it, <b>Publish to Nebulis</b> says so and asks first, as the wrong row may be picked. A " +
+           "picture without a solution, or an object that moves (a planet, a comet), is published as it is.</p>" },
    { id: "settings", title: "Settings",
      html: "<ul><li><b>Download Directory / Projects Root:</b> where each object gets its folder.</li>" +
            "<li><b>Subfolder Names (inside Object folder):</b> the names of the lights, calibrations and project folders.</li>" +
@@ -3345,7 +3469,7 @@ var NebulisAPI = {
 
    /**
     * Publishes a view (by id; the active window's when left out) to the object, as Publish the finished
-    * picture does. Options: { title, nights, format ("jpeg" or "tiff"), markProcessed, allowLinear,
+    * picture does. Options: { title, nights, format ("jpeg" or "tiff"), markProcessed, allowLinear, allowOtherObject,
     * onProgress, isCancelled, onLog }. Needs an admin key: a viewer key gets FORBIDDEN.
     */
    publish: function(viewId, ref, options) {
@@ -3454,6 +3578,12 @@ if (typeof module !== "undefined" && module.exports) {
       calibrationSummaryText: calibrationSummaryText,
       runPublish: runPublish,
       isLinearView: isLinearView,
+      raDegrees: raDegrees,
+      decDegrees: decDegrees,
+      angularDistance: angularDistance,
+      objectSkyPosition: objectSkyPosition,
+      viewSkyPosition: viewSkyPosition,
+      publishTargetCheck: publishTargetCheck,
       exportImageForUpload: exportImageForUpload,
       copyFileRange: copyFileRange,
       fileSha256: fileSha256,

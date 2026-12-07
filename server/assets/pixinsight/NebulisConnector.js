@@ -2344,6 +2344,15 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          if (linear.execute() !== StdButton_Yes) return;
       }
 
+      // Solved, the picture says where it points: published to an object it does not show, it is likely the wrong row.
+      var check = publishTargetCheck(this.selectedObject, viewSkyPosition(view));
+      if (check.checked && !check.inField) {
+         this.log(check.text);
+         var other = new MessageBox(check.text + "\n\nPublish it to " + (this.selectedObject.name || this.selectedObject.id) + " anyway?",
+                                    "Nebulis", StdIcon_Warning, StdButton_Yes, StdButton_No);
+         if (other.execute() !== StdButton_Yes) return;
+      }
+
       var objId = this.selectedObject.id || this.selectedObject.name;
       var title = this.publishTitleEdit.text.trim();
       var asTiff = this.publishFormatCombo.currentItem === 1;
@@ -2361,7 +2370,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       try {
          // The same run as NebulisAPI.publish (NebulisCore.js).
          var r = runPublish(this.client, this.selectedObject, view,
-            { title: title, nights: dates, format: asTiff ? "tiff" : "jpeg", allowLinear: true,
+            { title: title, nights: dates, format: asTiff ? "tiff" : "jpeg", allowLinear: true, allowOtherObject: true,
               markProcessed: this.markProcessedCheck.checked && this.markProcessedCheck.enabled },
             { log: function(text) { dialog.log(text); }, progress: this.progress });
          var status = "";

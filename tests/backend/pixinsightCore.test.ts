@@ -607,3 +607,61 @@ describe('the new nights of every object at once (jjmartres/nebulis#98)', () => 
     expect(typeof m.NebulisAPI.fetchNewNights).toBe('function');
   });
 });
+
+describe('the picture to publish and the chosen object (jjmartres/nebulis#100)', () => {
+  const m = loadCore();
+  const M42 = { id: 'm42', name: 'Orion Nebula', type: 'Emission Nebula', ra: '05h 35m 17.3s', dec: '-05° 23′ 28″', sizeArcmin: '85 x 60' };
+
+  it('reads the library\'s coordinates in every form it keeps them', () => {
+    expect(m.raDegrees('05h 35m 17.3s')).toBeCloseTo(83.822, 2);
+    expect(m.raDegrees('05 35 17.3')).toBeCloseTo(83.822, 2);
+    expect(m.raDegrees('5.588')).toBeCloseTo(83.82, 2);
+    expect(m.raDegrees('83.82')).toBeCloseTo(83.82, 2);
+    expect(m.raDegrees(null)).toBeNull();
+    expect(m.decDegrees('-05° 23′ 28″')).toBeCloseTo(-5.391, 2);
+    expect(m.decDegrees('−05 23 28')).toBeCloseTo(-5.391, 2);
+    expect(m.decDegrees('+41 16 07.7')).toBeCloseTo(41.269, 2);
+    expect(m.decDegrees('junk')).toBeNull();
+    expect(m.angularDistance(10, 0, 20, 0)).toBeCloseTo(10, 6);
+    expect(m.angularDistance(0, 89, 180, 89)).toBeCloseTo(2, 6);
+  });
+
+  it('lets a picture of the object through, and says how far a picture of another one is', () => {
+    const near = m.publishTargetCheck(M42, { ra: 83.9, dec: -5.2, radius: 0.8 });
+    expect(near).toMatchObject({ checked: true, inField: true, text: '' });
+    // M31's field sent to M42.
+    const far = m.publishTargetCheck(M42, { ra: 10.68, dec: 41.27, radius: 0.8 });
+    expect(far.inField).toBe(false);
+    expect(far.text).toMatch(/^The picture's astrometric solution puts its centre \d+(\.\d)?° away from Orion Nebula, which is outside the picture \(1\.5° at most\)/);
+    // A large object reaches past the picture's corner.
+    expect(m.publishTargetCheck(M42, { ra: 83.82, dec: -3.6, radius: 0.8 }).inField).toBe(false);
+    expect(m.publishTargetCheck(M42, { ra: 83.82, dec: -4.0, radius: 0.8 }).inField).toBe(true);
+  });
+
+  it('checks nothing without a solution, without coordinates, or for an object that moves', () => {
+    expect(m.publishTargetCheck(M42, null).checked).toBe(false);
+    expect(m.publishTargetCheck({ id: 'x', name: 'X' }, { ra: 1, dec: 1, radius: 1 }).checked).toBe(false);
+    expect(m.publishTargetCheck({ ...M42, type: 'Comet' }, { ra: 1, dec: 1, radius: 1 }).checked).toBe(false);
+    expect(m.viewSkyPosition({ isNull: false, window: { hasAstrometricSolution: false }, image: { width: 10, height: 10 } })).toBeNull();
+  });
+
+  it('reads the picture\'s centre and corner from its solution, or its reference point', () => {
+    const solved = evalPjsr(CORE_SOURCE, {
+      Settings: { read: () => undefined, write: () => {} }, console: { writeln: () => {} }, File: { homeDirectory: '/home/astro' },
+      Point: class { x: number; y: number; constructor(x: number, y: number) { this.x = x; this.y = y; } },
+    });
+    const win = { hasAstrometricSolution: true, imageToCelestial: (p: { x: number; y: number }) => ({ x: 83 + p.x / 1000, y: -5 + p.y / 1000 }) };
+    const pos = solved.viewSkyPosition({ isNull: false, window: win, image: { width: 2000, height: 1000 } });
+    expect(pos.ra).toBeCloseTo(84, 6);
+    expect(pos.dec).toBeCloseTo(-4.5, 6);
+    expect(pos.radius).toBeCloseTo(solved.angularDistance(84, -4.5, 83, -5), 6);
+    const ref = solved.viewSkyPosition({ isNull: false, window: {}, image: {}, propertyValue: () => [83.8, -5.4] });
+    expect(ref).toEqual({ ra: 83.8, dec: -5.4, radius: null });
+  });
+
+  it('asks in the dialog, and refuses in a script unless allowed', () => {
+    expect(DIALOG_SOURCE).toMatch(/publishTargetCheck\(this\.selectedObject, viewSkyPosition\(view\)\)[\s\S]{0,500}StdButton_Yes, StdButton_No/);
+    expect(DIALOG_SOURCE).toContain('allowOtherObject: true');
+    expect(CORE_SOURCE).toContain('nebulisError("OTHER_OBJECT"');
+  });
+});

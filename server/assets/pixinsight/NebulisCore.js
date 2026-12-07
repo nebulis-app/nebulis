@@ -2832,7 +2832,7 @@ var CONNECTOR_HELP = [
            "the same choice as Export for stacking.</li>" +
            "<li><b>As one zip (built on the server)</b> downloads one archive instead of one file at a time. Off, a second " +
            "run only fetches what is missing, and a stopped run resumes where it stopped.</li></ul>" +
-           "<p>Under the options, a line says how many files and how much the ticks will bring, without what is already " +
+           "<p>Next to <b>Download</b>, a line says how many files and how much the ticks will bring, without what is already " +
            "there, and the room left on the disk. It turns red when the disk is short, and <b>Download</b> then asks first.</p>" +
            "<p><b>Download</b> writes the lights into a folder per night and filter, and the calibration next to them. " +
            "An object shot through several rigs gets one folder per rig, so WBPP never mixes them. Click it again " +

@@ -435,7 +435,9 @@ describe('the size of a download, and the room on the disk (jjmartres/nebulis#99
   });
 
   it('shows in the dialog, counts again when a tick changes, and asks before a download the disk cannot hold', () => {
-    expect(DIALOG_SOURCE).toContain('downloadOptionsSizer.add(this.downloadSizeLabel)');
+    // Under the destination, beside Download: in the options column it pushed the Tick buttons into the nights list.
+    expect(DIALOG_SOURCE).toContain('whereSizer.add(this.downloadSizeLabel)');
+    expect(DIALOG_SOURCE).not.toContain('downloadOptionsSizer.add(this.downloadSizeLabel)');
     for (const hook of ['this.filterTree.onNodeUpdated', 'this.keptOnlyCheck.onCheck', 'this.zipCheck.onCheck', 'this.calibrationCheck.onCheck']) {
       const body = DIALOG_SOURCE.slice(DIALOG_SOURCE.indexOf(hook), DIALOG_SOURCE.indexOf('};', DIALOG_SOURCE.indexOf(hook)));
       expect(body, hook).toContain('self.scheduleDownloadSize()');

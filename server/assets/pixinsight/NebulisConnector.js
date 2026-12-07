@@ -979,8 +979,6 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    downloadOptionsSizer.add(this.keptOnlyCheck);
    downloadOptionsSizer.add(this.calibrationCheck);
    downloadOptionsSizer.add(this.zipCheck);
-   downloadOptionsSizer.addSpacing(4);
-   downloadOptionsSizer.add(this.downloadSizeLabel);
    downloadOptionsSizer.addStretch();
 
    var pickSizer = new HorizontalSizer;
@@ -1035,9 +1033,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       self.tickMatchedCalibrations();
    };
 
+   // The size line goes under the destination, next to Download: in the options column it took the height the
+   // nights list and the Tick buttons need, and they ran into each other.
+   var whereSizer = new VerticalSizer;
+   whereSizer.spacing = 2;
+   whereSizer.add(this.pathPreviewLabel);
+   whereSizer.add(this.downloadSizeLabel);
+
    var actionSizer = new HorizontalSizer;
    actionSizer.spacing = 8;
-   actionSizer.add(this.pathPreviewLabel, 100);
+   actionSizer.add(whereSizer, 100);
    actionSizer.add(this.openCalTabButton);
    actionSizer.add(this.downloadButton);
 

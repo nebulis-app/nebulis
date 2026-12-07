@@ -1144,6 +1144,36 @@ describe('script API (NebulisAPI)', () => {
       expect(objects[0].processingStatus).toBe('processed');
     });
 
+    it('sends the processes applied to the picture as its notes, unless history is false (jjmartres/nebulis#101)', async () => {
+      const { view, ImageWindow } = pixinsight(0.2);
+      const step = (id: string) => ({ processId: () => id });
+      const history = (list: string[]) => ({ length: list.length, at: (i: number) => step(list[i]) });
+      Object.assign(view, { initialProcessing: history(['ImageIntegration', 'DynamicCrop']),
+                            processing: history(['SPCC', 'HistogramTransformation', 'HistogramTransformation']) });
+      const uploads: Array<Record<string, string>> = [];
+      const publish = (options: Record<string, unknown>) => run(api => {
+        const make = api.client;
+        api.client = () => {
+          const client = make();
+          client.uploadFile = (_e: string, _f: string, _file: string, fields: Record<string, string>) => { uploads.push(fields); return { id: 'img' }; };
+          return client;
+        };
+        (globalThis as Record<string, unknown>).ImageWindow = ImageWindow;
+        try {
+          return api.publish('M31_final', 'M31', { title: 'Final', nights: ['2024-10-08'], ...options });
+        } finally {
+          delete (globalThis as Record<string, unknown>).ImageWindow;
+        }
+      }, () => { uploads.length = 0; });
+      const text = 'Processed in PixInsight: ImageIntegration > DynamicCrop > SPCC > HistogramTransformation x2';
+      const res = await publish({});
+      expect(res.history).toBe(text);
+      expect(uploads).toEqual([{ title: 'Final', runId: '', notes: text }]);
+      const without = await publish({ history: false });
+      expect(without.history).toBe('');
+      expect(uploads).toEqual([{ title: 'Final', runId: '' }]);
+    });
+
     it('refuses a linear view unless asked', () => {
       const { view } = pixinsight(0.001);
       const m = loadScript();

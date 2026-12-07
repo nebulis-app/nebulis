@@ -737,6 +737,7 @@ function NebulisSettings() {
    this.calibrationsSubfolder = "calibrations";
    this.projectSubfolder = "processing_project";
    this.autoMatchCalibrations = true;
+   this.publishHistory = true;   // Publish sends the picture's processing history as its notes
    this.organizeSubfolders = true;
    this.fastDownloadMode = true; // Use ExternalProcess (curl/powershell) if available
    this.parallelDownloads = 2;   // Sub-frames fetched at once with curl (1 to 4)
@@ -792,6 +793,9 @@ function NebulisSettings() {
             var auto = Settings.read(SETTINGS_MODULE + "/AutoMatchCalibrations", DT_Boolean);
             if (typeof auto === "boolean") this.autoMatchCalibrations = auto;
 
+            var hist = Settings.read(SETTINGS_MODULE + "/PublishHistory", DT_Boolean);
+            if (typeof hist === "boolean") this.publishHistory = hist;
+
             var org = Settings.read(SETTINGS_MODULE + "/OrganizeSubfolders", DT_Boolean);
             if (typeof org === "boolean") this.organizeSubfolders = org;
 
@@ -818,6 +822,7 @@ function NebulisSettings() {
             Settings.write(SETTINGS_MODULE + "/CalibrationsSubfolder", DT_String, this.calibrationsSubfolder);
             Settings.write(SETTINGS_MODULE + "/ProjectSubfolder", DT_String, this.projectSubfolder);
             Settings.write(SETTINGS_MODULE + "/AutoMatchCalibrations", DT_Boolean, this.autoMatchCalibrations);
+            Settings.write(SETTINGS_MODULE + "/PublishHistory", DT_Boolean, this.publishHistory);
             Settings.write(SETTINGS_MODULE + "/OrganizeSubfolders", DT_Boolean, this.organizeSubfolders);
             Settings.write(SETTINGS_MODULE + "/FastDownloadMode", DT_Boolean, this.fastDownloadMode);
             Settings.write(SETTINGS_MODULE + "/ParallelDownloads", DT_Int32, this.parallelDownloads);
@@ -1459,9 +1464,9 @@ function NebulisClient(config) {
    };
 
    /** Which nights one picture draws on, when there are several (the web app's "combine nights"). Returns the run id. */
-   this.createProcessingRun = function(objectId, dates, title) {
+   this.createProcessingRun = function(objectId, dates, title, notes) {
       var res = this.request("POST", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/processing-runs",
-                             { dates: dates, title: title || "", software: "PixInsight" });
+                             { dates: dates, title: title || "", notes: notes || "", software: "PixInsight" });
       if (!res.ok) {
          var err = new Error(res.error || "The server could not record the nights");
          err.code = res.code;
@@ -1474,16 +1479,20 @@ function NebulisClient(config) {
     * A finished picture as a processed image of the object: under the night `date`, or of the
     * object itself when `date` is null. `runId` ties it to several nights.
     */
-   this.uploadProcessedImage = function(objectId, date, filePath, title, runId, hooks) {
+   this.uploadProcessedImage = function(objectId, date, filePath, title, runId, hooks, notes) {
       // In parts only when filed under the object: /uploads files a picture with no night and no run.
       if (!date && !runId && getFileSize(filePath) >= this.chunkedUploadMinBytes) {
-         var chunked = this.uploadChunked("processed-image", objectId, filePath, { title: title || "" }, hooks);
+         var start = { title: title || "" };
+         if (notes) start.notes = notes;
+         var chunked = this.uploadChunked("processed-image", objectId, filePath, start, hooks);
          if (chunked !== null) return chunked;
       }
       var endpoint = date
          ? "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/sessions/" + encodeURIComponent(date) + "/processed-images"
          : "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/processed-images";
-      return this.uploadWhole(endpoint, "image", filePath, { title: title || "", runId: runId || "" }, hooks);
+      var fields = { title: title || "", runId: runId || "" };
+      if (notes) fields.notes = notes;
+      return this.uploadWhole(endpoint, "image", filePath, fields, hooks);
    };
 
    /** Unprocessed, processing or processed, as on the object page. */
@@ -3057,6 +3066,63 @@ function publishTargetCheck(obj, picture) {
    };
 }
 
+// ----------------------------------------------------------------------------
+// A picture's processing history, sent with it (jjmartres/nebulis#101)
+// ----------------------------------------------------------------------------
+
+/** The processes of a ProcessContainer (or an Array), by id, oldest first. */
+function containerProcessIds(container) {
+   var out = [];
+   if (!container) return out;
+   var n = typeof container.length === "number" ? container.length : 0;
+   for (var i = 0; i < n; ++i) {
+      var p = typeof container.at === "function" ? container.at(i) : container[i];
+      if (!p) continue;
+      var id = typeof p.processId === "function" ? p.processId() : p.processId;
+      if (id) out.push(String(id));
+   }
+   return out;
+}
+
+/**
+ * The processes applied to `view`, oldest first: the history its file brought (initialProcessing), then the
+ * ones applied since it was opened (processing). Empty when PixInsight gives neither.
+ */
+function viewProcessHistory(view) {
+   var before = [];
+   var since = [];
+   try { before = containerProcessIds(view.initialProcessing); } catch (e) { /* no stored history */ }
+   try { since = containerProcessIds(view.processing); } catch (e) { /* none this session */ }
+   return before.concat(since);
+}
+
+/** The most of the history the notes take: past it, the oldest steps are left out. */
+var PROCESS_HISTORY_MAX = 1500;
+
+/**
+ * The history as the picture's notes in Nebulis: "Processed in PixInsight: ImageIntegration > SPCC >
+ * HistogramTransformation x2". The same process twice in a row counts once, x2. ASCII only: the notes go
+ * through curl's command line, which Windows may garble past it. "" without a history.
+ */
+function processHistoryText(ids) {
+   var steps = [];
+   for (var i = 0; i < (ids || []).length; ++i) {
+      var last = steps[steps.length - 1];
+      if (last && last.id === ids[i]) last.count++;
+      else steps.push({ id: ids[i], count: 1 });
+   }
+   if (steps.length === 0) return "";
+   var parts = steps.map(function(s) { return s.count > 1 ? s.id + " x" + s.count : s.id; });
+   var head = "Processed in PixInsight: ";
+   var text = head + parts.join(" > ");
+   var cut = 0;
+   while (text.length > PROCESS_HISTORY_MAX && cut < parts.length - 1) {
+      cut++;
+      text = head + "(" + cut + " earlier step(s)) > " + parts.slice(cut).join(" > ");
+   }
+   return text;
+}
+
 /**
  * A copy of `view`'s image in a temporary file: JPEG 8-bit, or TIFF 16-bit. The copy goes
  * through a hidden window, so the user's own window keeps its file and its history.
@@ -3103,18 +3169,20 @@ function runPublish(client, obj, view, options, hooks) {
    var dates = (opts.nights || []).slice().sort();
    var asTiff = String(opts.format || "jpeg").toLowerCase() === "tiff";
    var title = String(opts.title || obj.name || objId);
+   var notes = opts.history === false ? "" : processHistoryText(viewProcessHistory(view));
    var file = null;
    try {
       log("Exporting " + view.id + " as " + (asTiff ? "TIFF 16-bit" : "JPEG") + "...");
       file = exportImageForUpload(view, asTiff);
       log("Uploading " + formatBytes(getFileSize(file)) + " to " + (obj.name || objId) +
           (dates.length > 0 ? " (" + dates.join(", ") + ")" : "") + "...");
-      var runId = dates.length > 1 ? client.createProcessingRun(objId, dates, title) : null;
+      if (notes) log(notes);
+      var runId = dates.length > 1 ? client.createProcessingRun(objId, dates, title, notes) : null;
       // Several nights: filed under the last one and tied to all of them, as the web app does.
-      var image = client.uploadProcessedImage(objId, dates.length > 0 ? dates[dates.length - 1] : null, file, title, runId, h);
+      var image = client.uploadProcessedImage(objId, dates.length > 0 ? dates[dates.length - 1] : null, file, title, runId, h, notes);
       log("Published " + view.id + " to Nebulis.");
       var out = { object: { id: objId, name: obj.name || objId }, view: view.id, nights: dates, format: asTiff ? "tiff" : "jpeg",
-                  runId: runId, image: image, processed: false, processedError: null };
+                  runId: runId, image: image, history: notes, processed: false, processedError: null };
       if (opts.markProcessed) {
          try {
             client.setProcessingStatus(objId, "processed");
@@ -3241,7 +3309,8 @@ var CONNECTOR_HELP = [
            "<li><b>Refresh Server Project Files</b> lists what the object already holds.</li></ul>" +
            "<p><b>Publish the finished picture</b>: open the picture in PixInsight, give it a title, choose the format and " +
            "the nights it was made from, then <b>Publish to Nebulis</b>. <b>Mark the object as Processed</b> sets its " +
-           "status. Publishing and uploading need an admin API key.</p>" +
+           "status. <b>With its processing history</b> sends the processes applied to the picture, in order, as its " +
+           "notes in Nebulis. Publishing and uploading need an admin API key.</p>" +
            "<p>A picture with an astrometric solution (ImageSolver, or WBPP's) says where it points: when the object picked " +
            "in the list is not in it, <b>Publish to Nebulis</b> says so and asks first, as the wrong row may be picked. A " +
            "picture without a solution, or an object that moves (a planet, a comet), is published as it is.</p>" },
@@ -3469,7 +3538,8 @@ var NebulisAPI = {
 
    /**
     * Publishes a view (by id; the active window's when left out) to the object, as Publish the finished
-    * picture does. Options: { title, nights, format ("jpeg" or "tiff"), markProcessed, allowLinear, allowOtherObject,
+    * picture does. Options: { title, nights, format ("jpeg" or "tiff"), markProcessed, history (default true: the
+    * processes applied to the view go as the picture's notes), allowLinear, allowOtherObject,
     * onProgress, isCancelled, onLog }. Needs an admin key: a viewer key gets FORBIDDEN.
     */
    publish: function(viewId, ref, options) {
@@ -3584,6 +3654,8 @@ if (typeof module !== "undefined" && module.exports) {
       objectSkyPosition: objectSkyPosition,
       viewSkyPosition: viewSkyPosition,
       publishTargetCheck: publishTargetCheck,
+      viewProcessHistory: viewProcessHistory,
+      processHistoryText: processHistoryText,
       exportImageForUpload: exportImageForUpload,
       copyFileRange: copyFileRange,
       fileSha256: fileSha256,

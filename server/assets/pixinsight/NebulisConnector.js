@@ -1295,6 +1295,17 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.markProcessedCheck.text = "Mark the object as Processed";
    this.markProcessedCheck.toolTip = "Set the object's status to Processed in Nebulis, as the web app offers after an upload";
 
+   // The processes applied to the picture, as its notes in Nebulis (jjmartres/nebulis#101).
+   this.publishHistoryCheck = new CheckBox(this);
+   this.publishHistoryCheck.text = "With its processing history";
+   this.publishHistoryCheck.checked = nebulisConfig.publishHistory !== false;
+   this.publishHistoryCheck.toolTip = "Send the processes applied to the picture, in order, as its notes in Nebulis: " +
+                                      "the picture's details show how it was made";
+   this.publishHistoryCheck.onCheck = function(checked) {
+      nebulisConfig.publishHistory = checked;
+      try { nebulisConfig.save(); } catch (e) { /* kept for this session only */ }
+   };
+
    this.publishButton = new PushButton(this);
    this.publishButton.text = "Publish to Nebulis";
    this.publishButton.styleSheet = NEBULIS_PRIMARY_BUTTON;
@@ -1307,7 +1318,13 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    publishSide.spacing = 6;
    publishSide.add(this.activeImageLabel);
    publishSide.add(publishRow);
-   publishSide.add(this.markProcessedCheck);
+   // Both ticks on one row: the window does not grow, and a row more squeezed the nights list.
+   var publishChecks = new HorizontalSizer;
+   publishChecks.spacing = 12;
+   publishChecks.add(this.markProcessedCheck);
+   publishChecks.add(this.publishHistoryCheck);
+   publishChecks.addStretch();
+   publishSide.add(publishChecks);
    publishSide.addStretch();
    var publishButtonRow = new HorizontalSizer;
    publishButtonRow.addStretch();
@@ -2371,7 +2388,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          // The same run as NebulisAPI.publish (NebulisCore.js).
          var r = runPublish(this.client, this.selectedObject, view,
             { title: title, nights: dates, format: asTiff ? "tiff" : "jpeg", allowLinear: true, allowOtherObject: true,
-              markProcessed: this.markProcessedCheck.checked && this.markProcessedCheck.enabled },
+              markProcessed: this.markProcessedCheck.checked && this.markProcessedCheck.enabled,
+              history: this.publishHistoryCheck.checked },
             { log: function(text) { dialog.log(text); }, progress: this.progress });
          var status = "";
          if (r.processed) {

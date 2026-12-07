@@ -665,3 +665,32 @@ describe('the picture to publish and the chosen object (jjmartres/nebulis#100)',
     expect(CORE_SOURCE).toContain('nebulisError("OTHER_OBJECT"');
   });
 });
+
+describe('a picture\'s processing history, sent with it (jjmartres/nebulis#101)', () => {
+  const m = loadCore();
+  const history = (list: string[]) => ({ length: list.length, at: (i: number) => ({ processId: () => list[i] }) });
+
+  it('lists what the file brought, then what was applied since, oldest first', () => {
+    expect(m.viewProcessHistory({ initialProcessing: history(['ImageIntegration']), processing: history(['SPCC', 'CurvesTransformation']) }))
+      .toEqual(['ImageIntegration', 'SPCC', 'CurvesTransformation']);
+    expect(m.viewProcessHistory({})).toEqual([]);
+    expect(m.viewProcessHistory({ get processing() { throw new Error('no'); } })).toEqual([]);
+  });
+
+  it('writes it in ASCII, the same process twice in a row as x2, the oldest steps left out past the limit', () => {
+    expect(m.processHistoryText([])).toBe('');
+    expect(m.processHistoryText(['A', 'B', 'B', 'B', 'A'])).toBe('Processed in PixInsight: A > B x3 > A');
+    const long = m.processHistoryText(Array.from({ length: 400 }, (_, i) => `Process${i}`));
+    expect(long.length).toBeLessThanOrEqual(1500);
+    expect(long).toMatch(/^Processed in PixInsight: \(\d+ earlier step\(s\)\) > Process\d+ > /);
+    expect(long.endsWith('Process399')).toBe(true);
+    expect(/^[\x20-\x7e]*$/.test(long)).toBe(true);
+  });
+
+  it('has a tick in Publish, kept in Settings, and sends it', () => {
+    expect(DIALOG_SOURCE).toContain('this.publishHistoryCheck.text = "With its processing history"');
+    expect(DIALOG_SOURCE).toContain('publishChecks.add(this.publishHistoryCheck)');
+    expect(DIALOG_SOURCE).toContain('history: this.publishHistoryCheck.checked');
+    expect(CORE_SOURCE).toContain('SETTINGS_MODULE + "/PublishHistory"');
+  });
+});

@@ -506,6 +506,17 @@ describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
     expect(m.copyToClipboard('/x')).toEqual({ ok: false, platform: 'MACOSX', tried: ['/usr/bin/pbcopy: exit 1: No pasteboard', '/usr/bin/osascript: not started'] });
   });
 
+  it('reads System.platform first, corePlatform (deprecated in PixInsight) only without it', () => {
+    const base = { console: { writeln: () => {} } };
+    const both = evalPjsr(CORE_SOURCE, { ...base, System: { platform: 'macOS' }, corePlatform: 'Linux' });
+    expect(both.currentPlatform()).toBe('macOS');
+    expect(evalPjsr(CORE_SOURCE, { ...base, System: {}, corePlatform: 'MSWindows' }).currentPlatform()).toBe('MSWindows');
+    expect(evalPjsr(CORE_SOURCE, base).currentPlatform()).toBe('');
+    // Nothing reads corePlatform but that fallback: it prints the deprecation in the console each time.
+    expect(CORE_SOURCE.match(/corePlatform !== "undefined"/g)).toHaveLength(1);
+    expect(CORE_SOURCE).toContain('discoveryCommands(currentPlatform())');
+  });
+
   it('keeps the row under the lists one row, and puts the two buttons under the object\'s details', () => {
     // Next to the destination they cut Go to Calibration Library; on a row of their own, the window (which does
     // not grow) squeezed the object list into the details.

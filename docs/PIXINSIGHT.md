@@ -32,7 +32,7 @@ The connector lays the files out for WBPP but does not open it. WBPP is a script
 - WBPP's command-line automation (`run -a="automationMode=true" -a="dir=…"`) adds the folders and then **runs the whole pipeline at once**, with the settings WBPP last saved and no window to review them. A script cannot issue that `run` command itself; it would have to go through PixInsight's IPC (`PixInsight -x=<file>.scp`), queued behind the connector.
 - A WBPP process icon can carry its files, but in WBPP's internal `groups` format, which changes between WBPP versions.
 
-So, after a download: open WBPP, click **+ Directory** and pick the `lights` folder, then again with the `calibrations` folder (with several rigs, one `RIG_…` folder's pair at a time). Not the object's folder: WBPP adds a folder's whole tree, and that one also holds `processing_project`. WBPP sorts lights, darks, flats and bias by their FITS headers (`IMAGETYP`, `FILTER`, `EXPTIME`).
+So, after a download: open WBPP, click **+ Directory** and pick the `lights` folder, then again with the `calibrations` folder (with several rigs, one `RIG_…` folder's pair at a time). Not the object's folder: WBPP adds a folder's whole tree, and that one also holds `processing_project`. WBPP sorts lights, darks, flats and bias by their FITS headers (`IMAGETYP`, `FILTER`, `EXPTIME`). In the connector, **Copy path** next to the destination puts the lights folder on the clipboard, to paste in WBPP's folder dialog, and **Show folder** opens the object's folder in Finder, Explorer or the file manager (`open`, `explorer`, `xdg-open`). The clipboard goes through `osascript` on macOS, PowerShell on Windows, and `wl-copy`, `xclip` or `xsel` on Linux, whichever is there.
 
 ## Scripts and agents
 

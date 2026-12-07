@@ -1035,9 +1035,30 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
    // The size line goes under the destination, next to Download: in the options column it took the height the
    // nights list and the Tick buttons need, and they ran into each other.
+   // The destination, for WBPP's + Directory: on the clipboard, or in the file manager (jjmartres/nebulis#102).
+   this.copyPathButton = new PushButton(this);
+   this.copyPathButton.text = "Copy path";
+   this.copyPathButton.toolTip = "Put the lights folder on the clipboard, to paste in WBPP's + Directory";
+   this.copyPathButton.onClick = function() {
+      self.copyDestination();
+   };
+   this.showFolderButton = new PushButton(this);
+   this.showFolderButton.text = "Show folder";
+   this.showFolderButton.toolTip = "Open the object's folder in Finder, Explorer or your file manager";
+   this.showFolderButton.onClick = function() {
+      self.showDestination();
+   };
+
+   var destinationSizer = new HorizontalSizer;
+   destinationSizer.spacing = 6;
+   destinationSizer.add(this.pathPreviewLabel);
+   destinationSizer.add(this.copyPathButton);
+   destinationSizer.add(this.showFolderButton);
+   destinationSizer.addStretch();
+
    var whereSizer = new VerticalSizer;
    whereSizer.spacing = 2;
-   whereSizer.add(this.pathPreviewLabel);
+   whereSizer.add(destinationSizer);
    whereSizer.add(this.downloadSizeLabel);
 
    var actionSizer = new HorizontalSizer;
@@ -1859,6 +1880,27 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       return objectFolderName(obj);
    };
 
+   /** The lights folder, as Destination shows it, on the clipboard. */
+   this.copyDestination = function() {
+      var path = this.selectedObject ? this.lightsDirOf(this.selectedObject) : nebulisConfig.getResolvedLightsDir("Target");
+      if (copyToClipboard(path)) {
+         this.log("Copied to the clipboard: " + path);
+      } else {
+         this.log("Could not reach the clipboard here. The lights folder is: " + path);
+      }
+   };
+
+   /** The object's folder (lights, calibrations, one RIG_ folder each) in the file manager. */
+   this.showDestination = function() {
+      var folder = this.selectedObject ? objectFolders(nebulisConfig, this.selectedObject).workspace : nebulisConfig.downloadDir;
+      var shown = revealFolder(folder);
+      if (!shown) {
+         this.log("Could not open a file manager here. The folder is: " + folder);
+      } else if (shown !== folder) {
+         this.log("Nothing downloaded yet for this object: showing " + shown);
+      }
+   };
+
    /**
     * The lights folder of a rig (`file.rig`): `<object>/<RIG_…>/lights` when the object was shot
     * through several rigs, the usual lights folder otherwise. Each rig's folder runs in WBPP alone.
@@ -2079,7 +2121,10 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          // + Directory adds a folder's tree: not the object folder, which also holds processing_project.
          var next = r.stopped ? "" : (rigNames.length > 1
             ? "\n\nNext, in WBPP, one rig at a time: + Directory with that RIG_ folder's lights, then its calibrations."
-            : "\n\nNext, in WBPP: + Directory with the lights folder" + (r.calibration ? ", then the calibrations folder." : "."));
+            : "\n\nNext, in WBPP: + Directory with the lights folder" + (r.calibration ? ", then the calibrations folder." : ".")) +
+            (r.stopped ? "" : rigNames.length > 1
+               ? " Show folder, next to the destination, opens the object's folder."
+               : " Copy path, next to the destination, puts the lights folder on the clipboard.");
          var summaryMsg = lightsSummaryText(r.lights) + "\n\n" +
                           "• Target Object: " + r.object.name + "\n" +
                           whereTo + calSummary + next;

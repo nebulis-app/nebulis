@@ -2626,6 +2626,91 @@ function downloadSizeText(est) {
    return { text: text, warn: false };
 }
 
+// ----------------------------------------------------------------------------
+// The downloaded folders, for WBPP's + Directory (jjmartres/nebulis#102)
+// ----------------------------------------------------------------------------
+
+/** The program that shows `dir` in the system's file manager, on `platform` (PJSR's corePlatform). */
+function revealFolderCommand(platform, dir) {
+   if (platform === "MSWindows") return { program: "explorer", args: [String(dir).split("/").join("\\")] };
+   if (platform === "MACOSX") return { program: "open", args: [dir] };
+   return { program: "xdg-open", args: [dir] };
+}
+
+/**
+ * The programs that put `text` on the clipboard, to try in order. All take the text as an argument, none
+ * reads it from standard input: AppleScript on macOS, PowerShell on Windows, wl-copy, xclip or xsel on Linux.
+ */
+function copyTextCommands(platform, text) {
+   var value = String(text);
+   if (platform === "MACOSX") {
+      var quoted = "\"" + value.split("\\").join("\\\\").split("\"").join("\\\"") + "\"";
+      return [{ program: "osascript", args: ["-e", "set the clipboard to " + quoted] }];
+   }
+   if (platform === "MSWindows") {
+      var script = "Set-Clipboard -Value '" + value.split("'").join("''") + "'";
+      return [{ program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(script)] }];
+   }
+   var pipe = "printf %s \"$1\" | ";
+   return [
+      { program: "sh", args: ["-c", pipe + "wl-copy", "sh", value] },
+      { program: "sh", args: ["-c", pipe + "xclip -selection clipboard", "sh", value] },
+      { program: "sh", args: ["-c", pipe + "xsel --clipboard --input", "sh", value] }
+   ];
+}
+
+/** Runs a short command and waits for it, up to 5 s: true when it ran and exited with 0. */
+function runShortCommand(cmd) {
+   if (typeof ExternalProcess === "undefined") return false;
+   try {
+      var proc = new ExternalProcess;
+      if (!proc.start(cmd.program, cmd.args)) return false;
+      var t0 = Date.now();
+      while ((proc.isStarting || proc.isRunning) && Date.now() - t0 < 5000) {
+         processUIMessages();
+         sleepMs(20);
+      }
+      if (proc.isRunning) {
+         try { proc.terminate(); } catch (e) {}
+         return false;
+      }
+      return proc.exitCode === 0;
+   } catch (e) {
+      return false;
+   }
+}
+
+/** Puts `text` on the clipboard. Returns false when no program here could. */
+function copyToClipboard(text) {
+   var platform = typeof corePlatform !== "undefined" ? corePlatform : "";
+   var cmds = copyTextCommands(platform, text);
+   for (var i = 0; i < cmds.length; ++i) {
+      if (runShortCommand(cmds[i])) return true;
+   }
+   return false;
+}
+
+/**
+ * Shows `path` in the file manager, or the nearest folder of it that exists (before a first download).
+ * Returns the folder shown, or "" when none could be. Explorer exits with 1 even when it opened the
+ * folder, so a start is enough there.
+ */
+function revealFolder(path) {
+   var dir = existingFolderOf(path);
+   if (!dir || typeof ExternalProcess === "undefined") return "";
+   var platform = typeof corePlatform !== "undefined" ? corePlatform : "";
+   var cmd = revealFolderCommand(platform, dir);
+   if (platform === "MSWindows") {
+      try {
+         var proc = new ExternalProcess;
+         return proc.start(cmd.program, cmd.args) ? dir : "";
+      } catch (e) {
+         return "";
+      }
+   }
+   return runShortCommand(cmd) ? dir : "";
+}
+
 /** The lights part of a download's summary, as the dialog shows it. */
 function lightsSummaryText(lights) {
    if (lights.asZip) {
@@ -2836,7 +2921,10 @@ var CONNECTOR_HELP = [
            "there, and the room left on the disk. It turns red when the disk is short, and <b>Download</b> then asks first.</p>" +
            "<p><b>Download</b> writes the lights into a folder per night and filter, and the calibration next to them. " +
            "An object shot through several rigs gets one folder per rig, so WBPP never mixes them. Click it again " +
-           "(<b>Stop</b>) to stop: the cut files stay, to resume next time.</p>" },
+           "(<b>Stop</b>) to stop: the cut files stay, to resume next time.</p>" +
+           "<p>Then, in WBPP, <i>+ Directory</i> wants the lights folder: <b>Copy path</b>, next to the destination, puts it " +
+           "on the clipboard to paste in WBPP's folder dialog, and <b>Show folder</b> opens the object's folder in Finder, " +
+           "Explorer or your file manager.</p>" },
    { id: "calibration", title: "Calibration Library",
      html: "<p>All the darks, flats, bias and flat darks of your Nebulis library, whatever object they were shot for.</p>" +
            "<ul><li><b>Filter Calibrations:</b> narrows the list by frame type, rig, linked object, gain or exposure.</li>" +
@@ -3110,6 +3198,8 @@ if (typeof module !== "undefined" && module.exports) {
       parseFreeSpace: parseFreeSpace,
       estimateDownload: estimateDownload,
       downloadSizeText: downloadSizeText,
+      revealFolderCommand: revealFolderCommand,
+      copyTextCommands: copyTextCommands,
       API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,

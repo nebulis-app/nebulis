@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { spawnSync } from 'child_process';
 import { CORE_SOURCE, DIALOG_SOURCE, evalPjsr, loadConnector, loadCore } from './helpers/pixinsightScript';
 
 /**
@@ -446,5 +447,49 @@ describe('the size of a download, and the room on the disk (jjmartres/nebulis#99
     expect(refresh.slice(0, refresh.indexOf('\n   };'))).toContain('this.scheduleDownloadSize()');
     expect(DIALOG_SOURCE).toMatch(/est && est\.enough === false[\s\S]{0,300}StdButton_Yes, StdButton_No/);
     expect(DIALOG_SOURCE).toContain('estimateDownload(this.client, this.selectedObject, pick,');
+  });
+});
+
+describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
+  const core = loadCore();
+
+  it('shows a folder with the file manager of each system', () => {
+    expect(core.revealFolderCommand('MACOSX', '/Users/astro/M 31')).toEqual({ program: 'open', args: ['/Users/astro/M 31'] });
+    expect(core.revealFolderCommand('MSWindows', 'C:/Users/astro/M31')).toEqual({ program: 'explorer', args: ['C:\\Users\\astro\\M31'] });
+    expect(core.revealFolderCommand('Linux', '/home/astro/M31')).toEqual({ program: 'xdg-open', args: ['/home/astro/M31'] });
+  });
+
+  it('quotes the path for AppleScript, backslashes and quotes included', () => {
+    const [cmd] = core.copyTextCommands('MACOSX', '/Users/astro/Say "hi"\\x');
+    expect(cmd).toEqual({ program: 'osascript', args: ['-e', 'set the clipboard to "/Users/astro/Say \\"hi\\"\\\\x"'] });
+  });
+
+  it('quotes the path for PowerShell', () => {
+    const [cmd] = core.copyTextCommands('MSWindows', "C:/Users/O'Brien/lights");
+    expect(cmd.program).toBe('powershell');
+    expect(Buffer.from(cmd.args[3], 'base64').toString('utf16le')).toBe("Set-Clipboard -Value 'C:/Users/O''Brien/lights'");
+  });
+
+  it('hands the path to the shell as an argument on Linux, so nothing in it runs', () => {
+    const tricky = '/home/astro/$(touch pwned) `id` "quoted"; rm -rf x';
+    const cmds = core.copyTextCommands('Linux', tricky);
+    expect(cmds.map((c: { args: string[] }) => c.args[1].split('| ')[1])).toEqual(['wl-copy', 'xclip -selection clipboard', 'xsel --clipboard --input']);
+    for (const c of cmds) {
+      expect(c.args[1]).not.toContain(tricky);
+      expect(c.args.slice(2)).toEqual(['sh', tricky]);
+    }
+    // The same command with cat for the clipboard prints the path as it is.
+    const out = spawnSync(cmds[0].program, [cmds[0].args[0], cmds[0].args[1].replace('wl-copy', 'cat'), ...cmds[0].args.slice(2)]);
+    expect(out.stdout.toString()).toBe(tricky);
+  });
+
+  it('puts Copy path and Show folder next to the destination, and says so after a download', () => {
+    expect(DIALOG_SOURCE).toContain('destinationSizer.add(this.copyPathButton)');
+    expect(DIALOG_SOURCE).toContain('destinationSizer.add(this.showFolderButton)');
+    expect(DIALOG_SOURCE).toMatch(/this\.copyPathButton\.onClick = function\(\) \{\s*self\.copyDestination\(\);/);
+    expect(DIALOG_SOURCE).toMatch(/this\.showFolderButton\.onClick = function\(\) \{\s*self\.showDestination\(\);/);
+    expect(DIALOG_SOURCE).toContain('copyToClipboard(path)');
+    expect(DIALOG_SOURCE).toContain('revealFolder(folder)');
+    expect(DIALOG_SOURCE).toContain('Copy path, next to the destination, puts the lights folder on the clipboard.');
   });
 });

@@ -432,7 +432,7 @@ function powershellEncoded(text) {
    return out;
 }
 
-/** The programs to try for a discovery, in order, on `platform` (PJSR's corePlatform). */
+/** The programs to try for a discovery, in order, on `platform` (currentPlatform()). */
 function discoveryCommands(platform) {
    if (platform === "MSWindows") {
       return [{ program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(DISCOVERY_POWERSHELL)] }];
@@ -485,7 +485,7 @@ function parseDiscoveryReplies(text) {
  */
 function discoverNebulisServers() {
    if (typeof ExternalProcess === "undefined") return { ran: false, servers: [] };
-   var commands = discoveryCommands(typeof corePlatform !== "undefined" ? corePlatform : "");
+   var commands = discoveryCommands(currentPlatform());
    for (var i = 0; i < commands.length; ++i) {
       var proc = new ExternalProcess;
       var started = false;
@@ -2484,7 +2484,7 @@ function existingFolderOf(path) {
    return "";
 }
 
-/** The program that tells the free room of `dir`'s disk, on `platform` (PJSR's corePlatform). */
+/** The program that tells the free room of `dir`'s disk, on `platform` (currentPlatform()). */
 function freeSpaceCommand(platform, dir) {
    if (platformKind(platform) === "windows") {
       var quoted = "'" + String(dir).split("'").join("''") + "'";
@@ -2515,7 +2515,7 @@ function freeDiskSpace(path) {
    if (typeof ExternalProcess === "undefined") return null;
    var dir = existingFolderOf(path);
    if (!dir) return null;
-   var platform = typeof corePlatform !== "undefined" ? corePlatform : "";
+   var platform = currentPlatform();
    var cmd = freeSpaceCommand(platform, dir);
    try {
       var proc = new ExternalProcess;
@@ -2781,7 +2781,7 @@ function newNightsSummaryText(run) {
 // ----------------------------------------------------------------------------
 
 /**
- * "mac", "windows" or "unix" from PJSR's corePlatform. Its exact spelling on macOS is not "MACOSX" (the
+ * "mac", "windows" or "unix" from currentPlatform(). corePlatform's exact spelling on macOS is not "MACOSX" (the
  * clipboard got the Linux tools there), so any spelling with mac, osx or darwin counts, and a system with
  * macOS's own folders counts too.
  */
@@ -2793,12 +2793,16 @@ function platformKind(platform) {
    return "unix";
 }
 
-/** PJSR's corePlatform, or "" outside PixInsight. */
+/**
+ * The system PixInsight runs on, as it names it: System.platform, or the older corePlatform (which PixInsight now
+ * calls deprecated in its console) when System.platform is not there. "" outside PixInsight.
+ */
 function currentPlatform() {
+   if (typeof System !== "undefined" && System && System.platform) return String(System.platform);
    return typeof corePlatform !== "undefined" ? String(corePlatform) : "";
 }
 
-/** The program that shows `dir` in the system's file manager, on `platform` (PJSR's corePlatform). */
+/** The program that shows `dir` in the system's file manager, on `platform` (currentPlatform()). */
 function revealFolderCommand(platform, dir) {
    var kind = platformKind(platform);
    if (kind === "windows") return { program: "explorer", args: [String(dir).split("/").join("\\")] };
@@ -3612,6 +3616,7 @@ if (typeof module !== "undefined" && module.exports) {
       copyTextCommands: copyTextCommands,
       copyToClipboard: copyToClipboard,
       platformKind: platformKind,
+      currentPlatform: currentPlatform,
       API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,

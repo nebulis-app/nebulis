@@ -1,14 +1,16 @@
 {
   "step1": {
-    "heading": "Crea l'account amministratore",
-    "subheading": "Scegli il nome utente e la password con cui accederai.",
     "usernameLabel": "Nome utente",
     "usernamePlaceholder": "admin",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Inserisci una password",
     "confirmPasswordLabel": "Conferma password",
     "confirmPasswordPlaceholder": "Conferma la password",
-    "passwordMismatch": "Le password non coincidono"
+    "passwordMismatch": "Le password non coincidono",
+    "usernameHelp": "Almeno 3 caratteri.",
+    "passwordHelp": "Almeno 6 caratteri.",
+    "showPassword": "Mostra la password",
+    "hidePassword": "Nascondi la password"
   },
   "step2": {
     "heading": "Collega il tuo telescopio",
@@ -24,8 +26,6 @@
     "wifiFtp": "Wi-Fi (FTP)",
     "wifiSmb": "Wi-Fi (SMB)",
     "usbCable": "Cavo USB",
-    "poweredOnFtp": "Controlla che il telescopio sia acceso e che questo dispositivo sia collegato al suo Wi-Fi, oppure che entrambi siano sulla stessa rete se usi la modalità station.",
-    "poweredOnNetwork": "Controlla che il telescopio sia acceso e collegato alla stessa rete di questo dispositivo.",
     "hostnameLabel": "Nome host / indirizzo IP",
     "hostnamePlaceholder": "192.168.1.100",
     "testConnection": "Prova la connessione",
@@ -35,8 +35,8 @@
     "usernamePlaceholder": "guest",
     "passwordLabel": "Password",
     "passwordPlaceholderOptional": "(facoltativa)",
-    "ftpDhcpNote": "Lascia l'indirizzo <1>192.168.88.1</1> se ti colleghi direttamente al Wi-Fi del telescopio. Se invece usi la modalità station, imposta una <3>prenotazione DHCP</3> nel router così l'indirizzo non cambia.",
-    "networkDhcpNote": "Per la massima affidabilità, configura una <1>prenotazione DHCP</1> nel router così il telescopio mantiene sempre lo stesso indirizzo IP."
+    "noteNetwork": "Il telescopio deve essere acceso e sulla stessa rete di questo dispositivo. Se il suo indirizzo dovesse cambiare, imposta una prenotazione DHCP nel router.",
+    "noteFtp": "Il telescopio deve essere acceso e questo dispositivo collegato al suo Wi-Fi, oppure entrambi sulla stessa rete in modalità stazione. Lascia l'indirizzo su 192.168.88.1 quando ti colleghi direttamente al suo Wi-Fi. In modalità stazione, imposta una prenotazione DHCP nel router così l'indirizzo non cambia."
   },
   "step3": {
     "heading": "Importazione automatica",
@@ -58,7 +58,7 @@
     "fitsFilesDescription": "Dati scientifici per l'elaborazione e l'analisi",
     "subframesLabel": "Sub-frame",
     "subframesDescription": "Le singole pose per lo stacking manuale",
-    "subframesWarning": "<1>Attenzione:</1> i sub-frame possono occupare moltissimo spazio. Una sola notte di riprese può produrre diversi gigabyte di sub-frame."
+    "importFrequencyHelp": "Viene eseguita in background. Puoi cambiarla in qualsiasi momento in Impostazioni."
   },
   "storageChoice": {
     "heading": "Posizione di archiviazione",
@@ -77,15 +77,21 @@
     "notConfigured": "(non configurato)",
     "connected": "Connesso",
     "notTested": "Non provato",
-    "importFrequencyLabel": "Frequenza di importazione",
-    "backupLabel": "Backup",
     "noneSelected": "Nessuna selezione",
     "minutesFallback": "{{count}} min",
-    "connectionNotVerified": "La connessione non è stata verificata. Puoi provarla più tardi da Impostazioni."
+    "connectionNotVerified": "La connessione non è stata verificata. Puoi provarla più tardi da Impostazioni.",
+    "libraryLabel": "Libreria",
+    "importLabel": "Importazione",
+    "referenceImages": "Le immagini di riferimento vengono scaricate dopo la configurazione.",
+    "edit": "Modifica",
+    "saveFailed": "Non è stato possibile salvare la tua configurazione.",
+    "saveFailedHelp": "Il tuo account è a posto. Riprova e, se continua a non riuscire, apri i dettagli.",
+    "showDetails": "Mostra i dettagli",
+    "locationLabel": "Sito di osservazione",
+    "locationSkipped": "Saltato. Aggiungine uno più tardi in Impostazioni."
   },
   "chrome": {
     "title": "Configurazione del telescopio",
-    "heading": "Configura la tua libreria in 4 passaggi",
     "stepOf": "Passaggio {{step}} di {{total}}",
     "setUpLater": "Configura più tardi",
     "back": "Indietro",
@@ -93,6 +99,31 @@
     "continue": "Continua",
     "createAccount": "Crea account",
     "saving": "Salvataggio...",
-    "finishSetup": "Completa la configurazione"
+    "finishSetup": "Completa la configurazione",
+    "stepName": {
+      "account": "Account utente",
+      "storage": "Archiviazione",
+      "location": "Posizione",
+      "telescope": "Telescopio",
+      "import": "Importazione",
+      "review": "Riepilogo"
+    },
+    "welcomeTitle": "Benvenuto in Nebulis",
+    "welcomeBody": "Configuriamo la tua libreria. Per prima cosa, crea l'account con cui accederai.",
+    "tryAgain": "Riprova",
+    "skipForNow": "Salta per ora"
+  },
+  "location": {
+    "heading": "Da dove osservi?",
+    "subheading": "Il tuo primo sito di osservazione. Lo usano le previsioni, Stanotte e il pianificatore.",
+    "useMyLocation": "Usa la mia posizione",
+    "nameLabel": "Nome del sito",
+    "namePlaceholder": "Casa",
+    "nameHelp": "Lascia vuoto per usare il nome del luogo.",
+    "skipNote": "Puoi saltare questo passaggio. Previsioni e pianificazione richiedono una posizione, quindi aggiungine una più tardi in Impostazioni → Cielo → Siti di osservazione.",
+    "geolocationUnsupported": "La geolocalizzazione non è supportata da questo browser. Cerca invece il tuo luogo.",
+    "geolocationDenied": "Accesso alla posizione negato. Consentilo nel browser, oppure cerca il tuo luogo.",
+    "geolocationUnavailable": "Posizione non disponibile. Cerca invece il tuo luogo.",
+    "geolocationTimedOut": "La richiesta della posizione è scaduta. Cerca invece il tuo luogo."
   }
 }

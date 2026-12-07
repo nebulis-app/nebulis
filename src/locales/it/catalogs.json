@@ -19,12 +19,7 @@
     "closest": "Più vicino al completamento",
     "imaged": "Ripresi",
     "catalogObjects": "Oggetti dei cataloghi",
-    "title": "Cataloghi",
-    "filterLabel": "Mostra i cataloghi",
-    "filterEmpty": "Nessun catalogo selezionato. Scegline almeno uno per vederne i progressi.",
-    "filterShowAll": "Mostra tutti",
-    "filterAll": "Tutti i cataloghi",
-    "filterCount": "{{selected}} cataloghi su {{total}}"
+    "title": "Cataloghi"
   },
   "catalogMeta": {
     "messier": {
@@ -93,6 +88,15 @@
     "nebula": "Nebulose",
     "cluster": "Ammassi",
     "other": "Altro"
+  },
+  "catalogRow": {
+    "objects": "Oggetti",
+    "imaged": "Ripresi",
+    "toGo": "Mancanti",
+    "sessions": "Sessioni",
+    "view": "Vista",
+    "grid": "Griglia",
+    "list": "Elenco"
   },
   "catalogPanel": {
     "nothingImaged": "Ancora nulla di ripreso",

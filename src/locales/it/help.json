@@ -45,7 +45,9 @@
     "troubleshooting": "Risoluzione dei problemi",
     "control": "Centro di controllo",
     "controlSetup": "Configurazione del controllo",
-    "logbook": "Diario"
+    "logbook": "Diario",
+    "rigSetup": "L'hardware del tuo setup",
+    "reports": "Report stampabili"
   },
   "whatIsNebulis": {
     "title": "Che cos'è Nebulis",
@@ -1053,5 +1055,38 @@
     "networkBody": "Per un NAS, una condivisione di un PC o un'altra fotocamera, scegli <1>Altro (condivisione SMB personalizzata)</1> come tipo di telescopio, poi inserisci l'host e il nome della condivisione.",
     "networkAlt": "Tipo di telescopio impostato su Altro (condivisione SMB personalizzata), con il nome host 192.168.1.50 e il nome della condivisione SMB Astronomy digitati",
     "networkCaption": "Aggiungi uno smart telescope → Altro (condivisione SMB personalizzata)"
+  },
+  "rigSetup": {
+    "title": "L'hardware del tuo setup",
+    "lead": "Indica a Nebulis, una volta sola, di cosa è composto un ASIAIR o un setup personalizzato. Nebulis nomina la camera e i filtri di ogni notte, e il pianificatore li usa.",
+    "step1Title": "Compila l'hardware",
+    "step1Body": "Modifica il telescopio in Impostazioni -> Telescopi e apri la scheda Configurazione. Digita telescopio, camera, ruota portafiltri, montatura, focheggiatore e rotatore: un nome collega un'attrezzatura che hai già o la aggiunge, una correzione la rinomina, una casella vuota la rimuove. Ogni nome di filtro presente nei tuoi frame, come H o SII, viene collegato al filtro corrispondente. Collega automaticamente compila ciò che dicono i frame, e tu correggi il resto.",
+    "step1Alt": "La scheda Configurazione con il telescopio, la camera, la ruota portafiltri, il focheggiatore, il rotatore e due filtri collegati a H e SII",
+    "step1Caption": "Impostazioni -> Telescopi -> Configurazione",
+    "step2Title": "Aggiungi il riduttore a una configurazione ottica",
+    "step2Body": "L'hardware è lo stesso qualunque sia il treno ottico montato. Ogni configurazione ottica, come Nativa o Riduttore 0,75x, aggiunge solo il suo riduttore, accanto alla lunghezza focale e al sensore.",
+    "step2Alt": "Una configurazione ottica in modifica, con il suo riduttore",
+    "step2Caption": "Configurazione -> Configurazioni ottiche",
+    "step3Title": "Vedilo in ogni notte",
+    "step3Body": "La pagina di una notte mostra sotto il titolo il telescopio, il riduttore e la camera con cui è stata ripresa, e i suoi filtri per nome. Il pianificatore legge dall'hardware se la camera è a colori o mono e quali sono i filtri.",
+    "step3Alt": "La pagina di una notte con il telescopio, la camera e il filtro sotto il titolo",
+    "step3Caption": "Osservazione -> riga dell'hardware",
+    "note": "L'impostazione colori o mono della camera deriva dal modello quando non la imposti: MC è a colori, MM è mono."
+  },
+  "reports": {
+    "title": "Report stampabili",
+    "lead": "Stampa una notte, un oggetto o il diario come un foglio A4 pulito, oppure salvalo in PDF con la finestra di stampa del browser.",
+    "step1Title": "Report di una notte",
+    "step1Body": "Nella pagina di una notte, apri il menu … e scegli Stampa / PDF. Il foglio riporta l'integrazione per filtro, i frame tenuti e scartati, la calibrazione applicata a ogni gruppo di light, le condizioni, le tue note e il diario della notte.",
+    "step1Alt": "Un report stampabile di una notte con riepilogo, qualità dei frame, calibrazione, condizioni e diario",
+    "step1Caption": "Pagina della notte → … → Stampa / PDF",
+    "step2Title": "Report di un oggetto",
+    "step2Body": "Nella pagina di un oggetto, anche il menu … contiene Stampa / PDF: l'integrazione per filtro rispetto ai tuoi obiettivi, e ogni notte con la sua integrazione, i frame tenuti, la calibrazione e le voci del diario.",
+    "step2Alt": "Un report stampabile di un oggetto che ne elenca le notti",
+    "step2Caption": "Pagina dell'oggetto → … → Stampa / PDF",
+    "step3Title": "Stampa il diario",
+    "step3Body": "Nella pagina Diario, Stampa / PDF stampa le voci così come sono filtrate lì. Nella finestra di stampa, scegli Salva come PDF per ottenere un file.",
+    "step3Alt": "Il diario come foglio stampabile, notte per notte",
+    "step3Caption": "Diario → Stampa / PDF"
   }
 }

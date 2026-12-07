@@ -395,5 +395,11 @@
   "heroToggle": {
     "collapse": "Comprimi il banner",
     "expand": "Espandi il banner"
+  },
+  "print": {
+    "back": "Indietro",
+    "hint": "Scegli \"Salva come PDF\" nella finestra di stampa per ottenere un PDF.",
+    "print": "Stampa / PDF",
+    "footer": "Nebulis · stampato il {{date}}"
   }
 }

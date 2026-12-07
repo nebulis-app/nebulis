@@ -165,6 +165,7 @@
   },
   "observationDetail": {
     "nightFacts": {
+      "gear": "Attrezzatura",
       "conditions": "Condizioni",
       "moon": "Luna",
       "location": "Posizione",
@@ -469,7 +470,8 @@
       "move": "Sposta su un altro oggetto",
       "moveTitle": "Sposta i file di questa sessione su un altro oggetto",
       "delete": "Elimina la sessione",
-      "deleteTitle": "Elimina l'osservazione"
+      "deleteTitle": "Elimina l'osservazione",
+      "print": "Stampa / PDF"
     },
     "page": {
       "sessionDetails": "Dettagli della sessione",
@@ -912,5 +914,48 @@
   "libraryIndexNotice": {
     "indexing": "Indicizzazione della libreria: {{done}} cartelle su {{total}}",
     "unreachable": "Cartella della libreria non raggiungibile. Viene mostrato l'ultimo contenuto noto."
+  },
+  "printReport": {
+    "night": {
+      "kind": "Notte",
+      "summary": "Riepilogo"
+    },
+    "object": {
+      "kind": "Oggetto",
+      "summary": "Integrazione",
+      "nights": "Notti",
+      "printTitle": "Un report stampabile di questo oggetto, da stampare o salvare in PDF"
+    },
+    "integration": "Integrazione",
+    "frames": "Frame",
+    "time": "Ora",
+    "site": "Sito",
+    "filter": "Filtro",
+    "quality": "Qualità dei frame",
+    "kept": "Tenuti",
+    "rejected": "Scartati",
+    "gradedBad": "Giudicati scadenti",
+    "measured": "Misurati",
+    "lights": "Light",
+    "calibration": "Calibrazione",
+    "conditions": "Condizioni",
+    "temperature": "Temperatura",
+    "dewPoint": "Punto di rugiada",
+    "humidity": "Umidità",
+    "cloudCover": "Copertura nuvolosa",
+    "wind": "Vento",
+    "notes": "Note",
+    "logbook": "Diario",
+    "nights": "Notti",
+    "goal": "Obiettivo",
+    "problems_one": "{{count}} problema",
+    "problems_other": "{{count}} problemi",
+    "state": {
+      "ok": "trovato",
+      "warn": "da verificare",
+      "missing": "mancante",
+      "none": "non necessario"
+    },
+    "hardware": "Attrezzatura"
   }
 }

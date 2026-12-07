@@ -15,6 +15,11 @@
       "body": "Questa è la scheda Telescopi. Fai clic su 'Aggiungi telescopio smart', scegli il modello e inserisci il suo indirizzo. Il nome della condivisione e le impostazioni predefinite si compilano da soli.",
       "hint": "Non devi importare subito, ma questo passaggio attiva le importazioni automatiche ogni notte."
     },
+    "sites": {
+      "title": "Indica da dove osservi",
+      "body": "Questo è il gruppo Cielo. Apri Siti di osservazione per aggiungere casa tua o un luogo dal cielo buio. Le previsioni, Stanotte e il pianificatore leggono tutti il sito predefinito.",
+      "hint": "L'hai saltato durante la configurazione? Aggiungi qui il tuo primo sito."
+    },
     "sync": {
       "title": "Sincronizza il telescopio",
       "body": "Una volta configurato un telescopio, apri questa pillola nella barra in alto e premi Sincronizza. Copia le nuove sessioni via Wi-Fi (o USB) e le archivia automaticamente nella tua libreria.",

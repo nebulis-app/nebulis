@@ -179,6 +179,7 @@
     "peaksAt": "{{deg}}°",
     "peaksAtAround": "{{deg}}° · culmina alle {{time}}",
     "peaksAtTitle": "Culmina a {{deg}}° stanotte",
+    "upWindowTitle": "Sopra la tua altezza minima dalle {{from}} alle {{to}}. Il segno indica il punto più alto.",
     "peaksAtAroundTitle": "Culmina a {{deg}}° verso le {{time}}",
     "showDetailsFor": "Mostra i dettagli di {{name}}",
     "showDetails": "Mostra i dettagli",
@@ -256,6 +257,7 @@
     "planTonightTitle": "Pianifica stanotte: {{length}} nel suo punto libero più alto",
     "planAnotherNight": "Pianifica un'altra notte…",
     "openPlanner": "Apri il Pianificatore",
+    "openCatalogs": "Apri Cataloghi",
     "scheduledToastMany": "{{count}} oggetti pianificati per stanotte",
     "scheduledToast": "{{name}} pianificato per {{start}}–{{end}}",
     "scheduledAt": "Programmato {{range}}",
@@ -282,6 +284,12 @@
     "notesPlaceholder": "Aggiungi una nota...",
     "searchPlaceholder": "Cerca nella lista dei desideri...",
     "sortLabel": "Ordina:",
+    "viewButton": "Vista",
+    "viewLabel": "Opzioni di visualizzazione",
+    "layoutHeading": "Disposizione",
+    "layoutGrid": "Schede",
+    "layoutList": "Elenco",
+    "sortHeading": "Ordina per",
     "sortPriority": "Priorità",
     "sortName": "Nome",
     "sortMagnitude": "Magnitudine",
@@ -309,6 +317,8 @@
     "windowUnavailable": "Impossibile trovare le coordinate di questo oggetto.",
     "setLocationForWindow": "Imposta la tua posizione nelle Impostazioni per vedere la finestra di ripresa migliore.",
     "openInPlanner": "Apri {{name}} nel Pianificatore",
+    "openInSkyMap": "Apri nella mappa del cielo",
+    "openInSkyMapNamed": "Apri {{name}} nella mappa del cielo",
     "findSimilar": "Trova oggetti simili a {{name}} in Esplora",
     "checkingTonight": "Verifica di stanotte..."
   },
@@ -357,7 +367,8 @@
     "addToWishlist": "Aggiungi alla lista dei desideri",
     "viewLargerImage": "Vedi l'immagine ingrandita",
     "referenceImageAlt": "Immagine di riferimento di {{id}}",
-    "planNight": "Pianifica una notte"
+    "planNight": "Pianifica una notte",
+    "showOnSkyMap": "Mostra sulla mappa del cielo"
   },
   "planCalendar": {
     "previousMonth": "Mese precedente",
@@ -635,6 +646,8 @@
   },
   "skyMap": {
     "title": "Mappa del cielo",
+    "backTo": "Torna a {{page}}",
+    "back": "Indietro",
     "subtitle": "Il cielo di stanotte su {{site}}: ciò che hai ripreso, ciò che è nella tua lista dei desideri e il resto del catalogo.",
     "subtitleNoSite": "Il cielo di stanotte: ciò che hai ripreso, ciò che è nella tua lista dei desideri e il resto del catalogo.",
     "locationPrompt": "Imposta la tua posizione per vedere il tuo cielo.",
@@ -648,6 +661,10 @@
     },
     "resetView": "Ripristina la vista",
     "canvasLabel": "Mappa del cielo di {{site}} alle {{time}}. L'elenco dei tuoi oggetti accanto alla mappa permette di selezionarli da tastiera.",
+    "fold": {
+      "hide": "Comprimi {{panel}}",
+      "show": "Mostra {{panel}}"
+    },
     "hint": "Trascina per spostarti, pizzica o scorri per lo zoom, tocca un oggetto per i dettagli.",
     "time": {
       "label": "Ora della notte",
@@ -659,11 +676,11 @@
       "nightFalls": "Buio",
       "nightEnds": "Alba",
       "sunrise": "Sorgere del Sole",
-      "imagingWindow": "Finestra di ripresa",
-      "imagingWindowRange": "Finestra di ripresa dalle {{from}} alle {{to}}"
+      "imagingShort": "Ripresa dalle {{from}} alle {{to}}"
     },
-    "moonUp": "Luna illuminata al {{percent}}%, alta {{alt}}°. Il cerchio ombreggiato intorno indica dove sbiadisce un oggetto in banda larga.",
-    "moonDown": "Luna illuminata al {{percent}}%, sotto l'orizzonte.",
+    "moonShortUp": "Luna {{percent}}%, {{alt}}° sull'orizzonte",
+    "moonShortDown": "Luna {{percent}}%, sotto l'orizzonte",
+    "moonGlare": "Il cerchio ombreggiato intorno alla Luna è la zona in cui cancella un target a banda larga.",
     "fov": {
       "show": "Campo inquadrato",
       "rig": "{{rig}}: {{width}} × {{height}}",
@@ -687,7 +704,8 @@
       "distance": "Distanza"
     },
     "list": {
-      "title": "I tuoi oggetti visibili alle {{time}}",
+      "title": "I tuoi oggetti visibili",
+      "folded": "I tuoi oggetti visibili: {{count}}",
       "empty": "Nessuno dei tuoi oggetti ripresi o nella lista dei desideri è sopra l'orizzonte a quest'ora.",
       "alt": "{{alt}}°"
     },
@@ -701,7 +719,8 @@
       "pause": "Pausa",
       "download": "Scarica come immagine",
       "layers": "Livelli",
-      "fullscreen": "Schermo intero"
+      "fullscreen": "Schermo intero",
+      "exitFullscreen": "Esci dallo schermo intero"
     },
     "search": {
       "label": "Trova un oggetto",
@@ -727,17 +746,14 @@
       "wider": "Vista più ampia della Galassia",
       "viewWidth": "Larghezza della vista",
       "region": {
-        "neighbourhood": "Dintorni",
-        "milkyWay": "Via Lattea",
-        "localGroup": "Gruppo Locale",
-        "deepSky": "Profondo cielo"
+        "milkyWay": "Via Lattea"
       },
       "title": {
         "milkyWay": "La Via Lattea",
         "localGroup": "Il Gruppo Locale",
         "deepSky": "Il profondo cielo"
       },
-      "scale": "Scala reale · vista larga {{width}} · scorri per lo zoom",
+      "across": "{{width}} di diametro · scala reale",
       "noDistances": "Nessuno degli oggetti mostrati ha ancora una distanza nota.",
       "unit": {
         "ly": "a.l.",
@@ -745,6 +761,23 @@
         "Mly": "Ma.l.",
         "Gly": "Ga.l."
       }
+    },
+    "stellarium": {
+      "layers": "Livelli di Stellarium",
+      "layer": {
+        "constellations": "Costellazioni",
+        "atmosphere": "Atmosfera",
+        "landscape": "Terreno",
+        "azGrid": "Griglia altazimutale",
+        "eqGrid": "Griglia equatoriale",
+        "dsos": "Oggetti del profondo cielo",
+        "milkyway": "Via Lattea",
+        "dss": "Survey del cielo"
+      },
+      "picked": "Selezionato nel cielo",
+      "otherNames": "Noto anche come",
+      "creditBy": "Cielo di",
+      "source": "Sorgente (AGPL-3.0)"
     }
   }
 }

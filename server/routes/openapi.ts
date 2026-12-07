@@ -2121,6 +2121,23 @@ export const spec = {
           key:        { type: 'string', minLength: 1 },
         },
       },
+      LibraryCalibrationLinkInput: {
+        type: 'object',
+        required: ['scope', 'folderName', 'key'],
+        properties: {
+          scope:      nullable({ type: 'string' }),
+          folderName: { type: 'string', minLength: 1 },
+          key:        { type: 'string', minLength: 1 },
+          share: {
+            type: 'object',
+            description: 'Only this share of the bundle, as the stacking plan splits flats: its `filter` and `cameraAngleDeg`, copied from the plan\u2019s calibration. Left out, the whole bundle.',
+            properties: {
+              filter:         nullable({ type: 'string' }),
+              cameraAngleDeg: nullable({ type: 'number' }),
+            },
+          },
+        },
+      },
       LibraryCalibrationDeleteResult: {
         type: 'object',
         required: ['deleted', 'failed', 'detached'],
@@ -6461,8 +6478,8 @@ export const spec = {
       post: {
         summary: 'Mint a calibration bundle download link',
         tags: ['Library (Local)'],
-        description: 'Returns a short-lived signed URL for a browser download. The bundle is re-derived from a fresh scan when the URL is used.',
-        requestBody: jsonBody('LibraryCalibrationDeleteInput'),
+        description: 'Returns a short-lived signed URL for a browser download. The bundle is re-derived from a fresh scan when the URL is used. With `share`, the zip holds only that filter\u2019s and camera angle\u2019s files, the ones the stacking plan picked.',
+        requestBody: jsonBody('LibraryCalibrationLinkInput'),
         responses: {
           200: jsonResponse('The signed URL and filename', 'LibraryCalibrationLinkResult'),
           400: { description: 'INVALID_BODY' },

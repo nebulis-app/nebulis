@@ -102,6 +102,74 @@ describe('NebulisClient.request', () => {
   });
 });
 
+describe('calibration sets (nebulis-app/nebulis#138)', () => {
+  const core = loadCore();
+  it('reads a set\'s own type in a folder that holds several, as the server does', () => {
+    expect(core.calibrationSetType('mixed', 'flat')).toBe('flat');
+    expect(core.calibrationSetType('mixed', null)).toBe('mixed');
+    expect(core.calibrationSetType('dark', 'flat')).toBe('dark');
+    expect(core.calibrationTypeLabel('flatDark')).toBe('Flat darks');
+    expect(core.calibrationTypeLabel('bias')).toBe('Bias');
+  });
+
+  it('lists every filter of a set once, not only the first file\'s', () => {
+    const files = ['VIS', 'Astro', 'HO', 'VIS', undefined].map(f => ({ info: f ? { filterLabel: f } : {} }));
+    expect(core.calibrationSetFilters(files)).toEqual(['VIS', 'Astro', 'HO']);
+  });
+
+  it('keeps each filter\'s and angle\'s share of one set apart, each with what to ask the server for', () => {
+    const flat = (filter: string, angle: number | null) => ({ scope: null, folderName: 'CALI_FRAME', key: 'flat|cam_0|x|1|2|x',
+      name: `Flats_cam0_${filter}${angle === null ? '' : `_${angle}deg`}`, filter, cameraAngleDeg: angle, fileCount: 1, bytes: 10 });
+    const plan = { groups: [
+      { night: 'n1', filter: 'HO', flat: flat('HO', null), issues: [] },
+      { night: 'n2', filter: 'HO', flat: flat('HO', null), issues: [] },
+      { night: 'n1', filter: 'VIS', flat: flat('VIS', null), issues: [] },
+      { night: 'n1', filter: 'L', flat: flat('L', 16), issues: [] },
+      { night: 'n2', filter: 'L', flat: flat('L', 196), issues: [] },
+    ] };
+    const { bundles } = core.calibrationBundlesFor(plan, []);
+    expect(bundles.map((b: { name: string; share: unknown }) => [b.name, b.share])).toEqual([
+      ['Flats_cam0_HO', { filter: 'HO', cameraAngleDeg: null }],
+      ['Flats_cam0_VIS', { filter: 'VIS', cameraAngleDeg: null }],
+      ['Flats_cam0_L_16deg', { filter: 'L', cameraAngleDeg: 16 }],
+      ['Flats_cam0_L_196deg', { filter: 'L', cameraAngleDeg: 196 }],
+    ]);
+  });
+});
+
+describe('fetchCalibrations: a DWARF CALI_FRAME folder', () => {
+  const core = loadCore();
+  it('gives each set its own type and all its filters, so the type list finds them', () => {
+    const client = new core.NebulisClient(core.nebulisConfig);
+    client.request = () => ({ ok: true, data: { groups: [{
+      type: 'mixed', typeLabel: 'Calibration (mixed)', scope: null, folderName: 'CALI_FRAME',
+      settingsGroups: [
+        { key: 'flat|cam_0', frameType: 'flat', exposureSec: 0.1, files: ['VIS', 'Astro', 'HO'].map(f => ({ size: 1, info: { filterLabel: f } })) },
+        { key: 'bias|cam_0', frameType: 'bias', exposureSec: 0.001, files: [{ size: 1, info: {} }] },
+        { key: 'x', frameType: null, exposureSec: 1, files: [] },
+      ],
+    }] } });
+    const sets = client.fetchCalibrations();
+    expect(sets.map((s: { frameType: string; typeLabel: string; filter: string }) => [s.frameType, s.typeLabel, s.filter])).toEqual([
+      ['flat', 'Flats', 'VIS, Astro, HO'],
+      ['bias', 'Bias', ''],
+      ['mixed', 'Calibration (mixed)', ''],
+    ]);
+  });
+
+  it('asks the server for the plan\'s share only, and for the whole set from the library list', () => {
+    const client = new core.NebulisClient(core.nebulisConfig);
+    const bodies: unknown[] = [];
+    client.request = (_m: string, _e: string, body: unknown) => { bodies.push(body); return { ok: true, data: { url: '/x' } }; };
+    client.requestCalibrationDownloadLink(null, 'CALI_FRAME', 'k', { filter: 'HO', cameraAngleDeg: null });
+    client.requestCalibrationDownloadLink(null, 'CALI_FRAME', 'k');
+    expect(bodies).toEqual([
+      { scope: null, folderName: 'CALI_FRAME', key: 'k', share: { filter: 'HO', cameraAngleDeg: null } },
+      { scope: null, folderName: 'CALI_FRAME', key: 'k' },
+    ]);
+  });
+});
+
 describe('planFiltersOf', () => {
   const { planFiltersOf } = loadCore();
   it('names the picked filters as the stacking plan does, from each listed file\'s planFilter', () => {

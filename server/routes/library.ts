@@ -80,7 +80,7 @@ import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibra
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
-import { buildStackingPlan, buildExportEntries, exportFileName, rigFolderByPathWithVariants } from '../lib/library/stackingExport.js';
+import { buildStackingPlan, buildExportEntries, exportFileName, findCalibrationShare, rigFolderByPathWithVariants } from '../lib/library/stackingExport.js';
 import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
 import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
@@ -1705,6 +1705,23 @@ interface CalibrationBundleSelector {
   scope: string | null;
   folderName: string;
   key: string;
+  /** Only this filter's and camera angle's files of the bundle, as the stacking plan splits flats. */
+  share?: CalibrationShare;
+}
+
+interface CalibrationShare {
+  filter: string | null;
+  cameraAngleDeg: number | null;
+}
+
+/** The files a calibration download sends and the zip's name: the whole bundle, or the share asked for. */
+async function calibrationDownloadFiles(sel: CalibrationBundleSelector): Promise<{ name: string; files: Array<{ path: string; name: string }> } | null> {
+  if (sel.share) {
+    const share = await findCalibrationShare({ scope: sel.scope, folderName: sel.folderName, key: sel.key, ...sel.share });
+    return share ? { name: share.name, files: share.files } : null;
+  }
+  const found = findCalibrationBundle(sel.scope, sel.folderName, sel.key);
+  return found ? { name: calibrationBundleName(found.group, found.set), files: found.set.files } : null;
 }
 
 function encodeCalibrationBundleId(sel: CalibrationBundleSelector): string {
@@ -1722,7 +1739,13 @@ function decodeCalibrationBundleId(id: string): CalibrationBundleSelector | null
     if ((scope !== null && typeof scope !== 'string') || typeof folderName !== 'string' || typeof key !== 'string') {
       return null;
     }
-    return { scope, folderName, key };
+    const share = 'share' in parsed ? parsed.share : undefined;
+    if (share === undefined) return { scope, folderName, key };
+    if (typeof share !== 'object' || share === null) return null;
+    const filter = 'filter' in share ? share.filter : null;
+    const angle = 'cameraAngleDeg' in share ? share.cameraAngleDeg : null;
+    if ((filter !== null && typeof filter !== 'string') || (angle !== null && typeof angle !== 'number')) return null;
+    return { scope, folderName, key, share: { filter, cameraAngleDeg: angle } };
   } catch {
     return null;
   }
@@ -1732,29 +1755,35 @@ const CalibrationBundleLinkBodySchema = z.object({
   scope: z.string().nullable().optional().transform(v => v ?? null),
   folderName: z.string().min(1),
   key: z.string().min(1),
+  /** The stacking plan's share of the bundle (its `filter` and `cameraAngleDeg`): only those files, not the whole bundle. */
+  share: z.object({
+    filter: z.string().nullable().optional().transform(v => v ?? null),
+    cameraAngleDeg: z.number().nullable().optional().transform(v => v ?? null),
+  }).optional(),
 });
 
-router.post('/calibrations/download/link', strictRateLimiter, (req: Request, res: Response) => {
+router.post('/calibrations/download/link', strictRateLimiter, async (req: Request, res: Response) => {
   const parsed = CalibrationBundleLinkBodySchema.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.apiError(400, 'INVALID_BODY', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
   }
-  const { scope, folderName, key } = parsed.data;
-  const found = findCalibrationBundle(scope, folderName, key);
+  const { scope, folderName, key, share } = parsed.data;
+  const selector: CalibrationBundleSelector = share ? { scope, folderName, key, share } : { scope, folderName, key };
+  const found = await calibrationDownloadFiles(selector);
   if (!found) {
     res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this page loaded');
     return;
   }
 
-  const id = encodeCalibrationBundleId({ scope, folderName, key });
+  const id = encodeCalibrationBundleId(selector);
   // Scope must match the prefix-stripped path the browser GET produces, which
   // the auth middleware compares against decodeURIComponent(req.path).
   const token = mintDownloadToken(`/library/calibrations/download/${id}`);
 
   res.apiSuccess({
     url: `/api/v1/library/calibrations/download/${id}?t=${encodeURIComponent(token)}`,
-    filename: `${calibrationBundleName(found.group, found.set)}.zip`,
+    filename: `${found.name}.zip`,
     expiresInMs: DOWNLOAD_TOKEN_TTL_MS,
   });
 });
@@ -1765,14 +1794,14 @@ router.get('/calibrations/download/:id', strictRateLimiter, async (req: Request,
     res.apiError(400, 'INVALID_BUNDLE_ID', 'Malformed bundle id');
     return;
   }
-  const found = findCalibrationBundle(decoded.scope, decoded.folderName, decoded.key);
+  const found = await calibrationDownloadFiles(decoded);
   if (!found) {
     res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this link was created');
     return;
   }
 
   try {
-    const zipName = `${calibrationBundleName(found.group, found.set)}.zip`;
+    const zipName = `${found.name}.zip`;
     res.set('Content-Type', 'application/zip');
     res.set('Content-Disposition', contentDispositionHeader('attachment', zipName));
 
@@ -1782,7 +1811,7 @@ router.get('/calibrations/download/:id', strictRateLimiter, async (req: Request,
     });
     archive.pipe(res);
 
-    for (const f of found.set.files) {
+    for (const f of found.files) {
       if (fs.existsSync(f.path)) {
         archive.file(f.path, { name: f.name });
       }

@@ -168,11 +168,15 @@ function calibrationBundlesFor(plan, filters) {
          var cal = grp[types[t]];
          if (!cal) continue;
          var rig = (grp.rig && rigFolders[grp.rig]) || null;
-         var id = types[t] + "|" + (cal.scope || "") + "|" + cal.folderName + "|" + cal.key + "|" + (rig || "");
+         // The plan splits a set of flats by filter and camera angle: each share is its own download.
+         var share = { filter: cal.filter === undefined ? null : cal.filter,
+                       cameraAngleDeg: cal.cameraAngleDeg === undefined ? null : cal.cameraAngleDeg };
+         var id = types[t] + "|" + (cal.scope || "") + "|" + cal.folderName + "|" + cal.key + "|" + (share.filter || "") + "|" +
+                  (share.cameraAngleDeg === null ? "" : share.cameraAngleDeg) + "|" + (rig || "");
          if (seen[id]) continue;
          seen[id] = true;
          out.bundles.push({ type: types[t], name: cal.name, scope: cal.scope, folderName: cal.folderName, key: cal.key,
-                            fileCount: cal.fileCount, bytes: cal.bytes, rig: rig });
+                            share: share, fileCount: cal.fileCount, bytes: cal.bytes, rig: rig });
       }
       // Several groups of one night and filter (another gain, another rig) can raise the same issue: say it once.
       var issues = Array.isArray(grp.issues) ? grp.issues : [];
@@ -205,6 +209,30 @@ function planFiltersOf(files, filters) {
 }
 
 /** Identifies a calibration set the same way in the plan and in the Calibration Library list. */
+/**
+ * A set's frame type in the Calibration Library: the folder's, or the set's own when the folder holds several
+ * types (a DWARF CALI_FRAME folder is "mixed"), as the server reads it (resolveFrameType).
+ */
+function calibrationSetType(groupType, setType) {
+   return groupType === "mixed" && setType ? setType : groupType;
+}
+
+/** "Darks", "Flats", "Flat darks", "Bias": a set's type as the type list names it. */
+function calibrationTypeLabel(type) {
+   var labels = { dark: "Darks", flat: "Flats", flatDark: "Flat darks", bias: "Bias", mixed: "Calibration (mixed)" };
+   return labels[type] || (String(type).charAt(0).toUpperCase() + String(type).slice(1));
+}
+
+/** Every filter the files of a set carry, each once, in the order met. */
+function calibrationSetFilters(files) {
+   var out = [];
+   for (var i = 0; i < (files || []).length; ++i) {
+      var label = files[i] && files[i].info && files[i].info.filterLabel;
+      if (label && out.indexOf(label) < 0) out.push(label);
+   }
+   return out;
+}
+
 function calibrationSetId(cal) {
    return (cal.scope || "") + "::" + (cal.folderName || "") + "::" + (cal.key || "");
 }
@@ -1097,8 +1125,7 @@ function NebulisClient(config) {
 
       for (var i = 0; i < groups.length; ++i) {
          var grp = groups[i];
-         var type = grp.type || grp.frameType || "calibration";
-         var typeLabel = grp.typeLabel || (type.charAt(0).toUpperCase() + type.slice(1));
+         var groupType = grp.type || grp.frameType || "calibration";
          var scope = grp.scope || null;
          var scopeLabel = grp.scopeLabel || (scope ? "Scope " + scope.slice(0, 8) : "Default Rig");
          var folderName = grp.folderName || "";
@@ -1106,12 +1133,14 @@ function NebulisClient(config) {
          if (grp.settingsGroups && Array.isArray(grp.settingsGroups) && grp.settingsGroups.length > 0) {
             for (var s = 0; s < grp.settingsGroups.length; ++s) {
                var sg = grp.settingsGroups[s];
+               var type = calibrationSetType(groupType, sg.frameType);
+               var typeLabel = type === groupType && grp.typeLabel ? grp.typeLabel : calibrationTypeLabel(type);
                var exp = (sg.exposureSec !== undefined) ? sg.exposureSec : (sg.exposure || 0);
                var gain = (sg.gain !== undefined) ? sg.gain : null;
                var bin = sg.binning ? String(sg.binning) : "1";
                var temp = (sg.sensorTempC !== undefined) ? sg.sensorTempC : null;
                var files = sg.files || [];
-               var firstFilter = (files.length > 0 && files[0].info && files[0].info.filterLabel) ? files[0].info.filterLabel : "";
+               var setFilters = calibrationSetFilters(files);
                var totalBytes = sg.bytes || 0;
                if (!totalBytes && files.length > 0) {
                   for (var fi = 0; fi < files.length; ++fi) totalBytes += (files[fi].size || 0);
@@ -1144,7 +1173,8 @@ function NebulisClient(config) {
                   gain: gain,
                   binning: bin,
                   sensorTempC: temp,
-                  filter: firstFilter,
+                  filter: setFilters.join(", "),
+                  filters: setFilters,
                   fileCount: sg.fileCount || files.length,
                   bytes: totalBytes,
                   files: files,
@@ -1165,12 +1195,18 @@ function NebulisClient(config) {
       return Array.isArray(res.data.attachments) ? res.data.attachments : [];
    };
 
-   this.requestCalibrationDownloadLink = function(scope, folderName, key) {
+   /**
+    * A signed link to a set's zip. With `share` ({ filter, cameraAngleDeg }, as the stacking plan gives them), only
+    * that filter's and angle's files: the plan splits a set of flats shot through several filters.
+    */
+   this.requestCalibrationDownloadLink = function(scope, folderName, key, share) {
       var body = {
          scope: (scope !== undefined && scope !== null) ? String(scope) : null,
          folderName: String(folderName || ""),
          key: String(key || "")
       };
+      if (share) body.share = { filter: share.filter === undefined ? null : share.filter,
+                                cameraAngleDeg: share.cameraAngleDeg === undefined ? null : share.cameraAngleDeg };
       var res = this.request("POST", "/api/v1/library/calibrations/download/link", body);
       if (!res.ok) throw new Error(res.error || "Failed to request calibration bundle");
       return res.data; // { url: "/api/v1/library/calibrations/download/...", filename: "...", expiresInMs: ... }
@@ -2117,7 +2153,7 @@ NebulisDownload.prototype.fetchCalibrations = function(calPlan) {
       var typeDir = calPlan.fetch[b].typeDir;
       var setDir = calPlan.fetch[b].setDir;
       try {
-         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key);
+         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key, cal.share);
          var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
          this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " for " + cal.rig : "") + " (" + cal.fileCount + " file(s))...");
          ensureDirectory(typeDir);
@@ -2779,6 +2815,9 @@ if (typeof module !== "undefined" && module.exports) {
       objectMatchesSearch: objectMatchesSearch,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,
+      calibrationSetType: calibrationSetType,
+      calibrationTypeLabel: calibrationTypeLabel,
+      calibrationSetFilters: calibrationSetFilters,
       planFiltersOf: planFiltersOf,
       formatIntegration: formatIntegration,
       formatBytes: formatBytes,

@@ -437,7 +437,7 @@ describe('the size of a download, and the room on the disk (jjmartres/nebulis#99
 
   it('shows in the dialog, counts again when a tick changes, and asks before a download the disk cannot hold', () => {
     // Under the destination, beside Download: in the options column it pushed the Tick buttons into the nights list.
-    expect(DIALOG_SOURCE).toContain('goSizer.add(this.downloadSizeLabel, 100)');
+    expect(DIALOG_SOURCE).toContain('whereSizer.add(this.downloadSizeLabel)');
     expect(DIALOG_SOURCE).not.toContain('downloadOptionsSizer.add(this.downloadSizeLabel)');
     for (const hook of ['this.filterTree.onNodeUpdated', 'this.keptOnlyCheck.onCheck', 'this.zipCheck.onCheck', 'this.calibrationCheck.onCheck']) {
       const body = DIALOG_SOURCE.slice(DIALOG_SOURCE.indexOf(hook), DIALOG_SOURCE.indexOf('};', DIALOG_SOURCE.indexOf(hook)));
@@ -496,18 +496,21 @@ describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
     expect(m.copyToClipboard('/x')).toEqual({ ok: false, tried: ['/usr/bin/pbcopy: exit 1: No pasteboard', '/usr/bin/osascript: not started'] });
   });
 
-  it('puts the destination and its two buttons on a row of their own, so Go to Calibration Library keeps its text', () => {
-    expect(DIALOG_SOURCE).toMatch(/actionSizer\.add\(destinationSizer\);\s*actionSizer\.add\(goSizer\);/);
-    expect(DIALOG_SOURCE).toMatch(/goSizer\.add\(this\.downloadSizeLabel, 100\);\s*goSizer\.add\(this\.openCalTabButton\);\s*goSizer\.add\(this\.downloadButton\);/);
+  it('keeps the row under the lists one row, and puts the two buttons under the object\'s details', () => {
+    // Next to the destination they cut Go to Calibration Library; on a row of their own, the window (which does
+    // not grow) squeezed the object list into the details.
+    expect(DIALOG_SOURCE).toMatch(/actionSizer\.add\(whereSizer, 100\);\s*actionSizer\.add\(this\.openCalTabButton\);\s*actionSizer\.add\(this\.downloadButton\);/);
+    expect(DIALOG_SOURCE).toMatch(/infoSizer\.add\(this\.infoBox, 100\);\s*infoSizer\.add\(folderButtonsSizer\);/);
+    expect(DIALOG_SOURCE).not.toContain('destinationSizer');
   });
 
-  it('puts Copy path and Show folder next to the destination, and says so after a download', () => {
-    expect(DIALOG_SOURCE).toContain('destinationSizer.add(this.copyPathButton)');
-    expect(DIALOG_SOURCE).toContain('destinationSizer.add(this.showFolderButton)');
+  it('wires Copy path and Show folder, and says so after a download', () => {
+    expect(DIALOG_SOURCE).toContain('folderButtonsSizer.add(this.copyPathButton)');
+    expect(DIALOG_SOURCE).toContain('folderButtonsSizer.add(this.showFolderButton)');
     expect(DIALOG_SOURCE).toMatch(/this\.copyPathButton\.onClick = function\(\) \{\s*self\.copyDestination\(\);/);
     expect(DIALOG_SOURCE).toMatch(/this\.showFolderButton\.onClick = function\(\) \{\s*self\.showDestination\(\);/);
     expect(DIALOG_SOURCE).toContain('copyToClipboard(path)');
     expect(DIALOG_SOURCE).toContain('revealFolder(folder)');
-    expect(DIALOG_SOURCE).toContain('Copy path, next to the destination, puts the lights folder on the clipboard.');
+    expect(DIALOG_SOURCE).toContain('Copy path, under the object\'s details, puts the lights folder on the clipboard.');
   });
 });

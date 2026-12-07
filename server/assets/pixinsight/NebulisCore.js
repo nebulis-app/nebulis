@@ -2936,7 +2936,7 @@ var CONNECTOR_HELP = [
            "<p><b>Download</b> writes the lights into a folder per night and filter, and the calibration next to them. " +
            "An object shot through several rigs gets one folder per rig, so WBPP never mixes them. Click it again " +
            "(<b>Stop</b>) to stop: the cut files stay, to resume next time.</p>" +
-           "<p>Then, in WBPP, <i>+ Directory</i> wants the lights folder: <b>Copy path</b>, next to the destination, puts it " +
+           "<p>Then, in WBPP, <i>+ Directory</i> wants the lights folder: <b>Copy path</b>, under the object's details, puts it " +
            "on the clipboard to paste in WBPP's folder dialog, and <b>Show folder</b> opens the object's folder in Finder, " +
            "Explorer or your file manager.</p>" },
    { id: "calibration", title: "Calibration Library",

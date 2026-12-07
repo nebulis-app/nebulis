@@ -878,11 +878,37 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.infoBox.text = "Select an object to inspect details.";
    this.infoBox.margin = 4;
 
+   // The object's folders, for WBPP's + Directory: on the clipboard, or in the file manager (jjmartres/nebulis#102).
+   // Under the object's details, where Local Lights shows: the window cannot grow, so the row under the lists stays one row.
+   this.copyPathButton = new PushButton(this);
+   this.copyPathButton.text = "Copy path";
+   this.copyPathButton.toolTip = "Put the lights folder on the clipboard, to paste in WBPP's + Directory";
+   this.copyPathButton.onClick = function() {
+      self.copyDestination();
+   };
+   this.showFolderButton = new PushButton(this);
+   this.showFolderButton.text = "Show folder";
+   this.showFolderButton.toolTip = "Open the object's folder in Finder, Explorer or your file manager";
+   this.showFolderButton.onClick = function() {
+      self.showDestination();
+   };
+
+   var folderButtonsSizer = new HorizontalSizer;
+   folderButtonsSizer.spacing = 6;
+   folderButtonsSizer.add(this.copyPathButton);
+   folderButtonsSizer.add(this.showFolderButton);
+   folderButtonsSizer.addStretch();
+
+   var infoSizer = new VerticalSizer;
+   infoSizer.spacing = 4;
+   infoSizer.add(this.infoBox, 100);
+   infoSizer.add(folderButtonsSizer);
+
    var detailInnerSizer = new HorizontalSizer;
    detailInnerSizer.spacing = 8;
    detailInnerSizer.margin = 4;
    detailInnerSizer.add(this.dsoThumbnail);
-   detailInnerSizer.add(this.infoBox, 100);
+   detailInnerSizer.add(infoSizer, 100);
    this.detailGroupBox.sizer = detailInnerSizer;
 
    // Sessions Tree
@@ -1035,38 +1061,17 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
    // The size line goes under the destination, next to Download: in the options column it took the height the
    // nights list and the Tick buttons need, and they ran into each other.
-   // The destination, for WBPP's + Directory: on the clipboard, or in the file manager (jjmartres/nebulis#102).
-   this.copyPathButton = new PushButton(this);
-   this.copyPathButton.text = "Copy path";
-   this.copyPathButton.toolTip = "Put the lights folder on the clipboard, to paste in WBPP's + Directory";
-   this.copyPathButton.onClick = function() {
-      self.copyDestination();
-   };
-   this.showFolderButton = new PushButton(this);
-   this.showFolderButton.text = "Show folder";
-   this.showFolderButton.toolTip = "Open the object's folder in Finder, Explorer or your file manager";
-   this.showFolderButton.onClick = function() {
-      self.showDestination();
-   };
 
-   var destinationSizer = new HorizontalSizer;
-   destinationSizer.spacing = 6;
-   destinationSizer.add(this.pathPreviewLabel);
-   destinationSizer.add(this.copyPathButton);
-   destinationSizer.add(this.showFolderButton);
-   destinationSizer.addStretch();
+   var whereSizer = new VerticalSizer;
+   whereSizer.spacing = 2;
+   whereSizer.add(this.pathPreviewLabel);
+   whereSizer.add(this.downloadSizeLabel);
 
-   // Two rows: on one, the destination with its two buttons squeezed "Go to Calibration Library" until its text was cut.
-   var goSizer = new HorizontalSizer;
-   goSizer.spacing = 8;
-   goSizer.add(this.downloadSizeLabel, 100);
-   goSizer.add(this.openCalTabButton);
-   goSizer.add(this.downloadButton);
-
-   var actionSizer = new VerticalSizer;
-   actionSizer.spacing = 4;
-   actionSizer.add(destinationSizer);
-   actionSizer.add(goSizer);
+   var actionSizer = new HorizontalSizer;
+   actionSizer.spacing = 8;
+   actionSizer.add(whereSizer, 100);
+   actionSizer.add(this.openCalTabButton);
+   actionSizer.add(this.downloadButton);
 
    var tab1Sizer = new VerticalSizer;
    tab1Sizer.spacing = 8;
@@ -2125,8 +2130,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
             ? "\n\nNext, in WBPP, one rig at a time: + Directory with that RIG_ folder's lights, then its calibrations."
             : "\n\nNext, in WBPP: + Directory with the lights folder" + (r.calibration ? ", then the calibrations folder." : ".")) +
             (r.stopped ? "" : rigNames.length > 1
-               ? " Show folder, next to the destination, opens the object's folder."
-               : " Copy path, next to the destination, puts the lights folder on the clipboard.");
+               ? " Show folder, under the object's details, opens the object's folder."
+               : " Copy path, under the object's details, puts the lights folder on the clipboard.");
          var summaryMsg = lightsSummaryText(r.lights) + "\n\n" +
                           "• Target Object: " + r.object.name + "\n" +
                           whereTo + calSummary + next;

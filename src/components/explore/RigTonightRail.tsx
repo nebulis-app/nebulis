@@ -16,6 +16,7 @@ import { listTelescopes } from '../../lib/api/telescopes';
 import { getRigTonight, type RigTonightReason, type RigTonightRow } from '../../lib/api/explore';
 import { readFovSetup, telescopeIdOfFovProfile, telescopeProfileOptionId, writeFovSetup, type ResolvedFov } from '../../lib/telescopeFov';
 import { formatHm } from '../../lib/timeFormat';
+import { setUiSetting } from '../../lib/uiSettings';
 import { formatDuration } from '../../lib/captureMetrics';
 import { Select } from '../ui/Select';
 import { ExploreCard } from './ExploreCard';
@@ -39,7 +40,7 @@ function readPick(): Pick | null {
 }
 
 function writePick(pick: Pick): void {
-  try { localStorage.setItem(PICK_KEY, JSON.stringify(pick)); } catch { /* not remembered, still shown */ }
+  try { setUiSetting(PICK_KEY, JSON.stringify(pick)); } catch { /* not remembered, still shown */ }
 }
 
 /** The config id a framing pick names (`telescope:<id>:<configId>`), if any. */

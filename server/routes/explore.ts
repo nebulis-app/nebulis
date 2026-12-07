@@ -406,7 +406,7 @@ router.get('/rig-tonight', async (req: Request, res: Response) => {
 
   const catalogIdOf = new Map<string, string>();
   for (const [catalogId, libraryId] of ctx.library) catalogIdOf.set(libraryId, catalogId);
-  const { nightsWithRig, goalsLeft } = libraryStateFor(rig.telescope.id, catalogIdOf);
+  const { nightsWithRig, goalsLeft } = await libraryStateFor(rig.telescope.id, catalogIdOf);
   // Same sample as the tonight index's Moon term: the dark window's midpoint.
   const moonIllumination = Math.round(
     SunCalc.getMoonIllumination(new Date((tonight.start.getTime() + tonight.end.getTime()) / 2)).fraction * 100,

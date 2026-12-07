@@ -55,17 +55,17 @@ const nightsStmt = db.prepare<[string], { objectId: string; nights: number }>(
 );
 
 /** Nights this telescope shot, and goals with time left, keyed by catalog id (through the library's catalog ids). */
-export function libraryStateFor(
+export async function libraryStateFor(
   telescopeId: string,
   catalogIdOf: Map<string, string>,
-): { nightsWithRig: Map<string, number>; goalsLeft: Map<string, GoalLeft[]> } {
+): Promise<{ nightsWithRig: Map<string, number>; goalsLeft: Map<string, GoalLeft[]> }> {
   const nightsWithRig = new Map<string, number>();
   for (const row of nightsStmt.all(telescopeId)) {
     const catalogId = catalogIdOf.get(row.objectId);
     if (catalogId) nightsWithRig.set(catalogId, (nightsWithRig.get(catalogId) ?? 0) + row.nights);
   }
   const goalsLeft = new Map<string, GoalLeft[]>();
-  for (const progress of getIntegrationProgressForGoalObjects()) {
+  for (const progress of await getIntegrationProgressForGoalObjects()) {
     const catalogId = catalogIdOf.get(progress.objectId);
     if (!catalogId) continue;
     const open = progress.filters

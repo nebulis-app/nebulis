@@ -58,6 +58,7 @@ export const UI_SETTINGS = {
   'nebulis_calendar_show_planned': 'user',
 
   // Catalogs, framing, planning and the sky
+  'nebulis-explore-rig': 'user',
   'catalogs.observableOnly': 'user',
   'catalogs.wallObservableOnly': 'user',
   'nebulis_wall_poster_subtitle': 'user',

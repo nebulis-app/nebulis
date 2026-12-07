@@ -452,7 +452,7 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
                  this.connStatusLabel.styleSheet = "color: green;";
               } else {
                  if (res.statusCode === 401) {
-                    this.connStatusLabel.text = "Status: API Key required or invalid (Settings > Account > API Key)";
+                    this.connStatusLabel.text = API_KEY_REJECTED;
                  } else {
                     this.connStatusLabel.text = "Status: Failed: " + res.message;
                  }
@@ -1365,7 +1365,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          self.loadLibraryData();
       } else {
          if (res.statusCode === 401) {
-            this.connStatusLabel.text = "Status: API Key required or invalid (Settings > Account > API Key)";
+            this.connStatusLabel.text = API_KEY_REJECTED;
          } else {
             this.connStatusLabel.text = "Status: Failed: " + res.message;
          }
@@ -1644,12 +1644,26 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
          var node = new TreeBoxNode(this.objectTree);
          node.setText(0, name);
+         if (typeof node.setToolTip === "function") node.setToolTip(0, objectToolTip(obj));
          node.setText(1, constel);
          node.setText(2, type);
          node.setText(3, String(obj.sessionCount !== undefined ? obj.sessionCount : (obj.sessions ? obj.sessions.length : 1)));
          // Filled in when the object is selected (see onObjectSelected): the list does not carry it.
          node.setText(4, obj.totalExposure ? formatIntegration(obj.totalExposure) : "");
       }
+      this.fitObjectNameColumn();
+   };
+
+   /**
+    * Names showed cut ("Cresc…ebula", "SH2-1…"), so objects that start alike looked the same: fit the
+    * column to the longest name, but leave the other columns at least half of the list.
+    */
+   this.fitObjectNameColumn = function() {
+      var tree = this.objectTree;
+      if (typeof tree.adjustColumnWidthToContents !== "function") return;
+      tree.adjustColumnWidthToContents(0);
+      var max = Math.round(tree.width * 0.5);
+      if (max > 0 && typeof tree.columnWidth === "function" && tree.columnWidth(0) > max) tree.setColumnWidth(0, max);
    };
 
    this.loadDSOThumbnail = function(obj) {

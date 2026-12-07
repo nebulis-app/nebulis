@@ -263,3 +263,43 @@ describe('the connector\'s own help (jjmartres/nebulis#94)', () => {
     expect(DIALOG_SOURCE).toContain('(new NebulisHelpDialog()).execute()');
   });
 });
+
+describe('the object list (jjmartres/nebulis#95)', () => {
+  const { objectToolTip } = loadCore();
+
+  it('shows the full name, then the other names, each once', () => {
+    expect(objectToolTip({
+      id: 'ngc-6888', name: 'Crescent Nebula', displayName: 'Crescent Nebula', catalogId: 'NGC 6888',
+      aliases: ['NGC6888', 'Caldwell 27'], nicknames: ['crescent nebula'],
+    })).toBe('Crescent Nebula\nNGC 6888, Caldwell 27');
+  });
+
+  it('is the name alone when the object has no other', () => {
+    expect(objectToolTip({ id: 'sh2-155', name: 'Sh2-155' })).toBe('Sh2-155');
+    expect(objectToolTip({ id: 'm78' })).toBe('m78');
+  });
+
+  it('fits the name column after every fill, and puts the tooltip on the name', () => {
+    expect(DIALOG_SOURCE).toContain('node.setToolTip(0, objectToolTip(obj))');
+    expect(DIALOG_SOURCE).toMatch(/this\.fitObjectNameColumn\(\);\s*\};/);
+    expect(DIALOG_SOURCE).toContain('tree.adjustColumnWidthToContents(0)');
+  });
+});
+
+describe('a refused API key (jjmartres/nebulis#96)', () => {
+  const core = loadCore();
+
+  it('points to where Nebulis makes keys, as the help does', () => {
+    expect(core.API_KEY_REJECTED).toContain('Settings → API keys');
+    const help = (core.CONNECTOR_HELP as Array<{ html: string }>).map(t => t.html).join(' ');
+    expect(help).toContain('<i>Settings → API keys</i>');
+    // The troubleshooting topic quotes the status as the user sees it.
+    expect(core.API_KEY_REJECTED).toContain('API Key required or invalid');
+    expect(help).toContain('<i>API Key required or invalid</i>');
+  });
+
+  it('is the message both connection tests show, and the old menu is gone', () => {
+    expect(DIALOG_SOURCE.match(/connStatusLabel\.text = API_KEY_REJECTED;/g)).toHaveLength(2);
+    expect(DIALOG_SOURCE + CORE_SOURCE).not.toContain('Account > API Key');
+  });
+});

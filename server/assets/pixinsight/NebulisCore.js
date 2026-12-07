@@ -118,6 +118,26 @@ function objectMatchesSearch(obj, term) {
 }
 
 /**
+ * The object list's tooltip: the full name, which a narrow column cuts ("Cresc…ebula"), then the
+ * object's other names (display name, catalog number, aliases, nicknames), each once.
+ */
+function objectToolTip(obj) {
+   var name = String(obj.name || obj.displayName || obj.id || "");
+   var seen = [searchKey(name)];
+   var others = [];
+   var candidates = [obj.displayName, obj.catalogId]
+      .concat(Array.isArray(obj.aliases) ? obj.aliases : [], Array.isArray(obj.nicknames) ? obj.nicknames : []);
+   for (var i = 0; i < candidates.length; ++i) {
+      var text = String(candidates[i] || "").trim();
+      var key = searchKey(text);
+      if (key.length === 0 || seen.indexOf(key) !== -1) continue;
+      seen.push(key);
+      others.push(text);
+   }
+   return others.length > 0 ? name + "\n" + others.join(", ") : name;
+}
+
+/**
  * The server address from what was typed in Settings: people often paste the update repository's
  * URL (`…/plugins/pixinsight/`) or an API URL, and the connector adds `/api/v1/…` itself.
  */
@@ -2473,6 +2493,9 @@ function calibrationSummaryText(cal, issues) {
 // ----------------------------------------------------------------------------
 
 /** What a viewer key is told when it tries to publish or upload. */
+/** The Settings status when the server refuses the key (401), with where Nebulis makes one. */
+var API_KEY_REJECTED = "Status: API Key required or invalid (in Nebulis: Settings → API keys)";
+
 var ADMIN_KEY_NEEDED = "Publishing needs an admin API key, and the key in the connector's Settings is a viewer key (read-only).\n\n" +
    "Signed in to Nebulis as an admin, create a key in Settings → API keys, then paste it in ⚙ Settings here.";
 
@@ -2894,6 +2917,8 @@ if (typeof module !== "undefined" && module.exports) {
       nebulisConfig: nebulisConfig,
       sessionFilterText: sessionFilterText,
       objectMatchesSearch: objectMatchesSearch,
+      objectToolTip: objectToolTip,
+      API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,
       calibrationSetType: calibrationSetType,

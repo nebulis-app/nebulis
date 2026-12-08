@@ -260,6 +260,21 @@ export interface CandidateWithFiles extends CalCandidate {
 type CandidateRef = { scope: string | null; folderName: string; key: string; filter: string | null; cameraAngleDeg?: number | null };
 const candidateId = (c: CandidateRef) => `${c.scope ?? ''}\u0000${c.folderName}\u0000${c.key}\u0000${c.filter ?? ''}`
   + (c.cameraAngleDeg === undefined || c.cameraAngleDeg === null ? '' : `\u0000${c.cameraAngleDeg}`);
+/**
+ * One filter's and camera angle's share of a Calibration Library bundle, as the stacking plan picked it (its
+ * `filter` and `cameraAngleDeg`), with its files: what a calibration download sends when it is asked for that
+ * share and not the whole bundle. A key from before flats were split by angle still finds it. Null when the
+ * library no longer has it.
+ */
+export async function findCalibrationShare(ref: CandidateRef): Promise<CandidateWithFiles | null> {
+  const id = candidateId(ref);
+  for (const c of await listCalibrationCandidates()) {
+    if (candidateId(c) === id) return c;
+    if (c.legacyKey && candidateId({ ...c, key: c.legacyKey }) === id) return c;
+  }
+  return null;
+}
+
 /** The bundle a candidate came from, which is what attachments point at. */
 const bundleId = (scope: string | null, folderName: string, key: string) => `${scope ?? ''}\u0000${folderName}\u0000${key}`;
 

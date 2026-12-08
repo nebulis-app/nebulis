@@ -2121,6 +2121,23 @@ export const spec = {
           key:        { type: 'string', minLength: 1 },
         },
       },
+      LibraryCalibrationLinkInput: {
+        type: 'object',
+        required: ['scope', 'folderName', 'key'],
+        properties: {
+          scope:      nullable({ type: 'string' }),
+          folderName: { type: 'string', minLength: 1 },
+          key:        { type: 'string', minLength: 1 },
+          share: {
+            type: 'object',
+            description: 'Only this share of the bundle, as the stacking plan splits flats: its `filter` and `cameraAngleDeg`, copied from the plan\u2019s calibration. Left out, the whole bundle.',
+            properties: {
+              filter:         nullable({ type: 'string' }),
+              cameraAngleDeg: nullable({ type: 'number' }),
+            },
+          },
+        },
+      },
       LibraryCalibrationDeleteResult: {
         type: 'object',
         required: ['deleted', 'failed', 'detached'],
@@ -2363,7 +2380,7 @@ export const spec = {
         required: ['dates'],
         properties: {
           dates:           { type: 'array', minItems: 1, items: { type: 'string' } },
-          filters:         { type: 'array', items: { type: 'string' } },
+          filters:         { type: 'array', items: { type: 'string' }, description: 'The filters to keep, by the name the files carry (Halpha) or the canonical one the stacking plan groups them under (Ha): both pick the same files' },
           keptOnly:        { type: 'boolean', description: 'Leave out frames the user rejected or graded bad' },
           includeVariants: { type: 'boolean' },
           sirilLayout:     { type: 'boolean', description: 'Flatten every frame into <object>/lights/' },
@@ -2389,6 +2406,7 @@ export const spec = {
                 name: { type: 'string' },
                 night: { type: 'string', format: 'date' },
                 filter: { type: 'string', nullable: true },
+                planFilter: { type: 'string', nullable: true, description: 'The canonical filter name (built-in and user aliases), the one the stacking plan groups this file under' },
                 size: { type: 'integer' },
                 rig: { type: 'string', description: 'With byRig, when the stacking plan has several rigs: the set folder, e.g. RIG_Askar-91F (RIG_unknown for a file in none)' },
               },
@@ -4407,10 +4425,10 @@ export const spec = {
       get: {
         summary: 'The signed-in user',
         tags: ['Auth'],
-        description: 'Validates the session (the httpOnly cookie for the web app, or a bearer token for native clients), including device revocation and password-change invalidation, and returns the current account.',
+        description: 'Validates the session (the httpOnly cookie for the web app, or a bearer token for native clients), including device revocation and password-change invalidation, and returns the current account. Sent with a personal API key (X-API-Key, or a bearer neb-… key), returns the key\'s owner, whose role the key acts with, and viaApiKey: true.',
         responses: {
           200: jsonResponse('The current user', 'AuthUser'),
-          401: { description: 'NO_TOKEN, AUTH_FAILED, DEVICE_REVOKED, USER_NOT_FOUND or SESSION_INVALIDATED' },
+          401: { description: 'NO_TOKEN, AUTH_FAILED, DEVICE_REVOKED, USER_NOT_FOUND, SESSION_INVALIDATED or INVALID_API_KEY' },
         },
       },
     },
@@ -6460,8 +6478,8 @@ export const spec = {
       post: {
         summary: 'Mint a calibration bundle download link',
         tags: ['Library (Local)'],
-        description: 'Returns a short-lived signed URL for a browser download. The bundle is re-derived from a fresh scan when the URL is used.',
-        requestBody: jsonBody('LibraryCalibrationDeleteInput'),
+        description: 'Returns a short-lived signed URL for a browser download. The bundle is re-derived from a fresh scan when the URL is used. With `share`, the zip holds only that filter\u2019s and camera angle\u2019s files, the ones the stacking plan picked.',
+        requestBody: jsonBody('LibraryCalibrationLinkInput'),
         responses: {
           200: jsonResponse('The signed URL and filename', 'LibraryCalibrationLinkResult'),
           400: { description: 'INVALID_BODY' },

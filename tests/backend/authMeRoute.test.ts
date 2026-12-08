@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import express from 'express';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { authRouter } from '../../server/routes/auth';
-import { registerUser, updateUserPassword } from '../../server/lib/auth';
+import { registerUser, updateUserPassword, createApiKeyForUser } from '../../server/lib/auth';
 import db from '../../server/lib/db';
 
 // /auth/me used to only verify the JWT signature/expiry — a token issued
@@ -89,5 +89,25 @@ describe('GET /auth/me', () => {
     expect(res.status).toBe(401);
     const body = await res.json() as { error?: { code: string } };
     expect(body.error?.code).toBe('NO_TOKEN');
+  });
+});
+
+describe('GET /auth/me with a personal API key', () => {
+  it('answers who the key acts as, with its role', async () => {
+    const { user } = await registerUser('keyowner', 'password123');
+    const { apiKey: key } = createApiKeyForUser(user.id, 'script');
+    for (const headers of [{ 'X-API-Key': key }, { Authorization: `Bearer ${key}` }]) {
+      const res = await fetch(`${baseUrl}/me`, { headers });
+      const body = await res.json() as { ok: boolean; data: { username: string; role: string; viaApiKey: boolean } };
+      expect(res.status).toBe(200);
+      expect(body.data).toMatchObject({ username: 'keyowner', role: user.role, viaApiKey: true });
+    }
+  });
+
+  it('rejects an unknown key', async () => {
+    const res = await fetch(`${baseUrl}/me`, { headers: { 'X-API-Key': 'neb-0000' } });
+    const body = await res.json() as { ok: boolean; error: { code: string } };
+    expect(res.status).toBe(401);
+    expect(body.error.code).toBe('INVALID_API_KEY');
   });
 });

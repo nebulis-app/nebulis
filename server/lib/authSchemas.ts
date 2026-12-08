@@ -60,6 +60,7 @@ export const AuthUserSchema = z.object({
   displayName: z.string(),
   createdAt: z.string(),
   role: z.enum(USER_ROLES),
+  viaApiKey: z.boolean().optional().describe('GET /auth/me only: answered for a personal API key, whose role this is'),
 });
 
 export const AuthStatusSchema = z.object({

@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import fs from 'fs';
-import path from 'path';
 import dgram from 'dgram';
 import { spawn, spawnSync } from 'child_process';
 import type { AddressInfo } from 'net';
+import { loadConnector } from './helpers/pixinsightScript';
 
 /**
  * Find in the PixInsight connector's Settings: PJSR has no UDP socket, so the connector runs a small
@@ -11,14 +10,7 @@ import type { AddressInfo } from 'net';
  * These tests run the real Perl and Python programs against a responder shaped like server/index.ts's.
  */
 
-const SCRIPT = fs.readFileSync(path.join(process.cwd(), 'server', 'assets', 'pixinsight', 'NebulisConnector.js'), 'utf8');
-
-function loadScript() {
-  const code = SCRIPT.replace(/^#.*$/gm, '// pjsr directive');
-  const mod: { exports: any } = { exports: {} }; // eslint-disable-line @typescript-eslint/no-explicit-any
-  new Function('module', 'exports', code)(mod, mod.exports);
-  return mod.exports;
-}
+const loadScript = loadConnector;
 
 const has = (program: string) => spawnSync(program, ['--version'], { stdio: 'ignore' }).status === 0;
 

@@ -8,7 +8,8 @@
  *   GET /updates.xri              update manifest
  *   GET /NebulisConnector.tar.gz  package PixInsight installs
  *   GET /NebulisConnector.zip     same, as zip
- *   GET /NebulisConnector.js      the bare script, for manual install
+ *   GET /NebulisConnector.js      the bare dialog script, for manual install
+ *   GET /NebulisCore.js           the core it includes (settings, client, helpers), same folder
  *   GET /release.json             machine-readable version + checksums
  *   GET /                         setup page
  */
@@ -76,6 +77,13 @@ route('/NebulisConnector.js', 'script', (a, res) => {
   res.send(a.scriptContent);
 });
 
+route('/NebulisCore.js', 'core script', (a, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="NebulisCore.js"');
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.send(a.coreContent);
+});
+
 route('/release.json', 'release info', (a, res, req) => {
   const base = baseUrlFor(req);
   res.json({
@@ -88,6 +96,7 @@ route('/release.json', 'release info', (a, res, req) => {
       tarGz: { fileName: 'NebulisConnector.tar.gz', downloadUrl: `${base}NebulisConnector.tar.gz`, sha1: a.tarGzSha1, sizeBytes: a.tarGzBuffer.length },
       zip: { fileName: 'NebulisConnector.zip', downloadUrl: `${base}NebulisConnector.zip`, sha1: a.zipSha1, sizeBytes: a.zipBuffer.length },
       script: { fileName: 'NebulisConnector.js', downloadUrl: `${base}NebulisConnector.js` },
+      core: { fileName: 'NebulisCore.js', downloadUrl: `${base}NebulisCore.js` },
     },
   });
 });
@@ -119,7 +128,7 @@ li{margin-bottom:8px}
 <ul>
 <li><a href="NebulisConnector.tar.gz">NebulisConnector.tar.gz</a> <small>sha1 ${escapeHtml(a.tarGzSha1)}</small></li>
 <li><a href="NebulisConnector.zip">NebulisConnector.zip</a> <small>sha1 ${escapeHtml(a.zipSha1)}</small></li>
-<li><a href="NebulisConnector.js">NebulisConnector.js</a></li>
+<li><a href="NebulisConnector.js">NebulisConnector.js</a> and <a href="NebulisCore.js">NebulisCore.js</a> <small>both in the same folder: the first includes the second</small></li>
 </ul>
 </body></html>`);
 });

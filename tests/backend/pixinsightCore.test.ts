@@ -453,6 +453,22 @@ describe('the size of a download, and the room on the disk (jjmartres/nebulis#99
       .toEqual({ text: 'Nothing to download: the ticked nights are here already, with their calibration.', warn: false });
   });
 
+  it('names the ticked nights with no sub-frame in the library (linked without sub-frames)', () => {
+    const { m, client } = setup();
+    const NIGHT3 = '2026-02-21';
+    const est = m.estimateDownload(client, OBJ, { ...PICK, dates: [NIGHT1, NIGHT2, NIGHT3] }, { calibrations: false }, roomy);
+    expect(est.emptyNights).toEqual([NIGHT3]);
+    expect(m.downloadSizeText(est).text).toBe('To download: 3 sub-frame(s), 600.0 MB. 97.66 GB free on the disk. ' +
+      `${NIGHT3} has no sub-frames in the library: link or import the folder again with sub-frames.`);
+
+    client.listSubframes = () => [];
+    const none = m.estimateDownload(client, OBJ, PICK, { calibrations: false }, roomy);
+    expect(none.emptyNights).toEqual([NIGHT1, NIGHT2]);
+    expect(m.downloadSizeText(none)).toEqual({ warn: false, text: 'Nothing to download. ' +
+      `${NIGHT1}, ${NIGHT2} have no sub-frames in the library: link or import the folder again with sub-frames.` });
+    expect(m.emptyNightsText([])).toBe('');
+  });
+
   it('reads the free room from df on macOS and Linux, and from PowerShell on Windows', () => {
     const { parseFreeSpace } = loadCore();
     const mac = 'Filesystem   1024-blocks      Used Available Capacity  Mounted on\n' +
@@ -760,5 +776,36 @@ describe('a picture\'s processing history, sent with it (jjmartres/nebulis#101)'
     expect(DIALOG_SOURCE).toContain('publishChecks.add(this.publishHistoryCheck)');
     expect(DIALOG_SOURCE).toContain('history: this.publishHistoryCheck.checked');
     expect(CORE_SOURCE).toContain('SETTINGS_MODULE + "/PublishHistory"');
+  });
+});
+
+describe('Publish: the nights it was made from (nebulis-app/nebulis#149)', () => {
+  const { manifestNights, publishNightTicks } = loadCore();
+  const DATES = ['2026-01-10', '2026-01-12', '2026-02-21'];
+
+  it('reads the downloaded nights from the object\'s manifest.json, and nothing from another object\'s or a broken one', () => {
+    const text = JSON.stringify({ objectId: 'ngc-1499', nights: ['2026-02-21', '2026-01-10'] });
+    expect(manifestNights(text, 'ngc-1499')).toEqual(['2026-01-10', '2026-02-21']);
+    expect(manifestNights(text, 'ngc-6888')).toEqual([]);
+    expect(manifestNights('{not json', 'ngc-1499')).toEqual([]);
+    expect(manifestNights('', 'ngc-1499')).toEqual([]);
+    expect(manifestNights(JSON.stringify({ objectId: 'ngc-1499' }), 'ngc-1499')).toEqual([]);
+  });
+
+  it('ticks the downloaded nights, not the ones ticked in the Library tab', () => {
+    // All nights ticked in the Library tab, only 2026-02-21 downloaded: made from that one.
+    expect(publishNightTicks(DATES, ['2026-02-21'], DATES, {}))
+      .toEqual({ '2026-01-10': false, '2026-01-12': false, '2026-02-21': true });
+  });
+
+  it('falls back to the Library tab\'s ticks when none of the object\'s nights was downloaded', () => {
+    expect(publishNightTicks(DATES, [], ['2026-01-12'], {}))
+      .toEqual({ '2026-01-10': false, '2026-01-12': true, '2026-02-21': false });
+    expect(publishNightTicks(DATES, ['2025-12-01'], ['2026-01-12'], {})['2026-01-12']).toBe(true);
+  });
+
+  it('keeps a tick changed by hand, either way', () => {
+    expect(publishNightTicks(DATES, ['2026-02-21'], DATES, { '2026-02-21': false, '2026-01-10': true }))
+      .toEqual({ '2026-01-10': true, '2026-01-12': false, '2026-02-21': false });
   });
 });

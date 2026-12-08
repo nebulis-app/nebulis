@@ -1289,7 +1289,14 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.publishNightsTree.setHeaderText(0, "Nights it was made from");
    this.publishNightsTree.rootDecoration = false;
    this.publishNightsTree.setScaledMinSize(220, 90);
-   this.publishNightsTree.toolTip = "The picture shows under these nights in Nebulis. None ticked: under the object only.";
+   this.publishNightsTree.toolTip = "The picture shows under these nights in Nebulis. None ticked: under the object only. " +
+                                    "Ticked at first: the nights downloaded into the object's folder.";
+   // A tick changed by hand stays, whatever the Library tab or a download does next.
+   this.publishByHand = { objectId: null, ticks: {} };
+   this.publishNightsTree.onNodeUpdated = function(node) {
+      if (self.fillingPublishNights || !node) return;
+      self.publishByHand.ticks[node.text(0)] = node.checked;
+   };
 
    this.markProcessedCheck = new CheckBox(this);
    this.markProcessedCheck.text = "Mark the object as Processed";
@@ -1845,11 +1852,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
                   : ((sess.fileCount !== undefined && sess.fileCount !== null)
                      ? sess.fileCount
                      : (sess.frameCount || "-")));
-            sNode.setText(2, String(subframeCount));
-            sNode.subframeText = String(subframeCount);
+            // Linked without "Include sub-frames", a night has no lights to download: say so on its row.
+            sNode.subframeText = String(subframeCount) + (subframeCount === 0 ? "  · none in the library" : "");
+            sNode.setText(2, sNode.subframeText);
+            if (subframeCount === 0 && typeof sNode.setToolTip === "function") {
+               sNode.setToolTip(2, "This night has no sub-frames in the library: link or import its folder again with sub-frames.");
+            }
 
             // Col 3: Camera / Telescope Rig
-            var rigStr = sess.telescopeName || sess.telescope || (sess.equipment && (sess.equipment.telescope || sess.equipment.camera)) || sess.camera || "Rig";
+            // A linked folder's nights carry no telescope: "-", not a made-up name.
+            var rigStr = sess.telescopeName || sess.telescope || (sess.equipment && (sess.equipment.telescope || sess.equipment.camera)) || sess.camera || "-";
             var camStr = sess.cameraName || sess.camera || "";
             var equipCol = (camStr && camStr !== rigStr) ? (camStr + " / " + rigStr) : rigStr;
             sNode.setText(3, equipCol);
@@ -1983,7 +1995,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          node.downloaded = done.indexOf(node.session.date) >= 0;
          node.setText(2, (node.subframeText || "") + (node.downloaded ? "  · downloaded" : ""));
          if (typeof node.setToolTip === "function") {
-            node.setToolTip(2, node.downloaded ? "Every sub-frame of this night is in the lights folder already" : "");
+            node.setToolTip(2, node.downloaded ? "Every sub-frame of this night is in the lights folder already"
+                               : (node.session.subFrameCount === 0
+                                  ? "This night has no sub-frames in the library: link or import its folder again with sub-frames." : ""));
          }
          if (retick && node.downloaded && node.checked) {
             node.checked = false;
@@ -2302,8 +2316,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    /**
-    * What Publish works on: the active image window, the object's nights (the ones ticked for
-    * download come ticked), and Processed offered unless the object already is.
+    * What Publish works on: the active image window, the object's nights (the ones downloaded into its
+    * folder come ticked, else the ones ticked for download; a tick changed by hand stays), and Processed
+    * offered unless the object already is.
     */
    this.refreshPublishChoices = function() {
       var win = (typeof ImageWindow !== "undefined") ? ImageWindow.activeWindow : null;
@@ -2323,22 +2338,34 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       this.markProcessedCheck.checked = this.selectedObject.processingStatus !== "processed";
       this.markProcessedCheck.enabled = this.selectedObject.processingStatus !== "processed";
 
+      var objId = this.selectedObject.id || this.selectedObject.name;
+      if (this.publishByHand.objectId !== objId) this.publishByHand = { objectId: objId, ticks: {} };
       var ticked = this.checkedSessions();
       var tickedDates = [];
       for (var t = 0; t < ticked.length; ++t) tickedDates.push(ticked[t].date);
-      var was = {};
-      for (var w = 0; w < this.publishNightsTree.numberOfChildren; ++w) {
-         var old = this.publishNightsTree.child(w);
-         was[old.text(0)] = old.checked;
-      }
-      this.publishNightsTree.clear();
+      var dates = [];
       var sessions = this.currentSessions || [];
       for (var i = 0; i < sessions.length; ++i) {
-         if (!sessions[i].date) continue;
-         var node = new TreeBoxNode(this.publishNightsTree);
-         node.checkable = true;
-         node.setText(0, sessions[i].date);
-         node.checked = was[sessions[i].date] !== undefined ? was[sessions[i].date] : tickedDates.indexOf(sessions[i].date) >= 0;
+         if (sessions[i].date && dates.indexOf(sessions[i].date) < 0) dates.push(sessions[i].date);
+      }
+      var downloaded = [];
+      try {
+         downloaded = manifestNights(readTextFileUtf8(objectFolders(nebulisConfig, this.selectedObject).workspace + "/manifest.json"), objId);
+      } catch (e) {
+         downloaded = [];
+      }
+      var ticks = publishNightTicks(dates, downloaded, tickedDates, this.publishByHand.ticks);
+      this.fillingPublishNights = true;
+      try {
+         this.publishNightsTree.clear();
+         for (var n = 0; n < dates.length; ++n) {
+            var node = new TreeBoxNode(this.publishNightsTree);
+            node.checkable = true;
+            node.setText(0, dates[n]);
+            node.checked = ticks[dates[n]];
+         }
+      } finally {
+         this.fillingPublishNights = false;
       }
    };
 

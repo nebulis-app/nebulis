@@ -2370,6 +2370,36 @@ function mergeManifest(old, fresh) {
 }
 
 /**
+ * The nights a download put in the object's folder, from the text of its manifest.json: [] when there is
+ * none, when it does not read, or when it is another object's.
+ */
+function manifestNights(text, objectId) {
+   if (!text) return [];
+   var m;
+   try { m = JSON.parse(text); } catch (e) { return []; }
+   if (!m || typeof m !== "object" || !Array.isArray(m.nights)) return [];
+   if (objectId && m.objectId && m.objectId !== objectId) return [];
+   return m.nights.filter(function(n) { return typeof n === "string"; }).sort();
+}
+
+/**
+ * The ticks of Publish's "Nights it was made from", by date: a night ticked or unticked by hand stays so;
+ * the others are the nights downloaded into the object's folder (its manifest.json), or, when none of the
+ * object's nights was, the nights ticked in the Library tab (nebulis-app/nebulis#149).
+ */
+function publishNightTicks(dates, downloaded, libraryTicked, byHand) {
+   var hand = byHand || {};
+   var fromDisk = (downloaded || []).filter(function(d) { return dates.indexOf(d) >= 0; });
+   var base = fromDisk.length > 0 ? fromDisk : (libraryTicked || []);
+   var out = {};
+   for (var i = 0; i < dates.length; ++i) {
+      var d = dates[i];
+      out[d] = hand[d] !== undefined ? !!hand[d] : base.indexOf(d) >= 0;
+   }
+   return out;
+}
+
+/**
  * Writes or updates `manifest.json` in the object's folder and, with several rigs, in each rig's folder
  * (as Export for stacking does). Returns the paths written.
  */
@@ -2579,6 +2609,7 @@ function estimateDownload(client, obj, pick, options, freeSpaceOf) {
       out.lights = { files: lightsPlan.fetch.length, bytes: lightsPlan.bytes, here: lightsPlan.skip.length };
       lightsRoom = lightsPlan.bytes;
    }
+   out.emptyNights = nightsWithoutFiles(pick.dates, lightsPlan);
 
    var calRoom = 0;
    if (withCalibration) {
@@ -2623,15 +2654,42 @@ function estimateDownload(client, obj, pick, options, freeSpaceOf) {
    return out;
 }
 
+/** The ticked nights with no sub-frame in the plan: in the library, the night has none (linked without sub-frames). */
+function nightsWithoutFiles(dates, lightsPlan) {
+   var has = {};
+   var lists = [lightsPlan.fetch || [], lightsPlan.skip || []];
+   for (var l = 0; l < lists.length; ++l) {
+      for (var i = 0; i < lists[l].length; ++i) has[lists[l][i].file.night] = true;
+   }
+   return (dates || []).filter(function(d) { return !has[d]; }).sort();
+}
+
+/** What to say of the ticked nights that have no sub-frame in the library, or "". */
+function emptyNightsText(nights) {
+   if (!nights || nights.length === 0) return "";
+   return (nights.length === 1 ? nights[0] + " has" : nights.join(", ") + " have") +
+          " no sub-frames in the library: link or import the folder again with sub-frames.";
+}
+
 /** The line under the download options: { text, warn }. `warn` when a disk has not enough room. */
 function downloadSizeText(est) {
    if (!est) return { text: "", warn: false };
+   var empty = emptyNightsText(est.emptyNights);
+   var r = downloadSizeLine(est, empty);
+   if (empty) r.text += " " + empty;
+   return r;
+}
+
+function downloadSizeLine(est, empty) {
    var parts = [];
    if (est.lights.files > 0) parts.push(est.lights.files + " sub-frame(s), " + formatBytes(est.lights.bytes));
    if (est.calibration && est.calibration.sets > 0) {
       parts.push(est.calibration.sets + " calibration set(s), " + formatBytes(est.calibration.bytes));
    }
    if (parts.length === 0) {
+      if (empty && est.lights.here === 0 && !(est.calibration && est.calibration.here > 0)) {
+         return { text: "Nothing to download.", warn: false };
+      }
       return { text: "Nothing to download: the ticked nights are here already" +
                      (est.calibration && est.calibration.here > 0 ? ", with their calibration." : "."), warn: false };
    }
@@ -3423,8 +3481,10 @@ var CONNECTOR_HELP = [
    { id: "library", title: "Library & Download",
      html: "<p>Pick an object in the list (<b>Search:</b> takes a name, a catalog number or an alias such as Crescent), " +
            "then tick what to download.</p>" +
-           "<ul><li>The nights list: each night with its filters, sub-frames and rig. Nights already downloaded come unticked: " +
-           "<b>Tick new only</b> ticks the others, <b>Tick all</b> ticks them all.</li>" +
+           "<ul><li>The nights list: each night with its filters, sub-frames and rig (\"-\" when the night has no telescope, " +
+           "as a linked folder's nights). Nights already downloaded come unticked: " +
+           "<b>Tick new only</b> ticks the others, <b>Tick all</b> ticks them all. A night with <i>none in the library</i> " +
+           "has no sub-frames to download: link or import its folder again with <i>Include sub-frames</i> ticked.</li>" +
            "<li><b>Filters</b>: the ones to download from those nights.</li>" +
            "<li><b>Kept sub-frames only</b> leaves out the frames rejected in Nebulis, by you or by Frame Analysis.</li>" +
            "<li><b>With matching darks, flats and bias</b> also downloads the calibration Nebulis matches to these lights, " +
@@ -3456,7 +3516,9 @@ var CONNECTOR_HELP = [
            "in parts and resume after a cut.</li>" +
            "<li><b>Refresh Server Project Files</b> lists what the object already holds.</li></ul>" +
            "<p><b>Publish the finished picture</b>: open the picture in PixInsight, give it a title, choose the format and " +
-           "the nights it was made from, then <b>Publish to Nebulis</b>. <b>Mark the object as Processed</b> sets its " +
+           "the nights it was made from (the nights downloaded into the object's folder come ticked, or, before any " +
+           "download, the ones ticked in Library & Download; a tick you change stays), then <b>Publish to Nebulis</b>. " +
+           "<b>Mark the object as Processed</b> sets its " +
            "status. <b>With its processing history</b> sends the processes applied to the picture, in order, as its " +
            "notes in Nebulis. Publishing and uploading need an admin API key.</p>" +
            "<p>A picture with an astrometric solution (ImageSolver, or WBPP's) says where it points: when the object picked " +
@@ -3857,7 +3919,6 @@ if (typeof module !== "undefined" && module.exports) {
       freeSpaceCommand: freeSpaceCommand,
       parseFreeSpace: parseFreeSpace,
       estimateDownload: estimateDownload,
-      downloadSizeText: downloadSizeText,
       planNewNights: planNewNights,
       runNewNights: runNewNights,
       newNightsPlanText: newNightsPlanText,
@@ -3888,6 +3949,11 @@ if (typeof module !== "undefined" && module.exports) {
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,
       downloadedNights: downloadedNights,
+      manifestNights: manifestNights,
+      publishNightTicks: publishNightTicks,
+      nightsWithoutFiles: nightsWithoutFiles,
+      emptyNightsText: emptyNightsText,
+      downloadSizeText: downloadSizeText,
       powershellEncoded: powershellEncoded,
       discoveryCommands: discoveryCommands,
       parseDiscoveryReplies: parseDiscoveryReplies,

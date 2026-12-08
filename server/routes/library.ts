@@ -18,6 +18,7 @@ import type { GeometryEdit } from '../lib/annotate/wcs.js';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
+import { getFilterAliasMap, normalizeFilterName } from '../lib/library/integration.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { sessionsForObjectNight } from '../lib/seestar/sessionFigures.js';
 import { strictRateLimiter, burstyRateLimiter } from '../middleware/rateLimit.js';
@@ -79,7 +80,7 @@ import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibra
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
-import { buildStackingPlan, buildExportEntries, exportFileName, rigFolderByPathWithVariants } from '../lib/library/stackingExport.js';
+import { buildStackingPlan, buildExportEntries, exportFileName, findCalibrationShare, rigFolderByPathWithVariants } from '../lib/library/stackingExport.js';
 import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
 import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
@@ -1704,6 +1705,23 @@ interface CalibrationBundleSelector {
   scope: string | null;
   folderName: string;
   key: string;
+  /** Only this filter's and camera angle's files of the bundle, as the stacking plan splits flats. */
+  share?: CalibrationShare;
+}
+
+interface CalibrationShare {
+  filter: string | null;
+  cameraAngleDeg: number | null;
+}
+
+/** The files a calibration download sends and the zip's name: the whole bundle, or the share asked for. */
+async function calibrationDownloadFiles(sel: CalibrationBundleSelector): Promise<{ name: string; files: Array<{ path: string; name: string }> } | null> {
+  if (sel.share) {
+    const share = await findCalibrationShare({ scope: sel.scope, folderName: sel.folderName, key: sel.key, ...sel.share });
+    return share ? { name: share.name, files: share.files } : null;
+  }
+  const found = findCalibrationBundle(sel.scope, sel.folderName, sel.key);
+  return found ? { name: calibrationBundleName(found.group, found.set), files: found.set.files } : null;
 }
 
 function encodeCalibrationBundleId(sel: CalibrationBundleSelector): string {
@@ -1721,7 +1739,13 @@ function decodeCalibrationBundleId(id: string): CalibrationBundleSelector | null
     if ((scope !== null && typeof scope !== 'string') || typeof folderName !== 'string' || typeof key !== 'string') {
       return null;
     }
-    return { scope, folderName, key };
+    const share = 'share' in parsed ? parsed.share : undefined;
+    if (share === undefined) return { scope, folderName, key };
+    if (typeof share !== 'object' || share === null) return null;
+    const filter = 'filter' in share ? share.filter : null;
+    const angle = 'cameraAngleDeg' in share ? share.cameraAngleDeg : null;
+    if ((filter !== null && typeof filter !== 'string') || (angle !== null && typeof angle !== 'number')) return null;
+    return { scope, folderName, key, share: { filter, cameraAngleDeg: angle } };
   } catch {
     return null;
   }
@@ -1731,29 +1755,35 @@ const CalibrationBundleLinkBodySchema = z.object({
   scope: z.string().nullable().optional().transform(v => v ?? null),
   folderName: z.string().min(1),
   key: z.string().min(1),
+  /** The stacking plan's share of the bundle (its `filter` and `cameraAngleDeg`): only those files, not the whole bundle. */
+  share: z.object({
+    filter: z.string().nullable().optional().transform(v => v ?? null),
+    cameraAngleDeg: z.number().nullable().optional().transform(v => v ?? null),
+  }).optional(),
 });
 
-router.post('/calibrations/download/link', strictRateLimiter, (req: Request, res: Response) => {
+router.post('/calibrations/download/link', strictRateLimiter, async (req: Request, res: Response) => {
   const parsed = CalibrationBundleLinkBodySchema.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.apiError(400, 'INVALID_BODY', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
   }
-  const { scope, folderName, key } = parsed.data;
-  const found = findCalibrationBundle(scope, folderName, key);
+  const { scope, folderName, key, share } = parsed.data;
+  const selector: CalibrationBundleSelector = share ? { scope, folderName, key, share } : { scope, folderName, key };
+  const found = await calibrationDownloadFiles(selector);
   if (!found) {
     res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this page loaded');
     return;
   }
 
-  const id = encodeCalibrationBundleId({ scope, folderName, key });
+  const id = encodeCalibrationBundleId(selector);
   // Scope must match the prefix-stripped path the browser GET produces, which
   // the auth middleware compares against decodeURIComponent(req.path).
   const token = mintDownloadToken(`/library/calibrations/download/${id}`);
 
   res.apiSuccess({
     url: `/api/v1/library/calibrations/download/${id}?t=${encodeURIComponent(token)}`,
-    filename: `${calibrationBundleName(found.group, found.set)}.zip`,
+    filename: `${found.name}.zip`,
     expiresInMs: DOWNLOAD_TOKEN_TTL_MS,
   });
 });
@@ -1764,14 +1794,14 @@ router.get('/calibrations/download/:id', strictRateLimiter, async (req: Request,
     res.apiError(400, 'INVALID_BUNDLE_ID', 'Malformed bundle id');
     return;
   }
-  const found = findCalibrationBundle(decoded.scope, decoded.folderName, decoded.key);
+  const found = await calibrationDownloadFiles(decoded);
   if (!found) {
     res.apiError(404, 'BUNDLE_NOT_FOUND', 'No matching calibration bundle. The archive may have changed since this link was created');
     return;
   }
 
   try {
-    const zipName = `${calibrationBundleName(found.group, found.set)}.zip`;
+    const zipName = `${found.name}.zip`;
     res.set('Content-Type', 'application/zip');
     res.set('Content-Disposition', contentDispositionHeader('attachment', zipName));
 
@@ -1781,7 +1811,7 @@ router.get('/calibrations/download/:id', strictRateLimiter, async (req: Request,
     });
     archive.pipe(res);
 
-    for (const f of found.set.files) {
+    for (const f of found.files) {
       if (fs.existsSync(f.path)) {
         archive.file(f.path, { name: f.name });
       }
@@ -3548,6 +3578,8 @@ interface PickedSubFrame {
   name: string;
   size: number;
   filter: string | null;
+  /** The filter's canonical name, the one the stacking plan groups the file under. */
+  planFilter: string | null;
   /** Where the bytes are: in the library, or in a linked folder. */
   abs: string;
   /** In a linked folder (its own layout in a zip). */
@@ -3571,7 +3603,12 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
   }
   const { dates, filters, includeVariants, keptOnly } = bodyParsed.data;
 
+  // A filter is asked for by the name its files carry ("Halpha") or by the one the stacking plan groups them under
+  // ("Ha", the canonical name after the built-in and user aliases): both pick the same files.
+  const aliases = getFilterAliasMap();
+  const canonicalOf = (raw: string | null | undefined): string | null => normalizeFilterName(raw, aliases) || null;
   const filterSet = filters && filters.length > 0 ? new Set(filters) : null;
+  const canonicalSet = filters && filters.length > 0 ? new Set(filters.map(canonicalOf).filter((f): f is string => f !== null)) : null;
   // A mosaic/Ha/etc. variant's sub-frames live in that variant's own object
   // folder, not the base object's — see resolveVariantIds. Uses getLocalFiles
   // (same layout-aware, libraryFiles-backed accessor `getLocalSessions` uses)
@@ -3594,7 +3631,7 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
       const notKept = keptOnly ? notKeptSubFrames(id, night) : null;
       for (const f of getLocalFiles(id, night)) {
         if (f.fileType !== 'sub') continue;
-        if (filterSet !== null && (!f.filter || !filterSet.has(f.filter))) continue;
+        if (filterSet !== null && (!f.filter || !(filterSet.has(f.filter) || canonicalSet?.has(canonicalOf(f.filter) ?? '')))) continue;
         if (notKept && notKept.has(f.path)) continue;
         // Never join libPath onto the library folder: a linked file is not in it.
         const resolved = resolveLibraryFile(f.path);
@@ -3602,7 +3639,7 @@ function pickSubFrames(req: Request, res: Response): { objectId: string; body: z
           missing.push({ libPath: f.path, night, name: f.name });
           continue;
         }
-        frames.push({ id, libPath: f.path, night, name: f.name, size: f.size, filter: f.filter, abs: resolved.abs, linked: resolved.sourceId !== null });
+        frames.push({ id, libPath: f.path, night, name: f.name, size: f.size, filter: f.filter, planFilter: canonicalOf(f.filter), abs: resolved.abs, linked: resolved.sourceId !== null });
       }
     }
   }
@@ -3636,7 +3673,7 @@ router.post('/download/objects/:objectId/subframes/list', strictRateLimiter, asy
     }
   }
   const files = picked.frames.map(f => ({
-    path: f.libPath, name: f.name, night: f.night, filter: f.filter, size: f.size,
+    path: f.libPath, name: f.name, night: f.night, filter: f.filter, planFilter: f.planFilter, size: f.size,
     ...(rigOf ? { rig: rigOf.get(f.libPath) ?? 'RIG_unknown' } : {}),
   }));
   // The files the index lists but the disk no longer has, so the client can say why they do not come.

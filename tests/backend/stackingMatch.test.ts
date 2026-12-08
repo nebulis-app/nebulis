@@ -75,6 +75,20 @@ describe('pickFlat', () => {
     expect(pickFlat(group(), [cal('flat', { filter: 'O' })], [], 2).issues[0]).toMatchObject({ code: 'no_flat', severity: 'error' });
   });
 
+  it('takes a capture date after tomorrow for no date, and says nothing of an undated flat (nebulis-app/nebulis#139)', () => {
+    // A DWARF stamps its CALI_FRAME masters 2037-12-31: not eleven years from the night, just undated.
+    const factory = cal('flat', { filter: 'H', name: 'factory', capturedAt: '2037-12-31T00:00:00' });
+    const r = pickFlat(group(), [factory], [], 1);
+    expect(r.pick).toMatchObject({ source: 'matched', candidate: { name: 'factory' } });
+    expect(r.pick?.deltaDays).toBeUndefined();
+    expect(r.issues).toEqual([]);
+    // A dated flat of the night still wins over it, and an old one over an undated one.
+    const night = cal('flat', { filter: 'H', name: 'night', capturedAt: `${NIGHT}T23:30:00` });
+    expect(pickFlat(group(), [factory, night], [], 1).pick?.candidate.name).toBe('night');
+    const old = cal('flat', { filter: 'H', name: 'old', capturedAt: '2026-09-01T06:00:00' });
+    expect(pickFlat(group(), [factory, old], [], 1).pick?.candidate.name).toBe('old');
+  });
+
   it('only uses flats without a filter label on a single-filter night', () => {
     const unlabeled = cal('flat', { filter: null, capturedAt: `${NIGHT}T23:30:00` });
     expect(pickFlat(group(), [unlabeled], [], 1).pick).not.toBeNull();
@@ -118,7 +132,7 @@ describe('camera and telescope', () => {
   });
 
   it('never falls back to another camera\'s darks or bias', () => {
-    const dark = cal('dark', { exposureSec: 180, sensorTempC: -10, rig: asi585 });
+    const dark = cal('dark', { exposureSec: 180, sensorTempC: -10, rig: asi585, name: 'dark-23' });
     // Refused, and the set it would have been is named with what keeps it out.
     expect(pickDark(remote(), [dark])).toEqual({
       pick: null,

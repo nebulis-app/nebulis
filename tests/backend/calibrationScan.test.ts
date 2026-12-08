@@ -194,10 +194,10 @@ describe('listCalibrationLibrary', () => {
     expect(flatSub.files[0].info).toMatchObject({ gain: 2, binning: 1, filterLabel: 'Astro', camera: 'cam_0' });
   });
 
-  it("names a Dwarf 3 tele flat's IR-cut position after its filter (VIS, Astro, HO)", () => {
+  it("names a DWARF flat's filter code after its filter (VIS, Astro, HO, SO)", () => {
     const profile = createProfile({ name: 'Dwarf 3 flats', kind: 'dwarf-3', connectionType: 'local', localPath: '/tmp/dwarf3-flats' });
     const flatDir = path.join(getArchiveDir(profile.id), 'CALI_FRAME', 'flat');
-    for (const ir of [0, 1, 2]) writeFrame(path.join(flatDir, 'cam_0'), `flat_gain_2_bin_1_ir_${ir}.fits`);
+    for (const ir of [0, 1, 2, 4]) writeFrame(path.join(flatDir, 'cam_0'), `flat_gain_2_bin_1_ir_${ir}.fits`);
     writeFrame(path.join(flatDir, 'cam_1'), 'flat_gain_2_bin_1_ir_2.fits');
 
     const flatSub = listCalibrationLibrary().find(g => g.scope === profile.id)!.subfolders.find(s => s.name === 'flat')!;
@@ -205,8 +205,9 @@ describe('listCalibrationLibrary', () => {
     expect(label('cam_0/flat_gain_2_bin_1_ir_0.fits')).toBe('VIS');
     expect(label('cam_0/flat_gain_2_bin_1_ir_1.fits')).toBe('Astro');
     expect(label('cam_0/flat_gain_2_bin_1_ir_2.fits')).toBe('HO');
-    // The wide camera's positions are not confirmed: left as they are.
-    expect(label('cam_1/flat_gain_2_bin_1_ir_2.fits')).toBe('IR2');
+    // The code is the same on the wide camera and on every DWARF that writes CALI_FRAME (nebulis-app/nebulis#138).
+    expect(label('cam_1/flat_gain_2_bin_1_ir_2.fits')).toBe('HO');
+    expect(label('cam_0/flat_gain_2_bin_1_ir_4.fits')).toBe('SO');
   });
 
   // Real-shape fixture from an actual Dwarf 3 export that had accumulated

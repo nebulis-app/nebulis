@@ -262,10 +262,20 @@ function nightWindow(night: string, timeZone?: string | null): [number, number] 
   return [start, start + 36 * 3600_000];
 }
 
-function daysFromNight(night: string, capturedAt: string | null, timeZone?: string | null): number | null {
+/**
+ * A capture date after tomorrow is no date: a DWARF stamps its `CALI_FRAME` masters 2037-12-31, which put
+ * factory flats eleven years from every night (nebulis-app/nebulis#139).
+ */
+function realCaptureTime(capturedAt: string | null, now = Date.now()): number | null {
   if (!capturedAt) return null;
   const t = new Date(capturedAt).getTime();
-  if (Number.isNaN(t)) return null;
+  if (Number.isNaN(t) || t > now + 86_400_000) return null;
+  return t;
+}
+
+function daysFromNight(night: string, capturedAt: string | null, timeZone?: string | null): number | null {
+  const t = realCaptureTime(capturedAt);
+  if (t === null) return null;
   const [start, end] = nightWindow(night, timeZone);
   if (t >= start && t <= end) return 0;
   const gap = t < start ? start - t : t - end;
@@ -291,7 +301,7 @@ function compare(a: Score, b: Score): number {
   return 0;
 }
 
-const timeScore = (c: CalCandidate) => -(c.capturedAt ? new Date(c.capturedAt).getTime() : 0);
+const timeScore = (c: CalCandidate) => -(realCaptureTime(c.capturedAt) ?? 0);
 
 /** The set of `type` that differs from the lights in the fewest settings, then the closest in temperature or angle,
  *  then the newest. Undefined when the library has no set of that type at all. */
@@ -468,7 +478,8 @@ export function pickFlat(
       issues: [{ code: 'flat_other_angle', severity: 'warning', params: { bundle: turned.name, delta: angleGap(turned) } }],
     };
   }
-  const issues: MatchIssue[] = chosen.days === 0
+  // A flat with no date may well be from this night: nothing says it is not, so nothing is said.
+  const issues: MatchIssue[] = chosen.days === 0 || chosen.days === null
     ? []
     : [{ code: 'flat_other_night', severity: 'warning', params: { bundle: chosen.c.name, days: chosen.days ?? '?' } }];
   return { pick: { candidate: chosen.c, source: 'matched', deltaDays: chosen.days ?? undefined }, issues };

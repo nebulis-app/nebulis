@@ -148,6 +148,21 @@ export interface CalibrationSettingsGroup {
    *  `/calibrations` route, which is the one place calibration data and the
    *  attachments table meet. */
   attachments?: CalibrationAttachmentSummary[];
+  /** A flat bundle holding several filters or camera angles: each share as the stacking plan splits it, to download
+   *  on its own (`share` of POST /calibrations/download/link). Populated by the `/calibrations` route, like
+   *  `attachments`; absent for a bundle that is one share. */
+  shares?: CalibrationBundleShareSummary[];
+}
+
+/** One filter's and camera angle's part of a flat bundle (see `shares`). */
+export interface CalibrationBundleShareSummary {
+  name: string;
+  filter: string | null;
+  cameraAngleDeg: number | null;
+  fileCount: number;
+  bytes: number;
+  /** The names of its files, as `files[].name` gives them. */
+  fileNames: string[];
 }
 
 export interface CalibrationSubfolder {

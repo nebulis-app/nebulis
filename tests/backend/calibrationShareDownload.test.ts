@@ -124,3 +124,43 @@ describe('calibration download of the stacking plan\'s share of a set', () => {
     }
   });
 });
+
+describe('the Calibration Library list names each share of a set (nebulis-app/nebulis#139)', () => {
+  type Share = { name: string; filter: string | null; cameraAngleDeg: number | null; fileCount: number; bytes: number; fileNames: string[] };
+  type Set = { key: string; exposureSec: number | null; files: Array<{ name: string }>; shares?: Share[] };
+  async function listedSets(): Promise<Array<{ scope: string | null; folderName: string; set: Set }>> {
+    const res = await fetch(`${baseUrl}/api/v1/library/calibrations`);
+    const env = await res.json() as { data: { groups: Array<{ scope: string | null; folderName: string; settingsGroups: Set[] }> } };
+    return env.data.groups.flatMap(g => g.settingsGroups.map(set => ({ scope: g.scope, folderName: g.folderName, set })));
+  }
+
+  it('lists the plan\'s shares of a set of several filters, with the plan\'s names', async () => {
+    const sets = (await listedSets()).filter(s => s.set.shares);
+    // The Ha + OIII set; the two rotator angles are a set each already, of one share.
+    expect(sets).toHaveLength(1);
+    const { set } = sets[0];
+    const ofSet = (await listCalibrationCandidates()).filter(c => c.type === 'flat' && c.key === set.key);
+    expect(set.shares!.map(s => [s.name, s.filter, s.cameraAngleDeg, s.fileCount]))
+      .toEqual(ofSet.map(c => [c.name, c.filter, c.cameraAngleDeg ?? null, c.fileCount]));
+    expect(set.shares!.map(s => s.filter)).toEqual(['Ha', 'OIII']);
+    // Every file of the set is in one share, once.
+    expect(set.shares!.flatMap(s => s.fileNames).sort()).toEqual(set.files.map(f => f.name).sort());
+    expect(set.shares!.reduce((n, s) => n + s.bytes, 0)).toBeGreaterThan(0);
+  });
+
+  it('each listed share downloads its own files only, by filter alone', async () => {
+    const { scope, folderName, set } = (await listedSets()).find(s => s.set.shares)!;
+    for (const share of set.shares!) {
+      const zip = await download({ scope, folderName, key: set.key, share: { filter: share.filter, cameraAngleDeg: share.cameraAngleDeg } });
+      expect(zip.status).toBe(200);
+      expect(zip.filename).toBe(`${share.name}.zip`);
+      expect(zip.entries).toEqual(share.fileNames.map(n => n.split('/').pop()).sort());
+    }
+  });
+
+  it('a set of one share has no shares', async () => {
+    const one = (await listedSets()).filter(s => !s.set.shares);
+    expect(one.length).toBeGreaterThan(0);
+    for (const s of one) expect(s.set.shares).toBeUndefined();
+  });
+});

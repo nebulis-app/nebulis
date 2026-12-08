@@ -257,6 +257,62 @@ function calibrationSetId(cal) {
    return (cal.scope || "") + "::" + (cal.folderName || "") + "::" + (cal.key || "");
 }
 
+/**
+ * A row of the Calibration Library tab: a whole set, or one filter's and camera angle's share of a set of flats
+ * (`share`, as GET /library/calibrations lists them in `shares` and the stacking plan names them).
+ */
+function calibrationRowId(cal) {
+   if (!cal.share) return calibrationSetId(cal);
+   var angle = cal.share.cameraAngleDeg;
+   return calibrationSetId(cal) + "::" + (cal.share.filter || "") + "::" + (angle === null || angle === undefined ? "" : angle);
+}
+
+/**
+ * The rows a matched bundle of the stacking plan ticks: its share (with and without the angle, which the list
+ * only knows from the file names), or the whole set when the list shows it as one row.
+ */
+function calibrationRowIdsOf(bundle) {
+   var ids = [calibrationSetId(bundle)];
+   if (bundle.share) {
+      ids.push(calibrationRowId(bundle));
+      ids.push(calibrationRowId({ scope: bundle.scope, folderName: bundle.folderName, key: bundle.key,
+                                  share: { filter: bundle.share.filter, cameraAngleDeg: null } }));
+   }
+   return ids;
+}
+
+/** An exposure as the tab shows it: "30s", or "-" for a set whose files name none (bias, DWARF flats). */
+function calibrationExposureText(sec) {
+   return sec === null || sec === undefined || sec === "" ? "-" : sec + "s";
+}
+
+/**
+ * A set's rows: the set itself, or one row per share when the server splits it (flats of several filters, such as
+ * a DWARF CALI_FRAME set, or of several camera angles). A flat calibrates only its own filter, so each row
+ * downloads only its share.
+ */
+function calibrationSetRows(entry, shares) {
+   if (!Array.isArray(shares) || shares.length < 2) return [entry];
+   var out = [];
+   for (var i = 0; i < shares.length; ++i) {
+      var sh = shares[i];
+      var names = Array.isArray(sh.fileNames) ? sh.fileNames : [];
+      var row = {};
+      for (var k in entry) row[k] = entry[k];
+      var angle = sh.cameraAngleDeg === undefined ? null : sh.cameraAngleDeg;
+      row.share = { filter: sh.filter === undefined ? null : sh.filter, cameraAngleDeg: angle };
+      row.name = entry.name + (sh.filter ? " " + sh.filter : "") + (angle !== null ? " " + angle + "°" : "");
+      row.filter = sh.filter || "";
+      row.filters = sh.filter ? [sh.filter] : [];
+      row.fileCount = sh.fileCount || names.length;
+      row.bytes = sh.bytes || 0;
+      row.files = (entry.files || []).filter(function(f) { return names.indexOf(f.name) >= 0; });
+      row.groupKey = entry.groupKey + "::" + (sh.filter || "") + "::" + (angle === null ? "" : angle);
+      out.push(row);
+   }
+   return out;
+}
+
 /** Hours and minutes, e.g. "12h 30m", from seconds. */
 function formatIntegration(sec) {
    if (!sec || sec <= 0) return "-";
@@ -1160,7 +1216,8 @@ function NebulisClient(config) {
                var sg = grp.settingsGroups[s];
                var type = calibrationSetType(groupType, sg.frameType);
                var typeLabel = type === groupType && grp.typeLabel ? grp.typeLabel : calibrationTypeLabel(type);
-               var exp = (sg.exposureSec !== undefined) ? sg.exposureSec : (sg.exposure || 0);
+               // Null for a set whose files name no exposure (bias, a DWARF's flats): shown as "-", never "nulls".
+               var exp = (sg.exposureSec !== undefined) ? sg.exposureSec : (sg.exposure !== undefined ? sg.exposure : null);
                var gain = (sg.gain !== undefined) ? sg.gain : null;
                var bin = sg.binning ? String(sg.binning) : "1";
                var temp = (sg.sensorTempC !== undefined) ? sg.sensorTempC : null;
@@ -1184,7 +1241,7 @@ function NebulisClient(config) {
                   linkedStr = links.join(", ");
                }
 
-               flatList.push({
+               var entry = {
                   frameType: type,
                   typeLabel: typeLabel,
                   scope: scope,
@@ -1192,7 +1249,7 @@ function NebulisClient(config) {
                   folderName: folderName,
                   key: sg.key,
                   groupKey: (scope || "all") + "::" + folderName + "::" + sg.key,
-                  name: typeLabel + " (" + scopeLabel + " - " + exp + "s, bin " + bin + ", gain " + (gain !== null ? gain : "any") + (temp !== null ? (", " + temp + "°C") : "") + ")",
+                  name: typeLabel + " (" + scopeLabel + " - " + (exp !== null ? exp + "s, " : "") + "bin " + bin + ", gain " + (gain !== null ? gain : "any") + (temp !== null ? (", " + temp + "°C") : "") + ")",
                   exposure: exp,
                   exposureSec: exp,
                   gain: gain,
@@ -1207,7 +1264,9 @@ function NebulisClient(config) {
                   linkedObject: linkedStr,
                   attachments: attachments,
                   isExpired: sg.isExpired || false
-               });
+               };
+               var rows = calibrationSetRows(entry, sg.shares);
+               for (var rw = 0; rw < rows.length; ++rw) flatList.push(rows[rw]);
             }
          }
       }
@@ -3447,8 +3506,9 @@ var CONNECTOR_HELP = [
      html: "<p>All the darks, flats, bias and flat darks of your Nebulis library, whatever object they were shot for.</p>" +
            "<ul><li><b>Filter Calibrations:</b> narrows the list by frame type, rig, linked object, gain or exposure.</li>" +
            "<li>Tick sets (<b>Select All</b> and <b>Deselect All</b> help), then <b>Download</b>.</li></ul>" +
-           "<p>A set of flats shot through several filters, such as a DWARF's, comes down one filter at a time when the " +
-           "download comes from Library & Download: each night gets the flats of its own filter and camera angle.</p>" },
+           "<p>A set of flats shot through several filters, such as a DWARF's, shows one row per filter (and per camera " +
+           "angle), since a flat calibrates only its own filter: each row downloads only its flats, and the lights of the " +
+           "selected object tick only their filter's row. A download from Library & Download takes the same share.</p>" },
    { id: "project", title: "Project Sync & Publish",
      html: "<p>Keep your processing with the object, in Nebulis's <i>Project archives</i>.</p>" +
            "<ul><li><b>Sync Process Icons (.xpsm) to Nebulis...</b> uploads a saved process icons file.</li>" +
@@ -3884,6 +3944,10 @@ if (typeof module !== "undefined" && module.exports) {
       formatDuration: formatDuration,
       progressText: progressText,
       calibrationSetId: calibrationSetId,
+      calibrationRowId: calibrationRowId,
+      calibrationRowIdsOf: calibrationRowIdsOf,
+      calibrationExposureText: calibrationExposureText,
+      calibrationSetRows: calibrationSetRows,
       filtersOfSessions: filtersOfSessions,
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,

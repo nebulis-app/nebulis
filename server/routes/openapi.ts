@@ -1967,6 +1967,23 @@ export const spec = {
           capturedAt:  nullable({ type: 'string' }),
           isExpired:   { type: 'boolean' },
           attachments: { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationAttachment' } },
+          shares:      {
+            type: 'array',
+            description: 'A flat bundle of several filters or camera angles: each part as the stacking plan splits it, to download alone with `share` of POST /library/calibrations/download/link. Absent for a bundle that is one part.',
+            items: { $ref: '#/components/schemas/LibraryCalibrationShare' },
+          },
+        },
+      },
+      LibraryCalibrationShare: {
+        type: 'object',
+        required: ['name', 'filter', 'cameraAngleDeg', 'fileCount', 'bytes', 'fileNames'],
+        properties: {
+          name:           { type: 'string' },
+          filter:         nullable({ type: 'string' }),
+          cameraAngleDeg: nullable({ type: 'number' }),
+          fileCount:      { type: 'integer' },
+          bytes:          { type: 'integer' },
+          fileNames:      { type: 'array', items: { type: 'string' } },
         },
       },
       LibraryCalibrationSubfolder: {

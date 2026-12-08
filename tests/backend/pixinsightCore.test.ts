@@ -762,3 +762,52 @@ describe('a picture\'s processing history, sent with it (jjmartres/nebulis#101)'
     expect(CORE_SOURCE).toContain('SETTINGS_MODULE + "/PublishHistory"');
   });
 });
+
+describe('the Calibration Library tab: one row per filter of a set of flats (nebulis-app/nebulis#139)', () => {
+  const m = loadCore();
+  const files = ['flat_gain_2_bin_1_ir_0.fits', 'flat_gain_2_bin_1_ir_1.fits', 'flat_gain_2_bin_1_ir_2.fits']
+    .map(n => ({ name: `cam_0/${n}`, size: 10 }));
+  const entry = { scope: 's1', folderName: 'CALI_FRAME', key: 'flat|cam_0', name: 'Flats (DWARF 3 - bin 1, gain 2)', groupKey: 'g',
+    filter: 'VIS, Astro, HO', filters: ['VIS', 'Astro', 'HO'], fileCount: 3, bytes: 30, files, exposure: null };
+  const shares = ['VIS', 'Astro', 'HO'].map((filter, i) => ({ name: `Flats_cam0_${filter}`, filter, cameraAngleDeg: null,
+    fileCount: 1, bytes: 10, fileNames: [files[i].name] }));
+
+  it('splits a set the server splits, each row with its share, its files and its own id', () => {
+    const rows = m.calibrationSetRows(entry, shares);
+    expect(rows.map((r: { name: string; filter: string; share: unknown; files: unknown[] }) => [r.name, r.filter, r.share, r.files.length])).toEqual([
+      ['Flats (DWARF 3 - bin 1, gain 2) VIS', 'VIS', { filter: 'VIS', cameraAngleDeg: null }, 1],
+      ['Flats (DWARF 3 - bin 1, gain 2) Astro', 'Astro', { filter: 'Astro', cameraAngleDeg: null }, 1],
+      ['Flats (DWARF 3 - bin 1, gain 2) HO', 'HO', { filter: 'HO', cameraAngleDeg: null }, 1],
+    ]);
+    expect(new Set(rows.map(m.calibrationRowId)).size).toBe(3);
+    expect(m.calibrationSetRows(entry, undefined)).toEqual([entry]);
+    expect(m.calibrationSetRows(entry, [shares[0]])).toEqual([entry]);
+  });
+
+  it('ticks only the plan\'s share: the HO lights tick the HO row, not VIS or Astro', () => {
+    const rows = m.calibrationSetRows(entry, shares);
+    const ho = { type: 'flat', scope: 's1', folderName: 'CALI_FRAME', key: 'flat|cam_0', share: { filter: 'HO', cameraAngleDeg: null } };
+    const ids = m.calibrationRowIdsOf(ho);
+    expect(rows.filter((r: object) => ids.includes(m.calibrationRowId(r))).map((r: { filter: string }) => r.filter)).toEqual(['HO']);
+    // The plan may know an angle from the FITS header that the list does not: the row is still found.
+    const angled = m.calibrationRowIdsOf({ ...ho, share: { filter: 'HO', cameraAngleDeg: 12 } });
+    expect(rows.filter((r: object) => angled.includes(m.calibrationRowId(r))).map((r: { filter: string }) => r.filter)).toEqual(['HO']);
+    // A set shown whole is ticked whole.
+    expect(m.calibrationRowIdsOf(ho)).toContain(m.calibrationRowId(entry));
+  });
+
+  it('shows no exposure as "-", not "nulls"', () => {
+    expect(m.calibrationExposureText(null)).toBe('-');
+    expect(m.calibrationExposureText(undefined)).toBe('-');
+    expect(m.calibrationExposureText(30)).toBe('30s');
+    expect(m.calibrationExposureText(0)).toBe('0s');
+  });
+
+  it('downloads a row\'s share, and keeps the ticks by row', () => {
+    expect(DIALOG_SOURCE).toContain('requestCalibrationDownloadLink(grp.scope, grp.folderName, grp.key, grp.share || null)');
+    expect(DIALOG_SOURCE).toContain('calibrationRowIdsOf(match.bundles[b])');
+    expect(DIALOG_SOURCE).not.toMatch(/calChecked\[calibrationSetId/);
+    expect(DIALOG_SOURCE).not.toContain('grp.exposure + "s');
+    expect(CORE_SOURCE).toContain('calibrationSetRows(entry, sg.shares)');
+  });
+});

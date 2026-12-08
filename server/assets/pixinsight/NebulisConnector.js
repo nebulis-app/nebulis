@@ -1530,7 +1530,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       if (!this.calChecked) this.calChecked = {};
       for (var c = 0; c < this.allCalTree.numberOfChildren; ++c) {
          var prev = this.allCalTree.child(c);
-         if (prev.calGroup) this.calChecked[calibrationSetId(prev.calGroup)] = prev.checked;
+         if (prev.calGroup) this.calChecked[calibrationRowId(prev.calGroup)] = prev.checked;
       }
       this.allCalTree.clear();
       var query = (this.calSearchEdit.text || "").toLowerCase().trim();
@@ -1559,12 +1559,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
          var groupNode = new TreeBoxNode(this.allCalTree);
          groupNode.checkable = true;
-         groupNode.checked = !!(this.calChecked && this.calChecked[calibrationSetId(grp)]);
+         groupNode.checked = !!(this.calChecked && this.calChecked[calibrationRowId(grp)]);
          groupNode.setText(0, grp.name || grp.typeLabel);
          groupNode.setText(1, grp.typeLabel || grp.frameType);
          groupNode.setText(2, grp.scopeLabel || "Default");
          groupNode.setText(3, linkedDisplay);
-         groupNode.setText(4, grp.exposure + "s | Bin " + grp.binning + " | Gain " + (grp.gain !== null ? grp.gain : "-"));
+         groupNode.setText(4, calibrationExposureText(grp.exposure) + " | Bin " + grp.binning + " | Gain " + (grp.gain !== null ? grp.gain : "-"));
          groupNode.setText(5, (grp.filter ? ("[" + grp.filter + "] ") : "") + (grp.sensorTempC !== null ? (grp.sensorTempC + "°C") : "-"));
 
          var mb = grp.bytes ? (Math.round(grp.bytes / (1024 * 1024)) + " MB") : "";
@@ -1579,7 +1579,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
                fileNode.setText(1, grp.frameType);
                fileNode.setText(2, grp.scopeLabel || "");
                fileNode.setText(3, linkedDisplay);
-               var expStr = (file.info && file.info.exposureSec !== undefined) ? (file.info.exposureSec + "s") : (grp.exposure + "s");
+               var expStr = calibrationExposureText((file.info && file.info.exposureSec !== undefined) ? file.info.exposureSec : grp.exposure);
                var gainStr = (file.info && file.info.gain !== undefined) ? ("Gain " + file.info.gain) : "";
                fileNode.setText(4, expStr + (gainStr ? (" | " + gainStr) : ""));
                var fileFilter = (file.info && file.info.filterLabel) ? file.info.filterLabel : grp.filter;
@@ -1596,7 +1596,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       for (var i = 0; i < this.allCalTree.numberOfChildren; ++i) {
          var node = this.allCalTree.child(i);
          node.checked = checked;
-         if (node.calGroup) this.calChecked[calibrationSetId(node.calGroup)] = checked;
+         if (node.calGroup) this.calChecked[calibrationRowId(node.calGroup)] = checked;
       }
    };
 
@@ -1619,12 +1619,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          var match = calibrationBundlesFor(this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly),
                                            this.client.planFilters(objId, pick));
          this.calChecked = {};
-         for (var b = 0; b < match.bundles.length; ++b) this.calChecked[calibrationSetId(match.bundles[b])] = true;
+         // A set of flats of several filters is one row per filter: only the plan's share is ticked.
+         for (var b = 0; b < match.bundles.length; ++b) {
+            var rowIds = calibrationRowIdsOf(match.bundles[b]);
+            for (var r = 0; r < rowIds.length; ++r) this.calChecked[rowIds[r]] = true;
+         }
          var ticked = 0;
          for (var i = 0; i < this.allCalTree.numberOfChildren; ++i) {
             var node = this.allCalTree.child(i);
             if (!node.calGroup) continue;
-            node.checked = !!this.calChecked[calibrationSetId(node.calGroup)];
+            node.checked = !!this.calChecked[calibrationRowId(node.calGroup)];
             if (node.checked) ticked++;
          }
          var errors = 0;
@@ -1677,7 +1681,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          var grp = selectedGroups[g];
          var counted = false;
          try {
-            var linkData = this.client.requestCalibrationDownloadLink(grp.scope, grp.folderName, grp.key);
+            // A row of one filter's flats downloads that share only; a whole set, all of it.
+            var linkData = this.client.requestCalibrationDownloadLink(grp.scope, grp.folderName, grp.key, grp.share || null);
             if (linkData && (linkData.url || linkData.downloadUrl)) {
                var dlUrl = linkData.url || linkData.downloadUrl;
                var zipName = linkData.filename || (grp.frameType + "_" + (g + 1) + ".zip");

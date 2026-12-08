@@ -80,7 +80,7 @@ import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibra
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
-import { buildStackingPlan, buildExportEntries, exportFileName, findCalibrationShare, rigFolderByPathWithVariants } from '../lib/library/stackingExport.js';
+import { buildStackingPlan, buildExportEntries, exportFileName, findCalibrationShare, rigFolderByPathWithVariants, splitBundleFiles, shareName, filterNormalizer } from '../lib/library/stackingExport.js';
 import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
 import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
@@ -1495,9 +1495,25 @@ router.get('/archive/scopes', (_req: Request, res: Response) => {
 router.get('/calibrations', (_req: Request, res: Response) => {
   try {
     const groups = listCalibrationLibrary();
+    const normalize = filterNormalizer();
     for (const group of groups) {
       for (const set of group.settingsGroups) {
-        if (!isAttachableCalibrationType(resolveFrameType(group.type, set.frameType))) continue;
+        const type = resolveFrameType(group.type, set.frameType);
+        // Flats of several filters (a DWARF CALI_FRAME set) or angles: each share, as the plan splits them.
+        if (type === 'flat') {
+          const shares = splitBundleFiles(type, set.files, normalize);
+          if (shares.length > 1) {
+            set.shares = shares.map(s => ({
+              name: shareName(calibrationBundleName(group, set), s),
+              filter: s.filter || null,
+              cameraAngleDeg: s.angle,
+              fileCount: s.files.length,
+              bytes: s.files.reduce((n, f) => n + f.size, 0),
+              fileNames: s.files.map(f => f.name),
+            }));
+          }
+        }
+        if (!isAttachableCalibrationType(type)) continue;
         set.attachments = findAttachmentsForBundle(group.scope, group.folderName, set.key);
         // Attached before flats were split by angle: the attachment covers every angle its old bundle held.
         if (set.legacyKey) set.attachments.push(...findAttachmentsForBundle(group.scope, group.folderName, set.legacyKey));

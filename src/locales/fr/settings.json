@@ -389,7 +389,8 @@
       "add": "Ajouter un alias",
       "cancel": "Annuler",
       "save": "Enregistrer les alias",
-      "saveFailed": "Impossible d’enregistrer les alias."
+      "saveFailed": "Impossible d’enregistrer les alias.",
+      "chained": "« {{target}} » est lui-même un alias, de « {{next}} ». Les alias ne s'appliquent qu'une fois : les fichiers nommés « {{alias}} » comptent comme « {{target}} ». Faites pointer celui-ci vers « {{next}} » pour les compter ensemble."
     },
     "processing": {
       "title": "Traitement",

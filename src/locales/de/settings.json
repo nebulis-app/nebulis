@@ -389,7 +389,8 @@
       "add": "Alias hinzufügen",
       "cancel": "Abbrechen",
       "save": "Aliase speichern",
-      "saveFailed": "Die Aliase konnten nicht gespeichert werden."
+      "saveFailed": "Die Aliase konnten nicht gespeichert werden.",
+      "chained": "„{{target}}“ ist selbst ein Alias, für „{{next}}“. Aliasse werden nur einmal angewendet, daher zählen Dateien namens „{{alias}}“ als „{{target}}“: Lassen Sie diesen auf „{{next}}“ verweisen, um sie zusammen zu zählen."
     },
     "processing": {
       "title": "Verarbeitung",

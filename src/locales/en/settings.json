@@ -389,7 +389,8 @@
       "add": "Add alias",
       "cancel": "Cancel",
       "save": "Save aliases",
-      "saveFailed": "Could not save the aliases."
+      "saveFailed": "Could not save the aliases.",
+      "chained": "“{{target}}” is itself an alias, of “{{next}}”. Aliases apply one step only, so files named “{{alias}}” count as “{{target}}”: point this one to “{{next}}” to count them together."
     },
     "processing": {
       "title": "Processing",

@@ -420,7 +420,7 @@
     "step1Alt": "La carte Intégration avec une barre et un objectif pour chaque filtre",
     "step1Caption": "Page d'objet → Intégration",
     "step2Title": "Fusionner les noms de filtres",
-    "step2Body": "Deux télescopes peuvent désigner le même filtre par des noms différents. Fusionnez-les dans Paramètres → Bibliothèque → Alias de filtres, par exemple Ha, H-alpha et H, pour que le temps s'additionne dans une seule barre.",
+    "step2Body": "Deux télescopes peuvent désigner le même filtre par des noms différents. Fusionnez-les dans Paramètres → Bibliothèque → Alias de filtres, par exemple Ha, H-alpha et H, pour que le temps s'additionne dans une seule barre. Faites pointer chaque alias directement vers le nom final : les alias ne s'appliquent qu'une fois, et l'éditeur prévient quand un alias pointe vers un autre alias.",
     "step2Alt": "Les alias de filtres dans Paramètres → Bibliothèque, avec Ha, H-alpha et H fusionnés",
     "step2Caption": "Paramètres → Bibliothèque → Alias de filtres",
     "step3Title": "Savoir quel rig a pris chaque nuit",

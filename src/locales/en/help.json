@@ -420,7 +420,7 @@
     "step1Alt": "The Integration card with a bar and a goal for each filter",
     "step1Caption": "Object page → Integration",
     "step2Title": "Merge filter names",
-    "step2Body": "Two telescopes can call the same filter by different names. Merge them under Settings → Library → Filter aliases, for example Ha, H-alpha and H, so the time adds up in one bar.",
+    "step2Body": "Two telescopes can call the same filter by different names. Merge them under Settings → Library → Filter aliases, for example Ha, H-alpha and H, so the time adds up in one bar. Point each alias straight to the final name: aliases apply one step only, and the editor warns when an alias points to another alias.",
     "step2Alt": "Filter aliases in Settings → Library, with Ha, H-alpha and H merged",
     "step2Caption": "Settings → Library → Filter aliases",
     "step3Title": "Know which rig took each night",

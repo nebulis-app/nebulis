@@ -389,7 +389,8 @@
       "add": "Alias toevoegen",
       "cancel": "Annuleren",
       "save": "Aliassen opslaan",
-      "saveFailed": "De aliassen konden niet worden opgeslagen."
+      "saveFailed": "De aliassen konden niet worden opgeslagen.",
+      "chained": "“{{target}}” is zelf een alias, van “{{next}}”. Aliassen worden maar één keer toegepast, dus bestanden met de naam “{{alias}}” tellen als “{{target}}”: laat deze naar “{{next}}” wijzen om ze samen te tellen."
     },
     "processing": {
       "title": "Verwerking",

@@ -395,7 +395,7 @@
     "step2Alt": "The night strip above the Sub-frames list, with a preview open on a flagged frame",
     "step2Caption": "Sub-frames → Strip and preview",
     "step3Title": "Keep, reject or discard",
-    "step3Body": "Mark a frame Keep, Reject, or back to following its grade. In the picture viewer, press K to keep and X to reject. Select bad frames and discard them to free space. A frame in a linked folder asks first. You can also export a night's numbers as a CSV with an accepted column, for PixInsight or Siril scripts.",
+    "step3Body": "Mark a frame Keep, Reject, or back to following its grade. In the picture viewer, press K to keep and X to reject. Select bad frames and discard them to free space. A frame in a linked folder asks first. You can also export a night's numbers as a CSV with an accepted column, for PixInsight or Siril scripts. In the list, Shift+click a frame's box to tick every frame from the last one you clicked, and Select → Not rejected takes every frame you did not reject.",
     "step3Alt": "The Sub-frames list with several frames selected and the Discard button showing",
     "step3Caption": "Sub-frames → Keep and reject",
     "step4Title": "Analyze a whole object",

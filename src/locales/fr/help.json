@@ -395,7 +395,7 @@
     "step2Alt": "La bande de la nuit au-dessus de la liste des sous-poses, avec l'aperçu d'une image signalée",
     "step2Caption": "Sous-poses → Bande et aperçu",
     "step3Title": "Garder, rejeter ou supprimer",
-    "step3Body": "Marquez une image Garder, Rejeter, ou faites-la de nouveau suivre sa note. Dans la visionneuse, appuyez sur K pour garder et sur X pour rejeter. Sélectionnez les mauvaises images et supprimez-les pour libérer de l'espace. Une image d'un dossier lié demande d'abord confirmation. Vous pouvez aussi exporter les chiffres d'une nuit en CSV avec une colonne accepted, pour les scripts PixInsight ou Siril.",
+    "step3Body": "Marquez une image Garder, Rejeter, ou faites-la de nouveau suivre sa note. Dans la visionneuse, appuyez sur K pour garder et sur X pour rejeter. Sélectionnez les mauvaises images et supprimez-les pour libérer de l'espace. Une image d'un dossier lié demande d'abord confirmation. Vous pouvez aussi exporter les chiffres d'une nuit en CSV avec une colonne accepted, pour les scripts PixInsight ou Siril. Dans la liste, Maj+clic sur la case d’une image coche toutes les images depuis la dernière cliquée, et Sélectionner → Non écartées prend toutes celles que vous n’avez pas écartées.",
     "step3Alt": "La liste des sous-poses avec plusieurs images sélectionnées et le bouton Supprimer visible",
     "step3Caption": "Sous-poses → Garder et rejeter",
     "step4Title": "Analyser tout un objet",

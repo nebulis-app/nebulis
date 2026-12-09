@@ -395,7 +395,7 @@
     "step2Alt": "De nachtstrook boven de subframelijst, met een voorbeeld van een gemarkeerd frame",
     "step2Caption": "Subframes → Strook en voorbeeld",
     "step3Title": "Behouden, afkeuren of weggooien",
-    "step3Body": "Markeer een frame als Behouden, Afkeuren, of laat het weer zijn cijfer volgen. In de afbeeldingsviewer druk je op K om te behouden en op X om af te keuren. Selecteer slechte frames en gooi ze weg om ruimte vrij te maken. Bij een frame in een gekoppelde map wordt eerst gevraagd. Je kunt ook de cijfers van een nacht exporteren als CSV met een kolom accepted, voor PixInsight- of Siril-scripts.",
+    "step3Body": "Markeer een frame als Behouden, Afkeuren, of laat het weer zijn cijfer volgen. In de afbeeldingsviewer druk je op K om te behouden en op X om af te keuren. Selecteer slechte frames en gooi ze weg om ruimte vrij te maken. Bij een frame in een gekoppelde map wordt eerst gevraagd. Je kunt ook de cijfers van een nacht exporteren als CSV met een kolom accepted, voor PixInsight- of Siril-scripts. In de lijst vinkt Shift+klik op het vakje van een opname alle opnamen aan vanaf de laatst aangeklikte, en Selecteren → Niet afgewezen neemt alle opnamen die je niet hebt afgewezen.",
     "step3Alt": "De subframelijst met meerdere geselecteerde frames en de knop Weggooien zichtbaar",
     "step3Caption": "Subframes → Behouden en afkeuren",
     "step4Title": "Een heel object analyseren",

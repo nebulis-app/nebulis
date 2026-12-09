@@ -48,6 +48,7 @@
       "warnings_other": "{{count}} Nächte haben ihre Kalibrierung, mit etwas zu prüfen",
       "warning": {
         "dark_expired": "Darks über ihre Gültigkeit hinaus",
+        "dark_unknown_settings": "Darks mit unbekannten Einstellungen",
         "bias_expired": "Bias über seine Gültigkeit hinaus",
         "flat_other_night": "Flats aus einer anderen Nacht",
         "flat_other_angle": "Flats bei einem anderen Kamerawinkel",

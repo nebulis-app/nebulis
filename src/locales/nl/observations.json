@@ -894,6 +894,7 @@
       "no_dark": "Geen darks op {{exposure}} s, gain {{gain}}, bin {{bin}}",
       "dark_temp_far": "Dichtstbijzijnde darks liggen {{delta}} °C ernaast ({{bundle}})",
       "dark_expired": "Ouder dan de dark/bias-geldigheid in Instellingen",
+      "dark_unknown_settings": "Darks met onbekende belichting, gain of temperatuur ({{bundle}}): de enige die zouden kunnen passen. Controleer ze, of voeg darks toe die met de instellingen van deze opnamen zijn gemaakt.",
       "no_flat": "Geen flats voor {{filter}}",
       "flat_other_night": "Genomen {{days}} d van deze nacht: controleer of er niets in de optische trein verschoven is",
       "flat_other_angle": "De gebruikte flats zijn {{delta}}° gedraaid ten opzichte van deze lights ({{bundle}}): geen probleem na een meridiaanflip, wel als de camera gedraaid is",

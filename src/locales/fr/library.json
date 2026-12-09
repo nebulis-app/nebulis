@@ -55,6 +55,7 @@
       "warnings_other": "{{count}} nuits ont leur calibration, avec un point à vérifier",
       "warning": {
         "dark_expired": "darks au-delà de leur validité",
+        "dark_unknown_settings": "darks aux réglages inconnus",
         "bias_expired": "bias au-delà de leur validité",
         "flat_other_night": "flats d'une autre nuit",
         "flat_other_angle": "flats à un autre angle de caméra",

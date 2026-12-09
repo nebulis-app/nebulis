@@ -134,7 +134,8 @@ export type IssueCode =
   | 'flat_other_angle'
   | 'no_flat_calibration'
   | 'bias_expired'
-  | 'unknown_settings';
+  | 'unknown_settings'
+  | 'dark_unknown_settings';
 
 /** A setting a calibration set needs to share with the lights. */
 export type SetField = 'camera' | 'telescope' | 'focalLength' | 'exposure' | 'gain' | 'offset' | 'binning' | 'temperature' | 'filter' | 'angle';
@@ -361,6 +362,9 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
   const delta = (c: CalCandidate) =>
     c.sensorTempC === null || group.sensorTempC === null ? 0 : Math.abs(c.sensorTempC - group.sensorTempC);
   const inTolerance = settings.filter(c => delta(c) <= DARK_TEMP_TOLERANCE_C);
+  // What the lights record and the set does not: such a set passed the filter only because an unknown matches anything,
+  // so a set known to fit always comes first, whatever its temperature within the tolerance (nebulis-app/nebulis#154).
+  const unknown = (c: CalCandidate) => darkUnknowns(group, c);
 
   if (inTolerance.length === 0) {
     const nearest = best(settings, c => [delta(c)]);
@@ -372,6 +376,7 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
     };
   }
   const chosen = best(inTolerance, c => [
+    unknown(c).length,
     group.scope && c.scope !== group.scope ? 1 : 0,
     c.isExpired ? 1 : 0,
     round1(delta(c)),
@@ -379,7 +384,21 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
     timeScore(c),
   ])!;
   const issues: MatchIssue[] = chosen.isExpired ? [{ code: 'dark_expired', severity: 'warning', params: { bundle: chosen.name } }] : [];
-  return { pick: { candidate: chosen, source: 'matched', deltaTempC: round1(delta(chosen)) }, issues };
+  if (unknown(chosen).length > 0) {
+    issues.push({ code: 'dark_unknown_settings', severity: 'warning', params: { bundle: chosen.name } });
+  }
+  // A temperature the set does not record is not 0 °C away: no difference to report.
+  const tempKnown = chosen.sensorTempC !== null && group.sensorTempC !== null;
+  return { pick: { candidate: chosen, source: 'matched', ...(tempKnown ? { deltaTempC: round1(delta(chosen)) } : {}) }, issues };
+}
+
+/** The settings the lights record and the dark set does not, in the order they matter: exposure, gain, temperature. */
+export function darkUnknowns(group: LightGroupInput, c: CalCandidate): Array<'exposure' | 'gain' | 'temperature'> {
+  const out: Array<'exposure' | 'gain' | 'temperature'> = [];
+  if (c.exposureSec === null && group.exposureSec !== null) out.push('exposure');
+  if (c.gain === null && group.gain !== null) out.push('gain');
+  if (c.sensorTempC === null && group.sensorTempC !== null) out.push('temperature');
+  return out;
 }
 
 /**

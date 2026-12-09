@@ -156,6 +156,7 @@ var CALIBRATION_ISSUES = {
    no_dark: "no dark",
    dark_temp_far: "dark at another temperature",
    dark_expired: "old dark",
+   dark_unknown_settings: "dark of unknown exposure, gain or temperature",
    no_flat: "no flat",
    flat_other_night: "flat from another night",
    flat_other_angle: "flat at another camera angle",

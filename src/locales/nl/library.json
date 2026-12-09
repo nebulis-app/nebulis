@@ -48,6 +48,7 @@
       "warnings_other": "{{count}} nachten hebben hun kalibratie, met iets om na te kijken",
       "warning": {
         "dark_expired": "darks voorbij hun geldigheid",
+        "dark_unknown_settings": "darks met onbekende instellingen",
         "bias_expired": "bias voorbij zijn geldigheid",
         "flat_other_night": "flats van een andere nacht",
         "flat_other_angle": "flats onder een andere camerahoek",

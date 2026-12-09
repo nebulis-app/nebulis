@@ -45,6 +45,32 @@ describe('pickDark', () => {
     expect(onlyExpired.issues[0]).toMatchObject({ code: 'dark_expired', severity: 'warning' });
   });
 
+  // nebulis-app/nebulis#154: processed masters left in a DWARF's dark folders pooled into one set of unknown settings.
+  it('puts a set known to fit ahead of a set of unknown settings, whatever the temperature within the tolerance', () => {
+    const unknown = cal('dark', { exposureSec: null, gain: null, binning: null, sensorTempC: null, fileCount: 60, name: 'Darks_unk_Binunk_unk_unk' });
+    const raw = cal('dark', { exposureSec: 180, sensorTempC: -8.1, name: 'raw-2C-away' });
+    const r = pickDark(group(), [unknown, raw]);
+    expect(r.pick?.candidate.name).toBe('raw-2C-away');
+    expect(r.pick?.deltaTempC).toBe(1.9);
+    expect(r.issues).toEqual([]);
+    // Also ahead of a set that only lacks its temperature.
+    const noTemp = cal('dark', { exposureSec: 180, sensorTempC: null, name: 'no-temp' });
+    expect(pickDark(group(), [noTemp, raw]).pick?.candidate.name).toBe('raw-2C-away');
+    // Between two sets each missing something, the one missing less.
+    expect(pickDark(group(), [unknown, noTemp]).pick?.candidate.name).toBe('no-temp');
+  });
+
+  it('says so when the only darks are of unknown settings, without claiming 0 °C', () => {
+    const unknown = cal('dark', { exposureSec: null, gain: null, sensorTempC: null, name: 'Darks_unk' });
+    const r = pickDark(group(), [unknown]);
+    expect(r.pick?.candidate.name).toBe('Darks_unk');
+    expect(r.pick?.deltaTempC).toBeUndefined();
+    expect(r.issues).toEqual([{ code: 'dark_unknown_settings', severity: 'warning', params: { bundle: 'Darks_unk' } }]);
+    // Lights that do not record a setting either: a dark without it is no worse, and nothing is said.
+    const lightsNoTemp = pickDark(group({ sensorTempC: null }), [cal('dark', { exposureSec: 180, name: 'd' })]);
+    expect(lightsNoTemp.issues).toEqual([]);
+  });
+
   it('does not let a setting missing on one side block a match', () => {
     expect(pickDark(group({ gain: null, sensorTempC: null }), [cal('dark', { exposureSec: 180, sensorTempC: -20 })]).pick).not.toBeNull();
   });
@@ -118,7 +144,7 @@ describe('camera and telescope', () => {
   });
 
   it('never falls back to another camera\'s darks or bias', () => {
-    const dark = cal('dark', { exposureSec: 180, sensorTempC: -10, rig: asi585 });
+    const dark = cal('dark', { exposureSec: 180, sensorTempC: -10, rig: asi585, name: 'dark-23' });
     // Refused, and the set it would have been is named with what keeps it out.
     expect(pickDark(remote(), [dark])).toEqual({
       pick: null,

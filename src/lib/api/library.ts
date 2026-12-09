@@ -1798,7 +1798,8 @@ export const getIntegrationProgress = () =>
 export type StackingCalType = 'bias' | 'dark' | 'flat' | 'flatDark';
 export type StackingIssueCode =
   | 'no_dark' | 'dark_temp_far' | 'dark_expired' | 'no_flat' | 'flat_other_night' | 'flat_other_angle'
-  | 'no_flat_calibration' | 'bias_expired' | 'unknown_settings';
+  | 'no_flat_calibration' | 'bias_expired' | 'unknown_settings'
+  | 'dark_unknown_settings';
 
 /** A setting a calibration set needs to share with the lights. */
 export type CalibrationSetField = 'camera' | 'telescope' | 'focalLength' | 'exposure' | 'gain' | 'offset' | 'binning' | 'temperature' | 'filter' | 'angle';

@@ -23,6 +23,7 @@ import path from 'path';
 import { parseFitsHeader } from '../fitsParser.js';
 import { parseFilename } from '../telescopeFiles.js';
 import { dwarfDeviceName, dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
+import type { FitsHeaderFix } from '../fitsHeaderFix.js';
 import {
   angleGroups,
   flippedAngle,
@@ -927,6 +928,8 @@ export interface ExportEntry {
   /** File on disk, or inline text content. */
   abs?: string;
   content?: string;
+  /** For a FITS frame: FILTER and IMAGETYP as the plan names them, in the copy only (fitsHeaderFix.ts). */
+  fits?: FitsHeaderFix;
 }
 
 const safe = (s: string) => s.replace(/[^\w.+-]+/g, '_').replace(/^_+|_+$/g, '') || 'unknown';
@@ -1081,21 +1084,21 @@ function addSetEntries(
       const nightDir = `NIGHT_${g.night}`;
       const filterDir = `FILTER_${safe(g.filter ?? 'none')}`;
       for (const f of lightsByGroup.get(g.id) ?? []) {
-        add(`${root}/Lights/${nightDir}/${filterDir}/${f.fileName}`, { abs: f.abs });
+        add(`${root}/Lights/${nightDir}/${filterDir}/${f.fileName}`, { abs: f.abs, fits: { frameType: 'light', filter: g.filter } });
       }
       for (const [kind, folder, c] of [['dark', 'Darks', g.dark], ['bias', 'Bias', g.bias]] as const) {
         if (!c) continue;
         const id = `${kind}\u0000${candidateId(c)}`;
         if (shared.has(id)) continue;
         shared.add(id);
-        for (const f of filesOf(c)) add(`${root}/${folder}/${safe(c.name)}/${calName(f)}`, { abs: f.path });
+        for (const f of filesOf(c)) add(`${root}/${folder}/${safe(c.name)}/${calName(f)}`, { abs: f.path, fits: { frameType: kind } });
       }
-      for (const [folder, c] of [['Flats', g.flat], ['FlatDarks', g.flatDark]] as const) {
+      for (const [folder, c, frameType] of [['Flats', g.flat, 'flat'], ['FlatDarks', g.flatDark, 'flatDark']] as const) {
         if (!c) continue;
         const id = `${folder}\u0000${g.night}\u0000${candidateId(c)}`;
         if (shared.has(id)) continue;
         shared.add(id);
-        for (const f of filesOf(c)) add(`${root}/${folder}/${nightDir}/${filterDir}/${calName(f)}`, { abs: f.path });
+        for (const f of filesOf(c)) add(`${root}/${folder}/${nightDir}/${filterDir}/${calName(f)}`, { abs: f.path, fits: { frameType, filter: g.filter } });
       }
     }
   } else {
@@ -1107,10 +1110,10 @@ function addSetEntries(
     for (const g of plan.groups) {
       const dir = [g.night, safe(g.filter ?? 'none'), ...((multiExposure.get(`${g.night}|${g.filter ?? ''}`) ?? 0) > 1 ? [fmtExp(g.exposureSec)] : [])].join('_');
       const base = `${root}/${dir}`;
-      for (const f of lightsByGroup.get(g.id) ?? []) add(`${base}/lights/${f.fileName}`, { abs: f.abs });
-      for (const f of filesOf(g.dark)) add(`${base}/darks/${calName(f)}`, { abs: f.path });
-      for (const f of filesOf(g.flat)) add(`${base}/flats/${calName(f)}`, { abs: f.path });
-      for (const f of filesOf(g.flatDark ?? g.bias)) add(`${base}/biases/${calName(f)}`, { abs: f.path });
+      for (const f of lightsByGroup.get(g.id) ?? []) add(`${base}/lights/${f.fileName}`, { abs: f.abs, fits: { frameType: 'light', filter: g.filter } });
+      for (const f of filesOf(g.dark)) add(`${base}/darks/${calName(f)}`, { abs: f.path, fits: { frameType: 'dark' } });
+      for (const f of filesOf(g.flat)) add(`${base}/flats/${calName(f)}`, { abs: f.path, fits: { frameType: 'flat', filter: g.filter } });
+      for (const f of filesOf(g.flatDark ?? g.bias)) add(`${base}/biases/${calName(f)}`, { abs: f.path, fits: { frameType: g.flatDark ? 'flatDark' : 'bias' } });
     }
   }
 

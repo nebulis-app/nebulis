@@ -22,7 +22,7 @@ import fs from 'fs';
 import path from 'path';
 import { parseFitsHeader } from '../fitsParser.js';
 import { parseFilename } from '../telescopeFiles.js';
-import { dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
+import { dwarfDeviceName, dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
 import {
   angleGroups,
   flippedAngle,
@@ -392,7 +392,7 @@ type Sensor = { px: [number, number]; pixelUm: number | null };
  *  while a reducer is never within 5 % of native (as in sessionOptics.ts). */
 const RIG_FOCAL_TOLERANCE = 0.05;
 
-const normRigName = (s: string | null) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const normRigName = (s: string | null) => dwarfDeviceName(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const rigWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 /** The same sensor as the calibration matcher sees it (`sameCamera`), the names left out. */
@@ -435,14 +435,15 @@ function trainResolver(objectId: string): (light: LightInfo) => LightTrain {
   const names = new Map(getAllProfiles().map(p => [p.id, p.name]));
   const configs = opticalConfigsByProfile();
   return light => {
-    const camera = light.rig?.camera ?? null;
+    // A DWARF under its current firmware's name, so the set's label and folder read the same for old and new nights.
+    const camera = dwarfDeviceName(light.rig?.camera ?? null);
     const sensor = light.rig?.sensorPx ? { px: light.rig.sensorPx, pixelUm: light.rig.pixelUm ?? null } : null;
     const resolved = resolveFrameOptics(
       objectId, light.night, { telescopeId: light.telescopeId, focalMm: light.rig?.focalLengthMm ?? null }, configs,
     );
     if (!resolved) {
       return {
-        source: 'header', telescopeId: null, name: light.rig?.telescope ?? light.rig?.mount ?? null,
+        source: 'header', telescopeId: null, name: dwarfDeviceName(light.rig?.telescope ?? light.rig?.mount ?? null),
         configId: null, configName: null, focalLengthMm: light.rig?.focalLengthMm ?? null, camera, sensor,
       };
     }

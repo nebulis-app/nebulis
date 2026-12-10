@@ -896,6 +896,7 @@
       "no_dark": "Keine Darks mit {{exposure}} s, Gain {{gain}}, Bin {{bin}}",
       "dark_temp_far": "Nächste Darks liegen {{delta}} °C daneben ({{bundle}})",
       "dark_expired": "Älter als die in den Einstellungen festgelegte Dark/Bias-Gültigkeit",
+      "dark_unknown_settings": "Darks mit unbekannter Belichtung, Verstärkung oder Temperatur ({{bundle}}): die einzigen, die passen könnten. Prüfen Sie sie oder fügen Sie Darks mit den Einstellungen dieser Aufnahmen hinzu.",
       "no_flat": "Keine Flats für {{filter}}",
       "flat_other_night": "{{days}} T von dieser Nacht entfernt aufgenommen: prüfen, ob sich im optischen Zug etwas bewegt hat",
       "flat_other_angle": "Die verwendeten Flats sind um {{delta}}° gegenüber diesen Lights gedreht ({{bundle}}): nach einem Meridian-Flip unbedenklich, nicht aber wenn die Kamera gedreht wurde",

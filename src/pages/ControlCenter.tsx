@@ -2,8 +2,8 @@
  * The control center page. Routes: /control (the telescope used last) and /control/:id.
  *
  * It owns which telescope is showing: the switcher across the top changes the address, and the whole control center below is
- * rebuilt for that telescope, so nothing from one carries over to another. Only Seestars have a control center, so only they are
- * listed. With no Seestar set up, the page says how to add one.
+ * rebuilt for that telescope, so nothing from one carries over to another. Seestars have a control center, and a DWARF 3 a page with
+ * the shooting schedule it holds (DwarfControl), so only they are listed. With none set up, the page says how to add one.
  */
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -12,9 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { Telescope } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { getAllTelescopeStatus, listTelescopes } from '../lib/api/telescopes';
-import { isSeestarKind } from '../lib/telescopePresets';
+import { isScheduleDwarfKind, isSeestarKind } from '../lib/telescopePresets';
 import { choosePaneTelescope, defaultCompanion, pairHref, pickCompanion, pickTelescope, readRemembered, remember } from '../lib/controlTelescope';
 import { TelescopeControl } from './TelescopeControl';
+import { DwarfControl } from './DwarfControl';
 import { TelescopeSwitcher } from '../components/telescopeControl/TelescopeSwitcher';
 import { buttonClasses } from '../components/telescopeControl/styles';
 
@@ -34,11 +35,13 @@ export function ControlCenter() {
   });
 
   const scopes = (telescopes ?? [])
-    .filter(p => isSeestarKind(p.kind) && !p.archivedAt)
+    .filter(p => (isSeestarKind(p.kind) || isScheduleDwarfKind(p.kind)) && !p.archivedAt)
     .map(p => ({ id: p.id, name: p.name, color: p.color, model: p.model, online: statuses.find(s => s.id === p.id)?.online ?? null }));
   // The same telescope in both panes is for trying the layout with one telescope. It is allowed only in development and tests.
   const allowSame = import.meta.env.DEV;
   const activeId = pickTelescope(scopes, requested ?? null, readRemembered());
+  // A DWARF has its own page; the rest of the control center is a Seestar's.
+  const isDwarf = (scopeId: string) => (telescopes ?? []).some(p => p.id === scopeId && isScheduleDwarfKind(p.kind));
 
   useEffect(() => {
     if (activeId) remember(activeId);
@@ -65,45 +68,38 @@ export function ControlCenter() {
 
   if (companionId !== null) {
     const pair = { first: activeId, second: companionId };
-    const pane = (which: 'first' | 'second') => (
-      <TelescopeControl
-        key={`${which}:${pair[which]}`}
-        id={pair[which]}
-        compact
-        paneKey={`-${which}`}
-        keyLanding={which === 'first'}
-        leading={
-          <TelescopeSwitcher
-            onDark
-            isDark={isDark}
-            scopes={scopes}
-            activeId={pair[which]}
-            search={search}
-            hrefFor={chosen => pairHref(choosePaneTelescope(pair, which, chosen, allowSame), search)}
-            pairLink={which === 'first' ? { to: `/control/${encodeURIComponent(activeId)}${singleSearch}`, label: t('telescopeControl.center.singleView') } : undefined}
-          />
-        }
-      />
-    );
+    const pane = (which: 'first' | 'second') => {
+      const switcher = (
+        <TelescopeSwitcher
+          onDark
+          isDark={isDark}
+          scopes={scopes}
+          activeId={pair[which]}
+          search={search}
+          hrefFor={chosen => pairHref(choosePaneTelescope(pair, which, chosen, allowSame), search)}
+          pairLink={which === 'first' ? { to: `/control/${encodeURIComponent(activeId)}${singleSearch}`, label: t('telescopeControl.center.singleView') } : undefined}
+        />
+      );
+      return isDwarf(pair[which])
+        ? <DwarfControl key={`${which}:${pair[which]}`} id={pair[which]} leading={switcher} />
+        : <TelescopeControl key={`${which}:${pair[which]}`} id={pair[which]} compact paneKey={`-${which}`} keyLanding={which === 'first'} leading={switcher} />;
+    };
     // Below about 1200px two columns do not fit, so the panes stack and the page scrolls.
     return <div className="grid items-start gap-4 min-[1200px]:grid-cols-2">{pane('first')}{pane('second')}</div>;
   }
 
   const companionToOffer = defaultCompanion(scopes, activeId, allowSame);
-  return (
-    <TelescopeControl
-      key={activeId}
-      id={activeId}
-      leading={
-        <TelescopeSwitcher
-          onDark
-          isDark={isDark}
-          scopes={scopes}
-          activeId={activeId}
-          search={search}
-          pairLink={companionToOffer ? { to: pairHref({ first: activeId, second: companionToOffer }, search), label: t(companionToOffer === activeId ? 'telescopeControl.center.sideBySideTest' : 'telescopeControl.center.sideBySide'), wideOnly: companionToOffer === activeId } : undefined}
-        />
-      }
+  const switcher = (
+    <TelescopeSwitcher
+      onDark
+      isDark={isDark}
+      scopes={scopes}
+      activeId={activeId}
+      search={search}
+      pairLink={companionToOffer ? { to: pairHref({ first: activeId, second: companionToOffer }, search), label: t(companionToOffer === activeId ? 'telescopeControl.center.sideBySideTest' : 'telescopeControl.center.sideBySide'), wideOnly: companionToOffer === activeId } : undefined}
     />
   );
+  return isDwarf(activeId)
+    ? <DwarfControl key={activeId} id={activeId} leading={switcher} />
+    : <TelescopeControl key={activeId} id={activeId} leading={switcher} />;
 }

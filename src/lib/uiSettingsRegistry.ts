@@ -69,6 +69,8 @@ export const UI_SETTINGS = {
   'planner.preferences': 'user',
   'planner.planMyNightChoices': 'user',
   'nebulis_plan_run_telescope': 'user',
+  // The DWARF 3's capture settings last sent with a plan (src/components/planner/DwarfRunPanel.tsx)
+  'nebulis.dwarfExport.lastSettings': 'user',
   'nebulis-iss-transit-radius': 'user',
   'nebulis-sky-map-folds': 'device',
 

@@ -144,6 +144,17 @@ describe('calibration sets (nebulis-app/nebulis#138)', () => {
       ['Flats_cam0_L_16deg', { filter: 'L', cameraAngleDeg: 16 }],
       ['Flats_cam0_L_196deg', { filter: 'L', cameraAngleDeg: 196 }],
     ]);
+    // The group's filter, for the flats' FILTER card in the copies (nebulis-app/nebulis#153).
+    expect(bundles.map((b: { groupFilter: string | null }) => b.groupFilter)).toEqual(['HO', 'VIS', 'L', 'L']);
+  });
+
+  it("asks /library/file for a light's copy under the plan's filter (nebulis-app/nebulis#153)", () => {
+    expect(core.lightFits({ filter: 'Duo-Band', planFilter: 'HO' })).toEqual({ frameType: 'light', filter: 'HO' });
+    expect(core.lightFits({ filter: 'L' })).toEqual({ frameType: 'light', filter: 'L' });
+    expect(core.lightFits({})).toEqual({ frameType: 'light', filter: null });
+    expect(core.libraryFileEndpoint('NGC 1499/a b.fits', { frameType: 'light', filter: 'H&O' }))
+      .toBe('/api/v1/library/file?path=NGC%201499%2Fa%20b.fits&frameType=light&filter=H%26O');
+    expect(core.libraryFileEndpoint('a.fits', null)).toBe('/api/v1/library/file?path=a.fits');
   });
 });
 

@@ -349,6 +349,17 @@ describe('one camera written under two names on one night', () => {
     const biases = buildExportEntries(data, 'siril', 'out').map(e => e.name).filter(n => n.includes('/biases/'));
     expect(biases).toHaveLength(1);
   });
+
+  it("asks for each copy's FILTER and IMAGETYP as the plan names them (nebulis-app/nebulis#153)", async () => {
+    const data = await buildStackingPlan('M16', [M16_NIGHT]);
+    for (const layout of ['siril', 'wbpp'] as const) {
+      const entries = buildExportEntries(data, layout, 'out').filter(e => e.abs);
+      const lights = entries.filter(e => /\/(lights|Lights)\//.test(e.name));
+      expect(lights.length).toBeGreaterThan(0);
+      for (const e of lights) expect(e.fits).toEqual({ frameType: 'light', filter: data.plan.groups[0].filter });
+      for (const e of entries.filter(x => /\/(biases|Bias)\//.test(x.name))) expect(e.fits?.frameType).toMatch(/^(bias|flatDark)$/);
+    }
+  });
 });
 
 describe('assignRigSets', () => {

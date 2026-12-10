@@ -420,7 +420,7 @@
     "step1Alt": "La tarjeta Integración con una barra y una meta para cada filtro",
     "step1Caption": "Página de objeto → Integración",
     "step2Title": "Fusionar nombres de filtros",
-    "step2Body": "Dos telescopios pueden llamar al mismo filtro con nombres distintos. Fusiónalos en Configuración → Biblioteca → Alias de filtros, por ejemplo Ha, H-alpha y H, para que el tiempo se sume en una sola barra.",
+    "step2Body": "Dos telescopios pueden llamar al mismo filtro con nombres distintos. Fusiónalos en Configuración → Biblioteca → Alias de filtros, por ejemplo Ha, H-alpha y H, para que el tiempo se sume en una sola barra. Apunta cada alias directamente al nombre final: los alias se aplican una sola vez, y el editor avisa cuando un alias apunta a otro alias.",
     "step2Alt": "Alias de filtros en Configuración → Biblioteca, con Ha, H-alpha y H fusionados",
     "step2Caption": "Configuración → Biblioteca → Alias de filtros",
     "step3Title": "Saber qué equipo tomó cada noche",

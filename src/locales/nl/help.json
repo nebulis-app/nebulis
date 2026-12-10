@@ -420,7 +420,7 @@
     "step1Alt": "De kaart Integratie met een balk en een doel voor elk filter",
     "step1Caption": "Objectpagina → Integratie",
     "step2Title": "Filternamen samenvoegen",
-    "step2Body": "Twee telescopen kunnen hetzelfde filter een andere naam geven. Voeg ze samen onder Instellingen → Bibliotheek → Filteraliassen, bijvoorbeeld Ha, H-alpha en H, zodat de tijd in één balk wordt opgeteld.",
+    "step2Body": "Twee telescopen kunnen hetzelfde filter een andere naam geven. Voeg ze samen onder Instellingen → Bibliotheek → Filteraliassen, bijvoorbeeld Ha, H-alpha en H, zodat de tijd in één balk wordt opgeteld. Laat elke alias rechtstreeks naar de uiteindelijke naam wijzen: aliassen worden maar één keer toegepast, en de editor waarschuwt wanneer een alias naar een andere alias wijst.",
     "step2Alt": "Filteraliassen in Instellingen → Bibliotheek, met Ha, H-alpha en H samengevoegd",
     "step2Caption": "Instellingen → Bibliotheek → Filteraliassen",
     "step3Title": "Weten welke opstelling elke nacht opnam",

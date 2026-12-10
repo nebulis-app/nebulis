@@ -389,7 +389,8 @@
       "add": "Añadir alias",
       "cancel": "Cancelar",
       "save": "Guardar alias",
-      "saveFailed": "No se pudieron guardar los alias."
+      "saveFailed": "No se pudieron guardar los alias.",
+      "chained": "«{{target}}» es a su vez un alias, de «{{next}}». Los alias se aplican una sola vez, así que los archivos llamados «{{alias}}» cuentan como «{{target}}»: apunta este a «{{next}}» para contarlos juntos."
     },
     "processing": {
       "title": "Procesamiento",

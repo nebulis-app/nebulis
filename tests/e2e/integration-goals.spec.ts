@@ -272,6 +272,17 @@ test.describe('Settings → Library: filter aliases', () => {
     expect(saved.body).toBeNull();
   });
 
+  test('warns under an alias that points to another alias, and stops once it points to the final name', async ({ page }) => {
+    await mockAliases(page, [{ alias: 'Duo-Band', canonical: 'HO' }, { alias: 'HO', canonical: 'Ha+OIII' }]);
+    await page.goto('/settings?tab=library&section=organization');
+    const warning = page.getByText(/is itself an alias/);
+    await expect(warning).toHaveCount(1);
+    await expect(warning).toContainText('“HO” is itself an alias, of “Ha+OIII”');
+    await expect(warning).toContainText('files named “Duo-Band” count as “HO”');
+    await page.getByRole('textbox', { name: 'Count as', exact: true }).first().fill('Ha+OIII');
+    await expect(warning).toHaveCount(0);
+  });
+
   test('a viewer can read the aliases but not edit them', async ({ page }) => {
     await mockViewerAuth(page);
     await mockAliases(page, [{ alias: 'Slot 3', canonical: 'OIII' }]);

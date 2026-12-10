@@ -420,7 +420,7 @@
     "step1Alt": "Die Integrationskarte mit einem Balken und einem Ziel für jeden Filter",
     "step1Caption": "Objektseite → Integration",
     "step2Title": "Filternamen zusammenführen",
-    "step2Body": "Zwei Teleskope können denselben Filter unterschiedlich benennen. Führen Sie die Namen unter Einstellungen → Bibliothek → Filter-Aliase zusammen, zum Beispiel Ha, H-alpha und H, damit sich die Zeit in einem Balken addiert.",
+    "step2Body": "Zwei Teleskope können denselben Filter unterschiedlich benennen. Führen Sie die Namen unter Einstellungen → Bibliothek → Filter-Aliase zusammen, zum Beispiel Ha, H-alpha und H, damit sich die Zeit in einem Balken addiert. Lassen Sie jeden Alias direkt auf den endgültigen Namen verweisen: Aliasse werden nur einmal angewendet, und der Editor warnt, wenn ein Alias auf einen anderen Alias verweist.",
     "step2Alt": "Filter-Aliase unter Einstellungen → Bibliothek, mit zusammengeführten Ha, H-alpha und H",
     "step2Caption": "Einstellungen → Bibliothek → Filter-Aliase",
     "step3Title": "Wissen, welches Setup welche Nacht aufgenommen hat",

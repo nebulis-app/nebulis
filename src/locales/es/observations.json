@@ -246,6 +246,7 @@
         "bad": "Malas",
         "flagged": "Marcadas",
         "kept": "Conservadas",
+        "notRejected": "No descartadas",
         "rejected": "Descartadas",
         "all": "Todas"
       },
@@ -254,6 +255,7 @@
         "bad": "Imágenes que el análisis calificó como malas (nubes, trazos fuertes, foco perdido), decididas o no.",
         "flagged": "Toda imagen con un hallazgo: calificada como mala o con una marca como estrellas alargadas o manchas del sensor. Incluye las decididas.",
         "kept": "Imágenes que marcaste como Conservar. Entran en el apilado aunque estén marcadas.",
+        "notRejected": "Todas las imágenes que no marcaste como Descartar: las conservadas y las aún sin decidir.",
         "rejected": "Imágenes que marcaste como Rechazar. Siguen en el disco pero quedan fuera del apilado.",
         "all": "Todas las imágenes de la noche."
       },

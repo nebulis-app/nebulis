@@ -2136,6 +2136,14 @@ export const spec = {
               cameraAngleDeg: nullable({ type: 'number' }),
             },
           },
+          fits: nullable({
+            type: 'object',
+            description: 'A copy for stacking: each FITS frame of the zip gets IMAGETYP for `frameType` when it has none, and a flat (or light) gets FILTER = `filter`. Same file size; the library\u2019s files are never changed. Left out or null, the files as they are.',
+            properties: {
+              frameType: nullable({ type: 'string', enum: ['light', 'dark', 'flat', 'bias', 'flatDark'] }),
+              filter:    nullable({ type: 'string', maxLength: 60 }),
+            },
+          }),
         },
       },
       LibraryCalibrationDeleteResult: {
@@ -6090,9 +6098,12 @@ export const spec = {
       get: {
         summary: 'Download a local library file',
         tags: ['Library (Local)'],
+        description: 'With `frameType` (and `filter`), a plain FITS file is served as a copy for stacking: IMAGETYP for that frame type when it has none, and for a light or flat FILTER = `filter` (a DWARF\u2019s old `Duo-Band` as `HO`, for WBPP). The copy has the file\u2019s exact size, so Range requests resume it; the library\u2019s file is never changed.',
         parameters: [
           { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
           { $ref: '#/components/parameters/format' },
+          { name: 'frameType', in: 'query', schema: { type: 'string', enum: ['light', 'dark', 'flat', 'bias', 'flatDark'] } },
+          { name: 'filter', in: 'query', schema: { type: 'string', maxLength: 60 } },
         ],
         responses: { 200: { description: 'File binary or base64 JSON' } },
       },

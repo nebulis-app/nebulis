@@ -42,3 +42,32 @@ describe('DWARF filter renamed "Duo-Band" → "HO"', () => {
     expect(readLightSettings('', 'x.fits', { FILTER: 'Duo-Band', TELESCOP: 'DWARF 3' }).filter).toBe('HO');
   });
 });
+
+// nebulis-app/nebulis#153: older DWARF 3 firmware wrote TELESCOP / INSTRUME 'DWARFIII', current firmware 'DWARF 3'.
+describe('DWARF model renamed "DWARFIII" → "DWARF 3"', () => {
+  it('names every spelling of a model the way current firmware does, and leaves other names alone', async () => {
+    const { dwarfDeviceName } = await import('../../server/lib/dwarfFilters');
+    for (const raw of ['DWARFIII', 'DWARF III', 'Dwarf 3', 'DWARF 3 ', 'dwarf-3', 'DWARF_III']) expect(dwarfDeviceName(raw), raw).toBe('DWARF 3');
+    for (const raw of ['DWARFII', 'DWARF II', 'DWARF 2']) expect(dwarfDeviceName(raw), raw).toBe('DWARF 2');
+    expect(dwarfDeviceName('DWARFIII Tele')).toBe('DWARF 3 Tele');
+    for (const raw of ['DWARFLAB', 'DWARF mini', 'DWARF 30', 'ZWO ASI585MC', 'Seestar S50']) expect(dwarfDeviceName(raw), raw).toBe(raw);
+    expect(dwarfDeviceName(null)).toBeNull();
+  });
+
+  it('lets a dark from the old firmware serve lights from the new one', async () => {
+    const { sameCamera } = await import('../../server/lib/stackingMatch');
+    const rig = (name: string) => ({ camera: name, telescope: name, sensorPx: [3840, 2160] as [number, number], pixelUm: 2 });
+    expect(sameCamera(rig('DWARFIII'), rig('DWARF 3 '))).toBe(true);
+    expect(sameCamera(rig('DWARFII'), rig('DWARF 3'))).toBe(false);
+  });
+
+  it('keeps old and new nights of one DWARF in one rig set', async () => {
+    const { assignRigSets } = await import('../../server/lib/library/stackingExport');
+    const train = (name: string) => ({
+      source: 'header' as const, telescopeId: null, name, configId: null, configName: null, focalLengthMm: 150, camera: name, sensor: null,
+    });
+    const { ids, sets } = assignRigSets([train('DWARFIII'), train('DWARF 3 ')]);
+    expect(sets.size).toBe(1);
+    expect(new Set(ids).size).toBe(1);
+  });
+});

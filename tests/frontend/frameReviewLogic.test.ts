@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { FrameAnalysisRow, FrameFlag, FrameGrade } from '../../src/lib/api/frameAnalysis';
 import {
-  captureTime, countByFilter, filterRows, isFlagged, longestGap, needsDecision, orderRows,
+  captureTime, clickSelection, countByFilter, filterRows, isFlagged, longestGap, needsDecision, orderRows,
   queueOf, sharedPrefixLength, summaryOf, timelineTicks,
 } from '../../src/lib/frameReview/logic';
 import type { FrameAnalysisReport } from '../../src/lib/api/frameAnalysis';
@@ -113,7 +113,7 @@ describe('needsDecision and the filters', () => {
 
   it('selects exactly what it counts', () => {
     const counts = countByFilter(rows);
-    expect(counts).toEqual({ toDecide: 3, bad: 2, flagged: 4, kept: 1, rejected: 0, all: 6 });
+    expect(counts).toEqual({ toDecide: 3, bad: 2, flagged: 4, kept: 1, notRejected: 6, rejected: 0, all: 6 });
     expect(filterRows(rows, 'toDecide').map(r => r.name)).toEqual(['a', 'c', 'd']);
     expect(filterRows(rows, 'bad').map(r => r.name)).toEqual(['a', 'd']);
     expect(filterRows(rows, 'flagged').map(r => r.name)).toEqual(['a', 'b', 'c', 'd']);
@@ -285,5 +285,33 @@ describe('queueOf', () => {
   it('does not call a never-measured night decided', () => {
     const q = queueOf(report([row('a.fit'), row('b.fit')], { measured: 0 }));
     expect(q).toMatchObject({ toDecide: 0, measured: 0, complete: false, partlyMeasured: false });
+  });
+});
+
+describe('Not rejected and Shift + click (nebulis-app/nebulis#156)', () => {
+  it('Not rejected is every frame but those marked Reject, decided or not', () => {
+    const rows = [row('a', { review: 'keep' }), row('b', { review: 'reject' }), row('c'), row('d', { score: 20, grade: 'bad', flags: ['clouds'] })];
+    expect(filterRows(rows, 'notRejected').map(r => r.name)).toEqual(['a', 'c', 'd']);
+    expect(countByFilter(rows).notRejected).toBe(3);
+  });
+
+  const shown = ['a', 'b', 'c', 'd', 'e'];
+  it('a plain click adds or removes one frame', () => {
+    expect([...clickSelection(new Set(), shown, null, 'c', false)]).toEqual(['c']);
+    expect([...clickSelection(new Set(['c', 'd']), shown, 'c', 'd', false)]).toEqual(['c']);
+  });
+
+  it('Shift + click ticks the range from the last frame clicked, either way down the list', () => {
+    expect([...clickSelection(new Set(['b']), shown, 'b', 'e', true)].sort()).toEqual(['b', 'c', 'd', 'e']);
+    expect([...clickSelection(new Set(['e']), shown, 'e', 'b', true)].sort()).toEqual(['b', 'c', 'd', 'e']);
+  });
+
+  it('Shift + click on a ticked frame unticks the range, and leaves the rest alone', () => {
+    expect([...clickSelection(new Set(['a', 'b', 'c', 'd', 'e']), shown, 'b', 'd', true)].sort()).toEqual(['a', 'e']);
+  });
+
+  it('without an anchor on screen, Shift + click is a plain click', () => {
+    expect([...clickSelection(new Set(), shown, null, 'd', true)]).toEqual(['d']);
+    expect([...clickSelection(new Set(), shown, 'gone', 'd', true)]).toEqual(['d']);
   });
 });

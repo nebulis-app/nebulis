@@ -199,6 +199,23 @@ function isThumbnailPreview(name: string): boolean {
   return name.toLowerCase().includes('_thn.');
 }
 
+/** Text beside the frames (DeepSkyStacker's `MasterDark_….Description.txt`, a log, a JSON sidecar) is never a frame. */
+const TEXT_SIDECAR_EXT = /\.(?:txt|log|json|xml|csv|ini|md)$/i;
+
+/** A master someone else's software made (DeepSkyStacker's `MasterDark_Gain60_15s.tif`, ASTAP's
+ *  `master_dark_50x60s_at_999C_….fit`): named as a master but in no telescope's naming, so its settings are unknown and it
+ *  is not a raw frame. The telescopes' own masters (ASIAIR/SeeStar `MasterDark_…`, DWARF `dark_…_stack_…`) parse and stay
+ *  (nebulis-app/nebulis#154, agreed in nebulis-app/nebulis-mac-client#22). */
+function isForeignMaster(name: string): boolean {
+  const base = path.basename(name);
+  return /master/i.test(base) && parseCalibrationFilename(base) === null;
+}
+
+/** Whether a file in a calibration folder counts as one of its frames. */
+function isCalibrationFrameFile(name: string): boolean {
+  return !isHiddenOrSystemFile(name) && !isThumbnailPreview(name) && !TEXT_SIDECAR_EXT.test(name) && !isForeignMaster(name);
+}
+
 /** Walk one type-folder's contents, splitting it into subfolders (one level
  *  of nesting — a per-camera-setup grouping like `G100_TECm8` — is what every
  *  real-world layout seen so far uses) plus a synthetic "flat" subfolder for
@@ -215,7 +232,7 @@ function scanTypeFolder(dir: string, folderName: string): CalibrationSubfolder[]
 
   const subfolders: CalibrationSubfolder[] = [];
 
-  const loose = topEntries.filter(e => e.isFile() && !isHiddenOrSystemFile(e.name) && !isThumbnailPreview(e.name));
+  const loose = topEntries.filter(e => e.isFile() && isCalibrationFrameFile(e.name));
   const previews = previewNamesOf(loose.map(e => e.name));
   const flatFiles = loose.filter(e => !previews.has(e.name));
   if (flatFiles.length > 0) {
@@ -259,7 +276,7 @@ function collectFileNamesRecursive(dir: string, depth: number): string[] {
       names.push(...nested.map(n => path.join(entry.name, n)));
       continue;
     }
-    if (!entry.isFile() || isHiddenOrSystemFile(entry.name) || isThumbnailPreview(entry.name)) continue;
+    if (!entry.isFile() || !isCalibrationFrameFile(entry.name)) continue;
     names.push(entry.name);
   }
   const previews = previewNamesOf(names.filter(n => !n.includes(path.sep)));
@@ -426,6 +443,9 @@ interface CoarseBucket {
   gain: number | null;
   /** Set only on flats split by angle; see `CalibrationSettingsGroup.cameraAngleDeg`. */
   cameraAngleDeg: number | null;
+  /** The subfolder of files whose name told nothing: they stay with their own folder rather than pooling with every
+   *  other unknown file of the library. Null for files whose settings are known. */
+  folder: string | null;
   files: CalibrationFile[];
 }
 
@@ -435,6 +455,7 @@ function settingsGroupKey(bucket: CoarseBucket, sensorTempC: number | null): str
   const part = (v: number | null) => (v === null ? UNKNOWN_KEY_TOKEN : String(v));
   const parts = [bucket.frameType ?? UNKNOWN_KEY_TOKEN, bucket.camera ?? UNKNOWN_KEY_TOKEN, part(bucket.exposureSec), part(bucket.binning), part(bucket.gain), part(sensorTempC)];
   if (bucket.cameraAngleDeg !== null) parts.push(`${bucket.cameraAngleDeg}deg`);
+  if (bucket.folder !== null) parts.push(`in:${bucket.folder}`);
   return parts.join('|');
 }
 
@@ -548,7 +569,9 @@ function buildSettingsGroups(subfolders: readonly CalibrationSubfolder[], type: 
   const coarseBuckets = new Map<string, CoarseBucket>();
   for (const sub of subfolders) {
     for (const file of sub.files) {
-      const key = coarseSettingsKey(file.info, isMixed);
+      // A file whose name told nothing stays with its own folder (nebulis-app/nebulis-mac-client#22).
+      const folder = file.info === null ? sub.name : null;
+      const key = coarseSettingsKey(file.info, isMixed) + (folder === null ? '' : `|in:${folder}`);
       let bucket = coarseBuckets.get(key);
       if (!bucket) {
         bucket = {
@@ -558,6 +581,7 @@ function buildSettingsGroups(subfolders: readonly CalibrationSubfolder[], type: 
           binning: orNull(file.info?.binning),
           gain: orNull(file.info?.gain),
           cameraAngleDeg: null,
+          folder,
           files: [],
         };
         coarseBuckets.set(key, bucket);
@@ -571,9 +595,11 @@ function buildSettingsGroups(subfolders: readonly CalibrationSubfolder[], type: 
     const parts = splitByAngle(bucket, resolveFrameType(type, bucket.frameType));
     // The key each file had before the split, so an attachment stored under it still resolves.
     const legacyKeyOf = new Map<CalibrationFile, string>();
-    if (parts.length > 1 || parts[0].cameraAngleDeg !== null) {
+    if (parts.length > 1 || parts[0].cameraAngleDeg !== null || bucket.folder !== null) {
+      // Before, files of unknown settings pooled across folders: their key then had no folder.
+      const before = { ...bucket, folder: null };
       for (const t of temperatureGroups(bucket.files)) {
-        const key = settingsGroupKey(bucket, t.sensorTempC);
+        const key = settingsGroupKey(before, t.sensorTempC);
         for (const f of t.files) legacyKeyOf.set(f, key);
       }
     }
@@ -604,7 +630,8 @@ function buildSettingsGroups(subfolders: readonly CalibrationSubfolder[], type: 
     || rank(a.binning) - rank(b.binning)
     || rank(a.gain) - rank(b.gain)
     || rank(a.sensorTempC) - rank(b.sensorTempC)
-    || rank(a.cameraAngleDeg) - rank(b.cameraAngleDeg),
+    || rank(a.cameraAngleDeg) - rank(b.cameraAngleDeg)
+    || a.key.localeCompare(b.key),
   );
 }
 

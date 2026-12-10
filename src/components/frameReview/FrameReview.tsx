@@ -42,7 +42,7 @@ import {
   FLAG_ICONS, VERDICT_BASE, gradeBar, gradeColor, n0, n1, reasonText, targetLevelText,
 } from '../../lib/frameReview/verdict';
 import {
-  FRAME_FILTERS, SORT_KEYS, captureTime, countByFilter, filterRows, longestGap, orderRows,
+  FRAME_FILTERS, SORT_KEYS, captureTime, clickSelection, countByFilter, filterRows, longestGap, orderRows,
   sharedPrefixLength, summaryOf, timelineTicks, type FrameFilter, type SortKey,
 } from '../../lib/frameReview/logic';
 import { setUiSetting } from '../../lib/uiSettings';
@@ -51,7 +51,7 @@ const PREVIEWS_KEY = 'nebulis_frame_list_previews';
 /** Above this many rows the list scrolls, so the bar is worth pinning; below it, it sits in the flow. */
 const PINNED_BAR_AFTER_ROWS = 12;
 /** What a night that is not graded (the Sun, Moon and planets) can still be listed and ordered by. */
-const UNGRADED_FILTERS: FrameFilter[] = ['all', 'rejected'];
+const UNGRADED_FILTERS: FrameFilter[] = ['all', 'notRejected', 'rejected'];
 const UNGRADED_SORT_KEYS: SortKey[] = ['time', 'file'];
 const BASE = 'observationDetail.frameReview';
 const COLUMN = 'observationDetail.frameList';
@@ -347,11 +347,15 @@ export function FrameReview({
       .finally(() => setMeasuringAll(false));
   }, [invalidateReports, t]);
 
-  const toggle = useCallback((path: string) => setSelection(prev => {
-    const next = new Set(prev);
-    if (next.has(path)) next.delete(path); else next.add(path);
-    return next;
-  }), []);
+  // Shift + click ticks the frames between the last one clicked and this one, as shown (nebulis-app/nebulis#156).
+  const anchor = useRef<string | null>(null);
+  const toggle = useCallback((path: string, shift = false) => {
+    // Read now: the updater runs later, after the anchor has moved to this frame.
+    const from = anchor.current;
+    const paths = shown.map(r => r.path);
+    setSelection(prev => clickSelection(prev, paths, from, path, shift));
+    anchor.current = path;
+  }, [shown]);
 
   // ── Viewer: the frames as listed (filtered and ordered), so paging matches what is on screen ──
   const galleryItems = useMemo<GalleryItem[]>(() => shown.map(r => ({ kind: 'file', file: r.file })), [shown]);
@@ -1004,7 +1008,8 @@ interface LineProps {
   pendingMeasure: boolean;
   isDark: boolean;
   border: string;
-  onToggle: (path: string) => void;
+  /** `shift`: Shift was held, to tick the range from the last frame clicked. */
+  onToggle: (path: string, shift?: boolean) => void;
   onOpen: (path: string) => void;
   /** The pointer rested on the row (with its box and where it was), or left it (null). */
   onPeek: (row: FrameAnalysisRow, rect: DOMRect | null, pointerX?: number) => void;
@@ -1068,7 +1073,9 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
         <input
           type="checkbox"
           checked={selected}
-          onChange={() => onToggle(row.path)}
+          onChange={e => onToggle(row.path, (e.nativeEvent as MouseEvent).shiftKey === true)}
+          // Shift + click would also select the text between the two rows.
+          onMouseDown={e => { if (e.shiftKey) e.preventDefault(); }}
           aria-label={t(`${MODAL}.selectFrame`, { name: row.name })}
           className="h-3.5 w-3.5 accent-accent-500"
         />
@@ -1183,7 +1190,7 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
           <input
             type="checkbox"
             checked={selected}
-            onChange={() => onToggle(row.path)}
+            onChange={e => onToggle(row.path, (e.nativeEvent as MouseEvent).shiftKey === true)}
             aria-label={t(`${MODAL}.selectFrame`, { name: row.name })}
             className="h-4 w-4 flex-shrink-0 accent-accent-500"
           />

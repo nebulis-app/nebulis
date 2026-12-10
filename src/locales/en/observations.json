@@ -246,6 +246,7 @@
         "bad": "Bad",
         "flagged": "Flagged",
         "kept": "Kept",
+        "notRejected": "Not rejected",
         "rejected": "Rejected",
         "all": "All"
       },
@@ -254,6 +255,7 @@
         "bad": "Frames the analyzer graded bad (clouds, heavy trailing, lost focus), whether decided or not.",
         "flagged": "Every frame with a finding: graded bad, or carrying a flag such as stretched stars or sensor spots. Includes decided ones.",
         "kept": "Frames you marked Keep. They go in the stack even when flagged.",
+        "notRejected": "Every frame you did not mark Reject: the kept ones and those not decided yet.",
         "rejected": "Frames you marked Reject. They stay on disk but are left out of the stack.",
         "all": "Every frame of the night."
       },

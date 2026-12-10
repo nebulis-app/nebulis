@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, X, Loader2, ArrowRight } from 'lucide-react';
+import { Plus, X, Loader2, ArrowRight, AlertTriangle } from 'lucide-react';
 import { getFilterAliases, saveFilterAliases, type FilterAlias } from '../../lib/api/library';
 import { useAuth } from '../../contexts/AuthContext';
 import { Sec } from './SettingsUI';
+import { chainedAlias } from '../../lib/filterAliasChain';
 
 /**
  * Filter name aliases for integration per filter: lets the user merge names
@@ -72,41 +73,57 @@ export function FilterAliasesSection({ isDark }: { isDark: boolean }) {
         {!isLoading && rows.length === 0 && (
           <p className={`text-sm ${muted}`}>{t('librarySection.filterAliases.empty')}</p>
         )}
-        {rows.map((r, i) => (
-          <div key={r.key} className="flex items-center gap-2">
-            <input
-              type="text"
-              value={r.alias}
-              maxLength={64}
-              disabled={!isAdmin}
-              placeholder={t('librarySection.filterAliases.aliasPlaceholder')}
-              aria-label={t('librarySection.filterAliases.aliasPlaceholder')}
-              onChange={e => update(i, { alias: e.target.value })}
-              className={inputCls}
-            />
-            <ArrowRight className={`w-4 h-4 shrink-0 ${muted}`} />
-            <input
-              type="text"
-              value={r.canonical}
-              maxLength={64}
-              disabled={!isAdmin}
-              placeholder={t('librarySection.filterAliases.canonicalPlaceholder')}
-              aria-label={t('librarySection.filterAliases.canonicalPlaceholder')}
-              onChange={e => update(i, { canonical: e.target.value })}
-              className={inputCls}
-            />
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setDrafts(rows.filter((_, j) => j !== i))}
-                className={`p-1.5 rounded-lg shrink-0 ${isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'}`}
-                aria-label={t('librarySection.filterAliases.remove')}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        ))}
+        {rows.map((r, i) => {
+          const next = chainedAlias(rows, i);
+          return (
+            <div key={r.key} className="space-y-1">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={r.alias}
+                  maxLength={64}
+                  disabled={!isAdmin}
+                  placeholder={t('librarySection.filterAliases.aliasPlaceholder')}
+                  aria-label={t('librarySection.filterAliases.aliasPlaceholder')}
+                  onChange={e => update(i, { alias: e.target.value })}
+                  className={inputCls}
+                />
+                <ArrowRight className={`w-4 h-4 shrink-0 ${muted}`} />
+                <input
+                  type="text"
+                  value={r.canonical}
+                  maxLength={64}
+                  disabled={!isAdmin}
+                  placeholder={t('librarySection.filterAliases.canonicalPlaceholder')}
+                  aria-label={t('librarySection.filterAliases.canonicalPlaceholder')}
+                  onChange={e => update(i, { canonical: e.target.value })}
+                  className={inputCls}
+                />
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setDrafts(rows.filter((_, j) => j !== i))}
+                    className={`p-1.5 rounded-lg shrink-0 ${isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'}`}
+                    aria-label={t('librarySection.filterAliases.remove')}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              {/* Aliases apply one step only: say so when this one's "count as" name is itself an alias. */}
+              {next && (
+                <p className={`flex items-start gap-1.5 text-xs ${isDark ? 'text-amber-400' : 'text-amber-700'}`}>
+                  <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {t('librarySection.filterAliases.chained', {
+                      alias: r.alias.trim(), target: r.canonical.trim(), next: next.canonical.trim(),
+                    })}
+                  </span>
+                </p>
+              )}
+            </div>
+          );
+        })}
         {error && <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{error}</p>}
         {isAdmin && (
           <div className="flex items-center gap-2 pt-2">

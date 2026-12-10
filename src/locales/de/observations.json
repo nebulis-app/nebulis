@@ -246,6 +246,7 @@
         "bad": "Schlecht",
         "flagged": "Markiert",
         "kept": "Behalten",
+        "notRejected": "Nicht verworfen",
         "rejected": "Verworfen",
         "all": "Alle"
       },
@@ -254,6 +255,7 @@
         "bad": "Bilder, die die Analyse als schlecht bewertet hat (Wolken, starke Strichspuren, Fokus verloren), entschieden oder nicht.",
         "flagged": "Jedes Bild mit einem Befund: als schlecht bewertet oder mit einer Markierung wie gestreckte Sterne oder Sensorflecken. Auch entschiedene.",
         "kept": "Bilder, die du behalten hast. Sie kommen ins Stacking, auch wenn sie markiert sind.",
+        "notRejected": "Alle Bilder, die Sie nicht verworfen haben: die behaltenen und die noch nicht entschiedenen.",
         "rejected": "Bilder, die du verworfen hast. Sie bleiben auf der Festplatte, kommen aber nicht ins Stacking.",
         "all": "Alle Bilder der Nacht."
       },

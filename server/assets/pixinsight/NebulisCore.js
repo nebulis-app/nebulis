@@ -172,6 +172,22 @@ var CALIBRATION_ISSUES = {
  * When the plan splits the lights into several rigs, each set carries its rig's folder (`rig`)
  * and a set two rigs share comes once per rig, so each rig's folder stands on its own.
  */
+/**
+ * A light's download as WBPP should read it: FILTER under the plan's filter name and IMAGETYP "Light Frame", in the
+ * copy only (the server keeps the file's size). An older firmware's "Duo-Band" and a newer one's "HO" then group as one.
+ */
+function lightFits(file) {
+   return { frameType: "light", filter: (file && (file.planFilter || file.filter)) || null };
+}
+
+/** `/library/file` for `libPath`, asking for the copy's FILTER and IMAGETYP when `fits` says what the frame is. */
+function libraryFileEndpoint(libPath, fits) {
+   var url = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+   if (fits && fits.frameType) url += "&frameType=" + encodeURIComponent(fits.frameType);
+   if (fits && fits.filter) url += "&filter=" + encodeURIComponent(fits.filter);
+   return url;
+}
+
 function calibrationBundlesFor(plan, filters) {
    var out = { bundles: [], problems: [], groups: 0 };
    var seen = {};
@@ -197,7 +213,7 @@ function calibrationBundlesFor(plan, filters) {
          if (seen[id]) continue;
          seen[id] = true;
          out.bundles.push({ type: types[t], name: cal.name, scope: cal.scope, folderName: cal.folderName, key: cal.key,
-                            share: share, fileCount: cal.fileCount, bytes: cal.bytes, rig: rig });
+                            share: share, fileCount: cal.fileCount, bytes: cal.bytes, rig: rig, groupFilter: grp.filter || null });
       }
       // Several groups of one night and filter (another gain, another rig) can raise the same issue: say it once.
       var issues = Array.isArray(grp.issues) ? grp.issues : [];
@@ -1225,7 +1241,7 @@ function NebulisClient(config) {
     * A signed link to a set's zip. With `share` ({ filter, cameraAngleDeg }, as the stacking plan gives them), only
     * that filter's and angle's files: the plan splits a set of flats shot through several filters.
     */
-   this.requestCalibrationDownloadLink = function(scope, folderName, key, share) {
+   this.requestCalibrationDownloadLink = function(scope, folderName, key, share, fits) {
       var body = {
          scope: (scope !== undefined && scope !== null) ? String(scope) : null,
          folderName: String(folderName || ""),
@@ -1233,6 +1249,8 @@ function NebulisClient(config) {
       };
       if (share) body.share = { filter: share.filter === undefined ? null : share.filter,
                                 cameraAngleDeg: share.cameraAngleDeg === undefined ? null : share.cameraAngleDeg };
+      // The copies' IMAGETYP, and a flat's FILTER, under the names Nebulis uses, so WBPP sorts and matches them.
+      if (fits) body.fits = { frameType: fits.frameType || null, filter: fits.filter || null };
       var res = this.request("POST", "/api/v1/library/calibrations/download/link", body);
       if (!res.ok) throw new Error(res.error || "Failed to request calibration bundle");
       return res.data; // { url: "/api/v1/library/calibrations/download/...", filename: "...", expiresInMs: ... }
@@ -1579,12 +1597,12 @@ function NebulisClient(config) {
     * resumed (the server answers Range requests). Throws unless the file ends up `expectedSize` long.
     * `onProgress(bytes)`, when given, gets the size of the part file while it grows.
     */
-   this.downloadLibraryFile = function(libPath, targetPath, expectedSize, onProgress) {
-      var t = this.startLibraryFile(libPath, targetPath, expectedSize);
+   this.downloadLibraryFile = function(libPath, targetPath, expectedSize, onProgress, fits) {
+      var t = this.startLibraryFile(libPath, targetPath, expectedSize, fits);
       if (t === null) {
          // No curl: PixInsight's own transfer, from the start (it cannot resume).
          var partPath = targetPath + ".part";
-         this.downloadFileToDisk("/api/v1/library/file?path=" + encodeURIComponent(libPath), partPath, onProgress);
+         this.downloadFileToDisk(libraryFileEndpoint(libPath, fits), partPath, onProgress);
          t = { target: targetPath, part: partPath, expected: expectedSize, proc: null, headerFile: "" };
       } else {
          var polledAt = 0;
@@ -1606,7 +1624,7 @@ function NebulisClient(config) {
     * side by side, each into its own `.part`. A `.part` already whole is not fetched again.
     * Returns null when curl cannot run (fast download off, or no curl): use `downloadLibraryFile`.
     */
-   this.startLibraryFile = function(libPath, targetPath, expectedSize) {
+   this.startLibraryFile = function(libPath, targetPath, expectedSize, fits) {
       var partPath = targetPath + ".part";
       var dir = File.extractDrive(targetPath) + File.extractDirectory(targetPath);
       if (!File.directoryExists(dir)) File.createDirectory(dir, true);
@@ -1620,7 +1638,7 @@ function NebulisClient(config) {
       if (have === expectedSize && expectedSize > 0) return t;
       if (!this.config.fastDownloadMode || typeof ExternalProcess === "undefined") return null;
 
-      var endpoint = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+      var endpoint = libraryFileEndpoint(libPath, fits);
       t.headerFile = this.writeCurlHeaderFile();
       var args = ["-s", "-S", "-L", "--fail", this.normalizeBaseUrl() + endpoint, "-o", partPath];
       if (have > 0) args.push("-C", "-");
@@ -2103,7 +2121,7 @@ NebulisDownload.prototype.fetchLights = function(plan) {
          item.index = ++next;
          var t = null;
          try {
-            t = client.startLibraryFile(item.file.path, item.target, item.file.size);
+            t = client.startLibraryFile(item.file.path, item.target, item.file.size, lightFits(item.file));
          } catch (startErr) {
             fail(item, startErr);
             continue;
@@ -2113,7 +2131,7 @@ NebulisDownload.prototype.fetchLights = function(plan) {
             try {
                client.downloadLibraryFile(item.file.path, item.target, item.file.size, function(bytes) {
                   self.progress.partial(bytes);
-               });
+               }, lightFits(item.file));
                done(item);
             } catch (e) {
                fail(item, e);
@@ -2199,7 +2217,8 @@ NebulisDownload.prototype.fetchCalibrations = function(calPlan) {
       var typeDir = calPlan.fetch[b].typeDir;
       var setDir = calPlan.fetch[b].setDir;
       try {
-         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key, cal.share);
+         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key, cal.share,
+            { frameType: cal.type, filter: cal.type === "flat" ? cal.groupFilter : null });
          var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
          this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " for " + cal.rig : "") + " (" + cal.fileCount + " file(s))...");
          ensureDirectory(typeDir);
@@ -3932,6 +3951,8 @@ if (typeof module !== "undefined" && module.exports) {
       API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,
+      lightFits: lightFits,
+      libraryFileEndpoint: libraryFileEndpoint,
       calibrationSetType: calibrationSetType,
       calibrationTypeLabel: calibrationTypeLabel,
       calibrationSetFilters: calibrationSetFilters,

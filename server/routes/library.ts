@@ -57,6 +57,7 @@ import {
   ownerKeyForProcessedImage,
 } from '../lib/library/imageVersions.js';
 import { sendLibraryFile } from '../lib/library/serveFile.js';
+import { fixedFitsStream, isPlainFits, type FitsHeaderFix } from '../lib/fitsHeaderFix.js';
 import { moveProcessedImageBackToNight } from '../lib/library/processedUnmark.js';
 import { runRender } from '../lib/renderQueue.js';
 import { getClusterItems } from '../lib/library/cluster.js';
@@ -1760,7 +1761,22 @@ const CalibrationBundleLinkBodySchema = z.object({
     filter: z.string().nullable().optional().transform(v => v ?? null),
     cameraAngleDeg: z.number().nullable().optional().transform(v => v ?? null),
   }).optional(),
+  /** A copy for stacking: the frames' IMAGETYP, and FILTER for flats, under Nebulis's names (fitsHeaderFix.ts). */
+  fits: z.object({
+    frameType: z.enum(['light', 'dark', 'flat', 'bias', 'flatDark']).nullable().optional(),
+    filter: z.string().max(60).nullable().optional(),
+  }).nullable().optional(),
 });
+
+/** `fits` as the download URL's query, which the token does not cover: it only changes the copy's headers. */
+function fitsQuery(fits: { frameType?: string | null; filter?: string | null } | null | undefined): string {
+  if (!fits) return '';
+  const q = new URLSearchParams();
+  if (fits.frameType) q.set('frameType', fits.frameType);
+  if (fits.filter) q.set('filter', fits.filter);
+  const s = q.toString();
+  return s ? `&${s}` : '';
+}
 
 router.post('/calibrations/download/link', strictRateLimiter, async (req: Request, res: Response) => {
   const parsed = CalibrationBundleLinkBodySchema.safeParse(req.body ?? {});
@@ -1768,7 +1784,7 @@ router.post('/calibrations/download/link', strictRateLimiter, async (req: Reques
     res.apiError(400, 'INVALID_BODY', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
   }
-  const { scope, folderName, key, share } = parsed.data;
+  const { scope, folderName, key, share, fits } = parsed.data;
   const selector: CalibrationBundleSelector = share ? { scope, folderName, key, share } : { scope, folderName, key };
   const found = await calibrationDownloadFiles(selector);
   if (!found) {
@@ -1782,7 +1798,7 @@ router.post('/calibrations/download/link', strictRateLimiter, async (req: Reques
   const token = mintDownloadToken(`/library/calibrations/download/${id}`);
 
   res.apiSuccess({
-    url: `/api/v1/library/calibrations/download/${id}?t=${encodeURIComponent(token)}`,
+    url: `/api/v1/library/calibrations/download/${id}?t=${encodeURIComponent(token)}${fitsQuery(fits)}`,
     filename: `${found.name}.zip`,
     expiresInMs: DOWNLOAD_TOKEN_TTL_MS,
   });
@@ -1811,10 +1827,11 @@ router.get('/calibrations/download/:id', strictRateLimiter, async (req: Request,
     });
     archive.pipe(res);
 
+    const fix = FileFixQuerySchema.safeParse(req.query);
     for (const f of found.files) {
-      if (fs.existsSync(f.path)) {
-        archive.file(f.path, { name: f.name });
-      }
+      if (!fs.existsSync(f.path)) continue;
+      if (fix.success && (fix.data.frameType || fix.data.filter) && isPlainFits(f.path)) archive.append(fixedFitsStream(f.path, fix.data), { name: f.name });
+      else archive.file(f.path, { name: f.name });
     }
 
     await archive.finalize();
@@ -2658,6 +2675,12 @@ router.get('/objects/:objectId/media', async (req: Request, res: Response) => {
 
 // ─── File download/view ───────────────────────────────────────────────────────
 
+/** Optional: what a stacking download of `/file` is (`frameType`) and the filter Nebulis groups it under (`filter`). */
+export const FileFixQuerySchema = z.object({
+  frameType: z.enum(['light', 'dark', 'flat', 'bias', 'flatDark']).nullable().optional(),
+  filter: z.string().max(60).nullable().optional(),
+});
+
 router.get('/file', async (req: Request, res: Response) => {
   const filePath = queryString(req.query.path);
   if (!filePath) {
@@ -2675,10 +2698,12 @@ router.get('/file', async (req: Request, res: Response) => {
   const mimeType = mimeTypeForExtension(result.name);
   const isInline = mimeType.startsWith('image/');
 
+  // A copy for stacking (the PixInsight connector): FILTER and IMAGETYP under Nebulis's names, see fitsHeaderFix.ts.
+  const fix = FileFixQuerySchema.safeParse(req.query);
   await sendLibraryFile(res, result.abs, {
     contentType: mimeType,
     contentDisposition: isInline ? undefined : contentDispositionHeader('attachment', result.name),
-  });
+  }, req, fix.success ? fix.data : null);
 });
 
 // ─── Video streaming (inline, byte-range) ────────────────────────────────────
@@ -3450,6 +3475,8 @@ interface ZipJobEntry {
   name: string;
   abs?: string;
   content?: string;
+  /** For a FITS frame: FILTER and IMAGETYP fixed in the copy (fitsHeaderFix.ts). */
+  fits?: FitsHeaderFix;
 }
 
 /**
@@ -3528,6 +3555,7 @@ function startZipJob(filename: string, entries: ZipJobEntry[]): { jobId: string;
 
   for (const entry of entries) {
     if (entry.content !== undefined) archive.append(entry.content, { name: entry.name });
+    else if (entry.abs && entry.fits && isPlainFits(entry.abs)) archive.append(fixedFitsStream(entry.abs, entry.fits), { name: entry.name });
     else if (entry.abs) archive.file(entry.abs, { name: entry.name });
   }
   archive.finalize().catch(() => { /* surfaced through the archive 'error' handler above */ });

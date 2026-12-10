@@ -56,7 +56,7 @@ describe('the frame list of a night that is not graded', () => {
     expect(text).not.toMatch(/Score|Stars|Width px|Elong|Noise|Signal|To decide|Not measured|Fair/i);
     expect([...host.querySelectorAll('[role="columnheader"]')].map(el => el.textContent)).toEqual(['Time', 'File']);
     expect([...host.querySelectorAll('[role="group"] button[aria-pressed]')].map(el => el.textContent?.replace(/\d+$/, '')))
-      .toEqual(['All', 'Rejected', 'Previews']);
+      .toEqual(['All', 'Not rejected', 'Rejected', 'Previews']);
     expect([...host.querySelectorAll('button')].some(b => /Export for stacking/.test(b.textContent ?? ''))).toBe(true);
     expect(api.queueFrameMeasuring).not.toHaveBeenCalled();
   });

@@ -246,6 +246,7 @@
         "bad": "Mauvaises",
         "flagged": "Signalées",
         "kept": "Conservées",
+        "notRejected": "Non écartées",
         "rejected": "Écartées",
         "all": "Toutes"
       },
@@ -254,6 +255,7 @@
         "bad": "Images jugées mauvaises par l’analyse (nuages, fort filé, mise au point perdue), décidées ou non.",
         "flagged": "Toute image avec un constat : jugée mauvaise, ou portant un signalement comme étoiles allongées ou taches du capteur. Y compris celles décidées.",
         "kept": "Images que vous avez gardées. Elles vont dans l’empilement même si elles sont signalées.",
+        "notRejected": "Toutes les images que vous n’avez pas écartées : les gardées et celles encore sans décision.",
         "rejected": "Images que vous avez rejetées. Elles restent sur le disque mais sont exclues de l’empilement.",
         "all": "Toutes les images de la nuit."
       },

@@ -413,10 +413,18 @@ function parseDwarfRawCalibrationFilename(name: string): CalibrationFrameInfo | 
  * rather than dropped.
  */
 export function parseCalibrationFilename(name: string): CalibrationFrameInfo | null {
-  return parseAsiairCalibrationFilename(name)
+  const info = parseAsiairCalibrationFilename(name)
     ?? parseDwarfMasterCalibrationFilename(name)
     ?? parseDwarfRawCalibrationFilename(name)
     ?? parseSeestarMasterCalibrationFilename(name);
+  if (info?.sensorTempC !== undefined && !isSensorTemperature(info.sensorTempC)) delete info.sensorTempC;
+  return info;
+}
+
+/** A sensor temperature, or a placeholder for none: ASTAP writes `CCD-TEMP = 999` (and `_999C` in its masters'
+ *  names) when it has no reading. No camera sensor reads ±999°C, so such a value is unknown (nebulis-app/nebulis#154). */
+export function isSensorTemperature(celsius: number): boolean {
+  return Number.isFinite(celsius) && Math.abs(celsius) < 999;
 }
 
 /** Dwarf 3's per-camera `CALI_FRAME` calibration subfolder, e.g.

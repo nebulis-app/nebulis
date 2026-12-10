@@ -246,6 +246,7 @@
         "bad": "Slecht",
         "flagged": "Gemarkeerd",
         "kept": "Bewaard",
+        "notRejected": "Niet afgewezen",
         "rejected": "Afgewezen",
         "all": "Alle"
       },
@@ -254,6 +255,7 @@
         "bad": "Opnamen die de analyse slecht vond (wolken, sterke sporen, focus kwijt), beslist of niet.",
         "flagged": "Elke opname met een bevinding: slecht beoordeeld, of met een markering zoals uitgerekte sterren of sensorvlekken. Ook beslist.",
         "kept": "Opnamen die je hebt bewaard. Ze gaan mee in de stack, ook als ze gemarkeerd zijn.",
+        "notRejected": "Alle opnamen die je niet hebt afgewezen: de bewaarde en die nog zonder beslissing.",
         "rejected": "Opnamen die je hebt afgewezen. Ze blijven op de schijf maar gaan niet mee in de stack.",
         "all": "Alle opnamen van de nacht."
       },

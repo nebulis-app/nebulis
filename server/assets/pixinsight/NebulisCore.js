@@ -171,6 +171,22 @@ var CALIBRATION_ISSUES = {
  * When the plan splits the lights into several rigs, each set carries its rig's folder (`rig`)
  * and a set two rigs share comes once per rig, so each rig's folder stands on its own.
  */
+/**
+ * A light's download as WBPP should read it: FILTER under the plan's filter name and IMAGETYP "Light Frame", in the
+ * copy only (the server keeps the file's size). An older firmware's "Duo-Band" and a newer one's "HO" then group as one.
+ */
+function lightFits(file) {
+   return { frameType: "light", filter: (file && (file.planFilter || file.filter)) || null };
+}
+
+/** `/library/file` for `libPath`, asking for the copy's FILTER and IMAGETYP when `fits` says what the frame is. */
+function libraryFileEndpoint(libPath, fits) {
+   var url = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+   if (fits && fits.frameType) url += "&frameType=" + encodeURIComponent(fits.frameType);
+   if (fits && fits.filter) url += "&filter=" + encodeURIComponent(fits.filter);
+   return url;
+}
+
 function calibrationBundlesFor(plan, filters) {
    var out = { bundles: [], problems: [], groups: 0 };
    var seen = {};
@@ -196,7 +212,7 @@ function calibrationBundlesFor(plan, filters) {
          if (seen[id]) continue;
          seen[id] = true;
          out.bundles.push({ type: types[t], name: cal.name, scope: cal.scope, folderName: cal.folderName, key: cal.key,
-                            share: share, fileCount: cal.fileCount, bytes: cal.bytes, rig: rig });
+                            share: share, fileCount: cal.fileCount, bytes: cal.bytes, rig: rig, groupFilter: grp.filter || null });
       }
       // Several groups of one night and filter (another gain, another rig) can raise the same issue: say it once.
       var issues = Array.isArray(grp.issues) ? grp.issues : [];
@@ -1224,7 +1240,7 @@ function NebulisClient(config) {
     * A signed link to a set's zip. With `share` ({ filter, cameraAngleDeg }, as the stacking plan gives them), only
     * that filter's and angle's files: the plan splits a set of flats shot through several filters.
     */
-   this.requestCalibrationDownloadLink = function(scope, folderName, key, share) {
+   this.requestCalibrationDownloadLink = function(scope, folderName, key, share, fits) {
       var body = {
          scope: (scope !== undefined && scope !== null) ? String(scope) : null,
          folderName: String(folderName || ""),
@@ -1232,6 +1248,8 @@ function NebulisClient(config) {
       };
       if (share) body.share = { filter: share.filter === undefined ? null : share.filter,
                                 cameraAngleDeg: share.cameraAngleDeg === undefined ? null : share.cameraAngleDeg };
+      // The copies' IMAGETYP, and a flat's FILTER, under the names Nebulis uses, so WBPP sorts and matches them.
+      if (fits) body.fits = { frameType: fits.frameType || null, filter: fits.filter || null };
       var res = this.request("POST", "/api/v1/library/calibrations/download/link", body);
       if (!res.ok) throw new Error(res.error || "Failed to request calibration bundle");
       return res.data; // { url: "/api/v1/library/calibrations/download/...", filename: "...", expiresInMs: ... }
@@ -1578,12 +1596,12 @@ function NebulisClient(config) {
     * resumed (the server answers Range requests). Throws unless the file ends up `expectedSize` long.
     * `onProgress(bytes)`, when given, gets the size of the part file while it grows.
     */
-   this.downloadLibraryFile = function(libPath, targetPath, expectedSize, onProgress) {
-      var t = this.startLibraryFile(libPath, targetPath, expectedSize);
+   this.downloadLibraryFile = function(libPath, targetPath, expectedSize, onProgress, fits) {
+      var t = this.startLibraryFile(libPath, targetPath, expectedSize, fits);
       if (t === null) {
          // No curl: PixInsight's own transfer, from the start (it cannot resume).
          var partPath = targetPath + ".part";
-         this.downloadFileToDisk("/api/v1/library/file?path=" + encodeURIComponent(libPath), partPath, onProgress);
+         this.downloadFileToDisk(libraryFileEndpoint(libPath, fits), partPath, onProgress);
          t = { target: targetPath, part: partPath, expected: expectedSize, proc: null, headerFile: "" };
       } else {
          var polledAt = 0;
@@ -1605,7 +1623,7 @@ function NebulisClient(config) {
     * side by side, each into its own `.part`. A `.part` already whole is not fetched again.
     * Returns null when curl cannot run (fast download off, or no curl): use `downloadLibraryFile`.
     */
-   this.startLibraryFile = function(libPath, targetPath, expectedSize) {
+   this.startLibraryFile = function(libPath, targetPath, expectedSize, fits) {
       var partPath = targetPath + ".part";
       var dir = File.extractDrive(targetPath) + File.extractDirectory(targetPath);
       if (!File.directoryExists(dir)) File.createDirectory(dir, true);
@@ -1619,7 +1637,7 @@ function NebulisClient(config) {
       if (have === expectedSize && expectedSize > 0) return t;
       if (!this.config.fastDownloadMode || typeof ExternalProcess === "undefined") return null;
 
-      var endpoint = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+      var endpoint = libraryFileEndpoint(libPath, fits);
       t.headerFile = this.writeCurlHeaderFile();
       var args = ["-s", "-S", "-L", "--fail", this.normalizeBaseUrl() + endpoint, "-o", partPath];
       if (have > 0) args.push("-C", "-");
@@ -2102,7 +2120,7 @@ NebulisDownload.prototype.fetchLights = function(plan) {
          item.index = ++next;
          var t = null;
          try {
-            t = client.startLibraryFile(item.file.path, item.target, item.file.size);
+            t = client.startLibraryFile(item.file.path, item.target, item.file.size, lightFits(item.file));
          } catch (startErr) {
             fail(item, startErr);
             continue;
@@ -2112,7 +2130,7 @@ NebulisDownload.prototype.fetchLights = function(plan) {
             try {
                client.downloadLibraryFile(item.file.path, item.target, item.file.size, function(bytes) {
                   self.progress.partial(bytes);
-               });
+               }, lightFits(item.file));
                done(item);
             } catch (e) {
                fail(item, e);
@@ -2198,7 +2216,8 @@ NebulisDownload.prototype.fetchCalibrations = function(calPlan) {
       var typeDir = calPlan.fetch[b].typeDir;
       var setDir = calPlan.fetch[b].setDir;
       try {
-         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key, cal.share);
+         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key, cal.share,
+            { frameType: cal.type, filter: cal.type === "flat" ? cal.groupFilter : null });
          var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
          this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " for " + cal.rig : "") + " (" + cal.fileCount + " file(s))...");
          ensureDirectory(typeDir);
@@ -2366,6 +2385,36 @@ function mergeManifest(old, fresh) {
    }
    out.totals = manifestTotals(out.groups, !!out.includeNotKept);
    out.downloads = (Array.isArray(old.downloads) ? old.downloads : (old.download ? [old.download] : [])).concat([fresh.download]);
+   return out;
+}
+
+/**
+ * The nights a download put in the object's folder, from the text of its manifest.json: [] when there is
+ * none, when it does not read, or when it is another object's.
+ */
+function manifestNights(text, objectId) {
+   if (!text) return [];
+   var m;
+   try { m = JSON.parse(text); } catch (e) { return []; }
+   if (!m || typeof m !== "object" || !Array.isArray(m.nights)) return [];
+   if (objectId && m.objectId && m.objectId !== objectId) return [];
+   return m.nights.filter(function(n) { return typeof n === "string"; }).sort();
+}
+
+/**
+ * The ticks of Publish's "Nights it was made from", by date: a night ticked or unticked by hand stays so;
+ * the others are the nights downloaded into the object's folder (its manifest.json), or, when none of the
+ * object's nights was, the nights ticked in the Library tab (nebulis-app/nebulis#149).
+ */
+function publishNightTicks(dates, downloaded, libraryTicked, byHand) {
+   var hand = byHand || {};
+   var fromDisk = (downloaded || []).filter(function(d) { return dates.indexOf(d) >= 0; });
+   var base = fromDisk.length > 0 ? fromDisk : (libraryTicked || []);
+   var out = {};
+   for (var i = 0; i < dates.length; ++i) {
+      var d = dates[i];
+      out[d] = hand[d] !== undefined ? !!hand[d] : base.indexOf(d) >= 0;
+   }
    return out;
 }
 
@@ -2579,6 +2628,7 @@ function estimateDownload(client, obj, pick, options, freeSpaceOf) {
       out.lights = { files: lightsPlan.fetch.length, bytes: lightsPlan.bytes, here: lightsPlan.skip.length };
       lightsRoom = lightsPlan.bytes;
    }
+   out.emptyNights = nightsWithoutFiles(pick.dates, lightsPlan);
 
    var calRoom = 0;
    if (withCalibration) {
@@ -2623,15 +2673,42 @@ function estimateDownload(client, obj, pick, options, freeSpaceOf) {
    return out;
 }
 
+/** The ticked nights with no sub-frame in the plan: in the library, the night has none (linked without sub-frames). */
+function nightsWithoutFiles(dates, lightsPlan) {
+   var has = {};
+   var lists = [lightsPlan.fetch || [], lightsPlan.skip || []];
+   for (var l = 0; l < lists.length; ++l) {
+      for (var i = 0; i < lists[l].length; ++i) has[lists[l][i].file.night] = true;
+   }
+   return (dates || []).filter(function(d) { return !has[d]; }).sort();
+}
+
+/** What to say of the ticked nights that have no sub-frame in the library, or "". */
+function emptyNightsText(nights) {
+   if (!nights || nights.length === 0) return "";
+   return (nights.length === 1 ? nights[0] + " has" : nights.join(", ") + " have") +
+          " no sub-frames in the library: link or import the folder again with sub-frames.";
+}
+
 /** The line under the download options: { text, warn }. `warn` when a disk has not enough room. */
 function downloadSizeText(est) {
    if (!est) return { text: "", warn: false };
+   var empty = emptyNightsText(est.emptyNights);
+   var r = downloadSizeLine(est, empty);
+   if (empty) r.text += " " + empty;
+   return r;
+}
+
+function downloadSizeLine(est, empty) {
    var parts = [];
    if (est.lights.files > 0) parts.push(est.lights.files + " sub-frame(s), " + formatBytes(est.lights.bytes));
    if (est.calibration && est.calibration.sets > 0) {
       parts.push(est.calibration.sets + " calibration set(s), " + formatBytes(est.calibration.bytes));
    }
    if (parts.length === 0) {
+      if (empty && est.lights.here === 0 && !(est.calibration && est.calibration.here > 0)) {
+         return { text: "Nothing to download.", warn: false };
+      }
       return { text: "Nothing to download: the ticked nights are here already" +
                      (est.calibration && est.calibration.here > 0 ? ", with their calibration." : "."), warn: false };
    }
@@ -3423,8 +3500,10 @@ var CONNECTOR_HELP = [
    { id: "library", title: "Library & Download",
      html: "<p>Pick an object in the list (<b>Search:</b> takes a name, a catalog number or an alias such as Crescent), " +
            "then tick what to download.</p>" +
-           "<ul><li>The nights list: each night with its filters, sub-frames and rig. Nights already downloaded come unticked: " +
-           "<b>Tick new only</b> ticks the others, <b>Tick all</b> ticks them all.</li>" +
+           "<ul><li>The nights list: each night with its filters, sub-frames and rig (\"-\" when the night has no telescope, " +
+           "as a linked folder's nights). Nights already downloaded come unticked: " +
+           "<b>Tick new only</b> ticks the others, <b>Tick all</b> ticks them all. A night with <i>none in the library</i> " +
+           "has no sub-frames to download: link or import its folder again with <i>Include sub-frames</i> ticked.</li>" +
            "<li><b>Filters</b>: the ones to download from those nights.</li>" +
            "<li><b>Kept sub-frames only</b> leaves out the frames rejected in Nebulis, by you or by Frame Analysis.</li>" +
            "<li><b>With matching darks, flats and bias</b> also downloads the calibration Nebulis matches to these lights, " +
@@ -3456,7 +3535,9 @@ var CONNECTOR_HELP = [
            "in parts and resume after a cut.</li>" +
            "<li><b>Refresh Server Project Files</b> lists what the object already holds.</li></ul>" +
            "<p><b>Publish the finished picture</b>: open the picture in PixInsight, give it a title, choose the format and " +
-           "the nights it was made from, then <b>Publish to Nebulis</b>. <b>Mark the object as Processed</b> sets its " +
+           "the nights it was made from (the nights downloaded into the object's folder come ticked, or, before any " +
+           "download, the ones ticked in Library & Download; a tick you change stays), then <b>Publish to Nebulis</b>. " +
+           "<b>Mark the object as Processed</b> sets its " +
            "status. <b>With its processing history</b> sends the processes applied to the picture, in order, as its " +
            "notes in Nebulis. Publishing and uploading need an admin API key.</p>" +
            "<p>A picture with an astrometric solution (ImageSolver, or WBPP's) says where it points: when the object picked " +
@@ -3857,7 +3938,6 @@ if (typeof module !== "undefined" && module.exports) {
       freeSpaceCommand: freeSpaceCommand,
       parseFreeSpace: parseFreeSpace,
       estimateDownload: estimateDownload,
-      downloadSizeText: downloadSizeText,
       planNewNights: planNewNights,
       runNewNights: runNewNights,
       newNightsPlanText: newNightsPlanText,
@@ -3870,6 +3950,8 @@ if (typeof module !== "undefined" && module.exports) {
       API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,
+      lightFits: lightFits,
+      libraryFileEndpoint: libraryFileEndpoint,
       calibrationSetType: calibrationSetType,
       calibrationTypeLabel: calibrationTypeLabel,
       calibrationSetFilters: calibrationSetFilters,
@@ -3888,6 +3970,11 @@ if (typeof module !== "undefined" && module.exports) {
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,
       downloadedNights: downloadedNights,
+      manifestNights: manifestNights,
+      publishNightTicks: publishNightTicks,
+      nightsWithoutFiles: nightsWithoutFiles,
+      emptyNightsText: emptyNightsText,
+      downloadSizeText: downloadSizeText,
       powershellEncoded: powershellEncoded,
       discoveryCommands: discoveryCommands,
       parseDiscoveryReplies: parseDiscoveryReplies,

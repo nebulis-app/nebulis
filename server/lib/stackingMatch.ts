@@ -44,6 +44,7 @@
  */
 
 import { zonedDateTimeToUtc } from './timezone.js';
+import { dwarfDeviceName } from './dwarfFilters.js';
 
 export type CalType = 'bias' | 'dark' | 'flat' | 'flatDark';
 
@@ -181,7 +182,8 @@ const sameExposure = (a: number | null, b: number | null) =>
 const sameSetting = (a: number | null, b: number | null) => a === null || b === null || a === b;
 const sameOffset = (a: { offset?: number | null }, b: { offset?: number | null }) => sameSetting(a.offset ?? null, b.offset ?? null);
 const normFilter = (f: string | null) => (f ?? '').trim().toLowerCase() || null;
-const normName = (s: string | null) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '') || null;
+// A DWARF's old and new firmware names are one device (dwarfDeviceName).
+const normName = (s: string | null) => dwarfDeviceName(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '') || null;
 
 /** Two header names for the same device: equal once punctuation is dropped,
  *  or one contains the other (`ZWO ASI585MC` / `ZWO ASI585MC Air`), since

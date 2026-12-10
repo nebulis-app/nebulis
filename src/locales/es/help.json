@@ -395,7 +395,7 @@
     "step2Alt": "La franja de la noche sobre la lista de subtomas, con una vista previa abierta de un fotograma marcado",
     "step2Caption": "Subtomas → Franja y vista previa",
     "step3Title": "Conservar, rechazar o descartar",
-    "step3Body": "Marca un fotograma como Conservar, Rechazar, o haz que vuelva a seguir su nota. En el visor de imágenes, pulsa K para conservar y X para rechazar. Selecciona los fotogramas malos y descártalos para liberar espacio. Un fotograma de una carpeta vinculada pregunta antes. También puedes exportar los números de una noche como CSV con una columna accepted, para scripts de PixInsight o Siril.",
+    "step3Body": "Marca un fotograma como Conservar, Rechazar, o haz que vuelva a seguir su nota. En el visor de imágenes, pulsa K para conservar y X para rechazar. Selecciona los fotogramas malos y descártalos para liberar espacio. Un fotograma de una carpeta vinculada pregunta antes. También puedes exportar los números de una noche como CSV con una columna accepted, para scripts de PixInsight o Siril. En la lista, Mayús+clic en la casilla de una imagen marca todas desde la última en la que hiciste clic, y Seleccionar → No descartadas toma todas las que no descartaste.",
     "step3Alt": "La lista de subtomas con varios fotogramas seleccionados y el botón Descartar visible",
     "step3Caption": "Subtomas → Conservar y rechazar",
     "step4Title": "Analizar un objeto entero",

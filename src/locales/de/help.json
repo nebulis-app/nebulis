@@ -395,7 +395,7 @@
     "step2Alt": "Der Nachtstreifen über der Subframe-Liste mit geöffneter Vorschau eines markierten Frames",
     "step2Caption": "Subframes → Streifen und Vorschau",
     "step3Title": "Behalten, verwerfen oder löschen",
-    "step3Body": "Markieren Sie einen Frame mit „Behalten“, „Verwerfen“ oder wieder so, dass er seiner Note folgt. Im Bildbetrachter behalten Sie mit K und verwerfen mit X. Wählen Sie schlechte Frames aus und löschen Sie sie, um Platz zu schaffen. Bei einem Frame in einem verknüpften Ordner wird vorher nachgefragt. Außerdem können Sie die Zahlen einer Nacht als CSV mit einer Spalte „accepted“ exportieren, für PixInsight- oder Siril-Skripte.",
+    "step3Body": "Markieren Sie einen Frame mit „Behalten“, „Verwerfen“ oder wieder so, dass er seiner Note folgt. Im Bildbetrachter behalten Sie mit K und verwerfen mit X. Wählen Sie schlechte Frames aus und löschen Sie sie, um Platz zu schaffen. Bei einem Frame in einem verknüpften Ordner wird vorher nachgefragt. Außerdem können Sie die Zahlen einer Nacht als CSV mit einer Spalte „accepted“ exportieren, für PixInsight- oder Siril-Skripte. In der Liste setzt Umschalt+Klick auf das Kästchen eines Bildes Häkchen bei allen Bildern seit dem zuletzt angeklickten, und Auswählen → Nicht verworfen nimmt alle Bilder, die Sie nicht verworfen haben.",
     "step3Alt": "Die Subframe-Liste mit mehreren ausgewählten Frames und sichtbarer Schaltfläche „Verwerfen…“",
     "step3Caption": "Subframes → Behalten und verwerfen",
     "step4Title": "Ein ganzes Objekt analysieren",

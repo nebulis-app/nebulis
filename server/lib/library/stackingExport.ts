@@ -36,6 +36,7 @@ import {
   sameCamera,
 } from '../stackingMatch.js';
 import { listCalibrationLibrary, calibrationBundleName, resolveFrameType, type CalibrationFile } from './calibrationScan.js';
+import { isSensorTemperature } from './calibrationFolders.js';
 import { resolveAttachmentsForSession } from './calibrationAttachments.js';
 import { buildSessionReport } from '../frameAnalysis/service.js';
 import { cameraAngleOf } from '../cameraAngle.js';
@@ -199,7 +200,8 @@ export function readLightSettings(
     exposureSec: exposure !== null && exposure > 0 ? exposure : null,
     gain: num(values['GAIN']) ?? fromName(/_gain(\d+)/i),
     binning: num(values['XBINNING']) ?? fromName(/_Bin(\d+)/i),
-    sensorTempC: num(values['CCD-TEMP'] ?? values['TEMPERAT']) ?? fromName(/_(-?\d+(?:[._]\d+)?)C(?:_|\.)/),
+    sensorTempC: [num(values['CCD-TEMP'] ?? values['TEMPERAT']), fromName(/_(-?\d+(?:[._]\d+)?)C(?:_|\.)/)]
+      .find((t): t is number => t !== null && isSensorTemperature(t)) ?? null,
   };
 }
 

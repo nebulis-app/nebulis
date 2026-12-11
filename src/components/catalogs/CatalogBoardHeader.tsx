@@ -8,7 +8,7 @@
  * line. The type breakdown is a filter in the toolbar, not a figure here.
  */
 import { Link } from 'react-router-dom';
-import { Images, Sparkles } from 'lucide-react';
+import { BookImage, Images, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '../../lib/formatLocale';
 import { PageTitleRow } from '../ui/PageTitleRow';
@@ -24,12 +24,14 @@ interface Props {
   catalogId?: string;
   /** Null when the observer has no location set, or nothing is left to plan. */
   onPlan: (() => void) | null;
+  /** A new book with the objects imaged in this catalog; null when none is. */
+  bookHref?: string | null;
 }
 
 const ACTION_BTN = 'inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium ring-1 ring-inset transition-colors sm:px-4';
 
 export function CatalogBoardHeader({
-  label, total, imagedCount, imagedInFrameCount = 0, isDark, catalogId, onPlan,
+  label, total, imagedCount, imagedInFrameCount = 0, isDark, catalogId, onPlan, bookHref = null,
 }: Props) {
   const { t } = useTranslation('catalogs');
   // Only the progress: what is left to image is the Remaining tab right below.
@@ -63,6 +65,21 @@ export function CatalogBoardHeader({
             >
               <Images className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{t('catalogPanel.myCatalogShort')}</span>
+            </Link>
+          )}
+          {bookHref && (
+            <Link
+              to={bookHref}
+              aria-label={t('books.start.fromCatalog', { label })}
+              title={t('books.start.fromCatalog', { label })}
+              className={`${ACTION_BTN} ${
+                isDark
+                  ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800'
+                  : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <BookImage className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">{t('books.start.button')}</span>
             </Link>
           )}
           {onPlan && (

@@ -1150,6 +1150,14 @@
     "step3Title": "Imprimer le journal de bord",
     "step3Body": "Sur la page Journal de bord, Imprimer / PDF imprime les entrées telles qu'elles y sont filtrées. Dans la boîte d'impression, choisissez Enregistrer au format PDF pour un fichier.",
     "step3Alt": "Le journal de bord en feuille imprimable, nuit par nuit",
-    "step3Caption": "Journal de bord → Imprimer / PDF"
+    "step3Caption": "Journal de bord → Imprimer / PDF",
+    "step4Title": "Un objet en une page à garder",
+    "step4Body": "Sur la page d'un objet, le menu … propose aussi Imprimer en page : la photo aussi grande que la page le permet, ce qu'est l'objet, et les nuits passées dessus avec la Lune et la météo. Au-dessus de la page, choisissez la photo, le format (A4, A5, Lettre US ou carré), une page claire ou sombre, et ce qu'elle montre. Rien n'y indique d'où vous avez photographié.",
+    "step4Alt": "Un objet imprimé en page, avec sa photo, ses informations et ses nuits",
+    "step4Caption": "Page de l'objet → … → Imprimer en page",
+    "step5Title": "Un livre d'objets",
+    "step5Body": "Dans Catalogues, Livres rassemble plusieurs objets en un livre : une couverture avec une image, un sommaire avec les numéros de page, une introduction facultative, un chapitre par objet et un index par constellation ou par catalogue. Ajoutez les objets un par un, ou tout un catalogue, une année ou tout ce qui est photographié d'un coup, puis gardez votre ordre ou triez-les par numéro de catalogue, première nuit ou constellation. Le livre est enregistré : vous pouvez le réimprimer après de nouvelles nuits. Pour un imprimeur ou un service de livres photo, les options au-dessus du livre imprimé ajoutent un fond perdu et des traits de coupe, rendent le nombre de pages pair ou impriment la couverture à part, et signalent les images qui s'imprimeraient sous 300 dpi. Un livre peut aussi se commencer depuis la page d'un catalogue (Faire un livre, avec les objets que vous y avez photographiés) ou depuis le menu … d'un objet (Faire un livre…, avec cet objet en couverture).",
+    "step5Alt": "Un livre d'objets : sa couverture, son sommaire et un chapitre",
+    "step5Caption": "Catalogues → Livres"
   }
 }

@@ -1129,6 +1129,70 @@
     },
     "hardware": "Hardware"
   },
+  "objectStory": {
+    "menu": "Print as a page",
+    "menuTitle": "This object as a page to keep: its picture, what it is, and the nights spent on it",
+    "makeBook": "Make a book…",
+    "makeBookTitle": "Start a new book with this object on its cover",
+    "options": {
+      "picture": "Picture",
+      "paper": "Page size",
+      "tone": "Colors",
+      "parts": "What the page shows"
+    },
+    "paper": {
+      "a4": "A4 page",
+      "a5": "A5 page",
+      "letter": "US Letter page",
+      "square": "Square page"
+    },
+    "tone": {
+      "light": "Light page",
+      "dark": "Dark page"
+    },
+    "parts": {
+      "picture": "Picture",
+      "about": "About the object",
+      "work": "Nights and integration",
+      "conditions": "Moon and weather",
+      "notes": "Night notes"
+    },
+    "noPicture": "No processed picture of this object yet.",
+    "about": "About the object",
+    "work": "The work",
+    "notes": "Notes",
+    "facts": {
+      "type": "Type",
+      "constellation": "Constellation",
+      "magnitude": "Magnitude",
+      "size": "Apparent size",
+      "distance": "Distance",
+      "ra": "Right ascension",
+      "dec": "Declination",
+      "alsoKnownAs": "Also known as",
+      "nights": "Nights",
+      "integration": "Integration",
+      "frames": "Frames",
+      "span": "From first to last night",
+      "rig": "Telescopes",
+      "filters": "By filter"
+    },
+    "lightYears": "{{value}} light-years",
+    "noFilter": "No filter",
+    "table": {
+      "night": "Night",
+      "rig": "Telescope",
+      "integration": "Integration",
+      "moon": "Moon lit",
+      "weather": "Weather",
+      "year": "Year",
+      "nights": "Nights",
+      "moonMean": "Moon lit (mean)",
+      "cloudsMean": "Clouds (mean)"
+    },
+    "clouds": "{{percent}} % clouds",
+    "humidity": "{{percent}} % humidity"
+  },
   "rigTrends": {
     "pageTitle": "{{name}} across nights",
     "pageTitleBare": "Rig across nights",

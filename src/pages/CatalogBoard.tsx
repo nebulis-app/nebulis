@@ -22,6 +22,7 @@ import { classifyFit, objectExtentArcmin, type FitAssessment } from '../lib/tele
 import { compareBy } from '../lib/catalogSort';
 import { getCatalogMeta } from '../lib/catalogMeta';
 import { maxAltitudeForDec } from '../lib/catalogVisibility';
+import { imagedOfCatalog, newBookHref } from '../lib/book';
 import { CatalogBoardHeader } from '../components/catalogs/CatalogBoardHeader';
 import { CatalogToolbar, type SortKey, type StatusFilter } from '../components/catalogs/CatalogToolbar';
 import { CatalogTile } from '../components/catalogs/CatalogTile';
@@ -198,6 +199,10 @@ export function CatalogBoard() {
     !getCatalogMeta(catalog)?.boardOnly &&
     observerLat != null && observerLon != null && progress.objects.some(o => !o.isImaged);
 
+  // A book of what is imaged in this catalog, in catalog order, titled after it.
+  const imagedIds = imagedOfCatalog(progress.objects);
+  const bookHref = imagedIds.length ? newBookHref({ title: progress.label, objectIds: imagedIds, order: 'catalog' }) : null;
+
   return (
     <div className="flex flex-col min-h-0 -mb-8">
       <CatalogBoardHeader
@@ -208,6 +213,7 @@ export function CatalogBoard() {
         isDark={isDark}
         catalogId={catalog}
         onPlan={canPlan ? () => setPlanOpen(true) : null}
+        bookHref={bookHref}
       />
 
       {/* A direct child of the page's column: in a wrapper of its own height, the toolbar would have nowhere to stick. */}

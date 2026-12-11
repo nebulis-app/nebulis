@@ -19,7 +19,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal,
+  BookImage, BookPlus, CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal,
   PackageCheck, Pencil, Play, PlusCircle, Printer, RefreshCw, Shuffle, Star, Telescope, Trash2,
 } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
@@ -134,6 +134,10 @@ interface Props {
   onPlan: (() => void) | null;
   /** Opens the object's printable report. */
   onPrint?: (() => void) | null;
+  /** Opens the object as a page to keep: its picture, what it is, and the nights spent on it. */
+  onPrintStory?: (() => void) | null;
+  /** Starts a new book with this object on its cover. */
+  onMakeBook?: (() => void) | null;
   onEditDetails: (() => void) | null;
   onDelete: (() => void) | null;
   /** Opens the Reclassify modal: move everything under this object to a
@@ -173,7 +177,7 @@ export function ObjectHero({
   isFavorite, onToggleFavorite,
   processingStatus, onChangeProcessingStatus,
   onAddObservation, nextStep = null, onCompare, onCombine, onStackingExport, onFraming, onDownloadAll, downloadPending = false, onSyncAllSubframes,
-  onPlan, onPrint = null, onEditDetails, onDelete, onReclassify,
+  onPlan, onPrint = null, onPrintStory = null, onMakeBook = null, onEditDetails, onDelete, onReclassify,
   objectId, hideTargetActions = false,
 }: Props) {
   const { t } = useTranslation('library');
@@ -278,6 +282,12 @@ export function ObjectHero({
   }
   if (onPrint) {
     demotedActions.push({ id: 'print', icon: Printer, label: tObs('observationDetail.hero.print'), title: tObs('printReport.object.printTitle'), onSelect: onPrint });
+  }
+  if (onPrintStory) {
+    demotedActions.push({ id: 'print-story', icon: BookImage, label: tObs('objectStory.menu'), title: tObs('objectStory.menuTitle'), onSelect: onPrintStory });
+  }
+  if (onMakeBook) {
+    demotedActions.push({ id: 'make-book', icon: BookPlus, label: tObs('objectStory.makeBook'), title: tObs('objectStory.makeBookTitle'), onSelect: onMakeBook });
   }
 
 

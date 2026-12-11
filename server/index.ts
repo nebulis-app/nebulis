@@ -21,6 +21,8 @@ import { catalogRouter } from './routes/catalog.js';
 import { settingsRouter } from './routes/settings.js';
 import { openapiRouter } from './routes/openapi.js';
 import { storageRouter } from './routes/storage.js';
+import { storageGdriveBackupRouter } from './routes/storageGdrive.js';
+import { uploadSnapshotsToGdriveInBackground } from './lib/archive/gdrive/driveArchive.js';
 import { notesRouter } from './routes/notes.js';
 import { objectNotesRouter } from './routes/objectNotes.js';
 import { telescopesRouter } from './routes/telescopes.js';
@@ -71,6 +73,7 @@ import { pixinsightRepoRouter } from './routes/pixinsightRepo.js';
 import { startPackUpdateChecker } from './lib/catalogPack/updater.js';
 import { startPlannerNightlyScheduler } from './lib/plannerNightlyPrefetch.js';
 import { startArchiveScheduler } from './lib/archive/archiveScheduler.js';
+import { startGdriveBackupScheduler } from './lib/archive/gdrive/gdriveBackupRunner.js';
 import { runPostImport } from './lib/library/postImport.js';
 import { startEventLoopMonitor } from './lib/eventLoopMonitor.js';
 import { startForecastRefresh } from './lib/forecastCache.js';
@@ -201,6 +204,9 @@ if (startupBackupOutcome.status === 'created') {
       `to ${APP_VERSION}: ${backup.name}.`,
     metadata: { backupName: backup.name, sizeBytes: backup.sizeBytes, previousVersion, currentVersion: APP_VERSION, pruned },
   });
+  // Off the machine too, when the Google Drive backup is on. In the background:
+  // startup must not wait on the network.
+  uploadSnapshotsToGdriveInBackground('upgrade');
 } else if (startupBackupOutcome.status === 'failed') {
   logEvent({
     category: 'system',
@@ -434,6 +440,8 @@ v1.use('/settings', settingsRouter);
 
 // Feature routes
 v1.use('/storage', storageRouter);
+// The Google Drive backup, a destination of its own next to the disk archive.
+v1.use('/storage', storageGdriveBackupRouter);
 v1.use('/notes', notesRouter);
 v1.use('/object-notes', objectNotesRouter);
 v1.use('/telescopes/:id/control', telescopeControlRouter);
@@ -1058,3 +1066,4 @@ scheduleAutoImport();
 // without a restart and nothing has to remember to re-arm it.
 startArchiveScheduler();
 startSatelliteCatalogRefresh();
+startGdriveBackupScheduler();

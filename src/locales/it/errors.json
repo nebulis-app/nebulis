@@ -55,6 +55,7 @@
     "TMP_NOT_FOUND": "Sessione di caricamento non trovata. Ricomincia da capo.",
     "UNSUPPORTED_PLATFORM": "Su questa piattaforma la libreria non può trovarsi su una condivisione di rete.",
     "ARCHIVE_DISABLED": "L'archivio è disattivato, quindi non è stato scritto né eliminato nulla. Attivalo in Impostazioni, nella scheda Archivio.",
-    "ARCHIVE_RETENTION_DISABLED": "La pulizia automatica è disattivata, quindi non è stato eliminato nulla. Attivala nelle impostazioni dell'archivio."
+    "ARCHIVE_RETENTION_DISABLED": "La pulizia automatica è disattivata, quindi non è stato eliminato nulla. Attivala nelle impostazioni dell'archivio.",
+    "GDRIVE_API_DISABLED": "L'API di Google Drive è disattivata nel progetto Google Cloud di questo client. Attivala (passaggio 2 della guida alla configurazione), attendi un minuto, poi riprova."
   }
 }

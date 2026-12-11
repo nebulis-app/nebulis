@@ -841,6 +841,7 @@ export function ObjectDetail() {
         imageFailed={headerImgError}
         onImageError={handleHeaderImgError}
         onEditImage={isAdmin ? () => setGalleryModalOpen(true) : null}
+        onWritePost={isAdmin ? () => navigate(`/blog/new?kind=picture&object=${encodeURIComponent(activeObjectId)}&title=${encodeURIComponent(displayName)}`) : null}
         telescopes={heroTelescopes}
         metrics={metrics}
         integrationGoal={integrationGoal}

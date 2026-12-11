@@ -66,6 +66,7 @@
     "jsonwebtoken": "^9.0.3",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.87.0",
+    "marked": "^18.4.0",
     "multer": "^2.5.0",
     "openid-client": "6.9.1",
     "pino": "^9.14.0",

@@ -50,6 +50,7 @@ const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: 
 const NightReport = lazyRoute(() => import('./pages/print/NightReport').then(m => ({ default: m.NightReport })));
 const ObjectReport = lazyRoute(() => import('./pages/print/ObjectReport').then(m => ({ default: m.ObjectReport })));
 const LogbookReport = lazyRoute(() => import('./pages/print/LogbookReport').then(m => ({ default: m.LogbookReport })));
+const SeasonPage = lazyRoute(() => import('./pages/SeasonPage').then(m => ({ default: m.SeasonPage })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
 const SkyMapPage = lazyRoute(() => import('./pages/SkyMapPage').then(m => ({ default: m.SkyMapPage })));
@@ -210,6 +211,7 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/print/object/:objectId" element={<ObjectReport />} />
                 <Route path="/print/logbook" element={<LogbookReport />} />
                 <Route path="/telescopes/:id/trends" element={<RigTrends />} />
+                <Route path="/season" element={<SeasonPage />} />
                 <Route path="/backup" element={<BackupStatus />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/control" element={<ControlCenter />} />

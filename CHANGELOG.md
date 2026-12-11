@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Retrospective:** look back on a year, the last 12 months or any dates: hours by month, telescope and filter, the objects imaged (new ones and finished ones), the pictures added, the best nights, and clear nights against nights lost to clouds at your site. Open **Retrospective** from the **Observations** page, or add it to the navigation bar from **Settings -> General -> Navigation bar**. Nights from before Nebulis kept the forecast are looked up once in the Open-Meteo weather archive. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.3 (343) - December 5th, 2026
 ### New
 - **ASIAIR night alerts:** a message when guiding is lost, an autofocus fails or focus drifts, and again when it is over. (thanks [@jjmartres](https://github.com/jjmartres))

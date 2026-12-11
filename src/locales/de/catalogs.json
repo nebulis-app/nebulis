@@ -692,6 +692,23 @@
     "introduction": "Einleitung",
     "index": "Register",
     "indexOther": "Sonstige",
-    "measuring": "Seiten werden gezählt…"
+    "measuring": "Seiten werden gezählt…",
+    "shop": {
+      "title": "Für eine Druckerei",
+      "bleed": "Beschnittzugabe",
+      "noBleed": "Keine",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Schnittmarken",
+      "even": "Gerade Seitenzahl",
+      "part": "Drucken",
+      "parts": {
+        "all": "Ganzes Buch",
+        "cover": "Nur Umschlag",
+        "inside": "Nur Innenseiten"
+      },
+      "pages_one": "{{count}} Seite",
+      "pages_other": "{{count}} Seiten",
+      "lowRes": "Unter {{dpi}} dpi in ihrer Druckgröße: {{list}}."
+    }
   }
 }

@@ -692,6 +692,23 @@
     "introduction": "Introduzione",
     "index": "Indice",
     "indexOther": "Altri",
-    "measuring": "Conteggio delle pagine…"
+    "measuring": "Conteggio delle pagine…",
+    "shop": {
+      "title": "Per una tipografia",
+      "bleed": "Abbondanza",
+      "noBleed": "Nessuna",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Segni di taglio",
+      "even": "Numero di pagine pari",
+      "part": "Stampa",
+      "parts": {
+        "all": "Tutto il libro",
+        "cover": "Solo la copertina",
+        "inside": "Solo le pagine interne"
+      },
+      "pages_one": "{{count}} pagina",
+      "pages_other": "{{count}} pagine",
+      "lowRes": "Sotto i {{dpi}} dpi alla dimensione di stampa: {{list}}."
+    }
   }
 }

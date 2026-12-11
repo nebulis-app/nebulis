@@ -692,6 +692,23 @@
     "introduction": "Inleiding",
     "index": "Register",
     "indexOther": "Overige",
-    "measuring": "Pagina's tellen…"
+    "measuring": "Pagina's tellen…",
+    "shop": {
+      "title": "Voor een drukkerij",
+      "bleed": "Afloop",
+      "noBleed": "Geen",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Snijtekens",
+      "even": "Even aantal pagina's",
+      "part": "Afdrukken",
+      "parts": {
+        "all": "Het hele boek",
+        "cover": "Alleen de omslag",
+        "inside": "Alleen de binnenpagina's"
+      },
+      "pages_one": "{{count}} pagina",
+      "pages_other": "{{count}} pagina's",
+      "lowRes": "Onder {{dpi}} dpi op hun afdrukformaat: {{list}}."
+    }
   }
 }

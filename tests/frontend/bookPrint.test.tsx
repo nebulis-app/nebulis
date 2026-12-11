@@ -138,14 +138,15 @@ describe('a book printed', () => {
     expect(lines(host.querySelector('[data-book-part="contents"]'))).toEqual([
       'Introduction 3', 'Andromeda Galaxy M31 4', 'Pinwheel Galaxy M101 5', 'North America Nebula NGC7000 6', 'Index 7',
     ]);
-    expect(host.querySelector('style')?.textContent).toContain('size: A5');
-    expect(host.querySelector('style')?.textContent).toContain('counter(page)');
+    expect(host.querySelector('style')?.textContent).toContain('size: 148mm 210mm; margin: 0;');
+    // Each sheet carries its own number, drawn for print: the contents' sheet is page 2.
+    expect(host.querySelector('[data-book-part="contents"] [aria-hidden="true"] div')?.textContent).toBe('2');
   });
 
   it('prints the chapters in the order asked, and the index by constellation', async () => {
     await render('/print/book/book-1');
     const chapters = [...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part'));
-    expect(chapters).toEqual(['contents', 'intro', 'M31', 'M101', 'NGC7000', 'index']);
+    expect(chapters).toEqual(['cover', 'contents', 'intro', 'M31', 'M101', 'NGC7000', 'index']);
     expect(host.querySelector('[data-book-part="intro"]')?.querySelectorAll('p').length).toBe(2);
     const index = host.querySelector('[data-book-part="index"]');
     expect([...(index?.querySelectorAll('h3') ?? [])].map(h => h.textContent)).toEqual(['Andromeda', 'Cygnus', 'Ursa Major']);
@@ -156,6 +157,29 @@ describe('a book printed', () => {
     await render('/print/book/book-1');
     const text = host.querySelector('[data-print-document]')?.textContent ?? '';
     for (const secret of ['Secret Garden', '48.85', '2.35', 'Light_M31', 'IMG_secret_name']) expect(text).not.toContain(secret);
+  });
+
+  it('for a print shop, adds the bleed and the marks band to each sheet', async () => {
+    await render('/print/book/book-1?bleed=3&marks=1');
+    const css = host.querySelector('style')?.textContent ?? '';
+    // A5 148 x 210 mm, plus 3 mm of bleed and 10 mm for the marks on each side.
+    expect(css).toContain('size: 174mm 236mm; margin: 0;');
+    expect(css).toContain('--edge: 13mm; --bleed: 3mm; --slug: 10mm; --sheet-h: 236mm;');
+    // Eight mark lines per sheet; the contents take one sheet.
+    expect(host.querySelectorAll('[data-book-part="contents"] .bg-black').length).toBe(8);
+  });
+
+  it('prints the cover alone, or the inside alone, and evens the count when asked', async () => {
+    await render('/print/book/book-1?part=cover');
+    expect([...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part'))).toEqual(['cover']);
+    act(() => root?.unmount());
+    // Inside alone: contents, introduction, three chapters and the index make 6 pages, already even.
+    await render('/print/book/book-1?part=inside&even=1');
+    expect([...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part'))).toEqual(['contents', 'intro', 'M31', 'M101', 'NGC7000', 'index']);
+    act(() => root?.unmount());
+    // The whole book is 7 pages with its cover: one blank page makes it 8.
+    await render('/print/book/book-1?even=1');
+    expect(host.querySelector('[data-book-part="blank"]')).not.toBeNull();
   });
 
   it('says so when the book no longer exists', async () => {

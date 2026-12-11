@@ -165,3 +165,79 @@ export function appendIds(current: string[], more: string[]): string[] {
   const seen = new Set(current);
   return [...current, ...more.filter(id => !seen.has(id) && (seen.add(id), true))];
 }
+
+/** Bleed a print shop may ask for, in mm: none, 3 (most photo-book services) or 5. */
+export const BOOK_BLEEDS_MM = [0, 3, 5] as const;
+export type BookBleed = (typeof BOOK_BLEEDS_MM)[number];
+/** What one print run holds: the whole book, the cover alone, or the inside pages alone (a cover printed apart). */
+export const BOOK_PRINT_PARTS = ['all', 'cover', 'inside'] as const;
+export type BookPrintPart = (typeof BOOK_PRINT_PARTS)[number];
+
+/** How a book is printed for a print shop. Lives in the address, like the one-object page's options. */
+export interface PrintShop {
+  bleedMm: BookBleed;
+  /** Crop marks in a white band around each sheet, outside the bleed. */
+  marks: boolean;
+  /** A blank page at the end when the count is odd (most bound books need an even count). */
+  even: boolean;
+  part: BookPrintPart;
+}
+
+export const DEFAULT_PRINT_SHOP: PrintShop = { bleedMm: 0, marks: false, even: false, part: 'all' };
+
+export function parsePrintShop(params: URLSearchParams): PrintShop {
+  const bleed = Number(params.get('bleed'));
+  const part = params.get('part');
+  return {
+    bleedMm: (BOOK_BLEEDS_MM as readonly number[]).includes(bleed) ? (bleed as BookBleed) : 0,
+    marks: params.get('marks') === '1',
+    even: params.get('even') === '1',
+    part: (BOOK_PRINT_PARTS as readonly string[]).includes(part ?? '') ? (part as BookPrintPart) : 'all',
+  };
+}
+
+/** The options as address parameters; the defaults are left out. */
+export function printShopToParams(o: PrintShop): URLSearchParams {
+  const p = new URLSearchParams();
+  if (o.bleedMm) p.set('bleed', String(o.bleedMm));
+  if (o.marks) p.set('marks', '1');
+  if (o.even) p.set('even', '1');
+  if (o.part !== 'all') p.set('part', o.part);
+  return p;
+}
+
+/** Room outside the bleed for the crop marks, in mm. */
+export const BOOK_SLUG_MM = 10;
+
+/** One printed sheet, in mm: the page as trimmed, plus the bleed, plus the band for the marks. */
+export interface Sheet {
+  bleed: number;
+  slug: number;
+  /** From the sheet's edge to the trimmed page's edge: slug + bleed. */
+  edge: number;
+  width: number;
+  height: number;
+}
+
+export function sheetOf(paper: Paper, shop: PrintShop): Sheet {
+  const slug = shop.marks ? BOOK_SLUG_MM : 0;
+  const edge = slug + shop.bleedMm;
+  return { bleed: shop.bleedMm, slug, edge, width: paper.widthMm + 2 * edge, height: paper.heightMm + 2 * edge };
+}
+
+/** Blank pages to add at the end so the count is even, when asked. */
+export function blankPagesToAdd(pages: number, even: boolean): number {
+  return even && pages % 2 === 1 ? 1 : 0;
+}
+
+/** Resolution a print shop asks for. */
+export const PRINT_DPI = 300;
+
+/**
+ * The resolution a picture prints at, in dots per inch: its pixels over the size it takes on paper. A picture cropped to
+ * fill its box (the cover) is limited by the side it fills.
+ */
+export function printedDpi(naturalWidth: number, naturalHeight: number, widthMm: number, heightMm: number): number {
+  if (widthMm <= 0 || heightMm <= 0) return Infinity;
+  return Math.round(Math.min(naturalWidth / (widthMm / 25.4), naturalHeight / (heightMm / 25.4)));
+}

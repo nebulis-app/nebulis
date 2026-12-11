@@ -692,6 +692,23 @@
     "introduction": "Introduction",
     "index": "Index",
     "indexOther": "Other",
-    "measuring": "Counting the pages…"
+    "measuring": "Counting the pages…",
+    "shop": {
+      "title": "For a print shop",
+      "bleed": "Bleed",
+      "noBleed": "None",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Crop marks",
+      "even": "Even page count",
+      "part": "Print",
+      "parts": {
+        "all": "Whole book",
+        "cover": "Cover only",
+        "inside": "Inside pages only"
+      },
+      "pages_one": "{{count}} page",
+      "pages_other": "{{count}} pages",
+      "lowRes": "Under {{dpi}} dpi at their printed size: {{list}}."
+    }
   }
 }

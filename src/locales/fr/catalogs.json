@@ -693,6 +693,23 @@
     "introduction": "Introduction",
     "index": "Index",
     "indexOther": "Autres",
-    "measuring": "Calcul des pages…"
+    "measuring": "Calcul des pages…",
+    "shop": {
+      "title": "Pour un imprimeur",
+      "bleed": "Fond perdu",
+      "noBleed": "Aucun",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Traits de coupe",
+      "even": "Nombre de pages pair",
+      "part": "Imprimer",
+      "parts": {
+        "all": "Tout le livre",
+        "cover": "Couverture seule",
+        "inside": "Pages intérieures seules"
+      },
+      "pages_one": "{{count}} page",
+      "pages_other": "{{count}} pages",
+      "lowRes": "Sous {{dpi}} dpi à leur taille imprimée : {{list}}."
+    }
   }
 }

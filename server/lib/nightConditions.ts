@@ -283,3 +283,32 @@ export function recordNightConditions(input: RecordInput): NightConditions | nul
     return null;
   }
 }
+
+/**
+ * Keep the weather a past night actually had, from the Open-Meteo archive, as an `archive` row. Unlike the forecast
+ * snapshots this can fill in any night after the fact, so a season can tell its clear nights from its cloudy ones
+ * even before the server was running. Returns null when the hours do not cover the night's dark window.
+ */
+export function recordArchiveNight(input: {
+  siteKey: string; night: string; lat: number; lon: number; timezone: string; hours: ForecastHour[]; now?: Date;
+}): NightConditions | null {
+  const tz = timeZoneOrLocal(input.timezone);
+  const w = nightWindow(input.night, input.lat, input.lon, tz);
+  if (!w) return null;
+  const lo = w.sunset.getTime() - PAD_MS, hi = w.sunrise.getTime() + PAD_MS;
+  const hours = input.hours.filter((h) => {
+    const t = new Date(h.time).getTime();
+    return Number.isFinite(t) && t >= lo && t <= hi;
+  });
+  if (hours.length < 2) return null;
+  const summary = summarizeNight(hours, w, tz);
+  if (!summary) return null;
+  const record: NightConditions = {
+    siteKey: input.siteKey, night: input.night, source: 'archive', hours, ...summary,
+    moonIllum: Math.round(SunCalc.getMoonIllumination(w.middle).fraction * 100),
+    darkHours: w.darkHours,
+    fetchedAt: (input.now ?? new Date()).toISOString(),
+  };
+  stmts.upsert.run({ ...record, hourlyJson: JSON.stringify(hours) });
+  return record;
+}

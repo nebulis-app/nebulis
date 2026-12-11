@@ -10,7 +10,7 @@ import type { Settings as SettingsType } from '../../types';
 import { Sec, Row, Seg, RadioCard, Toggle } from './SettingsUI';
 import { browserTimeZone, isKnownTimeZone, nextOffsetChange } from '../../lib/timeZones';
 import { TimeZonePicker, TimeZoneNote } from '../ui/TimeZonePicker';
-import { Library, Images, Calendar, CloudMoon, Crosshair, Map as MapIcon, Compass, BookOpen, Aperture, NotebookPen, Telescope, GripVertical } from 'lucide-react';
+import { Library, Images, Calendar, CloudMoon, Crosshair, Map as MapIcon, Compass, BookOpen, Aperture, NotebookPen, CalendarRange, Telescope, GripVertical } from 'lucide-react';
 import { Select } from '../ui/Select';
 
 const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
@@ -25,6 +25,7 @@ const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
   catalogs:      <BookOpen className="w-4 h-4" />,
   calibrations:  <Aperture className="w-4 h-4" />,
   logbook:       <NotebookPen className="w-4 h-4" />,
+  season:        <CalendarRange className="w-4 h-4" />,
 };
 
 /** Tiny mini-UI swatches that hint at what the theme looks like. */

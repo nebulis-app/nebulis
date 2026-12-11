@@ -1,4 +1,10 @@
 # Changelog
+## Unreleased
+### New
+- **An object as a page to keep:** **Print as a page** in an object's … menu lays out its picture as large as the page allows, what the object is, and the nights spent on it with the Moon and the weather, on A4, A5, US Letter or a square page, light or dark. Nothing on it says where you imaged from. (thanks [@jjmartres](https://github.com/jjmartres))
+- **A book of objects:** **Catalogs → Books** puts objects together as a book to print: a cover, the contents with page numbers, an optional introduction, a chapter per object and an index by constellation or catalog. Pick objects one by one or a whole catalog, year or everything imaged, keep your order or sort them; the book is saved, so it prints again after new nights. (thanks [@jjmartres](https://github.com/jjmartres))
+- **A book ready for a print shop:** above a printed book, **For a print shop** adds a 3 or 5 mm bleed and crop marks, makes the page count even, or prints the cover and the inside pages apart, and lists the pictures that would print under 300 dpi. Page numbers are now drawn on each sheet, so they print in every browser. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.3 (343) - December 5th, 2026
 ### New
 - **ASIAIR night alerts:** a message when guiding is lost, an autofocus fails or focus drifts, and again when it is over. (thanks [@jjmartres](https://github.com/jjmartres))

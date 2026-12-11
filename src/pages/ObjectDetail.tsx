@@ -834,6 +834,7 @@ export function ObjectDetail() {
       <TourAnchor id="object-processed" className="block">
       <ObjectHero
         onPrint={() => navigate(`/print/object/${encodeURIComponent(activeObjectId)}`)}
+        onPrintStory={() => navigate(`/print/story/${encodeURIComponent(activeObjectId)}`)}
         displayName={displayName}
         eyebrow={eyebrow}
         imageSrc={headerImgSrc}

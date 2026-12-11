@@ -115,6 +115,8 @@ import rigSetupNightShot from '../assets/help/rig-setup/night.webp';
 import reportsNightShot from '../assets/help/reports/print-night.webp';
 import reportsObjectShot from '../assets/help/reports/print-object.webp';
 import reportsLogbookShot from '../assets/help/reports/print-logbook.webp';
+import reportsStoryShot from '../assets/help/reports/object-story.webp';
+import reportsBookShot from '../assets/help/reports/book.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
 import mobileQrShot from '../assets/help/mobile/qr.webp';
 import mobileEnterCodeShot from '../assets/help/mobile/enter-code.webp';
@@ -972,7 +974,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'reports':
       return (
         <GuideCard icon={Printer} title={t('reports.title')} lead={t('reports.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('reports', 3, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('reports', 5, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot, reportsStoryShot, reportsBookShot])} />
         </GuideCard>
       );
 

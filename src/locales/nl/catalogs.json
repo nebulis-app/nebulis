@@ -629,5 +629,86 @@
       "summaryPending_one": "{{total}} doel",
       "summaryPending_other": "{{total}} doelen"
     }
+  },
+  "books": {
+    "title": "Boeken",
+    "backToCatalogs": "Catalogi",
+    "count_one": "boek",
+    "count_other": "boeken",
+    "new": "Nieuw boek",
+    "empty": "Nog geen boek. Een boek bundelt objecten: een omslag, de inhoudsopgave met paginanummers, een inleiding, een hoofdstuk per object en een register.",
+    "objects_one": "{{count}} object",
+    "objects_other": "{{count}} objecten",
+    "changed": "gewijzigd op {{date}}",
+    "print": "Afdrukken",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "deleteConfirm": "Het boek “{{title}}” verwijderen? De objecten blijven in je bibliotheek.",
+    "notFound": "Dit boek bestaat niet meer.",
+    "defaultTitle": "Mijn boek",
+    "save": "Opslaan",
+    "saveFailed": "Het boek kon niet worden opgeslagen.",
+    "fields": {
+      "title": "Titel",
+      "subtitle": "Ondertitel",
+      "cover": "Omslag",
+      "coverNone": "Zonder afbeelding",
+      "coverPicture": "Omslagafbeelding",
+      "coverDefault": "De omslagafbeelding van het object",
+      "introduction": "Inleiding",
+      "introductionHint": "Optioneel. Gewone tekst: een lege regel begint een nieuwe alinea.",
+      "order": "Volgorde",
+      "index": "Register achteraan",
+      "parts": "Elk hoofdstuk toont",
+      "objects_one": "{{count}} object in het boek",
+      "objects_other": "{{count}} objecten in het boek"
+    },
+    "order": {
+      "manual": "Zoals in de lijst",
+      "catalog": "Catalogusnummer",
+      "date": "Eerste nacht",
+      "constellation": "Sterrenbeeld"
+    },
+    "indexBy": {
+      "none": "Geen register",
+      "constellation": "Per sterrenbeeld",
+      "catalog": "Per catalogus"
+    },
+    "search": "Zoek een object om toe te voegen",
+    "addOne": "{{name}} toevoegen",
+    "addFrom": "In één keer toevoegen:",
+    "addAll": "Alles wat gefotografeerd is",
+    "catalog": "Catalogus",
+    "year": "Jaar",
+    "add": "Toevoegen",
+    "clear": "Alles verwijderen",
+    "sortedOnPrint": "Afgedrukt in de gekozen volgorde, niet zoals in deze lijst.",
+    "noObjects": "Nog geen object: zoek er hierboven een, of voeg een hele catalogus of een jaar toe.",
+    "missing": "staat niet meer in de bibliotheek",
+    "moveUp": "Omhoog",
+    "moveDown": "Omlaag",
+    "remove": "Uit het boek halen",
+    "contents": "Inhoud",
+    "introduction": "Inleiding",
+    "index": "Register",
+    "indexOther": "Overige",
+    "measuring": "Pagina's tellen…",
+    "shop": {
+      "title": "Voor een drukkerij",
+      "bleed": "Afloop",
+      "noBleed": "Geen",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Snijtekens",
+      "even": "Even aantal pagina's",
+      "part": "Afdrukken",
+      "parts": {
+        "all": "Het hele boek",
+        "cover": "Alleen de omslag",
+        "inside": "Alleen de binnenpagina's"
+      },
+      "pages_one": "{{count}} pagina",
+      "pages_other": "{{count}} pagina's",
+      "lowRes": "Onder {{dpi}} dpi op hun afdrukformaat: {{list}}."
+    }
   }
 }

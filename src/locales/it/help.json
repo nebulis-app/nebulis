@@ -1154,6 +1154,10 @@
     "step4Title": "Un oggetto in una pagina da conservare",
     "step4Body": "Nella pagina di un oggetto, il menu … ha anche Stampa come pagina: la foto grande quanto la pagina permette, cos'è l'oggetto e le notti dedicate, con la Luna e il meteo. Sopra la pagina scegli la foto, il formato (A4, A5, Letter USA o quadrato), una pagina chiara o scura e cosa mostra. Niente indica da dove hai fotografato.",
     "step4Alt": "Un oggetto stampato come pagina, con la foto, i dati e le notti",
-    "step4Caption": "Pagina dell'oggetto → … → Stampa come pagina"
+    "step4Caption": "Pagina dell'oggetto → … → Stampa come pagina",
+    "step5Title": "Un libro di oggetti",
+    "step5Body": "In Cataloghi, Libri riunisce più oggetti in un libro: una copertina con un'immagine, il sommario con i numeri di pagina, un'introduzione facoltativa, un capitolo per oggetto e un indice per costellazione o catalogo. Aggiungi gli oggetti uno alla volta, o un intero catalogo, un anno o tutto ciò che è stato fotografato in una volta, poi mantieni il tuo ordine o ordinali per numero di catalogo, prima notte o costellazione. Il libro viene salvato, così puoi ristamparlo dopo nuove notti.",
+    "step5Alt": "Un libro di oggetti: copertina, sommario e un capitolo",
+    "step5Caption": "Cataloghi → Libri"
   }
 }

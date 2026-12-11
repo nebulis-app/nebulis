@@ -50,6 +50,9 @@ const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: 
 const NightReport = lazyRoute(() => import('./pages/print/NightReport').then(m => ({ default: m.NightReport })));
 const ObjectReport = lazyRoute(() => import('./pages/print/ObjectReport').then(m => ({ default: m.ObjectReport })));
 const ObjectStory = lazyRoute(() => import('./pages/print/ObjectStory').then(m => ({ default: m.ObjectStory })));
+const BookPrint = lazyRoute(() => import('./pages/print/BookPrint').then(m => ({ default: m.BookPrint })));
+const BooksPage = lazyRoute(() => import('./pages/BooksPage').then(m => ({ default: m.BooksPage })));
+const BookEditor = lazyRoute(() => import('./pages/BookEditor').then(m => ({ default: m.BookEditor })));
 const LogbookReport = lazyRoute(() => import('./pages/print/LogbookReport').then(m => ({ default: m.LogbookReport })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
@@ -205,11 +208,14 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/catalogs" element={<CatalogsHub />} />
                 <Route path="/catalogs/:catalog" element={<CatalogBoard />} />
                 <Route path="/catalogs/:catalog/mine" element={<MyCatalogWall />} />
+                <Route path="/catalogs/books" element={<BooksPage />} />
+                <Route path="/catalogs/books/:id" element={<BookEditor />} />
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
                 <Route path="/logbook" element={<Logbook />} />
                 <Route path="/print/night/:objectId/:date" element={<NightReport />} />
                 <Route path="/print/object/:objectId" element={<ObjectReport />} />
                 <Route path="/print/story/:objectId" element={<ObjectStory />} />
+                <Route path="/print/book/:id" element={<BookPrint />} />
                 <Route path="/print/logbook" element={<LogbookReport />} />
                 <Route path="/telescopes/:id/trends" element={<RigTrends />} />
                 <Route path="/backup" element={<BackupStatus />} />

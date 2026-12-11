@@ -35,6 +35,16 @@
     "export": "MyCatalogWall"
   },
   {
+    "path": "/catalogs/books",
+    "module": "./pages/BooksPage",
+    "export": "BooksPage"
+  },
+  {
+    "path": "/catalogs/books/:id",
+    "module": "./pages/BookEditor",
+    "export": "BookEditor"
+  },
+  {
     "path": "/control",
     "module": "./pages/ControlCenter",
     "export": "ControlCenter"
@@ -108,6 +118,11 @@
     "path": "/planner",
     "module": "./pages/PlannerPage",
     "export": "PlannerPage"
+  },
+  {
+    "path": "/print/book/:id",
+    "module": "./pages/print/BookPrint",
+    "export": "BookPrint"
   },
   {
     "path": "/print/logbook",

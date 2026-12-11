@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **An object as a page to keep:** **Print as a page** in an object's … menu lays out its picture as large as the page allows, what the object is, and the nights spent on it with the Moon and the weather, on A4, A5, US Letter or a square page, light or dark. Nothing on it says where you imaged from. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.3 (343) - December 5th, 2026
 ### New
 - **ASIAIR night alerts:** a message when guiding is lost, an autofocus fails or focus drifts, and again when it is over. (thanks [@jjmartres](https://github.com/jjmartres))

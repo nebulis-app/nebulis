@@ -1284,7 +1284,8 @@
       "back": "Zurück zu den Bildern",
       "export": "Für Stacking exportieren",
       "stay": "Weiter ansehen"
-    }
+    },
+    "addToAlbum": "Zu Blog-Serie hinzufügen…"
   },
   "galleryImageModal": {
     "title": "Galeriebild auswählen",
@@ -1977,5 +1978,57 @@
         "51peg": "Ein sonnenähnlicher Stern in etwa 50 Lichtjahren Entfernung. 1995 wurde er als erster solcher Stern mit einem bekannten Planeten berühmt: ein Gasriese, der ihn alle 4,2 Tage umkreist. Die Entdeckung wurde 2019 mit einem Anteil am Physik-Nobelpreis gewürdigt. Der Planet selbst ist hier nicht zu sehen."
       }
     }
+  },
+  "album": {
+    "addTitle": "Zu einer Blog-Serie hinzufügen",
+    "addIntro": "„{{title}}“ kommt ans Ende der gewählten Blog-Serie.",
+    "added": "Zu {{album}} hinzugefügt",
+    "toAlbums": "Ihre Blog-Serien ansehen",
+    "already": "Schon darin",
+    "newPlaceholder": "Name der neuen Blog-Serie",
+    "create": "Erstellen",
+    "none": "Noch keine Blog-Serie.",
+    "failed": "Die Blog-Serie konnte nicht gespeichert werden.",
+    "close": "Schließen",
+    "section": "Blog-Serien",
+    "sectionIntro": "Serien aus Bildern beliebiger Objekte, mit ihren Beiträgen. Bearbeiten Sie eine Serie, um sie gelistet oder nicht gelistet in den Blog zu stellen.",
+    "newAlbum": "Neue Blog-Serie",
+    "empty": "Noch keine Blog-Serie. Benennen Sie oben eine oder öffnen Sie ein bearbeitetes Bild und wählen Sie im Menü Zu Blog-Serie hinzufügen….",
+    "count_one": "{{count}} Bild",
+    "count_other": "{{count}} Bilder",
+    "edit": "Bearbeiten",
+    "delete": "Blog-Serie löschen",
+    "confirmDelete": "Löschen",
+    "editTitle": "Blog-Serie bearbeiten",
+    "titleLabel": "Titel",
+    "descriptionLabel": "Beschreibung",
+    "imagesLabel": "Bilder, in Reihenfolge",
+    "noImages": "Noch kein Bild: Öffnen Sie ein bearbeitetes Bild und wählen Sie im Menü Zu Blog-Serie hinzufügen….",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "cover": "Als Titelbild verwenden",
+    "isCover": "Titelbild",
+    "remove": "Aus der Blog-Serie entfernen",
+    "missing": "Bild fehlt",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "postCount_one": "{{count}} Beitrag",
+    "postCount_other": "{{count}} Beiträge",
+    "blogChip": {
+      "listed": "Gelistete Serie im Blog",
+      "unlisted": "Nicht gelistete Serie im Blog"
+    },
+    "blog": {
+      "off": "Nicht im Blog",
+      "listed": "Gelistete Serie: auf der Seite „Serien“ und für Suchmaschinen",
+      "unlisted": "Nicht gelistete Serie: nur für Personen, die ihre Adresse kennen"
+    },
+    "blogLabel": "Im Blog",
+    "blogHint": "Im Blog zeigt eine Serie ihre Beschreibung, ihre Beiträge, dann ihre Bilder. Eine nicht gelistete Serie hat eine Adresse, die niemand erraten kann, und ist nirgends im Blog verlinkt.",
+    "postsLabel": "Blogbeiträge, in Reihenfolge",
+    "noPosts": "Noch kein Beitrag in dieser Serie.",
+    "postDraft": "Entwurf, nicht angezeigt",
+    "removePost": "Beitrag aus der Serie entfernen",
+    "addPost": "Beitrag hinzufügen…"
   }
 }

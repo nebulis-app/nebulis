@@ -734,6 +734,94 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_userApiKeys_user ON userApiKeys(userId);
 
+  -- ─── Sharing (fork epic #3) ──────────────────────────────────
+  -- An album is a hand-picked set of processed images from any objects, in the owner's order, with a title, a
+  -- description and a cover. It is what is shared: one image is an album of one.
+  CREATE TABLE IF NOT EXISTS albums (
+    id           TEXT PRIMARY KEY,
+    title        TEXT NOT NULL,
+    description  TEXT NOT NULL DEFAULT '',
+    coverImageId TEXT,
+    createdAt    TEXT NOT NULL,
+    updatedAt    TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS albumItems (
+    albumId          TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+    processedImageId TEXT NOT NULL,
+    position         INTEGER NOT NULL,
+    PRIMARY KEY (albumId, processedImageId)
+  );
+
+  -- ─── Blog (fork epic #60) ────────────────────────────────────
+  -- A post: a picture (a processed image), a night (a date, maybe one object of it) or a note. The body is Markdown.
+  -- The slug can change until the first publish, then stays (firstPublishedAt). publishedAt is the date shown, editable.
+  -- Facts (object, nights, integration, rig, Moon, weather) are read from the library when needed, never copied here;
+  -- hiddenFactsJson lists the ones the post leaves out. Tags are the free ones; the automatic ones are computed, and
+  -- autoTagsOffJson lists those switched off.
+  CREATE TABLE IF NOT EXISTS blogPosts (
+    id               TEXT PRIMARY KEY,
+    kind             TEXT NOT NULL,
+    title            TEXT NOT NULL,
+    slug             TEXT NOT NULL UNIQUE,
+    body             TEXT NOT NULL DEFAULT '',
+    status           TEXT NOT NULL DEFAULT 'draft',
+    publishedAt      TEXT,
+    firstPublishedAt TEXT,
+    processedImageId TEXT,
+    objectId         TEXT,
+    night            TEXT,
+    hiddenFactsJson  TEXT NOT NULL DEFAULT '[]',
+    tagsJson         TEXT NOT NULL DEFAULT '[]',
+    autoTagsOffJson  TEXT NOT NULL DEFAULT '[]',
+    fullSize         INTEGER NOT NULL DEFAULT 0,
+    createdAt        TEXT NOT NULL,
+    updatedAt        TEXT NOT NULL
+  );
+
+  -- The blog's own settings, one row: title, subtitle, accent, About text, language, public address (JSON).
+  CREATE TABLE IF NOT EXISTS blogSettings (
+    id   INTEGER PRIMARY KEY CHECK (id = 1),
+    data TEXT NOT NULL DEFAULT '{}'
+  );
+  INSERT OR IGNORE INTO blogSettings (id, data) VALUES (1, '{}');
+
+  -- Where the blog is published (lib/blog/publish/): a GitHub Pages branch or a Netlify site. tokenSealed is the access
+  -- token, encrypted (crypto/secretBox); it is never sent back to a browser, and goes with its target.
+  CREATE TABLE IF NOT EXISTS blogTargets (
+    id          TEXT PRIMARY KEY,
+    kind        TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    configJson  TEXT NOT NULL DEFAULT '{}',
+    tokenSealed TEXT NOT NULL DEFAULT '',
+    createdAt   TEXT NOT NULL,
+    updatedAt   TEXT NOT NULL
+  );
+  -- Each publish of the blog to a target: what changed, how it ended, and the host's own reference for that version
+  -- (a commit, a deploy) so it can be put back.
+  CREATE TABLE IF NOT EXISTS blogPublishes (
+    id          TEXT PRIMARY KEY,
+    targetId    TEXT NOT NULL REFERENCES blogTargets(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL DEFAULT 'publish',
+    status      TEXT NOT NULL DEFAULT 'running',
+    startedAt   TEXT NOT NULL,
+    finishedAt  TEXT,
+    summaryJson TEXT NOT NULL DEFAULT '{}',
+    error       TEXT,
+    errorCode   TEXT,
+    remoteRef   TEXT,
+    url         TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_blogPublishes_target ON blogPublishes(targetId, startedAt);
+
+  -- A series (an album, see share/albums.ts) holds blog posts too, in its own order, after its text and before its
+  -- pictures. On the blog a series is off, listed, or unlisted (only at its own address, albums.blogKey).
+  CREATE TABLE IF NOT EXISTS albumPosts (
+    albumId  TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+    postId   TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (albumId, postId)
+  );
+
   -- ─── System log (admin audit trail) ───────────────────────────
   -- Security and administrative events: logins (success/failure), user and
   -- telescope management, device pairing, sync summaries, storage and
@@ -1221,6 +1309,14 @@ db.exec(`
   // have no zone, and are read in the site's zone as before.
   const logCols = db.prepare<[], { name: string }>('PRAGMA table_info(asiairLogFiles)').all();
   if (!logCols.some(c => c.name === 'timeZone')) db.prepare('ALTER TABLE asiairLogFiles ADD COLUMN timeZone TEXT').run();
+}
+{
+  // Albums become the blog's series: whether and how a series is on the blog, its address there, and the unguessable
+  // key of an unlisted one. Existing albums stay off the blog until their owner says otherwise.
+  const albumCols = db.prepare<[], { name: string }>('PRAGMA table_info(albums)').all();
+  if (!albumCols.some(c => c.name === 'blog')) db.prepare("ALTER TABLE albums ADD COLUMN blog TEXT NOT NULL DEFAULT 'off'").run();
+  if (!albumCols.some(c => c.name === 'slug')) db.prepare('ALTER TABLE albums ADD COLUMN slug TEXT').run();
+  if (!albumCols.some(c => c.name === 'blogKey')) db.prepare('ALTER TABLE albums ADD COLUMN blogKey TEXT').run();
 }
 {
   // A site's imaging window (see lib/imagingWindow.ts): the twilight it starts from and how many minutes either end
@@ -2654,6 +2750,8 @@ if (seedDefaultObservingSite()) {
  * table with an `objectId` column is in neither this list nor the kept set.
  */
 export const RESET_LIBRARY_TABLES = [
+  'albumItems',
+  'albums',
   'processingRunSessions',
   'processingRuns',
   'projectArchives',
@@ -2706,6 +2804,8 @@ export function resetLibraryData(): void {
     }
     // The logbook keeps what the user wrote, but its links to deleted objects and files would dangle.
     if (present.has('journalEntries')) db.exec('UPDATE journalEntries SET objectId = NULL, filePath = NULL');
+    // So do blog posts: the text stays, its link to the library goes (the processed images are gone too).
+    if (present.has('blogPosts')) db.exec('UPDATE blogPosts SET objectId = NULL, processedImageId = NULL');
     // Re-insert the singleton libraryMeta row.
     db.exec(`INSERT OR IGNORE INTO libraryMeta (id, version) VALUES (1, 1)`);
   });

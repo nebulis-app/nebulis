@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Blog:** write about your pictures and nights on the new **Blog** page, or with **Write a post** in a processed image's menu, on a night's page or on an object's page. A post shows what your library knows (object, nights, integration, rig, Moon, weather), and you hide what you want. Nebulis builds the blog as plain pages you preview, then publishes it to GitHub Pages or Netlify with one button (it shows what will change first, sends only that, and keeps a history you can go back to), or download as a zip for any web space: your server never faces the internet. The blog has Atom and RSS feeds, and its links show a card with the picture on Mastodon, Bluesky or Discord. Gather processed images in blog series with **Add to blog series…** in an image's menu, then put a series on the blog, listed or unlisted. Pictures carry no metadata, and before anything goes out a privacy check lists what still looks private (coordinates, your site's name, network addresses, file paths), with the post it comes from. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.3 (343) - December 5th, 2026
 ### New
 - **ASIAIR night alerts:** a message when guiding is lost, an autofocus fails or focus drifts, and again when it is over. (thanks [@jjmartres](https://github.com/jjmartres))

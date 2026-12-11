@@ -1284,7 +1284,8 @@
       "back": "Torna ai frame",
       "export": "Esporta per lo stacking",
       "stay": "Continua a guardare"
-    }
+    },
+    "addToAlbum": "Aggiungi a una serie del blog…"
   },
   "galleryImageModal": {
     "title": "Scegli l'immagine della galleria",
@@ -1977,5 +1978,57 @@
         "51peg": "Una stella simile al Sole a circa 50 anni luce. Nel 1995 è diventata la prima stella di questo tipo nota per avere un pianeta: un gigante gassoso che le orbita attorno ogni 4,2 giorni. La scoperta è valsa una parte del Premio Nobel per la Fisica 2019. Il pianeta in sé non è visibile qui."
       }
     }
+  },
+  "album": {
+    "addTitle": "Aggiungi a una serie del blog",
+    "addIntro": "“{{title}}” va alla fine della serie del blog che scegli.",
+    "added": "Aggiunta a {{album}}",
+    "toAlbums": "Vedi le tue serie del blog",
+    "already": "Già presente",
+    "newPlaceholder": "Nome della nuova serie del blog",
+    "create": "Crea",
+    "none": "Ancora nessuna serie del blog.",
+    "failed": "Impossibile salvare la serie del blog.",
+    "close": "Chiudi",
+    "section": "Serie del blog",
+    "sectionIntro": "Serie di immagini di oggetti qualsiasi, con i loro post. Modifica una serie per pubblicarla sul blog, elencata o non elencata.",
+    "newAlbum": "Nuova serie del blog",
+    "empty": "Ancora nessuna serie del blog. Danne un nome qui sopra, oppure apri un'immagine elaborata e scegli Aggiungi a una serie del blog… nel suo menu.",
+    "count_one": "{{count}} immagine",
+    "count_other": "{{count}} immagini",
+    "edit": "Modifica",
+    "delete": "Elimina la serie del blog",
+    "confirmDelete": "Elimina",
+    "editTitle": "Modifica la serie del blog",
+    "titleLabel": "Titolo",
+    "descriptionLabel": "Descrizione",
+    "imagesLabel": "Immagini, in ordine",
+    "noImages": "Ancora nessuna immagine: apri un'immagine elaborata e scegli Aggiungi a una serie del blog… nel suo menu.",
+    "up": "Sposta su",
+    "down": "Sposta giù",
+    "cover": "Usa come copertina",
+    "isCover": "Copertina",
+    "remove": "Rimuovi dalla serie del blog",
+    "missing": "Immagine non più presente",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "postCount_one": "{{count}} post",
+    "postCount_other": "{{count}} post",
+    "blogChip": {
+      "listed": "Serie elencata sul blog",
+      "unlisted": "Serie non elencata sul blog"
+    },
+    "blog": {
+      "off": "Non sul blog",
+      "listed": "Serie elencata: nella pagina Serie e per i motori di ricerca",
+      "unlisted": "Serie non elencata: solo per chi ne conosce l'indirizzo"
+    },
+    "blogLabel": "Sul blog",
+    "blogHint": "Sul blog, una serie mostra la sua descrizione, i suoi post, poi le sue immagini. Una serie non elencata ha un indirizzo che nessuno può indovinare e non è collegata da nessuna parte del blog.",
+    "postsLabel": "Post del blog, in ordine",
+    "noPosts": "Ancora nessun post in questa serie.",
+    "postDraft": "bozza, non mostrata",
+    "removePost": "Rimuovi il post dalla serie",
+    "addPost": "Aggiungi un post…"
   }
 }

@@ -120,6 +120,7 @@ function ObservationDetailPage() {
   const { t } = useTranslation('observations');
   const { isDark, isNight, isSpace } = useTheme();
   const { isAdmin } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { openSync } = useSyncSubframes();
 
@@ -191,7 +192,6 @@ function ObservationDetailPage() {
   // `activeTab` below, after the file tallies it depends on).
   // `?tab=logbook` opens the night on its logbook (the object's Nights tab links there).
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const [pinnedTab, setPinnedTab] = useState<ObservationTab | null>(searchParams.get('tab') === 'logbook' ? 'logbook' : null);
   const nightJournal = useNightJournal(date);
   const logbookCount = entriesFor(nightJournal.data ?? [], [objectId]).length;
@@ -854,6 +854,7 @@ if (isLoading) {
         onOpenNotes={observation && (isAdmin || !!existingNote) ? () => setNotesModalOpen(true) : null}
         hasNote={!!existingNote}
         onExport={isAdmin && subFrames.length > 0 ? () => setExportOpen(true) : null}
+        onWritePost={isAdmin && objectId && date ? () => navigate(`/blog/new?kind=night&night=${encodeURIComponent(date)}&object=${encodeURIComponent(objectId)}&title=${encodeURIComponent(displayName)}`) : null}
         emptyTabActions={disc && isAdmin ? {
           syncSubframes: subFrames.length === 0 && objectId && date ? { run: () => openSync(objectId, date), online: telescopeOnline } : null,
           addProcessed: processedImages.length === 0 ? () => { setPendingUploadFile(null); setShowUploadModal(true); } : null,

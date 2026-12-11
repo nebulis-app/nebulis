@@ -117,7 +117,7 @@ describe('the check', () => {
 
 describe('the alert text', () => {
   it('names the target and the minutes in every language', () => {
-    for (const lang of ['en', 'fr', 'de', 'es', 'nl'] as const) {
+    for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it'] as const) {
       const m = formatAlert({ type: 'imaging.stalled', occurredAt: '2026-10-29T03:00:00Z', data: { telescopeName: 'Seestar', target: 'NGC 925', minutes: 7, frames: 80 } }, lang);
       expect(m.title, lang).toContain('NGC 925');
       expect(m.body, lang).toContain('7');

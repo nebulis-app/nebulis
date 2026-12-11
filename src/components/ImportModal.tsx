@@ -17,8 +17,7 @@ import { formatBytes } from '../lib/utils';
 import { Modal } from './ui/Modal';
 import { CloseConfirm } from './ui/CloseConfirm';
 import { ServerFolderPicker } from './folderImport/ServerFolderPicker';
-import { formatFocal } from '../lib/rigLabel';
-import { Select } from './ui/Select';
+import { CapturedWithChoice } from './ui/CapturedWithChoice';
 
 interface PickedFile {
   file: File;
@@ -103,9 +102,9 @@ type Source = 'upload' | 'local';
 export function ImportModal({ onClose, onReview, onLink, resume }: {
   onClose: () => void;
   /** Reopen on the options step of a link the user stepped back out of, with the folder and options they had. */
-  resume?: { path: string; includeSubframes: boolean };
+  resume?: { path: string; includeSubframes: boolean; telescopeId: string | null; opticalConfigId: string | null };
   /** Index the chosen server folder in place instead of copying it. */
-  onLink?: (folderPath: string, includeSubframes: boolean, includeFits: boolean) => void;
+  onLink?: (folderPath: string, includeSubframes: boolean, includeFits: boolean, telescopeId: string | null, opticalConfigId: string | null) => void;
   onReview: (folderPath: string, includeSubframes: boolean, includeFits: boolean, telescopeId: string | null, archiveAll: boolean, tmpId: string | null, opticalConfigId: string | null) => void;
 }) {
   const { isDark } = useTheme();
@@ -129,9 +128,9 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   // FITS files (stacked and raw) are always imported; only subframes are optional.
   const includeFits = true;
 
-  const [telescopeId, setTelescopeId] = useState('');
+  const [telescopeId, setTelescopeId] = useState(resume?.telescopeId ?? '');
   // '' = detect from the FITS focal length (see sessionOptics.ts).
-  const [opticalConfigId, setOpticalConfigId] = useState('');
+  const [opticalConfigId, setOpticalConfigId] = useState(resume?.opticalConfigId ?? '');
   // Set while an upload is in flight so the discard path can actually stop
   // it. Without this, dismissing the modal mid-upload left the batch loop
   // running in the background, and its eventual resolution could still fire
@@ -193,7 +192,6 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   // The selected telescope's local-mirror transport path, if it has one —
   // offered as a one-click starting point in the folder browser so the user
   // doesn't have to hunt for a folder Nebulis already knows about.
-  const chosenConfigs = activeTelescopes.find(scope => scope.id === telescopeId)?.opticalConfigs ?? [];
   const suggestedFolderPath = activeTelescopes
     .find(scope => scope.id === telescopeId)
     ?.transports?.find(tr => tr.kind === 'local' && tr.localPath)?.localPath ?? null;
@@ -496,7 +494,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
     : picked.length > 0 && locateStatus !== 'checking' && (available.link || available.copy || available.upload);
 
   function startImport() {
-    if (chosen === 'link' && serverTarget && onLink) onLink(serverTarget, includeSubframes, includeFits);
+    if (chosen === 'link' && serverTarget && onLink) onLink(serverTarget, includeSubframes, includeFits, telescopeId || null, opticalConfigId || null);
     else if (chosen === 'copy' && serverTarget) onReview(serverTarget, includeSubframes, includeFits, telescopeId || null, archiveAll, null, opticalConfigId || null);
     else if (chosen === 'upload') void handleUpload();
   }
@@ -723,42 +721,13 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
                 </span>
               </label>
 
-              <div className="space-y-1.5">
-                <label htmlFor="import-captured-with" className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-                  {t('importModal.capturedWith')}
-                </label>
-                <Select
-                  id="import-captured-with"
-                  value={telescopeId}
-                  onChange={e => { setTelescopeId(e.target.value); setOpticalConfigId(''); }}
-                  isDark={isDark}
-                >
-                  <option value="">{t('importModal.notSureMixedSources')}</option>
-                  {activeTelescopes.map(scope => (
-                    <option key={scope.id} value={scope.id}>{scope.name}</option>
-                  ))}
-                </Select>
-                <p className={`text-xs ${mutedText}`}>{t('importModal.capturedWithHint')}</p>
-              </div>
-              {chosenConfigs.length > 0 && (
-                <div className="space-y-1.5">
-                  <label htmlFor="import-optics" className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-                    {t('importModal.opticalTrain')}
-                  </label>
-                  <Select
-                    id="import-optics"
-                    value={opticalConfigId}
-                    onChange={e => setOpticalConfigId(e.target.value)}
-                    isDark={isDark}
-                  >
-                    <option value="">{t('importModal.opticalTrainAuto')}</option>
-                    {chosenConfigs.map(c => (
-                      <option key={c.id} value={c.id}>{`${c.name} · ${formatFocal(c.focalLengthMm)}`}</option>
-                    ))}
-                  </Select>
-                  <p className={`text-xs ${mutedText}`}>{t('importModal.opticalTrainHint')}</p>
-                </div>
-              )}
+              <CapturedWithChoice
+                telescopeId={telescopeId}
+                opticalConfigId={opticalConfigId}
+                onChange={(scope, config) => { setTelescopeId(scope); setOpticalConfigId(config); }}
+                linking={entryChoice === 'link'}
+                isDark={isDark}
+              />
             </div>
           </>
         )}

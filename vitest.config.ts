@@ -64,26 +64,27 @@ export default defineConfig({
       // blends into the global average and could mask a
       // regression in lib/'s actual business logic while the blended number
       // still clears the global floor.
-      // Actual minus about two points, so a real regression trips CI. Measured 2026-11-01:
-      // all measured files 72.5 / 65.8 / 72.8 / 74.1 (stmts / branches / funcs / lines),
-      // server/lib 81.4 / 74.2 / 86.1, src 49.0 / 47.7 / 40.6. The global figure blends server
-      // and src, so the per-area floors below are the ones that carry the promise.
+      // Actual minus about two points, so a real regression trips CI. Measured 2026-12-06 on main
+      // (stmts / branches / funcs / lines): all measured files 77.8 / 71.3 / 77.7 / 79.8,
+      // server/lib 84.9 / 77.8 / 87.5 / 87.6, src 60.8 / 59.5 / 52.5 / 61.1 (2026-11-01: 72.5 /
+      // 65.8 / 72.8 / 74.1, server/lib 81.4 / 74.2 / 86.1, src 49.0 / 47.7 / 40.6). The global
+      // figure blends server and src, so the per-area floors below are the ones that carry the promise.
       thresholds: {
-        statements: 70,
-        branches: 63,
-        functions: 70,
-        lines: 72,
+        statements: 75,
+        branches: 69,
+        functions: 75,
+        lines: 77,
         'server/lib/**': {
-          statements: 79,
-          branches: 72,
-          functions: 84,
-          lines: 78,
+          statements: 82,
+          branches: 75,
+          functions: 85,
+          lines: 85,
         },
         'src/**': {
-          statements: 47,
-          branches: 46,
-          functions: 38,
-          lines: 47,
+          statements: 58,
+          branches: 57,
+          functions: 50,
+          lines: 59,
         },
       },
       reporter: ['text', 'json', 'html'],

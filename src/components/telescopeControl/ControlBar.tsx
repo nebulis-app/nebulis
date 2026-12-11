@@ -24,11 +24,15 @@ interface Props {
   canControl: boolean;
   busy: boolean;
   stopping: boolean;
+  /** May ask an unreachable telescope again (an admin). */
+  canRetry?: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
   /** The telescope is working, so Disconnect asks first. */
   confirmDisconnect?: boolean;
   onStop: () => void;
+  /** False where neither Connect nor Stop all can work, such as on the connection key screen. */
+  commands?: boolean;
   /** The row of telescopes. */
   leading?: ReactNode;
   /** The Operate / Instruments / Setup tabs. */
@@ -92,11 +96,13 @@ const CONNECT = `${SEGMENT} bg-accent-500/20 text-accent-200 hover:bg-accent-500
 const STOP = `${SEGMENT} text-red-300 hover:bg-red-500/20 hover:text-red-200`;
 const DISCONNECT = `${SEGMENT} rounded-xl border border-white/15 bg-black/30 text-white/75 backdrop-blur-sm hover:bg-white/10 hover:text-white`;
 
-export function ControlBar({ name, status, target, canControl, busy, stopping, onConnect, onDisconnect, onStop, leading, tabs, stacking = null, notice = null, noticeControls = null, help = null, lastHeardMs = null, stage = null, compact = false, confirmDisconnect = false }: Props) {
+export function ControlBar({ name, status, target, canControl, busy, stopping, onConnect, onDisconnect, onStop, leading, tabs, stacking = null, notice = null, noticeControls = null, help = null, lastHeardMs = null, stage = null, compact = false, confirmDisconnect = false, commands = true, canRetry = false }: Props) {
   const { t } = useTranslation('settings');
   const [asking, setAsking] = useState(false);
   const { isDark } = useTheme();
   const connected = status?.mount.connected === true;
+  // An unreachable telescope can still be asked again: the same Connect call, which reads it afresh.
+  const unreachable = status?.reachable === false;
   const activity = activityOf(status, target, stacking !== null, stage);
 
   const stateLabel = !status
@@ -158,23 +164,25 @@ export function ControlBar({ name, status, target, canControl, busy, stopping, o
               onCancel={() => setAsking(false)}
             />
           )}
-          <div className={GROUP} role="group" aria-label={name}>
-            {!connected && (
-              <>
-                <button type="button" disabled={!canControl || busy} onClick={onConnect} className={CONNECT}>
-                  <Plug className="h-4 w-4" aria-hidden="true" />
-                  {busy ? t('telescopeControl.connecting') : t('telescopeControl.connect')}
+          {commands && (
+            <div className={GROUP} role="group" aria-label={name}>
+              {!connected && (
+                <>
+                  <button type="button" disabled={!(unreachable ? canRetry : canControl) || busy} onClick={onConnect} className={CONNECT}>
+                    <Plug className="h-4 w-4" aria-hidden="true" />
+                    {busy ? t('telescopeControl.connecting') : t(unreachable ? 'telescopeControl.retry' : 'telescopeControl.connect')}
+                  </button>
+                  <span className="w-px self-stretch bg-white/15" aria-hidden="true" />
+                </>
+              )}
+              <Tip text={t('telescopeControl.bar.stopHint')}>
+                <button type="button" disabled={!canControl || !connected || stopping} onClick={onStop} className={STOP}>
+                  <OctagonX className="h-4 w-4" aria-hidden="true" />
+                  {t('telescopeControl.bar.stopAll')}
                 </button>
-                <span className="w-px self-stretch bg-white/15" aria-hidden="true" />
-              </>
-            )}
-            <Tip text={t('telescopeControl.bar.stopHint')}>
-              <button type="button" disabled={!canControl || !connected || stopping} onClick={onStop} className={STOP}>
-                <OctagonX className="h-4 w-4" aria-hidden="true" />
-                {t('telescopeControl.bar.stopAll')}
-              </button>
-            </Tip>
-          </div>
+              </Tip>
+            </div>
+          )}
         </div>
       </div>
     </section>

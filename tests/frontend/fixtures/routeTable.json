@@ -138,5 +138,10 @@
     "path": "/storage",
     "module": "./components/StorageDashboard",
     "export": "StorageDashboard"
+  },
+  {
+    "path": "/telescopes/:id/trends",
+    "module": "./pages/RigTrends",
+    "export": "RigTrends"
   }
 ]

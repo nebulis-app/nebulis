@@ -14,9 +14,9 @@ import type { FrameAnalysisRow, FrameFlag, NightQueueFrame } from '../api/frameA
 type Judged = Pick<NightQueueFrame, 'verdict' | 'review'>;
 
 /** Which rows the list shows. `flagged` and `bad` are properties of a frame; `toDecide` is work. */
-export type FrameFilter = 'toDecide' | 'bad' | 'flagged' | 'kept' | 'rejected' | 'all';
+export type FrameFilter = 'toDecide' | 'bad' | 'flagged' | 'kept' | 'notRejected' | 'rejected' | 'all';
 
-export const FRAME_FILTERS: FrameFilter[] = ['toDecide', 'bad', 'flagged', 'kept', 'rejected', 'all'];
+export const FRAME_FILTERS: FrameFilter[] = ['toDecide', 'bad', 'flagged', 'kept', 'notRejected', 'rejected', 'all'];
 
 export type SortKey =
   | 'time' | 'angle' | 'score' | 'flags' | 'stars' | 'fwhm' | 'round' | 'noise' | 'snr' | 'target' | 'sky' | 'file';
@@ -39,6 +39,8 @@ const byFilter: Record<FrameFilter, (r: FrameAnalysisRow) => boolean> = {
   bad: r => r.verdict?.grade === 'bad',
   flagged: isFlagged,
   kept: r => r.review === 'keep',
+  // Everything but a Reject: the kept frames and those nobody decided on (nebulis-app/nebulis#156).
+  notRejected: r => r.review !== 'reject',
   rejected: r => r.review === 'reject',
   all: () => true,
 };
@@ -49,13 +51,14 @@ export function filterRows(rows: FrameAnalysisRow[], filter: FrameFilter): Frame
 
 /** The count shown beside each filter, so the menu is also the summary. */
 export function countByFilter(rows: FrameAnalysisRow[]): Record<FrameFilter, number> {
-  const counts = { toDecide: 0, bad: 0, flagged: 0, kept: 0, rejected: 0, all: rows.length };
+  const counts = { toDecide: 0, bad: 0, flagged: 0, kept: 0, notRejected: 0, rejected: 0, all: rows.length };
   for (const r of rows) {
     if (needsDecision(r)) counts.toDecide++;
     if (r.verdict?.grade === 'bad') counts.bad++;
     if (isFlagged(r)) counts.flagged++;
     if (r.review === 'keep') counts.kept++;
     else if (r.review === 'reject') counts.rejected++;
+    if (r.review !== 'reject') counts.notRejected++;
   }
   return counts;
 }
@@ -280,4 +283,27 @@ export function queueOf(report: {
     measuring: report.pending > 0,
     partlyMeasured: report.measured > 0 && report.measured + unreadable < report.total,
   };
+}
+
+/**
+ * A click on a frame's box, as the selection after it. A plain click (or Ctrl / Cmd + click) adds or removes that
+ * frame alone. Shift + click sets every frame from the last one clicked (`anchor`) to this one, in the order the list
+ * shows them, to the state the clicked frame takes: ticked when it was not, unticked when it was. Without an anchor
+ * still on screen, Shift + click is a plain click.
+ */
+export function clickSelection(
+  selection: ReadonlySet<string>, shown: readonly string[], anchor: string | null, path: string, shift: boolean,
+): Set<string> {
+  const next = new Set(selection);
+  const on = !selection.has(path);
+  const from = shift && anchor !== null ? shown.indexOf(anchor) : -1;
+  const to = shown.indexOf(path);
+  if (from < 0 || to < 0) {
+    if (on) next.add(path); else next.delete(path);
+    return next;
+  }
+  for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+    if (on) next.add(shown[i]); else next.delete(shown[i]);
+  }
+  return next;
 }

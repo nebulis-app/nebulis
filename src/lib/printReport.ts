@@ -40,7 +40,7 @@ export type CalibrationState = 'ok' | 'warn' | 'missing' | 'none';
 export type CalibrationRow = 'dark' | 'flat' | 'bias';
 
 const ISSUE_ROW: Record<string, CalibrationRow | null> = {
-  no_dark: 'dark', dark_temp_far: 'dark', dark_expired: 'dark',
+  no_dark: 'dark', dark_temp_far: 'dark', dark_expired: 'dark', dark_unknown_settings: 'dark',
   no_flat: 'flat', flat_other_night: 'flat', flat_other_angle: 'flat',
   no_flat_calibration: 'bias', bias_expired: 'bias',
   unknown_settings: null,

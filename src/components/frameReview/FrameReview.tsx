@@ -42,7 +42,7 @@ import {
   FLAG_ICONS, VERDICT_BASE, gradeBar, gradeColor, n0, n1, reasonText, targetLevelText,
 } from '../../lib/frameReview/verdict';
 import {
-  FRAME_FILTERS, SORT_KEYS, captureTime, countByFilter, filterRows, longestGap, orderRows,
+  FRAME_FILTERS, SORT_KEYS, captureTime, clickSelection, countByFilter, filterRows, longestGap, orderRows,
   sharedPrefixLength, summaryOf, timelineTicks, type FrameFilter, type SortKey,
 } from '../../lib/frameReview/logic';
 import { setUiSetting } from '../../lib/uiSettings';
@@ -51,7 +51,7 @@ const PREVIEWS_KEY = 'nebulis_frame_list_previews';
 /** Above this many rows the list scrolls, so the bar is worth pinning; below it, it sits in the flow. */
 const PINNED_BAR_AFTER_ROWS = 12;
 /** What a night that is not graded (the Sun, Moon and planets) can still be listed and ordered by. */
-const UNGRADED_FILTERS: FrameFilter[] = ['all', 'rejected'];
+const UNGRADED_FILTERS: FrameFilter[] = ['all', 'notRejected', 'rejected'];
 const UNGRADED_SORT_KEYS: SortKey[] = ['time', 'file'];
 const BASE = 'observationDetail.frameReview';
 const COLUMN = 'observationDetail.frameList';
@@ -135,7 +135,15 @@ export function FrameReview({
   }, [objectId, date, includeVariants, invalidateReports]);
 
   // ── What is shown ─────────────────────────────────────────────────────────
-  const rows = useMemo(() => data?.frames ?? [], [data]);
+  const allRows = useMemo(() => data?.frames ?? [], [data]);
+  // A mosaic's panels, each its own star field: reviewed one at a time if wanted, as the server grades them.
+  const panels = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of allRows) if (r.panel) counts.set(r.panel, (counts.get(r.panel) ?? 0) + 1);
+    return [...counts].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [allRows]);
+  const [panel, setPanel] = useState<string | null>(null);
+  const rows = useMemo(() => (panel ? allRows.filter(r => r.panel === panel) : allRows), [allRows, panel]);
   const [sortKey, setSortKey] = useState<SortKey>('time');
   const [ascending, setAscending] = useState(true);
   const [filter, setFilter] = useState<FrameFilter>('toDecide');
@@ -347,11 +355,15 @@ export function FrameReview({
       .finally(() => setMeasuringAll(false));
   }, [invalidateReports, t]);
 
-  const toggle = useCallback((path: string) => setSelection(prev => {
-    const next = new Set(prev);
-    if (next.has(path)) next.delete(path); else next.add(path);
-    return next;
-  }), []);
+  // Shift + click ticks the frames between the last one clicked and this one, as shown (nebulis-app/nebulis#156).
+  const anchor = useRef<string | null>(null);
+  const toggle = useCallback((path: string, shift = false) => {
+    // Read now: the updater runs later, after the anchor has moved to this frame.
+    const from = anchor.current;
+    const paths = shown.map(r => r.path);
+    setSelection(prev => clickSelection(prev, paths, from, path, shift));
+    anchor.current = path;
+  }, [shown]);
 
   // ── Viewer: the frames as listed (filtered and ordered), so paging matches what is on screen ──
   const galleryItems = useMemo<GalleryItem[]>(() => shown.map(r => ({ kind: 'file', file: r.file })), [shown]);
@@ -635,6 +647,29 @@ export function FrameReview({
         className={`z-10 -mx-1 space-y-2 px-1 pb-2 pt-1 sm:sticky sm:backdrop-blur-md ${isDark ? 'sm:bg-slate-950/85' : 'sm:bg-slate-50/90'}`}
         style={{ top: 'var(--frame-sticky-top, 4rem)' }}
       >
+        {panels.length > 1 && (
+          <div role="group" aria-label={t(`${BASE}.panel.label`)} className="flex flex-wrap items-center gap-1.5" data-testid="frame-panels">
+            {[null, ...panels.map(([p]) => p)].map(p => {
+              const active = panel === p;
+              return (
+                <button
+                  key={p ?? 'all'}
+                  type="button"
+                  onClick={() => { setPanel(p); setSelection(new Set()); }}
+                  aria-pressed={active}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                    active
+                      ? isDark ? 'border-amber-500/50 bg-amber-500/15 text-amber-300' : 'border-amber-400 bg-amber-50 text-amber-700'
+                      : isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {p === null ? t(`${BASE}.panel.all`) : t(`${BASE}.panel.one`, { panel: p })}
+                  <span className={`ml-1.5 ${active ? '' : muted}`}>{formatNumber(p === null ? allRows.length : panels.find(([q]) => q === p)?.[1] ?? 0)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div role="group" aria-label={t(`${BASE}.filter.label`)} className="flex flex-wrap items-center gap-1.5">
           {filters.map(id => {
             const active = filter === id;
@@ -1004,7 +1039,8 @@ interface LineProps {
   pendingMeasure: boolean;
   isDark: boolean;
   border: string;
-  onToggle: (path: string) => void;
+  /** `shift`: Shift was held, to tick the range from the last frame clicked. */
+  onToggle: (path: string, shift?: boolean) => void;
   onOpen: (path: string) => void;
   /** The pointer rested on the row (with its box and where it was), or left it (null). */
   onPeek: (row: FrameAnalysisRow, rect: DOMRect | null, pointerX?: number) => void;
@@ -1068,7 +1104,9 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
         <input
           type="checkbox"
           checked={selected}
-          onChange={() => onToggle(row.path)}
+          onChange={e => onToggle(row.path, (e.nativeEvent as MouseEvent).shiftKey === true)}
+          // Shift + click would also select the text between the two rows.
+          onMouseDown={e => { if (e.shiftKey) e.preventDefault(); }}
           aria-label={t(`${MODAL}.selectFrame`, { name: row.name })}
           className="h-3.5 w-3.5 accent-accent-500"
         />
@@ -1183,7 +1221,7 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
           <input
             type="checkbox"
             checked={selected}
-            onChange={() => onToggle(row.path)}
+            onChange={e => onToggle(row.path, (e.nativeEvent as MouseEvent).shiftKey === true)}
             aria-label={t(`${MODAL}.selectFrame`, { name: row.name })}
             className="h-4 w-4 flex-shrink-0 accent-accent-500"
           />

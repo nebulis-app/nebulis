@@ -33,6 +33,8 @@ import {
   Cpu,
   NotebookPen,
   Printer,
+  ScrollText,
+  LineChart,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -81,6 +83,7 @@ import tourPlannerPlanVsActualShot from '../assets/help/tour/planner/plan-vs-act
 import tourExploreOverviewShot from '../assets/help/tour/explore/overview.webp';
 import tourExploreCategoryShot from '../assets/help/tour/explore/category.webp';
 import tourExploreCardShot from '../assets/help/tour/explore/card.webp';
+import tourExploreRigShot from '../assets/help/tour/explore/rig.webp';
 import tourCatalogsLandingShot from '../assets/help/tour/catalogs/landing.webp';
 import tourCatalogsBoardShot from '../assets/help/tour/catalogs/board.webp';
 import tourCatalogsPopupShot from '../assets/help/tour/catalogs/popup.webp';
@@ -137,6 +140,15 @@ import archiveRestoreShot from '../assets/help/archive/restore.webp';
 import logbookNightShot from '../assets/help/logbook/night-logbook.webp';
 import logbookNightsShot from '../assets/help/logbook/nights-marks.webp';
 import logbookPageShot from '../assets/help/logbook/logbook-page.webp';
+import asiairNightLogShot from '../assets/help/asiair-night/telescope-log.webp';
+import asiairNightCapturingShot from '../assets/help/asiair-night/control-capturing.webp';
+import asiairNightCenteringShot from '../assets/help/asiair-night/control-centering.webp';
+import asiairNightFlipShot from '../assets/help/asiair-night/control-flip.webp';
+import rigTrendsPageShot from '../assets/help/rig-trends/trends-page.webp';
+import rigTrendsDiagnosisShot from '../assets/help/rig-trends/diagnosis.webp';
+import rigTrendsMaintenanceShot from '../assets/help/rig-trends/maintenance.webp';
+import rigTrendsNightShot from '../assets/help/rig-trends/night-maintenance.webp';
+import asiairNightAlertShot from '../assets/help/asiair-night/alert-choice.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -169,6 +181,8 @@ type SectionId =
   | 'logbook'
   | 'reports'
   | 'sky-map'
+  | 'asiair-night'
+  | 'rig-trends'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -208,6 +222,8 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
   { id: 'reports', labelKey: 'nav.reports', icon: Printer },
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
+  { id: 'asiair-night', labelKey: 'nav.asiairNight', icon: ScrollText },
+  { id: 'rig-trends', labelKey: 'nav.rigTrends', icon: LineChart },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
@@ -910,7 +926,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'tour-explore':
       return (
         <GuideCard icon={Compass} title={t('tourExplore.title')} lead={t('tourExplore.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('tourExplore', 3, t, [tourExploreOverviewShot, tourExploreCategoryShot, tourExploreCardShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('tourExplore', 4, t, [tourExploreOverviewShot, tourExploreCategoryShot, tourExploreCardShot, tourExploreRigShot])} />
           <Note isDark={isDark}>{t('tourExplore.note')}</Note>
         </GuideCard>
       );
@@ -957,6 +973,20 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={Printer} title={t('reports.title')} lead={t('reports.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('reports', 3, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot])} />
+        </GuideCard>
+      );
+
+    case 'asiair-night':
+      return (
+        <GuideCard icon={ScrollText} title={t('asiairNight.title')} lead={t('asiairNight.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('asiairNight', 5, t, [asiairNightLogShot, asiairNightCapturingShot, asiairNightCenteringShot, asiairNightFlipShot, asiairNightAlertShot])} />
+        </GuideCard>
+      );
+
+    case 'rig-trends':
+      return (
+        <GuideCard icon={LineChart} title={t('rigTrends.title')} lead={t('rigTrends.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('rigTrends', 4, t, [rigTrendsPageShot, rigTrendsDiagnosisShot, rigTrendsMaintenanceShot, rigTrendsNightShot])} />
         </GuideCard>
       );
 
@@ -1146,6 +1176,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               <>{t('importing.bullet3')}</>,
               <>{t('importing.bullet4')}</>,
               <>{t('importing.bullet5')}</>,
+              <>{t('importing.bullet6')}</>,
             ]}
           />
           <ScreenshotPair>
@@ -1521,8 +1552,26 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               { title: t('pixinsight.step4Title'), body: t('pixinsight.step4Body') },
             ]}
           />
-          <p className={`text-sm mt-4 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t('pixinsight.scripts')}</p>
-          <p className={`text-xs mt-4 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{t('pixinsight.troubleshooting')}</p>
+          <Terms
+            isDark={isDark}
+            label={t('pixinsight.useLabel')}
+            items={[
+              { t: 'Library & Download', d: t('pixinsight.useDownload') },
+              { t: 'Calibration Library', d: t('pixinsight.useCalibration') },
+              { t: 'Project Sync', d: t('pixinsight.usePublish') },
+            ]}
+          />
+          <p className={`-mt-5 mb-8 px-1 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t('pixinsight.useMore')}</p>
+          <Terms
+            isDark={isDark}
+            label={t('pixinsight.troubleLabel')}
+            items={[
+              { t: t('pixinsight.troubleUrlTitle'), d: t('pixinsight.troubleUrlBody') },
+              { t: t('pixinsight.troubleHttpTitle'), d: t('pixinsight.troubleHttpBody') },
+              { t: t('pixinsight.troubleToolsTitle'), d: t('pixinsight.troubleToolsBody') },
+            ]}
+          />
+          <p className="px-1 text-sm text-slate-500">{t('pixinsight.scripts')}</p>
         </GuideCard>
       );
 

@@ -22,7 +22,7 @@ const SUN_KEYS: Array<[ns: string, key: string]> = [
 afterAll(async () => { await i18n.changeLanguage('en'); });
 
 describe('Sun wording', () => {
-  for (const lang of ['en', 'de', 'fr', 'es', 'nl']) {
+  for (const lang of ['en', 'de', 'fr', 'es', 'nl', 'it']) {
     it(`${lang}: every sun variant exists and differs from the night wording`, async () => {
       await loadLanguage(lang);
       for (const [ns, key] of SUN_KEYS) {

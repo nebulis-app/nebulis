@@ -57,7 +57,7 @@ await ensureDockerRunning();
 let target = imageRef;
 if (!target) {
   target = SCAN_TAG;
-  if (run('docker', ['build', '--pull', '-f', 'docker/Dockerfile', '-t', SCAN_TAG, '.']) !== 0) {
+  if (run('docker', ['build', '--pull', '--build-arg', `APT_REFRESH=${new Date().toISOString()}`, '-f', 'docker/Dockerfile', '-t', SCAN_TAG, '.']) !== 0) {
     fail('the Docker image did not build.');
   }
 }

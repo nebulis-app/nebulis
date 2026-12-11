@@ -49,7 +49,7 @@ import {
 import { isDwarfMasterStack } from './importFilter.js';
 import { isReservedLibraryDir } from './archiveFolders.js';
 import { isRecord, parseJsonRecord } from '../typeGuards.js';
-import { forgetFrameRows } from '../frameAnalysis/cache.js';
+import { forgetFrameRows, bumpFrameAnalysisCache } from '../frameAnalysis/cache.js';
 
 /** What a file *is*, decided once at import instead of re-guessed per read.
  *
@@ -289,7 +289,7 @@ const insertLinkedFileStmt = db.prepare(
      role = excluded.role,
      captureDate = excluded.captureDate,
      captureTime = excluded.captureTime,
-     telescopeId = excluded.telescopeId,
+     telescopeId = COALESCE(libraryFiles.telescopeId, excluded.telescopeId),
      bytes = excluded.bytes,
      sourceId = excluded.sourceId,
      sourcePath = excluded.sourcePath,
@@ -523,7 +523,31 @@ export function moveLibraryFileRow(
   toObjectRelPath: string,
 ): void {
   const fileName = toObjectRelPath.slice(toObjectRelPath.lastIndexOf('/') + 1);
-  updatePathStmt.run(`${toFolderName}/${toObjectRelPath}`, fileName, toObjectId, fromRelPath);
+  const toRelPath = `${toFolderName}/${toObjectRelPath}`;
+  updatePathStmt.run(toRelPath, fileName, toObjectId, fromRelPath);
+  followPathKeyedRows(fromRelPath, toRelPath);
+}
+
+/** Everything else keyed by a file's library path. A move that skips one of these silently loses it: the keep or
+ *  reject, the measurement, the favorite star, the solved coordinates. A row already at the destination is replaced. */
+const PATH_KEYED = [
+  ['frameMetrics', 'relPath'],
+  ['frameReview', 'relPath'],
+  ['frameMeasureFailures', 'relPath'],
+  ['fileWcs', 'relPath'],
+  ['fileGeometryEdits', 'relPath'],
+  ['fileSolveFailures', 'relPath'],
+  ['subFrameHeaderCache', 'relPath'],
+  ['imageFavorites', 'imagePath'],
+  ['journalEntries', 'filePath'],
+] as const;
+
+function followPathKeyedRows(fromRelPath: string, toRelPath: string): void {
+  if (fromRelPath === toRelPath) return;
+  for (const [table, column] of PATH_KEYED) {
+    db.prepare(`UPDATE OR REPLACE ${table} SET ${column} = ? WHERE ${column} = ?`).run(toRelPath, fromRelPath);
+  }
+  bumpFrameAnalysisCache();
 }
 
 const setOverrideStmt = db.prepare(

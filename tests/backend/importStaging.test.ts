@@ -24,6 +24,7 @@ import {
   purgeImportTmpSession,
   checkFreeSpace,
   onSameVolume,
+  UPLOAD_INCOMING_DIR,
 } from '../../server/lib/library/importStaging';
 
 afterAll(() => {
@@ -49,6 +50,7 @@ function stage(name: string, files: Record<string, string>, ageMs = 0): string {
 
 beforeEach(() => {
   fs.rmSync(IMPORT_TMP_BASE, { recursive: true, force: true });
+  fs.rmSync(UPLOAD_INCOMING_DIR, { recursive: true, force: true });
 });
 
 describe('isStagedPath', () => {
@@ -121,6 +123,34 @@ describe('purgeImportTmp', () => {
     expect(result.deleted).toBe(2);
     expect(result.skippedActive).toBe(0);
     expect(fs.readdirSync(IMPORT_TMP_BASE)).toHaveLength(0);
+  });
+});
+
+describe('partial uploads left behind', () => {
+  function partial(name: string, ageMs: number): string {
+    fs.mkdirSync(UPLOAD_INCOMING_DIR, { recursive: true });
+    const file = path.join(UPLOAD_INCOMING_DIR, name);
+    fs.writeFileSync(file, 'x'.repeat(8));
+    const when = new Date(Date.now() - ageMs);
+    fs.utimesSync(file, when, when);
+    fs.utimesSync(UPLOAD_INCOMING_DIR, when, when);
+    return file;
+  }
+
+  it('are deleted once old, and the folder stays', () => {
+    const old = partial('old', 7 * 60 * 60 * 1000);
+
+    expect(purgeImportTmp(6 * 60 * 60 * 1000)).toMatchObject({ deleted: 1, bytes: 8, errors: 0 });
+    expect(fs.existsSync(old)).toBe(false);
+    expect(fs.existsSync(UPLOAD_INCOMING_DIR)).toBe(true);
+  });
+
+  it('are left alone for an hour even when everything is being cleared, as one may still be arriving', () => {
+    const fresh = partial('fresh', 5 * 60 * 1000);
+
+    purgeImportTmp(0);
+
+    expect(fs.existsSync(fresh)).toBe(true);
   });
 });
 

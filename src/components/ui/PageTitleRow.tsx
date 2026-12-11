@@ -21,6 +21,8 @@ export interface HeaderStat {
   labelFirst?: boolean;
   /** A footnote on this figure, behind an info mark, so it does not take a place on the line. */
   tip?: string;
+  /** Sets the figure in the danger color: a count of things that went wrong (failed syncs). */
+  tone?: 'danger';
 }
 
 interface Props {
@@ -71,12 +73,14 @@ export function PageTitleRow({ title, isDark, back, showStats, stats, note, empt
           {!showStats && emptyHint && <p className={`hidden text-sm sm:block ${quiet}`}>{emptyHint}</p>}
           {showStats && (
             <p className={`flex flex-wrap items-baseline gap-x-2 text-sm ${quiet} ${statsClassName ?? ''}`}>
-              {stats.map(({ value, label, labelFirst, tip }, i) => {
+              {stats.map(({ value, label, labelFirst, tip, tone }, i) => {
                 const last = i === stats.length - 1;
                 const figure = (
                   <>
                     {labelFirst && `${label} `}
-                    <span className={`font-display font-semibold tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                    <span className={`font-display font-semibold tabular-nums ${
+                      tone === 'danger' ? (isDark ? 'text-red-400' : 'text-red-700') : isDark ? 'text-slate-200' : 'text-slate-800'
+                    }`}>
                       {value}
                     </span>
                     {!labelFirst && ` ${label}`}

@@ -92,6 +92,7 @@ import {
   type LibraryLayout,
 } from './libraryLayout.js';
 import { getSessionTelescopeId, deletedFileKeys } from './observations.js';
+import { adoptAsiairMosaicPanels, asiairPanelsOf } from './asiairMosaicAdopt.js';
 import {
   countSkip,
   summarizeSkips,
@@ -136,6 +137,7 @@ import {
 } from './importListing.js';
 import { planObjectImport, deletedFileKey, type RecordedFile } from './importPlan.js';
 import { shouldSweepDevice, markDeviceSwept } from './deviceSweep.js';
+import { syncAsiairLogs } from '../asiair/captureLog.js';
 import { debugLog } from '../debugLogger.js';
 import { log } from '../logger.js';
 import { acquireLibraryLock } from '../libraryBusy.js';
@@ -697,6 +699,7 @@ export async function runImport(
 
   // Vendor-specific object discovery.
     let toImport: ObjectToImport[];
+    const adoptedObjectIds: string[] = [];
     if (isDwarf) {
       debugLog('import:discover', `Dwarf: scanning ${transportAddress} for objects`);
       const discovered = await discoverDwarfObjects(profile);
@@ -727,6 +730,22 @@ export async function runImport(
           genericSessionFolders: [],
           asiairObject: o,
         }));
+      // Panel frames an earlier import filed under the plain target move to the mosaic first, so this run finds them in place.
+      for (const o of toImport) {
+        const mosaic = asiairPanelsOf(o.asiairObject?._asiairSources ?? []);
+        if (!mosaic) continue;
+        const from = objectIdOf(mosaic.base);
+        const to = objectIdOf(o.objectName);
+        try {
+          const moved = adoptAsiairMosaicPanels(from, to, mosaic.panels);
+          if (moved > 0) {
+            adoptedObjectIds.push(from, to);
+            log.info({ from, to, moved }, '[import] ASIAIR mosaic panels moved out of the plain target');
+          }
+        } catch (err) {
+          log.warn({ err: err instanceof Error ? err.message : String(err), objectName: o.objectName }, '[import] could not move ASIAIR mosaic panels out of the plain target');
+        }
+      }
     } else {
       // Generic ('other') sources may follow the documented Generic SMB
       // Layout (nested session folders). Try that first — anything it finds
@@ -864,7 +883,8 @@ export async function runImport(
     // network calls; running them per-object inside the download loop stalled
     // progress on their latency between every object's files. Collected here
     // and run in a post-pass after the loop, same as commitFolderImport.
-    const touchedObjectIds = new Set<string>();
+    // Objects the mosaic move changed count as touched, so their thumbnails and counts are rebuilt.
+    const touchedObjectIds = new Set<string>(adoptedObjectIds);
 
     for (const obj of toImport) {
       if (run.cancelRequested) { run.status.error = 'Import canceled. Files already downloaded were kept; the rest will be picked up on the next run.'; run.status.cancelled = true; break; }
@@ -927,13 +947,19 @@ export async function runImport(
       let objectRowsCache: LibraryFileRow[] | null = null;
       const objectRows = (): LibraryFileRow[] => (objectRowsCache ??= getLibraryFilesForObject(objIdNormalized));
 
+      const panelBase = asiairPanelsOf(obj.asiairObject?._asiairSources ?? [])?.base;
+      const panelBaseId = panelBase ? objectIdOf(panelBase) : null;
+
       // Decide what to do with this object before touching anything (importPlan.ts is pure). Run
       // applies the plan below: tally the skips, then move on or download.
       const plan = planObjectImport({
         files: listing.files,
         settings: classifySettings,
         tombstonedDates: new Set(index.objects[objIdNormalized]?.deletedSessions ?? []),
-        tombstonedFiles: deletedFileKeys(objIdNormalized),
+        // A mosaic's panel frames may have been deleted while they still sat under the plain target.
+        tombstonedFiles: panelBaseId
+          ? new Set([...deletedFileKeys(objIdNormalized), ...deletedFileKeys(panelBaseId)])
+          : deletedFileKeys(objIdNormalized),
         targetDate,
         hasPriorImport,
         priorSessionDates,
@@ -1578,6 +1604,16 @@ export async function runImport(
     // A run that hit an error does not count as a walk, so the next tick tries again.
     if (sweepDevice && !run.cancelRequested && !run.status.error) markDeviceSwept(profile.id);
 
+    // An ASIAIR's own logs of its nights (lib/asiair/captureLog.ts): one listing, then only new or grown files. Every
+    // sync, not only on a sweep, so the night under way is followed hour by hour.
+    if (isAsiairKind(profile.kind) && !run.cancelRequested) {
+      try {
+        await syncAsiairLogs(profile, { shouldCancel: () => run.cancelRequested });
+      } catch (err) {
+        log.warn({ err: err instanceof Error ? err.message : String(err) }, '[import] ASIAIR log pass failed; continuing');
+      }
+    }
+
     // Each object was already saved to DB inside the per-object transaction
     // above. Only the meta timestamp remains. Calling saveIndex(index, ...) here
     // would re-assert the snapshot loaded at import start for every library
@@ -2184,14 +2220,17 @@ export async function syncObjectSubFrames(
   const reclaimed = lostLockBeforeNight === null && claimImportLock(operationRunId);
   const noneHadSubs = totalDownloaded === 0 && totalSkipped === 0 && errors.length === 0 && !cancelled;
   const nightsHandled = lostLockBeforeNight ?? dates.length;
+  // The telescope each night was pulled from (every night of one object uses the same profile), so
+  // the history row says where the sub-frames came from instead of reading as a folder import.
+  const lastNight = lastNightStatus(acc);
   const finalStatus: ImportStatus = {
-    ...(lastNightStatus(acc) ?? run.status),
+    ...(lastNight ?? run.status),
     running: false,
     runId: operationRunId ?? run.status.runId,
     currentObject: null,
-    telescopeId: null,
-    telescopeName: null,
-    transportKind: null,
+    telescopeId: lastNight?.telescopeId ?? null,
+    telescopeName: lastNight?.telescopeName ?? null,
+    transportKind: lastNight?.transportKind ?? null,
     objectsTotal: dates.length,
     objectsDone: nightsHandled,
     filesTotal: totalDownloaded,

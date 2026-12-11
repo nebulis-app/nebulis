@@ -34,7 +34,7 @@ import { getFocusGuardConfig } from './focusGuardConfig.js';
 import { BASELINE_FRAMES, assessDrift, bestSize, retryWaitMinutes, type GuardPoint } from './focusGuardLogic.js';
 import { lastNativeRequest, nativeImagingState, startNativeImaging, stopNativeImaging } from './native/imagingService.js';
 import { cancelNativeAutofocus, nativeAutofocusState, startNativeAutofocus } from './native/autofocusService.js';
-import { moveFocuser, readFocuser } from './native/commands.js';
+import { moveFocuser, readFocuser, stopView } from './native/commands.js';
 import { readRunningPlan, remainingPlan, sendFirmwarePlan, stopFirmwarePlan } from './native/planHandoff.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { getTelemetry } from './telemetry.js';
@@ -87,7 +87,7 @@ const OFF: FocusGuardState = {
 };
 
 /** Timings the tests shorten. */
-export const guardTiming = { tickMs: 120_000, pollMs: 2_000, focusTimeoutMs: 5 * 60_000, stallMs: 10 * 60_000 };
+export const guardTiming = { tickMs: 120_000, pollMs: 2_000, focusTimeoutMs: 5 * 60_000, stallMs: 10 * 60_000, restartWaitMs: [30_000, 2 * 60_000, 5 * 60_000] };
 /** Checks with no frames at all, or a share that cannot be read, before the page is told. */
 const WARN_AFTER_CHECKS = 3;
 const SHARE_ERRORS_BEFORE_WARNING = 2;
@@ -460,10 +460,42 @@ async function stopAndRestart(ctx: Context): Promise<{ stop: () => Promise<unkno
     restart: async () => {
       const left = remainingPlan(held.plan, Date.now(), activeSiteTimeZone());
       if (!left) return false;
+      // The focus started its own live view and left it up; the telescope refuses a plan while one is running. A refusal to stop is
+      // not the end of it: the send below says whether the telescope will take the plan.
+      await stopView(ctx.link).catch(err => log.warn({ id: ctx.id, err: err instanceof Error ? err.message : err }, '[focus-guard] could not stop the focus view'));
       await sendFirmwarePlan(ctx.link, left.plan, left.options);
       return true;
     },
   };
+}
+
+/**
+ * Starts the work again, and tries a few more times when that fails: one dropped connection must not cost the rest of the night.
+ * A failed send may still have reached the telescope, so each new try first looks at what it is running and sends nothing when the work
+ * is already going, or when it cannot tell. False when there was nothing left to start, or the guard was ended meanwhile; throws the
+ * last failure once the tries run out.
+ */
+async function restartWithRetries(ctx: Context, restart: Restart): Promise<boolean> {
+  let failure: unknown;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (attempt > 0) {
+        const going = ctx.mode === 'plan' ? (await readRunningPlan(ctx.link))?.state === 'working' : nativeImagingState(ctx.id).running;
+        if (!alive(ctx)) return false;
+        if (going) return true;
+      }
+      return await restart();
+    } catch (err) {
+      failure = err;
+    }
+    const waitMs = guardTiming.restartWaitMs[attempt];
+    if (waitMs === undefined) throw failure;
+    log.warn({ id: ctx.id, err: failure instanceof Error ? failure.message : failure, waitMs }, '[focus-guard] could not start again, trying once more');
+    // Stays 'refocusing': 'waiting' tells the person the focus found no stars.
+    update(ctx.id, { phase: 'refocusing', nextAttemptAt: null });
+    await sleep(waitMs);
+    if (!alive(ctx)) return false;
+  }
 }
 
 /**
@@ -481,7 +513,7 @@ async function giveUp(ctx: Context, reason: FocusGuardStop, restart: Restart, re
   }
   if (!alive(ctx)) return;
   try {
-    if (!(await restart())) { end(ctx, null); return; }
+    if (!(await restartWithRetries(ctx, restart))) { end(ctx, null); return; }
   } catch (err) {
     log.warn({ id: ctx.id, err: err instanceof Error ? err.message : err }, '[focus-guard] could not start again after giving up');
     end(ctx, 'restartFailed');
@@ -536,7 +568,7 @@ async function recover(ctx: Context, drift: Drift | null): Promise<void> {
   await markExistingFrames(ctx);
   if (!alive(ctx)) return;
   try {
-    if (!(await way.restart())) { end(ctx, null); return; }
+    if (!(await restartWithRetries(ctx, way.restart))) { end(ctx, null); return; }
   } catch (err) {
     log.warn({ id: ctx.id, err: err instanceof Error ? err.message : err }, '[focus-guard] could not start again');
     end(ctx, 'restartFailed');

@@ -13,6 +13,9 @@ import {
   type SkipTally,
 } from './importFilter.js';
 import type { TouchedObject, TouchedSession } from './importTypes.js';
+import type { ImportHistorySource } from './importHistory.js';
+
+const HISTORY_SOURCES: readonly ImportHistorySource[] = ['telescope', 'subframe', 'folder'];
 
 export interface ImportHistoryEntry {
   id: number;
@@ -50,6 +53,8 @@ export interface ImportHistoryEntry {
    *  this run, deduped, each flagged for whether the night itself was new.
    *  Null under the same conditions as `objectsTouched`. */
   sessionsTouched: TouchedSession[] | null;
+  /** Which import path wrote the row. Null on rows written before this was recorded. */
+  source: ImportHistorySource | null;
 }
 
 export interface ImportHistoryOptions {
@@ -190,6 +195,7 @@ export function getImportHistory(
       cancelled: r.cancelled === 1,
       objectsTouched: parseObjectsTouched(r.objectsTouched),
       sessionsTouched: parseSessionsTouched(r.sessionsTouched),
+      source: HISTORY_SOURCES.find(s => s === r.source) ?? null,
     })),
     total: count,
   };

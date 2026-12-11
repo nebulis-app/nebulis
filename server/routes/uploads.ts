@@ -84,7 +84,6 @@ router.put('/:uploadId/chunks/:index', requireAdmin, async (req: Request, res: R
   // body parser, so the bytes would never reach the file.
   const type = req.headers['content-type'];
   if (type && !/^application\/octet-stream\b/i.test(type)) {
-    res.set('Connection', 'close');
     res.apiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send chunk bytes as application/octet-stream.');
     return;
   }
@@ -99,11 +98,10 @@ router.put('/:uploadId/chunks/:index', requireAdmin, async (req: Request, res: R
     );
     res.apiSuccess(result);
   } catch (err) {
-    // A refused chunk can leave unread bytes on the socket; do not reuse it.
-    // (A body longer than its range is cut off mid-stream, so that client
-    // sees the connection close rather than a JSON error. Content-Length,
-    // checked first, catches the usual case with a proper 400.)
-    if (!res.headersSent) res.set('Connection', 'close');
+    // Do not set `Connection: close` here: the client may still be sending, and
+    // closing then resets the socket before it reads the error. Node discards the
+    // unread bytes itself. (A body that streams past its range is the exception:
+    // the pipeline destroys it, so that client sees the connection close.)
     sendError(res, err);
   }
 });

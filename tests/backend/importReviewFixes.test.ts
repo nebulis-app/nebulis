@@ -494,7 +494,7 @@ describe('time bomb B: the stuck-lock watchdog does not need a telescope to be d
 describe('time bomb D: importHistory is pruned', () => {
   const insert = (finishedAt: string, o: { newFiles?: number; error?: string | null; manual?: number }) =>
     stmts.insertHistory.run(finishedAt, finishedAt, 0, 0, o.newFiles ?? 0, 0, 0, o.error ?? null, null,
-      'tid', 'Prune scope', 'smb', null, o.manual ?? 0, 0, null, null);
+      'tid', 'Prune scope', 'smb', null, o.manual ?? 0, 0, null, null, 'telescope');
   const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 
   it('drops old no-op ticks and rows past the window, and keeps everything visible and recent', () => {

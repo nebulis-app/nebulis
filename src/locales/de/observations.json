@@ -182,7 +182,55 @@
       "dropped_other": "{{formatted}} verworfen",
       "openHistory": "Im Verlauf der Steuerung öffnen"
     },
+    "captureLog": {
+      "logMaintenance": "Wartung eintragen…",
+      "ra": "RA",
+      "dec": "Dek",
+      "lights": "Lights",
+      "autofocus": "Autofokus",
+      "autofocusFailed": "{{count}} ({{failed}} fehlgeschlagen)",
+      "flips": "Meridian-Flips",
+      "guiding": "Guiding (RMS)",
+      "starLost": "Guiding-Aufnahmen ohne Stern",
+      "problems": "Probleme",
+      "autofocusRuns": "Autofokus-Läufe",
+      "focusPosition": "Position {{position}}",
+      "timeline_one": "Ablauf ({{count}} Ereignis)",
+      "timeline_other": "Ablauf ({{count}} Ereignisse)",
+      "source": "Aus den eigenen Protokollen des ASIAIR, bei jeder Synchronisierung gelesen. Seine Probleme stehen auch im Logbuch der Nacht.",
+      "guidingChart": "Guiding-Fehler",
+      "starLostShort": "Stern verloren",
+      "arcsec": "{{value}}″",
+      "event": {
+        "target": "Ziel {{name}}",
+        "shooting": "Aufnahme {{count}} × {{exposure}}",
+        "shootingFlats": "Aufnahme {{count}} Flats",
+        "center_failed": "Zentrierung fehlgeschlagen: {{reason}}",
+        "autofocus": "Autofokus bei {{position}}",
+        "autofocus_failed": "Autofokus fehlgeschlagen",
+        "autofocus_cancelled": "Autofokus abgebrochen",
+        "flip": "Meridian-Flip",
+        "flip_failed": "Meridian-Flip fehlgeschlagen",
+        "rotate": "Rotator {{from}}° → {{to}}°",
+        "rotate_failed": "Rotator fehlgeschlagen: {{reason}}",
+        "guide_lost": "Leitstern verloren",
+        "guide_no_star": "Kein Leitstern gefunden",
+        "guide_calibrated": "Guiding kalibriert",
+        "filter": "Filter {{from}} → {{to}}",
+        "run_end_finished": "Lauf beendet",
+        "run_end_paused": "Lauf pausiert",
+        "run_end_stopped": "Lauf gestoppt",
+        "shutdown": "ASIAIR ausgeschaltet",
+        "home": "Montierung in Parkposition"
+      },
+      "trends": "Verlauf"
+    },
     "frameReview": {
+      "panel": {
+        "label": "Mosaikkachel",
+        "all": "Alle Kacheln",
+        "one": "Kachel {{panel}}"
+      },
       "action": {
         "label": "Aktionen",
         "keep": "Behalten",
@@ -246,6 +294,7 @@
         "bad": "Schlecht",
         "flagged": "Markiert",
         "kept": "Behalten",
+        "notRejected": "Nicht verworfen",
         "rejected": "Verworfen",
         "all": "Alle"
       },
@@ -254,6 +303,7 @@
         "bad": "Bilder, die die Analyse als schlecht bewertet hat (Wolken, starke Strichspuren, Fokus verloren), entschieden oder nicht.",
         "flagged": "Jedes Bild mit einem Befund: als schlecht bewertet oder mit einer Markierung wie gestreckte Sterne oder Sensorflecken. Auch entschiedene.",
         "kept": "Bilder, die du behalten hast. Sie kommen ins Stacking, auch wenn sie markiert sind.",
+        "notRejected": "Alle Bilder, die Sie nicht verworfen haben: die behaltenen und die noch nicht entschiedenen.",
         "rejected": "Bilder, die du verworfen hast. Sie bleiben auf der Festplatte, kommen aber nicht ins Stacking.",
         "all": "Alle Bilder der Nacht."
       },
@@ -894,6 +944,7 @@
       "no_dark": "Keine Darks mit {{exposure}} s, Gain {{gain}}, Bin {{bin}}",
       "dark_temp_far": "Nächste Darks liegen {{delta}} °C daneben ({{bundle}})",
       "dark_expired": "Älter als die in den Einstellungen festgelegte Dark/Bias-Gültigkeit",
+      "dark_unknown_settings": "Darks mit unbekannter Belichtung, Verstärkung oder Temperatur ({{bundle}}): die einzigen, die passen könnten. Prüfen Sie sie oder fügen Sie Darks mit den Einstellungen dieser Aufnahmen hinzu.",
       "no_flat": "Keine Flats für {{filter}}",
       "flat_other_night": "{{days}} T von dieser Nacht entfernt aufgenommen: prüfen, ob sich im optischen Zug etwas bewegt hat",
       "flat_other_angle": "Die verwendeten Flats sind um {{delta}}° gegenüber diesen Lights gedreht ({{bundle}}): nach einem Meridian-Flip unbedenklich, nicht aber wenn die Kamera gedreht wurde",
@@ -914,6 +965,126 @@
   "libraryIndexNotice": {
     "indexing": "Bibliothek wird indiziert: {{done}} von {{total}} Ordnern",
     "unreachable": "Bibliotheksordner nicht erreichbar. Es wird der zuletzt bekannte Inhalt angezeigt."
+  },
+  "asiairControl": {
+    "imager": "Kamera",
+    "guider": "Guider",
+    "readOnly": "Nur lesen: Die ASIAIR-App behält die Steuerung",
+    "noHost": "Dieses ASIAIR hat unter Einstellungen, Hardware keine Netzwerkadresse, daher kann seine Nacht nicht live verfolgt werden.",
+    "offline": "{{name}} antwortet nicht. Vielleicht ist es aus oder in einem anderen Netz.",
+    "events": "Letzte Ereignisse",
+    "diagnostics": "Details",
+    "logRead": "Protokoll gelesen um {{time}}",
+    "logNotRead": "Protokoll noch nicht gelesen",
+    "lastLine": "letzte Zeile {{time}}",
+    "pixelScale": "Guidingkamera {{value}}″/px",
+    "ago_one": "vor {{count}} Min.",
+    "ago_other": "vor {{count}} Min.",
+    "plan": {
+      "title": "Plan",
+      "none": "Noch kein Plan protokolliert",
+      "running": "Läuft",
+      "stopped": "Läuft nicht",
+      "frames": "Aufnahme {{done}} von {{count}}",
+      "flats": "Flat {{done}} von {{count}}",
+      "tonight": "Heute Nacht",
+      "lastFrame": "Letzte Aufnahme",
+      "autofocus": "Letzter Autofokus",
+      "flips": "Meridian-Flips",
+      "problemsCount_one": "{{count}} Problem",
+      "problemsCount_other": "{{count}} Probleme",
+      "failed": "Plan gestoppt: {{error}}",
+      "flipping": "Meridian-Flip läuft",
+      "centering": "Ziel wird zentriert, Versuch {{n}}",
+      "centerFailed": "Zentrieren fehlgeschlagen: {{error}}",
+      "autofocusRunning": "Autofokus läuft",
+      "solvesFailed": "{{n}} Plate Solves in Folge fehlgeschlagen ({{stars}} Sterne)",
+      "ended": "Plan beendet",
+      "targetOf": "Ziel {{index}} von {{total}}",
+      "planFrames": "Plan {{done}} von {{total}} Aufnahmen",
+      "exposure": {
+        "light": "Light-Belichtung",
+        "center": "Belichtung zum Zentrieren",
+        "focus": "Autofokus-Belichtung",
+        "flip": "Belichtung für den Flip",
+        "other": "Belichtung"
+      },
+      "solveOk": "Letzter Plate Solve {{time}}: {{stars}} Sterne",
+      "solveFailed": "Plate Solve um {{time}} fehlgeschlagen ({{stars}} Sterne)",
+      "hfd": "HFD {{hfd}}"
+    },
+    "guiding": {
+      "title": "Guiding",
+      "unknown": "Noch nichts gehört",
+      "settling": "beruhigt sich",
+      "starLost": "Stern verloren um {{time}}",
+      "total": "RMS",
+      "ra": "RA",
+      "dec": "Dek",
+      "window": "Letzte 10 Minuten: {{steps}} Schritte, {{lost}} ohne Stern",
+      "state": {
+        "Guiding": "Guiding läuft",
+        "Stopped": "Gestoppt",
+        "Looping": "Schleife",
+        "Calibrating": "Kalibrierung",
+        "LostLock": "Lock verloren",
+        "Paused": "Pausiert",
+        "Selected": "Stern gewählt",
+        "Starting": "Startet"
+      },
+      "since": "seit {{time}}",
+      "settleOk": "Beruhigt um {{time}}",
+      "settleFailed": "Beruhigen um {{time}} fehlgeschlagen: {{error}}"
+    },
+    "camera": {
+      "title": "Kamera und ASIAIR",
+      "sensor": "Sensor",
+      "cooler": "Kühlung",
+      "rotator": "Rotator",
+      "wifi": "WLAN",
+      "asiair": "ASIAIR-CPU",
+      "updated": "Aktualisiert {{ago}}",
+      "warning": {
+        "undervolt": "Das ASIAIR hat zu wenig Spannung",
+        "overtemp": "Das ASIAIR überhitzt",
+        "overcurrent": "Die Stromausgänge des ASIAIR ziehen zu viel Strom"
+      }
+    },
+    "readOnlyHint": "Nebulis verfolgt dieses ASIAIR, ohne ihm etwas zu senden. Starten, stoppen und ändern Sie den Plan in der ASIAIR-App.",
+    "state": {
+      "checking": "Wird geprüft…",
+      "unreachable": "Antwortet nicht",
+      "capturing": "Aufnahme von {{target}}",
+      "running": "Plan läuft",
+      "guiding": "Guiding",
+      "idle": "Bereit"
+    },
+    "equipment": {
+      "title": "Ausrüstung",
+      "mount": "Montierung",
+      "focuser": "Fokussierer (EAF)",
+      "wheel": "Filterrad (EFW)",
+      "rotator": "Kamerarotator (CAA)",
+      "home": "In Parkposition",
+      "tracking": "führt nach",
+      "notTracking": "führt nicht nach",
+      "pierSide": "Seite {{side}}",
+      "side": {
+        "East": "Ost",
+        "West": "West"
+      },
+      "solvedAt": "gelöst um {{time}}",
+      "sentAt": "angefahren um {{time}}",
+      "position": "Position {{position}}",
+      "atAutofocus": "beim Autofokus um {{time}}",
+      "noFilterChange": "Heute Nacht kein Wechsel protokolliert",
+      "caaLive": "CAA bei {{angle}}° (mechanisch, live)",
+      "slewing": "schwenkt",
+      "liveAt": "live, {{time}}",
+      "live": "live",
+      "slot": "Position {{slot}}"
+    },
+    "alert": "ASIAIR-Warnung um {{time}}: {{message}}"
   },
   "printReport": {
     "night": {
@@ -957,5 +1128,177 @@
       "none": "nicht nötig"
     },
     "hardware": "Ausrüstung"
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} über die Nächte",
+    "pageTitleBare": "Ausrüstung über die Nächte",
+    "pageSubtitle": "Sterngröße und -form, markierte Aufnahmen, Nachführung und Fokus Nacht für Nacht, mit dem Wartungsprotokoll in jedem Diagramm.",
+    "back": "Einstellungen",
+    "telescope": "Teleskop",
+    "train": "Optische Konfiguration",
+    "allTrains": "Alle Konfigurationen",
+    "unknownTrain": "Unbekannte Konfiguration",
+    "range": "Zeitraum",
+    "ranges": {
+      "90": "3 Monate",
+      "365": "12 Monate",
+      "all": "Alle"
+    },
+    "nights_one": "{{count}} Nacht",
+    "nights_other": "{{count}} Nächte",
+    "loading": "Wird geladen",
+    "loadFailed": "Der Verlauf konnte nicht geladen werden.",
+    "notEnough": "Noch nicht genug Daten.",
+    "open": "Verlauf öffnen",
+    "close": "Schließen",
+    "charts": {
+      "fwhm": "Sterngröße (FWHM)",
+      "elongation": "Sternelongation",
+      "flagged": "Schlecht bewertete oder markierte Aufnahmen",
+      "guiding": "Guiding-RMS",
+      "dew": "Unscharfe und fleckige Aufnahmen nach Luftfeuchte",
+      "focus": "Fokusposition nach Temperatur"
+    },
+    "series": {
+      "bad": "Schlecht",
+      "soft": "Unscharf",
+      "spots": "Flecken",
+      "clouds": "Wolken",
+      "rms": "RMS gesamt"
+    },
+    "axis": {
+      "humidity": "Luftfeuchte (%)",
+      "softSpots": "unscharfe oder fleckige Aufnahmen (%)",
+      "temperature": "Temperatur (°C)",
+      "position": "Fokuserposition"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ über {{count}} Aufnahmen",
+      "frames": "{{count}} von {{total}} Aufnahmen ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} Sternverluste · {{dropped}} Aufnahmen ohne Stern",
+      "dew": "{{night}} · {{humidity}} % Luftfeuchte · {{gap}} °C über dem Taupunkt · {{percent}} % unscharf oder fleckig",
+      "focus": "{{when}} · Position {{position}} bei {{temperature}} °C",
+      "focusForecast": "{{when}} · Position {{position}} bei {{temperature}} °C (vorhergesagte Lufttemperatur)"
+    },
+    "focusFit": "{{slope}} Schritte pro °C (R² {{r2}}, {{count}} Autofokus-Läufe)",
+    "source": "Gelesen aus den Messungen der Aufnahmeanalyse, dem Wetter der Nächte und bei einem ASIAIR aus dessen eigenen Logs. Eine Nacht wird hier nur an sich selbst gemessen, eine Bewertung kann daher leicht von der Seite der Nacht abweichen.",
+    "maintenance": {
+      "title": "Wartung",
+      "intro": "Was an der Ausrüstung gemacht wurde und wann. Jeder Eintrag ist eine gestrichelte Linie in den Diagrammen, damit seine Wirkung sichtbar wird.",
+      "date": "Datum",
+      "kind": "Maßnahme",
+      "note": "Notiz",
+      "notePlaceholder": "Einzelheiten (optional)",
+      "add": "Hinzufügen",
+      "failed": "Der Eintrag konnte nicht gespeichert werden.",
+      "none": "Noch kein Eintrag.",
+      "delete": "Diesen Eintrag löschen",
+      "fromNight": "Eingetragen in der Nacht vom {{night}}",
+      "dialogTitle": "Wartung eintragen",
+      "dialogIntro": "Notiere, was in dieser Nacht an der Ausrüstung gemacht wurde. Der Eintrag erscheint in ihrem Verlauf.",
+      "saved": "Gespeichert.",
+      "kinds": {
+        "cleaning": "Reinigung",
+        "collimation": "Kollimation",
+        "filter": "Filterwechsel",
+        "camera": "Kamerawechsel",
+        "balance": "Neu ausbalanciert",
+        "focuser": "Fokussierer",
+        "other": "Sonstiges"
+      }
+    },
+    "ifWorse": "Wenn es schlechter wird:",
+    "help": {
+      "fwhm": {
+        "about": "Die mittlere Sterngröße jeder Nacht in Bogensekunden. Sie schwankt mit dem Seeing von Nacht zu Nacht: Entscheidend ist ein langsamer Anstieg über Wochen.",
+        "check": "Objektiv und Filter reinigen, die Kollimation prüfen und sicherstellen, dass der Autofokus oft genug läuft. Die Nächte nach einem Wartungseintrag zeigen, ob er geholfen hat."
+      },
+      "elongation": {
+        "about": "Wie stark die Sterne gestreckt sind: 1 ist rund, bis etwa 1,2 ist üblich.",
+        "check": "Über 1,25 Nacht für Nacht: Balance und Guiding, ziehende Kabel und Wind prüfen. Sind nur die Ecken gestreckt, ist es Sensorverkippung oder der Abstand zum Reducer."
+      },
+      "flagged": {
+        "about": "Der Anteil der Aufnahmen jeder Nacht, die die Aufnahmeanalyse als schlecht bewertet oder als unscharf, fleckig oder bewölkt markiert.",
+        "check": "Unscharf: Fokus oder Tau. Flecken: Tau oder Staub auf dem Sensorfenster oder einem Filter. Wolken: der Himmel, nicht die Ausrüstung."
+      },
+      "guiding": {
+        "about": "Wie weit der Leitstern jede Nacht wanderte: Gesamt-RMS in Bogensekunden über das stabile Guiding (ASIAIR).",
+        "check": "Neu ausbalancieren, die Einnordung wiederholen, nach ziehenden Kabeln oder einem lockeren Leitrohr suchen und mit windigen Nächten vergleichen. Als Faustregel unter den Bogensekunden pro Pixel des Bildes bleiben."
+      },
+      "dew": {
+        "about": "Jeder Punkt ist eine Nacht: ihre Luftfeuchte gegen den Anteil unscharfer oder fleckiger Aufnahmen.",
+        "check": "Steigen die Punkte rechts (feuchte Nächte) an, bildet sich Tau auf der Optik: Taukappenheizung einschalten oder höher stellen und eine Taukappe ergänzen."
+      },
+      "focus": {
+        "about": "Jeder Punkt ist ein Autofokus: die gefundene Fokuserposition gegen die Temperatur. Beim ASIAIR die Temperatur des Fokussierers, beim Seestar die über seine Control-Seite aufgezeichneten Nächte mit der vorhergesagten Lufttemperatur. Die gestrichelte Linie ist die Ausgleichsgerade: Ihre Steigung sagt, um wie viele Schritte sich der Fokus pro Grad verschiebt.",
+        "check": "Bei einer klaren Steigung den Autofokus bei 1 bis 2 °C Temperaturänderung laufen lassen oder bei einem ZWO EAF dessen Temperaturkompensation auf diesen Wert setzen. Streuende Punkte bei gleicher Temperatur sind oft Filter-Offsets."
+      }
+    },
+    "insights": {
+      "title": "Diagnose",
+      "intro": "Was die Diagramme über den gezeigten Zeitraum sagen, mit den letzten 5 Nächten gegen die früheren. Ein Hinweis, kein Urteil.",
+      "none": "Noch nicht genug Nächte zum Vergleichen.",
+      "todo": "Was tun:",
+      "starsGrowing": {
+        "title": "Die Sterne werden größer",
+        "body": "Zuletzt {{recent}}″ gegenüber {{earlier}}″ vorher: {{percent}} % größer.",
+        "advice": "Objektiv und Filter reinigen, die Kollimation prüfen und sicherstellen, dass der Autofokus oft genug läuft (bei jedem Filterwechsel und alle 1 bis 2 °C)."
+      },
+      "starsShrinking": {
+        "title": "Die Sterne werden kleiner",
+        "body": "Zuletzt {{recent}}″ gegenüber {{earlier}}″ vorher: {{percent}} % kleiner.",
+        "advice": "Nichts: Was sich geändert hat, wirkt. Wenn Sie es waren, tragen Sie es ins Wartungsprotokoll ein."
+      },
+      "elongated": {
+        "title": "Die Sterne sind gestreckt",
+        "body": "Mittlere Elongation {{value}} in den letzten Nächten (1 ist rund).",
+        "advice": "Balance und Guiding, ziehende Kabel und Wind prüfen. Sind nur die Ecken gestreckt, ist es Sensorverkippung oder der Abstand zum Reducer."
+      },
+      "dew": {
+        "title": "Feuchte Nächte verderben Aufnahmen",
+        "body": "{{humid}} % unscharfe oder fleckige Aufnahmen in Nächten über {{threshold}} % Luftfeuchte, gegenüber {{dry}} % in trockeneren Nächten.",
+        "advice": "Tau bildet sich auf der Optik: Heizung einschalten oder höher stellen, eine Taukappe ergänzen und auch das Leitrohr heizen."
+      },
+      "spots": {
+        "title": "Flecken auf vielen Aufnahmen",
+        "body": "{{percent}} % der letzten Aufnahmen haben dunkle runde Flecken, die die Luftfeuchte nicht erklärt.",
+        "advice": "Staub auf dem Sensorfenster oder einem Filter: reinigen und danach neue Flats aufnehmen."
+      },
+      "guidingWorse": {
+        "title": "Das Guiding wird schlechter",
+        "body": "Zuletzt {{recent}}″ RMS gegenüber {{earlier}}″ vorher.",
+        "advice": "Neu ausbalancieren (leicht ostlastig), die Einnordung wiederholen, nach ziehenden Kabeln oder einem lockeren Leitrohr suchen und mit windigen Nächten vergleichen."
+      },
+      "starLosses": {
+        "title": "Der Leitstern geht oft verloren",
+        "body": "{{count}} Verluste in den letzten {{nights}} geführten Nächten.",
+        "advice": "Meist sind es Wolken. Sonst die Guidingkamera fokussieren, ihre Belichtung verlängern oder einen helleren Stern wählen."
+      },
+      "focusTemp": {
+        "title": "Der Fokus folgt der Temperatur",
+        "body": "{{slope}} Schritte pro °C (R² {{r2}}, {{points}} Autofokus-Läufe).",
+        "advice": "Den Autofokus bei 1 bis 2 °C Temperaturänderung laufen lassen oder bei einem ZWO EAF dessen Temperaturkompensation auf etwa {{slope}} Schritte pro °C setzen."
+      },
+      "focusNoTrend": {
+        "title": "Der Fokus folgt der Temperatur kaum",
+        "body": "{{points}} Autofokus-Läufe, R² {{r2}}: Die Position richtet sich nicht nach der Temperatur.",
+        "advice": "Oft sind es Filter-Offsets: Läufe mit demselben Filter vergleichen. Sonst rutscht vielleicht der Fokussierer: Spannung und Klemmung prüfen."
+      },
+      "maintenanceBetter": {
+        "title": "{{kind}} am {{date}} hat geholfen",
+        "body": "Sterne vorher {{before}}″, nachher {{after}}″: {{percent}} % kleiner.",
+        "advice": "Nichts weiter. Gut für das nächste Mal zu wissen."
+      },
+      "maintenanceWorse": {
+        "title": "{{kind}} am {{date}}: größere Sterne",
+        "body": "Sterne vorher {{before}}″, nachher {{after}}″: {{percent}} % größer.",
+        "advice": "Prüfen, was geändert wurde: Kollimation, Abstand, ein wieder eingesetzter Filter oder der Fokus nach einem Kamerawechsel."
+      },
+      "steady": {
+        "title": "Nichts Besorgniserregendes",
+        "body": "Sterngröße, Sternform und Guiding sind über den Zeitraum stabil.",
+        "advice": "Weiter Wartungen eintragen, damit ihre Wirkung hier sichtbar wird."
+      }
+    }
   }
 }

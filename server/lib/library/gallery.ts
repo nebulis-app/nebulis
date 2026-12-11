@@ -39,7 +39,8 @@ import { prefetchSkyImage } from '../skyImage.js';
 import { isMovingObject } from './movingObject.js';
 import { getById as getDsoById } from '../dsoCatalog.js';
 import { getSettingsData } from '../telescopes.js';
-import { parseBuiltinArtSentinel, ensureBuiltinArtFile, type BuiltinArtTheme } from './builtinArt.js';
+import { parseBuiltinArtSentinel, isBuiltinArtSentinel, ensureBuiltinArtFile, type BuiltinArtTheme } from './builtinArt.js';
+import { LINKED_SOURCE_DIR_NAME } from './archiveFolders.js';
 
 // ─── Library-wide image listing ─────────────────────────────────────────────
 
@@ -463,6 +464,26 @@ export function clearAutoGalleryImage(objectId: string): void {
 
 export function setGalleryImage(objectId: string, imagePath: string | null): void {
   stmts.setGalleryImage.run(imagePath, objectId);
+}
+
+/** Stop a deleted file being any object's picture: the object goes back to automatic, crop included. */
+export function forgetGalleryImage(relPath: string): void {
+  stmts.forgetGalleryImageAt.run(relPath);
+}
+
+/**
+ * True when a stored picture names a file in the main library that is not there.
+ *
+ * Only a plain library path can be known to be gone: the caller has already
+ * checked the library is reachable, so a missing file there was deleted or
+ * moved. A linked-folder path (`@src/...`) is left alone because its folder
+ * may only be offline (a NAS asleep), and dropping the user's choice for that
+ * would be wrong. Sentinels are not files at all.
+ */
+export function isMissingLibraryPicture(galleryImage: string): boolean {
+  if (galleryImage.startsWith(`${LINKED_SOURCE_DIR_NAME}/`) || isCatalogSourceSentinel(galleryImage) || isBuiltinArtSentinel(galleryImage)) return false;
+  const abs = safeGalleryImagePath(galleryImage);
+  return abs !== null && !fs.existsSync(abs);
 }
 
 /** Set the gallery image as explicitly chosen by the user (preserved across restarts). */

@@ -46,6 +46,12 @@ describe('what the telescope is imaging, from its share', () => {
     expect(got.session).toMatchObject({ frames: 3, integrationS: 90, exposureS: 30, filter: 'IRCUT', secondsSinceLastFrame: 20 });
   });
 
+  it('reads a millisecond exposure as thousandths of a second', async () => {
+    share({ 'Moon_sub': { mtime: ago(20), files: [frame('Moon', '20261028-200000', ago(20), '5ms')] } });
+    const got = await getNowImaging({ profile: profileOf(), position: null, now: NOW });
+    expect(got.session).toMatchObject({ exposureS: 0.005, integrationS: 0.005 });
+  });
+
   it('identifies the object from the mount when the telescope only calls it Target', async () => {
     share({ 'Target_sub': { mtime: ago(20), files: [frame('Target', '20261029-013900', ago(20))] } });
     // M31 is at 00h42m +41°16′; the scope is writing a folder called Target.

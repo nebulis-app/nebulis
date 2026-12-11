@@ -156,6 +156,7 @@ var CALIBRATION_ISSUES = {
    no_dark: "no dark",
    dark_temp_far: "dark at another temperature",
    dark_expired: "old dark",
+   dark_unknown_settings: "dark of unknown exposure, gain or temperature",
    no_flat: "no flat",
    flat_other_night: "flat from another night",
    flat_other_angle: "flat at another camera angle",
@@ -171,6 +172,22 @@ var CALIBRATION_ISSUES = {
  * When the plan splits the lights into several rigs, each set carries its rig's folder (`rig`)
  * and a set two rigs share comes once per rig, so each rig's folder stands on its own.
  */
+/**
+ * A light's download as WBPP should read it: FILTER under the plan's filter name and IMAGETYP "Light Frame", in the
+ * copy only (the server keeps the file's size). An older firmware's "Duo-Band" and a newer one's "HO" then group as one.
+ */
+function lightFits(file) {
+   return { frameType: "light", filter: (file && (file.planFilter || file.filter)) || null };
+}
+
+/** `/library/file` for `libPath`, asking for the copy's FILTER and IMAGETYP when `fits` says what the frame is. */
+function libraryFileEndpoint(libPath, fits) {
+   var url = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+   if (fits && fits.frameType) url += "&frameType=" + encodeURIComponent(fits.frameType);
+   if (fits && fits.filter) url += "&filter=" + encodeURIComponent(fits.filter);
+   return url;
+}
+
 function calibrationBundlesFor(plan, filters) {
    var out = { bundles: [], problems: [], groups: 0 };
    var seen = {};
@@ -196,7 +213,7 @@ function calibrationBundlesFor(plan, filters) {
          if (seen[id]) continue;
          seen[id] = true;
          out.bundles.push({ type: types[t], name: cal.name, scope: cal.scope, folderName: cal.folderName, key: cal.key,
-                            share: share, fileCount: cal.fileCount, bytes: cal.bytes, rig: rig });
+                            share: share, fileCount: cal.fileCount, bytes: cal.bytes, rig: rig, groupFilter: grp.filter || null });
       }
       // Several groups of one night and filter (another gain, another rig) can raise the same issue: say it once.
       var issues = Array.isArray(grp.issues) ? grp.issues : [];
@@ -255,6 +272,62 @@ function calibrationSetFilters(files) {
 
 function calibrationSetId(cal) {
    return (cal.scope || "") + "::" + (cal.folderName || "") + "::" + (cal.key || "");
+}
+
+/**
+ * A row of the Calibration Library tab: a whole set, or one filter's and camera angle's share of a set of flats
+ * (`share`, as GET /library/calibrations lists them in `shares` and the stacking plan names them).
+ */
+function calibrationRowId(cal) {
+   if (!cal.share) return calibrationSetId(cal);
+   var angle = cal.share.cameraAngleDeg;
+   return calibrationSetId(cal) + "::" + (cal.share.filter || "") + "::" + (angle === null || angle === undefined ? "" : angle);
+}
+
+/**
+ * The rows a matched bundle of the stacking plan ticks: its share (with and without the angle, which the list
+ * only knows from the file names), or the whole set when the list shows it as one row.
+ */
+function calibrationRowIdsOf(bundle) {
+   var ids = [calibrationSetId(bundle)];
+   if (bundle.share) {
+      ids.push(calibrationRowId(bundle));
+      ids.push(calibrationRowId({ scope: bundle.scope, folderName: bundle.folderName, key: bundle.key,
+                                  share: { filter: bundle.share.filter, cameraAngleDeg: null } }));
+   }
+   return ids;
+}
+
+/** An exposure as the tab shows it: "30s", or "-" for a set whose files name none (bias, DWARF flats). */
+function calibrationExposureText(sec) {
+   return sec === null || sec === undefined || sec === "" ? "-" : sec + "s";
+}
+
+/**
+ * A set's rows: the set itself, or one row per share when the server splits it (flats of several filters, such as
+ * a DWARF CALI_FRAME set, or of several camera angles). A flat calibrates only its own filter, so each row
+ * downloads only its share.
+ */
+function calibrationSetRows(entry, shares) {
+   if (!Array.isArray(shares) || shares.length < 2) return [entry];
+   var out = [];
+   for (var i = 0; i < shares.length; ++i) {
+      var sh = shares[i];
+      var names = Array.isArray(sh.fileNames) ? sh.fileNames : [];
+      var row = {};
+      for (var k in entry) row[k] = entry[k];
+      var angle = sh.cameraAngleDeg === undefined ? null : sh.cameraAngleDeg;
+      row.share = { filter: sh.filter === undefined ? null : sh.filter, cameraAngleDeg: angle };
+      row.name = entry.name + (sh.filter ? " " + sh.filter : "") + (angle !== null ? " " + angle + "°" : "");
+      row.filter = sh.filter || "";
+      row.filters = sh.filter ? [sh.filter] : [];
+      row.fileCount = sh.fileCount || names.length;
+      row.bytes = sh.bytes || 0;
+      row.files = (entry.files || []).filter(function(f) { return names.indexOf(f.name) >= 0; });
+      row.groupKey = entry.groupKey + "::" + (sh.filter || "") + "::" + (angle === null ? "" : angle);
+      out.push(row);
+   }
+   return out;
 }
 
 /** Hours and minutes, e.g. "12h 30m", from seconds. */
@@ -1160,7 +1233,8 @@ function NebulisClient(config) {
                var sg = grp.settingsGroups[s];
                var type = calibrationSetType(groupType, sg.frameType);
                var typeLabel = type === groupType && grp.typeLabel ? grp.typeLabel : calibrationTypeLabel(type);
-               var exp = (sg.exposureSec !== undefined) ? sg.exposureSec : (sg.exposure || 0);
+               // Null for a set whose files name no exposure (bias, a DWARF's flats): shown as "-", never "nulls".
+               var exp = (sg.exposureSec !== undefined) ? sg.exposureSec : (sg.exposure !== undefined ? sg.exposure : null);
                var gain = (sg.gain !== undefined) ? sg.gain : null;
                var bin = sg.binning ? String(sg.binning) : "1";
                var temp = (sg.sensorTempC !== undefined) ? sg.sensorTempC : null;
@@ -1184,7 +1258,7 @@ function NebulisClient(config) {
                   linkedStr = links.join(", ");
                }
 
-               flatList.push({
+               var entry = {
                   frameType: type,
                   typeLabel: typeLabel,
                   scope: scope,
@@ -1192,7 +1266,7 @@ function NebulisClient(config) {
                   folderName: folderName,
                   key: sg.key,
                   groupKey: (scope || "all") + "::" + folderName + "::" + sg.key,
-                  name: typeLabel + " (" + scopeLabel + " - " + exp + "s, bin " + bin + ", gain " + (gain !== null ? gain : "any") + (temp !== null ? (", " + temp + "°C") : "") + ")",
+                  name: typeLabel + " (" + scopeLabel + " - " + (exp !== null ? exp + "s, " : "") + "bin " + bin + ", gain " + (gain !== null ? gain : "any") + (temp !== null ? (", " + temp + "°C") : "") + ")",
                   exposure: exp,
                   exposureSec: exp,
                   gain: gain,
@@ -1207,7 +1281,9 @@ function NebulisClient(config) {
                   linkedObject: linkedStr,
                   attachments: attachments,
                   isExpired: sg.isExpired || false
-               });
+               };
+               var rows = calibrationSetRows(entry, sg.shares);
+               for (var rw = 0; rw < rows.length; ++rw) flatList.push(rows[rw]);
             }
          }
       }
@@ -1224,7 +1300,7 @@ function NebulisClient(config) {
     * A signed link to a set's zip. With `share` ({ filter, cameraAngleDeg }, as the stacking plan gives them), only
     * that filter's and angle's files: the plan splits a set of flats shot through several filters.
     */
-   this.requestCalibrationDownloadLink = function(scope, folderName, key, share) {
+   this.requestCalibrationDownloadLink = function(scope, folderName, key, share, fits) {
       var body = {
          scope: (scope !== undefined && scope !== null) ? String(scope) : null,
          folderName: String(folderName || ""),
@@ -1232,6 +1308,8 @@ function NebulisClient(config) {
       };
       if (share) body.share = { filter: share.filter === undefined ? null : share.filter,
                                 cameraAngleDeg: share.cameraAngleDeg === undefined ? null : share.cameraAngleDeg };
+      // The copies' IMAGETYP, and a flat's FILTER, under the names Nebulis uses, so WBPP sorts and matches them.
+      if (fits) body.fits = { frameType: fits.frameType || null, filter: fits.filter || null };
       var res = this.request("POST", "/api/v1/library/calibrations/download/link", body);
       if (!res.ok) throw new Error(res.error || "Failed to request calibration bundle");
       return res.data; // { url: "/api/v1/library/calibrations/download/...", filename: "...", expiresInMs: ... }
@@ -1578,12 +1656,12 @@ function NebulisClient(config) {
     * resumed (the server answers Range requests). Throws unless the file ends up `expectedSize` long.
     * `onProgress(bytes)`, when given, gets the size of the part file while it grows.
     */
-   this.downloadLibraryFile = function(libPath, targetPath, expectedSize, onProgress) {
-      var t = this.startLibraryFile(libPath, targetPath, expectedSize);
+   this.downloadLibraryFile = function(libPath, targetPath, expectedSize, onProgress, fits) {
+      var t = this.startLibraryFile(libPath, targetPath, expectedSize, fits);
       if (t === null) {
          // No curl: PixInsight's own transfer, from the start (it cannot resume).
          var partPath = targetPath + ".part";
-         this.downloadFileToDisk("/api/v1/library/file?path=" + encodeURIComponent(libPath), partPath, onProgress);
+         this.downloadFileToDisk(libraryFileEndpoint(libPath, fits), partPath, onProgress);
          t = { target: targetPath, part: partPath, expected: expectedSize, proc: null, headerFile: "" };
       } else {
          var polledAt = 0;
@@ -1605,7 +1683,7 @@ function NebulisClient(config) {
     * side by side, each into its own `.part`. A `.part` already whole is not fetched again.
     * Returns null when curl cannot run (fast download off, or no curl): use `downloadLibraryFile`.
     */
-   this.startLibraryFile = function(libPath, targetPath, expectedSize) {
+   this.startLibraryFile = function(libPath, targetPath, expectedSize, fits) {
       var partPath = targetPath + ".part";
       var dir = File.extractDrive(targetPath) + File.extractDirectory(targetPath);
       if (!File.directoryExists(dir)) File.createDirectory(dir, true);
@@ -1619,7 +1697,7 @@ function NebulisClient(config) {
       if (have === expectedSize && expectedSize > 0) return t;
       if (!this.config.fastDownloadMode || typeof ExternalProcess === "undefined") return null;
 
-      var endpoint = "/api/v1/library/file?path=" + encodeURIComponent(libPath);
+      var endpoint = libraryFileEndpoint(libPath, fits);
       t.headerFile = this.writeCurlHeaderFile();
       var args = ["-s", "-S", "-L", "--fail", this.normalizeBaseUrl() + endpoint, "-o", partPath];
       if (have > 0) args.push("-C", "-");
@@ -2102,7 +2180,7 @@ NebulisDownload.prototype.fetchLights = function(plan) {
          item.index = ++next;
          var t = null;
          try {
-            t = client.startLibraryFile(item.file.path, item.target, item.file.size);
+            t = client.startLibraryFile(item.file.path, item.target, item.file.size, lightFits(item.file));
          } catch (startErr) {
             fail(item, startErr);
             continue;
@@ -2112,7 +2190,7 @@ NebulisDownload.prototype.fetchLights = function(plan) {
             try {
                client.downloadLibraryFile(item.file.path, item.target, item.file.size, function(bytes) {
                   self.progress.partial(bytes);
-               });
+               }, lightFits(item.file));
                done(item);
             } catch (e) {
                fail(item, e);
@@ -2198,7 +2276,8 @@ NebulisDownload.prototype.fetchCalibrations = function(calPlan) {
       var typeDir = calPlan.fetch[b].typeDir;
       var setDir = calPlan.fetch[b].setDir;
       try {
-         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key, cal.share);
+         var link = this.client.requestCalibrationDownloadLink(cal.scope, cal.folderName, cal.key, cal.share,
+            { frameType: cal.type, filter: cal.type === "flat" ? cal.groupFilter : null });
          var zipPath = typeDir + "/" + safePathPart(cal.name || cal.key) + ".zip";
          this.log("Calibration " + cal.type + " " + cal.name + (cal.rig ? " for " + cal.rig : "") + " (" + cal.fileCount + " file(s))...");
          ensureDirectory(typeDir);
@@ -2370,6 +2449,36 @@ function mergeManifest(old, fresh) {
 }
 
 /**
+ * The nights a download put in the object's folder, from the text of its manifest.json: [] when there is
+ * none, when it does not read, or when it is another object's.
+ */
+function manifestNights(text, objectId) {
+   if (!text) return [];
+   var m;
+   try { m = JSON.parse(text); } catch (e) { return []; }
+   if (!m || typeof m !== "object" || !Array.isArray(m.nights)) return [];
+   if (objectId && m.objectId && m.objectId !== objectId) return [];
+   return m.nights.filter(function(n) { return typeof n === "string"; }).sort();
+}
+
+/**
+ * The ticks of Publish's "Nights it was made from", by date: a night ticked or unticked by hand stays so;
+ * the others are the nights downloaded into the object's folder (its manifest.json), or, when none of the
+ * object's nights was, the nights ticked in the Library tab (nebulis-app/nebulis#149).
+ */
+function publishNightTicks(dates, downloaded, libraryTicked, byHand) {
+   var hand = byHand || {};
+   var fromDisk = (downloaded || []).filter(function(d) { return dates.indexOf(d) >= 0; });
+   var base = fromDisk.length > 0 ? fromDisk : (libraryTicked || []);
+   var out = {};
+   for (var i = 0; i < dates.length; ++i) {
+      var d = dates[i];
+      out[d] = hand[d] !== undefined ? !!hand[d] : base.indexOf(d) >= 0;
+   }
+   return out;
+}
+
+/**
  * Writes or updates `manifest.json` in the object's folder and, with several rigs, in each rig's folder
  * (as Export for stacking does). Returns the paths written.
  */
@@ -2500,11 +2609,15 @@ function existingFolderOf(path) {
    return "";
 }
 
+/** `text` as a PowerShell single-quoted string. PowerShell ends one on the curly quotes (U+2018 to U+201B) as well as on ', so all of them are doubled. */
+function powershellQuoted(text) {
+   return "'" + String(text).replace(/['\u2018\u2019\u201A\u201B]/g, "$&$&") + "'";
+}
+
 /** The program that tells the free room of `dir`'s disk, on `platform` (currentPlatform()). */
 function freeSpaceCommand(platform, dir) {
    if (platformKind(platform) === "windows") {
-      var quoted = "'" + String(dir).split("'").join("''") + "'";
-      var script = "$d = (Get-Item -LiteralPath " + quoted + ").PSDrive; if ($d) { $d.Name + \"`t\" + $d.Free }";
+      var script = "$d = (Get-Item -LiteralPath " + powershellQuoted(dir) + ").PSDrive; if ($d) { $d.Name + \"`t\" + $d.Free }";
       return { program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(script)] };
    }
    // -P: one line per disk whatever the name's length; -k: in KB on every Unix.
@@ -2566,9 +2679,20 @@ function estimateDownload(client, obj, pick, options, freeSpaceOf) {
    var folders = objectFolders(client.config, obj, opts.dest);
    var objId = obj.id || obj.name;
    var withCalibration = opts.calibrations !== false;
-   var out = { lights: { files: 0, bytes: 0, here: 0 }, calibration: null, calibrationError: null, files: 0, bytes: 0, disks: [], enough: null };
+   var out = { lights: { files: 0, bytes: 0, here: 0 }, calibration: null, calibrationError: null, files: 0, bytes: 0, disks: [], enough: null,
+               nights: (pick.dates || []).length };
 
-   var lightsPlan = dl.planLights(objId, pick, folders.lights);
+   var lightsPlan;
+   try {
+      lightsPlan = dl.planLights(objId, pick, folders.lights);
+   } catch (e) {
+      // The server answers 404 NO_FILES, not an empty list, when nothing of the pick matches. Files gone from
+      // the disk come under the same code: that one keeps its message, which says to rescan.
+      if (e.code !== "NO_FILES" || String(e.message).indexOf("no longer on disk") >= 0) throw e;
+      out.noMatch = true;
+      out.emptyNights = nightsWithoutSubframes(pick.dates, opts.sessions, { fetch: [], skip: [] });
+      return out;
+   }
    var lightsRoom;
    if (opts.asZip) {
       var all = lightsPlan.bytes;
@@ -2579,6 +2703,7 @@ function estimateDownload(client, obj, pick, options, freeSpaceOf) {
       out.lights = { files: lightsPlan.fetch.length, bytes: lightsPlan.bytes, here: lightsPlan.skip.length };
       lightsRoom = lightsPlan.bytes;
    }
+   out.emptyNights = nightsWithoutSubframes(pick.dates, opts.sessions, lightsPlan);
 
    var calRoom = 0;
    if (withCalibration) {
@@ -2623,15 +2748,55 @@ function estimateDownload(client, obj, pick, options, freeSpaceOf) {
    return out;
 }
 
+/**
+ * The ticked nights the library has no sub-frame of (a folder linked without them), by the count of `sessions`.
+ * The plan alone cannot say: the filters and Kept sub-frames only have narrowed it already.
+ */
+function nightsWithoutSubframes(dates, sessions, lightsPlan) {
+   var counted = {}, has = {};
+   var list = sessions || [];
+   for (var s = 0; s < list.length; ++s) {
+      if (list[s].subFrameCount === 0) counted[list[s].date] = true;
+      else has[list[s].date] = true;
+   }
+   // A file in the plan wins over the count.
+   var lists = [lightsPlan.fetch || [], lightsPlan.skip || []];
+   for (var l = 0; l < lists.length; ++l) {
+      for (var i = 0; i < lists[l].length; ++i) has[lists[l][i].file.night] = true;
+   }
+   return (dates || []).filter(function(d) { return counted[d] && !has[d]; }).sort();
+}
+
+/** What to say of the ticked nights that have no sub-frame in the library, or "". */
+function emptyNightsText(nights) {
+   if (!nights || nights.length === 0) return "";
+   return (nights.length === 1 ? nights[0] + " has" : nights.join(", ") + " have") +
+          " no sub-frames in the library: link or import the folder again with sub-frames.";
+}
+
 /** The line under the download options: { text, warn }. `warn` when a disk has not enough room. */
 function downloadSizeText(est) {
    if (!est) return { text: "", warn: false };
+   var empty = emptyNightsText(est.emptyNights);
+   var r = downloadSizeLine(est, empty);
+   if (empty) r.text += " " + empty;
+   return r;
+}
+
+function downloadSizeLine(est, empty) {
    var parts = [];
    if (est.lights.files > 0) parts.push(est.lights.files + " sub-frame(s), " + formatBytes(est.lights.bytes));
    if (est.calibration && est.calibration.sets > 0) {
       parts.push(est.calibration.sets + " calibration set(s), " + formatBytes(est.calibration.bytes));
    }
    if (parts.length === 0) {
+      // Every ticked night is one of the empty ones: the line about them, added after, says why.
+      if (est.noMatch && !(empty && est.emptyNights.length === est.nights)) {
+         return { text: "Nothing to download: no sub-frame of the ticked nights matches the filters and Kept sub-frames only.", warn: false };
+      }
+      if (empty && est.lights.here === 0 && !(est.calibration && est.calibration.here > 0)) {
+         return { text: "Nothing to download.", warn: false };
+      }
       return { text: "Nothing to download: the ticked nights are here already" +
                      (est.calibration && est.calibration.here > 0 ? ", with their calibration." : "."), warn: false };
    }
@@ -2843,7 +3008,7 @@ function copyTextCommands(platform, text) {
       ];
    }
    if (kind === "windows") {
-      var script = "Set-Clipboard -Value '" + value.split("'").join("''") + "'";
+      var script = "Set-Clipboard -Value " + powershellQuoted(value);
       return [{ program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(script)] }];
    }
    return [
@@ -3035,7 +3200,7 @@ function celestialPoint(p) {
 
 /**
  * Where the picture points, from its astrometric solution (ImageSolver, WBPP, SPFC): { ra, dec, radius } in
- * degrees, `radius` from the centre to a corner (null when PixInsight only gives the reference point).
+ * degrees, `radius` from the center to a corner (null when PixInsight only gives the reference point).
  * Null without a solution: such a picture is not checked.
  */
 function viewSkyPosition(view) {
@@ -3068,7 +3233,7 @@ function formatDegrees(deg) {
 
 /**
  * Whether the picture (viewSkyPosition) shows the object: { checked, inField, distance, limit, text }.
- * In the field: the centre is closer to the object than the picture's centre-to-corner distance (1° when only the
+ * In the field: the center is closer to the object than the picture's center-to-corner distance (1° when only the
  * reference point is known) plus half the object's size. `checked` is false, and nothing is said, when either
  * position is unknown.
  */
@@ -3081,7 +3246,7 @@ function publishTargetCheck(obj, picture) {
    var name = obj.name || obj.id;
    return {
       checked: true, inField: inField, distance: distance, limit: limit,
-      text: inField ? "" : "The picture's astrometric solution puts its centre " + formatDegrees(distance) + " away from " + name +
+      text: inField ? "" : "The picture's astrometric solution puts its center " + formatDegrees(distance) + " away from " + name +
                            ", which is outside the picture (" + formatDegrees(limit) + " at most): it may be of another object."
    };
 }
@@ -3423,8 +3588,10 @@ var CONNECTOR_HELP = [
    { id: "library", title: "Library & Download",
      html: "<p>Pick an object in the list (<b>Search:</b> takes a name, a catalog number or an alias such as Crescent), " +
            "then tick what to download.</p>" +
-           "<ul><li>The nights list: each night with its filters, sub-frames and rig. Nights already downloaded come unticked: " +
-           "<b>Tick new only</b> ticks the others, <b>Tick all</b> ticks them all.</li>" +
+           "<ul><li>The nights list: each night with its filters, sub-frames and rig (\"-\" when the night has no telescope, " +
+           "as a linked folder's nights). Nights already downloaded come unticked: " +
+           "<b>Tick new only</b> ticks the others, <b>Tick all</b> ticks them all. A night with <i>none in the library</i> " +
+           "has no sub-frames to download: link or import its folder again with <i>Include sub-frames</i> ticked.</li>" +
            "<li><b>Filters</b>: the ones to download from those nights.</li>" +
            "<li><b>Kept sub-frames only</b> leaves out the frames rejected in Nebulis, by you or by Frame Analysis.</li>" +
            "<li><b>With matching darks, flats and bias</b> also downloads the calibration Nebulis matches to these lights, " +
@@ -3447,8 +3614,9 @@ var CONNECTOR_HELP = [
      html: "<p>All the darks, flats, bias and flat darks of your Nebulis library, whatever object they were shot for.</p>" +
            "<ul><li><b>Filter Calibrations:</b> narrows the list by frame type, rig, linked object, gain or exposure.</li>" +
            "<li>Tick sets (<b>Select All</b> and <b>Deselect All</b> help), then <b>Download</b>.</li></ul>" +
-           "<p>A set of flats shot through several filters, such as a DWARF's, comes down one filter at a time when the " +
-           "download comes from Library & Download: each night gets the flats of its own filter and camera angle.</p>" },
+           "<p>A set of flats shot through several filters, such as a DWARF's, shows one row per filter (and per camera " +
+           "angle), since a flat calibrates only its own filter: each row downloads only its flats, and the lights of the " +
+           "selected object tick only their filter's row. A download from Library & Download takes the same share.</p>" },
    { id: "project", title: "Project Sync & Publish",
      html: "<p>Keep your processing with the object, in Nebulis's <i>Project archives</i>.</p>" +
            "<ul><li><b>Sync Process Icons (.xpsm) to Nebulis...</b> uploads a saved process icons file.</li>" +
@@ -3456,7 +3624,9 @@ var CONNECTOR_HELP = [
            "in parts and resume after a cut.</li>" +
            "<li><b>Refresh Server Project Files</b> lists what the object already holds.</li></ul>" +
            "<p><b>Publish the finished picture</b>: open the picture in PixInsight, give it a title, choose the format and " +
-           "the nights it was made from, then <b>Publish to Nebulis</b>. <b>Mark the object as Processed</b> sets its " +
+           "the nights it was made from (the nights downloaded into the object's folder come ticked, or, before any " +
+           "download, the ones ticked in Library & Download; a tick you change stays), then <b>Publish to Nebulis</b>. " +
+           "<b>Mark the object as Processed</b> sets its " +
            "status. <b>With its processing history</b> sends the processes applied to the picture, in order, as its " +
            "notes in Nebulis. Publishing and uploading need an admin API key.</p>" +
            "<p>A picture with an astrometric solution (ImageSolver, or WBPP's) says where it points: when the object picked " +
@@ -3857,7 +4027,6 @@ if (typeof module !== "undefined" && module.exports) {
       freeSpaceCommand: freeSpaceCommand,
       parseFreeSpace: parseFreeSpace,
       estimateDownload: estimateDownload,
-      downloadSizeText: downloadSizeText,
       planNewNights: planNewNights,
       runNewNights: runNewNights,
       newNightsPlanText: newNightsPlanText,
@@ -3870,6 +4039,8 @@ if (typeof module !== "undefined" && module.exports) {
       API_KEY_REJECTED: API_KEY_REJECTED,
       serverBaseUrl: serverBaseUrl,
       calibrationBundlesFor: calibrationBundlesFor,
+      lightFits: lightFits,
+      libraryFileEndpoint: libraryFileEndpoint,
       calibrationSetType: calibrationSetType,
       calibrationTypeLabel: calibrationTypeLabel,
       calibrationSetFilters: calibrationSetFilters,
@@ -3884,10 +4055,19 @@ if (typeof module !== "undefined" && module.exports) {
       formatDuration: formatDuration,
       progressText: progressText,
       calibrationSetId: calibrationSetId,
+      calibrationRowId: calibrationRowId,
+      calibrationRowIdsOf: calibrationRowIdsOf,
+      calibrationExposureText: calibrationExposureText,
+      calibrationSetRows: calibrationSetRows,
       filtersOfSessions: filtersOfSessions,
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,
       downloadedNights: downloadedNights,
+      manifestNights: manifestNights,
+      publishNightTicks: publishNightTicks,
+      nightsWithoutSubframes: nightsWithoutSubframes,
+      emptyNightsText: emptyNightsText,
+      downloadSizeText: downloadSizeText,
       powershellEncoded: powershellEncoded,
       discoveryCommands: discoveryCommands,
       parseDiscoveryReplies: parseDiscoveryReplies,

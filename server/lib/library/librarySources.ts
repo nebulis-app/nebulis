@@ -17,6 +17,7 @@ import { walkSource, createYielder } from './sourceWalk.js';
 import { withDeadline } from '../deadline.js';
 import { resolveLibraryFile } from './fileResolver.js';
 import { dropImageVersions, dropImageVersionsByOwnerPrefix } from './imageVersions.js';
+import { applyLinkedTelescope, linkedTelescopeProblem, usableLinkedTelescope, NO_LINKED_TELESCOPE, type LinkedTelescope } from './linkedTelescope.js';
 import { attributeFiles, type AttributionOverride } from './treeAttribution.js';
 import { getDesignationRedirect } from './designationRedirects.js';
 import { existingSpelling } from './importObjectId.js';
@@ -55,6 +56,9 @@ export interface LibrarySourceRow {
   overrides: string | null;
   /** Minutes between automatic rescans, or null for a one-time link that only rescans when asked. */
   refreshIntervalMin: number | null;
+  /** The telescope this folder was shot with, or null for "not sure / mixed sources". */
+  telescopeId: string | null;
+  opticalConfigId: string | null;
 }
 
 interface RawSourceRow {
@@ -64,6 +68,8 @@ interface RawSourceRow {
   /** JSON array of the review screen's per-directory decisions; see serializeOverrides. */
   overrides: string | null;
   refreshIntervalMin: number | null;
+  telescopeId: string | null;
+  opticalConfigId: string | null;
 }
 
 function toRow(raw: RawSourceRow): LibrarySourceRow {
@@ -164,7 +170,7 @@ function buildLinkedInput(
     role: roleForFile(fileName, { fromSubFolder: relPath.includes('_sub/') || relPath.includes('_subs/') }),
     captureDate: derived.date,
     captureTime: derived.time,
-    telescopeId: null, // telescope-kind -> profile mapping is a later step; the row still carries no wrong id
+    telescopeId: null, // the folder's own telescope is stamped afterwards, by applyLinkedTelescope
     bytes: walkedFile.size,
     mtimeMs: walkedFile.mtimeMs,
   };
@@ -738,6 +744,9 @@ export function isValidRefreshInterval(v: unknown): v is number {
 
 export interface CommitSourceOptions {
   label: string;
+  /** The telescope the folder was shot with. Omitted or null is "not sure / mixed sources". */
+  telescopeId?: string | null;
+  opticalConfigId?: string | null;
   /** Minutes between automatic rescans. Omitted or null is a one-time link. */
   refreshIntervalMin?: number | null;
   /** Stored on the source and re-applied by every rescan. */
@@ -763,6 +772,8 @@ export interface CommitSourceResult {
  * `commitFolderImport` documents for the copy wizard.
  */
 export async function commitSource(rootPath: string, settings: Record<string, unknown>, options: CommitSourceOptions): Promise<CommitSourceResult> {
+  const telescope: LinkedTelescope = { telescopeId: options.telescopeId ?? null, opticalConfigId: options.opticalConfigId ?? null };
+  assertLinkedTelescope(telescope);
   assertLinkableRoot(rootPath);
   const sourceId = `src_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
   const walked = await walkSource(rootPath, settings);
@@ -795,11 +806,11 @@ export async function commitSource(rootPath: string, settings: Record<string, un
   }
 
   db.prepare(
-    `INSERT INTO librarySources (id, label, rootPath, fingerprint, enabled, createdAt, importOptions, overrides, refreshIntervalMin) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+    `INSERT INTO librarySources (id, label, rootPath, fingerprint, enabled, createdAt, importOptions, overrides, refreshIntervalMin, telescopeId, opticalConfigId) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
   ).run(
     sourceId, options.label, rootPath, computeRootFingerprint(rootPath), new Date().toISOString(),
     JSON.stringify(options.importOptions ?? {}), serializeOverrides(options.overrides),
-    options.refreshIntervalMin ?? null,
+    options.refreshIntervalMin ?? null, telescope.telescopeId, telescope.opticalConfigId,
   );
 
   let filesLinked = 0;
@@ -812,6 +823,8 @@ export async function commitSource(rootPath: string, settings: Record<string, un
     learnNicknames(objectId, attribution.folderNames.get(objectId));
     ensureLinkedSessions(inputs);
   }
+
+  applyLinkedTelescope(sourceId, NO_LINKED_TELESCOPE, telescope);
 
   db.prepare('UPDATE librarySources SET lastScanAt = ?, lastScanStats = ? WHERE id = ?').run(
     new Date().toISOString(),
@@ -839,7 +852,8 @@ export type LinkErrorCode =
   | 'ALREADY_IMPORTED'
   | 'SOURCE_NOT_FOUND'
   | 'INVALID_LABEL'
-  | 'INVALID_REFRESH';
+  | 'INVALID_REFRESH'
+  | 'INVALID_TELESCOPE';
 
 export class LinkSourceError extends Error {
   constructor(public readonly code: LinkErrorCode, message: string) {
@@ -948,6 +962,27 @@ export interface SourceUpdate {
   analyzeFrames?: boolean;
   /** Minutes between automatic rescans; null switches the source to one-time. */
   refreshIntervalMin?: number | null;
+  /** null clears it; omitted leaves it. */
+  telescopeId?: string | null;
+  opticalConfigId?: string | null;
+}
+
+function assertLinkedTelescope(telescope: LinkedTelescope): void {
+  const problem = linkedTelescopeProblem(telescope);
+  if (problem) throw new LinkSourceError('INVALID_TELESCOPE', problem);
+}
+
+/** Change the telescope a folder was shot with, and re-tag what the old choice had tagged. */
+function setSourceTelescope(source: LibrarySourceRow, change: Partial<LinkedTelescope>): LibrarySourceRow {
+  const telescopeId = change.telescopeId === undefined ? source.telescopeId : change.telescopeId;
+  // A configuration belongs to one telescope, so it does not follow a change of telescope.
+  const kept = telescopeId === source.telescopeId ? source.opticalConfigId : null;
+  const next = { telescopeId, opticalConfigId: change.opticalConfigId === undefined ? kept : change.opticalConfigId };
+  assertLinkedTelescope(next);
+  db.prepare('UPDATE librarySources SET telescopeId = ?, opticalConfigId = ? WHERE id = ?')
+    .run(next.telescopeId, next.opticalConfigId, source.id);
+  applyLinkedTelescope(source.id, source, next);
+  return { ...source, ...next };
 }
 
 /** Apply a name and/or schedule change as one unit: an invalid half leaves the source untouched. */
@@ -958,6 +993,9 @@ export function updateSource(id: string, update: SourceUpdate): LibrarySourceRow
     if (update.label !== undefined) row = renameSource(id, update.label);
     if (update.refreshIntervalMin !== undefined) row = setRefreshInterval(id, update.refreshIntervalMin);
     if (update.analyzeFrames !== undefined) row = setAnalyzeFrames(id, update.analyzeFrames);
+    if (update.telescopeId !== undefined || update.opticalConfigId !== undefined) {
+      row = setSourceTelescope(row, { telescopeId: update.telescopeId, opticalConfigId: update.opticalConfigId });
+    }
     return row;
   })();
 }
@@ -1158,6 +1196,9 @@ export async function rescanSource(
   ensureLinkedSessions(db.prepare<[string], LinkedDateFields>(
     'SELECT objectId, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ? AND captureDate IS NOT NULL AND missingSince IS NULL',
   ).all(id));
+
+  const telescope = usableLinkedTelescope(source);
+  applyLinkedTelescope(id, telescope, telescope);
 
   // A truncated walk saw only part of the tree, so absence proves nothing. Neither
   // does absence under a directory the walk could not read.

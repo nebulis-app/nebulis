@@ -17,6 +17,7 @@ import { REFRESH_CHOICES, DEFAULT_REFRESH_MINUTES } from '../../lib/linkRefresh'
 import { Modal } from '../ui/Modal';
 import { LinkRefreshChoice } from '../ui/LinkRefreshChoice';
 import { LinkAnalyzeChoice } from '../ui/LinkAnalyzeChoice';
+import { CapturedWithChoice } from '../ui/CapturedWithChoice';
 import { Sec, getInputClass } from './SettingsUI';
 
 /** The edit dialog's working copy of one source. */
@@ -30,6 +31,11 @@ interface EditDraft {
   analyzeFrames: boolean;
   /** Offered only when the folder was linked with its sub-frames. */
   canAnalyze: boolean;
+  /** '' is "not sure / mixed sources" (telescope) or "detect" (configuration). */
+  telescopeId: string;
+  opticalConfigId: string;
+  /** Sent only when changed, so renaming a folder does not need the library to be idle. */
+  scopeChanged: boolean;
   /** Set when the last save failed, shown inside the dialog. */
   error: string | null;
 }
@@ -78,6 +84,7 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
       label: d.label.trim(),
       refreshIntervalMin: d.ongoing ? d.minutes : null,
       ...(d.canAnalyze ? { analyzeFrames: d.analyzeFrames } : {}),
+      ...(d.scopeChanged ? { telescopeId: d.telescopeId || null, opticalConfigId: d.opticalConfigId || null } : {}),
     }),
     onSuccess: () => { setDraft(null); refresh(); },
     onError: (err, d) => setDraft(cur => (cur && cur.id === d.id
@@ -101,6 +108,9 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
       minutes: s.refreshIntervalMin ?? DEFAULT_REFRESH_MINUTES,
       analyzeFrames: linkOptionsOf(s).analyzeFrames,
       canAnalyze: linkOptionsOf(s).importSubFrames === true,
+      telescopeId: s.telescopeId ?? '',
+      opticalConfigId: s.opticalConfigId ?? '',
+      scopeChanged: false,
       error: null,
     });
   };
@@ -280,6 +290,14 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
                 className={`${getInputClass(isDark)} w-full mt-1`}
               />
             </label>
+            <CapturedWithChoice
+              telescopeId={draft.telescopeId}
+              opticalConfigId={draft.opticalConfigId}
+              onChange={(telescopeId, opticalConfigId) => setDraft({ ...draft, telescopeId, opticalConfigId, scopeChanged: true, error: null })}
+              linking
+              isDark={isDark}
+              disabled={save.isPending}
+            />
             <LinkRefreshChoice
               ongoing={draft.ongoing}
               minutes={draft.minutes}

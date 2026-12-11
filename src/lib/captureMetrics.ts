@@ -45,6 +45,13 @@ function filterDisplay(f: string, t: TFunc): string {
   return f;
 }
 
+/** A file name's exposure as seconds: "30.0s" → 30, "5ms" → 0.005, anything else → null. */
+export function exposureSeconds(token: string): number | null {
+  const value = parseFloat(token);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return /ms$/i.test(token) ? value / 1000 : value;
+}
+
 export function buildCaptureMetrics({ capture, files, tempUnit, night, t }: {
   capture: SessionCaptureSummary | null | undefined;
   /** The night's totals as the object page counts them (sub-frames, the sidecar or every stack, re-stacks once). */
@@ -56,7 +63,7 @@ export function buildCaptureMetrics({ capture, files, tempUnit, night, t }: {
   const stackedFile = files.find(f => f.fileType === 'stacked');
   const subCount = files.filter(f => f.fileType === 'sub').length;
 
-  const parsedExposure = stackedFile?.exposure ? parseFloat(stackedFile.exposure.replace('s', '')) : null;
+  const parsedExposure = stackedFile?.exposure ? exposureSeconds(stackedFile.exposure) : null;
   const parsedFrames = stackedFile?.frameCount ?? null;
 
   const frames = night?.framesStacked ?? capture?.framesStacked ?? parsedFrames;

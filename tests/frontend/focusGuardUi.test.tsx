@@ -134,7 +134,7 @@ describe('the focus guard in Setup', () => {
   });
 
   it('has the same text in every language, with no raw keys left', async () => {
-    for (const lang of ['de', 'es', 'fr', 'nl']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it']) {
       await loadLanguage(lang);
       const html = settings({}) + status({ enabled: true, phase: 'stopped', stoppedReason: 'noStars' }, false);
       expect(html, lang).not.toMatch(/telescopeControl\.[a-zA-Z]/);

@@ -49,6 +49,7 @@ export type PostImportReason =
   | 'adopt-library'
   | 'archive-restore'
   | 'processed-unmark'
+  | 'editor-save'
   | 'boot'
   | 'nightly';
 

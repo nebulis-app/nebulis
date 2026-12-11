@@ -85,3 +85,36 @@ describe('the bar after Disconnect', () => {
     expect(document.querySelector('[data-link="live"]')).not.toBeNull();
   });
 });
+
+describe('commands on the control bar', () => {
+  const offline = { ...status, mount: { ...status.mount, connected: false } } as SeestarStatus;
+
+  it('offers Connect and Stop all', () => {
+    bar({ status: offline });
+    expect(button('Connect')).toBeTruthy();
+    expect(button('Stop all')).toBeTruthy();
+  });
+
+  // The connection key screen: the telescope refuses every command until the key is uploaded.
+  it('leaves them out while neither can work', () => {
+    bar({ status: offline, commands: false });
+    expect(button('Connect')).toBeUndefined();
+    expect(button('Stop all')).toBeUndefined();
+  });
+});
+
+describe('a telescope that cannot be reached', () => {
+  const unreachable = { ...status, reachable: false, mount: { ...status.mount, connected: false } } as SeestarStatus;
+
+  it('offers an admin Try again', () => {
+    const onConnect = vi.fn();
+    bar({ status: unreachable, canControl: false, canRetry: true, onConnect });
+    click(button('Try again'));
+    expect(onConnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps it off for someone who may not control the telescope', () => {
+    bar({ status: unreachable, canControl: false, canRetry: false });
+    expect(button('Try again').disabled).toBe(true);
+  });
+});

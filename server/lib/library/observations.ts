@@ -23,6 +23,7 @@ import {
   isSidecarFile,
   sessionNightFor,
   rolloverDateUnconditional,
+  exposureSeconds,
   type FileCategory,
 } from '../telescopeFiles.js';
 import { getNote, getNotesForObject } from '../notes.js';
@@ -365,6 +366,12 @@ export async function backfillSingleSessionWeather(objectId: string, date: strin
 
 // ─── Session/file queries ───────────────────────────────────────────────────
 
+/** A stacked file whose exposure is written in milliseconds (Sun and Moon). */
+function isMillisecondStack(fileName: string): boolean {
+  const { type, exposure } = parseFilename(fileName);
+  return type !== 'sub' && /ms$/i.test(exposure ?? '');
+}
+
 /**
  * Migrate stale per-session rows left behind by the observing-night rollover
  * fix or by toggling the Settings grouping switch. A session running past
@@ -414,7 +421,9 @@ function reconcileStaleSessionDates(objectId: string, files: string[]): void {
       if (parsed.date === row.date) return true; // raw-date convention
       const hms = parsed.timestamp ? parsed.timestamp.slice(-6) : null;
       return rolloverDateUnconditional(parsed.date, hms) === row.date // rolled convention
-        || rolloverDateUnconditional(parsed.date, hms, f) === row.date;
+        || rolloverDateUnconditional(parsed.date, hms, f) === row.date
+        // A morning `ms` stack, filed a day early while its exposure was read as seconds.
+        || (isMillisecondStack(f) && addDaysToDateKey(parsed.date, -1) === row.date);
     });
     if (matching.length === 0) continue; // note-only entry, or already migrated
 
@@ -541,17 +550,8 @@ function noteSubFrameSettings(
 ): void {
   const f = filter?.trim();
   if (f) stats.filters.add(f);
-  const e = exposure ? parseFloat(exposure) : NaN;
-  if (Number.isFinite(e) && e > 0) stats.exposures.add(e);
-}
-
-/** "180.0s" → 180, "500ms" → 0.5, from a filename's exposure token. */
-export function exposureSeconds(token: string | undefined): number | null {
-  const m = token?.match(/^(\d+(?:\.\d+)?)(m?s)$/i);
-  if (!m) return null;
-  const value = parseFloat(m[1]!);
-  if (!Number.isFinite(value) || value <= 0) return null;
-  return m[2]!.toLowerCase() === 'ms' ? value / 1000 : value;
+  const e = exposureSeconds(exposure);
+  if (e !== null) stats.exposures.add(e);
 }
 
 /** True when `relPath` is a file sitting directly in its session folder,
@@ -602,7 +602,7 @@ export function healObjectSessions(objectId: string): void {
 export function healLateStackNights(): void {
   const late = db.prepare<[], LibraryFileRow>(
     "SELECT * FROM libraryFiles WHERE fileName LIKE 'Stacked%' AND captureTime >= '070000' AND captureTime < '120000'",
-  ).all().filter(r => r.captureDate !== null && sessionDateForRow(r) !== r.captureDate);
+  ).all().filter(r => r.captureDate !== null && (sessionDateForRow(r) !== r.captureDate || isMillisecondStack(r.fileName)));
   for (const objectId of new Set(late.map(r => r.objectId))) {
     const names = getLibraryFilesForObject(objectId).map(r => r.fileName);
     try { reconcileStaleSessionDates(objectId, names); } catch { /* best-effort */ }
@@ -2195,8 +2195,20 @@ export function refreshObjectFileCount(objectId: string): void {
 /**
  * Move a single observation (session) from one object to another.
  * Moves all files for that date on disk and updates all DB records.
+ *
+ * `only`, when given, narrows the move to those files of the night (paths
+ * relative to the source object folder). If the night keeps other files on the
+ * source, it stays there with its note and processed images. If nothing else is
+ * left, those move too. Either way no tombstone is written: this is the importer
+ * refiling files, not the user removing a night, and the target's other frames of
+ * that date must still import.
  */
-export function moveObservation(fromObjectId: string, date: string, toObjectId: string): { moved: number } {
+export function moveObservation(
+  fromObjectId: string,
+  date: string,
+  toObjectId: string,
+  only?: ReadonlySet<string>,
+): { moved: number } {
   if (fromObjectId === toObjectId) {
     throw new Error('Source and target objects are the same');
   }
@@ -2218,7 +2230,10 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
   const allFiles = fromDirExists
     ? listObjectFiles(fromDir, fromLayout).filter(e => isRealFile(e.fileName))
     : [];
-  const filesToMove = allFiles.filter(e => identity.session(e.relPath) === date);
+  const nightFiles = allFiles.filter(e => identity.session(e.relPath) === date);
+  const filesToMove = only ? nightFiles.filter(e => only.has(e.relPath)) : nightFiles;
+  // Part of the night stays: the session, its note and its processed images stay with it.
+  const partial = filesToMove.length < nightFiles.length;
 
   // Ensure target directory exists
   if (!fs.existsSync(toDir)) {
@@ -2304,7 +2319,7 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
   // with rows in `sessionProcessedImages` keyed by objectId+date. Their
   // `proc_*` filenames never parse to a session date, so the loop above skips
   // them — move their files and reassign their rows explicitly.
-  const processedRows = stmts.getProcessedImages.all(fromObjectId, date);
+  const processedRows = partial ? [] : stmts.getProcessedImages.all(fromObjectId, date);
   let processedMoved = 0;
   // A processed image that lands under a new name: row id and the filename its row must carry afterwards.
   const processedRenames: Array<{ id: string; filename: string }> = [];
@@ -2355,7 +2370,7 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
 
     // Tombstone the source session so it cannot resurface from disk (e.g. if
     // auto-import re-downloads the files from the telescope into the source folder).
-    stmts.addSessionTombstone.run(fromObjectId, date, new Date().toISOString());
+    if (!only) stmts.addSessionTombstone.run(fromObjectId, date, new Date().toISOString());
 
     // The target date is live again the moment these files land on it. Without this, moving a night
     // A -> B -> A leaves A's tombstone in place: the files move back, the route reports `moved`, and
@@ -2370,8 +2385,10 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
     }
 
     // Move note if one exists
-    db.prepare('UPDATE notes SET objectId = ? WHERE objectId = ? AND date = ?')
-      .run(toObjectId, fromObjectId, date);
+    if (!partial) {
+      db.prepare('UPDATE notes SET objectId = ? WHERE objectId = ? AND date = ?')
+        .run(toObjectId, fromObjectId, date);
+    }
 
     // A picture that had to land under a new name carries that name in its row.
     for (const r of processedRenames) {
@@ -2379,8 +2396,10 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
     }
 
     // Reassign processed-image rows so they surface under the target object.
-    db.prepare('UPDATE sessionProcessedImages SET objectId = ? WHERE objectId = ? AND date = ?')
-      .run(toObjectId, fromObjectId, date);
+    if (!partial) {
+      db.prepare('UPDATE sessionProcessedImages SET objectId = ? WHERE objectId = ? AND date = ?')
+        .run(toObjectId, fromObjectId, date);
+    }
     // The night's processed images went with it: both objects' statuses follow what they now hold.
     if (processedRows.length > 0) {
       syncProcessingStatus(fromObjectId);
@@ -2403,7 +2422,7 @@ export function moveObservation(fromObjectId: string, date: string, toObjectId: 
     const fromSessionSet = new Set<string>();
     for (const entry of fromRemaining) {
       const night = fromIdentity.session(entry.relPath);
-      if (night && night !== date) fromSessionSet.add(night);
+      if (night && (partial || night !== date)) fromSessionSet.add(night);
     }
     retainSessions(fromObjectId, fromSessionSet);
 
@@ -2533,6 +2552,8 @@ export function reassignAllSessionsTelescope(fromId: string, toId: string): { se
       'UPDATE librarySessions SET telescopeId = ?, opticalConfigId = NULL WHERE telescopeId = ?',
     ).run(toId, fromId);
     db.prepare('UPDATE libraryFiles SET telescopeId = ? WHERE telescopeId = ?').run(toId, fromId);
+    // A linked folder keeps stamping its telescope on new nights, so it moves too.
+    db.prepare('UPDATE librarySources SET telescopeId = ?, opticalConfigId = NULL WHERE telescopeId = ?').run(toId, fromId);
     const objects = db.prepare(
       'UPDATE libraryObjects SET primaryTelescopeId = ? WHERE primaryTelescopeId = ?',
     ).run(toId, fromId);

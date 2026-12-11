@@ -124,7 +124,7 @@ li{margin-bottom:8px}
 <li>Open <b>Script &gt; Nebulis &gt; Nebulis Connector</b>, then enter this server's address and an API key (Nebulis &rarr; Settings &rarr; Account &rarr; API keys).</li>
 </ol>
 <h2>Manual download</h2>
-<p>If PixInsight will not accept this address (Nebulis serves plain http, and some PixInsight versions want https), download <b>NebulisConnector.js</b> into a folder of its own, then in PixInsight choose <b>Script &gt; Feature Scripts &gt; Add</b> and pick that folder. It appears under <b>Script &gt; Nebulis &gt; Nebulis Connector</b>. A script added this way does not update itself.</p>
+<p>If PixInsight will not accept this address (Nebulis serves plain http, and some PixInsight versions want https), download <b>NebulisConnector.js</b> and <b>NebulisCore.js</b> into one folder of their own, then in PixInsight choose <b>Script &gt; Feature Scripts &gt; Add</b> and pick that folder. It appears under <b>Script &gt; Nebulis &gt; Nebulis Connector</b>. A script added this way does not update itself.</p>
 <ul>
 <li><a href="NebulisConnector.tar.gz">NebulisConnector.tar.gz</a> <small>sha1 ${escapeHtml(a.tarGzSha1)}</small></li>
 <li><a href="NebulisConnector.zip">NebulisConnector.zip</a> <small>sha1 ${escapeHtml(a.zipSha1)}</small></li>

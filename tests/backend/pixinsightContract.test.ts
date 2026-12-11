@@ -289,6 +289,14 @@ describe('connector → server contract: response shapes', () => {
     expect(await rest.text()).toBe('-a');
   });
 
+  // The connector reads this to say "nothing matches" rather than "could not count" (estimateDownload).
+  it('sub-frame list: nothing matching answers 404 NO_FILES, not an empty list', async () => {
+    const { status, body } = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], filters: ['SII'], includeVariants: true });
+    expect(status).toBe(404);
+    expect(body.error?.code).toBe('NO_FILES');
+    expect(body.error?.message).not.toContain('no longer on disk');
+  });
+
   it('sub-frame list: the filters the connector ticks narrow the list, as they do the zip', async () => {
     const { body } = await api('POST', '/library/download/objects/M76/subframes/list', { dates: ['2026-11-03'], filters: ['VIS'], keptOnly: true, includeVariants: true });
     expect(body.data.files.map((f: { name: string; filter: string }) => [f.name, f.filter]))

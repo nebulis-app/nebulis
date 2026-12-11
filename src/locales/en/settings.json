@@ -389,7 +389,8 @@
       "add": "Add alias",
       "cancel": "Cancel",
       "save": "Save aliases",
-      "saveFailed": "Could not save the aliases."
+      "saveFailed": "Could not save the aliases.",
+      "chained": "“{{target}}” is itself an alias, of “{{next}}”. Aliases apply one step only, so files named “{{alias}}” count as “{{target}}”: point this one to “{{next}}” to count them together."
     },
     "processing": {
       "title": "Processing",
@@ -807,7 +808,8 @@
     "pillPinned": "{{detail}}: manually pinned as the transport to use",
     "pillActive": "{{detail}}: active transport for this {{noun}} right now",
     "pillInactive": "{{detail}}: configured but not the active transport right now",
-    "controlTelescope": "Control this telescope"
+    "controlTelescope": "Control this telescope",
+    "trends": "Trends across nights"
   },
   "addTelescopeModal": {
     "editTitle": "Edit {{name}}",
@@ -1729,6 +1731,13 @@
     "secretClear": "Remove the secret",
     "eventsLabel": "Events",
     "event": {
+      "asiair": {
+        "trouble": {
+          "short": "ASIAIR trouble",
+          "label": "ASIAIR night going wrong",
+          "help": "While an ASIAIR images, when guiding is lost or stops during light frames, an autofocus fails, or focus drifts (autofocus stars well above the night's first), and again once it is over. Nebulis listens to the ASIAIR at night only while this is on; nothing is sent to it."
+        }
+      },
       "night": {
         "clear": {
           "short": "Clear night",
@@ -1964,6 +1973,7 @@
     "unreachableHelp": "Nebulis cannot reach the telescope at {{host}}. Check that it is on and on the same network.",
     "connect": "Connect",
     "connecting": "Connecting...",
+    "retry": "Try again",
     "disconnect": "Disconnect",
     "stop": "Stop",
     "slewing": {
@@ -2684,7 +2694,7 @@
           "link": {
             "title": "Connection to the telescope",
             "hint": "Nebulis cannot reach the telescope, or it is not connected. Press Connect above.",
-            "hintUnreachable": "The telescope does not answer, so Connect is not available yet. Check that it is on and on the same network as Nebulis. If its picture still updates while this stays red, Nebulis sees the telescope but cannot talk to it: the reason is under Unreachable at the top."
+            "hintUnreachable": "The telescope does not answer, but Nebulis keeps trying, and Try again at the top asks it at once. Check that it is on and on the same network as Nebulis. If its picture still updates while this stays red, Nebulis sees the telescope but cannot talk to it: the reason is under Unreachable at the top."
           },
           "control": {
             "title": "Control channel",
@@ -3141,8 +3151,11 @@
       "offline": "Offline",
       "checking": "Checking",
       "manage": "Manage telescopes",
-      "emptyTitle": "No Seestar set up yet",
-      "emptyBody": "The control center works with a Seestar on your network. Add one in Settings, then come back here.",
+      "emptyTitle": "Add a telescope to use Control",
+      "emptySeestar": "Start, stop and plan imaging from here.",
+      "emptyAsiair": "Watch the night live. The ASIAIR app keeps the controls.",
+      "adminTitle": "Ask an admin to view the ASIAIR",
+      "adminBody": "Live ASIAIR viewing is for admins only.",
       "emptyButton": "Open Settings"
     },
     "stage": {

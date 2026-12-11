@@ -69,6 +69,12 @@ describe('post-import pipeline guard', () => {
     expect(read('routes/library.ts').includes('moveProcessedImageToLibrary(')).toBe(false);
   });
 
+  it('saving an edit as a new version runs it, from both save doors', () => {
+    expect(read('lib/library/editedVariantRegister.ts')).toContain("reason: 'editor-save'");
+    expect(read('routes/library.ts')).toContain('registerEditedVariant(');
+    expect(read('lib/library/imageEditService.ts')).toContain('registerEditedVariant(');
+  });
+
   it('linked folders run it on commit and on rescan', () => {
     const text = read('lib/library/librarySources.ts');
     expect(text).toContain("reason: 'linked-folder'");

@@ -389,7 +389,8 @@
       "add": "Alias toevoegen",
       "cancel": "Annuleren",
       "save": "Aliassen opslaan",
-      "saveFailed": "De aliassen konden niet worden opgeslagen."
+      "saveFailed": "De aliassen konden niet worden opgeslagen.",
+      "chained": "“{{target}}” is zelf een alias, van “{{next}}”. Aliassen worden maar één keer toegepast, dus bestanden met de naam “{{alias}}” tellen als “{{target}}”: laat deze naar “{{next}}” wijzen om ze samen te tellen."
     },
     "processing": {
       "title": "Verwerking",
@@ -807,7 +808,8 @@
     "pillPinned": "{{detail}}: handmatig vastgezet als de te gebruiken verbindingsmethode",
     "pillActive": "{{detail}}: actieve verbindingsmethode voor deze {{noun}} op dit moment",
     "pillInactive": "{{detail}}: geconfigureerd maar momenteel niet de actieve verbindingsmethode",
-    "controlTelescope": "Deze telescoop bedienen"
+    "controlTelescope": "Deze telescoop bedienen",
+    "trends": "Verloop over de nachten"
   },
   "addTelescopeModal": {
     "editTitle": "Bewerk {{name}}",
@@ -1729,6 +1731,13 @@
     "secretClear": "Geheim verwijderen",
     "eventsLabel": "Gebeurtenissen",
     "event": {
+      "asiair": {
+        "trouble": {
+          "short": "ASIAIR-probleem",
+          "label": "ASIAIR-nacht loopt mis",
+          "help": "Terwijl een ASIAIR opneemt: guiding kwijt of gestopt tijdens lights, autofocus mislukt of focus verloopt (autofocussterren duidelijk groter dan bij de eerste van de nacht), en opnieuw als het voorbij is. Nebulis luistert 's nachts alleen naar de ASIAIR zolang dit aan staat; er wordt niets naartoe gestuurd."
+        }
+      },
       "night": {
         "clear": {
           "short": "Heldere nacht",
@@ -1964,6 +1973,7 @@
     "unreachableHelp": "Nebulis kan de telescoop op {{host}} niet bereiken. Controleer of hij aan staat en op hetzelfde netwerk zit.",
     "connect": "Verbinden",
     "connecting": "Verbinden...",
+    "retry": "Opnieuw proberen",
     "disconnect": "Verbinding verbreken",
     "stop": "Stop",
     "status": {
@@ -2615,7 +2625,7 @@
           "link": {
             "title": "Verbinding met de telescoop",
             "hint": "Nebulis kan de telescoop niet bereiken, of hij is niet verbonden. Druk hierboven op Verbinden.",
-            "hintUnreachable": "De telescoop antwoordt niet, dus Verbinden is nog niet beschikbaar. Controleer of hij aan staat en op hetzelfde netwerk als Nebulis zit. Als zijn beeld nog bijwerkt terwijl dit rood blijft, ziet Nebulis de telescoop maar kan er niet mee praten: de reden staat bovenaan onder Niet bereikbaar."
+            "hintUnreachable": "De telescoop antwoordt niet, maar Nebulis blijft proberen, en Opnieuw proberen bovenaan vraagt het meteen. Controleer of hij aan staat en op hetzelfde netwerk als Nebulis zit. Als zijn beeld nog bijwerkt terwijl dit rood blijft, ziet Nebulis de telescoop maar kan er niet mee praten: de reden staat bovenaan onder Niet bereikbaar."
           },
           "control": {
             "title": "Besturingskanaal",
@@ -3072,8 +3082,11 @@
       "offline": "Offline",
       "checking": "Controleren",
       "manage": "Telescopen beheren",
-      "emptyTitle": "Nog geen Seestar ingesteld",
-      "emptyBody": "Het controlecentrum werkt met een Seestar in je netwerk. Voeg er een toe bij Instellingen en kom dan hier terug.",
+      "emptyTitle": "Voeg een telescoop toe om Bediening te gebruiken",
+      "emptySeestar": "Start, stop en plan opnames vanaf hier.",
+      "emptyAsiair": "Volg de nacht live. De bediening blijft in de ASIAIR-app.",
+      "adminTitle": "Vraag een beheerder om de ASIAIR te bekijken",
+      "adminBody": "Live meekijken met de ASIAIR kan alleen een beheerder.",
       "emptyButton": "Instellingen openen"
     },
     "stage": {

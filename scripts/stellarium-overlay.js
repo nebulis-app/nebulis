@@ -6,6 +6,57 @@
  */
 (function () {
   'use strict';
+
+  // Search. The engine asks api.stellarium.com, which this copy cannot reach, so it is pointed at our server. It also
+  // cannot build an object from a result row, so a pick (a nebulis:ra,de uri, J2000 degrees) moves the view there instead
+  // of selecting. The field below, when there is one, follows through onPick.
+  var onPick = null;
+  var marker = null;
+  var markerLayer = null;
+
+  function showPosition(s, raDeg, decDeg) {
+    var ra = raDeg * Math.PI / 180;
+    var dec = decDeg * Math.PI / 180;
+    if (!markerLayer) markerLayer = s.createLayer({ id: 'nebulis-search', z: 1, visible: true });
+    if (marker) markerLayer.removeChild(marker);
+    marker = markerLayer.createChild('circle', {
+      pos: [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec), 0],
+      frame: s.FRAME_ICRF, size: [0.0001, 0.0001], color: [0, 0, 0, 0], border_color: [0, 0, 0, 0], selectable: false
+    });
+    s.pointAndLock(marker, 1.0);
+  }
+
+  // Our copy has only a few of the object type icons (the CDN refuses the rest): show the star one, not a broken image.
+  document.addEventListener('error', function (event) {
+    var img = event.target;
+    if (!img || img.tagName !== 'IMG' || !/\/icons\/target_types\/(?!star\.svg)/.test(img.src)) return;
+    img.src = img.src.replace(/[^\/]+$/, 'star.svg');
+  }, true);
+
+  function hookSearch() {
+    var app = document.querySelector('#app');
+    var s = app && app.__vue_app__ && app.__vue_app__.config.globalProperties.$stel;
+    if (!s || !s.setSearchOnlineUrl) { setTimeout(hookSearch, 200); return; }
+    // The Moon and planets move, so the search is told the moment and place this view was opened at.
+    var page = new URLSearchParams(location.search);
+    var when = Date.parse(page.get('date')) || Date.now();
+    var lat = parseFloat(page.get('lat'));
+    var lng = parseFloat(page.get('lng'));
+    var at = isFinite(lat) && isFinite(lng) ? 'at/' + when + '/' + lat + '/' + lng + '/' : '';
+    s.setSearchOnlineUrl('/stellarium/api/v2/' + at + 'skysources/');
+    var resolve = s.resolveObjByUri;
+    s.resolveObjByUri = function (uri) {
+      var at = /^nebulis:(-?[\d.]+),(-?[\d.]+)(?:,([a-z]+))?$/.exec(uri);
+      if (!at) return resolve.call(s, uri);
+      showPosition(s, Number(at[1]), Number(at[2]));
+      // The Nebulis page is told which body this is: the telescope has its own view for the Moon and planets.
+      if (at[3]) window.parent.postMessage({ type: 'nebulis-sky-pick', body: at[3], ra: Number(at[1]) / 15, dec: Number(at[2]) }, '*');
+      if (onPick) onPick(Number(at[1]), Number(at[2]));
+      return null;
+    };
+  }
+  hookSearch();
+
   var params = new URLSearchParams(location.search);
   var scope = {
     ra: parseFloat(params.get('scopeRa')),
@@ -156,6 +207,13 @@
     field.dec = here.dec;
     post(true);
   }
+
+  // A search pick puts the frame on the object, as if it had been dragged there. The telescope is not moved.
+  onPick = function (raDeg, decDeg) {
+    field.ra = raDeg / 15;
+    field.dec = decDeg;
+    post(true);
+  };
 
   // The parent's Center frame button, and nothing else, asks for this; the telescope itself is never moved.
   window.addEventListener('message', function (event) {

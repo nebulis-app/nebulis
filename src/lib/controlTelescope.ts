@@ -10,7 +10,7 @@ export const REMEMBER_KEY = 'nebulis-control-telescope';
 
 /**
  * The telescope to show: the one in the address when it exists, else the one used last, else the first that is online, else the
- * first. Null only when there is no Seestar at all. An address naming a telescope that is gone or is not a Seestar falls through
+ * first. Null only when there is no telescope the control center can show. An address naming one that is gone or cannot be shown falls through
  * to the others instead of showing an error.
  */
 export function pickTelescope(scopes: ScopeChoice[], requested: string | null, remembered: string | null): string | null {

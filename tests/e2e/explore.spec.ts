@@ -67,6 +67,20 @@ async function mockExplore(page: Page) {
     ],
   }))));
   await page.route('**/api/explore/best-tonight**', r => r.fulfill(json(ok({ results: [ORION], locationSet: true }))));
+  // Best tonight opens on the first telescope (the mocks have one), so its rig list is what the row shows.
+  await page.route('**/api/explore/rig-tonight**', r => r.fulfill(json(ok({
+    locationSet: true,
+    telescope: { id: 'scope', name: 'Seestar S50', kind: 'seestar-s50', configId: null, configName: null, fov: { widthDeg: 1.28, heightDeg: 0.73 }, narrowbandCapable: true, flipPauseMinutes: null, filters: [] },
+    configs: [],
+    moonIllumination: 10,
+    results: [{
+      ...ORION,
+      rig: {
+        fit: null, usableFrom: new Date().toISOString(), usableTo: new Date(Date.now() + 5 * 3_600_000).toISOString(), usableHours: 5, flip: null,
+        band: 'narrowband', filters: [], moonVerdict: 'ok', moonSeparation: null, goal: null, nightsWithRig: 0, inProgress: false,
+      },
+    }],
+  }))));
   await page.route('**/api/explore/search**', r => {
     const q = new URL(r.request().url()).searchParams.get('q') ?? '';
     const results = /m42|orion/i.test(q) ? [ORION] : [];
@@ -86,7 +100,7 @@ test.describe('Explore', () => {
     await page.goto('/explore');
 
     await expect(page.getByRole('heading', { name: 'Explore', level: 1 })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Best tonight from your site' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Best tonight' })).toBeVisible();
     // The rail card carries the object's name and the "Up tonight" chip.
     await expect(page.getByRole('button', { name: /Open M42/ })).toBeVisible();
 

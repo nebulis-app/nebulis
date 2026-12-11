@@ -1,0 +1,9 @@
+{
+  "importFits" : true,
+  "importSubFrames" : false,
+  "label" : "Astro",
+  "overrides" : [
+
+  ],
+  "rootPath" : "\/Volumes\/Astro"
+}

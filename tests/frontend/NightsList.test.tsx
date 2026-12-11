@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { NightsList } from '../../src/components/objectMedia/NightsList';
-import type { MediaGroup, StackingPlan, StackingPlanGroup } from '../../src/lib/api/library';
+import type { MediaGroup, MediaItem, StackingPlan, StackingPlanGroup } from '../../src/lib/api/library';
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
@@ -171,5 +171,63 @@ describe('NightsList', () => {
       </QueryClientProvider>,
     );
     expect(html).not.toContain('>Calibration<');
+  });
+
+  it('badges a night whose files sit under a variant, such as a mosaic, in both layouts', () => {
+    const item = (objectId: string, groupKey: string) => ({ id: `${objectId}-${groupKey}`, kind: 'sub', objectId, groupKey }) as unknown as MediaItem;
+    const observations = [group({}), group({ key: '2026-10-04|30.0s', date: '2026-10-04' })];
+    const items = [item('M31_mosaic', '2026-10-03|30.0s'), item('M31', '2026-10-04|30.0s')];
+    for (const layout of ['list', 'grid'] as const) {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+      const html = renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <ThemeProvider>
+              <NightsList objectId="M31" observations={observations} items={items} layout={layout} />
+            </ThemeProvider>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      expect(html.match(/>Mosaic</g), layout).toHaveLength(1);
+      // With the panels known, the badge counts them.
+      const withPanels = renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <ThemeProvider>
+              <NightsList objectId="M31" observations={[group({ panels: ['1-1', '1-2', '2-1'] }), observations[1]]} items={items} layout={layout} />
+            </ThemeProvider>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      expect(withPanels, layout).toContain('Mosaic · 3 panels');
+      expect(html, layout).toContain('/observations/M31_mosaic/2026-10-03');
+    }
+  });
+
+  it("asks for a variant night's calibration under the variant, even when its files are past the first page", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const planFor = (night: string) => ({
+      groups: [{
+        night, filter: null, exposureSec: 30, gain: 100, binning: 1, precalibrated: false,
+        dark: { name: 'Darks', fileCount: 20, source: 'matched' }, flat: null, flatDark: null, bias: null, issues: [],
+      } as unknown as StackingPlanGroup],
+    } as StackingPlan);
+    client.setQueryData(['night-calibration', 'M31_mosaic', '2026-10-03'], planFor('2026-10-03'));
+    client.setQueryData(['night-calibration', 'M31', '2026-10-04'], planFor('2026-10-04'));
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ThemeProvider>
+            <NightsList objectId="M31" items={[]} observations={[
+              group({ objectIds: ['M31_mosaic'] }),
+              group({ key: '2026-10-04|30.0s', date: '2026-10-04', objectIds: ['M31'] }),
+            ]} />
+          </ThemeProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(html.match(/Darks<span class="sr-only">: found<\/span>/g)).toHaveLength(2);
+    expect(html).toContain('/observations/M31_mosaic/2026-10-03');
+    expect(html.match(/>Mosaic</g)).toHaveLength(1);
   });
 });

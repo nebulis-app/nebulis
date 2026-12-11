@@ -19,9 +19,9 @@ export interface ControlNotice {
   body?: ReactNode;
 }
 
-const ICON = { error: AlertCircle, warn: AlertTriangle, info: Info } as const;
-const ICON_TONE = { error: 'text-red-400', warn: 'text-amber-400', info: 'text-sky-400' } as const;
-const PILL_TONE = {
+const toneIcon = { error: AlertCircle, warn: AlertTriangle, info: Info } as const;
+const toneColor = { error: 'text-red-400', warn: 'text-amber-400', info: 'text-sky-400' } as const;
+const pillColor = {
   error: 'bg-red-500/15 text-red-200 ring-red-400/40 hover:bg-red-500/25',
   warn: 'bg-amber-500/15 text-amber-200 ring-amber-400/40 hover:bg-amber-500/25',
   info: 'bg-white/10 text-white/70 ring-white/15 hover:bg-white/15',
@@ -62,11 +62,11 @@ export function useControlNotices(): (notices: ControlNotice[]) => { pill: React
     const list = open && sorted.length > 0 && (
       <div className="absolute right-0 top-full z-40 mt-2 w-[min(24rem,calc(100vw-2rem))] space-y-2 rounded-xl border border-slate-700 bg-slate-950/95 p-2 text-left text-sm font-normal text-slate-100 shadow-2xl backdrop-blur-sm">
         {sorted.map(notice => {
-          const Icon = ICON[notice.tone];
+          const Icon = toneIcon[notice.tone];
           const isDismissed = dismissed.has(notice.key);
           return (
             <div key={notice.key} className={`flex items-start gap-2 ${isDismissed ? 'opacity-60' : ''}`}>
-              <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${ICON_TONE[notice.tone]}`} aria-hidden="true" />
+              <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${toneColor[notice.tone]}`} aria-hidden="true" />
               <div className="min-w-0 flex-1">{notice.body ?? <p>{notice.text}</p>}</div>
               {notice.tone !== 'info' && !isDismissed && (
                 <button
@@ -87,14 +87,14 @@ export function useControlNotices(): (notices: ControlNotice[]) => { pill: React
       </div>
     );
 
-    const LeadIcon = lead ? ICON[lead.tone] : null;
+    const LeadIcon = lead ? toneIcon[lead.tone] : null;
     const pill = lead && LeadIcon && (
       <Tip text={lead.text} describe={false} className="inline-flex max-w-full">
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(previous => !previous)}
-          className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset transition ${PILL_TONE[lead.tone]}`}
+          className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset transition ${pillColor[lead.tone]}`}
         >
           <LeadIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{lead.short}</span>
@@ -111,7 +111,7 @@ export function useControlNotices(): (notices: ControlNotice[]) => { pill: React
         aria-label={t('telescopeControl.bar.showMessages', { count: waiting })}
         title={t('telescopeControl.bar.showMessages', { count: waiting })}
         onClick={() => setOpen(previous => !previous)}
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition ${PILL_TONE.info}`}
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition ${pillColor.info}`}
       >
         <Bell className="h-3.5 w-3.5" aria-hidden="true" />
         {waiting}

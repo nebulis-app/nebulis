@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Compass, Crosshair, Moon, Orbit, ParkingSquare, Search, Sun, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Compass, Crosshair, Info, Moon, Orbit, ParkingSquare, Search, Sun, X } from 'lucide-react';
 import { SessionPanel } from '../ui/Panel';
 import { Tip } from '../ui/Tip';
 import type { ScopeTelemetry } from '../../lib/api/seestarScope';
@@ -20,6 +20,12 @@ import { formatDecDms, formatRaHms, parseCoordinatePair, parseDecDegrees, parseR
 import { exploreSearch } from '../../lib/api/explore';
 import { DEC_EXAMPLE, MICRO_LABEL, RA_EXAMPLE, buttonClasses, inputClasses } from './styles';
 import { OpenArmButton } from './OpenArmButton';
+import { PickedPosition } from './PickedPosition';
+import { NowImagingInfoModal } from './NowImagingInfoModal';
+import { imageTargetNow } from './imageTargetNow';
+import { NATIVE_IMAGING_KEY } from './ops/helpers';
+import type { ImageNowMosaic } from './ControlObjectModal';
+import type { PlannerTarget } from '../../lib/api/planner';
 import { Select } from '../ui/Select';
 
 /** A command's label, so the page can say what is happening while it waits (the page-wide Stop must stay unlabeled). */
@@ -182,7 +188,7 @@ function Chip({ isDark, tone = 'neutral', children }: { isDark: boolean; tone?: 
 }
 
 /** Search, position and Go to. Lives in the mission card's Aim step. */
-export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarget = null, armFolded = false, onOpenArm, openArmDisabled = false }: {
+export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarget = null, armFolded = false, onOpenArm, openArmDisabled = false, imaging }: {
   isDark: boolean; usable: boolean; run: RunCommand; id: string; onTargetChange?: (target: GoToTarget | null) => void;
   /** A position to start with, such as one picked from Best right now. A different pick remounts the form with a new key. */
   initialTarget?: GoToTarget | null;
@@ -191,8 +197,20 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
   /** Opens the arm from the folded-arm note. */
   onOpenArm?: () => void;
   openArmDisabled?: boolean;
+  /** For "Image now" in the picked object's popup. */
+  imaging: { blockedReason: string | null; onBeforeStart: (next?: { id: string; name: string }) => Promise<boolean> };
 }) {
   const { t } = useTranslation('settings');
+  const queryClient = useQueryClient();
+  const [showDetails, setShowDetails] = useState(false);
+  const startNow = useMutation({
+    mutationFn: async ({ target, mosaic }: { target: PlannerTarget; mosaic: ImageNowMosaic }) => {
+      if (!(await imaging.onBeforeStart({ id: target.id, name: target.commonNames[0] ?? target.name }))) return false;
+      queryClient.setQueryData(NATIVE_IMAGING_KEY(id), await imageTargetNow(id, target, mosaic));
+      return true;
+    },
+    onSuccess: started => { if (started) setShowDetails(false); },
+  });
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [ra, setRa] = useState(() => (initialTarget ? formatRaHms(initialTarget.ra) : ''));
@@ -271,9 +289,22 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
             <img src={card.thumbUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-slate-950 object-cover" />
           ) : null}
           <span className="min-w-0 flex-1" data-testid="goto-picked">
-            <span className="block truncate text-sm font-semibold">{card.title}</span>
+            {card.solarKind ? (
+              <span className="block truncate text-sm font-semibold">{card.title}</span>
+            ) : (
+              <button type="button" onClick={() => setShowDetails(true)} title={t('telescopeControl.best.details')} className="block max-w-full truncate text-left text-sm font-semibold hover:text-accent-500 hover:underline focus-visible:outline-2 focus-visible:outline-accent-500">
+                {card.title}
+              </button>
+            )}
             {card.subtitle && <span className="block truncate text-xs opacity-70">{card.subtitle}</span>}
+            {raHours !== null && decDegrees !== null && <PickedPosition ra={raHours} dec={decDegrees} />}
           </span>
+          {/* The Moon, Sun and planets are not catalog objects, so there is no popup for them. */}
+          {!card.solarKind && (
+            <button type="button" onClick={() => setShowDetails(true)} aria-label={t('telescopeControl.best.details')} title={t('telescopeControl.best.details')} className={`${buttonClasses(isDark)} shrink-0 !p-1.5`}>
+              <Info className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={clearPick}
@@ -325,7 +356,7 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
                     <button
                       type="button"
                       className={`${buttonClasses(isDark)} w-full justify-start !gap-3 !py-1 text-left`}
-                      onClick={() => { setRa(formatRaHms(r.ra)); setDec(formatDecDms(r.dec)); setPickedName(r.name); setPickedSolar(r.id); setPickedInfo({ title: t(`telescopeControl.mission.native.solar.${r.id}`), subtitle: solarSummary(r, t), thumbUrl: null, solarKind: r.kind }); setSearch(''); }}
+                      onClick={() => { setRa(formatRaHms(r.ra)); setDec(formatDecDms(r.dec)); setPickedName(r.name); setPickedSolar(r.id); setPickedInfo({ title: t(`telescopeControl.mission.native.solar.${r.id}`), subtitle: solarSummary({ ...r, altitudeDeg: null }, t), thumbUrl: null, solarKind: r.kind }); setSearch(''); }}
                     >
                       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${isDark ? 'bg-slate-950 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
                         <Icon className="h-5 w-5" aria-hidden="true" />
@@ -416,6 +447,19 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
           <p className={`min-w-0 flex-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('telescopeControl.goto.unparkFirst')}</p>
           {onOpenArm && <OpenArmButton isDark={isDark} onOpen={onOpenArm} disabled={openArmDisabled} />}
         </div>
+      )}
+      {showDetails && pickedName !== null && pickedSolar === null && (
+        <NowImagingInfoModal
+          isDark={isDark}
+          objectId={pickedName}
+          onClose={() => setShowDetails(false)}
+          imaging={{
+            busy: startNow.isPending,
+            blockedReason: imaging.blockedReason,
+            error: startNow.error?.message ?? null,
+            start: (target, mosaic) => startNow.mutate({ target, mosaic }),
+          }}
+        />
       )}
     </div>
   );

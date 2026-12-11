@@ -100,6 +100,8 @@ export interface DebugContext {
   /** 'local' or 'network'. A network (SMB) library means every import write
    *  goes over the wire and can stall if the share is slow/unreachable. */
   libraryLocationType?: string;
+  /** The last library availability checks and changes in this run, so a log started after a drop can say why. */
+  libraryState?: { current: string; history: readonly { at: string; text: string }[] };
   settings?: Record<string, unknown>;
   telescopes?: TelescopeDebugInfo[];
   dbStats?: { objects: number; sessions: number; files: number };
@@ -187,6 +189,14 @@ export function enableDebugLogging(ctx?: DebugContext): DebugLogState {
   if (ctx?.libraryLocationType) {
     const isNet = ctx.libraryLocationType === 'network';
     lines.push(`Library location: ${ctx.libraryLocationType}${isNet ? '  (SMB share: import writes go over the network and can stall if it is slow or unreachable)' : ''}`);
+  }
+
+  if (ctx?.libraryState) {
+    lines.push(`Library state: ${ctx.libraryState.current}`);
+    if (ctx.libraryState.history.length > 0) {
+      lines.push('Library changes since the server started:');
+      for (const e of ctx.libraryState.history) lines.push(`  ${e.at}  ${e.text}`);
+    }
   }
 
   if (ctx?.settings) {

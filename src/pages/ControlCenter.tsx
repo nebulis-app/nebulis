@@ -2,27 +2,38 @@
  * The control center page. Routes: /control (the telescope used last) and /control/:id.
  *
  * It owns which telescope is showing: the switcher across the top changes the address, and the whole control center below is
- * rebuilt for that telescope, so nothing from one carries over to another. Only Seestars have a control center, so only they are
- * listed. With no Seestar set up, the page says how to add one.
+ * rebuilt for that telescope, so nothing from one carries over to another. Seestars have a control center; an ASIAIR has a
+ * read-only view of its night (AsiairControl), its own app keeping the controls. With neither set up, the page says how to add one;
+ * a non-admin whose only device is an ASIAIR is told to ask an admin.
  */
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Telescope } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { getAllTelescopeStatus, listTelescopes } from '../lib/api/telescopes';
-import { isSeestarKind } from '../lib/telescopePresets';
+import { isAsiairKind, isSeestarKind } from '../lib/telescopePresets';
 import { choosePaneTelescope, defaultCompanion, pairHref, pickCompanion, pickTelescope, readRemembered, remember } from '../lib/controlTelescope';
 import { TelescopeControl } from './TelescopeControl';
+import { AsiairControl } from '../components/telescopeControl/AsiairControl';
 import { TelescopeSwitcher } from '../components/telescopeControl/TelescopeSwitcher';
 import { buttonClasses } from '../components/telescopeControl/styles';
+import { useAuth } from '../contexts/AuthContext';
+
+// Product names, the same in every language.
+const DEVICES = [
+  { name: 'Seestar', body: 'telescopeControl.center.emptySeestar' },
+  { name: 'ASIAIR', body: 'telescopeControl.center.emptyAsiair' },
+] as const;
 
 export function ControlCenter() {
   const { id: requested } = useParams();
   const { search } = useLocation();
   const { t } = useTranslation('settings');
   const { isDark } = useTheme();
+  // An ASIAIR's night is admin only (its routes connect to the device).
+  const { isAdmin } = useAuth();
 
   const { data: telescopes, isPending } = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
   // The same query the header's online pill makes, so this adds no request.
@@ -34,10 +45,12 @@ export function ControlCenter() {
   });
 
   const scopes = (telescopes ?? [])
-    .filter(p => isSeestarKind(p.kind) && !p.archivedAt)
+    .filter(p => (isSeestarKind(p.kind) || (isAdmin && isAsiairKind(p.kind))) && !p.archivedAt)
     .map(p => ({ id: p.id, name: p.name, color: p.color, model: p.model, online: statuses.find(s => s.id === p.id)?.online ?? null }));
   // The same telescope in both panes is for trying the layout with one telescope. It is allowed only in development and tests.
   const allowSame = import.meta.env.DEV;
+  const asiairs = new Set((telescopes ?? []).filter(p => isAsiairKind(p.kind)).map(p => p.id));
+  const nameOf = (scopeId: string) => scopes.find(x => x.id === scopeId)?.name ?? '';
   const activeId = pickTelescope(scopes, requested ?? null, readRemembered());
 
   useEffect(() => {
@@ -47,12 +60,28 @@ export function ControlCenter() {
   if (isPending) return <div aria-busy="true" className="min-h-[40vh]" />;
 
   if (activeId === null) {
+    // An ASIAIR is there but this viewer may not see it: "add a telescope" would be wrong.
+    const adminOnly = !isAdmin && (telescopes ?? []).some(p => isAsiairKind(p.kind) && !p.archivedAt);
+    const muted = isDark ? 'text-slate-400' : 'text-slate-500';
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
         <Telescope className="h-10 w-10 text-accent-500" aria-hidden="true" />
-        <h1 className="font-display text-xl font-semibold">{t('telescopeControl.center.emptyTitle')}</h1>
-        <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>{t('telescopeControl.center.emptyBody')}</p>
-        <Link to="/settings?tab=hardware" className={buttonClasses(isDark, 'accent')}>{t('telescopeControl.center.emptyButton')}</Link>
+        <h1 className="font-display text-xl font-semibold">{t(adminOnly ? 'telescopeControl.center.adminTitle' : 'telescopeControl.center.emptyTitle')}</h1>
+        {adminOnly ? (
+          <p className={muted}>{t('telescopeControl.center.adminBody')}</p>
+        ) : (
+          <>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-left">
+              {DEVICES.map(device => (
+                <Fragment key={device.name}>
+                  <dt className="font-semibold">{device.name}</dt>
+                  <dd className={muted}>{t(device.body)}</dd>
+                </Fragment>
+              ))}
+            </dl>
+            <Link to="/settings?tab=hardware" className={buttonClasses(isDark, 'accent')}>{t('telescopeControl.center.emptyButton')}</Link>
+          </>
+        )}
       </div>
     );
   }
@@ -65,7 +94,23 @@ export function ControlCenter() {
 
   if (companionId !== null) {
     const pair = { first: activeId, second: companionId };
-    const pane = (which: 'first' | 'second') => (
+    const pane = (which: 'first' | 'second') => asiairs.has(pair[which]) ? (
+      <AsiairControl
+        key={`${which}:${pair[which]}`}
+        id={pair[which]}
+        name={nameOf(pair[which])}
+        leading={
+          <TelescopeSwitcher
+            onDark
+            isDark={isDark}
+            scopes={scopes}
+            activeId={pair[which]}
+            search={search}
+            hrefFor={chosen => pairHref(choosePaneTelescope(pair, which, chosen, allowSame), search)}
+          />
+        }
+      />
+    ) : (
       <TelescopeControl
         key={`${which}:${pair[which]}`}
         id={pair[which]}
@@ -90,6 +135,16 @@ export function ControlCenter() {
   }
 
   const companionToOffer = defaultCompanion(scopes, activeId, allowSame);
+  if (asiairs.has(activeId)) {
+    return (
+      <AsiairControl
+        key={activeId}
+        id={activeId}
+        name={nameOf(activeId)}
+        leading={<TelescopeSwitcher onDark isDark={isDark} scopes={scopes} activeId={activeId} search={search} />}
+      />
+    );
+  }
   return (
     <TelescopeControl
       key={activeId}

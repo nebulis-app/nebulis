@@ -28,8 +28,10 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const KEEPALIVE_MS = 5_000;
 /** The scope's answer for a method it does not have, which is how old firmware says it wants no sign-in. */
 const NO_SUCH_METHOD = 103;
+/** The code of the Alert the scope sends, just before hanging up, when it already holds as many connections as it allows. */
+const TOO_MANY_CONNECTIONS = 429;
 
-export type ScopeLinkErrorKind = 'unreachable' | 'timeout' | 'no-key' | 'rejected-key' | 'closed' | 'protocol' | 'command' | 'released';
+export type ScopeLinkErrorKind = 'unreachable' | 'timeout' | 'no-key' | 'rejected-key' | 'closed' | 'protocol' | 'command' | 'released' | 'full';
 
 export class ScopeLinkError extends Error {
   constructor(
@@ -366,6 +368,10 @@ export class ScopeLink extends EventEmitter {
     // Once there is a session, a clear line proves nothing about who sent it: only the keep-alive's reply is taken.
     if (this.session && !line.startsWith(SEALED_PREFIX) && !(typeof frame.id === 'number' && this.clearIds.delete(frame.id))) return;
 
+    if (frame.Event === 'Alert' && frame.code === TOO_MANY_CONNECTIONS) {
+      this.rejectPending(new ScopeLinkError('full', 'The telescope has too many connections. Close the Seestar app and other apps connected to it, or restart the telescope.'));
+    }
+
     if (typeof frame.Event === 'string' && !(this.session && !line.startsWith(SEALED_PREFIX))) {
       const event = frame as ScopeEvent;
       this.latest.set(event.Event, event);
@@ -401,12 +407,16 @@ export class ScopeLink extends EventEmitter {
     if (socket !== this.socket) return;
     this.authenticated = false;
     this.socket = null;
+    this.rejectPending(new ScopeLinkError('closed', 'The connection to the telescope closed.'));
+    this.emit('closed');
+  }
+
+  private rejectPending(error: ScopeLinkError): void {
     for (const [id, waiting] of this.pending) {
       clearTimeout(waiting.timer);
-      waiting.reject(new ScopeLinkError('closed', 'The connection to the telescope closed.'));
+      waiting.reject(error);
       this.pending.delete(id);
     }
-    this.emit('closed');
   }
 }
 

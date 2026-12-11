@@ -36,7 +36,7 @@ import { encrypt, decrypt } from './crypto/secretBox.js';
 import {
   type NetworkLibraryConfig,
   resolveNetworkLibraryPath,
-  ensureNetworkLibraryConnected,
+  connectNetworkLibrary,
   isNetworkLibraryMounted,
   disconnectNetworkLibrary,
   invalidateNetworkLibraryReachability,
@@ -45,6 +45,7 @@ import { parseJsonRecord } from './typeGuards.js';
 import { listVolumes } from './volumes.js';
 import { isLibraryMigrating } from './libraryMaintenance.js';
 import { locateLibrary, RETIRED_MARKER_FILENAME } from './libraryLocator.js';
+import { log } from './logger.js';
 
 export const MARKER_FILENAME = '.nebulis-library.json';
 
@@ -238,15 +239,33 @@ function parseMarker(text: string): LibraryMarker | null {
   };
 }
 
+/** How a marker read went, so a caller can tell a slow share from a missing file from a foreign marker. */
+type MarkerRead =
+  | { ok: true; marker: LibraryMarker }
+  | { ok: false; why: 'timeout' | 'missing' | 'unreadable' | 'invalid'; code?: string };
+
+function errnoOf(err: unknown): string | undefined {
+  return typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string' ? err.code : undefined;
+}
+
+async function readMarkerDetailed(dir: string, timeoutMs: number): Promise<MarkerRead> {
+  let raw: string;
+  try {
+    raw = await withTimeout(fs.promises.readFile(path.join(dir, MARKER_FILENAME), 'utf8'), timeoutMs);
+  } catch (err) {
+    if (err instanceof TimeoutError) return { ok: false, why: 'timeout' };
+    const code = errnoOf(err);
+    return { ok: false, why: code === 'ENOENT' ? 'missing' : 'unreadable', ...(code ? { code } : {}) };
+  }
+  const marker = parseMarker(raw);
+  return marker ? { ok: true, marker } : { ok: false, why: 'invalid' };
+}
+
 /** Async, timeout-bounded equivalent of readMarker() for the network-share
  *  path, where a stale mount can otherwise hang the read indefinitely. */
 async function readMarkerAsync(dir: string, timeoutMs: number): Promise<LibraryMarker | null> {
-  try {
-    const raw = await withTimeout(fs.promises.readFile(path.join(dir, MARKER_FILENAME), 'utf8'), timeoutMs);
-    return parseMarker(raw);
-  } catch {
-    return null;
-  }
+  const read = await readMarkerDetailed(dir, timeoutMs);
+  return read.ok ? read.marker : null;
 }
 
 /**
@@ -487,42 +506,235 @@ export function writeMarker(dir: string, libraryId: string, opts: { adoptedUnver
  * up. See incident 2026-07-07.
  */
 export async function isLibraryAvailable(): Promise<boolean> {
+  return (await checkLibraryAvailability()).available;
+}
+
+/** Which check made the library unavailable. Logged and returned so a 503 always has a named cause. */
+export type LibraryUnavailableStep =
+  | 'not-configured'       // network location with no host or share saved
+  | 'unsupported-platform' // network location on Linux or Docker
+  | 'host-unreachable'     // TCP port 445 did not answer
+  | 'not-mounted'          // macOS: the mount point is not in the mount table
+  | 'path-invalid'         // the saved host, share or folder cannot form a path
+  | 'folder-timeout'       // the library folder did not answer within the time limit
+  | 'folder-error'         // the library folder could not be opened (permission, missing, network error)
+  | 'marker-timeout'       // the marker file did not answer within the time limit
+  | 'marker-missing'       // the folder is there but holds no Nebulis marker
+  | 'marker-unreadable'    // the marker file exists but could not be read
+  | 'marker-invalid'       // the marker file is not one of ours
+  | 'marker-mismatch'      // the marker belongs to a different library
+  | 'folder-missing'       // local drive: the saved folder is gone
+  | 'not-found';           // local drive: gone, and not found elsewhere either
+
+export interface LibraryAvailability {
+  available: boolean;
+  step?: LibraryUnavailableStep;
+  /** Plain-language cause, safe to log and show: no password, no argv. */
+  detail?: string;
+  /** Windows `net use` or macOS mount error, when the connect step failed but the host answered. */
+  connectError?: string;
+  /** How long the whole check took. */
+  ms: number;
+}
+
+const NETWORK_STEP_TEXT: Record<LibraryUnavailableStep, string> = {
+  'not-configured': 'No server address or share name is saved for the network library.',
+  'unsupported-platform': 'Network shares are not supported on this platform.',
+  'host-unreachable': 'The server did not answer on the file-sharing port (445).',
+  'not-mounted': 'The share is not mounted.',
+  'path-invalid': 'The saved share path is not valid.',
+  'folder-timeout': 'The library folder did not answer in time.',
+  'folder-error': 'The library folder could not be opened.',
+  'marker-timeout': 'The library marker file did not answer in time.',
+  'marker-missing': 'The folder is reachable but holds no Nebulis library marker.',
+  'marker-unreadable': 'The library marker file could not be read.',
+  'marker-invalid': 'The library marker file is not valid.',
+  'marker-mismatch': 'The folder holds a different Nebulis library.',
+  'folder-missing': 'The library folder is not there.',
+  'not-found': 'The library folder is not there and was not found elsewhere.',
+};
+
+function unavailable(
+  started: number,
+  step: LibraryUnavailableStep,
+  extra: { detail?: string; connectError?: string } = {},
+): LibraryAvailability {
+  return {
+    available: false,
+    step,
+    detail: extra.detail ? `${NETWORK_STEP_TEXT[step]} ${extra.detail}` : NETWORK_STEP_TEXT[step],
+    ...(extra.connectError ? { connectError: extra.connectError } : {}),
+    ms: Date.now() - started,
+  };
+}
+
+/** The library check behind {@link isLibraryAvailable}, with the cause when it fails. Every failure is also
+ *  logged, once per change of cause (see {@link reportAvailability}), never once per request. */
+export function checkLibraryAvailability(): Promise<LibraryAvailability> {
+  // A page load asks for dozens of thumbnails at once. Each used to run its own probe, folder
+  // access and marker read against the share, and on a slow share those piled up and made the
+  // slowness worse. Callers that arrive while a check is running share its answer.
+  if (checkInFlight) return checkInFlight;
+  const started = Date.now();
+  checkInFlight = runAvailabilityChecks(started)
+    .then(result => {
+      lastAvailability = { ...result, checkedAt: started };
+      reportAvailability(result);
+      return result;
+    })
+    .finally(() => { checkInFlight = null; });
+  return checkInFlight;
+}
+
+let checkInFlight: Promise<LibraryAvailability> | null = null;
+let lastAvailability: (LibraryAvailability & { checkedAt: number }) | null = null;
+
+/** The result of the most recent check, with no I/O. Null before the first one. For status and debug output. */
+export function getLastLibraryAvailability(): (LibraryAvailability & { checkedAt: number }) | null {
+  return lastAvailability;
+}
+
+async function runAvailabilityChecks(started: number): Promise<LibraryAvailability> {
   // Pinned by LIBRARY_DIR: treated like the default location (the operator owns
   // the path, it's created on demand, no marker check).
-  if (LIBRARY_DIR_OVERRIDE) return true;
+  if (LIBRARY_DIR_OVERRIDE) return { available: true, ms: 0 };
   const cfg = load();
-  if (cfg.locationType === 'network') {
-    // (Re)connect first. A false return means the host is unreachable, so skip
-    // the filesystem probes entirely rather than tying up a libuv thread on a
-    // bounded-but-still-blocking stat against a dead share.
-    const reachable = await ensureNetworkLibraryConnected(cfg.network);
-    if (!reachable) return false;
-    // On macOS a stale mount that connect just force-unmounted is now gone;
-    // reading the mount table (no filesystem touch) short-circuits before the
-    // access() below could hang. On Windows this is a no-op (returns true).
-    if (!(await isNetworkLibraryMounted())) return false;
-    let dir: string;
-    try {
-      dir = resolveNetworkLibraryPath(cfg.network);
-    } catch {
-      return false;
-    }
-    try {
-      await withTimeout(fs.promises.access(dir), NETWORK_STAT_TIMEOUT_MS);
-    } catch {
-      return false;
-    }
-    const marker = await readMarkerAsync(dir, NETWORK_STAT_TIMEOUT_MS);
-    return marker !== null && marker.libraryId === getLibraryId();
-  }
-  if (isDefaultLocation()) return true;
+  if (cfg.locationType === 'network') return checkNetworkLibrary(cfg, started);
+  if (isDefaultLocation()) return { available: true, ms: 0 };
   const dir = getLibraryDir();
   if (fs.existsSync(dir)) {
     const marker = readMarker(dir);
-    if (marker !== null && marker.libraryId === getLibraryId()) return true;
+    if (marker !== null && marker.libraryId === getLibraryId()) return { available: true, ms: Date.now() - started };
+    // Not at the saved path. The drive may simply have come back somewhere else.
+    if (await recoverRelocatedLibrary()) return { available: true, ms: Date.now() - started };
+    return unavailable(started, marker === null ? 'marker-missing' : 'marker-mismatch', { detail: `Folder: ${dir}` });
   }
-  // Not at the saved path. The drive may simply have come back somewhere else.
-  return recoverRelocatedLibrary();
+  if (await recoverRelocatedLibrary()) return { available: true, ms: Date.now() - started };
+  return unavailable(started, 'not-found', { detail: `Folder: ${dir}` });
+}
+
+async function checkNetworkLibrary(cfg: LibraryConfig, started: number): Promise<LibraryAvailability> {
+  // (Re)connect first. An unreachable host skips the filesystem probes entirely
+  // rather than tying up a libuv thread on a bounded-but-still-blocking stat
+  // against a dead share.
+  const connect = await connectNetworkLibrary(cfg.network);
+  if (!connect.reachable) {
+    const cachedNote = connect.probeCached ? ' (answer cached from a check in the last 5 seconds)' : '';
+    return unavailable(started, connect.failure ?? 'host-unreachable', {
+      detail: connect.failure === 'host-unreachable' ? `Host: ${cfg.network.host}${cachedNote}` : undefined,
+    });
+  }
+  const withConnect = (r: LibraryAvailability): LibraryAvailability =>
+    connect.connectError && !r.available ? { ...r, connectError: connect.connectError } : r;
+
+  // On macOS a stale mount that connect just force-unmounted is now gone;
+  // reading the mount table (no filesystem touch) short-circuits before the
+  // access() below could hang. On Windows this is a no-op (returns true).
+  if (!(await isNetworkLibraryMounted())) return withConnect(unavailable(started, 'not-mounted'));
+  let dir: string;
+  try {
+    dir = resolveNetworkLibraryPath(cfg.network);
+  } catch (err) {
+    return withConnect(unavailable(started, 'path-invalid', { detail: err instanceof Error ? err.message : undefined }));
+  }
+  try {
+    await withTimeout(fs.promises.access(dir), NETWORK_STAT_TIMEOUT_MS);
+  } catch (err) {
+    if (err instanceof TimeoutError) {
+      return withConnect(unavailable(started, 'folder-timeout', { detail: `No answer after ${NETWORK_STAT_TIMEOUT_MS / 1000} seconds.` }));
+    }
+    const code = errnoOf(err);
+    return withConnect(unavailable(started, 'folder-error', { detail: code ? `Error ${code}.` : undefined }));
+  }
+  const read = await readMarkerDetailed(dir, NETWORK_STAT_TIMEOUT_MS);
+  if (!read.ok) {
+    const step: LibraryUnavailableStep = read.why === 'timeout' ? 'marker-timeout'
+      : read.why === 'missing' ? 'marker-missing'
+      : read.why === 'invalid' ? 'marker-invalid'
+      : 'marker-unreadable';
+    return withConnect(unavailable(started, step, { detail: read.code ? `Error ${read.code}.` : undefined }));
+  }
+  if (read.marker.libraryId !== getLibraryId()) return withConnect(unavailable(started, 'marker-mismatch'));
+  return { available: true, ms: Date.now() - started };
+}
+
+// ─── Saying why, once ───────────────────────────────────────────────────────
+// A page load makes dozens of library requests, each running the check above, so
+// logging every failure would bury the cause under hundreds of identical lines.
+// Log when the cause changes, say how long it was down when it clears, and while
+// it persists repeat once a minute with how many requests were refused.
+
+const UNAVAILABLE_REPEAT_MS = 60_000;
+const EVENT_HISTORY_MAX = 30;
+const eventHistory: { at: string; text: string }[] = [];
+
+function remember(text: string): void {
+  eventHistory.push({ at: new Date().toISOString(), text });
+  if (eventHistory.length > EVENT_HISTORY_MAX) eventHistory.shift();
+}
+
+/** The last library availability changes in this run of the server, oldest first, so a debug log started
+ *  after a drop can still say what happened and when. */
+export function getLibraryAvailabilityHistory(): readonly { at: string; text: string }[] {
+  return eventHistory;
+}
+
+let reported: { key: string; since: number; lastLoggedAt: number; refused: number } | null = null;
+
+function describeLocation(): Record<string, string> {
+  const cfg = load();
+  if (cfg.locationType === 'network') {
+    return { location: 'network', host: cfg.network.host, share: cfg.network.share, subpath: cfg.network.subpath };
+  }
+  return { location: 'local', path: getLibraryDir() };
+}
+
+function reportAvailability(result: LibraryAvailability): void {
+  const now = Date.now();
+  if (result.available) {
+    if (reported) {
+      log.info(
+        { ...describeLocation(), downMs: now - reported.since, refusedChecks: reported.refused },
+        '[library] available again',
+      );
+      remember(`available again after ${Math.round((now - reported.since) / 1000)} s`);
+      reported = null;
+    }
+    return;
+  }
+  const key = `${result.step}|${result.detail}|${result.connectError ?? ''}`;
+  const fields = {
+    ...describeLocation(),
+    step: result.step,
+    detail: result.detail,
+    connectError: result.connectError,
+    checkMs: result.ms,
+    platform: process.platform,
+  };
+  if (!reported) {
+    reported = { key, since: now, lastLoggedAt: now, refused: 1 };
+    log.warn(fields, `[library] unavailable: ${result.step}`);
+    remember(`unavailable: ${result.step}. ${result.detail}${result.connectError ? ` Connect: ${result.connectError}` : ''}`);
+    return;
+  }
+  reported.refused += 1;
+  if (reported.key !== key) {
+    reported.key = key;
+    reported.lastLoggedAt = now;
+    log.warn({ ...fields, downMs: now - reported.since }, `[library] still unavailable, cause changed: ${result.step}`);
+    remember(`cause changed: ${result.step}. ${result.detail}${result.connectError ? ` Connect: ${result.connectError}` : ''}`);
+  } else if (now - reported.lastLoggedAt >= UNAVAILABLE_REPEAT_MS) {
+    reported.lastLoggedAt = now;
+    log.warn({ ...fields, downMs: now - reported.since, refusedChecks: reported.refused }, `[library] still unavailable: ${result.step}`);
+  }
+}
+
+/** For tests: forget what has been reported. */
+export function resetLibraryAvailabilityReport(): void {
+  reported = null;
+  eventHistory.length = 0;
+  lastAvailability = null;
+  checkInFlight = null;
 }
 
 // ─── Finding a library whose drive came back at a different path ────────────
@@ -687,14 +899,17 @@ export interface LibraryLocationInfo {
   pinned: boolean;
   /** Set when the library's drive came back at a different path and Nebulis reconnected to it on its own. */
   recovered: LibraryRecovery | null;
+  /** Why the library is unavailable, when it is. Absent while it is available. */
+  unavailable?: { step: LibraryUnavailableStep; detail: string; connectError?: string };
 }
 
 export async function getLibraryLocationInfo(): Promise<LibraryLocationInfo> {
   const cfg = load();
+  const availability = await checkLibraryAvailability();
   return {
     path: getLibraryDir(),
     isDefault: isDefaultLocation(),
-    available: await isLibraryAvailable(),
+    available: availability.available,
     defaultPath: getDefaultLibraryDir(),
     libraryId: getLibraryId(),
     locationType: cfg.locationType,
@@ -708,6 +923,9 @@ export async function getLibraryLocationInfo(): Promise<LibraryLocationInfo> {
     networkLibrarySupported: process.platform === 'win32' || process.platform === 'darwin',
     pinned: isLibraryPinned(),
     recovered: lastRecovery,
+    ...(!availability.available && availability.step
+      ? { unavailable: { step: availability.step, detail: availability.detail ?? '', ...(availability.connectError ? { connectError: availability.connectError } : {}) } }
+      : {}),
   };
 }
 

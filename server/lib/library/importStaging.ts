@@ -20,6 +20,14 @@ import { DATA_DIR } from '../paths.js';
 
 export const IMPORT_TMP_BASE = path.join(DATA_DIR, 'import-tmp');
 
+/** Where an upload is written while it arrives. Beside the staging base, on the same volume, so placing a finished
+ *  file in its session is a rename rather than a second copy. Its files are swept one by one. */
+export const UPLOAD_INCOMING_DIR = path.join(DATA_DIR, 'upload-incoming');
+
+/** A file this recent in {@link UPLOAD_INCOMING_DIR} may belong to a request still arriving, whatever floor the
+ *  caller asked for: a finished file waits there until the rest of its batch is in. */
+const INCOMING_MIN_AGE_MS = 60 * 60 * 1000;
+
 /** Upload session ids are UUIDs; anything else is not ours to touch. */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -82,6 +90,29 @@ export interface PurgeResult {
   skippedActive: number;
 }
 
+/** Delete what a crash or a restart left in {@link UPLOAD_INCOMING_DIR}. */
+function purgeIncoming(minAgeMs: number, result: PurgeResult): void {
+  let names: string[];
+  try {
+    names = fs.readdirSync(UPLOAD_INCOMING_DIR);
+  } catch {
+    return;
+  }
+  const floor = Math.max(minAgeMs, INCOMING_MIN_AGE_MS);
+  for (const name of names) {
+    const file = path.join(UPLOAD_INCOMING_DIR, name);
+    try {
+      const stat = fs.statSync(file);
+      if (Date.now() - stat.mtimeMs < floor) continue;
+      fs.rmSync(file, { force: true });
+      result.deleted++;
+      result.bytes += stat.size;
+    } catch {
+      result.errors++;
+    }
+  }
+}
+
 /**
  * Delete staged upload sessions older than `minAgeMs`.
  *
@@ -102,6 +133,7 @@ export interface PurgeResult {
  */
 export function purgeImportTmp(minAgeMs: number, isImportRunning?: () => boolean): PurgeResult {
   const result: PurgeResult = { deleted: 0, errors: 0, bytes: 0, skippedActive: 0 };
+  purgeIncoming(minAgeMs, result);
   if (!fs.existsSync(IMPORT_TMP_BASE)) return result;
 
   let entries: fs.Dirent[];

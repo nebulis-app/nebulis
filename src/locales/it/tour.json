@@ -1,0 +1,65 @@
+{
+  "steps": {
+    "welcome": {
+      "title": "Ecco Nebulis",
+      "body": "Un breve giro del tuo osservatorio: la libreria, il telescopio, la pianificazione di una notte e le tue immagini finite. Bastano pochi minuti.",
+      "hint": "Avvia il tour quando sei pronto. Puoi uscire e ricominciare quando vuoi da Aiuto."
+    },
+    "library": {
+      "title": "La tua libreria, in primo piano",
+      "body": "Questa è la tua base. Ogni oggetto che hai ripreso vive qui come una scheda con la sua immagine migliore, il numero di notti in cui l'hai catturato e il telescopio da cui proviene.",
+      "hint": "La ricerca, i pulsanti Filtri e Vista e il controllo Layout (griglia o Mosaico) ti aiutano a trovare qualsiasi cosa in pochi secondi."
+    },
+    "telescopes": {
+      "title": "Collega il tuo telescopio",
+      "body": "Questa è la scheda Telescopi. Fai clic su 'Aggiungi telescopio smart', scegli il modello e inserisci il suo indirizzo. Il nome della condivisione e le impostazioni predefinite si compilano da soli.",
+      "hint": "Non devi importare subito, ma questo passaggio attiva le importazioni automatiche ogni notte."
+    },
+    "sites": {
+      "title": "Indica da dove osservi",
+      "body": "Questo è il gruppo Cielo. Apri Siti di osservazione per aggiungere casa tua o un luogo dal cielo buio. Le previsioni, Stanotte e il pianificatore leggono tutti il sito predefinito.",
+      "hint": "L'hai saltato durante la configurazione? Aggiungi qui il tuo primo sito."
+    },
+    "sync": {
+      "title": "Sincronizza il telescopio",
+      "body": "Una volta configurato un telescopio, apri questa pillola nella barra in alto e premi Sincronizza. Copia le nuove sessioni via Wi-Fi (o USB) e le archivia automaticamente nella tua libreria.",
+      "hint": "L'importazione automatica è attiva di default per ogni telescopio che aggiungi, quindi le nuove sessioni di solito compaiono da sole."
+    },
+    "planner": {
+      "title": "Pianifica la notte prima che inizi",
+      "body": "Il Pianificatore risponde alla domanda 'stanotte vale la pena uscire?' e poi ti permette di programmare cosa riprendere e quando. Scegli una notte, trascina gli oggetti nella timeline, oppure lascia che Pianifica la mia notte la riempia usando le previsioni orarie.",
+      "hint": "Verde significa completamente visibile, ambra parzialmente visibile e rosso bloccato dal tuo orizzonte o dalla Luna."
+    },
+    "processed": {
+      "title": "Le tue immagini finite",
+      "body": "Qui arriva il tuo lavoro finito. Apri un oggetto e la sua pagina raccoglie tutte le sue immagini, con le tue elaborazioni in grande in alto, poi le schede per sub-frame, notti e progetti.",
+      "hint": "Apri una notte per caricare un'immagine elaborata, e metti una stella su una qualsiasi per farne la copertina dell'oggetto nella libreria."
+    },
+    "explore": {
+      "title": "Scopri cosa riprendere dopo",
+      "body": "Esplora trova il tuo prossimo oggetto. Cerca un nome o un numero di catalogo, oppure sfoglia per tipo. Ogni oggetto ti dice se stanotte è visibile dal tuo sito e se entra nel campo inquadrato del tuo telescopio.",
+      "hint": "Aggiungi ciò che ti piace alla tua lista dei desideri, oppure pianificalo per stanotte con un tocco."
+    },
+    "catalogs": {
+      "title": "Segui i tuoi progressi",
+      "body": "Cataloghi è l'atlante di osservazione: Messier, NGC, IC, Sharpless e Caldwell, ognuno con una tabella dei progressi di ciò che hai ripreso e di ciò che manca. Apri una tabella, tocca un oggetto per i dettagli, oppure apri Il mio catalogo per una parete delle tue immagini."
+    },
+    "gallery": {
+      "title": "Mettile in mostra",
+      "body": "La Galleria trasforma le tue immagini elaborate in una presentazione a schermo intero da mostrare su una TV. Aprila e premi play per una sequenza automatica e pulita dei tuoi lavori migliori."
+    },
+    "observations": {
+      "title": "Ogni notte, su un calendario",
+      "body": "Osservazioni è il tuo registro. Mostra ogni sessione per data con l'oggetto, il telescopio e se ha un'immagine finita, più una mappa del mondo dei luoghi dove hai montato il setup."
+    },
+    "settings": {
+      "title": "Rendilo tuo",
+      "body": "Impostazioni va oltre la pagina del telescopio: siti di osservazione, posizione di archiviazione, opzioni della libreria, avvisi, telefoni e TV collegati e un log di sistema completo. La casella di ricerca in alto trova qualsiasi impostazione per nome."
+    },
+    "done": {
+      "title": "Sei pronto",
+      "body": "Ecco il ciclo completo: collega un telescopio, lascia lavorare le importazioni, trova un oggetto in Esplora, pianifica le notti serene nel Pianificatore e goditi le immagini finite nella Galleria.",
+      "hint": "Ti sei perso? Aiuto e Impostazioni sono sotto il tuo profilo in alto a destra, e questo tour è sempre a un clic di distanza."
+    }
+  }
+}

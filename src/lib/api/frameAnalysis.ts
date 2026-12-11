@@ -76,6 +76,8 @@ export interface FrameReference {
 export interface FrameAnalysisRow {
   /** The set the frame was judged in. Absent on older servers, null until measured. */
   comparisonSet?: string | null;
+  /** The mosaic panel the frame was shot for (`1-2`); absent on older servers, null outside a mosaic. */
+  panel?: string | null;
   path: string;
   name: string;
   timestamp: string | null;

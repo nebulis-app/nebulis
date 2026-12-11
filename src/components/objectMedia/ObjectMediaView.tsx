@@ -20,7 +20,7 @@ import {
 } from '../../lib/api/library';
 import { getObjectMedia } from '../../lib/api/library';
 import { isLinkedPath } from '../../lib/linkedPaths';
-import { PROCESSED_UPLOAD_EXTENSIONS } from '../../lib/processedFormats';
+import { isRenderableProcessed, PROCESSED_UPLOAD_EXTENSIONS } from '../../lib/processedFormats';
 import { ConfirmModal } from '../ConfirmModal';
 import { MediaGroupSection } from './MediaGroup';
 import { isCompactNight } from './nightLayout';
@@ -789,6 +789,12 @@ export function ObjectMediaView({
           // The two viewers are siblings, so their keys must differ: with the same one React cannot remove either.
           key={`image-${viewerKey}`}
           markActionFor={img => viewerMarkAction(img.path)}
+          // The same choice the Classic page's star gives: a processed picture the browser can show becomes the object's picture.
+          setAsGalleryFor={img => {
+            const processed = imageViewerItems.find(i => i.path === img.path)?.processed;
+            return processed && isRenderableProcessed(processed.originalName) ? () => void setCover(processed) : null;
+          }}
+          settingGallery={!!settingCoverId}
           images={imageViewerImages}
           initialIndex={imageViewerIndex}
           isAdmin={isAdmin}

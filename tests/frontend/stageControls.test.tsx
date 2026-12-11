@@ -141,7 +141,7 @@ describe('the Sky tab', () => {
 });
 
 describe('the mission card and the rail in every language', () => {
-  it.each(['en', 'de', 'es', 'fr', 'nl'])('leaves no key showing in %s', async lang => {
+  it.each(['en', 'de', 'es', 'fr', 'nl', 'it'])('leaves no key showing in %s', async lang => {
     await loadLanguage(lang);
     const html = render(
       <>

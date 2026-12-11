@@ -199,6 +199,23 @@ export function ObjectHero({
   const noteLoaded = () => { setImgLoaded(true); setLoadedSrc(imageSrc); };
 
   const showImage = imageSrc !== null && !imageFailed;
+
+  // An explicit button rather than making the whole picture a hidden edit
+  // target: clicking a photograph should not silently open a file picker. Shown
+  // on hover over the picture, and over its loading placeholder.
+  const changeImageButton = onEditImage ? (
+    <button
+      onClick={onEditImage}
+      title={t('objectDetail.hero.chooseImageTitle')}
+      className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-lg bg-black/45 px-2.5 py-1.5
+        text-[0.6875rem] font-medium text-white opacity-0 backdrop-blur-md transition hover:bg-black/70
+        group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none
+        focus-visible:ring-2 focus-visible:ring-white/70"
+    >
+      <Pencil className="h-3 w-3" />
+      {t('objectDetail.hero.changeImage')}
+    </button>
+  ) : null;
   const focalPoint = useImageFocalPoint(showImage ? imageSrc : null);
 
   // ── The picture is as tall as the row, with the width its own shape needs ──────────────────────────────────────────
@@ -370,9 +387,12 @@ export function ObjectHero({
           <div className={`relative flex ${SMALL_HEIGHT} w-full items-center justify-center lg:h-full lg:items-start`}>
             {showImage ? (
               <>
+                {/* The button is here too: a picture that never loads (a file gone
+                    from disk) must not leave the user without a way to replace it. */}
                 {!imgLoaded && (
-                  <div className={`flex ${PIC_PLACEHOLDER} items-center justify-center`}>
+                  <div className={`group relative flex ${PIC_PLACEHOLDER} items-center justify-center`}>
                     <Loader2 className="h-5 w-5 animate-spin text-white/40" />
+                    {changeImageButton}
                   </div>
                 )}
                 <div className={`group relative items-center justify-center lg:absolute lg:inset-0 ${imgLoaded ? 'flex max-w-full' : 'hidden'}`}>
@@ -400,22 +420,7 @@ export function ObjectHero({
                     // Edges stay crisp: the picture's corners are not faded.
                   />
 
-                  {/* An explicit button rather than making the whole picture a
-                      hidden edit target: clicking a photograph should not
-                      silently open a file picker. */}
-                  {onEditImage && (
-                    <button
-                      onClick={onEditImage}
-                      title={t('objectDetail.hero.chooseImageTitle')}
-                      className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-lg bg-black/45 px-2.5 py-1.5
-                        text-[0.6875rem] font-medium text-white opacity-0 backdrop-blur-md transition hover:bg-black/70
-                        group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none
-                        focus-visible:ring-2 focus-visible:ring-white/70"
-                    >
-                      <Pencil className="h-3 w-3" />
-                      {t('objectDetail.hero.changeImage')}
-                    </button>
-                  )}
+                  {changeImageButton}
                 </div>
               </>
             ) : imageSrc === null ? (

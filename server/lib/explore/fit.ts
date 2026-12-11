@@ -49,3 +49,10 @@ export function classifyFit(fov: FovDeg, majorAxisArcmin: number | null): FitAss
 export function fitsScope(fit: FitAssessment | null): boolean {
   return fit !== null && (fit.tag === 'fits' || fit.tag === 'tight');
 }
+
+/** Field of view (degrees) from a focal length and a sensor's sides, all in mm. Same formula as `fovFromOptics` in
+ *  src/lib/telescopeFov.ts. */
+export function fovFromOptics(focalMm: number, sensorWidthMm: number, sensorHeightMm: number): FovDeg {
+  const toDeg = (mm: number) => (2 * Math.atan(mm / (2 * focalMm)) * 180) / Math.PI;
+  return { widthDeg: toDeg(sensorWidthMm), heightDeg: toDeg(sensorHeightMm) };
+}

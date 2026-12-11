@@ -83,6 +83,9 @@ FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164
 # newest one. A stopgap, not the main way to stay current (that is bumping the digest, see
 # .github/dependabot.yml); remove it if `npm run security:scan` stays clean without it.
 # This stage only: the build stages never ship.
+# APT_REFRESH changes the layer's cache key: a local build (npm run security:scan) passes the date so a cached
+# `apt-get upgrade` from before Debian published a fix is not reused. Builds in CI start with no cache.
+ARG APT_REFRESH=0
 RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
   && apt-get install -y --no-install-recommends ca-certificates smbclient unzip tini wget \

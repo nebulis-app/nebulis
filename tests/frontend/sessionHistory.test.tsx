@@ -566,7 +566,7 @@ describe('the History tab', () => {
   });
 
   it('reads in every language with no leaked keys', async () => {
-    for (const lang of ['de', 'es', 'fr', 'nl', 'en']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'en']) {
       await act(async () => { await loadLanguage(lang); });
       mount([session({ health: { status: 'watch', reasons: [], frameCount: 40, medianFwhm: 2, medianStars: 400, medianElongation: 1.2 } })], true);
       act(() => { host!.querySelector<HTMLButtonElement>('ul button')!.click(); });

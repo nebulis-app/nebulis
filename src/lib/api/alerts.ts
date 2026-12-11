@@ -11,7 +11,7 @@ import { fetchJSON } from './client';
 export const ALERT_CHANNEL_KINDS = ['ntfy', 'discord', 'slack', 'webhook'] as const;
 export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 
-export const ALERT_EVENTS = ['night.clear', 'night.dew', 'night.watchdog', 'iss.pass', 'iss.transit', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'import.finished', 'import.failed', 'update.available'] as const;
+export const ALERT_EVENTS = ['night.clear', 'night.dew', 'night.watchdog', 'asiair.trouble', 'iss.pass', 'iss.transit', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'import.finished', 'import.failed', 'update.available'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
 /**
@@ -21,13 +21,13 @@ export type AlertEventType = (typeof ALERT_EVENTS)[number];
  */
 export const ALERT_EVENT_GROUPS = [
   { id: 'before', events: ['night.clear', 'night.dew', 'goal.close', 'calibration.missing', 'iss.pass', 'iss.transit'] },
-  { id: 'during', events: ['night.watchdog', 'imaging.stalled', 'frames.dropping', 'clouds.arriving', 'storage.low', 'battery.low'] },
+  { id: 'during', events: ['night.watchdog', 'asiair.trouble', 'imaging.stalled', 'frames.dropping', 'clouds.arriving', 'storage.low', 'battery.low'] },
   { id: 'after', events: ['goal.reached', 'night.poor', 'import.finished', 'import.failed'] },
   { id: 'nebulis', events: ['update.available'] },
 ] as const satisfies readonly { id: string; events: readonly AlertEventType[] }[];
 export type AlertEventGroupId = (typeof ALERT_EVENT_GROUPS)[number]['id'];
 
-export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl'] as const;
+export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl', 'it'] as const;
 export type AlertLanguage = (typeof ALERT_LANGUAGES)[number];
 
 /** Optional lines of the clear-night alert, chosen separately for each channel and each phone. Both are off until chosen. */

@@ -12,6 +12,7 @@ import { precessFromJ2000, precessToJ2000 } from '../../lib/precession';
 import { skyViewMoment } from '../../lib/skyViewTime';
 import { formatDecDms, formatRaHms } from '../../lib/seestarCoords';
 import type { GoToTarget } from './MountPanel';
+import { isSolarBodyId, type SolarBodyId } from '../../lib/api/seestarControl';
 import { Tip } from '../ui/Tip';
 
 interface SkySite {
@@ -47,6 +48,21 @@ interface SkySelection {
   type: string | null;
 }
 
+/** The Moon or a planet picked from the sky page's search, at its J2000 position (RA in hours). */
+interface SolarPick { body: SolarBodyId; ra: number; dec: number }
+
+/** A frame this close to the picked body, in degrees, is still aimed at it. */
+const SAME_BODY_DEG = 0.5;
+
+/** "jupiter" to "Jupiter", the name the aim form shows for a body. */
+const bodyName = (body: SolarBodyId) => body.charAt(0).toUpperCase() + body.slice(1);
+
+/** Degrees between two positions near each other (RA in hours). */
+const separationDeg = (a: { ra: number; dec: number }, b: { ra: number; dec: number }) => {
+  const dRa = (((a.ra - b.ra) % 24 + 36) % 24 - 12) * 15 * Math.cos((a.dec * Math.PI) / 180);
+  return Math.hypot(dRa, a.dec - b.dec);
+};
+
 interface Props {
   isDark: boolean;
   site: SkySite | null;
@@ -64,6 +80,7 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
   const [center, setCenter] = useState<SkyReading | null>(null);
   const [field, setField] = useState<{ ra: number; dec: number } | null>(null);
   const [selection, setSelection] = useState<SkySelection | null>(null);
+  const [solarPick, setSolarPick] = useState<SolarPick | null>(null);
   // The page is a snapshot: Stellarium keeps its own clock, so the URL decides the moment and place it opens at. During the day
   // it opens at tonight's dark instead, or a daytime view would show a blue sky.
   // Primitive dependencies only: the parent may hand a fresh `site` object on every status poll, and depending on its
@@ -120,8 +137,10 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
-      const data = event.data as { type?: unknown; ra?: unknown; dec?: unknown };
-      if (data?.type !== 'nebulis-sky-field' || typeof data.ra !== 'number' || typeof data.dec !== 'number') return;
+      const data = event.data as { type?: unknown; body?: unknown; ra?: unknown; dec?: unknown };
+      if (typeof data?.ra !== 'number' || typeof data.dec !== 'number') return;
+      if (data.type === 'nebulis-sky-pick' && isSolarBodyId(data.body)) setSolarPick({ body: data.body, ra: data.ra, dec: data.dec });
+      if (data.type !== 'nebulis-sky-field') return;
       setField({ ra: data.ra, dec: data.dec });
     };
     window.addEventListener('message', onMessage);
@@ -158,7 +177,9 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
   /** The frame the person drew is the target. With no frame (no telescope field on screen) it is the middle of the view. */
   const aim = field ?? (center ? { ra: center.ra, dec: center.dec } : null);
   const goTo = () => {
-    if (aim) onUseTarget({ ra: aim.ra, dec: aim.dec, name: null });
+    if (!aim) return;
+    if (solarPick && separationDeg(aim, solarPick) < SAME_BODY_DEG) onUseTarget({ ra: aim.ra, dec: aim.dec, name: bodyName(solarPick.body), solarBody: solarPick.body });
+    else onUseTarget({ ra: aim.ra, dec: aim.dec, name: null });
   };
 
   /**
@@ -167,7 +188,8 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
    */
   const useSelection = () => {
     if (!selection || selection.ra === null || selection.dec === null) return;
-    onUseTarget({ ra: selection.ra, dec: selection.dec, name: selection.name });
+    const body = selection.name.toLowerCase();
+    onUseTarget({ ra: selection.ra, dec: selection.dec, name: selection.name, ...(isSolarBodyId(body) ? { solarBody: body } : {}) });
   };
   const canUseSelection = selection !== null && selection.ra !== null && selection.dec !== null;
 

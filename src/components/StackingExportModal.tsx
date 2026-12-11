@@ -26,6 +26,7 @@ const ISSUE_ROW: Record<StackingIssue['code'], 'dark' | 'flat' | 'flatDark' | 'b
   no_dark: 'dark',
   dark_temp_far: 'dark',
   dark_expired: 'dark',
+  dark_unknown_settings: 'dark',
   no_flat: 'flat',
   flat_other_night: 'flat',
   flat_other_angle: 'flat',

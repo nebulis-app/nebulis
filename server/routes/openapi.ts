@@ -9,6 +9,7 @@ import {
   JournalEntryResponseSchema, JournalAttachmentResponseSchema,
 } from '../lib/journalSchemas.js';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
+import { MAINTENANCE_KINDS, MaintenanceBodySchema } from '../lib/telescopeMaintenanceSchemas.js';
 import { geometryEditSchema } from '../lib/annotate/geometryEditSchema.js';
 import { imageEditRequestSchema } from '../lib/library/imageEditSchema.js';
 import {
@@ -1696,6 +1697,7 @@ export const spec = {
           manual:        { type: 'boolean' },
           objectsTouched: { oneOf: [{ type: 'array', items: { type: 'object', required: ['objectId', 'name', 'isNew'], properties: { objectId: { type: 'string' }, name: { type: 'string' }, isNew: { type: 'boolean' } } } }, { type: 'null' }] },
           sessionsTouched: { oneOf: [{ type: 'array', items: { type: 'object', required: ['objectId', 'objectName', 'date', 'isNew'], properties: { objectId: { type: 'string' }, objectName: { type: 'string' }, date: { type: 'string' }, isNew: { type: 'boolean' } } } }, { type: 'null' }] },
+          source:        { ...nullable({ type: 'string', enum: ['telescope', 'subframe', 'folder'] }), description: 'Which import path wrote the row. Null on rows written before it was recorded.' },
         },
       },
       LibraryImportHistory: {
@@ -1967,6 +1969,23 @@ export const spec = {
           capturedAt:  nullable({ type: 'string' }),
           isExpired:   { type: 'boolean' },
           attachments: { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationAttachment' } },
+          shares:      {
+            type: 'array',
+            description: 'A flat bundle of several filters or camera angles: each part as the stacking plan splits it, to download alone with `share` of POST /library/calibrations/download/link. Absent for a bundle that is one part.',
+            items: { $ref: '#/components/schemas/LibraryCalibrationShare' },
+          },
+        },
+      },
+      LibraryCalibrationShare: {
+        type: 'object',
+        required: ['name', 'filter', 'cameraAngleDeg', 'fileCount', 'bytes', 'fileNames'],
+        properties: {
+          name:           { type: 'string' },
+          filter:         nullable({ type: 'string' }),
+          cameraAngleDeg: nullable({ type: 'number' }),
+          fileCount:      { type: 'integer' },
+          bytes:          { type: 'integer' },
+          fileNames:      { type: 'array', items: { type: 'string' } },
         },
       },
       LibraryCalibrationSubfolder: {
@@ -2136,6 +2155,14 @@ export const spec = {
               cameraAngleDeg: nullable({ type: 'number' }),
             },
           },
+          fits: nullable({
+            type: 'object',
+            description: 'A copy for stacking: each FITS frame of the zip gets IMAGETYP for `frameType` when it has none, and a flat (or light) gets FILTER = `filter`. Same file size; the library\u2019s files are never changed. Left out or null, the files as they are.',
+            properties: {
+              frameType: nullable({ type: 'string', enum: ['light', 'dark', 'flat', 'bias', 'flatDark'] }),
+              filter:    nullable({ type: 'string', maxLength: 60 }),
+            },
+          }),
         },
       },
       LibraryCalibrationDeleteResult: {
@@ -3249,6 +3276,20 @@ export const spec = {
       TelescopeOpticalConfigInput: jsonSchemaOf(OpticalConfigBodySchema, 'input'),
       TelescopeRig: jsonSchemaOf(TelescopeRigResponseSchema),
       TelescopeRigInput: jsonSchemaOf(RigBodySchema, 'input'),
+      TelescopeMaintenanceInput: jsonSchemaOf(MaintenanceBodySchema, 'input'),
+      TelescopeMaintenance: {
+        type: 'object',
+        required: ['id', 'telescopeId', 'date', 'kind', 'note', 'night', 'createdAt'],
+        properties: {
+          id:          { type: 'string' },
+          telescopeId: { type: 'string' },
+          date:        { type: 'string', format: 'date' },
+          kind:        { type: 'string', enum: [...MAINTENANCE_KINDS] },
+          note:        { type: 'string' },
+          night:       nullable({ type: 'string', format: 'date' }),
+          createdAt:   { type: 'string', format: 'date-time' },
+        },
+      },
       TelescopeReassignInput: jsonSchemaOf(ReassignBodySchema, 'input'),
       TelescopeTestConnectionInput: jsonSchemaOf(TestConnectionBodySchema, 'input'),
       TelescopeProbeIdentityInput: jsonSchemaOf(ProbeIdentityBodySchema, 'input'),
@@ -5760,6 +5801,56 @@ export const spec = {
         responses: { 200: jsonResponse('Saved rig', 'TelescopeRig'), 404: notFound, 422: { description: 'Validation error' } },
       },
     },
+    '/telescopes/{id}/trends': {
+      get: {
+        summary: 'The rig across nights',
+        tags: ['Telescope'],
+        description: 'Per night and optical configuration: median star size (arcsec), elongation, star count and Frame Analysis score, frames graded bad and flagged soft, spots, clouds or trails, the night\u2019s weather, and the ASIAIR guiding RMS and losses. Also every autofocus (position, temperature): from the log of an ASIAIR, or from the sessions a Seestar logged on its Control page, with the forecast air temperature with a least-squares fit of position on temperature for each optical configuration, and the maintenance log. Read from the database; nothing is measured.',
+        parameters: [idParam],
+        responses: {
+          200: {
+            description: 'The trends',
+            content: { 'application/json': { schema: { type: 'object', properties: {
+              ok: { type: 'boolean' },
+              data: {
+                type: 'object',
+                required: ['telescopeId', 'configs', 'nights', 'focus', 'maintenance'],
+                properties: {
+                  telescopeId: { type: 'string' },
+                  configs: { type: 'array', items: { type: 'object' } },
+                  nights: { type: 'array', items: { type: 'object' } },
+                  focus: { type: 'object', properties: { points: { type: 'array', items: { type: 'object' } }, fit: nullable({ type: 'object' }) } },
+                  maintenance: { type: 'array', items: { $ref: '#/components/schemas/TelescopeMaintenance' } },
+                },
+              },
+            } } } },
+          },
+          404: notFound,
+        },
+      },
+    },
+    '/telescopes/{id}/maintenance': {
+      get: { summary: 'The maintenance log', tags: ['Telescope'], description: 'Newest first.', parameters: [idParam], responses: { 200: jsonResponse('Entries', 'TelescopeMaintenance', true), 404: notFound } },
+      post: {
+        summary: 'Add a maintenance entry',
+        tags: ['Telescope'],
+        description: 'Admin only. Cleaning, collimation, a filter or camera change, rebalancing, the focuser, or other.',
+        parameters: [idParam],
+        requestBody: jsonBody('TelescopeMaintenanceInput'),
+        responses: { 200: jsonResponse('New entry', 'TelescopeMaintenance'), 404: notFound, 422: { description: 'Validation error' } },
+      },
+    },
+    '/telescopes/{id}/maintenance/{mid}': {
+      put: {
+        summary: 'Update a maintenance entry',
+        tags: ['Telescope'],
+        description: 'Admin only. Fields left out keep their value.',
+        parameters: [idParam, subIdParam('mid')],
+        requestBody: jsonBody('TelescopeMaintenanceInput'),
+        responses: { 200: jsonResponse('Updated entry', 'TelescopeMaintenance'), 404: { description: 'Profile or entry not found' }, 422: { description: 'Validation error' } },
+      },
+      delete: { summary: 'Delete a maintenance entry', tags: ['Telescope'], description: 'Admin only.', parameters: [idParam, subIdParam('mid')], responses: { 200: deleted, 404: { description: 'Profile or entry not found' } } },
+    },
     '/telescopes/{id}/night-rate': {
       get: {
         summary: 'What the telescope gathers in a night',
@@ -5977,6 +6068,43 @@ export const spec = {
         responses: { 200: { description: 'The sessions, empty when the night was not logged' } },
       },
     },
+    '/telescopes/{id}/asiair/conditions': {
+      get: {
+        summary: 'The sky now at the observing site, for an ASIAIR',
+        tags: ['Telescopes'],
+        description: "Cloud, dew, wind, seeing and the Moon now at the active observing site, as a Seestar's Control page reads them. Null when the site has no coordinates. Admin only.",
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'The conditions, or null' }, 404: { description: 'NOT_FOUND' } },
+      },
+    },
+    '/telescopes/{id}/asiair/live': {
+      get: {
+        summary: "An ASIAIR's night as it happens",
+        tags: ['Telescopes'],
+        description: "Listening only, nothing is sent to the device. The first ask opens connections to the ASIAIR's imager (port 4700: sensor temperature, cooler power, Wi-Fi) and guider (port 4400, PHD2 event protocol: guide steps, star lost, settling, app state); they close 90 seconds after the last ask. The plan (target, batch progress, last autofocus, flips, problems, recent events) comes from the night's Autorun log, read again at most once a minute while asked. Guide offsets are in arc-seconds when the guide camera's pixel scale is known from a guide log, else in pixels. Admin only.",
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'The live state' },
+          404: { description: 'NOT_FOUND' },
+          409: { description: 'NOT_ASIAIR' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/sessions/{date}/capture-log': {
+      get: {
+        summary: "An ASIAIR's own record of a night",
+        tags: ['Library (Local)'],
+        description: "What the ASIAIR logs of this observing night say, one entry per ASIAIR that logged it: the plan's targets with their light frames, events oldest first (targets, centering, autofocus with position, temperature and curve, meridian flips, rotator, guiding starts, stops and losses, filter changes, problems), and every guiding run with its RA, Dec and total RMS in arc-seconds and up to 400 samples. Read from the `log` folder of the ASIAIR's storage on each sync. The whole night, not only this object's part.",
+        parameters: [
+          { $ref: '#/components/parameters/objectId' },
+          { name: 'date', in: 'path', required: true, schema: { type: 'string' }, description: 'Observing night YYYY-MM-DD' },
+        ],
+        responses: {
+          200: { description: '`{ nights: [...] }`, empty when no ASIAIR logged that night' },
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
+    },
     '/library/objects/{objectId}/sessions/{date}/files': {
       get: {
         summary: 'List files in a local session',
@@ -6090,9 +6218,12 @@ export const spec = {
       get: {
         summary: 'Download a local library file',
         tags: ['Library (Local)'],
+        description: 'With `frameType` (and `filter`), a plain FITS file is served as a copy for stacking: IMAGETYP for that frame type when it has none, and for a light or flat FILTER = `filter` (a DWARF\u2019s old `Duo-Band` as `HO`, for WBPP). The copy has the file\u2019s exact size, so Range requests resume it; the library\u2019s file is never changed.',
         parameters: [
           { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
           { $ref: '#/components/parameters/format' },
+          { name: 'frameType', in: 'query', schema: { type: 'string', enum: ['light', 'dark', 'flat', 'bias', 'flatDark'] } },
+          { name: 'filter', in: 'query', schema: { type: 'string', maxLength: 60 } },
         ],
         responses: { 200: { description: 'File binary or base64 JSON' } },
       },
@@ -8128,6 +8259,24 @@ export const spec = {
           { name: 'siteId', in: 'query', schema: { type: 'string' } },
         ],
         responses: { 200: { description: 'results[] (ExploreRow), locationSet' } },
+      },
+    },
+    '/explore/rig-tonight': {
+      get: {
+        summary: 'What one telescope should shoot tonight, and why',
+        tags: ['Explore'],
+        description: 'Targets up tonight that fit the field of this telescope in this optical configuration (a comfortable fit or a tight crop), that suit its filters under tonight\'s Moon, and that stay above the site minimum long enough, the meridian flip\'s pause taken off for a rig that flips. Objects with integration goals left come first. Each row is an ExploreRow plus `rig`: fit, usable window and hours, flip, band and filters, Moon verdict and separation, goal served, nights already shot with this telescope, inProgress.',
+        parameters: [
+          { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'configId', in: 'query', schema: { type: 'string' }, description: 'An optical configuration of that telescope; omitted: its active one.' },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 12, maximum: 30 } },
+          { name: 'siteId', in: 'query', schema: { type: 'string' } },
+          { name: 'date', in: 'query', schema: { type: 'string', format: 'date' } },
+        ],
+        responses: {
+          200: { description: 'locationSet, telescope (id, name, kind, configId, configName, fov, narrowbandCapable, flipPauseMinutes, filters), configs[], moonIllumination, results[]' },
+          404: { description: 'Unknown telescope' },
+        },
       },
     },
     '/explore/next-good-nights/{objectId}': {

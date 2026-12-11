@@ -150,7 +150,8 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   /** A field or view from the sky, or a search pick: fill the right-hand aim pane, identifying it against the catalog when it can. */
   const chooseTarget = async (target: GoToTarget) => {
     let next = target;
-    if (!target.objectType) {
+    // Not for the Moon or a planet: the nearest catalog object is only what happens to be behind it.
+    if (!target.objectType && !target.solarBody) {
       const near = await getNearestCatalogObject(target.ra, target.dec, 3).catch(() => null);
       if (near?.type) next = { ...target, name: target.name ?? near.name ?? near.id, objectType: near.type };
     }
@@ -164,7 +165,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
 
   // A target picked elsewhere may arrive without its type: resolve it so the light-pollution recommendation can be made.
   useEffect(() => {
-    if (!goTo || goTo.objectType) return;
+    if (!goTo || goTo.objectType || goTo.solarBody) return;
     let canceled = false;
     getNearestCatalogObject(goTo.ra, goTo.dec, 3).then(near => {
       if (canceled || !near?.type) return;
@@ -375,28 +376,33 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
     if (storageForecast === null || typeof storageForecast.minutesLeft !== 'number' || storageForecast.minutesLeft >= STORAGE_ASK_MINUTES) { resolve(true); return; }
     setPendingStorage({ resolve, forecast: storageForecast });
   });
-  // Image is the only start now: ask about room first, then before it replaces a run that is already going.
-  const beforeStart = async (next?: string): Promise<boolean> => {
+  // Image is the only start now: ask about room first, then before it replaces a run that is already going. A start from a list or a
+  // popup says which object it is for; without one, it is the Target tab's pick.
+  const beforeStart = async (next?: { id: string; name: string }): Promise<boolean> => {
     if (!(await checkStorage())) return false;
-    if (!(await checkConcerns())) return false;
+    if (!(await checkConcerns(next?.id))) return false;
     return new Promise<boolean>(resolve => {
       if (!imaging) { resolve(true); return; }
-      setPendingImage({ resolve, next });
+      setPendingImage({ resolve, next: next?.name });
     });
   };
   // Anything worth a second thought is asked about once, after the storage question; a start is never refused for it.
-  const checkConcerns = (): Promise<boolean> => new Promise<boolean>(resolve => {
-    if (!telemetry) { resolve(true); return; }
+  const checkConcerns = async (objectId?: string): Promise<boolean> => {
+    if (!telemetry) return true;
+    const targetName = objectId ?? startName;
+    // The Target tab's curve is already here; another object's is read now, and without it the altitude checks are left out.
+    const curve = targetName === startName ? startCurve.data
+      : await queryClient.fetchQuery({ queryKey: ['control-curve', targetName], queryFn: () => getPlannerCurve(targetName ?? ''), staleTime: 10 * 60_000, retry: false }).catch(() => undefined);
     const readAtMs = Date.parse(telemetry.readAt);
-    const points = Array.isArray(startCurve.data?.curve) ? startCurve.data.curve : [];
-    const nightEnd = startCurve.data?.nightEnd ? Date.parse(startCurve.data.nightEnd) : NaN;
+    const points = Array.isArray(curve?.curve) ? curve.curve : [];
+    const nightEnd = curve?.nightEnd ? Date.parse(curve.nightEnd) : NaN;
     const ahead = (startForecast.data?.hourly ?? []).filter(h => { const at = Date.parse(h.time); return at >= readAtMs - 30 * 60_000 && at <= readAtMs + 2 * 3_600_000; });
     const heater = telemetry.settings.find(s => s.key === 'heater_enable');
     const concerns = startConcerns({
       readAtMs,
       charging: telemetry.power.charging,
       batteryMinutesLeft: telemetry.power.minutesLeft ?? null,
-      targetName: startName,
+      targetName,
       window: points.length > 0 ? targetWindow(points, readAtMs, BEST_NOW_MIN_ALT) : null,
       minAlt: BEST_NOW_MIN_ALT,
       nightEndMs: Number.isFinite(nightEnd) ? nightEnd : null,
@@ -406,9 +412,9 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
       eqMode: telemetry.mount.eqMode,
       polarDeg: telemetry.polar?.totalDeg ?? null,
     });
-    if (concerns.length === 0) { resolve(true); return; }
-    setPendingConcerns({ resolve, concerns });
-  });
+    if (concerns.length === 0) return true;
+    return new Promise<boolean>(resolve => setPendingConcerns({ resolve, concerns }));
+  };
   const closeConcerns = (start: boolean) => {
     pendingConcerns?.resolve(start);
     setPendingConcerns(null);
@@ -464,7 +470,13 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
                 recommendedLp={recommendedLp}
                 onBeforeStart={beforeStart}
                 onOpenSky={done => { skyDone.current = done; setSkyScope(scopePointing); setSkyOpen(true); }}
-                aim={<GotoForm key={pick?.n ?? 0} initialTarget={pick?.target ?? null} isDark={isDark} id={id} run={run} usable={live?.mount.connected === true && isAdmin && !busy && live.mount.atPark !== true} armFolded={live?.mount.atPark === true} onOpenArm={openArm} openArmDisabled={!canOpenArm} onTargetChange={setGoTo} />}
+                aim={<GotoForm key={pick?.n ?? 0} initialTarget={pick?.target ?? null} isDark={isDark} id={id} run={run} usable={live?.mount.connected === true && isAdmin && !busy && live.mount.atPark !== true} armFolded={live?.mount.atPark === true} onOpenArm={openArm} openArmDisabled={!canOpenArm} onTargetChange={setGoTo} imaging={{
+                  onBeforeStart: beforeStart,
+                  // The same reasons the Best now list gives. A run of the telescope's own imaging can be replaced (the page asks first).
+                  blockedReason: live?.mount.atPark === true ? t('telescopeControl.best.parked')
+                    : live?.mount.connected !== true || !isAdmin ? t('telescopeControl.best.notReady')
+                    : scopeBusy && nativeRun?.running !== true ? t('telescopeControl.best.busy') : null,
+                }} />}
                 renderBest={done => (
                   <BestNowList
                     isDark={isDark}
@@ -658,6 +670,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
         status={status}
         target={targetQuery.data}
         canControl={canControl}
+        canRetry={isAdmin}
         busy={busy}
         stopping={stop.isPending}
         onConnect={() => run(() => connectSeestar(id))}
@@ -673,6 +686,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
         help={isAdmin && keyLanding ? <ControlIntro /> : null}
         lastHeardMs={lastHeard}
         stage={scopeStage}
+        commands={!showKeyLanding}
       />
 
       {showSlew && (

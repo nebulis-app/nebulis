@@ -184,6 +184,7 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
   'frames.dropping': 2 * 3600,
   'clouds.arriving': 2 * 3600,
   'night.watchdog': 2 * 3600,
+  'asiair.trouble': 2 * 3600,
   // Library news: still worth reading the next morning.
   'goal.reached': 12 * 3600,
   'night.poor': 12 * 3600,

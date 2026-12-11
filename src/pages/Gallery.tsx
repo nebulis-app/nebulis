@@ -151,9 +151,9 @@ export function Gallery() {
   const [telescopeFilter, setTelescopeFilter] = useState<string>(ALL_TELESCOPES_FILTER);
   const [processingFilter, setProcessingFilter] = useState<ProcessingStatus | typeof ALL_PROCESSING_FILTER>(ALL_PROCESSING_FILTER);
   const [showImportModal, setShowImportModal] = useState(false);
-  const [linkTarget, setLinkTarget] = useState<{ path: string; subframes: boolean; fits: boolean } | null>(null);
+  const [linkTarget, setLinkTarget] = useState<{ path: string; subframes: boolean; fits: boolean; telescopeId: string | null; opticalConfigId: string | null } | null>(null);
   // Set when the user steps back out of the link review: the import dialog reopens on its options step with these.
-  const [resumeLink, setResumeLink] = useState<{ path: string; includeSubframes: boolean } | null>(null);
+  const [resumeLink, setResumeLink] = useState<{ path: string; includeSubframes: boolean; telescopeId: string | null; opticalConfigId: string | null } | null>(null);
   const [newObservationOpen, setNewObservationOpen] = useState(false);
   const [wizardPath, setWizardPath] = useState<string | null>(null);
   const [wizardSubframes, setWizardSubframes] = useState(false);
@@ -995,10 +995,10 @@ export function Gallery() {
             setWizardTmpId(tmpId);
             setWizardPath(folderPath);
           }}
-          onLink={(folderPath, includeSubframes, includeFits) => {
+          onLink={(folderPath, includeSubframes, includeFits, telescopeId, opticalConfigId) => {
             setShowImportModal(false);
             setResumeLink(null);
-            setLinkTarget({ path: folderPath, subframes: includeSubframes, fits: includeFits });
+            setLinkTarget({ path: folderPath, subframes: includeSubframes, fits: includeFits, telescopeId, opticalConfigId });
           }}
         />
       )}
@@ -1019,9 +1019,11 @@ export function Gallery() {
           rootPath={linkTarget.path}
           includeSubframes={linkTarget.subframes}
           includeFits={linkTarget.fits}
+          telescopeId={linkTarget.telescopeId}
+          opticalConfigId={linkTarget.opticalConfigId}
           onClose={() => setLinkTarget(null)}
           onBack={() => {
-            setResumeLink({ path: linkTarget.path, includeSubframes: linkTarget.subframes });
+            setResumeLink({ path: linkTarget.path, includeSubframes: linkTarget.subframes, telescopeId: linkTarget.telescopeId, opticalConfigId: linkTarget.opticalConfigId });
             setLinkTarget(null);
             setShowImportModal(true);
           }}

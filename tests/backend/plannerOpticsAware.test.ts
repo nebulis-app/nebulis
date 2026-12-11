@@ -112,6 +112,21 @@ describe('a telescope’s night rate and filters', () => {
     addProfile(OTHER);
   });
 
+  it('reads a millisecond exposure from a file name as thousandths of a second', () => {
+    // 400 x 5 ms is two seconds a night.
+    for (const night of ['2026-01-10', '2026-01-11', '2026-01-12']) {
+      for (let i = 0; i < 400; i++) {
+        const time = `23${String(Math.floor(i / 60)).padStart(2, '0')}${String(i % 60).padStart(2, '0')}`;
+        const name = `Light_Moon_5ms_IRCUT_${night.replaceAll('-', '')}-${time}.fit`;
+        db.prepare(
+          `INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, captureDate, captureTime, telescopeId, importedAt)
+           VALUES ('RATE', ?, ?, ?, 'sub', ?, '230000', ?, '2026-01-01')`,
+        ).run(`RATE/${name}`, name, name, night, SCOPE);
+      }
+    }
+    expect(getTelescopeNightRate(SCOPE)).toMatchObject({ nights: 3, medianNightSec: 2 });
+  });
+
   it('takes the median of its nights, and none below two nights', () => {
     expect(median([3, 1, 2])).toBe(2);
     expect(median([4, 1, 3, 2])).toBe(2.5);

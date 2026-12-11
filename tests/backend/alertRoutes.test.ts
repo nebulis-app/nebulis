@@ -141,7 +141,7 @@ describe('alerts routes', () => {
     expect((await call('PUT', '/config', { clearNight: { checkTime: '01:00' } })).status).toBe(422);
     expect((await call('PUT', '/config', { clearNight: { checkTime: '11:59' } })).status).toBe(422);
     expect((await call('PUT', '/config', { clearNight: { checkTime: '12:00' } })).status).toBe(200);
-    expect((await call('PUT', '/config', { language: 'it' })).status).toBe(422);
+    expect((await call('PUT', '/config', { language: 'pt' })).status).toBe(422);
     await call('PUT', '/config', { language: 'en', clearNight: { checkTime: '17:00', minClearHours: 3 } });
   });
 

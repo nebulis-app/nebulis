@@ -3,10 +3,10 @@
  *
  * The page answers three questions, in this order: is my library current, is
  * each telescope covered, and what has happened lately. That is why it is a
- * header, a row of telescope cards, and a history list, rather than the three
- * equal-weight panels it used to be. The standard page header carries the
- * figures and the sync action, and a progress panel appears under it only
- * while a run is in flight.
+ * header, one panel of telescope rows, and a history list grouped by day. The
+ * standard page header carries the figures and the sync action. A running sync
+ * shows its progress on the row of the telescope being synced; a run with no
+ * telescope row (a folder import, thumbnails) gets a panel of its own.
  */
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,6 +25,8 @@ import { BackupHeader, type BackupRollup } from '../components/backup/BackupHead
 import { TelescopeCard, type TelescopeCardModel } from '../components/backup/TelescopeCard';
 import { AddTelescopeModal } from '../components/settings/AddTelescopeModal';
 import { SyncHistoryPanel } from '../components/backup/SyncHistoryPanel';
+import { RunProgress } from '../components/backup/RunProgress';
+import { deriveRun } from '../lib/backupRun';
 import { SkippedFilesModal } from '../components/backup/SkippedFilesModal';
 import { DeletedSessionsModal } from '../components/backup/DeletedSessionsModal';
 import { formatRelativeTime } from '../lib/timeFormat';
@@ -142,6 +144,13 @@ export function BackupStatus() {
 
   const lastFailure = !isRunning && status?.error ? status : null;
 
+  // Read once per render; the 1s status poll re-renders the page while a run goes.
+  const run = deriveRun(status);
+  const runningRow = isRunning && !status?.warmingThumbnails
+    ? cards.find(scope => scope.id === status?.telescopeId)
+    : undefined;
+  const progress = isRunning && status ? <RunProgress status={status} run={run} isDark={isDark} /> : null;
+
   return (
     <div className="space-y-6">
       <BackupHeader
@@ -158,6 +167,10 @@ export function BackupStatus() {
         onCancel={() => status?.runId && cancelMutation.mutate(status.runId)}
         cancelPending={cancelMutation.isPending}
       />
+
+      {isRunning && status && !runningRow && (
+        <RunProgress status={status} run={run} isDark={isDark} panel />
+      )}
 
       {/* The full text of a failed or canceled run. The header only flags that it
           happened: an SMB error runs long, and it reads far better on a panel
@@ -196,27 +209,26 @@ export function BackupStatus() {
         </div>
       )}
 
-      <section className="space-y-3">
-        <h2 className={`font-display flex items-center gap-2 text-sm font-semibold ${
-          isDark ? 'text-slate-500' : 'text-slate-400'
+      {/* One panel with its heading on top, the same as Sync History below it. */}
+      <section className={`overflow-hidden rounded-2xl border ${
+        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'
+      }`}>
+        <header className={`flex items-center gap-3 border-b px-5 py-3.5 ${
+          isDark ? 'border-slate-800' : 'border-slate-100'
         }`}>
-          <Telescope className="h-4 w-4" />
-          {t('backupStatus.telescopes')}
-        </h2>
+          <h2 className={`font-display flex items-center gap-2 font-semibold ${
+            isDark ? 'text-white' : 'text-slate-900'
+          }`}>
+            <Telescope className="h-4 w-4 text-accent-500" aria-hidden="true" />
+            {t('backupStatus.telescopes')}
+          </h2>
+        </header>
 
         {/* Until the list arrives `cards` is empty, which must not read as "you have no telescope". */}
         {telescopesLoading ? (
-          <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
-            {[0, 1].map(i => (
-              <div key={i} className={`h-28 animate-pulse rounded-2xl border ${
-                isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
-              }`} />
-            ))}
-          </div>
+          <div aria-hidden="true" className={`m-5 h-24 animate-pulse rounded-xl ${isDark ? 'bg-slate-800/50' : 'bg-slate-100'}`} />
         ) : cards.length === 0 ? (
-          <div className={`rounded-2xl border p-6 text-center ${
-            isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-          }`}>
+          <div className="p-6 text-center">
             <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               {t('backupStatus.noTelescope')}
             </p>
@@ -231,7 +243,7 @@ export function BackupStatus() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
             {cards.map(scope => (
               <TelescopeCard
                 key={scope.id}
@@ -242,9 +254,10 @@ export function BackupStatus() {
                 pending={singleImportMutation.isPending && singleImportMutation.variables === scope.id}
                 onSync={() => singleImportMutation.mutate(scope.id)}
                 onEdit={profiles?.some(p => p.id === scope.id) ? () => setEditing(profiles.find(p => p.id === scope.id) ?? null) : undefined}
+                progress={progress}
               />
             ))}
-          </div>
+          </ul>
         )}
       </section>
 
@@ -261,6 +274,7 @@ export function BackupStatus() {
           : t('syncHistoryPanel.leftOnTelescope', { count: total })}
         onInspect={setInspectSkip}
         onReviewDeletedSessions={() => setShowDeletedSessions(true)}
+        layout="panel"
       />
 
       <SyncHistoryPanel isDark={isDark} />

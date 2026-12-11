@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowRight, ChevronDown, ImageOff, NotebookPen } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ChevronDown, ImageOff, Layers, NotebookPen } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
+import { variantBadgeClass, variantLabelOf } from '../../lib/variantLabel';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import { listJournal, type JournalEntry } from '../../lib/api/journal';
@@ -22,6 +23,30 @@ const COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7r
 
 const NO_INTEGRATION_COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_2rem]';
 const NO_INTEGRATION_COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_2rem]';
+
+/** The variant a night's files sit under (a mosaic, a filter run), as the Nights cards badge it; nothing for the object itself. */
+function VariantBadge({ home, objectId, panels }: { home: string; objectId: string; panels: number }) {
+  const { t } = useTranslation('library');
+  const label = home !== objectId ? variantLabelOf(home) : null;
+  if (!label && panels === 0) return null;
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none ${variantBadgeClass(label ?? 'Mosaic')}`}>
+      {(label ?? 'mosaic').toLowerCase().includes('mosaic') && <Layers className="h-3 w-3" aria-hidden="true" />}
+      {[label, panels > 0 ? t('objectMedia.nights.panels', { count: panels }) : null].filter(Boolean).join(' · ')}
+    </span>
+  );
+}
+
+/** The objects a night's captures sit under: the object itself, or a variant of it (a mosaic, a filter run). The
+ *  groups know them for every file; the loaded items are only the first page, and stand in for an older server. */
+function objectsOf(night: Night, items: MediaItem[], objectId: string): string[] {
+  const fromGroups = night.groups.flatMap(g => g.objectIds ?? []);
+  const ids = fromGroups.length > 0 ? fromGroups : items.filter(i => i.kind !== 'processed').map(i => i.objectId);
+  return ids.length > 0 ? [...new Set(ids)] : [objectId];
+}
+
+/** The mosaic panels a night's frames were shot for, across its exposure settings. */
+const panelsOf = (settings: MediaGroup[]) => new Set(settings.flatMap(g => g.panels ?? [])).size;
 
 /** The picture that stands for a night: a finished one, else the telescope's own, never a raw frame. */
 function coverFor(items: MediaItem[]): MediaItem | undefined {
@@ -99,8 +124,6 @@ export function NightsList({ objectId, observations, items, solar = false, layou
   const faint = isDark ? 'text-slate-600' : 'text-slate-300';
   const strong = isDark ? 'text-slate-200' : 'text-slate-700';
 
-  // A night can sit under one of the object's variants (a mosaic, a filter), so the link goes to whichever object
-  // the night's own files live under, and the telescope's color comes from the same file.
   const dateOfKey = new Map(observations.flatMap(g => (g.date ? [[g.key, g.date] as const] : [])));
   const byNight = new Map<string, MediaItem[]>();
   for (const i of items) {
@@ -126,17 +149,33 @@ export function NightsList({ objectId, observations, items, solar = false, layou
     entriesFor((journal.data ?? []).filter(e => e.night === date), ids);
   // The Sun, Moon and planets are not calibrated with darks and flats here: no column for them.
   const showCalibration = anySubs && showIntegration;
-  const subNights = showCalibration ? nights.filter(n => n.groups.some(g => g.subCount > 0)).map(n => n.date) : [];
-  // One plan for every night: the calibration library is read once, not once a row.
-  const calibration = useQuery({
-    queryKey: ['night-calibration', objectId, subNights.join(',')],
-    queryFn: () => getStackingPlan(objectId, subNights, false),
-    enabled: subNights.length > 0,
-    staleTime: 60_000,
-    retry: false,
+  // A night can sit under one of the object's variants (a mosaic, a filter), which has its own lights and so its own
+  // plan. One plan per object, for all its nights: the calibration library is read once, not once a row.
+  const nightsByObject = new Map<string, string[]>();
+  for (const n of showCalibration ? nights : []) {
+    if (!n.groups.some(g => g.subCount > 0)) continue;
+    for (const id of objectsOf(n, byNight.get(n.date) ?? [], objectId)) {
+      nightsByObject.set(id, [...(nightsByObject.get(id) ?? []), n.date]);
+    }
+  }
+  const plans = useQueries({
+    queries: [...nightsByObject].map(([id, dates]) => ({
+      queryKey: ['night-calibration', id, dates.join(',')],
+      queryFn: () => getStackingPlan(id, dates, false),
+      staleTime: 60_000,
+      retry: false,
+    })),
   });
-  const calibrationOf = (date: string): StackingPlanGroup[] | undefined =>
-    calibration.data?.groups.filter(g => g.night === date);
+  const planOf = new Map([...nightsByObject.keys()].map((id, index) => [id, plans[index]]));
+  const calibrationOf = (date: string, ids: string[]): { groups: StackingPlanGroup[] | undefined; loading: boolean } => {
+    const mine = ids.flatMap(id => planOf.get(id) ?? []);
+    const loading = mine.some(p => p.isLoading);
+    const loaded = mine.flatMap(p => (p.data ? [p.data] : []));
+    return {
+      groups: loading || loaded.length === 0 ? undefined : loaded.flatMap(d => d.groups.filter(g => g.night === date)),
+      loading,
+    };
+  };
   const columns = showIntegration
     ? anySubs ? COLUMNS_WITH_QUALITY : COLUMNS
     : anySubs ? NO_INTEGRATION_COLUMNS_WITH_QUALITY : NO_INTEGRATION_COLUMNS;
@@ -154,7 +193,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
     exposure ? t('objectMedia.group.framesExposure', { count: frames, exposure }) : t('objectMedia.group.frames', { count: frames });
   const fromStacksTitle = t('objectMedia.nights.fromStacks');
   // The whole row is the link (the date carries it and stretches over the row); the settings chevron sits above it.
-  const rowClass = `group relative grid grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2.5 transition ${columns} ${
+  const rowClass = `group relative grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 px-4 py-2.5 transition ${columns} ${
     isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
   }`;
   const stretchedLink = `after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent-500`;
@@ -180,7 +219,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
         {qualityHint}
         <ul className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
           {all.map(({ n, nightItems, totals }) => {
-            const home = nightItems.find(i => i.kind !== 'processed')?.objectId ?? objectId;
+            const [home] = objectsOf(n, nightItems, objectId);
             const telescope = nightItems.find(i => i.telescope)?.telescope ?? null;
             const cover = coverFor(nightItems);
             const summary = [
@@ -196,7 +235,9 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                     isDark ? 'border-slate-800 bg-slate-900/60 hover:bg-slate-800/60' : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
-                  <span className={`block aspect-video w-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                  <span className={`relative block aspect-video w-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                    {/* On the picture, as on the Nights cards, so the night's date keeps the whole line. */}
+                    <span className="absolute left-2 top-2 z-10"><VariantBadge home={home} objectId={objectId} panels={panelsOf(n.settings)} /></span>
                     {cover?.thumbUrl
                       ? <img src={cover.thumbUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
                       : <span className="flex h-full w-full items-center justify-center"><ImageOff className={`h-5 w-5 ${faint}`} aria-hidden="true" /></span>}
@@ -235,7 +276,8 @@ export function NightsList({ objectId, observations, items, solar = false, layou
         </div>
         <ul className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-200'}`}>
           {all.map(({ n, nightItems, totals }) => {
-            const home = nightItems.find(i => i.kind !== 'processed')?.objectId ?? objectId;
+            const ids = objectsOf(n, nightItems, objectId);
+            const [home] = ids;
             const telescope = nightItems.find(i => i.telescope)?.telescope ?? null;
             const cover = coverFor(nightItems);
             const exposures = new Set(n.settings.map(exposureOf));
@@ -264,9 +306,12 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                       : <ImageOff className={`h-4 w-4 ${faint}`} aria-hidden="true" />}
                   </span>
                   <span className="min-w-0">
-                    <Link to={nightHref} className={`block truncate text-sm font-semibold ${stretchedLink} ${isDark ? 'text-slate-100' : 'text-slate-900'}`} aria-label={`${openLabel}: ${nightTitle(n.date)}`}>
-                      {nightTitle(n.date)}
-                    </Link>
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <Link to={nightHref} className={`block text-sm font-semibold ${stretchedLink} ${isDark ? 'text-slate-100' : 'text-slate-900'}`} aria-label={`${openLabel}: ${nightTitle(n.date)}`}>
+                        {nightTitle(n.date)}
+                      </Link>
+                      <VariantBadge home={home} objectId={objectId} panels={panelsOf(n.settings)} />
+                    </span>
                     <span className={`flex items-center gap-1.5 truncate text-xs ${muted}`}>
                       {telescope && (
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(telescope.color, isNight) }} />
@@ -329,12 +374,12 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                   {showCalibration && (
                     <span className="hidden md:block">
                       {totals.subCount > 0
-                        ? <NightCalibration groups={calibrationOf(n.date)} loading={calibration.isLoading} />
+                        ? <NightCalibration {...calibrationOf(n.date, ids)} />
                         : <span className={`text-sm ${faint}`}>–</span>}
                     </span>
                   )}
                   {/* The arrow shows on hover and focus: six "Open night" labels down a column said nothing six times. */}
-                  <span className={`inline-flex w-8 items-center justify-end opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} aria-hidden="true">
+                  <span className={`hidden w-8 items-center justify-end opacity-0 md:inline-flex transition group-hover:opacity-100 group-focus-within:opacity-100 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} aria-hidden="true">
                     <ArrowRight className="h-4 w-4" />
                   </span>
                 </div>
@@ -378,7 +423,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                             {showIntegration && cell(settingIntegration, quiet ? fromStacksTitle : undefined, quiet)}
                             {anySubs && cell(null)}
                             {showCalibration && cell(null)}
-                            <span className="w-8" />
+                            <span className="hidden w-8 md:block" />
                           </Link>
                         </li>
                       );

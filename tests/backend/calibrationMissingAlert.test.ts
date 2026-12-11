@@ -173,7 +173,7 @@ describe('the message', () => {
   };
 
   it('names every target that needs a set, in each language', () => {
-    for (const lang of ['en', 'fr', 'de', 'es', 'nl'] as const) {
+    for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it'] as const) {
       const m = formatAlert({ type: 'calibration.missing', occurredAt: '2026-11-28T00:00:00Z', data }, lang);
       expect(m.body).toContain('1.5 s');
       expect(m.body).toContain('NGC 7000, IC 5070');

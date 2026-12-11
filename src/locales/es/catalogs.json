@@ -692,6 +692,23 @@
     "introduction": "Introducción",
     "index": "Índice",
     "indexOther": "Otros",
-    "measuring": "Contando las páginas…"
+    "measuring": "Contando las páginas…",
+    "shop": {
+      "title": "Para una imprenta",
+      "bleed": "Sangrado",
+      "noBleed": "Ninguno",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Marcas de corte",
+      "even": "Número de páginas par",
+      "part": "Imprimir",
+      "parts": {
+        "all": "Todo el libro",
+        "cover": "Solo la portada",
+        "inside": "Solo las páginas interiores"
+      },
+      "pages_one": "{{count}} página",
+      "pages_other": "{{count}} páginas",
+      "lowRes": "Por debajo de {{dpi}} ppp a su tamaño impreso: {{list}}."
+    }
   }
 }

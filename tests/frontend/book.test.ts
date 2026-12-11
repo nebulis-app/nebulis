@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  DEFAULT_PRINT_SHOP, blankPagesToAdd, parsePrintShop, printShopToParams, printedDpi, sheetOf,
   appendIds, bookIndex, catalogPrefix, firstNights, nightYears, objectsOfYear, orderBookObjects, paginate, paragraphs, startPages,
 } from '../../src/lib/book';
 
@@ -112,5 +113,39 @@ describe('small helpers', () => {
 
   it('appends ids without repeats', () => {
     expect(appendIds(['a', 'b'], ['b', 'c', 'c', 'd'])).toEqual(['a', 'b', 'c', 'd']);
+  });
+});
+
+describe('print shop options', () => {
+  it('reads and writes them, leaving the defaults out of the address', () => {
+    const shop = parsePrintShop(new URLSearchParams('bleed=3&marks=1&even=1&part=inside'));
+    expect(shop).toEqual({ bleedMm: 3, marks: true, even: true, part: 'inside' });
+    expect(printShopToParams(shop).toString()).toBe('bleed=3&marks=1&even=1&part=inside');
+    expect(printShopToParams(DEFAULT_PRINT_SHOP).toString()).toBe('');
+  });
+
+  it('ignores values it does not know', () => {
+    expect(parsePrintShop(new URLSearchParams('bleed=7&marks=yes&part=back'))).toEqual(DEFAULT_PRINT_SHOP);
+  });
+
+  it('sizes the sheet: trim, then bleed, then the band for the marks', () => {
+    const a5 = { id: 'a5', css: 'A5', widthMm: 148, heightMm: 210 } as const;
+    expect(sheetOf(a5, DEFAULT_PRINT_SHOP)).toEqual({ bleed: 0, slug: 0, edge: 0, width: 148, height: 210 });
+    expect(sheetOf(a5, { ...DEFAULT_PRINT_SHOP, bleedMm: 3 })).toEqual({ bleed: 3, slug: 0, edge: 3, width: 154, height: 216 });
+    expect(sheetOf(a5, { ...DEFAULT_PRINT_SHOP, bleedMm: 3, marks: true })).toEqual({ bleed: 3, slug: 10, edge: 13, width: 174, height: 236 });
+  });
+
+  it('adds a blank page only to an odd count, when asked', () => {
+    expect(blankPagesToAdd(37, true)).toBe(1);
+    expect(blankPagesToAdd(38, true)).toBe(0);
+    expect(blankPagesToAdd(37, false)).toBe(0);
+  });
+
+  it('gives the printed resolution, limited by the side a cropped picture fills', () => {
+    // 3000 px over 254 mm (10 in) = 300 dpi.
+    expect(printedDpi(3000, 3000, 254, 254)).toBe(300);
+    // A wide picture cropped into a tall box: its height sets the limit.
+    expect(printedDpi(6000, 2000, 127, 254)).toBe(200);
+    expect(printedDpi(100, 100, 0, 10)).toBe(Infinity);
   });
 });

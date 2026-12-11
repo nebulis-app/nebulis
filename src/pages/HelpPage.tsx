@@ -35,6 +35,7 @@ import {
   Printer,
   ScrollText,
   LineChart,
+  PenLine,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -115,6 +116,10 @@ import rigSetupNightShot from '../assets/help/rig-setup/night.webp';
 import reportsNightShot from '../assets/help/reports/print-night.webp';
 import reportsObjectShot from '../assets/help/reports/print-object.webp';
 import reportsLogbookShot from '../assets/help/reports/print-logbook.webp';
+import blogEditorShot from '../assets/help/blog/editor.webp';
+import blogPageShot from '../assets/help/blog/blog-page.webp';
+import blogSiteShot from '../assets/help/blog/site-post.webp';
+import blogSeriesShot from '../assets/help/blog/series.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
 import mobileQrShot from '../assets/help/mobile/qr.webp';
 import mobileEnterCodeShot from '../assets/help/mobile/enter-code.webp';
@@ -183,6 +188,7 @@ type SectionId =
   | 'sky-map'
   | 'asiair-night'
   | 'rig-trends'
+  | 'blog'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -224,6 +230,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
   { id: 'asiair-night', labelKey: 'nav.asiairNight', icon: ScrollText },
   { id: 'rig-trends', labelKey: 'nav.rigTrends', icon: LineChart },
+  { id: 'blog', labelKey: 'nav.blog', icon: PenLine },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
@@ -987,6 +994,14 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={LineChart} title={t('rigTrends.title')} lead={t('rigTrends.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('rigTrends', 4, t, [rigTrendsPageShot, rigTrendsDiagnosisShot, rigTrendsMaintenanceShot, rigTrendsNightShot])} />
+        </GuideCard>
+      );
+
+    case 'blog':
+      return (
+        <GuideCard icon={PenLine} title={t('blog.title')} lead={t('blog.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('blog', 4, t, [blogEditorShot, blogPageShot, blogSiteShot, blogSeriesShot])} />
+          <Note isDark={isDark}>{t('blog.note')}</Note>
         </GuideCard>
       );
 

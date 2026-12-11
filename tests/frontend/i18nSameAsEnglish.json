@@ -67,6 +67,8 @@
   "settings:editUserModal.linkedSignIns": "'Single sign-on' is the standard Dutch term, used untranslated",
   "settings:sso.title": "'Single sign-on' is the standard Dutch term, used untranslated",
   "library:imageEditorModal.adjustPanel.original": "The same word in English, German, Spanish and French",
+  "blog:publish.kind.github": "Product name",
+  "blog:publish.kind.netlify": "Product name",
   "library:objectMedia.kind.sub": "\"Sub-frame\" is the term Italian imagers use",
   "library:annotate.solarSystem.jpl": "Name of NASA JPL's service",
   "observations:observationDetail.combineSubframesModal.subframeCount_one": "A count and \"sub-frame\", the term Italian imagers use",

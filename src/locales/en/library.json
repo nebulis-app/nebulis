@@ -1284,7 +1284,8 @@
       "back": "Back to the frames",
       "export": "Export for stacking",
       "stay": "Keep looking"
-    }
+    },
+    "addToAlbum": "Add to blog series…"
   },
   "galleryImageModal": {
     "title": "Choose Gallery Image",
@@ -1977,5 +1978,57 @@
         "51peg": "A Sun-like star about 50 light-years away. In 1995 it became the first such star known to have a planet: a gas giant that circles it every 4.2 days. The discovery earned a share of the 2019 Nobel Prize in Physics. The planet itself cannot be seen here."
       }
     }
+  },
+  "album": {
+    "addTitle": "Add to a blog series",
+    "addIntro": "“{{title}}” goes at the end of the blog series you pick.",
+    "added": "Added to {{album}}",
+    "toAlbums": "See your blog series",
+    "already": "Already in it",
+    "newPlaceholder": "New blog series name",
+    "create": "Create",
+    "none": "No blog series yet.",
+    "failed": "The blog series could not be saved.",
+    "close": "Close",
+    "section": "Blog series",
+    "sectionIntro": "Series of images of any objects, with their posts. Edit a series to put it on the blog, listed or unlisted.",
+    "newAlbum": "New blog series",
+    "empty": "No blog series yet. Name one above, or open a processed image and choose Add to blog series… in its menu.",
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "edit": "Edit",
+    "delete": "Delete the blog series",
+    "confirmDelete": "Delete",
+    "editTitle": "Edit the blog series",
+    "titleLabel": "Title",
+    "descriptionLabel": "Description",
+    "imagesLabel": "Images, in order",
+    "noImages": "No image yet: open a processed image and choose Add to blog series… in its menu.",
+    "up": "Move up",
+    "down": "Move down",
+    "cover": "Use as cover",
+    "isCover": "Cover",
+    "remove": "Remove from the blog series",
+    "missing": "Image gone",
+    "save": "Save",
+    "cancel": "Cancel",
+    "postCount_one": "{{count}} post",
+    "postCount_other": "{{count}} posts",
+    "blogChip": {
+      "listed": "Listed series on the blog",
+      "unlisted": "Unlisted series on the blog"
+    },
+    "blog": {
+      "off": "Not on the blog",
+      "listed": "Listed series: on the Series page and for search engines",
+      "unlisted": "Unlisted series: only for people who have its address"
+    },
+    "blogLabel": "On the blog",
+    "blogHint": "On the blog, a series shows its description, its posts, then its images. An unlisted series has an address nobody can guess and is linked from nowhere on the blog.",
+    "postsLabel": "Blog posts, in order",
+    "noPosts": "No post in this series yet.",
+    "postDraft": "draft, not shown",
+    "removePost": "Remove the post from the series",
+    "addPost": "Add a post…"
   }
 }

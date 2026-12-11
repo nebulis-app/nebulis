@@ -4,6 +4,10 @@ import type { ObservationSummary } from './api/observations';
 import type { IntegrationBreakdown } from './api/library';
 import { nightIntegration } from './printReport';
 import { dateFromKey } from './nightWindow';
+import { formatDate } from './formatLocale';
+
+/** A night as printed: "12 Mar 2025". */
+export const nightLabel = (night: string) => formatDate(dateFromKey(night), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
  * An object's story on paper (pages/print/ObjectStory.tsx): its picture large, what the catalog says about it, and the

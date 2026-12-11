@@ -27,6 +27,7 @@ import {
   WIND_SPEED_UNITS,
 } from '../lib/types/appSettings.js';
 import { WISHLIST_PRIORITIES } from '../lib/wishlist.js';
+import { BOOK_INDEXES, BOOK_MAX_OBJECTS, BOOK_ORDERS, BOOK_PAPERS, BOOK_PARTS, BOOK_TONES } from '../lib/bookSchemas.js';
 import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
 import { SYSTEM_LOG_CATEGORIES, SYSTEM_LOG_LEVELS } from '../lib/systemLog.js';
@@ -3149,6 +3150,50 @@ export const spec = {
           notes:           { type: 'string', default: '' },
           addedAt:         isoDate,
         },
+      },
+
+      // Books
+      Book: {
+        type: 'object',
+        required: ['id', 'title', 'subtitle', 'introduction', 'coverObjectId', 'coverImageId', 'objectIds', 'order', 'index', 'paper', 'tone', 'parts', 'createdAt', 'updatedAt'],
+        properties: {
+          id:             strEx('uuid'),
+          title:          strEx('Messier, my first year'),
+          subtitle:       nullable(strEx('2025–2026')),
+          introduction:   nullable({ type: 'string', description: 'Plain text; a blank line starts a new paragraph.' }),
+          coverObjectId:  nullable({ type: 'string', description: 'Library object whose picture is on the cover.' }),
+          coverImageId: nullable({ type: 'string', description: 'One processed image of the cover object; null for its cover picture.' }),
+          objectIds:      { type: 'array', items: { type: 'string' }, description: 'Library object ids, in the order chosen by hand.' },
+          order:          { type: 'string', enum: [...BOOK_ORDERS], description: 'manual uses objectIds as given.' },
+          index:          { type: 'string', enum: [...BOOK_INDEXES], description: 'The closing index, or none.' },
+          paper:          { type: 'string', enum: [...BOOK_PAPERS] },
+          tone:           { type: 'string', enum: [...BOOK_TONES] },
+          parts:          { type: 'array', items: { type: 'string', enum: [...BOOK_PARTS] }, description: 'What each chapter shows.' },
+          createdAt:      isoDate,
+          updatedAt:      isoDate,
+        },
+      },
+      BookBody: {
+        type: 'object',
+        description: 'Every field but the title may be left out or null. On PATCH, left out keeps the value and null clears it.',
+        properties: {
+          title:          { type: 'string', minLength: 1, maxLength: 200, description: 'Required on POST.' },
+          subtitle:       nullable({ type: 'string', maxLength: 300 }),
+          introduction:   nullable({ type: 'string', maxLength: 20000 }),
+          coverObjectId:  nullable({ type: 'string' }),
+          coverImageId: nullable({ type: 'string' }),
+          objectIds:      nullable({ type: 'array', items: { type: 'string' }, maxItems: BOOK_MAX_OBJECTS }),
+          order:          nullable({ type: 'string', enum: [...BOOK_ORDERS] }),
+          index:          nullable({ type: 'string', enum: [...BOOK_INDEXES] }),
+          paper:          nullable({ type: 'string', enum: [...BOOK_PAPERS] }),
+          tone:           nullable({ type: 'string', enum: [...BOOK_TONES] }),
+          parts:          nullable({ type: 'array', items: { type: 'string', enum: [...BOOK_PARTS] } }),
+        },
+      },
+      BookDeleted: {
+        type: 'object',
+        required: ['deleted'],
+        properties: { deleted: { type: 'boolean' } },
       },
 
       // Integration / session report
@@ -9349,6 +9394,46 @@ export const spec = {
           400: { description: 'Observer location not set' },
           404: { description: 'Object not in DSO catalog' },
         },
+      },
+    },
+
+    // ── Books ─────────────────────────────────────────────────────────
+    '/books': {
+      get: {
+        summary: 'List saved books',
+        tags: ['Books'],
+        description: 'A book of objects: a cover, contents and one chapter per object, printed by the web app. Newest change first.',
+        responses: { 200: jsonResponse('Saved books', 'Book', true) },
+      },
+      post: {
+        summary: 'Save a new book',
+        tags: ['Books'],
+        description: 'Admin only. `title` is required; the rest falls back to its default. The same object listed twice is kept once.',
+        requestBody: jsonBody('BookBody'),
+        responses: { 200: jsonResponse('The saved book', 'Book'), 422: { description: 'Invalid body' } },
+      },
+    },
+    '/books/{id}': {
+      get: {
+        summary: 'Get a book',
+        tags: ['Books'],
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The book', 'Book'), 404: { description: 'Book not found' } },
+      },
+      patch: {
+        summary: 'Change a book',
+        tags: ['Books'],
+        description: 'Admin only. A field left out keeps its value; null clears it or puts its default back. A new cover object drops the picture picked for the old one.',
+        parameters: [idParam],
+        requestBody: jsonBody('BookBody'),
+        responses: { 200: jsonResponse('The changed book', 'Book'), 404: { description: 'Book not found' }, 422: { description: 'Invalid body' } },
+      },
+      delete: {
+        summary: 'Delete a book',
+        tags: ['Books'],
+        description: 'Admin only. Deletes the book, not the objects in it.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('Deleted', 'BookDeleted'), 404: { description: 'Book not found' } },
       },
     },
 

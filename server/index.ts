@@ -58,6 +58,7 @@ import { journalRouter } from './routes/journal.js';
 import { stopAllAsiairLive } from './lib/asiair/live.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
+import { booksRouter } from './routes/books.js';
 import { clientMetricsRouter } from './routes/clientMetrics.js';
 import { reportsRouter } from './routes/reports.js';
 import { preferencesRouter } from './routes/preferences.js';
@@ -455,6 +456,7 @@ v1.use('/gear', gearRouter);
 v1.use('/journal', journalRouter);
 v1.use('/dso', plannerRouter);   // alias: /api/v1/dso for catalog browsing
 v1.use('/wishlist', wishlistRouter);
+v1.use('/books', booksRouter);
 v1.use('/planned-sessions', plannedSessionsRouter);
 v1.use('/reports', reportsRouter);
 v1.use('/preferences', preferencesRouter);

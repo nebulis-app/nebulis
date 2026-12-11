@@ -1,0 +1,121 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import http from 'http';
+import type { AddressInfo } from 'net';
+import express from 'express';
+
+// Redirect DATA_DIR to a temp dir before any server module loads (db.ts captures it at import time).
+const TEST_DATA_DIR = vi.hoisted(() => {
+  const _fs = require('fs') as typeof import('fs');
+  const _path = require('path') as typeof import('path');
+  const _root = _path.join(process.cwd(), '.test-tmp');
+  _fs.mkdirSync(_root, { recursive: true });
+  const dir = _fs.mkdtempSync(_path.join(_root, 'nebulis-booksroute-test-'));
+  process.env.DATA_DIR = dir;
+  return dir;
+});
+
+import fs from 'fs';
+import { apiEnvelope } from '../../server/middleware/apiEnvelope';
+import { booksRouter } from '../../server/routes/books';
+import db from '../../server/lib/db';
+
+let server: http.Server;
+let baseUrl: string;
+let role = 'admin';
+
+beforeAll(async () => {
+  const app = express();
+  app.use(express.json());
+  app.use(apiEnvelope);
+  app.use((req, _res, next) => {
+    req.id = 'test-request';
+    req.userId = 'test-user';
+    req.userRole = role as typeof req.userRole;
+    next();
+  });
+  app.use('/', booksRouter);
+  server = http.createServer(app);
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+  await new Promise<void>(resolve => server.close(() => resolve()));
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+});
+
+beforeEach(() => {
+  role = 'admin';
+  db.prepare('DELETE FROM books').run();
+});
+
+async function call(method: string, path: string, body?: unknown) {
+  const res = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+describe('books routes', () => {
+  it('saves a book from a title alone, with the defaults', async () => {
+    const { status, body } = await call('POST', '/', { title: 'Messier' });
+    expect(status).toBe(200);
+    expect(body.data).toMatchObject({
+      title: 'Messier', subtitle: null, introduction: null, coverObjectId: null, coverImageId: null,
+      objectIds: [], order: 'manual', index: 'constellation', paper: 'a4', tone: 'light',
+      parts: ['picture', 'about', 'work', 'conditions', 'notes'],
+    });
+    expect(typeof body.data.id).toBe('string');
+  });
+
+  it('keeps the order given, drops repeats and blank text', async () => {
+    const { body } = await call('POST', '/', { title: 'x', objectIds: ['b', 'a', 'b'], subtitle: '  ', introduction: null });
+    expect(body.data.objectIds).toEqual(['b', 'a']);
+    expect(body.data.subtitle).toBeNull();
+  });
+
+  it('lists and reads books back', async () => {
+    const created = (await call('POST', '/', { title: 'One' })).body.data;
+    expect((await call('GET', '/')).body.data.map((b: { id: string }) => b.id)).toEqual([created.id]);
+    expect((await call('GET', `/${created.id}`)).body.data.title).toBe('One');
+    expect((await call('GET', '/nope')).status).toBe(404);
+  });
+
+  it('PATCH keeps fields left out and clears fields sent as null', async () => {
+    const id = (await call('POST', '/', {
+      title: 'x', subtitle: 'sub', tone: 'dark', coverObjectId: 'a', coverImageId: 'a.jpg', objectIds: ['a'],
+    })).body.data.id;
+    const { body } = await call('PATCH', `/${id}`, { subtitle: null, tone: null, objectIds: ['a', 'c'] });
+    expect(body.data).toMatchObject({
+      title: 'x', subtitle: null, tone: 'light', coverObjectId: 'a', coverImageId: 'a.jpg', objectIds: ['a', 'c'],
+    });
+  });
+
+  it('a new cover object drops the picture picked for the old one', async () => {
+    const id = (await call('POST', '/', { title: 'x', coverObjectId: 'a', coverImageId: 'a.jpg' })).body.data.id;
+    expect((await call('PATCH', `/${id}`, { coverObjectId: 'b' })).body.data.coverImageId).toBeNull();
+    expect((await call('PATCH', `/${id}`, { coverObjectId: 'c', coverImageId: 'c.jpg' })).body.data.coverImageId).toBe('c.jpg');
+    expect((await call('PATCH', `/${id}`, { coverObjectId: null })).body.data.coverImageId).toBeNull();
+  });
+
+  it('refuses an invalid body with 422 and an unknown book with 404', async () => {
+    expect((await call('POST', '/', { title: '' })).status).toBe(422);
+    expect((await call('PATCH', '/nope', { title: 'y' })).status).toBe(404);
+    const id = (await call('POST', '/', { title: 'x' })).body.data.id;
+    expect((await call('PATCH', `/${id}`, { paper: 'a3' })).status).toBe(422);
+  });
+
+  it('deletes a book', async () => {
+    const id = (await call('POST', '/', { title: 'x' })).body.data.id;
+    expect((await call('DELETE', `/${id}`)).body.data).toEqual({ deleted: true });
+    expect((await call('DELETE', `/${id}`)).status).toBe(404);
+  });
+
+  it('keeps writes for admins', async () => {
+    role = 'viewer';
+    expect((await call('POST', '/', { title: 'x' })).status).toBe(403);
+    expect((await call('GET', '/')).status).toBe(200);
+  });
+});

@@ -1154,6 +1154,10 @@
     "step4Title": "Ein Objekt als Seite zum Aufheben",
     "step4Body": "Auf der Seite eines Objekts bietet das Menü … auch Als Seite drucken: das Bild so groß, wie die Seite es zulässt, was das Objekt ist, und die Nächte daran mit Mond und Wetter. Über der Seite wählen Sie das Bild, das Format (A4, A5, US Letter oder quadratisch), eine helle oder dunkle Seite und was sie zeigt. Nichts darauf verrät, von wo Sie aufgenommen haben.",
     "step4Alt": "Ein als Seite gedrucktes Objekt mit Bild, Angaben und Nächten",
-    "step4Caption": "Objektseite → … → Als Seite drucken"
+    "step4Caption": "Objektseite → … → Als Seite drucken",
+    "step5Title": "Ein Buch mit Objekten",
+    "step5Body": "Unter Kataloge fasst Bücher mehrere Objekte zu einem Buch zusammen: ein Umschlag mit Bild, das Inhaltsverzeichnis mit Seitenzahlen, eine optionale Einleitung, ein Kapitel pro Objekt und ein Register nach Sternbild oder Katalog. Fügen Sie Objekte einzeln hinzu oder einen ganzen Katalog, ein Jahr oder alles Fotografierte auf einmal, und behalten Sie Ihre Reihenfolge oder sortieren Sie nach Katalognummer, erster Nacht oder Sternbild. Das Buch wird gespeichert, sodass Sie es nach neuen Nächten erneut drucken können.",
+    "step5Alt": "Ein Buch mit Objekten: Umschlag, Inhaltsverzeichnis und ein Kapitel",
+    "step5Caption": "Kataloge → Bücher"
   }
 }

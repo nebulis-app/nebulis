@@ -709,6 +709,10 @@
       "pages_one": "{{count}} pagina",
       "pages_other": "{{count}} pagina's",
       "lowRes": "Onder {{dpi}} dpi op hun afdrukformaat: {{list}}."
+    },
+    "start": {
+      "button": "Boek maken",
+      "fromCatalog": "Een boek beginnen met de gefotografeerde {{label}}-objecten"
     }
   }
 }

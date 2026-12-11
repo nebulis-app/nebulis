@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Loader2, Plus, Printer, Save, X } from 'lucide-react';
@@ -17,7 +17,7 @@ import { getObservations } from '../lib/api/observations';
 import { getCatalogProgress } from '../lib/api/catalogs';
 import { CATALOG_LIST } from '../lib/catalogMeta';
 import { PAPERS, STORY_PARTS, nightLabel, printableImages } from '../lib/objectStory';
-import { appendIds, nightYears, objectsOfYear } from '../lib/book';
+import { appendIds, nightYears, objectsOfYear, parseBookStart, type BookStart } from '../lib/book';
 import { formatDate } from '../lib/formatLocale';
 
 type Draft = Omit<Book, 'id' | 'createdAt' | 'updatedAt'>;
@@ -46,6 +46,7 @@ const SEARCH_LIMIT = 8;
  */
 export function BookEditor() {
   const { id = 'new' } = useParams<{ id: string }>();
+  const [params] = useSearchParams();
   const isNew = id === 'new';
   const { t } = useTranslation('catalogs');
   const { isDark } = useTheme();
@@ -62,7 +63,9 @@ export function BookEditor() {
   }
   if ((!isNew && !saved.data) || objects.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-slate-400" />;
   // Keyed by the saved version, so the form starts again from what the server holds after each save.
-  return <BookForm key={saved.data?.updatedAt ?? 'new'} id={id} saved={saved.data ?? null} />;
+  // A new book may start with objects picked elsewhere (a catalog board, an object's menu): see lib/book.ts newBookHref.
+  const start = isNew ? parseBookStart(params) : null;
+  return <BookForm key={saved.data?.updatedAt ?? 'new'} id={id} saved={saved.data ?? null} start={start} />;
 }
 
 /** The book as the form holds it: everything but what the server sets. */
@@ -74,7 +77,7 @@ function draftOf(book: Book): Draft {
   };
 }
 
-function BookForm({ id, saved }: { id: string; saved: Book | null }) {
+function BookForm({ id, saved, start }: { id: string; saved: Book | null; start: BookStart | null }) {
   const isNew = !saved;
   const { t } = useTranslation('catalogs');
   const { t: to } = useTranslation('observations');
@@ -91,7 +94,21 @@ function BookForm({ id, saved }: { id: string; saved: Book | null }) {
   const objects = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
   const observations = useQuery({ queryKey: ['observations'], queryFn: getObservations, staleTime: 5 * 60 * 1000 });
 
-  const [draft, setDraft] = useState<Draft>(() => (saved ? draftOf(saved) : { ...EMPTY, title: t('books.defaultTitle') }));
+  const [draft, setDraft] = useState<Draft>(() => {
+    if (saved) return draftOf(saved);
+    // Ids no longer in the library are dropped, and the cover with them.
+    const known = new Set((objects.data ?? []).map(o => o.id));
+    const objectIds = (start?.objectIds ?? []).filter(i => known.has(i));
+    const cover = start?.coverObjectId && objectIds.includes(start.coverObjectId) ? start.coverObjectId : null;
+    return {
+      ...EMPTY,
+      title: start?.title ?? t('books.defaultTitle'),
+      subtitle: start?.subtitle ?? null,
+      objectIds,
+      order: start?.order ?? EMPTY.order,
+      coverObjectId: cover,
+    };
+  });
   const [dirty, setDirty] = useState(false);
   const edit = (patch: Partial<Draft>) => { setDraft(d => ({ ...d, ...patch })); setDirty(true); };
 

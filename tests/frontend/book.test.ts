@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  imagedOfCatalog, newBookHref, parseBookStart,
   DEFAULT_PRINT_SHOP, blankPagesToAdd, parsePrintShop, printShopToParams, printedDpi, sheetOf,
   appendIds, bookIndex, catalogPrefix, firstNights, nightYears, objectsOfYear, orderBookObjects, paginate, paragraphs, startPages,
 } from '../../src/lib/book';
@@ -147,5 +148,31 @@ describe('print shop options', () => {
     // A wide picture cropped into a tall box: its height sets the limit.
     expect(printedDpi(6000, 2000, 127, 254)).toBe(200);
     expect(printedDpi(100, 100, 0, 10)).toBe(Infinity);
+  });
+});
+
+describe('starting a book from elsewhere', () => {
+  it('writes and reads the address of a new book', () => {
+    const href = newBookHref({ title: 'Messier', objectIds: ['M 1', 'M,31', 'M 1'], order: 'catalog', coverObjectId: 'M,31' });
+    expect(href.startsWith('/catalogs/books/new?')).toBe(true);
+    const start = parseBookStart(new URLSearchParams(href.split('?')[1]));
+    expect(start).toEqual({ title: 'Messier', subtitle: undefined, objectIds: ['M 1', 'M,31'], order: 'catalog', coverObjectId: 'M,31' });
+  });
+
+  it('leaves a bare address bare, and ignores what it does not know', () => {
+    expect(newBookHref({ objectIds: [] })).toBe('/catalogs/books/new');
+    expect(parseBookStart(new URLSearchParams('order=random&cover=X&object=a&title=%20'))).toEqual({
+      title: undefined, subtitle: undefined, objectIds: ['a'], order: undefined, coverObjectId: undefined,
+    });
+  });
+
+  it('takes from a catalog board the objects imaged themselves, once each', () => {
+    expect(imagedOfCatalog([
+      { isImaged: true, libraryObjectId: 'M42', imagedVia: null },
+      { isImaged: true, libraryObjectId: 'M42', imagedVia: [{ objectId: 'M42' }] }, // M43, seen in M42's frame
+      { isImaged: false, libraryObjectId: null, imagedVia: null },
+      { isImaged: true, libraryObjectId: 'M31', imagedVia: null },
+      { isImaged: true, libraryObjectId: 'M31', imagedVia: null },
+    ])).toEqual(['M42', 'M31']);
   });
 });

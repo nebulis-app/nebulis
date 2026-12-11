@@ -709,6 +709,10 @@
       "pages_one": "{{count}} página",
       "pages_other": "{{count}} páginas",
       "lowRes": "Por debajo de {{dpi}} ppp a su tamaño impreso: {{list}}."
+    },
+    "start": {
+      "button": "Hacer un libro",
+      "fromCatalog": "Empezar un libro con los objetos {{label}} fotografiados"
     }
   }
 }

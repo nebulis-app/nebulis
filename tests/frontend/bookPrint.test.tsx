@@ -190,6 +190,14 @@ describe('a book printed', () => {
 });
 
 describe('the book editor', () => {
+  it('starts a new book with what the address brings, dropping objects no longer in the library', async () => {
+    await render('/catalogs/books/new?title=My%20Messier&object=M31&object=gone&object=M101&order=catalog&cover=M31');
+    expect((host.querySelector('#book-title') as HTMLInputElement).value).toBe('My Messier');
+    expect((host.querySelector('#book-order') as HTMLSelectElement).value).toBe('catalog');
+    expect((host.querySelector('#book-cover') as HTMLSelectElement).value).toBe('M31');
+    expect(lines(host.querySelector('ol'))).toEqual([expect.stringContaining('Andromeda Galaxy'), expect.stringContaining('Pinwheel Galaxy')]);
+  });
+
   it('adds the objects of a year and saves a new book', async () => {
     api.createBook.mockImplementation(async (body: object) => ({ ...BOOK, ...body, id: 'book-2' }));
     await render('/catalogs/books/new');

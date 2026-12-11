@@ -241,3 +241,46 @@ export function printedDpi(naturalWidth: number, naturalHeight: number, widthMm:
   if (widthMm <= 0 || heightMm <= 0) return Infinity;
   return Math.round(Math.min(naturalWidth / (widthMm / 25.4), naturalHeight / (heightMm / 25.4)));
 }
+
+/** What a new book can start with, from wherever it is started (a catalog board, an object, later a series). */
+export interface BookStart {
+  title?: string;
+  subtitle?: string;
+  /** Library object ids, in the order given. */
+  objectIds: string[];
+  order?: BookOrder;
+  coverObjectId?: string;
+}
+
+const START_ORDERS: readonly BookOrder[] = ['manual', 'catalog', 'date', 'constellation'];
+
+/** The editor's address for a new book that starts with these choices. Objects are repeated parameters, so an id may hold any character. */
+export function newBookHref(start: BookStart): string {
+  const p = new URLSearchParams();
+  if (start.title) p.set('title', start.title);
+  if (start.subtitle) p.set('subtitle', start.subtitle);
+  if (start.order && start.order !== 'manual') p.set('order', start.order);
+  if (start.coverObjectId) p.set('cover', start.coverObjectId);
+  for (const id of start.objectIds) p.append('object', id);
+  const q = p.toString();
+  return `/catalogs/books/new${q ? `?${q}` : ''}`;
+}
+
+/** Reads what newBookHref wrote. Repeats are dropped; a cover that is not among the objects is ignored. */
+export function parseBookStart(params: URLSearchParams): BookStart {
+  const objectIds = appendIds([], params.getAll('object').filter(Boolean));
+  const order = params.get('order') as BookOrder | null;
+  const cover = params.get('cover');
+  return {
+    title: params.get('title')?.trim() || undefined,
+    subtitle: params.get('subtitle')?.trim() || undefined,
+    objectIds,
+    order: order && START_ORDERS.includes(order) ? order : undefined,
+    coverObjectId: cover && objectIds.includes(cover) ? cover : undefined,
+  };
+}
+
+/** The library objects a catalog board counts as imaged, in catalog order: not those only seen in another's frame. */
+export function imagedOfCatalog(objects: { isImaged: boolean; libraryObjectId: string | null; imagedVia: unknown[] | null }[]): string[] {
+  return appendIds([], objects.filter(o => o.isImaged && o.libraryObjectId && !o.imagedVia).map(o => o.libraryObjectId!));
+}

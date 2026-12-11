@@ -1150,6 +1150,10 @@
     "step3Title": "Das Logbuch drucken",
     "step3Body": "Auf der Seite Logbuch druckt Drucken / PDF die Einträge so, wie sie dort gefiltert sind. Wählen Sie im Druckdialog Als PDF speichern für eine Datei.",
     "step3Alt": "Das Logbuch als druckbares Blatt, Nacht für Nacht",
-    "step3Caption": "Logbuch → Drucken / PDF"
+    "step3Caption": "Logbuch → Drucken / PDF",
+    "step4Title": "Ein Objekt als Seite zum Aufheben",
+    "step4Body": "Auf der Seite eines Objekts bietet das Menü … auch Als Seite drucken: das Bild so groß, wie die Seite es zulässt, was das Objekt ist, und die Nächte daran mit Mond und Wetter. Über der Seite wählen Sie das Bild, das Format (A4, A5, US Letter oder quadratisch), eine helle oder dunkle Seite und was sie zeigt. Nichts darauf verrät, von wo Sie aufgenommen haben.",
+    "step4Alt": "Ein als Seite gedrucktes Objekt mit Bild, Angaben und Nächten",
+    "step4Caption": "Objektseite → … → Als Seite drucken"
   }
 }

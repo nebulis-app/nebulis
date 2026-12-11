@@ -33,6 +33,8 @@ export interface OpenMeteoHourlyOptions {
   /** Use the archive API (past dates) rather than the forecast API. */
   archive?: boolean;
   timeoutMs?: number;
+  /** Zone the hours are given in; the point's own (`auto`) by default. `GMT` gives UTC hours, which need no conversion. */
+  timezone?: string;
 }
 
 /**
@@ -49,7 +51,7 @@ export async function openMeteoHourly(
     latitude: String(lat),
     longitude: String(lon),
     hourly: opts.vars.join(','),
-    timezone: 'auto',
+    timezone: opts.timezone ?? 'auto',
   });
   if (opts.startDate) params.set('start_date', opts.startDate);
   if (opts.endDate) params.set('end_date', opts.endDate);

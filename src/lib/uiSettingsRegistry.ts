@@ -30,6 +30,7 @@ export const UI_SETTINGS = {
   'nebulis-nav-calibrations-default-seeded-v1': 'user',
   'nebulis-nav-sky-default-seeded-v1': 'user',
   'nebulis-nav-logbook-default-seeded-v1': 'user',
+  'nebulis-nav-season-default-seeded-v1': 'user',
   'nebulis-nav-wishlist-merged-into-explore-v1': 'user',
 
   // Library and gallery: what is shown and in which order follows the user, how it is laid out stays with the screen.

@@ -1,0 +1,438 @@
+/**
+ * A season of imaging, looked back on: hours by month, telescope and filter, the objects imaged and finished, clear
+ * nights against nights lost to weather, the best nights and the pictures that came out of it.
+ *
+ * Built from the library alone. The hours are the object pages' own integration breakdown (so a season and an object
+ * page never disagree), the telescope of a night is its session's, and the weather is the night record the Forecast
+ * keeps, filled in from the Open-Meteo archive for nights the server did not see. Nothing here is typed by the user,
+ * and nothing returned says where the site is.
+ */
+import db from './db.js';
+import { getIntegrationBreakdownAsync } from './library/integration.js';
+import { LIBRARY_API_BASE } from './library/objects.js';
+import { getAllProfiles } from './telescopes.js';
+import { getActiveSite } from './observingSites.js';
+import { forecastSiteKey, type ForecastHour } from './forecastCache.js';
+import { listNightConditions, recordArchiveNight, type NightConditions } from './nightConditions.js';
+import { openMeteoHourly } from './openMeteo.js';
+import { addDaysToDateKey, timeZoneOrLocal } from './timezone.js';
+import { observingNightDateKey } from './telescopeFiles.js';
+
+export const SEASON_MAX_DAYS = 3660;
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Average cloud over the dark hours at or under this is a clear night; at or over CLOUDY_FROM, one lost to weather. */
+export const CLEAR_UP_TO = 30;
+export const CLOUDY_FROM = 70;
+
+export type NightSky = 'clear' | 'mixed' | 'cloudy';
+
+export function skyOf(avgCloud: number): NightSky {
+  if (avgCloud <= CLEAR_UP_TO) return 'clear';
+  if (avgCloud >= CLOUDY_FROM) return 'cloudy';
+  return 'mixed';
+}
+
+export interface SeasonObject {
+  objectId: string;
+  name: string;
+  catalogId: string | null;
+  type: string | null;
+  exposureSec: number;
+  frames: number;
+  nights: number;
+  firstNight: string;
+  lastNight: string;
+  /** First imaged this season: no night of it before `from`. */
+  isNew: boolean;
+  /** A processed picture of it was added this season. */
+  finished: boolean;
+  thumbnailUrl: string;
+}
+
+export interface SeasonNight {
+  night: string;
+  exposureSec: number;
+  frames: number;
+  objects: { objectId: string; name: string }[];
+  telescopeIds: string[];
+  /** The night's score (the same 0-100 the Forecast shows) and average cloud, when its weather is known. */
+  score: number | null;
+  avgCloud: number | null;
+  moonIllum: number | null;
+}
+
+export interface SeasonImage {
+  id: string;
+  objectId: string;
+  objectName: string;
+  title: string;
+  addedAt: string;
+  url: string;
+}
+
+export interface SeasonSummary {
+  from: string;
+  to: string;
+  totals: {
+    exposureSec: number;
+    frames: number;
+    nights: number;
+    objects: number;
+    newObjects: number;
+    finishedObjects: number;
+    images: number;
+  };
+  /** Every month of the range, empty ones included, so the chart has no gaps. */
+  months: { month: string; exposureSec: number; nights: number }[];
+  byTelescope: { telescopeId: string | null; name: string | null; exposureSec: number; nights: number }[];
+  byFilter: { filter: string | null; exposureSec: number; frames: number }[];
+  objects: SeasonObject[];
+  /** Imaged nights, best first: by score where the weather is known, then by hours. At most 10. */
+  bestNights: SeasonNight[];
+  weather: {
+    /** Nights of the range whose weather is known (up to the last finished night). */
+    known: number;
+    /** Nights of the range so far. */
+    nights: number;
+    clearImaged: number;
+    clearMissed: number;
+    mixedImaged: number;
+    mixedMissed: number;
+    cloudyImaged: number;
+    cloudy: number;
+    /** Imaged nights whose weather is not known. */
+    imagedUnknown: number;
+  };
+  images: SeasonImage[];
+}
+
+export class SeasonRangeError extends Error {}
+
+/** Checks a requested range. `to` may be ahead of today: the nights still to come simply count nothing yet. */
+export function resolveRange(from: unknown, to: unknown): { from: string; to: string } {
+  if (typeof from !== 'string' || typeof to !== 'string' || !DATE_KEY.test(from) || !DATE_KEY.test(to)) {
+    throw new SeasonRangeError('from and to must be dates (YYYY-MM-DD)');
+  }
+  if (Number.isNaN(Date.parse(`${from}T00:00:00Z`)) || Number.isNaN(Date.parse(`${to}T00:00:00Z`))) {
+    throw new SeasonRangeError('from and to must be real dates');
+  }
+  if (from > to) throw new SeasonRangeError('from must not be after to');
+  const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+  if (days > SEASON_MAX_DAYS) throw new SeasonRangeError(`a season spans at most ${SEASON_MAX_DAYS} days`);
+  return { from, to };
+}
+
+export function monthsBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  let [y, m] = from.slice(0, 7).split('-').map(Number);
+  const [ty, tm] = to.slice(0, 7).split('-').map(Number);
+  while (y < ty || (y === ty && m <= tm)) {
+    out.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return out;
+}
+
+function nightsBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let n = from; n <= to; n = addDaysToDateKey(n, 1)) out.push(n);
+  return out;
+}
+
+const stmts = {
+  objects: db.prepare<[], { objectId: string; objectName: string | null; catalogId: string | null; objectType: string | null }>(
+    'SELECT objectId, objectName, catalogId, objectType FROM libraryObjects WHERE deleted = 0',
+  ),
+  sessions: db.prepare<[], { objectId: string; date: string; telescopeId: string | null }>(
+    'SELECT objectId, date, telescopeId FROM librarySessions',
+  ),
+  images: db.prepare<[string, string], { id: string; objectId: string; title: string; originalName: string; uploadedAt: string }>(
+    `SELECT p.id, p.objectId, p.title, p.originalName, p.uploadedAt
+       FROM sessionProcessedImages p JOIN libraryObjects o ON o.objectId = p.objectId AND o.deleted = 0
+      WHERE p.uploadedAt >= ? AND p.uploadedAt < ? ORDER BY p.uploadedAt`,
+  ),
+};
+
+/** Integration per object and night, from the object pages' breakdown. */
+async function nightlyIntegration(): Promise<Map<string, Map<string, { filter: string | null; frames: number; exposureSec: number }[]>>> {
+  const out = new Map<string, Map<string, { filter: string | null; frames: number; exposureSec: number }[]>>();
+  for (const { objectId } of stmts.objects.all()) {
+    const breakdown = await getIntegrationBreakdownAsync(objectId);
+    const byNight = new Map<string, { filter: string | null; frames: number; exposureSec: number }[]>();
+    for (const f of breakdown.filters) {
+      for (const n of f.nights) {
+        if (n.date === 'unknown' || n.frames === 0) continue;
+        byNight.set(n.date, [...(byNight.get(n.date) ?? []), { filter: f.filter, frames: n.frames, exposureSec: n.exposureSec }]);
+      }
+    }
+    if (byNight.size > 0) out.set(objectId, byNight);
+  }
+  return out;
+}
+
+/** The weather of each night of the range at the active site, the archive (what happened) before the forecast. */
+function weatherByNight(from: string, to: string): Map<string, NightConditions> {
+  const site = getActiveSite();
+  if (site.latitude == null || site.longitude == null) return new Map();
+  const out = new Map<string, NightConditions>();
+  for (const row of listNightConditions(forecastSiteKey(site.latitude, site.longitude), from, to)) {
+    if (!out.has(row.night) || row.source === 'archive') out.set(row.night, row);
+  }
+  return out;
+}
+
+const ARCHIVE_VARS = [
+  'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high',
+  'relative_humidity_2m', 'temperature_2m', 'dew_point_2m', 'wind_speed_10m',
+] as const;
+
+/** The archive lags real time by a few days; nights newer than this are left to the forecast snapshots. */
+const ARCHIVE_LAG_DAYS = 6;
+/** One archive request covers at most this many days. */
+const ARCHIVE_CHUNK_DAYS = 366;
+
+/** Ranges already asked of the archive, so nights it has nothing for (or a failed fetch) are not asked again on every
+ *  page load. Kept in memory: a restart is a fine time to try again. */
+const ARCHIVE_RETRY_MS = 6 * 3600_000;
+const archiveAsked = new Map<string, number>();
+
+export function resetArchiveAttempts(): void {
+  archiveAsked.clear();
+}
+
+/**
+ * Fill in, from the Open-Meteo archive, the weather of the range's nights the server has no record of. One request
+ * per year of missing nights; a night stays unknown when the archive has nothing for it. Never throws: the season is
+ * still worth showing without its weather.
+ */
+export async function backfillSeasonWeather(from: string, to: string, today: string): Promise<number> {
+  const site = getActiveSite();
+  if (site.latitude == null || site.longitude == null) return 0;
+  const lat = site.latitude, lon = site.longitude;
+  const last = [to, addDaysToDateKey(today, -ARCHIVE_LAG_DAYS)].sort()[0];
+  if (last < from) return 0;
+  const have = weatherByNight(from, last);
+  const missing = nightsBetween(from, last).filter(n => !have.has(n));
+  if (missing.length === 0) return 0;
+
+  const siteKey = forecastSiteKey(lat, lon);
+  const askedKey = `${siteKey}|${missing[0]}|${missing[missing.length - 1]}|${missing.length}`;
+  const askedAt = archiveAsked.get(askedKey);
+  if (askedAt !== undefined && Date.now() - askedAt < ARCHIVE_RETRY_MS) return 0;
+  archiveAsked.set(askedKey, Date.now());
+  if (archiveAsked.size > 200) archiveAsked.delete(archiveAsked.keys().next().value as string);
+  const tz = timeZoneOrLocal(site.timezone);
+  let recorded = 0;
+  for (let start = missing[0]; start <= missing[missing.length - 1];) {
+    const chunkEnd = [addDaysToDateKey(start, ARCHIVE_CHUNK_DAYS - 1), missing[missing.length - 1]].sort()[0];
+    const wanted = missing.filter(n => n >= start && n <= chunkEnd);
+    if (wanted.length > 0) {
+      try {
+        const data = await openMeteoHourly(lat, lon, {
+          vars: [...ARCHIVE_VARS],
+          startDate: wanted[0],
+          endDate: addDaysToDateKey(wanted[wanted.length - 1], 1),
+          archive: true,
+          timeoutMs: 20_000,
+          // UTC hours: converting a year of local hours one by one takes seconds.
+          timezone: 'GMT',
+        });
+        if (data && data.time.length > 0) {
+          const s = data.series;
+          const hours: ForecastHour[] = [];
+          data.time.forEach((t, i) => {
+            const cloud = s.cloud_cover?.[i];
+            if (cloud == null) return;
+            hours.push({
+              time: `${t}:00.000Z`,
+              cloudCover: cloud,
+              cloudCoverLow: s.cloud_cover_low?.[i] ?? 0,
+              cloudCoverMid: s.cloud_cover_mid?.[i] ?? 0,
+              cloudCoverHigh: s.cloud_cover_high?.[i] ?? 0,
+              seeing: null,
+              transparency: null,
+              humidity: s.relative_humidity_2m?.[i] ?? 0,
+              temperature: s.temperature_2m?.[i] ?? 0,
+              dewPoint: s.dew_point_2m?.[i] ?? 0,
+              wind: s.wind_speed_10m?.[i] ?? 0,
+              visibility: null,
+              precipProb: 0,
+              jetStream: null,
+              cape: null,
+            });
+          });
+          // Each night only needs its own hours; cut them once rather than scanning the year per night. From
+          // midnight UTC on its date to midnight two days on holds sunset to sunrise at any longitude.
+          hours.sort((a, b) => a.time.localeCompare(b.time));
+          let i = 0;
+          // One transaction for the whole batch: a year is ~365 rows, and a commit each is seconds on a slow disk.
+          db.transaction(() => {
+          for (const night of wanted) {
+            const lo = `${night}T00:00`;
+            const hi = `${addDaysToDateKey(night, 2)}T00:00`;
+            while (i < hours.length && hours[i].time < lo) i++;
+            let j = i;
+            while (j < hours.length && hours[j].time < hi) j++;
+            if (recordArchiveNight({ siteKey, night, lat, lon, timezone: tz, hours: hours.slice(i, j) })) recorded++;
+          }
+          })();
+        }
+      } catch (err) {
+        console.warn('[season] Could not fetch the archive weather:', err instanceof Error ? err.message : err);
+        break;
+      }
+    }
+    start = addDaysToDateKey(chunkEnd, 1);
+  }
+  return recorded;
+}
+
+/** Today's observing night at the active site, the last night a season can hold. */
+export function currentNight(now = new Date()): string {
+  return observingNightDateKey(now, timeZoneOrLocal(getActiveSite().timezone));
+}
+
+const MEMO_MS = 60_000;
+const memo = new Map<string, { at: number; value: SeasonSummary }>();
+
+export function invalidateSeasonMemo(): void {
+  memo.clear();
+}
+
+export async function buildSeason(from: string, to: string, today: string): Promise<SeasonSummary> {
+  const key = `${from}|${to}|${today}`;
+  const cached = memo.get(key);
+  if (cached && Date.now() - cached.at < MEMO_MS) return cached.value;
+  const value = await computeSeason(from, to, today);
+  memo.set(key, { at: Date.now(), value });
+  if (memo.size > 20) memo.delete(memo.keys().next().value as string);
+  return value;
+}
+
+async function computeSeason(from: string, to: string, today: string): Promise<SeasonSummary> {
+  const meta = new Map(stmts.objects.all().map(o => [o.objectId, o]));
+  const telescopeOf = new Map(stmts.sessions.all().map(s => [`${s.objectId}|${s.date}`, s.telescopeId]));
+  const telescopeName = new Map(getAllProfiles().map(p => [p.id, p.name]));
+  const nameOf = (id: string) => meta.get(id)?.objectName || meta.get(id)?.catalogId || id;
+
+  const images: SeasonImage[] = stmts.images.all(`${from}T12:00:00`, `${addDaysToDateKey(to, 1)}T12:00:00`).map(r => ({
+    id: r.id,
+    objectId: r.objectId,
+    objectName: nameOf(r.objectId),
+    title: r.title || r.originalName,
+    addedAt: r.uploadedAt,
+    url: `${LIBRARY_API_BASE}/processed-images/${encodeURIComponent(r.id)}`,
+  }));
+  const finishedIds = new Set(images.map(i => i.objectId));
+
+  const months = new Map(monthsBetween(from, to).map(m => [m, { month: m, exposureSec: 0, nights: new Set<string>() }]));
+  const telescopes = new Map<string, { telescopeId: string | null; exposureSec: number; nights: Set<string> }>();
+  const filters = new Map<string, { filter: string | null; exposureSec: number; frames: number }>();
+  const nights = new Map<string, SeasonNight>();
+  const objects: SeasonObject[] = [];
+
+  for (const [objectId, byNight] of await nightlyIntegration()) {
+    const all = [...byNight.keys()].sort();
+    const inRange = all.filter(n => n >= from && n <= to);
+    if (inRange.length === 0) continue;
+    let objectSec = 0, objectFrames = 0;
+    for (const night of inRange) {
+      const telescopeId = telescopeOf.get(`${objectId}|${night}`) ?? null;
+      let nightSec = 0, nightFrames = 0;
+      for (const f of byNight.get(night) ?? []) {
+        nightSec += f.exposureSec;
+        nightFrames += f.frames;
+        const fk = f.filter ?? '';
+        const fr = filters.get(fk) ?? { filter: f.filter, exposureSec: 0, frames: 0 };
+        fr.exposureSec += f.exposureSec;
+        fr.frames += f.frames;
+        filters.set(fk, fr);
+      }
+      objectSec += nightSec;
+      objectFrames += nightFrames;
+      const month = months.get(night.slice(0, 7));
+      if (month) { month.exposureSec += nightSec; month.nights.add(night); }
+      const tk = telescopeId ?? '';
+      const tr = telescopes.get(tk) ?? { telescopeId, exposureSec: 0, nights: new Set<string>() };
+      tr.exposureSec += nightSec;
+      tr.nights.add(night);
+      telescopes.set(tk, tr);
+      const n = nights.get(night) ?? { night, exposureSec: 0, frames: 0, objects: [], telescopeIds: [], score: null, avgCloud: null, moonIllum: null };
+      n.exposureSec += nightSec;
+      n.frames += nightFrames;
+      n.objects.push({ objectId, name: nameOf(objectId) });
+      if (telescopeId && !n.telescopeIds.includes(telescopeId)) n.telescopeIds.push(telescopeId);
+      nights.set(night, n);
+    }
+    const m = meta.get(objectId);
+    objects.push({
+      objectId,
+      name: nameOf(objectId),
+      catalogId: m?.catalogId ?? null,
+      type: m?.objectType ?? null,
+      exposureSec: Math.round(objectSec),
+      frames: objectFrames,
+      nights: inRange.length,
+      firstNight: inRange[0],
+      lastNight: inRange[inRange.length - 1],
+      isNew: all[0] >= from,
+      finished: finishedIds.has(objectId),
+      thumbnailUrl: `${LIBRARY_API_BASE}/objects/${encodeURIComponent(objectId)}/thumbnail`,
+    });
+  }
+  objects.sort((a, b) => b.exposureSec - a.exposureSec || a.name.localeCompare(b.name));
+
+  const lastNight = [to, today].sort()[0];
+  const weather = weatherByNight(from, lastNight);
+  const w = { known: 0, nights: 0, clearImaged: 0, clearMissed: 0, mixedImaged: 0, mixedMissed: 0, cloudyImaged: 0, cloudy: 0, imagedUnknown: 0 };
+  if (lastNight >= from) {
+    for (const night of nightsBetween(from, lastNight)) {
+      w.nights++;
+      const imaged = nights.has(night);
+      const row = weather.get(night);
+      if (!row) { if (imaged) w.imagedUnknown++; continue; }
+      w.known++;
+      const key = ({
+        clear: imaged ? 'clearImaged' : 'clearMissed',
+        mixed: imaged ? 'mixedImaged' : 'mixedMissed',
+        cloudy: imaged ? 'cloudyImaged' : 'cloudy',
+      } as const)[skyOf(row.avgCloud)];
+      w[key]++;
+    }
+  }
+  for (const n of nights.values()) {
+    const row = weather.get(n.night);
+    if (row) { n.score = row.nightScore; n.avgCloud = row.avgCloud; n.moonIllum = row.moonIllum; }
+    n.exposureSec = Math.round(n.exposureSec);
+  }
+  const bestNights = [...nights.values()]
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.exposureSec - a.exposureSec || a.night.localeCompare(b.night))
+    .slice(0, 10);
+
+  return {
+    from,
+    to,
+    totals: {
+      exposureSec: objects.reduce((s, o) => s + o.exposureSec, 0),
+      frames: objects.reduce((s, o) => s + o.frames, 0),
+      nights: nights.size,
+      objects: objects.length,
+      newObjects: objects.filter(o => o.isNew).length,
+      finishedObjects: finishedIds.size,
+      images: images.length,
+    },
+    months: [...months.values()].map(m => ({ month: m.month, exposureSec: Math.round(m.exposureSec), nights: m.nights.size })),
+    byTelescope: [...telescopes.values()]
+      .map(t => ({ telescopeId: t.telescopeId, name: t.telescopeId ? telescopeName.get(t.telescopeId) ?? null : null, exposureSec: Math.round(t.exposureSec), nights: t.nights.size }))
+      .sort((a, b) => b.exposureSec - a.exposureSec),
+    byFilter: [...filters.values()]
+      .map(f => ({ ...f, exposureSec: Math.round(f.exposureSec) }))
+      .sort((a, b) => b.exposureSec - a.exposureSec),
+    objects,
+    bestNights,
+    weather: w,
+    images,
+  };
+}

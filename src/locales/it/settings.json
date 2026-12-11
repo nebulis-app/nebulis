@@ -16,6 +16,8 @@
     "danger": "Avanzate",
     "about": "Informazioni",
     "archive": "Archivio",
+    "archiveDisk": "Disco esterno",
+    "gdrive": "Google Drive",
     "linked": "Cartelle collegate",
     "cleanup": "Pulizia",
     "features": "Integrazioni",
@@ -450,7 +452,8 @@
     "unknownVersion": "Versione sconosciuta",
     "kind": {
       "upgrade": "aggiornamento",
-      "manual": "manuale"
+      "manual": "manuale",
+      "cloud": "cloud (remoto)"
     },
     "download": "Scarica",
     "delete": "Elimina",
@@ -1949,6 +1952,97 @@
     "placeholder": "Cerca nelle impostazioni…",
     "clear": "Cancella la ricerca",
     "noResults": "Nessuna impostazione corrispondente"
+  },
+  "archiveGdrive": {
+    "intro": "Collega il tuo account Google. Nebulis conserva poi il backup in una cartella Nebulis nella radice di Il mio Drive, che puoi spostare dove vuoi.",
+    "clientId": "ID client OAuth",
+    "clientSecret": "Client secret OAuth",
+    "secretStored": "Salvato. Lascia vuoto per mantenerlo.",
+    "connect": "Accedi con Google",
+    "enterCode": "Su un dispositivo qualsiasi (telefono, computer), apri l'indirizzo qui sotto e inserisci questo codice:",
+    "unverifiedHint": "Se Google dice che l'app non è verificata, fai clic su Avanzate, poi su Vai a…: è l'app che hai appena creato tu.",
+    "folderTitle": "Cartella di backup",
+    "preparingFolder": "Preparazione della cartella Nebulis nel tuo Drive…",
+    "folderCreated": "Creata la cartella “{{name}}” nella radice di Il mio Drive.",
+    "folderFound": "Uso della cartella “{{name}}” nel tuo Drive.",
+    "folderMoveHint": "Puoi spostare o rinominare questa cartella in Google Drive quando vuoi: Nebulis la trova tramite il suo id, non il nome. Nebulis vede solo i file e le cartelle che ha creato, mai il resto del tuo Drive.",
+    "waiting": "In attesa di Google…",
+    "cancel": "Annulla",
+    "signedIn": "Accesso a Google Drive effettuato",
+    "signedInAs": "Accesso effettuato come {{account}}",
+    "disconnect": "Esci",
+    "limits": "Drive conserva le versioni precedenti di un file che Nebulis sostituisce, e Nebulis non elimina mai file della libreria da Drive. L'unica pulizia riguarda le istantanee del database create dai backup: le 30 più recenti vengono conservate e le più vecchie finiscono nel cestino di Drive.",
+    "guide": {
+      "title": "Prima volta? Come ottenere un ID client e un secret (circa 10 minuti)",
+      "why": "Google richiede che ogni app che usa Drive abbia il proprio “client OAuth”. Lo crei una sola volta, gratuitamente, in Google Cloud Console con l'account Google su cui vuoi fare il backup. Segui questi cinque passaggi in ordine; ogni link apre la pagina giusta.",
+      "project": {
+        "title": "Crea un progetto",
+        "body": "Crea un nuovo progetto solo per Nebulis invece di riutilizzarne uno: l'API e il client restano insieme, ed eliminando il progetto in seguito rimuovi l'accesso di Nebulis in un colpo solo. Chiamalo <b>Nebulis</b> e fai clic su <b>Crea</b>. Accetta i termini di Google se richiesto. Verifica che <b>Nebulis</b> sia selezionato in alto a sinistra nella pagina per i passaggi successivi.",
+        "link": "Crea un progetto"
+      },
+      "driveApi": {
+        "title": "Attiva l'API di Google Drive",
+        "body": "Con <b>Nebulis</b> selezionato in alto a sinistra, fai clic su <b>Abilita</b>. Non saltare questo passaggio: l'accesso funziona anche senza, ma Nebulis non può poi elencare né creare alcuna cartella. Deve essere attiva nello stesso progetto del client, e può richiedere qualche minuto per diventare effettiva.",
+        "link": "Apri l'API di Google Drive"
+      },
+      "branding": {
+        "title": "Descrivi l'app",
+        "body": "Fai clic su <b>Inizia</b>. Nome dell'app: <b>Nebulis</b>; email di assistenza: il tuo indirizzo. Pubblico: scegli <b>Esterno</b>. Dati di contatto: di nuovo il tuo indirizzo. Accetta le norme e fai clic su <b>Crea</b>.",
+        "link": "Apri Google Auth Platform"
+      },
+      "audience": {
+        "title": "Pubblica l'app",
+        "body": "In <b>Stato di pubblicazione</b>, fai clic su <b>Pubblica app</b> e conferma. Non serve alcuna revisione, perché Nebulis chiede l'accesso solo ai file che crea. Senza questo passaggio l'app resta in “Test”: devi allora aggiungere il tuo indirizzo in <b>Utenti di test</b>, e Google ti disconnette ogni 7 giorni.",
+        "link": "Apri Pubblico"
+      },
+      "clients": {
+        "title": "Crea il client",
+        "body": "Tipo di applicazione: <b>TV e dispositivi con input limitato</b> (nessun altro tipo funziona). Nome: <b>Nebulis</b>. Fai clic su <b>Crea</b>, poi copia l'<b>ID client</b> e il <b>Client secret</b> nei campi qui sotto. Copia subito il secret: Google potrebbe non mostrarlo più.",
+        "link": "Crea un client OAuth"
+      },
+      "free": "È gratuito: l'uso personale dell'API di Drive non costa nulla, e non servono dati di pagamento."
+    },
+    "failed": "Impossibile comunicare con Google Drive.",
+    "retry": "Riprova",
+    "clientIdPlaceholder": "1234567890-abc.apps.googleusercontent.com"
+  },
+  "gdriveBackup": {
+    "title": "Backup su Google Drive",
+    "description": "Una copia esterna della libreria, della galleria e del database di Nebulis, nel tuo Google Drive.",
+    "statusOn": "Il backup su Google Drive è attivo",
+    "statusOff": "Il backup su Google Drive è disattivato",
+    "turnOn": "Attiva",
+    "turnOff": "Disattiva",
+    "turnedOn": "Il backup su Google Drive è attivo. Avvia una prima esecuzione con Esegui il backup ora, oppure lascia che lo faccia la pianificazione.",
+    "turnedOff": "Il backup su Google Drive è disattivato. La cartella e i suoi file restano in Drive.",
+    "connectFirst": "Collega prima Google Drive.",
+    "runNow": "Esegui il backup ora",
+    "cancelRun": "Interrompi",
+    "started": "Il backup è iniziato. Puoi lasciare questa pagina.",
+    "progress": "{{done}} file su {{total}} ({{bytes}} su {{totalBytes}})",
+    "lastResult": "Ultima esecuzione ({{when}}): {{result}}",
+    "lastAttempt": "Ultimo tentativo ({{when}}): {{result}}",
+    "lastComplete": "Ultimo backup completo: {{when}}",
+    "noCompleteYet": "Ancora nessun backup completo.",
+    "notCompleted": "non completato",
+    "neverRun": "Nessun backup è stato ancora eseguito.",
+    "foreign": "Questa cartella di Google Drive contiene già il backup di un'altra installazione di Nebulis ({{id}}). Rilevarla la rende il backup di questa installazione; i suoi file restano dove sono.",
+    "takeOver": "Rilevala",
+    "alongside": "Questo backup funziona in modo indipendente, accanto all'archivio su disco: possono essere entrambi attivi ed eseguiti contemporaneamente. L'archivio su disco è dove vanno le acquisizioni per liberare questo computer; Google Drive è una copia esterna che aggiunge soltanto.",
+    "connection": "Account Google",
+    "whatToCopy": "Cosa copiare",
+    "schedule": "Pianificazione",
+    "nextRun": "Prossimo backup: {{when}} ({{zone}})",
+    "save": "Salva",
+    "saved": "Salvato.",
+    "state": {
+      "match": "{{path}}. Trovata tramite il suo id, quindi può essere spostata o rinominata in Google Drive.",
+      "absent": "Pronta: {{path}}. Attivando il backup, questa cartella viene contrassegnata come backup di questa installazione.",
+      "offline": "La cartella di backup non è raggiungibile: accesso non effettuato, oppure la cartella è stata eliminata.",
+      "foreign": "Questa cartella contiene il backup di un'altra installazione.",
+      "invalid": "Il file marcatore in questa cartella non può essere letto. Rimuovilo in Google Drive se ne sei sicuro.",
+      "unreadable": "Il file marcatore in questa cartella non può essere letto. Rimuovilo in Google Drive se ne sei sicuro."
+    }
   },
   "telescopeControl": {
     "intro": {

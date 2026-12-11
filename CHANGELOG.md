@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **An object as a page to keep:** **Print as a page** in an object's … menu lays out its picture as large as the page allows, what the object is, and the nights spent on it with the Moon and the weather, on A4, A5, US Letter or a square page, light or dark. Nothing on it says where you imaged from. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

@@ -1129,6 +1129,68 @@
     },
     "hardware": "Ausrüstung"
   },
+  "objectStory": {
+    "menu": "Als Seite drucken",
+    "menuTitle": "Dieses Objekt als Seite zum Aufheben: sein Bild, was es ist und die Nächte daran",
+    "options": {
+      "picture": "Bild",
+      "paper": "Seitenformat",
+      "tone": "Farben",
+      "parts": "Was die Seite zeigt"
+    },
+    "paper": {
+      "a4": "A4-Seite",
+      "a5": "A5-Seite",
+      "letter": "US-Letter-Seite",
+      "square": "Quadratische Seite"
+    },
+    "tone": {
+      "light": "Helle Seite",
+      "dark": "Dunkle Seite"
+    },
+    "parts": {
+      "picture": "Bild",
+      "about": "Zum Objekt",
+      "work": "Nächte und Integration",
+      "conditions": "Mond und Wetter",
+      "notes": "Notizen der Nächte"
+    },
+    "noPicture": "Noch kein bearbeitetes Bild dieses Objekts.",
+    "about": "Zum Objekt",
+    "work": "Die Arbeit",
+    "notes": "Notizen",
+    "facts": {
+      "type": "Typ",
+      "constellation": "Sternbild",
+      "magnitude": "Helligkeit",
+      "size": "Scheinbare Größe",
+      "distance": "Entfernung",
+      "ra": "Rektaszension",
+      "dec": "Deklination",
+      "alsoKnownAs": "Weitere Namen",
+      "nights": "Nächte",
+      "integration": "Integration",
+      "frames": "Aufnahmen",
+      "span": "Von der ersten bis zur letzten Nacht",
+      "rig": "Teleskope",
+      "filters": "Nach Filter"
+    },
+    "lightYears": "{{value}} Lichtjahre",
+    "noFilter": "Ohne Filter",
+    "table": {
+      "night": "Nacht",
+      "rig": "Teleskop",
+      "integration": "Integration",
+      "moon": "Mond beleuchtet",
+      "weather": "Wetter",
+      "year": "Jahr",
+      "nights": "Nächte",
+      "moonMean": "Mond beleuchtet (Mittel)",
+      "cloudsMean": "Wolken (Mittel)"
+    },
+    "clouds": "{{percent}} % Wolken",
+    "humidity": "{{percent}} % Luftfeuchte"
+  },
   "rigTrends": {
     "pageTitle": "{{name}} über die Nächte",
     "pageTitleBare": "Ausrüstung über die Nächte",

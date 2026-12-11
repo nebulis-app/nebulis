@@ -1129,6 +1129,68 @@
     },
     "hardware": "Matériel"
   },
+  "objectStory": {
+    "menu": "Imprimer en page",
+    "menuTitle": "Cet objet en une page à garder : sa photo, ce qu'il est et les nuits passées dessus",
+    "options": {
+      "picture": "Photo",
+      "paper": "Format",
+      "tone": "Couleurs",
+      "parts": "Contenu de la page"
+    },
+    "paper": {
+      "a4": "Page A4",
+      "a5": "Page A5",
+      "letter": "Page Lettre US",
+      "square": "Page carrée"
+    },
+    "tone": {
+      "light": "Page claire",
+      "dark": "Page sombre"
+    },
+    "parts": {
+      "picture": "Photo",
+      "about": "L'objet",
+      "work": "Nuits et intégration",
+      "conditions": "Lune et météo",
+      "notes": "Notes des nuits"
+    },
+    "noPicture": "Pas encore de photo traitée de cet objet.",
+    "about": "L'objet",
+    "work": "Le travail",
+    "notes": "Notes",
+    "facts": {
+      "type": "Type",
+      "constellation": "Constellation",
+      "magnitude": "Magnitude",
+      "size": "Taille apparente",
+      "distance": "Distance",
+      "ra": "Ascension droite",
+      "dec": "Déclinaison",
+      "alsoKnownAs": "Autres noms",
+      "nights": "Nuits",
+      "integration": "Intégration",
+      "frames": "Poses",
+      "span": "De la première à la dernière nuit",
+      "rig": "Télescopes",
+      "filters": "Par filtre"
+    },
+    "lightYears": "{{value}} années-lumière",
+    "noFilter": "Sans filtre",
+    "table": {
+      "night": "Nuit",
+      "rig": "Télescope",
+      "integration": "Intégration",
+      "moon": "Lune éclairée",
+      "weather": "Météo",
+      "year": "Année",
+      "nights": "Nuits",
+      "moonMean": "Lune éclairée (moyenne)",
+      "cloudsMean": "Nuages (moyenne)"
+    },
+    "clouds": "{{percent}} % de nuages",
+    "humidity": "{{percent}} % d'humidité"
+  },
   "rigTrends": {
     "pageTitle": "{{name}} au fil des nuits",
     "pageTitleBare": "Le setup au fil des nuits",

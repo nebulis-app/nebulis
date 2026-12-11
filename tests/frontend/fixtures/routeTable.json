@@ -35,6 +35,16 @@
     "export": "MyCatalogWall"
   },
   {
+    "path": "/catalogs/books",
+    "module": "./pages/BooksPage",
+    "export": "BooksPage"
+  },
+  {
+    "path": "/catalogs/books/:id",
+    "module": "./pages/BookEditor",
+    "export": "BookEditor"
+  },
+  {
     "path": "/control",
     "module": "./pages/ControlCenter",
     "export": "ControlCenter"
@@ -110,6 +120,11 @@
     "export": "PlannerPage"
   },
   {
+    "path": "/print/book/:id",
+    "module": "./pages/print/BookPrint",
+    "export": "BookPrint"
+  },
+  {
     "path": "/print/logbook",
     "module": "./pages/print/LogbookReport",
     "export": "LogbookReport"
@@ -123,6 +138,11 @@
     "path": "/print/object/:objectId",
     "module": "./pages/print/ObjectReport",
     "export": "ObjectReport"
+  },
+  {
+    "path": "/print/story/:objectId",
+    "module": "./pages/print/ObjectStory",
+    "export": "ObjectStory"
   },
   {
     "path": "/settings",

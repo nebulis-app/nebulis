@@ -337,6 +337,44 @@
   },
   {
     "method": "GET",
+    "path": "/books",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/books",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/books/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/books/:id",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/books/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/catalog",
     "guards": [
       "<anonymous>"

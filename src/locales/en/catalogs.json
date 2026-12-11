@@ -709,6 +709,10 @@
       "pages_one": "{{count}} page",
       "pages_other": "{{count}} pages",
       "lowRes": "Under {{dpi}} dpi at their printed size: {{list}}."
+    },
+    "start": {
+      "button": "Make a book",
+      "fromCatalog": "Start a book with the {{label}} objects you imaged"
     }
   }
 }

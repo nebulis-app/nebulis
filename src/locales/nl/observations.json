@@ -1132,6 +1132,8 @@
   "objectStory": {
     "menu": "Afdrukken als pagina",
     "menuTitle": "Dit object als pagina om te bewaren: de foto, wat het is en de nachten eraan besteed",
+    "makeBook": "Boek maken…",
+    "makeBookTitle": "Een nieuw boek beginnen met dit object op de omslag",
     "options": {
       "picture": "Foto",
       "paper": "Paginaformaat",

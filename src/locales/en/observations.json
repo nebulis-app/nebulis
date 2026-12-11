@@ -1132,6 +1132,8 @@
   "objectStory": {
     "menu": "Print as a page",
     "menuTitle": "This object as a page to keep: its picture, what it is, and the nights spent on it",
+    "makeBook": "Make a book…",
+    "makeBookTitle": "Start a new book with this object on its cover",
     "options": {
       "picture": "Picture",
       "paper": "Page size",

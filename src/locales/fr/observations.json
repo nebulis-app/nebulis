@@ -1132,6 +1132,8 @@
   "objectStory": {
     "menu": "Imprimer en page",
     "menuTitle": "Cet objet en une page à garder : sa photo, ce qu'il est et les nuits passées dessus",
+    "makeBook": "Faire un livre…",
+    "makeBookTitle": "Commencer un nouveau livre avec cet objet en couverture",
     "options": {
       "picture": "Photo",
       "paper": "Format",

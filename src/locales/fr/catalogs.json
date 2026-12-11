@@ -710,6 +710,10 @@
       "pages_one": "{{count}} page",
       "pages_other": "{{count}} pages",
       "lowRes": "Sous {{dpi}} dpi à leur taille imprimée : {{list}}."
+    },
+    "start": {
+      "button": "Faire un livre",
+      "fromCatalog": "Commencer un livre avec les objets {{label}} photographiés"
     }
   }
 }

@@ -1132,6 +1132,8 @@
   "objectStory": {
     "menu": "Als Seite drucken",
     "menuTitle": "Dieses Objekt als Seite zum Aufheben: sein Bild, was es ist und die Nächte daran",
+    "makeBook": "Buch erstellen…",
+    "makeBookTitle": "Ein neues Buch mit diesem Objekt auf dem Umschlag beginnen",
     "options": {
       "picture": "Bild",
       "paper": "Seitenformat",

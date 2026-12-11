@@ -182,7 +182,55 @@
       "dropped_other": "{{formatted}} dropped",
       "openHistory": "Open in Control History"
     },
+    "captureLog": {
+      "logMaintenance": "Log maintenance…",
+      "ra": "RA",
+      "dec": "Dec",
+      "lights": "Light frames",
+      "autofocus": "Autofocus",
+      "autofocusFailed": "{{count}} ({{failed}} failed)",
+      "flips": "Meridian flips",
+      "guiding": "Guiding RMS",
+      "starLost": "Guide frames without a star",
+      "problems": "Problems",
+      "autofocusRuns": "Autofocus runs",
+      "focusPosition": "Position {{position}}",
+      "timeline_one": "Timeline ({{count}} event)",
+      "timeline_other": "Timeline ({{count}} events)",
+      "source": "From the ASIAIR's own logs, read on each sync. Its problems are also in the night's logbook.",
+      "guidingChart": "Guiding error",
+      "starLostShort": "Star lost",
+      "arcsec": "{{value}}″",
+      "event": {
+        "target": "Target {{name}}",
+        "shooting": "Shooting {{count}} × {{exposure}}",
+        "shootingFlats": "Shooting {{count}} flats",
+        "center_failed": "Centering failed: {{reason}}",
+        "autofocus": "Autofocus at {{position}}",
+        "autofocus_failed": "Autofocus failed",
+        "autofocus_cancelled": "Autofocus cancelled",
+        "flip": "Meridian flip",
+        "flip_failed": "Meridian flip failed",
+        "rotate": "Rotator {{from}}° → {{to}}°",
+        "rotate_failed": "Rotator failed: {{reason}}",
+        "guide_lost": "Guide star lost",
+        "guide_no_star": "No guide star found",
+        "guide_calibrated": "Guiding calibrated",
+        "filter": "Filter {{from}} → {{to}}",
+        "run_end_finished": "Run finished",
+        "run_end_paused": "Run paused",
+        "run_end_stopped": "Run stopped",
+        "shutdown": "ASIAIR shut down",
+        "home": "Mount to home position"
+      },
+      "trends": "Trends"
+    },
     "frameReview": {
+      "panel": {
+        "label": "Mosaic panel",
+        "all": "All panels",
+        "one": "Panel {{panel}}"
+      },
       "action": {
         "label": "Frame actions",
         "keep": "Keep",
@@ -246,6 +294,7 @@
         "bad": "Bad",
         "flagged": "Flagged",
         "kept": "Kept",
+        "notRejected": "Not rejected",
         "rejected": "Rejected",
         "all": "All"
       },
@@ -254,6 +303,7 @@
         "bad": "Frames the analyzer graded bad (clouds, heavy trailing, lost focus), whether decided or not.",
         "flagged": "Every frame with a finding: graded bad, or carrying a flag such as stretched stars or sensor spots. Includes decided ones.",
         "kept": "Frames you marked Keep. They go in the stack even when flagged.",
+        "notRejected": "Every frame you did not mark Reject: the kept ones and those not decided yet.",
         "rejected": "Frames you marked Reject. They stay on disk but are left out of the stack.",
         "all": "Every frame of the night."
       },
@@ -894,6 +944,7 @@
       "no_dark": "No darks at {{exposure}}s, gain {{gain}}, bin {{bin}}",
       "dark_temp_far": "Nearest darks are {{delta}} °C away ({{bundle}})",
       "dark_expired": "Older than the dark/bias validity set in Settings",
+      "dark_unknown_settings": "Darks of unknown exposure, gain or temperature ({{bundle}}): the only darks that could fit. Check them, or add darks shot at these lights' settings.",
       "no_flat": "No flats for {{filter}}",
       "flat_other_night": "Shot {{days}} d from this night: check that nothing moved in the optical train",
       "flat_other_angle": "Flats used are turned {{delta}}° from these lights ({{bundle}}): fine after a meridian flip, not if the camera was turned",
@@ -914,6 +965,126 @@
   "libraryIndexNotice": {
     "indexing": "Indexing library: {{done}} of {{total}} folders",
     "unreachable": "Library folder not reachable. Showing the last known contents."
+  },
+  "asiairControl": {
+    "imager": "Imager",
+    "guider": "Guider",
+    "readOnly": "Read-only: the ASIAIR app keeps the controls",
+    "noHost": "This ASIAIR has no network address in Settings, Hardware, so its night cannot be followed live.",
+    "offline": "{{name}} does not answer. It may be off, or on another network.",
+    "events": "Latest events",
+    "diagnostics": "Details",
+    "logRead": "Log read at {{time}}",
+    "logNotRead": "Log not read yet",
+    "lastLine": "last line {{time}}",
+    "pixelScale": "guide camera {{value}}″/px",
+    "ago_one": "{{count}} min ago",
+    "ago_other": "{{count}} min ago",
+    "plan": {
+      "title": "Plan",
+      "none": "No plan logged yet",
+      "running": "Running",
+      "stopped": "Not running",
+      "frames": "Frame {{done}} of {{count}}",
+      "flats": "Flat {{done}} of {{count}}",
+      "tonight": "Tonight",
+      "lastFrame": "Last frame",
+      "autofocus": "Last autofocus",
+      "flips": "Meridian flips",
+      "problemsCount_one": "{{count}} problem",
+      "problemsCount_other": "{{count}} problems",
+      "failed": "Plan stopped: {{error}}",
+      "flipping": "Meridian flip under way",
+      "centering": "Centering the target, try {{n}}",
+      "centerFailed": "Centering failed: {{error}}",
+      "autofocusRunning": "Autofocus under way",
+      "solvesFailed": "{{n}} plate solves failed in a row ({{stars}} stars)",
+      "ended": "Plan finished",
+      "targetOf": "Target {{index}} of {{total}}",
+      "planFrames": "plan {{done}} of {{total}} frames",
+      "exposure": {
+        "light": "Light exposure",
+        "center": "Centering exposure",
+        "focus": "Autofocus exposure",
+        "flip": "Meridian flip exposure",
+        "other": "Exposure"
+      },
+      "solveOk": "Last plate solve {{time}}: {{stars}} stars",
+      "solveFailed": "Plate solve failed at {{time}} ({{stars}} stars)",
+      "hfd": "HFD {{hfd}}"
+    },
+    "guiding": {
+      "title": "Guiding",
+      "unknown": "Not heard yet",
+      "settling": "settling",
+      "starLost": "Star lost at {{time}}",
+      "total": "RMS",
+      "ra": "RA",
+      "dec": "Dec",
+      "window": "Last 10 minutes: {{steps}} steps, {{lost}} without a star",
+      "state": {
+        "Guiding": "Guiding",
+        "Stopped": "Stopped",
+        "Looping": "Looping",
+        "Calibrating": "Calibrating",
+        "LostLock": "Lock lost",
+        "Paused": "Paused",
+        "Selected": "Star selected",
+        "Starting": "Starting"
+      },
+      "since": "since {{time}}",
+      "settleOk": "Settled at {{time}}",
+      "settleFailed": "Settle failed at {{time}}: {{error}}"
+    },
+    "camera": {
+      "title": "Camera and ASIAIR",
+      "sensor": "Sensor",
+      "cooler": "Cooler",
+      "rotator": "Rotator",
+      "wifi": "Wi-Fi",
+      "asiair": "ASIAIR CPU",
+      "updated": "Updated {{ago}}",
+      "warning": {
+        "undervolt": "The ASIAIR is short of power (under-voltage)",
+        "overtemp": "The ASIAIR is overheating",
+        "overcurrent": "The ASIAIR's power outputs draw too much current"
+      }
+    },
+    "readOnlyHint": "Nebulis follows this ASIAIR without sending it anything. Start, stop and change the plan in the ASIAIR app.",
+    "state": {
+      "checking": "Checking…",
+      "unreachable": "Not answering",
+      "capturing": "Capturing {{target}}",
+      "running": "Plan running",
+      "guiding": "Guiding",
+      "idle": "Idle"
+    },
+    "equipment": {
+      "title": "Equipment",
+      "mount": "Mount",
+      "focuser": "Focuser (EAF)",
+      "wheel": "Filter wheel (EFW)",
+      "rotator": "Rotator (CAA)",
+      "home": "At home position",
+      "tracking": "tracking",
+      "notTracking": "not tracking",
+      "pierSide": "pier {{side}}",
+      "side": {
+        "East": "east",
+        "West": "west"
+      },
+      "solvedAt": "solved at {{time}}",
+      "sentAt": "sent at {{time}}",
+      "position": "Position {{position}}",
+      "atAutofocus": "at the autofocus of {{time}}",
+      "noFilterChange": "No change logged tonight",
+      "caaLive": "CAA at {{angle}}° (mechanical, live)",
+      "slewing": "slewing",
+      "liveAt": "live, {{time}}",
+      "live": "live",
+      "slot": "Slot {{slot}}"
+    },
+    "alert": "ASIAIR alert at {{time}}: {{message}}"
   },
   "printReport": {
     "night": {
@@ -957,5 +1128,177 @@
       "none": "not needed"
     },
     "hardware": "Hardware"
+  },
+  "rigTrends": {
+    "pageTitle": "{{name}} across nights",
+    "pageTitleBare": "Rig across nights",
+    "pageSubtitle": "Star size and shape, flagged frames, guiding and focus night after night, with the maintenance log on every chart.",
+    "back": "Settings",
+    "telescope": "Telescope",
+    "train": "Optical configuration",
+    "allTrains": "All configurations",
+    "unknownTrain": "Unknown configuration",
+    "range": "Period",
+    "ranges": {
+      "90": "3 months",
+      "365": "12 months",
+      "all": "All"
+    },
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "loading": "Loading",
+    "loadFailed": "The trends could not be loaded.",
+    "notEnough": "Not enough data yet.",
+    "open": "Open the trends",
+    "close": "Close",
+    "charts": {
+      "fwhm": "Star size (FWHM)",
+      "elongation": "Star elongation",
+      "flagged": "Frames graded bad or flagged",
+      "guiding": "Guiding RMS",
+      "dew": "Soft and spotted frames against humidity",
+      "focus": "Focus position against temperature"
+    },
+    "series": {
+      "bad": "Bad",
+      "soft": "Soft",
+      "spots": "Spots",
+      "clouds": "Clouds",
+      "rms": "Total RMS"
+    },
+    "axis": {
+      "humidity": "humidity (%)",
+      "softSpots": "soft or spotted frames (%)",
+      "temperature": "temperature (°C)",
+      "position": "focuser position"
+    },
+    "tip": {
+      "fwhm": "{{value}}″ over {{count}} frames",
+      "frames": "{{count}} of {{total}} frames ({{percent}} %)",
+      "guiding": "{{value}}″ RMS · {{losses}} star losses · {{dropped}} frames without a star",
+      "dew": "{{night}} · {{humidity}} % humidity · {{gap}} °C above the dew point · {{percent}} % soft or spotted",
+      "focus": "{{when}} · position {{position}} at {{temperature}} °C",
+      "focusForecast": "{{when}} · position {{position}} at {{temperature}} °C (forecast air temperature)"
+    },
+    "focusFit": "{{slope}} steps per °C (R² {{r2}}, {{count}} autofocus runs)",
+    "source": "Read from the Frame Analysis measurements, the nights' weather and, for an ASIAIR, its own logs. A night is graded against itself here, so a grade can differ slightly from the night's page.",
+    "maintenance": {
+      "title": "Maintenance",
+      "intro": "What was done to the rig and when. Each entry is a dashed line on the charts, so its effect shows.",
+      "date": "Date",
+      "kind": "What was done",
+      "note": "Note",
+      "notePlaceholder": "Details (optional)",
+      "add": "Add",
+      "failed": "The entry could not be saved.",
+      "none": "No entry yet.",
+      "delete": "Delete this entry",
+      "fromNight": "Written from the night of {{night}}",
+      "dialogTitle": "Log maintenance",
+      "dialogIntro": "Note what was done to the rig on this night. It shows on the rig's trends.",
+      "saved": "Saved.",
+      "kinds": {
+        "cleaning": "Cleaning",
+        "collimation": "Collimation",
+        "filter": "Filter change",
+        "camera": "Camera change",
+        "balance": "Rebalancing",
+        "focuser": "Focuser",
+        "other": "Other"
+      }
+    },
+    "ifWorse": "If it gets worse:",
+    "help": {
+      "fwhm": {
+        "about": "The median size of the stars each night, in arcseconds. It moves with the seeing from night to night: what matters is a slow climb over weeks.",
+        "check": "Clean the objective and the filters, check the collimation, and make sure autofocus runs often enough. The nights after a maintenance entry show whether it helped."
+      },
+      "elongation": {
+        "about": "How stretched the stars are: 1 is round, up to about 1.2 is usual.",
+        "check": "Above 1.25 night after night: check balance and guiding, cable drag and the wind. If only the corners are stretched, it is sensor tilt or the reducer's spacing."
+      },
+      "flagged": {
+        "about": "The share of each night's frames that Frame Analysis graded bad, or flagged soft, with spots or with clouds.",
+        "check": "Soft: focus or dew. Spots: dew, or dust on the sensor window or a filter. Clouds: the sky, not the rig."
+      },
+      "guiding": {
+        "about": "How far the guide star wandered each night: total RMS in arcseconds over the steady guiding (ASIAIR).",
+        "check": "Rebalance, redo the polar alignment, look for cable drag or a loose guide scope, and compare with windy nights. As a rule of thumb, keep it under your image's arcseconds per pixel."
+      },
+      "dew": {
+        "about": "Each dot is a night: its humidity against the share of frames that are soft or have spots.",
+        "check": "If the dots climb on the right (humid nights), dew forms on the optics: turn the dew heater on or up, and add a dew shield."
+      },
+      "focus": {
+        "about": "Each dot is an autofocus: the focuser position it found against the temperature. For an ASIAIR, the focuser's own temperature; for a Seestar, nights logged from its Control page, with the forecast air temperature. The dashed line is the fit: its slope is how many steps focus moves per degree.",
+        "check": "With a clear slope, autofocus when the temperature changes by 1 to 2 °C, or, with a ZWO EAF, set its temperature compensation to that value. Dots spread at one temperature are often filter offsets."
+      }
+    },
+    "insights": {
+      "title": "Diagnosis",
+      "intro": "What the charts say over the period shown, comparing the last 5 nights with the earlier ones. A hint where to look, not a verdict.",
+      "none": "Not enough nights yet to compare.",
+      "todo": "What to do:",
+      "starsGrowing": {
+        "title": "Stars are getting bigger",
+        "body": "Lately {{recent}}″ against {{earlier}}″ before: {{percent}} % larger.",
+        "advice": "Clean the objective and the filters, check the collimation, and make sure autofocus runs often enough (at each filter change, and every 1 to 2 °C)."
+      },
+      "starsShrinking": {
+        "title": "Stars are getting smaller",
+        "body": "Lately {{recent}}″ against {{earlier}}″ before: {{percent}} % smaller.",
+        "advice": "Nothing: whatever changed is working. If it was you, note it in the maintenance log."
+      },
+      "elongated": {
+        "title": "Stars are stretched",
+        "body": "Median elongation {{value}} over the last nights (1 is round).",
+        "advice": "Check balance and guiding, cable drag and the wind. If only the corners are stretched, it is sensor tilt or the reducer's spacing."
+      },
+      "dew": {
+        "title": "Humid nights spoil frames",
+        "body": "{{humid}} % of frames soft or spotted on nights above {{threshold}} % humidity, against {{dry}} % on drier nights.",
+        "advice": "Dew forms on the optics: turn the dew heater on or up, add a dew shield, and heat the guide scope too."
+      },
+      "spots": {
+        "title": "Spots on many frames",
+        "body": "{{percent}} % of the recent frames have dark round spots, and humid nights do not explain them.",
+        "advice": "Dust on the sensor window or a filter: clean them, then take new flats."
+      },
+      "guidingWorse": {
+        "title": "Guiding is getting worse",
+        "body": "Lately {{recent}}″ RMS against {{earlier}}″ before.",
+        "advice": "Rebalance (slightly east-heavy), redo the polar alignment, check for cable drag or a loose guide scope, and compare with windy nights."
+      },
+      "starLosses": {
+        "title": "The guide star is often lost",
+        "body": "{{count}} losses over the last {{nights}} guided nights.",
+        "advice": "Clouds are the usual cause. Otherwise focus the guide camera, lengthen its exposure, or pick a brighter star."
+      },
+      "focusTemp": {
+        "title": "Focus follows the temperature",
+        "body": "{{slope}} steps per °C (R² {{r2}}, {{points}} autofocus runs).",
+        "advice": "Run autofocus when the temperature changes by 1 to 2 °C, or, with a ZWO EAF, set its temperature compensation to about {{slope}} steps per °C."
+      },
+      "focusNoTrend": {
+        "title": "Focus barely follows the temperature",
+        "body": "{{points}} autofocus runs, R² {{r2}}: the position does not line up with temperature.",
+        "advice": "Often filter offsets: compare runs with the same filter. Otherwise the focuser may slip: check its tension and the drawtube lock."
+      },
+      "maintenanceBetter": {
+        "title": "{{kind}} on {{date}} helped",
+        "body": "Stars {{before}}″ before, {{after}}″ after: {{percent}} % smaller.",
+        "advice": "Nothing more. Worth remembering for next time."
+      },
+      "maintenanceWorse": {
+        "title": "{{kind}} on {{date}}: stars got bigger",
+        "body": "Stars {{before}}″ before, {{after}}″ after: {{percent}} % larger.",
+        "advice": "Check what was changed: collimation, spacing, a filter put back, or the focus after a camera change."
+      },
+      "steady": {
+        "title": "Nothing worrying",
+        "body": "Star size, shape and guiding are steady over the period.",
+        "advice": "Keep logging maintenance, so its effect shows here."
+      }
+    }
   }
 }

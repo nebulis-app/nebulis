@@ -42,8 +42,8 @@ test.describe('Backup Status', () => {
   });
 
   test('shows when the telescope last synced', async ({ page }) => {
-    // The mock history holds a successful sync, so the card shows when it happened, not "Never synced".
-    await expect(page.getByText(/^synced\s/i).first()).toBeVisible();
+    // The mock history holds a successful sync, so the row shows when it happened, not "Never synced".
+    await expect(page.getByText(/^last sync$/i).first()).toBeVisible();
     await expect(page.getByText(/never synced/i)).toHaveCount(0);
   });
 
@@ -102,7 +102,8 @@ test.describe('Backup Status', () => {
     const finished = new Date(MOCK.importHistory.entries[0].finishedAt);
     const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(finished);
     await expect(page.getByText(new RegExp(day, 'i')).first()).toBeVisible();
-    await expect(page.getByText(/18 new files/i)).toBeVisible();
+    // Once on the day's heading (what the day brought in) and once on the run's own row.
+    await expect(page.getByText(/18 new files/i).first()).toBeVisible();
   });
 });
 

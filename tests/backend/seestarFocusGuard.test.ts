@@ -11,6 +11,7 @@ const startNativeAutofocus = vi.hoisted(() => vi.fn());
 const nativeAutofocusState = vi.hoisted(() => vi.fn());
 const cancelNativeAutofocus = vi.hoisted(() => vi.fn());
 const readFocuser = vi.hoisted(() => vi.fn());
+const stopView = vi.hoisted(() => vi.fn());
 const moveFocuser = vi.hoisted(() => vi.fn());
 const getTelemetry = vi.hoisted(() => vi.fn());
 const readRunningPlan = vi.hoisted(() => vi.fn());
@@ -26,7 +27,7 @@ vi.mock('../../server/lib/frameAnalysis/measure.js', async importOriginal => {
 vi.mock('../../server/lib/seestar/native/imagingService.js', () => ({ nativeImagingState, startNativeImaging, stopNativeImaging, lastNativeRequest }));
 vi.mock('../../server/lib/seestar/native/commands.js', async importOriginal => {
   const real = await importOriginal<typeof import('../../server/lib/seestar/native/commands.js')>();
-  return { ...real, readFocuser, moveFocuser };
+  return { ...real, readFocuser, moveFocuser, stopView };
 });
 vi.mock('../../server/lib/seestar/telemetry.js', async importOriginal => {
   const real = await importOriginal<typeof import('../../server/lib/seestar/telemetry.js')>();
@@ -197,7 +198,7 @@ describe('the focus guard at work', () => {
     getShareReading.mockReset(); smbGetFile.mockReset(); measureFrame.mockReset();
     nativeImagingState.mockReset(); startNativeImaging.mockReset(); stopNativeImaging.mockReset(); lastNativeRequest.mockReset();
     startNativeAutofocus.mockReset(); nativeAutofocusState.mockReset(); cancelNativeAutofocus.mockReset();
-    readFocuser.mockReset(); moveFocuser.mockReset(); getTelemetry.mockReset();
+    readFocuser.mockReset(); moveFocuser.mockReset(); stopView.mockReset(); stopView.mockResolvedValue({}); getTelemetry.mockReset();
     readRunningPlan.mockReset(); stopFirmwarePlan.mockReset(); sendFirmwarePlan.mockReset();
     readRunningPlan.mockResolvedValue(null); stopFirmwarePlan.mockResolvedValue({}); sendFirmwarePlan.mockResolvedValue({});
     folder = 'M81_sub';
@@ -209,8 +210,9 @@ describe('the focus guard at work', () => {
     measureFrame.mockImplementation((buf: Buffer) => ({ ...figures[buf.toString()] }));
     nativeImagingState.mockReturnValue({ running: true, phase: 'stacking', planet: null });
     lastNativeRequest.mockReturnValue(request);
-    stopNativeImaging.mockResolvedValue({});
-    startNativeImaging.mockResolvedValue({});
+    // As the real service: a stopped run reads as stopped until a start gets through.
+    stopNativeImaging.mockImplementation(async () => { nativeImagingState.mockReturnValue({ running: false, phase: 'stopped', planet: null }); });
+    startNativeImaging.mockImplementation(async () => { nativeImagingState.mockReturnValue({ running: true, phase: 'stacking', planet: null }); });
     let current: { running: boolean; phase: string; outcome: string | null } = { running: false, phase: 'idle', outcome: null };
     startNativeAutofocus.mockImplementation(async () => {
       const next = focusOutcomes.shift() ?? 'done';
@@ -322,7 +324,7 @@ describe('the focus guard at work', () => {
     startFocusGuard(id, profile, link);
     await vi.advanceTimersByTimeAsync(0);
     await drift({ starCount: 880, fwhm: 2.8 });
-    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    await vi.advanceTimersByTimeAsync(15 * 60_000);
     expect(focusGuardState(id)).toMatchObject({ phase: 'stopped', stoppedReason: 'restartFailed', resumed: false });
   });
 
@@ -340,13 +342,38 @@ describe('the focus guard at work', () => {
     expect(focusGuardState(id)).toMatchObject({ enabled: false, phase: 'off' });
   });
 
-  it('reports a restart that failed instead of pretending the run is back', async () => {
-    startNativeImaging.mockRejectedValueOnce(new Error('camera busy'));
+  it('reports a restart that keeps failing instead of pretending the run is back', async () => {
+    startNativeImaging.mockRejectedValue(new Error('camera busy'));
     publish([]);
     startFocusGuard(id, profile, link);
     await vi.advanceTimersByTimeAsync(0);
     await drift({ starCount: 880, fwhm: 2.8 });
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(startNativeImaging).toHaveBeenCalledTimes(4);
     expect(focusGuardState(id)).toMatchObject({ phase: 'stopped', stoppedReason: 'restartFailed' });
+  });
+
+  it('tries the start again after one failure, and goes on watching', async () => {
+    startNativeImaging.mockRejectedValueOnce(new Error('socket closed'));
+    publish([]);
+    startFocusGuard(id, profile, link);
+    await vi.advanceTimersByTimeAsync(0);
+    await drift({ starCount: 880, fwhm: 2.8 });
+    expect(focusGuardState(id).phase).toBe('refocusing');
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(startNativeImaging).toHaveBeenCalledTimes(2);
+    expect(focusGuardState(id)).toMatchObject({ phase: 'collecting', refocusCount: 1 });
+  });
+
+  it('does not start again when the person stops the guard between tries', async () => {
+    startNativeImaging.mockRejectedValue(new Error('socket closed'));
+    publish([]);
+    startFocusGuard(id, profile, link);
+    await vi.advanceTimersByTimeAsync(0);
+    await drift({ starCount: 880, fwhm: 2.8 });
+    stopFocusGuard(id);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(startNativeImaging).toHaveBeenCalledTimes(1);
   });
 
   it('ends quietly when the run is over', async () => {
@@ -625,6 +652,15 @@ describe('the focus guard at work', () => {
       expect(focusGuardState(id)).toMatchObject({ enabled: true, mode: 'plan', phase: 'collecting', refocusCount: 1 });
     });
 
+    // Autofocus with no view up starts one and leaves it running, and the telescope refuses a plan while it does.
+    it('ends the view the focus ran in before sending the plan again', async () => {
+      await startOnPlan();
+      await drift({ starCount: 880, fwhm: 2.8 });
+      expect(stopView).toHaveBeenCalledWith(link);
+      expect(startNativeAutofocus.mock.invocationCallOrder[0]).toBeLessThan(stopView.mock.invocationCallOrder[0]);
+      expect(stopView.mock.invocationCallOrder[0]).toBeLessThan(sendFirmwarePlan.mock.invocationCallOrder[0]);
+    });
+
     it('leaves the plan alone while the stars hold their size', async () => {
       await startOnPlan();
       night(10, { starCount: 890, fwhm: 2.1 });
@@ -798,8 +834,34 @@ describe('the focus guard at work', () => {
     it('leaves the plan stopped, and says so, only when sending it again fails', async () => {
       sendFirmwarePlan.mockRejectedValue(new Error('refused'));
       await startOnPlan();
+      stopFirmwarePlan.mockImplementation(async () => { readRunningPlan.mockResolvedValue(heldPlan('cancel')); });
       await drift({ starCount: 880, fwhm: 2.8 });
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(sendFirmwarePlan).toHaveBeenCalledTimes(4);
       expect(focusGuardState(id)).toMatchObject({ phase: 'stopped', stoppedReason: 'restartFailed', resumed: false });
+    });
+
+    it('does not send the plan twice when the telescope took it but the reply was lost', async () => {
+      await startOnPlan();
+      stopFirmwarePlan.mockImplementation(async () => { readRunningPlan.mockResolvedValue(heldPlan('cancel')); });
+      sendFirmwarePlan.mockImplementation(async () => { readRunningPlan.mockResolvedValue(heldPlan()); throw new Error('timeout'); });
+      await drift({ starCount: 880, fwhm: 2.8 });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(sendFirmwarePlan).toHaveBeenCalledTimes(1);
+      expect(focusGuardState(id)).toMatchObject({ phase: 'collecting', refocusCount: 1 });
+    });
+
+    it('sends nothing blind while the telescope cannot be read, and sends once it can', async () => {
+      await startOnPlan();
+      stopFirmwarePlan.mockImplementation(async () => { readRunningPlan.mockResolvedValue(heldPlan('cancel')); });
+      sendFirmwarePlan.mockImplementationOnce(async () => { readRunningPlan.mockRejectedValue(new Error('unreachable')); throw new Error('socket closed'); });
+      await drift({ starCount: 880, fwhm: 2.8 });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(sendFirmwarePlan).toHaveBeenCalledTimes(1);
+      readRunningPlan.mockResolvedValue(heldPlan('cancel'));
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(sendFirmwarePlan).toHaveBeenCalledTimes(2);
+      expect(focusGuardState(id).phase).toBe('collecting');
     });
 
     it('says when the plan could not be stopped, and sends nothing', async () => {

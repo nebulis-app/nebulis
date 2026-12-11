@@ -145,7 +145,9 @@ async function loadPlaces(ctx: BrowserContext) {
   await page.goto(BASE);
   await page.waitForFunction(() => !!localStorage.getItem('nebulis_auth_token'), undefined, { timeout: 20_000 });
   const data = await page.evaluate(async () => {
-    const h = { Authorization: 'Bearer ' + localStorage.getItem('nebulis_auth_token') };
+    // The web app keeps its session in a cookie and stores only the flag 'cookie' here; a real token is a bearer.
+    const token = localStorage.getItem('nebulis_auth_token');
+    const h: Record<string, string> = token && token !== 'cookie' ? { Authorization: 'Bearer ' + token } : {};
     const sites = (await (await fetch('/api/sites', { headers: h })).json()).data as { id: string; name: string; timezone: string; latitude: number; longitude: number }[];
     const active = (await (await fetch('/api/sites/active', { headers: h })).json()).data as { id: string } | null;
     return { sites, active };
@@ -545,6 +547,13 @@ shot('tour/planner/plan-my-night', async p => {
 });
 /* ── Explore ──────────────────────────────────────────────────────────────── */
 shot('tour/explore/overview', async p => { await go(p, '/explore'); await wait(1500); await save('tour/explore/overview.webp', await view(p)); });
+shot('tour/explore/rig', async p => {
+  await go(p, '/explore');
+  const row = p.locator('section[aria-labelledby="explore-best"]');
+  await row.locator('img').first().waitFor({ timeout: 30_000 }).catch(() => {});
+  await wait(1500);
+  await save('tour/explore/rig.webp', await box(row));
+});
 shot('tour/explore/category', async p => {
   await go(p, '/explore');
   await p.getByRole('link', { name: 'Galaxies' }).first().click();

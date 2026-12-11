@@ -44,6 +44,7 @@
  */
 
 import { zonedDateTimeToUtc } from './timezone.js';
+import { dwarfDeviceName } from './dwarfFilters.js';
 
 export type CalType = 'bias' | 'dark' | 'flat' | 'flatDark';
 
@@ -134,7 +135,8 @@ export type IssueCode =
   | 'flat_other_angle'
   | 'no_flat_calibration'
   | 'bias_expired'
-  | 'unknown_settings';
+  | 'unknown_settings'
+  | 'dark_unknown_settings';
 
 /** A setting a calibration set needs to share with the lights. */
 export type SetField = 'camera' | 'telescope' | 'focalLength' | 'exposure' | 'gain' | 'offset' | 'binning' | 'temperature' | 'filter' | 'angle';
@@ -181,7 +183,8 @@ const sameExposure = (a: number | null, b: number | null) =>
 const sameSetting = (a: number | null, b: number | null) => a === null || b === null || a === b;
 const sameOffset = (a: { offset?: number | null }, b: { offset?: number | null }) => sameSetting(a.offset ?? null, b.offset ?? null);
 const normFilter = (f: string | null) => (f ?? '').trim().toLowerCase() || null;
-const normName = (s: string | null) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '') || null;
+// A DWARF's old and new firmware names are one device (dwarfDeviceName).
+const normName = (s: string | null) => dwarfDeviceName(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '') || null;
 
 /** Two header names for the same device: equal once punctuation is dropped,
  *  or one contains the other (`ZWO ASI585MC` / `ZWO ASI585MC Air`), since
@@ -262,10 +265,20 @@ function nightWindow(night: string, timeZone?: string | null): [number, number] 
   return [start, start + 36 * 3600_000];
 }
 
-function daysFromNight(night: string, capturedAt: string | null, timeZone?: string | null): number | null {
+/**
+ * A capture date after tomorrow is no date: a DWARF stamps its `CALI_FRAME` masters 2037-12-31, which put
+ * factory flats eleven years from every night (nebulis-app/nebulis#139).
+ */
+function realCaptureTime(capturedAt: string | null, now = Date.now()): number | null {
   if (!capturedAt) return null;
   const t = new Date(capturedAt).getTime();
-  if (Number.isNaN(t)) return null;
+  if (Number.isNaN(t) || t > now + 86_400_000) return null;
+  return t;
+}
+
+function daysFromNight(night: string, capturedAt: string | null, timeZone?: string | null): number | null {
+  const t = realCaptureTime(capturedAt);
+  if (t === null) return null;
   const [start, end] = nightWindow(night, timeZone);
   if (t >= start && t <= end) return 0;
   const gap = t < start ? start - t : t - end;
@@ -291,7 +304,7 @@ function compare(a: Score, b: Score): number {
   return 0;
 }
 
-const timeScore = (c: CalCandidate) => -(c.capturedAt ? new Date(c.capturedAt).getTime() : 0);
+const timeScore = (c: CalCandidate) => -(realCaptureTime(c.capturedAt) ?? 0);
 
 /** The set of `type` that differs from the lights in the fewest settings, then the closest in temperature or angle,
  *  then the newest. Undefined when the library has no set of that type at all. */
@@ -361,6 +374,9 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
   const delta = (c: CalCandidate) =>
     c.sensorTempC === null || group.sensorTempC === null ? 0 : Math.abs(c.sensorTempC - group.sensorTempC);
   const inTolerance = settings.filter(c => delta(c) <= DARK_TEMP_TOLERANCE_C);
+  // What the lights record and the set does not: such a set passed the filter only because an unknown matches anything,
+  // so a set known to fit always comes first, whatever its temperature within the tolerance (nebulis-app/nebulis#154).
+  const unknown = (c: CalCandidate) => darkUnknowns(group, c);
 
   if (inTolerance.length === 0) {
     const nearest = best(settings, c => [delta(c)]);
@@ -372,6 +388,7 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
     };
   }
   const chosen = best(inTolerance, c => [
+    unknown(c).length,
     group.scope && c.scope !== group.scope ? 1 : 0,
     c.isExpired ? 1 : 0,
     round1(delta(c)),
@@ -379,7 +396,21 @@ export function pickDark(group: LightGroupInput, all: CalCandidate[]): { pick: C
     timeScore(c),
   ])!;
   const issues: MatchIssue[] = chosen.isExpired ? [{ code: 'dark_expired', severity: 'warning', params: { bundle: chosen.name } }] : [];
-  return { pick: { candidate: chosen, source: 'matched', deltaTempC: round1(delta(chosen)) }, issues };
+  if (unknown(chosen).length > 0) {
+    issues.push({ code: 'dark_unknown_settings', severity: 'warning', params: { bundle: chosen.name } });
+  }
+  // A temperature the set does not record is not 0 °C away: no difference to report.
+  const tempKnown = chosen.sensorTempC !== null && group.sensorTempC !== null;
+  return { pick: { candidate: chosen, source: 'matched', ...(tempKnown ? { deltaTempC: round1(delta(chosen)) } : {}) }, issues };
+}
+
+/** The settings the lights record and the dark set does not, in the order they matter: exposure, gain, temperature. */
+export function darkUnknowns(group: LightGroupInput, c: CalCandidate): Array<'exposure' | 'gain' | 'temperature'> {
+  const out: Array<'exposure' | 'gain' | 'temperature'> = [];
+  if (c.exposureSec === null && group.exposureSec !== null) out.push('exposure');
+  if (c.gain === null && group.gain !== null) out.push('gain');
+  if (c.sensorTempC === null && group.sensorTempC !== null) out.push('temperature');
+  return out;
 }
 
 /**
@@ -468,7 +499,8 @@ export function pickFlat(
       issues: [{ code: 'flat_other_angle', severity: 'warning', params: { bundle: turned.name, delta: angleGap(turned) } }],
     };
   }
-  const issues: MatchIssue[] = chosen.days === 0
+  // A flat with no date may well be from this night: nothing says it is not, so nothing is said.
+  const issues: MatchIssue[] = chosen.days === 0 || chosen.days === null
     ? []
     : [{ code: 'flat_other_night', severity: 'warning', params: { bundle: chosen.c.name, days: chosen.days ?? '?' } }];
   return { pick: { candidate: chosen.c, source: 'matched', deltaDays: chosen.days ?? undefined }, issues };

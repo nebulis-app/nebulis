@@ -1,20 +1,20 @@
 /**
- * The record of past syncs.
+ * The record of past syncs, grouped by day.
  *
- * Rows are scanned, not read: the eye goes down the left edge looking for the
- * one that is not green, so the outcome dot leads and everything else is a
- * single line of facts after it. The whole row opens the detail modal (an icon
- * button on the right was a 28px target for the page's most-wanted action, and
- * on a failed run the row's own error text is truncated to nothing useful).
+ * The scheduler checks every few minutes and writes a row each time, so a flat list was mostly
+ * "0 new files". Here each day is a heading with what it brought in, the runs that copied files or
+ * failed get a row of their own, and a stretch of runs that found nothing folds into one line
+ * ("6 checks, nothing new") that opens on click. A failed row is the only one with an icon, so it
+ * is the one the eye stops on. A row that has detail opens the detail modal.
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertTriangle, Ban, CalendarDays, ChevronDown, CheckCircle2, ChevronLeft, ChevronRight, ChevronRight as Chevron,
-  FileStack, FileX, HardDrive, History, Network, Telescope, Usb, X,
+  AlertTriangle, Ban, CalendarDays, CalendarPlus, ChevronDown, ChevronRight as Chevron,
+  History, X,
 } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   getImportHistory, formatTransport,
   type ImportHistoryEntry, type ImportSkip, type TouchedSession,
@@ -23,72 +23,55 @@ import { SkippedNotice } from '../SkippedNotice';
 import { SkippedFilesModal } from './SkippedFilesModal';
 import { DeletedSessionsModal } from './DeletedSessionsModal';
 import { Modal } from '../ui/Modal';
+import { Button } from '../ui/Button';
 import { formatBytes } from '../../lib/utils';
-import { formatRelativeTime } from '../../lib/timeFormat';
 import { formatDate, formatTimeAuto, formatNumber } from '../../lib/formatLocale';
+import { groupHistoryByDay, type HistoryDay } from '../../lib/backupRun';
+import { dateFromKey, localDateKey } from '../../lib/nightWindow';
+import { useLocalToday } from '../../hooks/useLocalToday';
 
-const PAGE_SIZE = 8;
+/** The server's cap on one history page. */
+const PAGE_SIZE = 50;
 
 export function SyncHistoryPanel({ isDark }: { isDark: boolean }) {
   const { t } = useTranslation('library');
-  const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<ImportHistoryEntry | null>(null);
+  const today = useLocalToday();
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['import-history', page],
-    queryFn: () => getImportHistory(PAGE_SIZE, page * PAGE_SIZE),
+  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ['import-history', 'list'],
+    queryFn: ({ pageParam }) => getImportHistory(PAGE_SIZE, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((n, p) => n + p.entries.length, 0);
+      return loaded < last.total && last.entries.length > 0 ? loaded : undefined;
+    },
     staleTime: 30_000,
   });
 
-  const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
+  const total = data?.pages[0]?.total ?? 0;
+  const entries = data?.pages.flatMap(p => p.entries) ?? [];
+  const days = groupHistoryByDay(entries);
 
   return (
     <>
       <section className={`rounded-2xl border ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
       }`}>
-        <header className={`flex items-center justify-between gap-3 border-b px-5 py-3.5 ${
+        <header className={`flex items-center gap-3 border-b px-5 py-3.5 ${
           isDark ? 'border-slate-800' : 'border-slate-100'
         }`}>
           <h2 className={`font-display flex items-center gap-2 font-semibold ${
             isDark ? 'text-white' : 'text-slate-900'
           }`}>
-            <History className="h-4 w-4 text-accent-500" />
+            <History className="h-4 w-4 text-accent-500" aria-hidden="true" />
             {t('syncHistoryPanel.title')}
-            {data && data.total > 0 && (
+            {total > 0 && (
               <span className={`text-xs font-normal tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                {formatNumber(data.total)}
+                {t('syncHistoryPanel.runCount', { count: total, formatted: formatNumber(total) })}
               </span>
             )}
           </h2>
-
-          {totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setPage(p => Math.max(0, p - 1))}
-                disabled={page === 0}
-                aria-label={t('syncHistoryPanel.previousPage')}
-                className={`rounded-lg p-1.5 transition disabled:opacity-30 ${
-                  isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
-                }`}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className={`text-xs tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                {t('syncHistoryPanel.pageOfTotal', { page: page + 1, totalPages })}
-              </span>
-              <button
-                onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-                disabled={page >= totalPages - 1}
-                aria-label={t('syncHistoryPanel.nextPage')}
-                className={`rounded-lg p-1.5 transition disabled:opacity-30 ${
-                  isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
-                }`}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
         </header>
 
         {isLoading ? (
@@ -100,16 +83,32 @@ export function SyncHistoryPanel({ isDark }: { isDark: boolean }) {
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             {t('syncHistoryPanel.loadFailed')}
           </p>
-        ) : data.total === 0 ? (
+        ) : total === 0 ? (
           <p className={`px-5 py-6 text-sm ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {t('syncHistoryPanel.empty')}
           </p>
         ) : (
-          <ul className={`divide-y ${isDark ? 'divide-slate-800/70' : 'divide-slate-100'}`}>
-            {data.entries.map(entry => (
-              <HistoryRow key={entry.id} entry={entry} isDark={isDark} onOpen={() => setDetail(entry)} />
+          <>
+            {days.map((day, i) => (
+              <DaySection
+                key={day.key}
+                day={day}
+                today={today}
+                // The oldest day loaded may continue on the next page, so its totals would undercount.
+                partial={i === days.length - 1 && !!hasNextPage}
+                isDark={isDark}
+                onOpen={setDetail}
+              />
             ))}
-          </ul>
+            {hasNextPage && (
+              <div className={`border-t px-5 py-3 ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                <Button variant="ghost" size="sm" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                  {isFetchingNextPage ? t('syncHistoryPanel.loadingOlder') : t('syncHistoryPanel.showOlder')}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -118,116 +117,196 @@ export function SyncHistoryPanel({ isDark }: { isDark: boolean }) {
   );
 }
 
-function HistoryRow({
-  entry, isDark, onOpen,
+function dayLabel(key: string, today: string, t: (k: string) => string): string {
+  if (key === today) return t('syncHistoryPanel.today');
+  const yesterday = dateFromKey(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (key === localDateKey(yesterday)) return t('syncHistoryPanel.yesterday');
+  return formatDate(dateFromKey(key), { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function DaySection({
+  day, today, partial, isDark, onOpen,
+}: {
+  day: HistoryDay;
+  today: string;
+  partial: boolean;
+  isDark: boolean;
+  onOpen: (entry: ImportHistoryEntry) => void;
+}) {
+  const { t } = useTranslation('library');
+  const muted = isDark ? 'text-slate-500' : 'text-slate-400';
+
+  return (
+    <div className={`border-t first:border-t-0 ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+      <h3 className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 pb-1.5 pt-4 ${muted}`}>
+        <span className={`font-display text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+          {dayLabel(day.key, today, t)}
+        </span>
+        {!partial && (
+          <span className="text-xs tabular-nums">
+            {day.newFiles > 0
+              ? `${t('syncHistoryPanel.newFiles', { count: day.newFiles })} · ${formatBytes(day.bytesNew)}`
+              : t('syncHistoryPanel.nothingNew')}
+            {day.failures > 0 && (
+              <span className={isDark ? 'text-red-400' : 'text-red-700'}>
+                {' · '}{t('syncHistoryPanel.failedCount', { count: day.failures })}
+              </span>
+            )}
+          </span>
+        )}
+      </h3>
+      <ul className="pb-2">
+        {day.items.map(item => item.kind === 'run'
+          ? <RunRow key={item.entry.id} entry={item.entry} isDark={isDark} onOpen={() => onOpen(item.entry)} />
+          : <QuietRuns key={item.entries[0].id} entries={item.entries} isDark={isDark} onOpen={onOpen} />)}
+      </ul>
+    </div>
+  );
+}
+
+const ROW = 'grid w-full grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-3 py-2 text-left text-sm';
+
+function timeOf(iso: string): string {
+  return formatTimeAuto(new Date(iso), { hour: 'numeric', minute: '2-digit' });
+}
+
+/**
+ * Where a run's files came from. A sub-frame sync writes its telescope now, but older rows (and
+ * folder imports) have none; the row's `source` tells those apart where it was recorded.
+ */
+function sourceName(entry: ImportHistoryEntry, t: (key: string) => string): string {
+  if (entry.telescopeName) return entry.telescopeName;
+  if (entry.source === 'subframe') return t('syncHistoryPanel.subFrameSync');
+  if (entry.source === 'folder') return t('syncHistoryPanel.folderImport');
+  return t('syncHistoryPanel.unknownSource');
+}
+
+function hasDetail(entry: ImportHistoryEntry): boolean {
+  // A failed run carries no files and nothing skipped, so gating on content
+  // alone used to hide details from exactly the rows worth inspecting.
+  return !!entry.error || (entry.files?.length ?? 0) > 0 || (entry.skipped?.length ?? 0) > 0;
+}
+
+function RunRow({
+  entry, isDark, onOpen, quiet = false,
 }: {
   entry: ImportHistoryEntry;
   isDark: boolean;
   onOpen: () => void;
+  /** A run inside an opened "nothing new" group: muted, so the group reads as one. */
+  quiet?: boolean;
 }) {
   const { t } = useTranslation('library');
-  // A failed run carries no files and nothing skipped, so gating on content
-  // alone used to hide details from exactly the rows worth inspecting.
-  const hasDetail = !!entry.error
-    || (entry.files?.length ?? 0) > 0
-    || (entry.skipped?.length ?? 0) > 0;
-
-  const finished = new Date(entry.finishedAt);
   const skippedTotal = entry.skipped?.reduce((n, s) => n + s.count, 0) ?? 0;
+  const muted = isDark ? 'text-slate-500' : 'text-slate-400';
+  const failTone = entry.canceled
+    ? (isDark ? 'text-amber-400' : 'text-amber-700')
+    : (isDark ? 'text-red-400' : 'text-red-700');
+
+  const facts: string[] = [];
+  if (entry.newFiles > 0) facts.push(t('syncHistoryPanel.newFiles', { count: entry.newFiles }));
+  if (entry.bytesNew > 0) facts.push(formatBytes(entry.bytesNew));
+  if (skippedTotal > 0) facts.push(t('syncHistoryPanel.leftOut', { count: skippedTotal }));
+  if (quiet && facts.length === 0 && !entry.error) facts.push(t('syncHistoryPanel.noNewFiles'));
 
   const body = (
     <>
-      <span className={`shrink-0 rounded-lg p-1.5 ${
-        entry.canceled
-          ? isDark ? 'bg-amber-500/10' : 'bg-amber-50'
-          : entry.error
-            ? isDark ? 'bg-red-500/10' : 'bg-red-50'
-            : isDark ? 'bg-emerald-500/10' : 'bg-emerald-50'
-      }`}>
-        {entry.canceled ? <Ban className="h-3.5 w-3.5 text-amber-500" />
-          : entry.error ? <AlertTriangle className="h-3.5 w-3.5 text-red-500" />
-          : <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
+      <span className={`tabular-nums ${quiet ? muted : isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+        {timeOf(entry.finishedAt)}
       </span>
-
-      <span className="min-w-0 flex-1">
-        <span className={`flex flex-wrap items-baseline gap-x-2 text-sm font-medium ${
-          isDark ? 'text-slate-200' : 'text-slate-700'
-        }`}>
-          {formatRelativeTime(entry.finishedAt)}
-          <span className={`text-xs font-normal ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            {formatDate(finished, { month: 'short', day: 'numeric' })}
-            {' · '}
-            {formatTimeAuto(finished, { hour: 'numeric', minute: '2-digit' })}
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        {entry.error && (
+          <span className={`inline-flex shrink-0 items-center gap-1.5 font-medium ${failTone}`}>
+            {entry.canceled
+              ? <Ban className="h-3.5 w-3.5 self-center" aria-hidden="true" />
+              : <AlertTriangle className="h-3.5 w-3.5 self-center" aria-hidden="true" />}
+            {entry.canceled ? t('syncHistoryPanel.canceled') : t('syncHistoryPanel.failed')}
           </span>
-        </span>
-
-        <span className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${
-          isDark ? 'text-slate-500' : 'text-slate-400'
-        }`}>
-          {entry.telescopeName && (
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <Telescope className="h-3 w-3 shrink-0" />
-              <span className="truncate">{entry.telescopeName}</span>
-              {entry.transportKind && (
-                // Amber marks the cable, sky marks the network. FTP is a network
-                // transport, so it groups with SMB rather than falling into the
-                // USB color by being "not smb".
-                <span className={`ml-1 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.625rem] font-medium ${
-                  entry.transportKind === 'local'
-                    ? (isDark ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-amber-50 text-amber-700 border-amber-200')
-                    : (isDark ? 'bg-slate-800/70 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200')
-                }`}>
-                  {entry.transportKind === 'local' ? <Usb className="h-2.5 w-2.5" /> : <Network className="h-2.5 w-2.5" />}
-                  {formatTransport(entry.transportKind)}
-                </span>
-              )}
-            </span>
+        )}
+        <span className={`shrink-0 ${quiet ? muted : isDark ? 'text-slate-200' : 'text-slate-800'} ${entry.newFiles > 0 ? 'font-medium' : ''}`}>
+          {sourceName(entry, t)}
+          {entry.transportKind && (
+            <span className={`ml-1.5 text-xs font-normal ${muted}`}>{formatTransport(entry.transportKind)}</span>
           )}
-          <span className="inline-flex items-center gap-1">
-            <FileStack className="h-3 w-3" />
-            {t('syncHistoryPanel.newFiles', { count: entry.newFiles })}
-          </span>
-          {entry.bytesNew > 0 && (
-            <span className="inline-flex items-center gap-1">
-              <HardDrive className="h-3 w-3" />
-              {formatBytes(entry.bytesNew)}
-            </span>
-          )}
-          {skippedTotal > 0 && (
-            <span className="inline-flex items-center gap-1">
-              <FileX className="h-3 w-3" />
-              {t('syncHistoryPanel.leftOut', { count: skippedTotal })}
-            </span>
-          )}
-          {entry.error && (
-            <span className={`max-w-[240px] truncate ${entry.canceled ? 'text-amber-500' : 'text-red-500'}`}>
-              {entry.error}
-            </span>
+          {entry.telescopeName && entry.source === 'subframe' && (
+            <span className={`ml-1.5 text-xs font-normal ${muted}`}>· {t('syncHistoryPanel.subFrames')}</span>
           )}
         </span>
+        {facts.length > 0 && (
+          <span className={`text-xs tabular-nums ${muted}`}>{facts.join(' · ')}</span>
+        )}
+        {entry.error && (
+          <span className={`min-w-0 max-w-full truncate text-xs ${failTone}`}>{entry.error}</span>
+        )}
       </span>
-
-      {hasDetail && (
-        <Chevron className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
-      )}
+      {hasDetail(entry)
+        ? <Chevron className={`h-4 w-4 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} aria-hidden="true" />
+        : <span />}
     </>
   );
 
-  if (!hasDetail) {
-    return <li className="flex items-start gap-3 px-5 py-3">{body}</li>;
+  if (!hasDetail(entry)) {
+    return <li className="px-2"><div className={ROW}>{body}</div></li>;
   }
 
   return (
-    <li>
+    <li className="px-2">
       <button
+        type="button"
         onClick={onOpen}
         title={entry.canceled ? t('syncHistoryPanel.viewCancellationDetails') : entry.error ? t('syncHistoryPanel.viewErrorDetails') : t('syncHistoryPanel.viewSyncDetails')}
-        className={`flex w-full items-start gap-3 px-5 py-3 text-left transition-colors ${
-          isDark ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50'
+        className={`${ROW} transition-colors ${
+          entry.error && !entry.canceled
+            ? (isDark ? 'bg-red-500/5 hover:bg-red-500/10' : 'bg-red-50/60 hover:bg-red-50')
+            : (isDark ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50')
         }`}
       >
         {body}
       </button>
+    </li>
+  );
+}
+
+/** A stretch of runs that ended cleanly and found nothing, as one line that opens. */
+function QuietRuns({
+  entries, isDark, onOpen,
+}: {
+  entries: ImportHistoryEntry[];
+  isDark: boolean;
+  onOpen: (entry: ImportHistoryEntry) => void;
+}) {
+  const { t } = useTranslation('library');
+  const [open, setOpen] = useState(false);
+  const muted = isDark ? 'text-slate-500' : 'text-slate-400';
+
+  if (entries.length === 1) {
+    return <RunRow entry={entries[0]} isDark={isDark} onOpen={() => onOpen(entries[0])} quiet />;
+  }
+
+
+  return (
+    <li className="px-2">
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
+        className={`${ROW} transition-colors ${muted} ${isDark ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50'}`}
+      >
+        <span className="tabular-nums">{timeOf(entries[0].finishedAt)}</span>
+        <span className="min-w-0 truncate text-xs">
+          {/* Newest first, so the last entry is where the stretch began. */}
+          {t('syncHistoryPanel.quietChecks', { count: entries.length, time: timeOf(entries[entries.length - 1].finishedAt) })}
+        </span>
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? '' : '-rotate-90'} ${isDark ? 'text-slate-600' : 'text-slate-300'}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className={`ml-6 border-l sm:ml-[5.25rem] ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+          {entries.map(entry => (
+            <RunRow key={entry.id} entry={entry} isDark={isDark} onOpen={() => onOpen(entry)} quiet />
+          ))}
+        </ul>
+      )}
     </li>
   );
 }
@@ -245,7 +324,8 @@ function SyncDetailModal({
       isOpen={!!entry}
       onClose={onClose}
       title={t('syncHistoryPanel.detailsTitle')}
-      className={`flex max-h-[70vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl ${
+      // Wide enough for the left-out table's reason, count, size and file-name columns.
+      className={`flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl ${
         isDark ? 'bg-slate-900 border border-slate-800' : 'bg-white shadow-xl'
       }`}
     >
@@ -262,14 +342,16 @@ function SyncDetailModal({
                 {formatDate(new Date(entry.finishedAt), {
                   weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
                 })}
-                {' · '}{t('syncHistoryPanel.detailsFiles', { count: entry.newFiles })}
+                {' · '}{sourceName(entry, t)}
+                {' · '}{t('syncHistoryPanel.newFiles', { count: entry.newFiles })}
                 {entry.bytesNew > 0 && ` · ${formatBytes(entry.bytesNew)}`}
               </p>
             </div>
             <button
+              type="button"
               onClick={onClose}
               aria-label={t('syncHistoryPanel.close')}
-              className={`rounded-lg p-1.5 transition ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
                 isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
               }`}
             >
@@ -300,6 +382,12 @@ function SyncDetailBody({
   const [inspectSkip, setInspectSkip] = useState<ImportSkip | null>(null);
   const [showDeletedSessions, setShowDeletedSessions] = useState(false);
   const files = entry.files ?? [];
+  // Newest night first, then by name: the night just imaged is the one people open this to find.
+  // Split by whether the night is new, instead of a "New" pill on nearly every row.
+  const nights = [...(entry.sessionsTouched ?? [])].sort((a, b) =>
+    b.date.localeCompare(a.date) || a.objectName.localeCompare(b.objectName));
+  const newNights = nights.filter(n => n.isNew);
+  const addedNights = nights.filter(n => !n.isNew);
 
   const goTo = (path: string): void => {
     onNavigate();
@@ -359,6 +447,7 @@ function SyncDetailBody({
         heading={total => t('syncHistoryPanel.leftOnTelescope', { count: total })}
         onInspect={setInspectSkip}
         onReviewDeletedSessions={() => setShowDeletedSessions(true)}
+        layout="panel"
       />
 
       <SkippedFilesModal skip={inspectSkip} isDark={isDark} onClose={() => setInspectSkip(null)} />
@@ -368,13 +457,25 @@ function SyncDetailBody({
         onClose={() => setShowDeletedSessions(false)}
       />
 
-      {entry.sessionsTouched && entry.sessionsTouched.length > 0 && (
+      {newNights.length > 0 && (
         <TouchedSection
-          label={t('syncHistoryPanel.observations')}
-          icon={<CalendarDays className="h-3.5 w-3.5" />}
+          label={t('syncHistoryPanel.newNights', { count: newNights.length })}
+          icon={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
           isDark={isDark}
         >
-          {entry.sessionsTouched.map(session => (
+          {newNights.map(session => (
+            <TouchedSessionRow key={`${session.objectId}|${session.date}`} session={session} isDark={isDark} onOpen={goTo} />
+          ))}
+        </TouchedSection>
+      )}
+
+      {addedNights.length > 0 && (
+        <TouchedSection
+          label={t('syncHistoryPanel.addedNights', { count: addedNights.length })}
+          icon={<CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />}
+          isDark={isDark}
+        >
+          {addedNights.map(session => (
             <TouchedSessionRow key={`${session.objectId}|${session.date}`} session={session} isDark={isDark} onOpen={goTo} />
           ))}
         </TouchedSection>
@@ -423,7 +524,7 @@ function TouchedSection({
 }) {
   return (
     <div>
-      <h4 className={`flex items-center gap-1.5 px-1 text-xs font-semibold ${
+      <h4 className={`flex items-center gap-1.5 px-2 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] ${
         isDark ? 'text-slate-500' : 'text-slate-400'
       }`}>
         {icon}
@@ -434,19 +535,6 @@ function TouchedSection({
   );
 }
 
-function NewBadge({ isNew, isDark }: { isNew: boolean; isDark: boolean }) {
-  const { t } = useTranslation('library');
-  return (
-    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[0.625rem] font-medium ${
-      isNew
-        ? (isDark ? 'bg-accent-500/15 text-accent-300 border-accent-500/30' : 'bg-accent-50 text-accent-700 border-accent-200')
-        : (isDark ? 'bg-slate-800 text-slate-400 border-slate-700' : 'bg-slate-100 text-slate-500 border-slate-200')
-    }`}>
-      {isNew ? t('syncHistoryPanel.new') : t('syncHistoryPanel.updated')}
-    </span>
-  );
-}
-
 function TouchedSessionRow({
   session, isDark, onOpen,
 }: {
@@ -454,21 +542,22 @@ function TouchedSessionRow({
   isDark: boolean;
   onOpen: (path: string) => void;
 }) {
-  const dateLabel = formatDate(new Date(`${session.date}T00:00:00`), {
-    month: 'short', day: 'numeric', year: 'numeric',
-  });
+  const day = dateFromKey(session.date);
+  // The year only when it is not this one.
+  const dateLabel = formatDate(day, day.getFullYear() === new Date().getFullYear()
+    ? { weekday: 'short', month: 'short', day: 'numeric' }
+    : { month: 'short', day: 'numeric', year: 'numeric' });
   return (
     <button
+      type="button"
       onClick={() => onOpen(`/observations/${encodeURIComponent(session.objectId)}/${session.date}`)}
-      className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors ${
+      className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm transition-colors ${
         isDark ? 'hover:bg-slate-800/70' : 'hover:bg-slate-50'
       }`}
     >
-      <span className="min-w-0 flex-1 truncate text-sm">
-        <span className={isDark ? 'text-slate-200' : 'text-slate-700'}>{session.objectName}</span>
-        <span className={`ml-1.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{dateLabel}</span>
-      </span>
-      <NewBadge isNew={session.isNew} isDark={isDark} />
+      <span className={`min-w-0 flex-1 truncate ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{session.objectName}</span>
+      {/* Its own column, so the nights line up down the list. */}
+      <span className={`shrink-0 text-xs tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{dateLabel}</span>
       <Chevron className={`h-3.5 w-3.5 shrink-0 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
     </button>
   );

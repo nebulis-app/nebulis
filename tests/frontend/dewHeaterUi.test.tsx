@@ -112,7 +112,7 @@ describe('the dew heater in Setup and the arm card', () => {
 
   it('has the same text in every language, with no raw keys left', async () => {
     const telemetry = { mount: { armClosed: false, eqMode: false, tracking: null, moveType: null }, settings: [] } as unknown as ScopeTelemetry;
-    for (const lang of ['de', 'es', 'fr', 'nl']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it']) {
       await loadLanguage(lang);
       const html = panel({}) + status({ enabled: true, phase: 'watching', marginC: 2, heaterOn: true, ownedByGuard: true, powerPercent: 75, reason: 'margin' })
         + status({ enabled: true, phase: 'watching', warning: 'noWeather' }) + render(<ArmPowerPanel isDark id="a" telemetry={telemetry} busy={false} canEdit />, seed({})) + render(<DewHeaterPanel isDark id="a" canEdit telemetry={telemetry} />, seed({}));

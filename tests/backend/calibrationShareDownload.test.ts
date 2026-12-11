@@ -124,3 +124,89 @@ describe('calibration download of the stacking plan\'s share of a set', () => {
     }
   });
 });
+
+describe('the Calibration Library list names each share of a set (nebulis-app/nebulis#139)', () => {
+  type Share = { name: string; filter: string | null; cameraAngleDeg: number | null; fileCount: number; bytes: number; fileNames: string[] };
+  type Set = { key: string; exposureSec: number | null; files: Array<{ name: string }>; shares?: Share[] };
+  async function listedSets(): Promise<Array<{ scope: string | null; folderName: string; set: Set }>> {
+    const res = await fetch(`${baseUrl}/api/v1/library/calibrations`);
+    const env = await res.json() as { data: { groups: Array<{ scope: string | null; folderName: string; settingsGroups: Set[] }> } };
+    return env.data.groups.flatMap(g => g.settingsGroups.map(set => ({ scope: g.scope, folderName: g.folderName, set })));
+  }
+
+  it('lists the plan\'s shares of a set of several filters, with the plan\'s names', async () => {
+    const sets = (await listedSets()).filter(s => s.set.shares);
+    // The Ha + OIII set; the two rotator angles are a set each already, of one share.
+    expect(sets).toHaveLength(1);
+    const { set } = sets[0];
+    const ofSet = (await listCalibrationCandidates()).filter(c => c.type === 'flat' && c.key === set.key);
+    expect(set.shares!.map(s => [s.name, s.filter, s.cameraAngleDeg, s.fileCount]))
+      .toEqual(ofSet.map(c => [c.name, c.filter, c.cameraAngleDeg ?? null, c.fileCount]));
+    expect(set.shares!.map(s => s.filter)).toEqual(['Ha', 'OIII']);
+    // Every file of the set is in one share, once.
+    expect(set.shares!.flatMap(s => s.fileNames).sort()).toEqual(set.files.map(f => f.name).sort());
+    expect(set.shares!.reduce((n, s) => n + s.bytes, 0)).toBeGreaterThan(0);
+  });
+
+  it('each listed share downloads its own files only, by filter alone', async () => {
+    const { scope, folderName, set } = (await listedSets()).find(s => s.set.shares)!;
+    for (const share of set.shares!) {
+      const zip = await download({ scope, folderName, key: set.key, share: { filter: share.filter, cameraAngleDeg: share.cameraAngleDeg } });
+      expect(zip.status).toBe(200);
+      expect(zip.filename).toBe(`${share.name}.zip`);
+      expect(zip.entries).toEqual(share.fileNames.map(n => n.split('/').pop()).sort());
+    }
+  });
+
+  it('a set of one share has no shares', async () => {
+    const one = (await listedSets()).filter(s => !s.set.shares);
+    expect(one.length).toBeGreaterThan(0);
+    for (const s of one) expect(s.set.shares).toBeUndefined();
+  });
+});
+
+// nebulis-app/nebulis#153: a DWARF CALI_FRAME flat names no filter and no frame type; the copy handed out for stacking does.
+describe("the copies' FILTER and IMAGETYP (fits)", () => {
+  it('accepts fits missing, null or set, and only the link carries it', async () => {
+    const [ha] = (await listCalibrationCandidates()).filter(c => c.type === 'flat' && c.exposureSec !== 2);
+    const sel = { scope: ha.scope, folderName: ha.folderName, key: ha.key, share: { filter: 'Ha' } };
+    for (const fits of [undefined, null, { frameType: 'flat', filter: 'Ha' }, { frameType: null, filter: null }]) {
+      const res = await download({ ...sel, fits });
+      expect(res.status, JSON.stringify(fits)).toBe(200);
+      expect(res.entries).toEqual([flatName('Ha', 1), flatName('Ha', 2)]);
+    }
+    expect((await download({ ...sel, fits: { frameType: 'stack' } })).status).toBe(400);
+  });
+
+  it("writes the flat's filter and type into a real FITS flat, at the same size", async () => {
+    const cards = ['SIMPLE  =                    T', 'BITPIX  =                   16', 'NAXIS   =                    0', "BAYERPAT= 'RGGB'"];
+    const header = (cards.map(c => c.padEnd(80)).join('') + 'END'.padEnd(80)).padEnd(2880);
+    const original = Buffer.concat([Buffer.from(header, 'latin1'), Buffer.alloc(2880, 5)]);
+    const dir = path.join(getArchiveDir(null), 'CALI_FRAME', 'flat', 'cam_0');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'flat_gain_2_bin_1_ir_2.fits'), original);
+
+    const flat = (await listCalibrationCandidates()).find(c => c.type === 'flat' && c.folderName === 'CALI_FRAME')!;
+    expect(flat.filter).toBe('HO');
+    const link = await fetch(`${baseUrl}/api/v1/library/calibrations/download/link`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: flat.scope, folderName: flat.folderName, key: flat.key, share: { filter: 'HO' }, fits: { frameType: 'flat', filter: 'HO' } }),
+    });
+    const { data } = await link.json() as { data: { url: string } };
+    expect(data.url).toContain('frameType=flat');
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'neb-fits-')), 'set.zip');
+    fs.writeFileSync(file, Buffer.from(await (await fetch(`${baseUrl}${data.url}`)).arrayBuffer()));
+    const { entries } = await readZipDirectory(file);
+    const { openZipEntryStream } = await import('../../server/lib/library/zipReader');
+    const chunks: Buffer[] = [];
+    for await (const c of await openZipEntryStream(file, entries[0])) chunks.push(c as Buffer);
+    const copy = Buffer.concat(chunks);
+    expect(copy.length).toBe(original.length);
+    const text = copy.subarray(0, 2880).toString('latin1');
+    expect(text).toContain("FILTER  = 'HO      '");
+    expect(text).toContain("IMAGETYP= 'Flat Field'");
+    expect(copy.subarray(2880).equals(original.subarray(2880))).toBe(true);
+    // The library's file is untouched.
+    expect(fs.readFileSync(path.join(dir, 'flat_gain_2_bin_1_ir_2.fits')).equals(original)).toBe(true);
+  });
+});

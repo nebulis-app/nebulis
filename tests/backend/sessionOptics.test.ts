@@ -31,8 +31,8 @@ import {
   resolveSessionOptics,
   rigKey,
 } from '../../server/lib/library/sessionOptics';
+import { exposureSeconds } from '../../server/lib/telescopeFiles';
 import {
-  exposureSeconds,
   getLocalObservationDetail,
   getLocalObservations,
   getLocalSessions,

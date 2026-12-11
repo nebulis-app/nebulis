@@ -71,12 +71,11 @@ test.describe('Navigation', () => {
     await expect(page).toHaveURL('/settings');
   });
 
-  test('Help lives in the profile menu', async ({ page }) => {
+  test('the Help icon in the top bar opens the guide for the current page', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
-    await page.getByTitle('Profile & settings').click();
+    await page.goto('/planner');
     await page.getByRole('link', { name: 'Help', exact: true }).click();
-    await expect(page).toHaveURL('/help');
+    await expect(page).toHaveURL('/help?section=tour-planner');
   });
 
   test('should apply the night theme when Night is picked from the profile menu', async ({ page }) => {

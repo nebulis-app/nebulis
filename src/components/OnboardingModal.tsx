@@ -14,7 +14,7 @@ import {
 } from '../lib/telescopePresets';
 import { useTheme } from '../hooks/useTheme';
 import { stepReducer, initialStepState } from './onboarding/stepReducer';
-import { DEFAULT_IMPORT_INTERVAL_MINUTES } from './onboarding/OnboardingStep3';
+import { DEFAULT_IMPORT_INTERVAL_MINUTES } from './onboarding/importInterval';
 import { hostAddressError } from '../lib/hostAddress';
 import { OnboardingChrome } from './onboarding/OnboardingChrome';
 import { OnboardingSteps } from './onboarding/OnboardingSteps';

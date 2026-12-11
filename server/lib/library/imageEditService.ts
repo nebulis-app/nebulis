@@ -13,6 +13,7 @@ import { resolveLibraryFile } from './fileResolver.js';
 import { addProcessedImage, getProcessedImageFile, getProcessedImageRecord, processedImageMimeType, replaceProcessedImageFile } from './processed.js';
 import { replaceLibraryFile, ReplaceFileError } from './replaceFile.js';
 import { editedVariantTarget } from './editedVariant.js';
+import { registerEditedVariant } from './editedVariantRegister.js';
 import { renderEditedPicture } from './imageEdit.js';
 import type { ImageEditRequest } from './imageEditSchema.js';
 
@@ -105,6 +106,7 @@ export async function runImageEdit(request: ImageEditRequest, overlay?: Buffer):
       if (!save.date) throw new ImageEditError(400, 'INVALID_REQUEST', 'A new library picture needs a session date');
       const target = editedVariantTarget(save.objectId, save.date, ext);
       moveInto(tmp, target.destPath);
+      registerEditedVariant(save.objectId, save.date, target);
       return { kind: 'telescopeNew', objectId: save.objectId, date: save.date, filename: target.filename };
     }
     const notes = save.date ? 'Created with image editor' : '';

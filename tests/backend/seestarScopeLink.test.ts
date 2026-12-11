@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { extractConnectionKey, ApkKeyError, pemKeysInBinary } from '../../server/lib/seestar/apkKey.js';
@@ -427,5 +428,25 @@ describe('a telescope on firmware 10', () => {
     scope = await fakeScope(frame => ({ result: frame.method }), { verifyWith: KEY_A, firmware: '10', envelope: { msg_fmt: 'rpc2' } });
     link = new ScopeLink('127.0.0.1', { port: scope.port, key: () => KEY_A, requestTimeoutMs: 2000 });
     await expect(link.request('get_device_state')).rejects.toMatchObject({ kind: 'protocol', message: expect.stringContaining('Update Nebulis') });
+  });
+});
+
+describe('a telescope with no room for another connection', () => {
+  it('says so, rather than only that the connection closed', async () => {
+    // What an S50 Pro sends when it already holds as many connections as it allows, then it resets.
+    const server = net.createServer(socket => {
+      socket.on('error', () => undefined);
+      socket.once('data', () => {
+        socket.end(`${JSON.stringify({ Event: 'Alert', Msg: 'Exceed the maximum number of connections', Type: 'error', code: 429 })}\r\n`);
+      });
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const link = new ScopeLink('127.0.0.1', { port: (server.address() as net.AddressInfo).port });
+    try {
+      await expect(link.request('get_device_state')).rejects.toMatchObject({ kind: 'full', message: expect.stringContaining('too many connections') });
+    } finally {
+      link.close();
+      server.close();
+    }
   });
 });

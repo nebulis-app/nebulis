@@ -259,7 +259,7 @@ describe('the goal checks', () => {
 
 describe('the goal alert text', () => {
   it('names the object, the goal and the filter in every language', () => {
-    for (const lang of ['en', 'fr', 'de', 'es', 'nl'] as const) {
+    for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it'] as const) {
       const reached = formatAlert({
         type: 'goal.reached', occurredAt: '',
         data: { objectId: 'NGC891', objectName: 'NGC 891', filters: [{ filter: 'D1', goalSec: 10 * H, exposureSec: 10.2 * H }], complete: false },

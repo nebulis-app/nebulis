@@ -65,18 +65,30 @@ export const NETWORK_MOUNT_DIR = path.join(DATA_DIR, 'network-library-mount');
 
 const REACHABLE_TTL_MS = 5_000;
 const UNREACHABLE_TTL_MS = 5_000;
-const reachabilityCache = new Map<string, { reachable: boolean; checkedAt: number }>();
+const reachabilityCache = new Map<string, { reachable: boolean; checkedAt: number; latencyMs: number | null }>();
 
-async function isHostReachable(host: string): Promise<boolean> {
+interface HostProbe {
+  reachable: boolean;
+  /** True when this answer came from the 5 second cache, not a fresh TCP connect. */
+  cached: boolean;
+  /** Round trip of the TCP connect to port 445, null when it failed or the answer was cached from a failure. */
+  latencyMs: number | null;
+}
+
+async function probeHost(host: string): Promise<HostProbe> {
   const now = Date.now();
   const cached = reachabilityCache.get(host);
   if (cached && now - cached.checkedAt < (cached.reachable ? REACHABLE_TTL_MS : UNREACHABLE_TTL_MS)) {
-    return cached.reachable;
+    return { reachable: cached.reachable, cached: true, latencyMs: cached.latencyMs };
   }
   const latency = await tcpProbe(host, SMB_PORT, 2000);
   const reachable = latency !== null;
-  reachabilityCache.set(host, { reachable, checkedAt: now });
-  return reachable;
+  reachabilityCache.set(host, { reachable, checkedAt: now, latencyMs: latency });
+  return { reachable, cached: false, latencyMs: latency };
+}
+
+async function isHostReachable(host: string): Promise<boolean> {
+  return (await probeHost(host)).reachable;
 }
 
 /** Drop any cached reachability result (e.g. after the user edits the host). */
@@ -154,14 +166,29 @@ function windowsConnectKey(cfg: NetworkLibraryConfig): string {
 /** Forget the remembered Windows session, so the next connect runs `net use` again. */
 export function forgetWindowsNetworkLibrarySession(): void {
   windowsConnected = null;
+  windowsConnecting = null;
 }
+
+// Requests that arrive while a `net use` is running share it. Without that, every request in a burst
+// spawned its own net.exe (each up to 15 s) while the share was failing, which made a bad minute worse.
+// A failure is not remembered: the next request after it tries again, as it always has.
+let windowsConnecting: { key: string; promise: Promise<void> } | null = null;
 
 async function connectWindowsCached(cfg: NetworkLibraryConfig): Promise<void> {
   const key = windowsConnectKey(cfg);
   if (windowsConnected && windowsConnected.key === key && Date.now() - windowsConnected.at < WINDOWS_CONNECT_TTL_MS) return;
+  if (windowsConnecting && windowsConnecting.key === key) return windowsConnecting.promise;
   windowsConnected = null;
-  await connectWindowsRaw(cfg);
-  windowsConnected = { key, at: Date.now() };
+  const promise = connectWindowsRaw(cfg).then(() => {
+    windowsConnected = { key, at: Date.now() };
+  });
+  const attempt = { key, promise };
+  windowsConnecting = attempt;
+  try {
+    await promise;
+  } finally {
+    if (windowsConnecting === attempt) windowsConnecting = null;
+  }
 }
 
 async function connectWindowsRaw(cfg: NetworkLibraryConfig): Promise<void> {
@@ -306,21 +333,51 @@ export async function isNetworkLibraryMounted(): Promise<boolean> {
 
 // ─── Public connect (idempotent, never throws) ─────────────────────────────
 
+/** Why a connect attempt did not get as far as touching the share. */
+export type NetworkConnectFailure = 'not-configured' | 'unsupported-platform' | 'host-unreachable';
+
+export interface NetworkConnectResult {
+  /** False only when the host cannot be reached (or there is nothing to connect to). */
+  reachable: boolean;
+  /** Set when `reachable` is false. */
+  failure?: NetworkConnectFailure;
+  /** TCP 445 round trip in ms, when a fresh probe succeeded. */
+  probeMs?: number;
+  /** True when the reachability answer came from the 5 second cache. */
+  probeCached?: boolean;
+  /** Sanitized reason the `net use` / `mount_smbfs` step failed, when it did. The connect failure is not
+   *  fatal (a session from earlier may still work), so it is reported here rather than thrown. */
+  connectError?: string;
+}
+
+/** Windows prints "System error 1219 has occurred." on stderr. The number says why (1219 another session
+ *  with different credentials, 1326 wrong user or password, 53 path not found, 67 share not found). It
+ *  never contains the password, which only appears in the command line. */
+function windowsErrorCode(err: unknown): number | null {
+  if (!(err instanceof Error)) return null;
+  const match = /System error (\d+)/i.exec(`${err.message} ${stderrOf(err)}`);
+  return match ? Number(match[1]) : null;
+}
+
 /**
- * Best-effort connect. Returns false (with no native call) when the host isn't
- * reachable, so callers can skip filesystem I/O against a dead share instead of
- * hanging a bounded stat that still ties up a libuv thread. Returns true once
- * the host is reachable even if the connect step itself failed: the caller's
- * subsequent exists+marker check against the resolved path is the real
- * availability signal, same as a disconnected USB drive today.
+ * Connect, and say what happened. Same behavior as {@link ensureNetworkLibraryConnected}, which
+ * wraps it: nothing here throws, and `reachable` stays true when the host answers even if the
+ * native connect step failed, because the caller's folder and marker checks are the real signal.
  */
-export async function ensureNetworkLibraryConnected(cfg: NetworkLibraryConfig): Promise<boolean> {
-  if (!cfg.host || !cfg.share) return false;
-  if (process.platform !== 'win32' && process.platform !== 'darwin') return false;
+export async function connectNetworkLibrary(cfg: NetworkLibraryConfig): Promise<NetworkConnectResult> {
+  if (!cfg.host || !cfg.share) return { reachable: false, failure: 'not-configured' };
+  if (process.platform !== 'win32' && process.platform !== 'darwin') {
+    return { reachable: false, failure: 'unsupported-platform' };
+  }
 
-  const reachable = await isHostReachable(cfg.host);
-  if (!reachable) return false;
+  const probe = await probeHost(cfg.host);
+  if (!probe.reachable) return { reachable: false, failure: 'host-unreachable', probeCached: probe.cached };
 
+  const result: NetworkConnectResult = {
+    reachable: true,
+    probeCached: probe.cached,
+    ...(probe.latencyMs !== null ? { probeMs: probe.latencyMs } : {}),
+  };
   try {
     if (process.platform === 'win32') {
       await connectWindowsCached(cfg);
@@ -331,9 +388,23 @@ export async function ensureNetworkLibraryConnected(cfg: NetworkLibraryConfig): 
     // Never log err.message directly here: execFile's "Command failed: ..."
     // message includes the full argv, which embeds the plaintext password for
     // both net use and mount_smbfs. Log the sanitized reason instead.
-    log.warn({ host: cfg.host, share: cfg.share, reason: extractReason(err) }, '[libraryNetwork] connect attempt failed');
+    const code = windowsErrorCode(err);
+    result.connectError = code === null ? extractReason(err) : `${extractReason(err)} (net use error ${code})`;
+    log.warn({ host: cfg.host, share: cfg.share, reason: result.connectError }, '[libraryNetwork] connect attempt failed');
   }
-  return true;
+  return result;
+}
+
+/**
+ * Best-effort connect. Returns false (with no native call) when the host isn't
+ * reachable, so callers can skip filesystem I/O against a dead share instead of
+ * hanging a bounded stat that still ties up a libuv thread. Returns true once
+ * the host is reachable even if the connect step itself failed: the caller's
+ * subsequent exists+marker check against the resolved path is the real
+ * availability signal, same as a disconnected USB drive today.
+ */
+export async function ensureNetworkLibraryConnected(cfg: NetworkLibraryConfig): Promise<boolean> {
+  return (await connectNetworkLibrary(cfg)).reachable;
 }
 
 // ─── Test connection (surfaces the real error, for the Settings UI) ───────

@@ -144,6 +144,17 @@ describe('calibration sets (nebulis-app/nebulis#138)', () => {
       ['Flats_cam0_L_16deg', { filter: 'L', cameraAngleDeg: 16 }],
       ['Flats_cam0_L_196deg', { filter: 'L', cameraAngleDeg: 196 }],
     ]);
+    // The group's filter, for the flats' FILTER card in the copies (nebulis-app/nebulis#153).
+    expect(bundles.map((b: { groupFilter: string | null }) => b.groupFilter)).toEqual(['HO', 'VIS', 'L', 'L']);
+  });
+
+  it("asks /library/file for a light's copy under the plan's filter (nebulis-app/nebulis#153)", () => {
+    expect(core.lightFits({ filter: 'Duo-Band', planFilter: 'HO' })).toEqual({ frameType: 'light', filter: 'HO' });
+    expect(core.lightFits({ filter: 'L' })).toEqual({ frameType: 'light', filter: 'L' });
+    expect(core.lightFits({})).toEqual({ frameType: 'light', filter: null });
+    expect(core.libraryFileEndpoint('NGC 1499/a b.fits', { frameType: 'light', filter: 'H&O' }))
+      .toBe('/api/v1/library/file?path=NGC%201499%2Fa%20b.fits&frameType=light&filter=H%26O');
+    expect(core.libraryFileEndpoint('a.fits', null)).toBe('/api/v1/library/file?path=a.fits');
   });
 });
 
@@ -453,6 +464,52 @@ describe('the size of a download, and the room on the disk (jjmartres/nebulis#99
       .toEqual({ text: 'Nothing to download: the ticked nights are here already, with their calibration.', warn: false });
   });
 
+  const NIGHT3 = '2026-02-21';
+  /** The library's own sub-frame count of each night, as the sessions list gives it. */
+  const SESSIONS = [{ date: NIGHT1, subFrameCount: 2 }, { date: NIGHT2, subFrameCount: 1 }, { date: NIGHT3, subFrameCount: 0 }];
+  /** The server answers 404 NO_FILES, not an empty list, when nothing of the pick matches. */
+  const noFiles = (message: string) => () => { throw Object.assign(new Error(message), { code: 'NO_FILES', status: 404 }); };
+
+  it('names the ticked nights the library has no sub-frame of', () => {
+    const { m, client } = setup();
+    const est = m.estimateDownload(client, OBJ, { ...PICK, dates: [NIGHT1, NIGHT2, NIGHT3] }, { calibrations: false, sessions: SESSIONS }, roomy);
+    expect(est.emptyNights).toEqual([NIGHT3]);
+    expect(m.downloadSizeText(est).text).toBe('To download: 3 sub-frame(s), 600.0 MB. 97.66 GB free on the disk. ' +
+      `${NIGHT3} has no sub-frames in the library: link or import the folder again with sub-frames.`);
+    expect(m.emptyNightsText([])).toBe('');
+    // The window hands over the nights' counts; without them no night is ever called empty.
+    expect(DIALOG_SOURCE).toContain('sessions: this.currentSessions });');
+  });
+
+  it('does not call a night empty when the filters or Kept sub-frames only leave it out', () => {
+    const { m, client } = setup();
+    client.listSubframes = () => FILES.filter(f => f.night === NIGHT1);
+    const est = m.estimateDownload(client, OBJ, PICK, { calibrations: false, sessions: SESSIONS }, roomy);
+    expect(est.emptyNights).toEqual([]);
+    expect(m.downloadSizeText(est).text).not.toContain('in the library');
+  });
+
+  it('says why there is nothing to download when the server finds no file', () => {
+    const { m, client } = setup();
+    client.listSubframes = noFiles('No subframes found for the selected sessions');
+    const hidden = m.estimateDownload(client, OBJ, PICK, { sessions: SESSIONS }, roomy);
+    expect(hidden.calibration).toBeNull();
+    expect(m.downloadSizeText(hidden)).toEqual({ warn: false,
+      text: 'Nothing to download: no sub-frame of the ticked nights matches the filters and Kept sub-frames only.' });
+
+    const empty = m.estimateDownload(client, OBJ, { ...PICK, dates: [NIGHT3] }, { sessions: SESSIONS }, roomy);
+    expect(m.downloadSizeText(empty)).toEqual({ warn: false, text: 'Nothing to download. ' +
+      `${NIGHT3} has no sub-frames in the library: link or import the folder again with sub-frames.` });
+  });
+
+  it('still reports files gone from disk, and any other failure', () => {
+    const { m, client } = setup();
+    client.listSubframes = noFiles('The 2 sub-frame(s) of the selected sessions are no longer on disk: rescan the folder they came from');
+    expect(() => m.estimateDownload(client, OBJ, PICK, { sessions: SESSIONS }, roomy)).toThrow('rescan');
+    client.listSubframes = () => { throw Object.assign(new Error('The server could not list the sub-frames'), { code: 'API_ERROR' }); };
+    expect(() => m.estimateDownload(client, OBJ, PICK, { sessions: SESSIONS }, roomy)).toThrow('could not list');
+  });
+
   it('reads the free room from df on macOS and Linux, and from PowerShell on Windows', () => {
     const { parseFreeSpace } = loadCore();
     const mac = 'Filesystem   1024-blocks      Used Available Capacity  Mounted on\n' +
@@ -474,6 +531,15 @@ describe('the size of a download, and the room on the disk (jjmartres/nebulis#99
     const script = Buffer.from(win.args[3], 'base64').toString('utf16le');
     expect(script).toContain("Get-Item -LiteralPath 'C:/Users/O''Brien/Astro'");
     expect(script).toContain('.PSDrive');
+  });
+
+  // PowerShell closes a single-quoted string on the curly quotes too, so each one has to be doubled:
+  // a folder named after an object from the server could otherwise run as part of the script.
+  it.each(['\u2018', '\u2019', '\u201A', '\u201B'])('keeps a folder name with the quote %s inside the PowerShell string', (q) => {
+    const { freeSpaceCommand } = loadCore();
+    const win = freeSpaceCommand('MSWindows', `C:/Astro/x${q}; calc; ${q}`);
+    const script = Buffer.from(win.args[3], 'base64').toString('utf16le');
+    expect(script).toContain(`-LiteralPath 'C:/Astro/x${q}${q}; calc; ${q}${q}').PSDrive`);
   });
 
   it('measures the room of the nearest folder that exists, as the download creates the rest', () => {
@@ -537,6 +603,11 @@ describe('the downloaded folders, for WBPP (jjmartres/nebulis#102)', () => {
     const [cmd] = core.copyTextCommands('MSWindows', "C:/Users/O'Brien/lights");
     expect(cmd.program).toBe('powershell');
     expect(Buffer.from(cmd.args[3], 'base64').toString('utf16le')).toBe("Set-Clipboard -Value 'C:/Users/O''Brien/lights'");
+  });
+
+  it('doubles the curly quotes PowerShell also closes a string on', () => {
+    const [cmd] = core.copyTextCommands('MSWindows', 'C:/Astro/\u2018a\u2019; calc; \u201Ab\u201B');
+    expect(Buffer.from(cmd.args[3], 'base64').toString('utf16le')).toBe("Set-Clipboard -Value 'C:/Astro/\u2018\u2018a\u2019\u2019; calc; \u201A\u201Ab\u201B\u201B'");
   });
 
   it('hands the path to the shell as an argument on Linux, so nothing in it runs', () => {
@@ -700,7 +771,7 @@ describe('the picture to publish and the chosen object (jjmartres/nebulis#100)',
     // M31's field sent to M42.
     const far = m.publishTargetCheck(M42, { ra: 10.68, dec: 41.27, radius: 0.8 });
     expect(far.inField).toBe(false);
-    expect(far.text).toMatch(/^The picture's astrometric solution puts its centre \d+(\.\d)?° away from Orion Nebula, which is outside the picture \(1\.5° at most\)/);
+    expect(far.text).toMatch(/^The picture's astrometric solution puts its center \d+(\.\d)?° away from Orion Nebula, which is outside the picture \(1\.5° at most\)/);
     // A large object reaches past the picture's corner.
     expect(m.publishTargetCheck(M42, { ra: 83.82, dec: -3.6, radius: 0.8 }).inField).toBe(false);
     expect(m.publishTargetCheck(M42, { ra: 83.82, dec: -4.0, radius: 0.8 }).inField).toBe(true);
@@ -713,7 +784,7 @@ describe('the picture to publish and the chosen object (jjmartres/nebulis#100)',
     expect(m.viewSkyPosition({ isNull: false, window: { hasAstrometricSolution: false }, image: { width: 10, height: 10 } })).toBeNull();
   });
 
-  it('reads the picture\'s centre and corner from its solution, or its reference point', () => {
+  it('reads the picture\'s center and corner from its solution, or its reference point', () => {
     const solved = evalPjsr(CORE_SOURCE, {
       Settings: { read: () => undefined, write: () => {} }, console: { writeln: () => {} }, File: { homeDirectory: '/home/astro' },
       Point: class { x: number; y: number; constructor(x: number, y: number) { this.x = x; this.y = y; } },
@@ -760,5 +831,85 @@ describe('a picture\'s processing history, sent with it (jjmartres/nebulis#101)'
     expect(DIALOG_SOURCE).toContain('publishChecks.add(this.publishHistoryCheck)');
     expect(DIALOG_SOURCE).toContain('history: this.publishHistoryCheck.checked');
     expect(CORE_SOURCE).toContain('SETTINGS_MODULE + "/PublishHistory"');
+  });
+});
+
+describe('the Calibration Library tab: one row per filter of a set of flats (nebulis-app/nebulis#139)', () => {
+  const m = loadCore();
+  const files = ['flat_gain_2_bin_1_ir_0.fits', 'flat_gain_2_bin_1_ir_1.fits', 'flat_gain_2_bin_1_ir_2.fits']
+    .map(n => ({ name: `cam_0/${n}`, size: 10 }));
+  const entry = { scope: 's1', folderName: 'CALI_FRAME', key: 'flat|cam_0', name: 'Flats (DWARF 3 - bin 1, gain 2)', groupKey: 'g',
+    filter: 'VIS, Astro, HO', filters: ['VIS', 'Astro', 'HO'], fileCount: 3, bytes: 30, files, exposure: null };
+  const shares = ['VIS', 'Astro', 'HO'].map((filter, i) => ({ name: `Flats_cam0_${filter}`, filter, cameraAngleDeg: null,
+    fileCount: 1, bytes: 10, fileNames: [files[i].name] }));
+
+  it('splits a set the server splits, each row with its share, its files and its own id', () => {
+    const rows = m.calibrationSetRows(entry, shares);
+    expect(rows.map((r: { name: string; filter: string; share: unknown; files: unknown[] }) => [r.name, r.filter, r.share, r.files.length])).toEqual([
+      ['Flats (DWARF 3 - bin 1, gain 2) VIS', 'VIS', { filter: 'VIS', cameraAngleDeg: null }, 1],
+      ['Flats (DWARF 3 - bin 1, gain 2) Astro', 'Astro', { filter: 'Astro', cameraAngleDeg: null }, 1],
+      ['Flats (DWARF 3 - bin 1, gain 2) HO', 'HO', { filter: 'HO', cameraAngleDeg: null }, 1],
+    ]);
+    expect(new Set(rows.map(m.calibrationRowId)).size).toBe(3);
+    expect(m.calibrationSetRows(entry, undefined)).toEqual([entry]);
+    expect(m.calibrationSetRows(entry, [shares[0]])).toEqual([entry]);
+  });
+
+  it('ticks only the plan\'s share: the HO lights tick the HO row, not VIS or Astro', () => {
+    const rows = m.calibrationSetRows(entry, shares);
+    const ho = { type: 'flat', scope: 's1', folderName: 'CALI_FRAME', key: 'flat|cam_0', share: { filter: 'HO', cameraAngleDeg: null } };
+    const ids = m.calibrationRowIdsOf(ho);
+    expect(rows.filter((r: object) => ids.includes(m.calibrationRowId(r))).map((r: { filter: string }) => r.filter)).toEqual(['HO']);
+    // The plan may know an angle from the FITS header that the list does not: the row is still found.
+    const angled = m.calibrationRowIdsOf({ ...ho, share: { filter: 'HO', cameraAngleDeg: 12 } });
+    expect(rows.filter((r: object) => angled.includes(m.calibrationRowId(r))).map((r: { filter: string }) => r.filter)).toEqual(['HO']);
+    // A set shown whole is ticked whole.
+    expect(m.calibrationRowIdsOf(ho)).toContain(m.calibrationRowId(entry));
+  });
+
+  it('shows no exposure as "-", not "nulls"', () => {
+    expect(m.calibrationExposureText(null)).toBe('-');
+    expect(m.calibrationExposureText(undefined)).toBe('-');
+    expect(m.calibrationExposureText(30)).toBe('30s');
+    expect(m.calibrationExposureText(0)).toBe('0s');
+  });
+
+  it('downloads a row\'s share, and keeps the ticks by row', () => {
+    expect(DIALOG_SOURCE).toContain('requestCalibrationDownloadLink(grp.scope, grp.folderName, grp.key, grp.share || null)');
+    expect(DIALOG_SOURCE).toContain('calibrationRowIdsOf(match.bundles[b])');
+    expect(DIALOG_SOURCE).not.toMatch(/calChecked\[calibrationSetId/);
+    expect(DIALOG_SOURCE).not.toContain('grp.exposure + "s');
+    expect(CORE_SOURCE).toContain('calibrationSetRows(entry, sg.shares)');
+  });
+});
+
+describe('Publish: the nights it was made from (nebulis-app/nebulis#149)', () => {
+  const { manifestNights, publishNightTicks } = loadCore();
+  const DATES = ['2026-01-10', '2026-01-12', '2026-02-21'];
+
+  it('reads the downloaded nights from the object\'s manifest.json, and nothing from another object\'s or a broken one', () => {
+    const text = JSON.stringify({ objectId: 'ngc-1499', nights: ['2026-02-21', '2026-01-10'] });
+    expect(manifestNights(text, 'ngc-1499')).toEqual(['2026-01-10', '2026-02-21']);
+    expect(manifestNights(text, 'ngc-6888')).toEqual([]);
+    expect(manifestNights('{not json', 'ngc-1499')).toEqual([]);
+    expect(manifestNights('', 'ngc-1499')).toEqual([]);
+    expect(manifestNights(JSON.stringify({ objectId: 'ngc-1499' }), 'ngc-1499')).toEqual([]);
+  });
+
+  it('ticks the downloaded nights, not the ones ticked in the Library tab', () => {
+    // All nights ticked in the Library tab, only 2026-02-21 downloaded: made from that one.
+    expect(publishNightTicks(DATES, ['2026-02-21'], DATES, {}))
+      .toEqual({ '2026-01-10': false, '2026-01-12': false, '2026-02-21': true });
+  });
+
+  it('falls back to the Library tab\'s ticks when none of the object\'s nights was downloaded', () => {
+    expect(publishNightTicks(DATES, [], ['2026-01-12'], {}))
+      .toEqual({ '2026-01-10': false, '2026-01-12': true, '2026-02-21': false });
+    expect(publishNightTicks(DATES, ['2025-12-01'], ['2026-01-12'], {})['2026-01-12']).toBe(true);
+  });
+
+  it('keeps a tick changed by hand, either way', () => {
+    expect(publishNightTicks(DATES, ['2026-02-21'], DATES, { '2026-02-21': false, '2026-01-10': true }))
+      .toEqual({ '2026-01-10': true, '2026-01-12': false, '2026-02-21': false });
   });
 });

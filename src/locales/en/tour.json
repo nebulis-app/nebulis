@@ -59,7 +59,7 @@
     "done": {
       "title": "You are ready",
       "body": "That is the whole loop: connect one telescope, let the imports run, find a target in Explore, plan clear nights in the Planner, and enjoy the finished images in the Gallery.",
-      "hint": "Lost later? Help and Settings are under your profile in the top-right, and this tour is always one click away."
+      "hint": "Lost later? Help (the question mark) and Settings are in the top-right, and this tour is always one click away."
     }
   }
 }

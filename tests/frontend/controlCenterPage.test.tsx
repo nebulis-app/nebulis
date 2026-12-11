@@ -89,7 +89,7 @@ describe('telescope switcher', () => {
   });
 
   it('reads in every language', async () => {
-    for (const lang of ['de', 'es', 'fr', 'nl']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it']) {
       await loadLanguage(lang);
       expect(page(<TelescopeSwitcher isDark scopes={list} activeId="seestar-2" search="" />)).not.toMatch(/telescopeControl\./);
     }
@@ -98,18 +98,33 @@ describe('telescope switcher', () => {
 });
 
 describe('control center page', () => {
-  it('says how to add a Seestar when there is none', () => {
+  it('says how to add a telescope when there is none, naming what each kind gets', () => {
     const client = new QueryClient();
     client.setQueryData(['telescopes'], [{ id: 'd1', name: 'Dwarf', kind: 'dwarf-3', archivedAt: null }]);
     const markup = page(<ControlCenter />, client);
-    for (const text of ['No Seestar set up yet', 'Open Settings']) expect(markup).toContain(text);
+    for (const text of ['Add a telescope to use Control', 'Seestar', 'ASIAIR', 'Open Settings']) expect(markup).toContain(text);
     expect(markup).toContain('href="/settings?tab=hardware"');
+    expect(markup).not.toContain('Ask an admin');
   });
 
   it('does not list an archived Seestar', () => {
     const client = new QueryClient();
     client.setQueryData(['telescopes'], [{ id: 's1', name: 'Old S50', kind: 'seestar-s50', archivedAt: 1700000000000, color: '#fff', model: '' }]);
-    expect(page(<ControlCenter />, client)).toContain('No Seestar set up yet');
+    expect(page(<ControlCenter />, client)).toContain('Add a telescope to use Control');
+  });
+
+  // The suite renders without a signed-in admin, which is what a viewer gets.
+  it('tells a non-admin whose only device is an ASIAIR to ask an admin, not to add one', async () => {
+    const client = new QueryClient();
+    client.setQueryData(['telescopes'], [{ id: 'x', name: 'Rig', kind: 'asiair', archivedAt: null, color: '#fff', model: '' }]);
+    const markup = page(<ControlCenter />, client);
+    expect(markup).toContain('Ask an admin');
+    expect(markup).not.toContain('Add a telescope');
+    expect(markup).not.toContain('href="/settings?tab=hardware"');
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'en']) {
+      await loadLanguage(lang);
+      expect(page(<ControlCenter />, client)).not.toMatch(/telescopeControl\./);
+    }
   });
 });
 
@@ -179,7 +194,7 @@ describe('side by side', () => {
     );
     const markup = render();
     expect(markup).toContain('href="/control/a?with=b"');
-    for (const lang of ['de', 'es', 'fr', 'nl', 'en']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'en']) {
       await loadLanguage(lang);
       expect(render()).not.toMatch(/telescopeControl\./);
     }

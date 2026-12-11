@@ -389,7 +389,8 @@
       "add": "Alias hinzufügen",
       "cancel": "Abbrechen",
       "save": "Aliase speichern",
-      "saveFailed": "Die Aliase konnten nicht gespeichert werden."
+      "saveFailed": "Die Aliase konnten nicht gespeichert werden.",
+      "chained": "„{{target}}“ ist selbst ein Alias, für „{{next}}“. Aliasse werden nur einmal angewendet, daher zählen Dateien namens „{{alias}}“ als „{{target}}“: Lassen Sie diesen auf „{{next}}“ verweisen, um sie zusammen zu zählen."
     },
     "processing": {
       "title": "Verarbeitung",
@@ -807,7 +808,8 @@
     "pillPinned": "{{detail}}: manuell als zu verwendende Verbindung festgelegt",
     "pillActive": "{{detail}}: aktive Verbindung für dieses {{noun}} gerade jetzt",
     "pillInactive": "{{detail}}: konfiguriert, aber gerade nicht die aktive Verbindung",
-    "controlTelescope": "Dieses Teleskop steuern"
+    "controlTelescope": "Dieses Teleskop steuern",
+    "trends": "Verlauf über die Nächte"
   },
   "addTelescopeModal": {
     "editTitle": "{{name}} bearbeiten",
@@ -1729,6 +1731,13 @@
     "secretClear": "Schlüssel entfernen",
     "eventsLabel": "Ereignisse",
     "event": {
+      "asiair": {
+        "trouble": {
+          "short": "ASIAIR-Problem",
+          "label": "ASIAIR-Nacht läuft schief",
+          "help": "Während ein ASIAIR aufnimmt: Guiding verloren oder gestoppt während der Lights, Autofokus fehlgeschlagen oder Fokus driftet (Autofokus-Sterne deutlich größer als beim ersten der Nacht), und erneut, wenn es vorbei ist. Nebulis hört dem ASIAIR nachts nur zu, solange dies aktiv ist; es wird nichts an ihn gesendet."
+        }
+      },
       "night": {
         "clear": {
           "short": "Klare Nacht",
@@ -1964,6 +1973,7 @@
     "unreachableHelp": "Nebulis erreicht das Teleskop unter {{host}} nicht. Prüfe, ob es eingeschaltet ist und im selben Netzwerk hängt.",
     "connect": "Verbinden",
     "connecting": "Verbinde...",
+    "retry": "Erneut versuchen",
     "disconnect": "Trennen",
     "stop": "Stopp",
     "status": {
@@ -2615,7 +2625,7 @@
           "link": {
             "title": "Verbindung zum Teleskop",
             "hint": "Nebulis erreicht das Teleskop nicht, oder es ist nicht verbunden. Drücke oben auf Verbinden.",
-            "hintUnreachable": "Das Teleskop antwortet nicht, daher ist Verbinden noch nicht verfügbar. Prüfen Sie, ob es eingeschaltet und im selben Netzwerk wie Nebulis ist. Wenn sein Bild weiter aktualisiert wird, während dies rot bleibt, sieht Nebulis das Teleskop, kann aber nicht mit ihm sprechen: Der Grund steht oben unter Nicht erreichbar."
+            "hintUnreachable": "Das Teleskop antwortet nicht. Nebulis versucht es aber weiter, und Erneut versuchen oben fragt sofort nach. Prüfen Sie, ob es eingeschaltet und im selben Netzwerk wie Nebulis ist. Wenn sein Bild weiter aktualisiert wird, während dies rot bleibt, sieht Nebulis das Teleskop, kann aber nicht mit ihm sprechen: Der Grund steht oben unter Nicht erreichbar."
           },
           "control": {
             "title": "Steuerkanal",
@@ -3072,8 +3082,11 @@
       "offline": "Offline",
       "checking": "Wird geprüft",
       "manage": "Teleskope verwalten",
-      "emptyTitle": "Noch kein Seestar eingerichtet",
-      "emptyBody": "Die Steuerzentrale arbeitet mit einem Seestar in deinem Netzwerk. Füge in den Einstellungen einen hinzu und komm dann hierher zurück.",
+      "emptyTitle": "Füge ein Teleskop hinzu, um die Steuerung zu nutzen",
+      "emptySeestar": "Aufnahmen von hier aus starten, stoppen und planen.",
+      "emptyAsiair": "Die Nacht live verfolgen. Gesteuert wird weiter in der ASIAIR-App.",
+      "adminTitle": "Bitte einen Admin, den ASIAIR anzusehen",
+      "adminBody": "Die Live-Ansicht des ASIAIR ist nur für Admins.",
       "emptyButton": "Einstellungen öffnen"
     },
     "stage": {

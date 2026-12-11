@@ -92,6 +92,8 @@ export interface LibraryLocation {
   path: string;
   isDefault: boolean;
   available: boolean;
+  /** Why the library is unavailable, in English, for support. Absent while it is available. */
+  unavailable?: { step: string; detail: string; connectError?: string };
   libraryId: string;
   locationType: 'local' | 'network';
   /** The built-in location ({DATA_DIR}/library) — lets the UI offer a

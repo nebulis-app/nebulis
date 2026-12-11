@@ -97,6 +97,36 @@ export const ASIAIR_CALIBRATION_WALK = { maxDepth: 3, skipRepeatedSegments: true
  *  marker that we are looking at ASIAIR media rather than a bare share. */
 const ASIAIR_USB_ROOT = 'ASIAir';
 
+/**
+ * The panel suffix the ASIAIR gives each panel of a mosaic plan: one Plan
+ * target per panel, named `<Target>_<row>-<col>` (`M 31_1-1`), and its frames
+ * carry the same name (`Light_M 31_1-1_120.0s_Bin1_..._0012.fit`). A
+ * single-panel target carries no suffix. Seen on a real mosaic plan; ZWO
+ * documents nothing, and the row/column order follows the third-party
+ * planner that copies the app's naming (github.com/dgsgc/asiair-mosaic-planner).
+ *
+ * The underscore is required. A space-separated tail is a catalog designation
+ * as often as not: planetary nebulae are named `M 2-9`, `Hu 1-2`, `Me 2-1`.
+ */
+const ASIAIR_PANEL_SUFFIX = /_([1-9]\d?)-([1-9]\d?)$/;
+
+/**
+ * The target a mosaic panel folder belongs to, as the `_mosaic` variant every
+ * other device's mosaics use (SeeStar's `M31_mosaic`, Dwarf's `mosaicTarget`).
+ * Every panel of one mosaic resolves to the same name, so they become one
+ * object instead of each landing in the plain target with its other frames.
+ * Returns null for a name that is not a panel.
+ *
+ *   NGC 7000_1-2 -> NGC 7000_mosaic
+ *   M42          -> null
+ */
+export function asiairMosaicTarget(folderName: string): string | null {
+  const panel = folderName.match(ASIAIR_PANEL_SUFFIX);
+  if (!panel) return null;
+  const base = folderName.slice(0, panel.index).trim();
+  return base ? `${base}_mosaic` : null;
+}
+
 /** DiscoveredObject augmented with where this target's files actually live.
  *  One target can appear in Autorun, Plan and Live at once; they are one
  *  object to the user, so discovery unions them. */
@@ -197,6 +227,12 @@ async function listDirSafe(dir: string, profile: TelescopeProfile, context: stri
  * space-stripped name so `M 42` from Autorun and `M42` from Plan converge.
  * The first raw spelling seen wins as the display name, matching how the
  * SeeStar path treats folder names.
+ *
+ * The panel folders of a mosaic (`NGC 7000_1-1`, `NGC 7000_1-2`, ...) are
+ * unioned the same way, under `NGC 7000_mosaic` (see `asiairMosaicTarget`).
+ * Loose files are left alone: their target comes from the filename, which may
+ * have every space turned into an underscore, so `M 2-9` and a panel suffix
+ * can no longer be told apart.
  */
 export async function discoverAsiairObjects(profile: TelescopeProfile): Promise<AsiairDiscoveredObject[]> {
   const root = await resolveAsiairRoot(profile);
@@ -216,6 +252,12 @@ export async function discoverAsiairObjects(profile: TelescopeProfile): Promise<
     else obj._asiairSources = [source];
   };
 
+  const addTargetFolder = (folderName: string, source: AsiairSource): void => {
+    const mosaic = asiairMosaicTarget(folderName);
+    if (mosaic) debugLog('walker:asiair', `"${folderName}" is a panel of mosaic "${mosaic}"`);
+    addSource(mosaic ?? folderName, source);
+  };
+
   for (const mode of ASIAIR_MODE_FOLDERS) {
     const modeDir = findDir(rootEntries, mode);
     if (!modeDir) continue;
@@ -228,7 +270,7 @@ export async function discoverAsiairObjects(profile: TelescopeProfile): Promise<
 
     for (const entry of lightEntries) {
       if (entry.type === 'dir' && isObjectFolder(entry.name)) {
-        addSource(entry.name, { dir: path.posix.join(lightPath, entry.name), isLive: false });
+        addTargetFolder(entry.name, { dir: path.posix.join(lightPath, entry.name), isLive: false });
       }
     }
 
@@ -256,7 +298,7 @@ export async function discoverAsiairObjects(profile: TelescopeProfile): Promise<
     const livePath = path.posix.join(root, liveDir);
     for (const entry of await listDirSafe(livePath, profile, 'discover')) {
       if (entry.type === 'dir' && isObjectFolder(entry.name)) {
-        addSource(entry.name, { dir: path.posix.join(livePath, entry.name), isLive: true });
+        addTargetFolder(entry.name, { dir: path.posix.join(livePath, entry.name), isLive: true });
       }
     }
   }

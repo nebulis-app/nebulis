@@ -80,6 +80,9 @@ export interface LinkedSource {
   refreshIntervalMin: number | null;
   /** The link's own options, as the JSON the server stores. Read with `linkOptionsOf`. */
   importOptions: string | null;
+  /** The telescope the folder was shot with; null is "not sure / mixed sources". */
+  telescopeId: string | null;
+  opticalConfigId: string | null;
 }
 
 /** What a linked folder was linked with: whether sub-frames are indexed, and whether they are measured at night. */
@@ -117,6 +120,8 @@ interface CommitOptions extends LinkOptions {
   refreshIntervalMin?: number | null;
   /** Measure the folder's sub-frames during the nightly maintenance. */
   analyzeFrames?: boolean;
+  telescopeId?: string | null;
+  opticalConfigId?: string | null;
 }
 
 /** Dry run: what would linking this folder index? Reads only. */
@@ -137,7 +142,7 @@ export const getLinkedSources = () =>
   fetchJSON<{ sources: LinkedSource[] }>('/library/sources').then(r => r.sources);
 
 /** Change a linked folder's name and/or refresh schedule in one call. `refreshIntervalMin: null` is one-time. */
-export const updateLinkedSource = (id: string, update: { label?: string; refreshIntervalMin?: number | null; analyzeFrames?: boolean }) =>
+export const updateLinkedSource = (id: string, update: { label?: string; refreshIntervalMin?: number | null; analyzeFrames?: boolean; telescopeId?: string | null; opticalConfigId?: string | null }) =>
   fetchJSON<{ id: string; label: string; refreshIntervalMin: number | null }>(`/library/sources/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: JSON.stringify(update),

@@ -40,7 +40,7 @@ import { getPinnedCatalogSource } from '../lib/library/gallery.js';
 import { getAllPackStates } from '../lib/catalogPack/state.js';
 import { getById as getDsoById } from '../lib/dsoCatalog.js';
 import { getSharplessEntry } from '../lib/sharplessCatalog.js';
-import { prefetchSkyImage, fetchSkyCutout } from '../lib/skyImage.js';
+import { prefetchSkyImage, fetchSkyCutout, skyCacheHasRoom } from '../lib/skyImage.js';
 import {
   enrichObjectData,
   applyCatalogMetaToLibraryObject,
@@ -471,6 +471,17 @@ router.get('/:id/image', async (req: Request, res: Response) => {
       return;
     }
   } catch { /* not cached, fall through to resize */ }
+
+  // ── No room for another thumbnail: send the master as it is ──
+  // Not cacheable, so the client asks again and gets the real size once there is room.
+  if (!skyCacheHasRoom()) {
+    res.setHeader('Content-Type', master.contentType);
+    res.setHeader('Cache-Control', 'no-store');
+    const s = fs.createReadStream(master.path);
+    s.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    s.pipe(res);
+    return;
+  }
 
   // ── Resize from master via Sharp, cache to disk, stream result ──
   // fit: 'inside' preserves the master's aspect ratio without cropping —

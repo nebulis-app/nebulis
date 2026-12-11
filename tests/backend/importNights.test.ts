@@ -76,6 +76,41 @@ describe('a run that goes past 07:00', () => {
   });
 });
 
+describe('a millisecond exposure', () => {
+  // 2000 x 5 ms is ten seconds of exposure, not nearly three hours.
+  const lunar = (stamp: string) => `Stacked_2000_Moon_5ms_IRCUT_${stamp}.jpg`;
+  const datesOf = (objectId: string) => db.prepare<[string], { date: string }>(
+    'SELECT date FROM librarySessions WHERE objectId = ? ORDER BY date').all(objectId).map(r => r.date);
+
+  it('does not send a morning stack back to the night before', () => {
+    expect(night(lunar('20260521-090000'))).toBe('2026-05-21');
+  });
+
+  it('moves a session that was filed a day early back to its own day', () => {
+    const dir = seedObject('Moon');
+    const name = lunar('20260521-090000');
+    fs.writeFileSync(path.join(dir, name), 'x');
+    recordLibraryFiles([{ objectId: 'Moon', folderName: 'Moon', fileName: name, bytes: 1 }]);
+    stmts.addSession.run('Moon', '2026-05-20');
+
+    healLateStackNights();
+
+    expect(datesOf('Moon')).toEqual(['2026-05-21']);
+  });
+
+  it('keeps the earlier day when it has pictures of its own', () => {
+    const dir = seedObject('Sun');
+    const names = [lunar('20260610-210000'), lunar('20260611-090000')];
+    for (const name of names) fs.writeFileSync(path.join(dir, name), 'x');
+    recordLibraryFiles(names.map(fileName => ({ objectId: 'Sun', folderName: 'Sun', fileName, bytes: 1 })));
+    stmts.addSession.run('Sun', '2026-06-10');
+
+    healLateStackNights();
+
+    expect(datesOf('Sun')).toEqual(['2026-06-10', '2026-06-11']);
+  });
+});
+
 describe('a photo whose date is only in its EXIF data', () => {
   it('rolls an after-midnight shot back to the evening it belongs to', async () => {
     const file = path.join(TEST_DATA_DIR, 'photo.jpg');

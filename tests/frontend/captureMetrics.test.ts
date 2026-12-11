@@ -45,6 +45,11 @@ describe('buildCaptureMetrics', () => {
     expect(m.filter.value).toBe('LP');
   });
 
+  it('reads a millisecond stack as thousandths of a second', () => {
+    const m = byKey(build({ files: [stacked({ frameCount: 2000, exposure: '5ms' })] }));
+    expect(m.integration.value).toBe('10s');
+  });
+
   it('falls back to the stacked filename when there is no sidecar, and derives integration from it', () => {
     const m = byKey(build({ files: [stacked({ frameCount: 100, exposure: '30.0s', filter: 'IRCUT' })] }));
     expect(m.frames.value).toBe('100');

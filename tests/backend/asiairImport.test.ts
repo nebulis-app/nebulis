@@ -18,7 +18,7 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 
 import os from 'os';
 import { runImport, claimImportLock, releaseImportLock } from '../../server/lib/library/import';
-import { getLocalSessions } from '../../server/lib/library/observations';
+import { getLocalSessions, moveObservation, deleteLocalSession } from '../../server/lib/library/observations';
 import { getLibraryFilesForObject } from '../../server/lib/library/libraryFiles';
 import { createProfile, updateSettingsData, getProfileById } from '../../server/lib/telescopes';
 import { getArchiveDir } from '../../server/lib/library/archiveFolders';
@@ -59,8 +59,8 @@ function seedShare(): string {
   return root;
 }
 
-async function importShare(opts: { importSubFrames?: boolean } = {}): Promise<string> {
-  const profile = createProfile({
+async function importShare(opts: { importSubFrames?: boolean; profileId?: string } = {}): Promise<string> {
+  const profile = (opts.profileId ? getProfileById(opts.profileId) : null) ?? createProfile({
     name: 'ASIAIR Test',
     kind: 'asiair',
     connectionType: 'local',
@@ -182,5 +182,83 @@ describe('ASIAIR import', () => {
     expect(getLibraryFilesForObject('M42').map(r => r.fileName)).toContain(LIGHT_1);
 
     fs.rmSync(usbRoot, { recursive: true, force: true });
+  });
+
+  it('imports every panel of a mosaic plan into one mosaic variant, apart from the plain target', async () => {
+    // Panel folder and frame names shaped like a real ASIAIR mosaic plan's
+    // (`M 31_1-1`, `Light_M 31_1-1_120.0s_Bin1_None_gain100_20261202-210634_56.6deg_-8.0C_0012.fit`).
+    const plain = 'Light_NGC 7000_300.0s_Bin1_Ha_gain100_20241014-221500_56.6deg_-10.0C_0001.fit';
+    const panel11 = 'Light_NGC 7000_1-1_300.0s_Bin1_Ha_gain100_20241015-221500_56.6deg_-10.0C_0001.fit';
+    const panel12 = 'Light_NGC 7000_1-2_300.0s_Bin1_Ha_gain100_20241015-231500_56.6deg_-10.0C_0001.fit';
+    const write = (rel: string, name: string): void => {
+      fs.mkdirSync(path.join(sharePath, rel), { recursive: true });
+      fs.writeFileSync(path.join(sharePath, rel, name), name);
+    };
+    write(path.join('Autorun', 'Light', 'NGC 7000'), plain);
+    write(path.join('Plan', 'Light', 'NGC 7000_1-1'), panel11);
+    write(path.join('Plan', 'Light', 'NGC 7000_1-2'), panel12);
+
+    await importShare();
+
+    expect(getLibraryFilesForObject('NGC7000_mosaic').map(r => r.fileName).sort()).toEqual([panel11, panel12]);
+    expect(getLibraryFilesForObject('NGC7000').map(r => r.fileName)).toEqual([plain]);
+    expect(fs.existsSync(objDir('NGC 7000_1-1'))).toBe(false);
+    expect(fs.existsSync(objDir('NGC7000_1-1'))).toBe(false);
+  });
+
+  it('moves panel frames an earlier import filed under the plain target into the mosaic, without copying them again', async () => {
+    // Before panels were recognised, `NGC 7000_1-1` resolved to NGC7000: rebuild that state by importing with the
+    // fix, then moving the mosaic's nights back, the way they were filed. The rows keep their source paths.
+    const plain = 'Light_NGC 7000_300.0s_Bin1_Ha_gain100_20241015-201500_56.6deg_-10.0C_0001.fit';
+    const panel11 = 'Light_NGC 7000_1-1_300.0s_Bin1_Ha_gain100_20241015-221500_56.6deg_-10.0C_0001.fit';
+    const panel12 = 'Light_NGC 7000_1-2_300.0s_Bin1_Ha_gain100_20241016-221500_56.6deg_-10.0C_0001.fit';
+    const write = (rel: string, name: string): void => {
+      fs.mkdirSync(path.join(sharePath, rel), { recursive: true });
+      fs.writeFileSync(path.join(sharePath, rel, name), name);
+    };
+    write(path.join('Autorun', 'Light', 'NGC 7000'), plain);
+    write(path.join('Plan', 'Light', 'NGC 7000_1-1'), panel11);
+    write(path.join('Plan', 'Light', 'NGC 7000_1-2'), panel12);
+
+    const profileId = await importShare();
+    for (const night of getLocalSessions('NGC7000_mosaic').map(s => s.date)) moveObservation('NGC7000_mosaic', night, 'NGC7000');
+    expect(getLibraryFilesForObject('NGC7000').map(r => r.fileName).sort()).toEqual([plain, panel11, panel12].sort());
+    expect(getLibraryFilesForObject('NGC7000_mosaic')).toEqual([]);
+
+    await importShare({ profileId });
+
+    expect(getLibraryFilesForObject('NGC7000_mosaic').map(r => r.fileName).sort()).toEqual([panel11, panel12]);
+    expect(getLibraryFilesForObject('NGC7000').map(r => r.fileName)).toEqual([plain]);
+    // The night the plain frame shares with a panel stays on NGC7000 too.
+    expect(getLocalSessions('NGC7000').map(s => s.date)).toEqual(['2024-10-15']);
+    expect(getLocalSessions('NGC7000_mosaic').map(s => s.date).sort()).toEqual(['2024-10-15', '2024-10-16']);
+    const onDisk = (dir: string): string[] => fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter(e => e.isFile() && e.name.endsWith('.fit')).map(e => e.name).sort();
+    expect(onDisk(objDir('NGC7000'))).toEqual([plain]);
+    expect(onDisk(objDir('NGC7000_mosaic'))).toEqual([panel11, panel12]);
+  });
+
+  it('keeps a keep or reject, a favorite and a deletion when panel frames move to the mosaic', async () => {
+    const kept = 'Light_IC 1396_1-1_300.0s_Bin1_Ha_gain100_20241015-221500_56.6deg_-10.0C_0001.fit';
+    const deleted = 'Light_IC 1396_1-1_300.0s_Bin1_Ha_gain100_20241016-222500_56.6deg_-10.0C_0002.fit';
+    const dir = path.join(sharePath, 'Plan', 'Light', 'IC 1396_1-1');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const name of [kept, deleted]) fs.writeFileSync(path.join(dir, name), name);
+
+    // The old state: the panel frames under the plain target, one rejected and starred, the other's night deleted by the user.
+    const profileId = await importShare();
+    for (const night of getLocalSessions('IC1396_mosaic').map(s => s.date)) moveObservation('IC1396_mosaic', night, 'IC1396');
+    const rows = getLibraryFilesForObject('IC1396');
+    const keptPath = rows.find(r => r.fileName === kept)!.relPath;
+    db.prepare("INSERT INTO frameReview (relPath, keep, decidedAt) VALUES (?, 0, '2024-10-16T00:00:00Z')").run(keptPath);
+    db.prepare("INSERT INTO imageFavorites (imagePath, userId) VALUES (?, '')").run(keptPath);
+    deleteLocalSession('IC1396', '2024-10-16');
+
+    await importShare({ profileId });
+
+    const moved = getLibraryFilesForObject('IC1396_mosaic');
+    expect(moved.map(r => r.fileName)).toEqual([kept]);
+    expect(db.prepare('SELECT keep FROM frameReview WHERE relPath = ?').get(moved[0]!.relPath)).toEqual({ keep: 0 });
+    expect(db.prepare('SELECT 1 AS one FROM imageFavorites WHERE imagePath = ?').get(moved[0]!.relPath)).toEqual({ one: 1 });
   });
 });

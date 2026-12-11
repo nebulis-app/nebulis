@@ -33,7 +33,8 @@
         {
           "filter" : "Ha",
           "goalSec" : 7200,
-          "remainingSec" : 0
+          "remainingSec" : 0,
+          "snrHoursLeft" : 2.5
         }
       ],
       "id" : "M42",

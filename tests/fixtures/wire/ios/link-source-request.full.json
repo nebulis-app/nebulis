@@ -1,0 +1,15 @@
+{
+  "importFits" : true,
+  "importSubFrames" : true,
+  "label" : "Astro",
+  "overrides" : [
+    {
+      "action" : "assign",
+      "dirPath" : "M31",
+      "objectId" : "M31"
+    }
+  ],
+  "refreshIntervalMin" : 1440,
+  "rootPath" : "\/Volumes\/Astro",
+  "telescopeId" : "tel-1"
+}

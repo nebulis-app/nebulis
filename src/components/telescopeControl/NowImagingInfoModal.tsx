@@ -3,13 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { getPlannerCurve, getPlannerTargets, type DsoEntry, type PlannerTarget } from '../../lib/api/planner';
 import { getActiveSite } from '../../lib/api/sites';
 import { BEST_NOW_MIN_ALT } from '../../lib/bestNow';
-import { ControlObjectModal } from './ControlObjectModal';
+import { altAz } from '../../lib/altaz';
+import { ControlObjectModal, type ImageNowMosaic } from './ControlObjectModal';
 
 interface Props {
   isDark: boolean;
   /** Catalog id of the object the telescope is on. */
   objectId: string;
   onClose: () => void;
+  /** Image now and Framing & Mosaic in the popup. Left out for the object already being imaged. */
+  imaging?: { busy: boolean; blockedReason: string | null; error: string | null; start: (target: PlannerTarget, mosaic: ImageNowMosaic) => void };
 }
 
 type CurvePoint = { time: string; alt: number; az: number };
@@ -59,10 +62,10 @@ function targetFromCurve(entry: DsoEntry, curve: CurvePoint[], minAlt: number, n
 }
 
 /**
- * The same popup the Best now list opens, for the object the telescope is on, without its Image now actions. Its tonight figures come from
+ * The same popup the Best now list opens, for one object by name: the one the telescope is on, or one picked in the search. Its tonight figures come from
  * the Planner's list when the object is in it, and from the object's own altitude curve when it is not.
  */
-export function NowImagingInfoModal({ isDark, objectId, onClose }: Props) {
+export function NowImagingInfoModal({ isDark, objectId, onClose, imaging }: Props) {
   // Figures are as of the moment the popup opened.
   const [openedAt] = useState(() => Date.now());
   // The same queries (and keys) as the Best now list and the tonight card, so they are usually cached already.
@@ -86,8 +89,13 @@ export function NowImagingInfoModal({ isDark, objectId, onClose }: Props) {
     if (listed) return listed;
     const entry = curve.data?.entry;
     if (!entry || !Array.isArray(curve.data?.curve)) return null;
-    return targetFromCurve(entry, curve.data.curve, minAlt, openedAt);
-  }, [planner.data, curve.data, objectId, minAlt, openedAt]);
+    const fromCurve = targetFromCurve(entry, curve.data.curve, minAlt, openedAt);
+    // The curve covers only tonight, so in daytime its nearest point is not "now". Work that out from the site when there is one.
+    const { latitude, longitude } = site.data ?? {};
+    if (latitude == null || longitude == null) return fromCurve;
+    const { alt, az } = altAz(entry.ra, entry.dec, latitude, longitude, new Date(openedAt));
+    return { ...fromCurve, altNow: alt, azNow: az };
+  }, [planner.data, curve.data, site.data, objectId, minAlt, openedAt]);
 
   if (!target) return null;
   const p = planner.data;
@@ -98,6 +106,7 @@ export function NowImagingInfoModal({ isDark, objectId, onClose }: Props) {
       site={p?.observerLat != null && p.observerLon != null
         ? { lat: p.observerLat, lon: p.observerLon, timeZone: p.observerTimezone ?? undefined, moonIllumination: p.moonIllumination, minAlt }
         : null}
+      imaging={imaging && { ...imaging, start: mosaic => imaging.start(target, mosaic) }}
       onClose={onClose}
     />
   );

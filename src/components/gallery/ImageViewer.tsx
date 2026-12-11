@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Clock, Download, ImageOff, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Clock, Download, ImageOff, MoreHorizontal, Pencil, Star, Trash2 } from 'lucide-react';
 import { deleteLibraryFile, type LibraryImage } from '../../lib/api/library';
 import { isLinkedPath } from '../../lib/linkedPaths';
 import { LightboxFrame, LightboxPane } from '../lightbox/LightboxFrame';
@@ -46,6 +46,10 @@ interface ImageViewerProps {
   onDeleteImage?: (img: LibraryImage) => Promise<void>;
   /** The mark or unmark as processed move for a picture, or null when it has none. Omit to hide it. */
   markActionFor?: (img: LibraryImage) => ViewerMarkAction | null;
+  /** Makes a picture the object's own picture, or null when it cannot be one. Omit to hide the action. */
+  setAsGalleryFor?: (img: LibraryImage) => (() => void) | null;
+  /** True while a set-as-picture request is under way. */
+  settingGallery?: boolean;
 }
 
 /**
@@ -58,7 +62,7 @@ interface ImageViewerProps {
  * accessible dialog.
  */
 export function ImageViewer({
-  images: rawImages, initialIndex, isAdmin, onClose, onToggleFavorite, onEditImage, onDeleteImage, markActionFor,
+  images: rawImages, initialIndex, isAdmin, onClose, onToggleFavorite, onEditImage, onDeleteImage, markActionFor, setAsGalleryFor, settingGallery = false,
 }: ImageViewerProps) {
   const { t } = useTranslation('library');
   const queryClient = useQueryClient();
@@ -201,6 +205,7 @@ export function ImageViewer({
 
   const mark = useViewerMark(image && markActionFor ? markActionFor(image) : null, flash);
   const canDelete = isAdmin && !!image;
+  const setAsGallery = isAdmin && image && setAsGalleryFor ? setAsGalleryFor(image) : null;
   const canEdit = !!image && isAdmin && !!onEditImage && /\.(jpe?g|png|webp)$/i.test(image.name);
 
   useLightboxKeys({
@@ -259,6 +264,15 @@ export function ImageViewer({
         label: t('imageViewer.history'),
         icon: <Clock className="h-4 w-4" />,
         onSelect: () => setHistoryOpen(true),
+      }]
+      : []),
+    ...(setAsGallery
+      ? [{
+        key: 'gallery',
+        label: t('objectDetail.processedSection.setAsGallery'),
+        icon: <Star className="h-4 w-4" />,
+        onSelect: setAsGallery,
+        disabled: settingGallery,
       }]
       : []),
     ...(canDelete

@@ -20,6 +20,7 @@ vi.mock('../../server/lib/smbReachability', () => ({
 import {
   resolveNetworkLibraryPath,
   ensureNetworkLibraryConnected,
+  connectNetworkLibrary,
   testNetworkLibraryConnection,
   invalidateNetworkLibraryReachability,
   forgetWindowsNetworkLibrarySession,
@@ -162,3 +163,52 @@ describe('testNetworkLibraryConnection', () => {
     expect(execFileMock).not.toHaveBeenCalled();
   });
 });
+
+describe('connectNetworkLibrary', () => {
+  it('says the host was unreachable, not just false', async () => {
+    setPlatform('darwin');
+    tcpProbeMock.mockResolvedValue(null);
+    await expect(connectNetworkLibrary(cfg())).resolves.toMatchObject({ reachable: false, failure: 'host-unreachable' });
+  });
+
+  it('says nothing is configured, and when the platform has no network libraries', async () => {
+    setPlatform('darwin');
+    await expect(connectNetworkLibrary(cfg({ share: '' }))).resolves.toMatchObject({ reachable: false, failure: 'not-configured' });
+    setPlatform('linux');
+    await expect(connectNetworkLibrary(cfg())).resolves.toMatchObject({ reachable: false, failure: 'unsupported-platform' });
+  });
+
+  it('reports the Windows system error number from a failed net use, without the password', async () => {
+    setPlatform('win32');
+    tcpProbeMock.mockResolvedValue(12);
+    const err = Object.assign(new Error('Command failed: net use \\\\nas.local\\Photos hunter2 /user:alice'), {
+      stderr: 'System error 1219 has occurred.\nMultiple connections are not allowed.',
+    });
+    execFileMock.mockRejectedValue(err);
+    const result = await connectNetworkLibrary(cfg());
+    expect(result.reachable).toBe(true);
+    expect(result.connectError).toContain('1219');
+    expect(result.connectError).not.toContain('hunter2');
+  });
+});
+
+describe('a failing Windows connection', () => {
+  it('runs net use once for a burst of requests, not once per request', async () => {
+    setPlatform('win32');
+    tcpProbeMock.mockResolvedValue(12);
+    execFileMock.mockRejectedValue(new Error('net use failed'));
+    const results = await Promise.all([1, 2, 3, 4, 5].map(() => connectNetworkLibrary(cfg())));
+    expect(execFileMock).toHaveBeenCalledTimes(1);
+    expect(results.every(r => r.reachable && r.connectError !== undefined)).toBe(true);
+  });
+
+  it('still tries again on the next request after the burst', async () => {
+    setPlatform('win32');
+    tcpProbeMock.mockResolvedValue(12);
+    execFileMock.mockRejectedValue(new Error('net use failed'));
+    await connectNetworkLibrary(cfg());
+    await connectNetworkLibrary(cfg());
+    expect(execFileMock).toHaveBeenCalledTimes(2);
+  });
+});
+

@@ -265,6 +265,29 @@ describe('GET /:id/image', () => {
   });
 });
 
+describe('GET /:id/image on a nearly full drive', () => {
+  it('serves the full picture and saves no new thumbnail', async () => {
+    const master = imageCachePath('M63');
+    fs.mkdirSync(path.dirname(master), { recursive: true });
+    await sharp({ create: { width: 600, height: 400, channels: 3, background: '#112233' } }).jpeg().toFile(master);
+    const spy = vi.spyOn(fs, 'statfsSync').mockReturnValue({ bsize: 1, bavail: 1024 } as ReturnType<typeof fs.statfsSync>);
+    try {
+      const res = await request(app).get('/M63/image?w=123&h=123').buffer(true).parse((r, cb) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+      expect(res.status).toBe(200);
+      expect((await sharp(res.body as Buffer).metadata()).width).toBe(600);
+      expect(res.headers['cache-control']).toBe('no-store');
+      const resized = path.join(TEST_DATA_DIR, 'sky-cache', 'resized');
+      expect(fs.existsSync(resized) ? fs.readdirSync(resized).filter(n => n.startsWith('M63_')) : []).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe('geocode', () => {
   it('reverse refuses missing or non-numeric coordinates', async () => {
     for (const q of ['', '?lat=abc&lon=1', '?lat=1']) {

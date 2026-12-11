@@ -144,7 +144,6 @@ test.describe('Top nav sizing', () => {
     await expect(list.getByRole('switch', { name: 'Settings' })).toHaveCount(0);
     await expect(list.getByRole('switch', { name: 'Help' })).toHaveCount(0);
 
-    await page.getByTitle('Profile & settings').click();
     await expect(page.locator('nav.app-nav').getByRole('link', { name: 'Help' })).toBeVisible();
   });
 
@@ -171,8 +170,7 @@ test.describe('Top nav sizing', () => {
 
     const nav = page.locator('nav.app-nav');
     await expect(nav.getByRole('link', { name: 'Settings' })).toBeVisible();
-    await nav.getByTitle('Profile & settings').click();
     await nav.getByRole('link', { name: 'Help' }).click();
-    await expect(page).toHaveURL(/\/help/);
+    await expect(page).toHaveURL('/help?section=tour-planner');
   });
 });

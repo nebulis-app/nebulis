@@ -23,7 +23,7 @@ describe('the System Log lines for the frame-saving check', () => {
   });
 
   it('is translated in every language', async () => {
-    for (const lang of ['de', 'es', 'fr', 'nl']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it']) {
       await loadLanguage(lang);
       const line = renderLogEntry(entry('frame_saving_turned_on', { telescopeName: 'S50', before: 'run' }), t);
       expect(line).toContain('S50');

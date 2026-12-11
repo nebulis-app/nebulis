@@ -509,7 +509,10 @@ export function deleteProcessedImage(id: string): void {
   }
   stmts.deleteProcessedImageRow.run(id);
   syncProcessingStatus(row.objectId);
-  dropImageFavorites(`${getFolderName(row.objectId)}/processed/${row.filename}`);
+  const recordPath = `${getFolderName(row.objectId)}/processed/${row.filename}`;
+  dropImageFavorites(recordPath);
+  // Left behind, the object's picture would point at a file that is gone, and the page would wait for it forever.
+  stmts.forgetGalleryImageAt.run(recordPath);
   // Its history serves a picture that no longer exists: drop it with the row, so the
   // versions dir never holds bytes nothing can restore.
   dropImageVersions(`proc:${id}`);

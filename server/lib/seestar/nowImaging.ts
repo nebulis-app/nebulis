@@ -23,7 +23,7 @@ import { recordFor } from '../dsoCatalogData.js';
 import { annotateFrame } from '../annotate/catalogQuery.js';
 import { approximateWcs, angularSeparationDeg } from '../annotate/wcs.js';
 import {
-  getObjectFromSubFolder, isSubFolder, normalizeCatalogId, parseFilename, sessionNightFor, variantSuffix,
+  getObjectFromSubFolder, isSubFolder, normalizeCatalogId, parseFilename, exposureSeconds, sessionNightFor, variantSuffix,
 } from '../telescopeFiles.js';
 
 /** A frame this recent means the telescope is imaging; frames arrive once per exposure. */
@@ -119,10 +119,7 @@ async function readShare(profile: TelescopeProfile, now: number): Promise<ShareR
 
   const night = sessionNightFor(last.parsed);
   const tonight = night ? frames.filter(f => sessionNightFor(f.parsed) === night) : [last];
-  const exposureOf = (f: { parsed: { exposure?: string } }): number | null => {
-    const n = parseFloat(f.parsed.exposure ?? '');
-    return Number.isFinite(n) && n > 0 ? n : null;
-  };
+  const exposureOf = (f: { parsed: { exposure?: string } }): number | null => exposureSeconds(f.parsed.exposure);
   const exposureS = exposureOf(last);
   const integrationS = tonight.reduce((sum, f) => sum + (exposureOf(f) ?? exposureS ?? 0), 0);
   const lastTime = mtimeMs(last.entry);

@@ -56,6 +56,8 @@ export function LinkFolderWizard({
   rootPath,
   includeSubframes = false,
   includeFits = true,
+  telescopeId = null,
+  opticalConfigId = null,
   onClose,
   onDone,
   onBack,
@@ -63,6 +65,9 @@ export function LinkFolderWizard({
   rootPath: string;
   includeSubframes?: boolean;
   includeFits?: boolean;
+  /** Picked in "Captured with" on the step before. */
+  telescopeId?: string | null;
+  opticalConfigId?: string | null;
   onClose: () => void;
   onDone: () => void;
   /** Step back to the options this review followed. Without it the footer offers Cancel instead. */
@@ -123,6 +128,8 @@ export function LinkFolderWizard({
         importFits: includeFits,
         refreshIntervalMin: ongoing ? refreshMinutes : null,
         analyzeFrames: includeSubframes && analyzeFrames,
+        telescopeId,
+        opticalConfigId,
       });
     },
     onMutate: () => setPhase('linking'),

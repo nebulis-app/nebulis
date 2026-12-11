@@ -27,6 +27,7 @@ import {
 import { isUpdateChannel } from './appUpdate/manifest.js';
 import { isPreferredCatalog, isObjectPageLayout } from './types/appSettings.js';
 import { detachGearFromTelescope } from './gear.js';
+import { forgetAsiairLogs } from './asiair/forget.js';
 
 export type { TelescopeKind, TransportKind };
 
@@ -752,6 +753,7 @@ export function deleteProfile(id: string): boolean {
   if (getAllProfiles().length <= 1) return false;
 
   detachGearFromTelescope(id);
+  forgetAsiairLogs(id);
   profileStmts.delete.run(id);
   return true;
 }

@@ -1,8 +1,8 @@
 /**
  * Explore: the place to find something to photograph, and to keep the list of
  * what you found. A global search over the whole catalog (any name or
- * designation) sits in the page header above two tabs: Discover (tonight's best
- * targets from your site, and large tiles to browse by kind) and Wishlist
+ * designation) sits in the page header above two tabs: Discover (the best
+ * targets tonight, for one of your telescopes or any, and large tiles to browse by kind) and Wishlist
  * (what you have saved, see ExploreWishlist). Route: /explore, with
  * `?tab=wishlist` for the second tab (the old /wishlist redirects there) and
  * the drill-in lists at /explore/:category.
@@ -12,24 +12,24 @@
  * tonight's plan without leaving the page.
  */
 import { useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, MoonStar, X } from 'lucide-react';
+import { MoonStar, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useActiveSite } from '../hooks/useActiveSite';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { useExploreActions } from '../components/explore/useExploreActions';
 import { useExploreSchedule } from '../components/explore/useExploreSchedule';
-import { useExploreNight, withNight } from '../components/explore/useExploreNight';
-import { getBestTonight, getExploreCategories, EXPLORE_CATALOG_IDS, type ExploreRow } from '../lib/api/explore';
+import { useExploreNight } from '../components/explore/useExploreNight';
+import { getExploreCategories, EXPLORE_CATALOG_IDS, type ExploreRow } from '../lib/api/explore';
 import { ExploreShell, type ExploreTab } from '../components/explore/ExploreShell';
-import { ExploreCard } from '../components/explore/ExploreCard';
 import { CategoryTile } from '../components/explore/CategoryTile';
 import { CatalogTile } from '../components/explore/CatalogTile';
 import { ExploreObjectSheet } from '../components/explore/ExploreObjectSheet';
 import { ExploreWishlist } from '../components/explore/ExploreWishlist';
 import { EXPLORE_CATEGORIES } from '../components/explore/categoryMeta';
+import { BestTonightRail } from '../components/explore/BestTonightRail';
 
 export function ExplorePage() {
   const { t } = useTranslation('catalogs');
@@ -38,7 +38,6 @@ export function ExplorePage() {
   const { site, siteId, ready } = explore;
   const actions = useExploreActions(siteId);
   const fov = useResolvedFov();
-  const navigate = useNavigate();
   const night = useExploreNight();
   const searchRef = useRef<HTMLInputElement>(null);
   // Discover is always the default; the Planner's "Open full Wishlist" and the
@@ -60,12 +59,6 @@ export function ExplorePage() {
     enabled: ready,
     staleTime: 60_000,
   });
-  const best = useQuery({
-    queryKey: ['explore-best-tonight', siteId, fov.widthDeg, fov.heightDeg, night.night],
-    queryFn: () => getBestTonight({ siteId, limit: 12, fov, night: night.night }),
-    enabled: ready,
-    staleTime: 60_000,
-  });
 
   // What is already on tonight's plan, so a card keeps saying so after an add.
   const schedule = useExploreSchedule(
@@ -75,7 +68,6 @@ export function ExplorePage() {
   );
 
   const locationSet = categories.data?.locationSet ?? Boolean(site?.latitude != null);
-  const bestRows = useMemo(() => best.data?.results ?? [], [best.data]);
   const statsById = useMemo(() => new Map((categories.data?.categories ?? []).map(c => [c.id, c])), [categories.data]);
   const catalogStatsById = useMemo(() => new Map((categories.data?.catalogs ?? []).map(c => [c.id, c])), [categories.data]);
 
@@ -114,35 +106,18 @@ export function ExplorePage() {
               </div>
             )}
 
-            {bestRows.length > 0 && (
-              <section aria-labelledby="explore-best">
-                <div className="mb-3 flex items-baseline justify-between gap-3">
-                  <h2 id="explore-best" className={heading}>{night.dateLabel ? t('explore.best.titleOn', { date: night.dateLabel }) : t('explore.best.title')}</h2>
-                  <Link to={withNight('/explore/all?visibility=tonight&sort=tonight', night.night)} className="inline-flex items-center gap-1 text-sm font-medium text-accent-500 hover:underline">
-                    {t('explore.best.seeAll')}<ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-                <div className="thin-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
-                  {bestRows.map(row => (
-                    <ExploreCard
-                      key={row.id}
-                      compact
-                      row={row}
-                      isDark={isDark}
-                      inWishlist={actions.wishlist.idSet.has(row.id)}
-                      onOpen={() => setSheet({ rows: bestRows, id: row.id })}
-                      onAdd={() => actions.addRow(row)}
-                      onPlanTonight={() => void actions.planTonight(row)}
-                      onOpenPlanner={() => navigate('/planner', { state: { searchQuery: row.id, ...(night.night ? { focusDate: night.night } : {}) } })}
-                      upLabel={night.upLabel}
-                      planning={actions.planning === row.id}
-                      planNote={actions.notes[row.id]}
-                      scheduledLabel={schedule.scheduledTimes.get(row.id)}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
+            <BestTonightRail
+              siteId={siteId}
+              sitesReady={ready}
+              fov={fov}
+              night={night.night}
+              dateLabel={night.dateLabel}
+              upLabel={night.upLabel}
+              observerTimezone={categories.data?.observerTimezone ?? undefined}
+              actions={actions}
+              scheduledTimes={schedule.scheduledTimes}
+              onOpenRow={(rows, id) => setSheet({ rows, id })}
+            />
 
             <section aria-labelledby="explore-browse">
               <div className="mb-3">

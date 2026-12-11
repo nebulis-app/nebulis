@@ -472,14 +472,28 @@ export function ObjectDetail() {
   // re-requests it, and `onError` never fires a second time — `headerImgError`
   // would otherwise never be set and the broken image would sit there forever
   // instead of falling through to the empty state.
+  //
+  // The retry can also come back with the same path (an older server that does
+  // not repair a dead one, or a file that is there but will not decode). The
+  // URL is then unchanged, so the browser never asks again and `onError` never
+  // fires a second time: without the check below the spinner never ends and
+  // the banner never offers "Change image".
+  const currentObjectId = useRef(activeObjectId);
+  useEffect(() => { currentObjectId.current = activeObjectId; }, [activeObjectId]);
   const handleHeaderImgError = useCallback(() => {
     if (headerImgHealable && galleryErrorRetries === 0) {
       setGalleryErrorRetries(1);
-      queryClient.invalidateQueries({ queryKey: ['gallery-image', activeObjectId] });
+      const failedPath = galleryData?.galleryImage ?? null;
+      const key = ['gallery-image', activeObjectId];
+      void queryClient.invalidateQueries({ queryKey: key }).then(() => {
+        if (currentObjectId.current !== activeObjectId) return;
+        const next = queryClient.getQueryData<{ galleryImage: string | null }>(key);
+        if (next?.galleryImage === failedPath) setHeaderImgError(true);
+      });
     } else {
       setHeaderImgError(true);
     }
-  }, [headerImgHealable, galleryErrorRetries, queryClient, activeObjectId]);
+  }, [headerImgHealable, galleryErrorRetries, galleryData?.galleryImage, queryClient, activeObjectId]);
 
   // The "Download" button can't be a plain <a href>: the ZIP route needs a
   // credential, and a browser download navigation can't send the auth header.

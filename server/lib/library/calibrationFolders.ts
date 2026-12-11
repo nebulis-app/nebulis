@@ -413,10 +413,18 @@ function parseDwarfRawCalibrationFilename(name: string): CalibrationFrameInfo | 
  * rather than dropped.
  */
 export function parseCalibrationFilename(name: string): CalibrationFrameInfo | null {
-  return parseAsiairCalibrationFilename(name)
+  const info = parseAsiairCalibrationFilename(name)
     ?? parseDwarfMasterCalibrationFilename(name)
     ?? parseDwarfRawCalibrationFilename(name)
     ?? parseSeestarMasterCalibrationFilename(name);
+  if (info?.sensorTempC !== undefined && !isSensorTemperature(info.sensorTempC)) delete info.sensorTempC;
+  return info;
+}
+
+/** A sensor temperature, or a placeholder for none: ASTAP writes `CCD-TEMP = 999` (and `_999C` in its masters'
+ *  names) when it has no reading. No camera sensor reads ±999°C, so such a value is unknown (nebulis-app/nebulis#154). */
+export function isSensorTemperature(celsius: number): boolean {
+  return Number.isFinite(celsius) && Math.abs(celsius) < 999;
 }
 
 /** Dwarf 3's per-camera `CALI_FRAME` calibration subfolder, e.g.
@@ -437,18 +445,23 @@ export function dwarfCameraFromRelPath(relName: string): string | undefined {
 }
 
 /**
- * The filter a Dwarf 3 tele-camera (`cam_0`) flat was shot through, from its
- * `_ir_<n>` IR-cut position (`IR<n>` once parsed): 0 is VIS, 1 Astro and 2 the
- * Hα + OIII filter, which current firmware calls "HO" in its lights' file
- * names, FITS FILTER card and shotsInfo.json. The flats' own FITS header has
- * no FILTER card, so the position is all there is to go on, and as `IR2` a
- * flat never matched its lights' filter (nebulis-app/nebulis#115). Order
- * confirmed by a DWARF 3 owner on firmware V1.5.5.1. Any other camera, or a
- * position past 2, keeps its `IR<n>` label: the user can still alias it.
+ * The filter a DWARF `CALI_FRAME` flat was shot through, from its `_ir_<n>`
+ * code (`IR<n>` once parsed). The code is the DWARFLAB app's filter type,
+ * the same on every model that writes `CALI_FRAME` (DWARF 3, DWARF mini,
+ * Draco): 0 is VIS, 1 Astro, 2 the Hα + OIII filter that firmware calls "HO"
+ * in its lights' file names, FITS FILTER card and shotsInfo.json, and 4 SO
+ * (SII + OIII, Draco SHO). 3 is the internal dark position and 5 a capture
+ * mode that shoots HO and SO apart, so neither has flats of its own. The
+ * flats' FITS header has no FILTER card, so the code is all there is to go
+ * on: as `IR2` a flat never matched its lights' filter (nebulis-app/nebulis#115,
+ * codes from nebulis-app/nebulis#138). The DWARF II applies its flats inside
+ * the telescope and writes none. Any other code keeps its `IR<n>` label, which
+ * the user can still alias; a flat outside a `CALI_FRAME` camera folder
+ * (`camera` undefined) is not a DWARF's and keeps its label too.
  */
-const DWARF_TELE_IR_FILTERS: Readonly<Record<string, string>> = { IR0: 'VIS', IR1: 'Astro', IR2: 'HO' };
+const DWARF_FILTER_CODES: Readonly<Record<string, string>> = { IR0: 'VIS', IR1: 'Astro', IR2: 'HO', IR4: 'SO' };
 
 export function dwarfFlatFilter(filterLabel: string | undefined, camera: string | undefined): string | undefined {
-  if (filterLabel === undefined || camera !== 'cam_0') return filterLabel;
-  return DWARF_TELE_IR_FILTERS[filterLabel.toUpperCase()] ?? filterLabel;
+  if (filterLabel === undefined || camera === undefined) return filterLabel;
+  return DWARF_FILTER_CODES[filterLabel.toUpperCase()] ?? filterLabel;
 }

@@ -143,7 +143,7 @@ describe('choosing a body for the telescope\'s own view', () => {
 });
 
 describe('the planet controls in every language', () => {
-  it.each(['en', 'de', 'es', 'fr', 'nl'])('leaves no key showing in %s', async lang => {
+  it.each(['en', 'de', 'es', 'fr', 'nl', 'it'])('leaves no key showing in %s', async lang => {
     await loadLanguage(lang);
     const html = render(
       <>
@@ -187,7 +187,7 @@ describe('the saved-picture line', () => {
     }
   });
 
-  it.each(['en', 'de', 'es', 'fr', 'nl'])('has its text in %s', async lang => {
+  it.each(['en', 'de', 'es', 'fr', 'nl', 'it'])('has its text in %s', async lang => {
     await loadLanguage(lang);
     const line = i18n.t('telescopeControl.mission.native.planet.saved', { ns: 'settings', path: 'MyWorks/a.jpg' });
     expect(line).toContain('MyWorks/a.jpg');
@@ -250,7 +250,7 @@ describe('the autofocus button', () => {
   });
 
   it('has its text in every language', async () => {
-    for (const lang of ['en', 'de', 'es', 'fr', 'nl']) {
+    for (const lang of ['en', 'de', 'es', 'fr', 'nl', 'it']) {
       await loadLanguage(lang);
       for (const key of ['autofocus', 'autofocusStop', 'autofocusHint']) {
         const text = i18n.t(`telescopeControl.mission.native.planet.${key}`, { ns: 'settings' });

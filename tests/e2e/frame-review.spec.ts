@@ -268,6 +268,35 @@ test.describe('Sub-frames review: keep and reject', () => {
     await expect(page.getByRole('checkbox', { name: 'Select sub_002.fit' })).toBeChecked();
   });
 
+  test('the Select menu picks every frame not rejected, decided or not', async ({ page }) => {
+    await mockFrames(page);
+    await openSubframes(page);
+    await page.getByRole('button', { name: /^All\s*3$/ }).click();
+    await page.getByRole('button', { name: 'Select' }).click();
+    const item = page.getByRole('menuitem', { name: /^Not rejected/ });
+    await expect(item).toContainText('2');
+    await item.click();
+    await expect(page.getByRole('checkbox', { name: 'Select sub_001.fit' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Select sub_002.fit' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Select sub_003.fit' })).not.toBeChecked();
+  });
+
+  test('Shift + click ticks every frame from the last one clicked, and unticks them the same way', async ({ page }) => {
+    await mockFrames(page);
+    await openSubframes(page);
+    await page.getByRole('button', { name: /^All\s*3$/ }).click();
+    const box = (n: number) => page.getByRole('checkbox', { name: `Select sub_00${n}.fit` });
+    await box(1).click();
+    await box(3).click({ modifiers: ['Shift'] });
+    for (const n of [1, 2, 3]) await expect(box(n)).toBeChecked();
+    await expect(page.getByRole('toolbar', { name: 'Frame actions' })).toContainText('3 frames selected');
+    await box(2).click();
+    await expect(box(2)).not.toBeChecked();
+    await box(1).click({ modifiers: ['Shift'] });
+    for (const n of [1, 2]) await expect(box(n)).not.toBeChecked();
+    await expect(box(3)).toBeChecked();
+  });
+
   test('Keep keeps the selected frame, whatever its grade', async ({ page }) => {
     const { reviews } = await mockFrames(page);
     await openSubframes(page);

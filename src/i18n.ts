@@ -1,8 +1,8 @@
 /**
  * i18next setup.
  *
- * English is bundled with the app; the other four languages (German, Spanish,
- * French, Dutch) are loaded on demand, one chunk per namespace, when the user's
+ * English is bundled with the app; the other five languages (German, Spanish,
+ * French, Dutch, Italian) are loaded on demand, one chunk per namespace, when the user's
  * language is not English. Every language used to be bundled for every user,
  * which put 2.61 MiB (0.80 MiB gzip) of translations in the initial payload and
  * made it 2.5 times the rest of the app (the web performance audit).
@@ -40,6 +40,7 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'es', label: 'Español' },
   { code: 'fr', label: 'Français' },
   { code: 'nl', label: 'Nederlands' },
+  { code: 'it', label: 'Italiano' },
 ] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]['code'];
 
@@ -88,7 +89,7 @@ void i18n
 
 /**
  * Every non-English locale file in the build, one chunk each. A language the user
- * never picks is never fetched, so this is what keeps the other four out of the
+ * never picks is never fetched, so this is what keeps the other five out of the
  * initial payload while still knowing them at build time (no locale file missing
  * from a bundle).
  *

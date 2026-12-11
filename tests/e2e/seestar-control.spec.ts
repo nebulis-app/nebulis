@@ -294,6 +294,66 @@ test.describe('Seestar control page', () => {
     await expect(page.getByText('MyWorks/Planetary_photo/2026-11-07-061345-Uranus.jpg')).toBeVisible();
   });
 
+  test('a searched object shows where it is now and opens its popup', async ({ page }) => {
+    await setup(page, connected);
+    const m104 = { id: 'M104', name: 'Sombrero Galaxy', aliases: ['NGC4594'], type: 'Spiral Galaxy', constellation: 'Virgo', majorAxisArcmin: 8.7, ra: 12.6666, dec: -11.623 };
+    await page.route('**/api/explore/search**', r => r.fulfill(json(ok({ results: [m104], total: 1, constellation: null, locationSet: true }))));
+    await page.route('**/api/sites/active', r => r.fulfill(json(ok({ id: 's', name: 'Home', latitude: 41.6, longitude: -93.6, timezone: 'America/Chicago', minAlt: 20, horizonProfile: [], visibleSkyMap: [], bortleClass: null }))));
+    await page.route('**/api/planner/curve/M104**', r => r.fulfill(json(ok({
+      entry: { ...m104, ngcName: 'NGC4594', typeCode: 'G', magnitude: 8, commonNames: ['Sombrero Galaxy'] },
+      curve: [{ time: new Date().toISOString(), alt: 30, az: 150 }], nightStart: new Date().toISOString(), nightEnd: new Date().toISOString(),
+    }))));
+    await page.goto('/control/seestar-1');
+    await page.getByLabel('Search for an object').fill('m104');
+    await page.getByRole('listitem').getByRole('button', { name: /Sombrero/ }).click();
+
+    // Altitude depends on when the test runs, so only the shape is checked: how high (or below), then a compass point.
+    await expect(page.getByTestId('goto-picked-position')).toHaveText(/(\d+° up|Below the horizon) · (north|northeast|east|southeast|south|southwest|west|northwest)$/);
+
+    await page.getByTestId('goto-picked').getByRole('button', { name: 'Sombrero Galaxy' }).click();
+    const popup = page.getByRole('dialog');
+    await expect(popup.getByRole('button', { name: 'Image now' })).toBeVisible();
+    await expect(popup.getByRole('button', { name: /Framing/ })).toBeVisible();
+    await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/popup.png` : 'test-results/popup.png' });
+    await popup.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/card.png` : 'test-results/card.png' });
+    await page.getByRole('button', { name: 'Details' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('the start check is about the object being started, not the one picked on the Target tab', async ({ page }) => {
+    await setup(page, connected);
+    const at = (mins: number) => new Date(Date.now() + mins * 60_000).toISOString();
+    const entry = (id: string, name: string) => ({ id, ngcName: id, name, type: 'Galaxy', typeCode: 'G', constellation: 'Virgo', magnitude: 8, majorAxisArcmin: 9, ra: 12.6666, dec: -11.623, commonNames: [name], aliases: [] });
+    const curve = (id: string, name: string, alt: number) => r => r.fulfill(json(ok({ entry: entry(id, name), curve: [-60, 0, 60, 240].map(m => ({ time: at(m), alt, az: 150 })), nightStart: at(-120), nightEnd: at(480) })));
+    await page.route('**/api/planner/curve/M104**', curve('M104', 'Sombrero Galaxy', 18));
+    await page.route('**/api/planner/curve/M81**', curve('M81', 'Bode Galaxy', 12));
+    await page.route('**/api/explore/search**', r => r.fulfill(json(ok({ results: [entry('M104', 'Sombrero Galaxy')], total: 1, constellation: null, locationSet: true }))));
+    await page.route('**/api/planner/tonight**', r => r.fulfill(json(ok({
+      locationSet: true, observerTimezone: 'America/Chicago', totalVisible: 1, nightStart: at(-120), nightEnd: at(480), sunset: at(-200), sunrise: at(560), moonIllumination: 15, moonPhase: 'Waxing',
+      targets: [{ ...entry('M81', 'Bode Galaxy'), altNow: 55, azNow: 120, maxAlt: 80, maxAltTime: at(90), risesAt: at(-300), setsAt: at(240), isInWishlist: false, isAlreadyImaged: false, libraryObjectId: null, tonightRank: 0.9 }],
+    }))));
+    // The start check needs a telemetry reading; nothing else in this one is worth a warning.
+    await page.route('**/api/telescopes/seestar-1/scope/telemetry', r => r.fulfill(json(ok({
+      readAt: new Date().toISOString(), device: { name: 'x', model: 'S50 Pro', firmware: '9.75', system: null, focalLengthMm: 250, fNumber: 5, capabilities: [] },
+      power: { batteryPercent: 90, charging: true, chargerStatus: 'Charging', batteryTempC: 13, cpuTempC: 37, overTemp: false }, network: { signalDbm: -59, band: 5 },
+      storage: { current: 'emmc', volumes: [{ name: 'emmc', freeMb: 41677, totalMb: 106291, usedPercent: 61 }] }, mount: { armClosed: false, eqMode: false, tracking: true },
+      tilt: { x: 0, y: 0, z: 0, angleDeg: 0 }, activity: { working: [] }, solve: null, polar: null, filterWheel: { position: 1, names: ['dark', 'IRCUT', 'LP'], exposureSec: [2, 2, 2] }, clock: { driftSeconds: 0 },
+      settings: [], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDegrees: 24.39 }, cameras: { main: {}, wide: {} }, focusers: { main: {} }, events: [],
+    }))));
+    await page.route('**/api/telescopes/seestar-1/control/native/imaging', r => r.fulfill(json(ok({ running: false, phase: 'idle', message: null, target: null, exposureS: null, startedAt: null, endedAt: null, watch: null }))));
+    await page.goto('/control/seestar-1');
+    await page.getByLabel('Search for an object').fill('m104');
+    await page.getByRole('listitem').getByRole('button', { name: /Sombrero/ }).click();
+    await expect(page.getByText(/18° now/).first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Best now' }).click();
+    await page.getByRole('button', { name: /^Image Bode Galaxy/ }).click();
+    const check = page.getByRole('alertdialog', { name: 'Before you start' });
+    await expect(check).toContainText('M81 is at 12°');
+    await expect(check).not.toContainText('M104');
+  });
+
   test('stop is a separate command that is always available while connected', async ({ page }) => {
     await setup(page, connected);
     let aborted = 0;
@@ -315,7 +375,9 @@ test.describe('Seestar control page', () => {
     });
     await page.goto('/control/seestar-1');
     await expect(page.getByRole('alert')).toContainText('192.168.1.221');
-    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeDisabled();
+    // An admin can ask the telescope again, in place of a grayed-out Connect (dcdd5143).
+    await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Connect', exact: true })).toHaveCount(0);
     // The sections stay as placeholders, and the bar says the telescope is not answering.
     await expect(page.locator('[data-link="offline"]')).toBeVisible();
     await expect(page.locator('[data-placeholder="offline"]')).toHaveCount(3);
@@ -346,7 +408,7 @@ test.describe('Seestar control page', () => {
   test('is not offered for a telescope that is not a Seestar', async ({ page }) => {
     await setup(page, connected, { ...scope, kind: 'dwarf-3' });
     await page.goto('/control/seestar-1');
-    await expect(page.getByText('No Seestar set up yet')).toBeVisible();
+    await expect(page.getByText('Add a telescope to use Control')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open Settings' })).toBeVisible();
   });
 

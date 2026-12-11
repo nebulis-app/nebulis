@@ -82,7 +82,7 @@ describe('the storage check', () => {
 
 describe('the alert text', () => {
   it('names the telescope, the minutes and the free space in every language', () => {
-    for (const lang of ['en', 'fr', 'de', 'es', 'nl'] as const) {
+    for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it'] as const) {
       const m = formatAlert({ type: 'storage.low', occurredAt: '2026-11-19T03:00:00Z', data: { telescopeName: 'Seestar', minutes: 8, freeGb: 1.8 } }, lang);
       expect(m.title, lang).toContain('Seestar');
       expect(m.body, lang).toContain('8');

@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TELESCOPE_PRESETS, type TelescopeKind } from '../../lib/telescopePresets';
 import { getLibraryLocation } from '../../lib/api/storage';
-import { INTERVAL_OPTIONS } from './OnboardingStep3';
+import { INTERVAL_OPTIONS } from './importInterval';
 import { OptionList, StepHeading } from './OnboardingParts';
 import type { TestStatus } from './OnboardingStep2';
 import { STEP, type StepNumber } from './stepReducer';

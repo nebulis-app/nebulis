@@ -15,7 +15,7 @@ import { listGear, hasNarrowbandCapableFilter } from './gear.js';
 import { bandForFilterName } from './filterBands.js';
 import { getRig, getUsedFilterNames } from './telescopeRig.js';
 import { sessionDateForRow } from './library/libraryFiles.js';
-import { parseFilename } from './telescopeFiles.js';
+import { parseFilename, exposureSeconds } from './telescopeFiles.js';
 
 /** Fewer nights than this and there is no rate to speak of. */
 export const MIN_NIGHTS = 2;
@@ -55,8 +55,7 @@ const subsStmt = db.prepare<[string], SubRow>(
 
 function exposureOf(row: SubRow): number | null {
   if (typeof row.exposureSec === 'number' && row.exposureSec > 0) return row.exposureSec;
-  const fromName = Number.parseFloat(parseFilename(row.fileName).exposure ?? '');
-  return Number.isFinite(fromName) && fromName > 0 ? fromName : null;
+  return exposureSeconds(parseFilename(row.fileName).exposure);
 }
 
 export function median(values: number[]): number | null {

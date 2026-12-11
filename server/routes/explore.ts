@@ -5,6 +5,7 @@
  *   GET /api/v1/explore/categories             browse tiles with counts for this site
  *   GET /api/v1/explore/browse                 paged, ranked, filtered object rows
  *   GET /api/v1/explore/best-tonight           the "worth shooting tonight" rail
+ *   GET /api/v1/explore/rig-tonight            what one telescope should shoot tonight, and why
  *   GET /api/v1/explore/next-good-nights/:id   ranked upcoming nights for one object
  *
  * Read-only and open to every role; adding to the wishlist still goes through
@@ -30,6 +31,10 @@ import { showpieceScore, isShowpiece } from '../lib/explore/showpiece.js';
 import { classifyFit, type FitAssessment, type FovDeg } from '../lib/explore/fit.js';
 import { bestTonightEntries, inCategory, selectAndSort } from '../lib/explore/browse.js';
 import { rankNights } from '../lib/explore/nights.js';
+import { rankRigTonight } from '../lib/explore/rigTonight.js';
+import { FRAMING_PREFERENCES, IMAGED_PREFERENCES, MOON_TOLERANCES } from '../lib/plannerPreferences.js';
+import { libraryStateFor, resolveRig } from '../lib/explore/rigProfile.js';
+import SunCalc from 'suncalc';
 import {
   everVisible, getTonightIndex, visibilityFor,
   type ExploreSiteContext, type TonightIndex, type Visibility,
@@ -347,6 +352,99 @@ router.get('/best-tonight', async (req: Request, res: Response) => {
   const ranked = bestTonightEntries(getPlannerCatalog(), tonight, parsed.data.limit);
 
   res.apiSuccess({ results: ranked.map(e => toRow(e, ctx)), locationSet: true });
+});
+
+// ── Tonight for this rig ─────────────────────────────────────────────────
+
+const RigTonightQuerySchema = SiteQuerySchema.extend({
+  telescopeId: z.string().min(1).max(100),
+  /** An optical configuration of that telescope; omitted: its active one. */
+  configId: z.string().min(1).max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(30).default(12),
+  /** The Planner preferences that change a suggestion. Omitted: the planner's defaults. */
+  moonTolerance: z.enum(MOON_TOLERANCES).optional(),
+  framing: z.enum(FRAMING_PREFERENCES).optional(),
+  imaged: z.enum(IMAGED_PREFERENCES).optional(),
+  avoidMeridian: z.enum(['true', 'false']).optional(),
+});
+
+const RIG_TONIGHT_MEMO_MS = 60_000;
+const rigTonightMemo = new Map<string, { at: number; value: unknown }>();
+
+router.get('/rig-tonight', async (req: Request, res: Response) => {
+  const parsed = RigTonightQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
+    return;
+  }
+  const rig = resolveRig(parsed.data.telescopeId, parsed.data.configId);
+  if (!rig) {
+    res.apiError(404, 'NOT_FOUND', 'Telescope not found');
+    return;
+  }
+  const ctx = await buildContext(req.query);
+  // Only what the clients show: a profile also carries its share's credentials.
+  const telescope = {
+    id: rig.telescope.id,
+    name: rig.telescope.name,
+    kind: rig.telescope.kind,
+    configId: rig.config?.id ?? null,
+    configName: rig.config?.name ?? null,
+    fov: rig.fov,
+    narrowbandCapable: rig.narrowbandCapable,
+    flipPauseMinutes: rig.flipPauseMinutes,
+    filters: rig.filters,
+  };
+  const configs = rig.configs.map(c => ({ id: c.id, name: c.name, focalLengthMm: c.focalLengthMm }));
+  if (!ctx.site || !ctx.tonight) {
+    res.apiSuccess({ locationSet: ctx.locationSet, telescope, configs, moonIllumination: null, results: [] });
+    return;
+  }
+  const site = ctx.site;
+  const tonight = ctx.tonight;
+
+  const preferences = {
+    moonTolerance: parsed.data.moonTolerance,
+    framing: parsed.data.framing,
+    imaged: parsed.data.imaged,
+    avoidMeridian: parsed.data.avoidMeridian === 'true',
+  };
+  const key = [site.siteKey, tonight.start.toISOString(), rig.telescope.id, rig.config?.id ?? '', parsed.data.limit, ...Object.values(preferences)].join('|');
+  const hit = rigTonightMemo.get(key);
+  if (hit && Date.now() - hit.at < RIG_TONIGHT_MEMO_MS) {
+    res.apiSuccess(hit.value);
+    return;
+  }
+
+  const catalogIdOf = new Map<string, string>();
+  for (const [catalogId, libraryId] of ctx.library) catalogIdOf.set(libraryId, catalogId);
+  const { nightsWithRig, goalsLeft } = await libraryStateFor(rig.telescope.id, catalogIdOf);
+  // Same sample as the tonight index's Moon term: the dark window's midpoint.
+  const moonIllumination = Math.round(
+    SunCalc.getMoonIllumination(new Date((tonight.start.getTime() + tonight.end.getTime()) / 2)).fraction * 100,
+  );
+  const picks = rankRigTonight({
+    entries: getPlannerCatalog(),
+    site,
+    tonight,
+    moonIllumination,
+    rig,
+    goalsLeft,
+    nightsWithRig,
+    limit: parsed.data.limit,
+    preferences,
+  });
+  const rowCtx = { ...ctx, fov: rig.fov };
+  const value = {
+    locationSet: true,
+    telescope,
+    configs,
+    moonIllumination,
+    results: picks.map(p => ({ ...toRow(p.entry, rowCtx), rig: p.reason })),
+  };
+  if (rigTonightMemo.size > 50) rigTonightMemo.clear();
+  rigTonightMemo.set(key, { at: Date.now(), value });
+  res.apiSuccess(value);
 });
 
 // ── Next good nights ─────────────────────────────────────────────────────

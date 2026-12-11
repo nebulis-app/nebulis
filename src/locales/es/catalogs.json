@@ -500,9 +500,35 @@
       }
     },
     "best": {
-      "title": "Lo mejor esta noche desde tu lugar",
+      "title": "Lo mejor esta noche",
       "seeAll": "Ver todo",
-      "titleOn": "Lo mejor el {{date}}"
+      "titleOn": "Lo mejor el {{date}}",
+      "anyTelescope": "Cualquier telescopio",
+      "showAny": "Mostrar para cualquier telescopio",
+      "loading": "Buscando los mejores objetivos de esta noche…",
+      "empty": "Esta noche no hay nada que valga la pena fotografiar desde tu sitio."
+    },
+    "rig": {
+      "telescope": "Telescopio",
+      "config": "Configuración óptica",
+      "configOption": "{{name}} · {{focal}} mm",
+      "loading": "Buscando lo que conviene a este equipo esta noche…",
+      "empty": "Esta noche nada encaja bien con {{name}} desde tu sitio.",
+      "noOptics": "{{name}} aún no tiene configuración óptica, así que no se puede juzgar qué cabe en su campo: estos son los mejores objetivos de esta noche, con sus metas primero. Añade una en Ajustes → Telescopios.",
+      "why": {
+        "goal": "En curso: objetivo {{filter}}, faltan {{left}}",
+        "goalNoFilter": "En curso: faltan {{left}} para su objetivo",
+        "started_one": "{{count}} noche ya con este equipo",
+        "started_other": "{{count}} noches ya con este equipo",
+        "up": "Visible {{range}}, {{hours}} h",
+        "upFlip": "Visible {{range}}, {{hours}} h, giro de meridiano a las {{flip}} ({{pause}} min)",
+        "narrowband": "Banda estrecha: aguanta la Luna al {{moon}} %",
+        "narrowbandThrough": "Banda estrecha con {{filters}}: aguanta la Luna al {{moon}} %",
+        "dark": "Banda ancha en una noche oscura",
+        "darkThrough": "Banda ancha con {{filters}} en una noche oscura",
+        "broadbandMoon": "Banda ancha: Luna al {{moon}} %, a {{separation}}°",
+        "broadbandMoonDown": "Banda ancha: la Luna al {{moon}} % está bajo el horizonte mientras tanto"
+      }
     },
     "browse": {
       "title": "Explorar por tipo",

@@ -4,14 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Crosshair, Loader2, Play, Telescope } from 'lucide-react';
 import { getPlannerTargets } from '../../lib/api/planner';
 import { getActiveSite } from '../../lib/api/sites';
-import { slewSeestar, startNativeImaging } from '../../lib/api/seestarControl';
+import { slewSeestar } from '../../lib/api/seestarControl';
 import { BEST_NOW_MIN_ALT, selectBestNow, type BestNowKind } from '../../lib/bestNow';
 import { useIntegrationProgress } from '../../hooks/useIntegrationProgress';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
-import { bandForObjectType } from '../../lib/filterBands';
 import { formatHm } from '../../lib/timeFormat';
 import { NATIVE_IMAGING_KEY } from './ops/helpers';
-import { storedNativeSettings } from './nativeImagingOptions';
+import { imageTargetNow } from './imageTargetNow';
 import type { GoToTarget, RunCommand } from './MountPanel';
 import { buttonClasses } from './styles';
 import { OpenArmButton } from './OpenArmButton';
@@ -42,7 +41,7 @@ interface Props {
   /** Imaging, centering or the telescope's own plan is using it. */
   busy: boolean;
   /** Asked before a run replaces one that is already going. */
-  onBeforeStart?: (nextName?: string) => Promise<boolean>;
+  onBeforeStart?: (next?: { id: string; name: string }) => Promise<boolean>;
 }
 
 const FILTERS_KEY = 'nebulis_control_best_filters';
@@ -116,21 +115,10 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
 
   const go = useMutation({
     mutationFn: async ({ target, mosaic }: { target: PlannerTarget; mosaic?: ImageNowMosaic }): Promise<GoToTarget | null> => {
-      if (onBeforeStart && !(await onBeforeStart(target.commonNames[0] ?? target.name))) return null;
+      if (onBeforeStart && !(await onBeforeStart({ id: target.id, name: target.commonNames[0] ?? target.name }))) return null;
       const goTo: GoToTarget = { ra: target.ra, dec: target.dec, name: target.id };
       if (imaging) {
-        const { exposure, options } = storedNativeSettings();
-        // The LP filter follows the object's kind, exactly as the mission card does; the stored choice is only the fallback.
-        const recommended = bandForObjectType(target.type);
-        const next = await startNativeImaging(id, {
-          target: { name: target.id, ra: target.ra, dec: target.dec },
-          exposureS: exposure,
-          mosaic: mosaic ? { scale: mosaic.scale, angle: mosaic.angle, starMapAngle: mosaic.starMapAngle } : undefined,
-          autofocus: options.autofocus,
-          focusGuard: options.focusGuard,
-          lightPollutionFilter: recommended === null ? options.lightPollution : recommended === 'narrowband',
-        });
-        queryClient.setQueryData(NATIVE_IMAGING_KEY(id), next);
+        queryClient.setQueryData(NATIVE_IMAGING_KEY(id), await imageTargetNow(id, target, mosaic));
       } else {
         run(() => slewSeestar(id, target.ra, target.dec, target.id), 'slew');
       }

@@ -160,6 +160,58 @@ test.describe('Linked folders', () => {
     });
   });
 
+  const NOTICE = 'Everything in this folder will be tagged with this telescope, including files added later. If more than one telescope took them, choose "Not sure / mixed sources".';
+
+  test('link wizard: the telescope picked in Captured with goes with the link', async ({ page }) => {
+    await page.route('**/api/storage/volumes', r => r.fulfill(json(ok({ volumes: [] }))));
+    await page.route('**/api/storage/browse**', r => r.fulfill(json(ok({ path: ROOT, directories: [] }))));
+    await page.route('**/api/library/sources/scan', r => r.fulfill(json(ok(SCAN))));
+    let posted: { telescopeId?: string | null } | null = null;
+    await page.route('**/api/library/sources', async r => {
+      if (r.request().method() !== 'POST') return r.fulfill(json(ok({ sources: [] })));
+      posted = r.request().postDataJSON();
+      await r.fulfill(json(ok({ sourceId: 'src_1', objectsLinked: 2, filesLinked: 176 })));
+    });
+
+    await page.goto('/');
+    await dismissWhatsNew(page);
+    await startImport(page, 'link');
+    await page.getByPlaceholder(/Astrophotography/).fill(ROOT);
+    await page.getByRole('button', { name: 'Open' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText("Tags this folder's sessions with the telescope that took them.")).toBeVisible();
+    const picker = page.getByLabel('Telescope', { exact: true });
+    await expect(page.getByText(NOTICE)).toHaveCount(0);
+    await picker.selectOption({ index: 1 });
+    const chosen = await picker.inputValue();
+    await expect(page.getByText(NOTICE)).toBeVisible();
+    await page.screenshot({ path: 'test-results/linked-telescope-wizard.png' });
+    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await commitLink(page);
+    await expect(page.getByText('Folder linked')).toBeVisible();
+    expect(posted).toMatchObject({ telescopeId: chosen });
+  });
+
+  test('settings: the telescope of a linked folder can be changed afterwards', async ({ page }) => {
+    let patched: Record<string, unknown> | null = null;
+    await page.route('**/api/library/sources', r => r.fulfill(json(ok({ sources: [{ ...SOURCE, telescopeId: null, opticalConfigId: null }] }))));
+    await page.route('**/api/library/sources/src_1', async r => {
+      patched = r.request().postDataJSON();
+      await r.fulfill(json(ok(SOURCE)));
+    });
+
+    await page.goto('/settings?tab=storage&section=linked');
+    await dismissWhatsNew(page);
+    await page.getByRole('button', { name: 'Edit', exact: false }).first().click();
+    const picker = page.getByLabel('Telescope', { exact: true });
+    await picker.selectOption({ index: 1 });
+    const chosen = await picker.inputValue();
+    await expect(page.getByText(NOTICE)).toBeVisible();
+    await page.screenshot({ path: 'test-results/linked-telescope-settings.png' });
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(() => patched).toMatchObject({ telescopeId: chosen, opticalConfigId: null });
+  });
+
   test('three steps: a folder the server can see offers copy or upload as cards', async ({ page }) => {
     await page.route('**/api/storage/locate-folder', r => r.fulfill(json(ok({ path: ROOT }))));
 
@@ -176,7 +228,7 @@ test.describe('Linked folders', () => {
 
     // Step 2: options; the ones a link ignores say so on themselves.
     await expect(page.getByText('What should come in?')).toBeVisible();
-    await expect(page.getByText(/Ignored when linking/)).toHaveCount(2);
+    await expect(page.getByText(/Ignored when linking/)).toHaveCount(1);
     await page.getByRole('button', { name: 'Next' }).click();
 
     // Step 3: under Upload Data, copy and upload are on offer and linking is not.

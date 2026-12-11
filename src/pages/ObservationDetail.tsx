@@ -38,10 +38,13 @@ import { ImageCompareModal, type CompareFile } from '../components/ImageCompareM
 import { ConfirmModal } from '../components/ConfirmModal';
 import { useSyncSubframes } from '../contexts/SyncSubframesContext';
 import { SessionHero, type HeroBadge, type HeroMedia } from '../components/observationDetail/SessionHero';
-import { buildCaptureMetrics } from '../lib/captureMetrics';
+import { buildCaptureMetrics, exposureSeconds } from '../lib/captureMetrics';
 import { NightReviewBar } from '../components/observationDetail/NightReviewBar';
 import { NightFacts } from '../components/observationDetail/NightFacts';
 import { ScopeLogPanel } from '../components/observationDetail/ScopeLogPanel';
+import { CaptureLogPanel } from '../components/observationDetail/CaptureLogPanel';
+import { getNightCaptureLog } from '../lib/api/captureLog';
+import { MaintenanceDialog } from '../components/rigTrends/MaintenanceForm';
 import { StackingExportModal } from '../components/StackingExportModal';
 import { ObjectPanel } from '../components/observationDetail/ObjectPanel';
 import { ConditionsPanel } from '../components/observationDetail/ConditionsPanel';
@@ -173,6 +176,8 @@ function ObservationDetailPage() {
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [notesModalOpen, setNotesModalOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  // The rig a maintenance entry is being written for, from its card on the Telescope log tab.
+  const [maintenanceRig, setMaintenanceRig] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(() => {
     try { return localStorage.getItem('nebulis.observationDetails') === 'open'; } catch { return false; }
   });
@@ -323,7 +328,7 @@ function ObservationDetailPage() {
     const frames = subFrames
       .map(f => {
         const at = f.timestamp ? parseCaptureTime(f.timestamp) : null;
-        return at ? { at, seconds: Math.max(0, parseFloat(f.exposure ?? '') || 0) } : null;
+        return at ? { at, seconds: exposureSeconds(f.exposure ?? '') ?? 0 } : null;
       })
       .filter((f): f is { at: Date; seconds: number } => f !== null)
       .sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -366,6 +371,16 @@ function ObservationDetailPage() {
     staleTime: 60 * 1000,
   });
   const logSessions = nightScopeLog?.sessions ?? [];
+  // What an ASIAIR's own logs say about the night. Shown on the same tab; an older server answers 404 and it stays empty.
+  const { data: nightCaptureLog } = useQuery({
+    queryKey: ['night-capture-log', objectId, date],
+    queryFn: () => getNightCaptureLog(objectId, date),
+    enabled: !!objectId && !!date,
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+  const captureNights = nightCaptureLog?.nights ?? [];
+  const logCount = logSessions.length + captureNights.length;
 
   const stackedImages = files.filter(f => f.fileType === 'stacked' && f.type === 'image');
   const stackedImage = pickStackedHero(stackedImages);
@@ -379,7 +394,7 @@ function ObservationDetailPage() {
       : processedImages.length > 0 ? 'processed'
       : subFrames.length > 0 ? 'subframes'
       : videoFiles.length > 0 ? 'videos'
-      : logSessions.length > 0 ? 'log'
+      : logCount > 0 ? 'log'
       : 'images'
   );
 
@@ -909,7 +924,7 @@ if (isLoading) {
             subframes: subFrames.length,
             processed: processedImages.length,
             videos: videoFiles.length,
-            log: logSessions.length,
+            log: logCount,
             logbook: logbookCount,
           }}
         />
@@ -955,7 +970,12 @@ if (isLoading) {
         <VideoPanel videos={videoFiles} date={date} />
         )}
 
-        {activeTab === 'log' && <ScopeLogPanel sessions={logSessions} />}
+        {activeTab === 'log' && (
+          <div className="space-y-4">
+            {captureNights.length > 0 && <CaptureLogPanel nights={captureNights} objectId={objectId} onMaintenance={isAdmin ? setMaintenanceRig : null} />}
+            {logSessions.length > 0 && <ScopeLogPanel sessions={logSessions} />}
+          </div>
+        )}
 
         {activeTab === 'logbook' && <NightLogbook night={date} objectId={objectId} objectName={displayName} isAdmin={isAdmin} />}
 
@@ -1074,6 +1094,9 @@ if (isLoading) {
         formattedDate={formattedDate}
       />
 
+      {date && (
+        <MaintenanceDialog isOpen={maintenanceRig !== null} onClose={() => setMaintenanceRig(null)} night={date} telescopeId={maintenanceRig} />
+      )}
       {exportOpen && (
         <StackingExportModal objectId={objectId} initialNights={[date]} onClose={() => setExportOpen(false)} />
       )}

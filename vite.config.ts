@@ -130,6 +130,10 @@ export default defineConfig({
       '/sky-cache': apiProxy(),
       // PixInsight update repository (/plugins/pixinsight/), served by Express.
       '/plugins': apiProxy(),
+      // The sky view's search box, answered from the catalog.
+      '/stellarium/api': apiProxy(),
+      // The sky map's satellites file: Express adds current orbits to the shipped one.
+      '/stellarium/cdn/stellarium.sfo2.digitaloceanspaces.com/skysources/v4/tle_satellite.jsonl.gz': apiProxy(),
     },
   },
 })

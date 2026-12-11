@@ -7,6 +7,8 @@
 import { markGeometryEdited } from '../lib/annotate/geometryEdits.js';
 import { geometryEditSchema } from '../lib/annotate/geometryEditSchema.js';
 import { editedVariantTarget } from '../lib/library/editedVariant.js';
+import { LinkScanBodySchema, LinkCommitBodySchema, LinkPatchBodySchema } from '../lib/library/librarySourceSchemas.js';
+import { registerEditedVariant } from '../lib/library/editedVariantRegister.js';
 import { EDITOR_PREVIEW_MAX_PX, renderEditorPreview } from '../lib/library/imageEdit.js';
 
 /** The History panel's row previews: a 512 px long edge is plenty for a 56 px row. */
@@ -21,6 +23,7 @@ import { ImportBodySchema } from '../lib/library/importSchemas.js';
 import { getFilterAliasMap, normalizeFilterName } from '../lib/library/integration.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { sessionsForObjectNight } from '../lib/seestar/sessionFigures.js';
+import { captureNights } from '../lib/asiair/captureLog.js';
 import { strictRateLimiter, burstyRateLimiter } from '../middleware/rateLimit.js';
 import fs from 'fs';
 import path from 'path';
@@ -57,6 +60,7 @@ import {
   ownerKeyForProcessedImage,
 } from '../lib/library/imageVersions.js';
 import { sendLibraryFile } from '../lib/library/serveFile.js';
+import { fixedFitsStream, isPlainFits, type FitsHeaderFix } from '../lib/fitsHeaderFix.js';
 import { moveProcessedImageBackToNight } from '../lib/library/processedUnmark.js';
 import { runRender } from '../lib/renderQueue.js';
 import { getClusterItems } from '../lib/library/cluster.js';
@@ -80,7 +84,7 @@ import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibra
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
-import { buildStackingPlan, buildExportEntries, exportFileName, findCalibrationShare, rigFolderByPathWithVariants } from '../lib/library/stackingExport.js';
+import { buildStackingPlan, buildExportEntries, exportFileName, findCalibrationShare, rigFolderByPathWithVariants, splitBundleFiles, shareName, filterNormalizer } from '../lib/library/stackingExport.js';
 import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
 import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
@@ -129,6 +133,8 @@ import {
   invalidateAllImagesCache,
   createManualObservation,
   getGalleryImageRow,
+  forgetGalleryImage,
+  isMissingLibraryPicture,
   setAutoGalleryImage,
   clearAutoGalleryImage,
   setGalleryImage,
@@ -195,6 +201,7 @@ import { stageUploadDestPath } from '../lib/library/uploadPath.js';
 import { maxUploadBytes } from '../lib/library/chunkedUploads.js';
 import {
   IMPORT_TMP_BASE,
+  UPLOAD_INCOMING_DIR,
   isValidTmpId,
   purgeImportTmpSession,
   checkFreeSpace,
@@ -216,7 +223,7 @@ import { listDesignationRedirects, setDesignationRedirect, deleteDesignationRedi
 import { cometKey } from '../lib/library/movingObject.js';
 import { getSettingsData, getProfileById } from '../lib/telescopes.js';
 import {
-  scanSource, commitSource, rescanSource, deleteSource, updateSource, isValidRefreshInterval, summarizeSources,
+  scanSource, commitSource, rescanSource, deleteSource, updateSource, summarizeSources,
   assertLinkableRoot, LinkSourceError,
   LinkedDeleteError, getLinkedFileRow, getLinkedFileRows, deleteLinkedFilesFromDisk, summarizeLinkedFiles,
 } from '../lib/library/librarySources.js';
@@ -242,7 +249,11 @@ const ALLOWED_UPLOAD_EXTS = new Set([
 
 const upload = multer({
   storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, os.tmpdir()),
+    // Not os.tmpdir(): that is often another volume (Docker, an external data drive), which turns every file
+    // into a second copy.
+    destination: (_req, _file, cb) => {
+      fs.mkdir(UPLOAD_INCOMING_DIR, { recursive: true }, err => cb(err, UPLOAD_INCOMING_DIR));
+    },
     filename: (_req, _file, cb) => cb(null, `nebulis_upload_${randomUUID()}`),
   }),
   fileFilter: (_req, file, cb) => {
@@ -963,26 +974,6 @@ router.post('/import/commit', requireAdmin, (req: Request, res: Response) => {
 // Every route is admin-only: it
 // reads an arbitrary server-side path, like the folder picker it is paired with.
 
-const LinkScanBodySchema = z.object({
-  rootPath: z.string().min(1, 'rootPath is required'),
-  importSubFrames: z.boolean().optional(),
-  importFits: z.boolean().optional(),
-});
-
-const LinkCommitBodySchema = LinkScanBodySchema.extend({
-  label: z.string().trim().min(1).max(120),
-  /** Measure the folder's sub-frames during the nightly maintenance. */
-  analyzeFrames: z.boolean().optional(),
-  /** Minutes between automatic rescans; omitted or null is a one-time link. */
-  refreshIntervalMin: z.number().int().refine(isValidRefreshInterval, 'Pick one of the listed refresh intervals').nullable().optional(),
-  /** Review-screen decisions for this one commit, keyed by directory relative
-   *  to rootPath ('' is the root itself). */
-  overrides: z.array(z.discriminatedUnion('action', [
-    z.object({ dirPath: z.string(), action: z.literal('assign'), objectId: z.string().min(1).max(64) }),
-    z.object({ dirPath: z.string(), action: z.literal('ignore') }),
-  ])).max(5000).optional(),
-});
-
 function linkSettings(body: { importSubFrames?: boolean; importFits?: boolean }): Record<string, unknown> {
   const overrides: Record<string, unknown> = {};
   if (body.importSubFrames !== undefined) overrides.importSubFrames = body.importSubFrames;
@@ -1038,12 +1029,14 @@ router.post('/sources', requireAdmin, async (req: Request, res: Response) => {
     for (const o of overrides ?? []) {
       map.set(o.dirPath, o.action === 'ignore' ? { action: 'ignore' } : { action: 'assign', objectId: normalizeCatalogId(o.objectId) });
     }
-    const { importSubFrames, importFits, analyzeFrames } = parsed.data;
+    const { importSubFrames, importFits, analyzeFrames, telescopeId, opticalConfigId } = parsed.data;
     res.apiSuccess(await commitSource(rootPath, linkSettings(parsed.data), {
       label,
       overrides: map,
       importOptions: { importSubFrames, importFits, analyzeFrames },
       refreshIntervalMin: parsed.data.refreshIntervalMin ?? null,
+      telescopeId,
+      opticalConfigId,
     }));
   } catch (err) {
     sendLinkError(res, err, 'LINK_FAILED');
@@ -1053,21 +1046,24 @@ router.post('/sources', requireAdmin, async (req: Request, res: Response) => {
 });
 
 router.patch('/sources/:id', requireAdmin, (req: Request, res: Response) => {
-  const parsed = z.object({
-    label: z.string().optional(),
-    refreshIntervalMin: z.number().int().nullable().optional(),
-    analyzeFrames: z.boolean().optional(),
-  }).refine(b => b.label !== undefined || b.refreshIntervalMin !== undefined || b.analyzeFrames !== undefined,
-    'label, refreshIntervalMin or analyzeFrames is required')
-    .safeParse(req.body);
+  const parsed = LinkPatchBodySchema.safeParse(req.body);
   if (!parsed.success) {
     res.apiError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request');
+    return;
+  }
+  // Re-tagging nights must not interleave with a scan that is writing them.
+  const retags = parsed.data.telescopeId !== undefined || parsed.data.opticalConfigId !== undefined;
+  const release = retags ? acquireLibraryLock('linked-scan') : null;
+  if (retags && release === null) {
+    sendImportBusy(res, 'An import is running. Wait for it to finish, then change the telescope.');
     return;
   }
   try {
     res.apiSuccess(updateSource(String(req.params.id), parsed.data));
   } catch (err) {
     sendLinkError(res, err, 'UPDATE_FAILED');
+  } finally {
+    release?.();
   }
 });
 
@@ -1156,6 +1152,8 @@ router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, n
   // system drive: once free space drops under a batch plus headroom, the
   // upload fails with an explanation instead of filling the volume.
   const declaredBytes = contentLengthHeader ? parseInt(contentLengthHeader, 10) : NaN;
+  // The check below measures this folder, and cannot measure one that does not exist yet.
+  fs.mkdirSync(IMPORT_TMP_BASE, { recursive: true });
   if (Number.isFinite(declaredBytes)) {
     const space = checkFreeSpace(IMPORT_TMP_BASE, declaredBytes, 'to stage this upload');
     if (!space.ok) {
@@ -1187,7 +1185,7 @@ router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, n
   }, '[upload-temp] upload started');
   debugLog('upload', `upload started — Content-Length: ${contentMb} MB (${contentLengthHeader ?? 'unknown'} bytes)`);
   next();
-}, upload.array('files', 100_000), (req: Request, res: Response) => {
+}, upload.array('files', 100_000), async (req: Request, res: Response) => {
   const files = Array.isArray(req.files) ? req.files : undefined;
   if (!files || files.length === 0) {
     res.apiError(400, 'NO_FILES', 'No files uploaded');
@@ -1247,10 +1245,9 @@ router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, n
       try {
         fs.renameSync(f.path, destAbs);
       } catch (renameErr) {
-        // DATA_DIR may be on a different filesystem than os.tmpdir() (external drive).
-        // Fall back to copy + delete so we never leave multer temps behind.
+        // Both are in the data folder, so this takes a mount inside it. Copy off the main thread if it happens.
         if (isErrnoException(renameErr) && renameErr.code === 'EXDEV') {
-          fs.copyFileSync(f.path, destAbs);
+          await fs.promises.copyFile(f.path, destAbs);
           fs.unlinkSync(f.path);
         } else {
           throw renameErr;
@@ -1495,9 +1492,25 @@ router.get('/archive/scopes', (_req: Request, res: Response) => {
 router.get('/calibrations', (_req: Request, res: Response) => {
   try {
     const groups = listCalibrationLibrary();
+    const normalize = filterNormalizer();
     for (const group of groups) {
       for (const set of group.settingsGroups) {
-        if (!isAttachableCalibrationType(resolveFrameType(group.type, set.frameType))) continue;
+        const type = resolveFrameType(group.type, set.frameType);
+        // Flats of several filters (a DWARF CALI_FRAME set) or angles: each share, as the plan splits them.
+        if (type === 'flat') {
+          const shares = splitBundleFiles(type, set.files, normalize);
+          if (shares.length > 1) {
+            set.shares = shares.map(s => ({
+              name: shareName(calibrationBundleName(group, set), s),
+              filter: s.filter || null,
+              cameraAngleDeg: s.angle,
+              fileCount: s.files.length,
+              bytes: s.files.reduce((n, f) => n + f.size, 0),
+              fileNames: s.files.map(f => f.name),
+            }));
+          }
+        }
+        if (!isAttachableCalibrationType(type)) continue;
         set.attachments = findAttachmentsForBundle(group.scope, group.folderName, set.key);
         // Attached before flats were split by angle: the attachment covers every angle its old bundle held.
         if (set.legacyKey) set.attachments.push(...findAttachmentsForBundle(group.scope, group.folderName, set.legacyKey));
@@ -1760,7 +1773,22 @@ const CalibrationBundleLinkBodySchema = z.object({
     filter: z.string().nullable().optional().transform(v => v ?? null),
     cameraAngleDeg: z.number().nullable().optional().transform(v => v ?? null),
   }).optional(),
+  /** A copy for stacking: the frames' IMAGETYP, and FILTER for flats, under Nebulis's names (fitsHeaderFix.ts). */
+  fits: z.object({
+    frameType: z.enum(['light', 'dark', 'flat', 'bias', 'flatDark']).nullable().optional(),
+    filter: z.string().max(60).nullable().optional(),
+  }).nullable().optional(),
 });
+
+/** `fits` as the download URL's query, which the token does not cover: it only changes the copy's headers. */
+function fitsQuery(fits: { frameType?: string | null; filter?: string | null } | null | undefined): string {
+  if (!fits) return '';
+  const q = new URLSearchParams();
+  if (fits.frameType) q.set('frameType', fits.frameType);
+  if (fits.filter) q.set('filter', fits.filter);
+  const s = q.toString();
+  return s ? `&${s}` : '';
+}
 
 router.post('/calibrations/download/link', strictRateLimiter, async (req: Request, res: Response) => {
   const parsed = CalibrationBundleLinkBodySchema.safeParse(req.body ?? {});
@@ -1768,7 +1796,7 @@ router.post('/calibrations/download/link', strictRateLimiter, async (req: Reques
     res.apiError(400, 'INVALID_BODY', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
   }
-  const { scope, folderName, key, share } = parsed.data;
+  const { scope, folderName, key, share, fits } = parsed.data;
   const selector: CalibrationBundleSelector = share ? { scope, folderName, key, share } : { scope, folderName, key };
   const found = await calibrationDownloadFiles(selector);
   if (!found) {
@@ -1782,7 +1810,7 @@ router.post('/calibrations/download/link', strictRateLimiter, async (req: Reques
   const token = mintDownloadToken(`/library/calibrations/download/${id}`);
 
   res.apiSuccess({
-    url: `/api/v1/library/calibrations/download/${id}?t=${encodeURIComponent(token)}`,
+    url: `/api/v1/library/calibrations/download/${id}?t=${encodeURIComponent(token)}${fitsQuery(fits)}`,
     filename: `${found.name}.zip`,
     expiresInMs: DOWNLOAD_TOKEN_TTL_MS,
   });
@@ -1811,10 +1839,11 @@ router.get('/calibrations/download/:id', strictRateLimiter, async (req: Request,
     });
     archive.pipe(res);
 
+    const fix = FileFixQuerySchema.safeParse(req.query);
     for (const f of found.files) {
-      if (fs.existsSync(f.path)) {
-        archive.file(f.path, { name: f.name });
-      }
+      if (!fs.existsSync(f.path)) continue;
+      if (fix.success && (fix.data.frameType || fix.data.filter) && isPlainFits(f.path)) archive.append(fixedFitsStream(f.path, fix.data), { name: f.name });
+      else archive.file(f.path, { name: f.name });
     }
 
     await archive.finalize();
@@ -2308,6 +2337,17 @@ router.get('/objects/:objectId/sessions/:date/scope-log', requireAdmin, (req: Re
   res.apiSuccess({ sessions: sessionsForObjectNight(String(req.params.objectId), String(req.params.date)) });
 });
 
+// What an ASIAIR's own logs say about this night (lib/asiair/captureLog.ts), for the night page's Telescope log tab.
+// The whole night of each ASIAIR that logged it: the page marks this object's part.
+router.get('/objects/:objectId/sessions/:date/capture-log', (req: Request, res: Response) => {
+  const date = String(req.params.date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'Nights look like 2026-10-08');
+    return;
+  }
+  res.apiSuccess({ nights: captureNights(date) });
+});
+
 router.get('/objects/:objectId/sessions/:date/files', async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const date = String(req.params.date);
@@ -2658,6 +2698,12 @@ router.get('/objects/:objectId/media', async (req: Request, res: Response) => {
 
 // ─── File download/view ───────────────────────────────────────────────────────
 
+/** Optional: what a stacking download of `/file` is (`frameType`) and the filter Nebulis groups it under (`filter`). */
+export const FileFixQuerySchema = z.object({
+  frameType: z.enum(['light', 'dark', 'flat', 'bias', 'flatDark']).nullable().optional(),
+  filter: z.string().max(60).nullable().optional(),
+});
+
 router.get('/file', async (req: Request, res: Response) => {
   const filePath = queryString(req.query.path);
   if (!filePath) {
@@ -2675,10 +2721,12 @@ router.get('/file', async (req: Request, res: Response) => {
   const mimeType = mimeTypeForExtension(result.name);
   const isInline = mimeType.startsWith('image/');
 
+  // A copy for stacking (the PixInsight connector): FILTER and IMAGETYP under Nebulis's names, see fitsHeaderFix.ts.
+  const fix = FileFixQuerySchema.safeParse(req.query);
   await sendLibraryFile(res, result.abs, {
     contentType: mimeType,
     contentDisposition: isInline ? undefined : contentDispositionHeader('attachment', result.name),
-  });
+  }, req, fix.success ? fix.data : null);
 });
 
 // ─── Video streaming (inline, byte-range) ────────────────────────────────────
@@ -3450,6 +3498,8 @@ interface ZipJobEntry {
   name: string;
   abs?: string;
   content?: string;
+  /** For a FITS frame: FILTER and IMAGETYP fixed in the copy (fitsHeaderFix.ts). */
+  fits?: FitsHeaderFix;
 }
 
 /**
@@ -3528,6 +3578,7 @@ function startZipJob(filename: string, entries: ZipJobEntry[]): { jobId: string;
 
   for (const entry of entries) {
     if (entry.content !== undefined) archive.append(entry.content, { name: entry.name });
+    else if (entry.abs && entry.fits && isPlainFits(entry.abs)) archive.append(fixedFitsStream(entry.abs, entry.fits), { name: entry.name });
     else if (entry.abs) archive.file(entry.abs, { name: entry.name });
   }
   archive.finalize().catch(() => { /* surfaced through the archive 'error' handler above */ });
@@ -3795,6 +3846,8 @@ router.delete('/file', requireAdmin, (req: Request, res: Response) => {
     // The frame's measurement and its decision are keyed by this path, and nothing can ever name it
     // again: leaving them behind grows the store with rows for files that no longer exist.
     forgetFrameAnalysis(filePath);
+    // Nor can it stay an object's picture: the page would wait for it forever.
+    forgetGalleryImage(filePath);
     invalidateAllImagesCache();
     res.apiSuccess({ deleted: true });
   } catch (err) {
@@ -3896,6 +3949,17 @@ router.get('/objects/:objectId/gallery-image', async (req: Request, res: Respons
   const catalogId = normalizeCatalogId(objectId);
   const row = getGalleryImageRow(objectId);
   let galleryImage = row.galleryImage;
+
+  // A picture whose file is gone (deleted before deletes cleared it, or removed
+  // on disk) is dropped here, chosen or not, so the object falls back to its
+  // automatic picture. Returned as-is, the page loads it, gets a 404, retries,
+  // gets the same path back and spins with no way to change it.
+  if (galleryImage && isMissingLibraryPicture(galleryImage)) {
+    log.warn({ objectId, galleryImage }, '[gallery] %s: picture %s is missing from the library; back to automatic', objectId, galleryImage);
+    forgetGalleryImage(galleryImage);
+    row.userSet = false;
+    galleryImage = null;
+  }
 
   const settings = getSettingsData();
   const preferTelescope = typeof settings.galleryImageSource === 'string'
@@ -4753,7 +4817,8 @@ router.post('/objects/:objectId/sessions/:date/library-files', requireAdmin, edi
     // Only an overwrite can leave an old picture with a frame that no longer matches its FITS header.
     if (overwriteRaw && (geometryEdit || req.body?.geometryChanged === '1')) markGeometryEdited(overwriteRaw);
     if (overwriteRaw && geometryEdit && carriedBase) carrySolutionThroughEdit(overwriteRaw, carriedBase, geometryEdit);
-    invalidateAllImagesCache();
+    if (overwriteRaw) invalidateAllImagesCache();
+    else registerEditedVariant(objectId, date, { filename, destPath });
     res.apiSuccess({ objectId, date, filename });
   } catch (err) {
     try { fs.unlinkSync(file.path); } catch { /* ignore */ }

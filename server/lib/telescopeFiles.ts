@@ -633,6 +633,15 @@ export function observingNightDate(date: string, hms: string | null | undefined,
   return rolloverDateUnconditional(date, hms, fileName);
 }
 
+/** "180.0s" → 180, "500ms" → 0.5, from a filename's exposure token. */
+export function exposureSeconds(token: string | undefined): number | null {
+  const m = token?.match(/^(\d+(?:\.\d+)?)(m?s)$/i);
+  if (!m) return null;
+  const value = parseFloat(m[1]!);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return m[2]!.toLowerCase() === 'ms' ? value / 1000 : value;
+}
+
 /**
  * A stacked file is stamped when it was saved, so a run that goes past the rollover hour left its stack on the next
  * night, apart from its own sub-frames, and the hours were counted twice. When the stack holds more exposure than has
@@ -643,8 +652,8 @@ export function stackStartedBeforeRollover(fileName: string, hms: string): boole
   if (!(hour >= OBSERVING_NIGHT_ROLLOVER_HOUR && hour < 12)) return false;
   if (isDeviceRestackName(fileName)) return false;
   const { frameCount, exposure } = parseFilename(fileName);
-  const seconds = parseFloat(exposure ?? '');
-  if (!frameCount || !(seconds > 0)) return false;
+  const seconds = exposureSeconds(exposure);
+  if (!frameCount || seconds === null) return false;
   const sinceRollover = (hour - OBSERVING_NIGHT_ROLLOVER_HOUR) * 3600
     + parseInt(hms.slice(2, 4) || '0', 10) * 60 + parseInt(hms.slice(4, 6) || '0', 10);
   return frameCount * seconds > sinceRollover;

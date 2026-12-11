@@ -58,7 +58,7 @@ describe('the Storage card on Setup', () => {
   });
 
   it('says the frame-saving check in every language', async () => {
-    for (const lang of ['de', 'es', 'fr', 'nl']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it']) {
       await loadLanguage(lang);
       const html = render(<StoragePanel isDark id="a" canEdit />, { config: off, defaults: off, frameSaving: { at: '2026-12-05T01:37:00.000Z', before: 'mosaic', outcome: 'turnedOn', detail: null } });
       expect(html).not.toContain('frameSaving.');

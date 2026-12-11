@@ -252,15 +252,19 @@ describe('dwarfCameraFromRelPath', () => {
 });
 
 describe('dwarfFlatFilter', () => {
-  it("names a Dwarf 3 tele camera's IR-cut positions after the filters its lights carry", () => {
-    expect(dwarfFlatFilter('IR0', 'cam_0')).toBe('VIS');
-    expect(dwarfFlatFilter('IR1', 'cam_0')).toBe('Astro');
-    expect(dwarfFlatFilter('IR2', 'cam_0')).toBe('HO');
+  it("names a DWARF filter code after the filter its lights carry, on either camera (nebulis-app/nebulis#138)", () => {
+    for (const camera of ['cam_0', 'cam_1']) {
+      expect(dwarfFlatFilter('IR0', camera)).toBe('VIS');
+      expect(dwarfFlatFilter('IR1', camera)).toBe('Astro');
+      expect(dwarfFlatFilter('IR2', camera)).toBe('HO');
+      expect(dwarfFlatFilter('ir4', camera)).toBe('SO');
+    }
   });
 
-  it('keeps any other label, camera or position as it is', () => {
+  it('keeps the dark position, the HO + SO mode, any other label, and a flat outside CALI_FRAME as they are', () => {
     expect(dwarfFlatFilter('IR3', 'cam_0')).toBe('IR3');
-    expect(dwarfFlatFilter('IR2', 'cam_1')).toBe('IR2');
+    expect(dwarfFlatFilter('IR5', 'cam_0')).toBe('IR5');
+    expect(dwarfFlatFilter('Ha', 'cam_1')).toBe('Ha');
     expect(dwarfFlatFilter('IR2', undefined)).toBe('IR2');
     expect(dwarfFlatFilter(undefined, 'cam_0')).toBeUndefined();
   });

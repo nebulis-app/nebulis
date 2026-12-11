@@ -296,6 +296,8 @@ describe('chunked upload — chunk checks', () => {
       body: randomBytes(MiB + 10),
     });
     expect(res.status).toBe(400);
+    // Closing while the body is still arriving resets the socket, and the client loses this error.
+    expect(res.headers.get('connection')).not.toBe('close');
     expect((await res.json()).error.code).toBe('INVALID_LENGTH');
     expect((await api('GET', `/uploads/${id}`)).body.data.missing).toEqual([0, 1]);
   });
@@ -322,19 +324,17 @@ describe('chunked upload — chunk checks', () => {
         'Content-Type': 'application/octet-stream',
         'Content-Range': `bytes 0-${MiB - 1}/${2 * MiB}`,
         'Content-Length': String(MiB),
+        Expect: '100-continue',
       },
     });
     const firstDone = new Promise<number>((resolve, reject) => {
       first.on('response', r => { r.resume(); resolve(r.statusCode ?? 0); });
       first.on('error', reject);
     });
-    await new Promise<void>(resolve => first.write(randomBytes(MiB / 2), () => resolve()));
-    let again = await putChunk(id, 0, randomBytes(MiB), 0, 2 * MiB);
-    for (let i = 0; i < 50 && again.status === 200; i++) {
-      // The first write may not have reached the server yet; never let this pass by luck.
-      await new Promise(r => setTimeout(r, 20));
-      again = await putChunk(id, 0, randomBytes(MiB), 0, 2 * MiB);
-    }
+    // The server answers 100 Continue as it takes the chunk, so the second send cannot overtake this one.
+    await new Promise<void>(resolve => first.once('continue', resolve));
+    first.write(randomBytes(MiB / 2));
+    const again = await putChunk(id, 0, randomBytes(MiB), 0, 2 * MiB);
     expect(again.status).toBe(409);
     expect(again.body.error.code).toBe('CHUNK_IN_PROGRESS');
     first.end(randomBytes(MiB / 2));

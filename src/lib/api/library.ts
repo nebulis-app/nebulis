@@ -433,7 +433,8 @@ export interface ImportHistoryEntry {
   /** The same value as `cancelled`, under its American spelling. */
   canceled: boolean;
   files: string[] | null;
-  /** Telescope that ran this import (null for folder/upload imports). */
+  /** Telescope that ran this import (null for folder/upload imports, and for
+   *  sub-frame syncs written before the telescope was recorded on them). */
   telescopeId: string | null;
   /** Name snapshotted at run time — survives later profile renames. */
   telescopeName: string | null;
@@ -448,6 +449,8 @@ export interface ImportHistoryEntry {
   /** Observation nights that got new files this run. Same null rule as
    *  objectsTouched. */
   sessionsTouched: TouchedSession[] | null;
+  /** Which import path wrote the row. Null on rows written before it was recorded. */
+  source?: 'telescope' | 'subframe' | 'folder' | null;
 }
 export const getImportHistory = (limit = 10, offset = 0) =>
   fetchJSON<{ entries: ImportHistoryEntry[]; total: number }>(`/library/import/history?limit=${limit}&offset=${offset}`);
@@ -1575,7 +1578,7 @@ export const toggleImageFavorite = (imagePath: string, isFavorite: boolean) =>
 
 export type MediaKind = 'processed' | 'telescope' | 'sub' | 'project' | 'video';
 export type MediaTabId = MediaKind | 'all';
-export type MediaGroupBy = 'night' | 'observation' | 'telescope' | 'filter' | 'type' | 'none';
+export type MediaGroupBy = 'night' | 'observation' | 'telescope' | 'filter' | 'panel' | 'type' | 'none';
 export type MediaSort = 'newest' | 'oldest' | 'time';
 
 export interface MediaTelescope { id: string; name: string; color: string }
@@ -1593,6 +1596,8 @@ export interface MediaItem {
   telescope: MediaTelescope | null;
   exposure: string | null;
   filter: string | null;
+  /** The mosaic panel a sub-frame was shot for (`1-2`). Absent on older servers. */
+  panel?: string | null;
   frameCount: number | null;
   format: string;
   size: number;
@@ -1629,6 +1634,10 @@ export interface MediaGroup {
   /** Where the frames and integration come from: synced sub-frames, or the frame count and exposure in the stacked
    *  file's name. Null when neither is known. */
   integrationSource: 'subs' | 'stacks' | null;
+  /** The mosaic panels this group's sub-frames were shot for. Absent on older servers. */
+  panels?: string[];
+  /** The objects (this one or its variants) the group's captures sit under. Absent on older servers. */
+  objectIds?: string[];
   pinned: boolean;
 }
 
@@ -1642,6 +1651,8 @@ export interface ObjectMedia {
     filters: Array<{ value: string; count: number }>;
     nights: Array<{ date: string; count: number }>;
     formats: Array<{ value: string; count: number }>;
+    /** Mosaic panels in reading order. Absent on older servers. */
+    panels?: Array<{ value: string; count: number }>;
   };
   groups: MediaGroup[];
   items: MediaItem[];
@@ -1798,7 +1809,8 @@ export const getIntegrationProgress = () =>
 export type StackingCalType = 'bias' | 'dark' | 'flat' | 'flatDark';
 export type StackingIssueCode =
   | 'no_dark' | 'dark_temp_far' | 'dark_expired' | 'no_flat' | 'flat_other_night' | 'flat_other_angle'
-  | 'no_flat_calibration' | 'bias_expired' | 'unknown_settings';
+  | 'no_flat_calibration' | 'bias_expired' | 'unknown_settings'
+  | 'dark_unknown_settings';
 
 /** A setting a calibration set needs to share with the lights. */
 export type CalibrationSetField = 'camera' | 'telescope' | 'focalLength' | 'exposure' | 'gain' | 'offset' | 'binning' | 'temperature' | 'filter' | 'angle';

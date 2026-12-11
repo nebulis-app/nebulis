@@ -194,10 +194,10 @@ describe('listCalibrationLibrary', () => {
     expect(flatSub.files[0].info).toMatchObject({ gain: 2, binning: 1, filterLabel: 'Astro', camera: 'cam_0' });
   });
 
-  it("names a Dwarf 3 tele flat's IR-cut position after its filter (VIS, Astro, HO)", () => {
+  it("names a DWARF flat's filter code after its filter (VIS, Astro, HO, SO)", () => {
     const profile = createProfile({ name: 'Dwarf 3 flats', kind: 'dwarf-3', connectionType: 'local', localPath: '/tmp/dwarf3-flats' });
     const flatDir = path.join(getArchiveDir(profile.id), 'CALI_FRAME', 'flat');
-    for (const ir of [0, 1, 2]) writeFrame(path.join(flatDir, 'cam_0'), `flat_gain_2_bin_1_ir_${ir}.fits`);
+    for (const ir of [0, 1, 2, 4]) writeFrame(path.join(flatDir, 'cam_0'), `flat_gain_2_bin_1_ir_${ir}.fits`);
     writeFrame(path.join(flatDir, 'cam_1'), 'flat_gain_2_bin_1_ir_2.fits');
 
     const flatSub = listCalibrationLibrary().find(g => g.scope === profile.id)!.subfolders.find(s => s.name === 'flat')!;
@@ -205,8 +205,9 @@ describe('listCalibrationLibrary', () => {
     expect(label('cam_0/flat_gain_2_bin_1_ir_0.fits')).toBe('VIS');
     expect(label('cam_0/flat_gain_2_bin_1_ir_1.fits')).toBe('Astro');
     expect(label('cam_0/flat_gain_2_bin_1_ir_2.fits')).toBe('HO');
-    // The wide camera's positions are not confirmed: left as they are.
-    expect(label('cam_1/flat_gain_2_bin_1_ir_2.fits')).toBe('IR2');
+    // The code is the same on the wide camera and on every DWARF that writes CALI_FRAME (nebulis-app/nebulis#138).
+    expect(label('cam_1/flat_gain_2_bin_1_ir_2.fits')).toBe('HO');
+    expect(label('cam_0/flat_gain_2_bin_1_ir_4.fits')).toBe('SO');
   });
 
   // Real-shape fixture from an actual Dwarf 3 export that had accumulated
@@ -651,5 +652,68 @@ describe('listCalibrationLibrary', () => {
       const scope = freshScope('delete-bundle-missing');
       expect(deleteCalibrationBundle(scope, 'Darks', 'no-such-key')).toBeNull();
     });
+  });
+});
+
+// nebulis-app/nebulis#154, rules agreed in nebulis-app/nebulis-mac-client#22.
+describe("other software's files in a calibration folder", () => {
+  function freshScope(name: string): string {
+    return createProfile({ name, kind: 'other', connectionType: 'local', localPath: `/tmp/${name}` }).id;
+  }
+
+  it("never counts a text file as a frame, and leaves out a master in no telescope's naming", () => {
+    const scope = freshScope('foreign-masters');
+    const root = path.join(getArchiveDir(scope), 'DWARF_DARK');
+    const session = path.join(root, 'tele_exp_60_gain_60_bin_1_2025-06-19');
+    writeFrame(session, 'raw_60s_60_0001_20250619-213000000_18C.fits');
+    writeFrame(session, 'MasterDark_Gain60_60s.tif');
+    writeFrame(session, 'MasterDark_Gain60_60s.Description.txt');
+    writeFrame(session, 'master_dark_50x60s_at_999C_2025-06-19.fit');
+    // A picture that is not a master still counts: it may be a frame.
+    writeFrame(session, 'dark_frame_60s.tif');
+
+    const darks = listCalibrationLibrary().find(g => g.scope === scope && g.folderName === 'DWARF_DARK')!;
+    const names = darks.subfolders.flatMap(sub => sub.files.map(f => f.name)).sort();
+    expect(names).toEqual(['dark_frame_60s.tif', 'raw_60s_60_0001_20250619-213000000_18C.fits']);
+  });
+
+  it("keeps the telescopes' own masters", () => {
+    const scope = freshScope('own-masters');
+    writeFrame(path.join(getArchiveDir(scope), 'darklibrary'), 'MasterDark_5_30.0s_26.0C_20261014-192837.fit');
+    const group = listCalibrationLibrary().find(g => g.scope === scope && g.folderName === 'darklibrary')!;
+    expect(group.fileCount).toBe(1);
+  });
+
+  it('keeps files of unknown settings with their own folder, and finds them under their old pooled key', () => {
+    const scope = freshScope('unknown-per-folder');
+    const root = path.join(getArchiveDir(scope), 'Darks');
+    writeFrame(path.join(root, 'night-a'), 'a1.fit');
+    writeFrame(path.join(root, 'night-a'), 'a2.fit');
+    writeFrame(path.join(root, 'night-b'), 'b1.fit');
+    writeFrame(path.join(root, 'night-b'), 'Dark_60.0s_Bin1_Dark_gain100_20260814-191008_2deg_-8.0C_0001.fit');
+
+    const darks = listCalibrationLibrary().find(g => g.scope === scope && g.folderName === 'Darks')!;
+    const unknown = darks.settingsGroups.filter(s => s.exposureSec === null);
+    expect(unknown.map(s => s.files.map(f => path.basename(f.name)).sort())).toEqual([['a1.fit', 'a2.fit'], ['b1.fit']]);
+    expect(unknown.map(s => s.key)).toEqual(['x|x|x|x|x|x|in:night-a', 'x|x|x|x|x|x|in:night-b']);
+    // The known dark still pools across folders, under the key it always had.
+    expect(darks.settingsGroups.find(s => s.exposureSec === 60)!.key).toBe('x|x|60|1|100|-8');
+
+    // An attachment stored under the pooled key from before still finds every one of those files.
+    const legacy = findCalibrationBundle(scope, 'Darks', 'x|x|x|x|x|x')!;
+    expect(legacy.set.files.map(f => path.basename(f.name)).sort()).toEqual(['a1.fit', 'a2.fit', 'b1.fit']);
+  });
+
+  it('reads a temperature of 999 as unknown', async () => {
+    const { parseCalibrationFilename, isSensorTemperature } = await import('../../server/lib/library/calibrationFolders');
+    expect(isSensorTemperature(-10)).toBe(true);
+    expect(isSensorTemperature(999)).toBe(false);
+    expect(isSensorTemperature(-999)).toBe(false);
+    const info = parseCalibrationFilename('Dark_60.0s_Bin1_Dark_gain100_20260814-191008_999.0C_0001.fit')!;
+    expect(info.exposureSec).toBe(60);
+    expect(info.sensorTempC).toBeUndefined();
+    const { readLightSettings } = await import('../../server/lib/library/stackingExport');
+    expect(readLightSettings('/none', 'Light_M31_60.0s_Bin1_L_gain100_20260814-191008_-10.0C_0001.fit', { 'CCD-TEMP': 999 }).sensorTempC).toBe(-10);
+    expect(readLightSettings('/none', 'light.fit', { 'CCD-TEMP': 999 }).sensorTempC).toBeNull();
   });
 });

@@ -38,7 +38,7 @@ import { getLibraryFilesForObject, getLibraryFileRow, sessionDateForRow, resolve
 import { getObjectLayout } from './libraryLayout.js';
 import { indexedFolderExists, isObjectIndexed, listIndexedEntries, objectFolderPresent, rowStat, type IndexedEntry } from './libraryIndex.js';
 import { getLibraryDir } from '../libraryPath.js';
-import { parseFilename, sessionNightFor, observingNightGroupingEnabled, FITS_EXTENSIONS } from '../telescopeFiles.js';
+import { parseFilename, exposureSeconds, sessionNightFor, observingNightGroupingEnabled, FITS_EXTENSIONS } from '../telescopeFiles.js';
 import { creditStacks, longerRecord } from './stackCredit.js';
 import { picturedNights } from './observations.js';
 import { resolveLibraryFile } from './fileResolver.js';
@@ -460,8 +460,8 @@ function stacksByNight(
     if (!night || night === 'unknown') continue;
     const parsed = parseFilename(fileName);
     if (parsed.type === 'sub' || parsed.isThumbnail || !parsed.frameCount) continue;
-    const sec = parseFloat(parsed.exposure ?? '');
-    if (!Number.isFinite(sec) || sec <= 0) continue;
+    const sec = exposureSeconds(parsed.exposure);
+    if (sec === null) continue;
     stacks.set(relPath.slice(0, relPath.length - path.extname(relPath).length), {
       night, fileName, filter: normalizeFilterName(parsed.filter ?? null, aliases), frames: parsed.frameCount, exposureSec: sec,
       telescopeId: telescopes.get(relPath) ?? null,
@@ -612,7 +612,8 @@ type NightTotals = { date: string; frames: number; exposureSec: number };
 
 /** Raise when the way a kind of totals is added up changes, so every stored row of it is added up again. */
 // 2: a DWARF's "Duo-Band" filter is read as "HO" (dwarfFilters.ts), so totals saved before add up again.
-const TOTALS_VERSION = { nights: 2, filters: 2 } as const;
+// 3: a `ms` exposure in a file name is thousandths of a second, not seconds.
+const TOTALS_VERSION = { nights: 3, filters: 3 } as const;
 type TotalsKind = keyof typeof TOTALS_VERSION;
 
 const totalsStmts = {

@@ -22,7 +22,8 @@ import fs from 'fs';
 import path from 'path';
 import { parseFitsHeader } from '../fitsParser.js';
 import { parseFilename } from '../telescopeFiles.js';
-import { dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
+import { dwarfDeviceName, dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
+import type { FitsHeaderFix } from '../fitsHeaderFix.js';
 import {
   angleGroups,
   flippedAngle,
@@ -36,6 +37,7 @@ import {
   sameCamera,
 } from '../stackingMatch.js';
 import { listCalibrationLibrary, calibrationBundleName, resolveFrameType, type CalibrationFile } from './calibrationScan.js';
+import { isSensorTemperature } from './calibrationFolders.js';
 import { resolveAttachmentsForSession } from './calibrationAttachments.js';
 import { buildSessionReport } from '../frameAnalysis/service.js';
 import { cameraAngleOf } from '../cameraAngle.js';
@@ -199,7 +201,8 @@ export function readLightSettings(
     exposureSec: exposure !== null && exposure > 0 ? exposure : null,
     gain: num(values['GAIN']) ?? fromName(/_gain(\d+)/i),
     binning: num(values['XBINNING']) ?? fromName(/_Bin(\d+)/i),
-    sensorTempC: num(values['CCD-TEMP'] ?? values['TEMPERAT']) ?? fromName(/_(-?\d+(?:[._]\d+)?)C(?:_|\.)/),
+    sensorTempC: [num(values['CCD-TEMP'] ?? values['TEMPERAT']), fromName(/_(-?\d+(?:[._]\d+)?)C(?:_|\.)/)]
+      .find((t): t is number => t !== null && isSensorTemperature(t)) ?? null,
   };
 }
 
@@ -268,9 +271,17 @@ const candidateId = (c: CandidateRef) => `${c.scope ?? ''}\u0000${c.folderName}\
  */
 export async function findCalibrationShare(ref: CandidateRef): Promise<CandidateWithFiles | null> {
   const id = candidateId(ref);
-  for (const c of await listCalibrationCandidates()) {
+  const candidates = await listCalibrationCandidates();
+  for (const c of candidates) {
     if (candidateId(c) === id) return c;
     if (c.legacyKey && candidateId({ ...c, key: c.legacyKey }) === id) return c;
+  }
+  // A share asked for by its filter alone (the Calibration Library list knows no angle a FITS header gives):
+  // the one share of that filter, when there is only one.
+  if (ref.cameraAngleDeg === undefined || ref.cameraAngleDeg === null) {
+    const plain = candidateId({ ...ref, cameraAngleDeg: null });
+    const same = candidates.filter(c => candidateId({ ...c, cameraAngleDeg: null }) === plain);
+    if (same.length === 1) return same[0];
   }
   return null;
 }
@@ -304,6 +315,50 @@ function sumBytes(files: CalibrationFile[]): number {
  * group by it, and a night's flats before and after a meridian flip are 180°
  * apart.
  */
+/** One filter's and camera angle's files of a bundle, and whether the bundle is split that way at all. */
+export interface BundleShare {
+  /** The filter as the stacking plan names it ('' when the files carry none). */
+  filter: string;
+  /** The camera angle the file names give, or null. */
+  angle: number | null;
+  files: CalibrationFile[];
+  byFilter: boolean;
+  byAngle: boolean;
+}
+
+/**
+ * A bundle's files the way the stacking plan splits them: flats by filter (through the filter aliases), then by
+ * the camera angle in their names. Any other type stays whole. listCalibrationCandidates and the Calibration
+ * Library list both use it, so a share named in one is found in the other.
+ */
+export function splitBundleFiles(type: string, files: CalibrationFile[], normalize: FilterNormalizer): BundleShare[] {
+  const byFilter = new Map<string, CalibrationFile[]>();
+  for (const f of files) {
+    const k = type === 'flat' ? normalize(f.info?.filterLabel) ?? '' : '';
+    const list = byFilter.get(k);
+    if (list) list.push(f); else byFilter.set(k, [f]);
+  }
+  const out: BundleShare[] = [];
+  for (const [filter, filterFiles] of byFilter) {
+    const byAngle = new Map<number | null, CalibrationFile[]>();
+    const angles = type === 'flat' ? angleGroups(filterFiles.map(f => f.info?.cameraAngleDeg ?? null)) : filterFiles.map(() => null);
+    filterFiles.forEach((f, i) => {
+      const list = byAngle.get(angles[i]);
+      if (list) list.push(f); else byAngle.set(angles[i], [f]);
+    });
+    for (const [angle, list] of byAngle) {
+      out.push({ filter, angle, files: list, byFilter: byFilter.size > 1, byAngle: byAngle.size > 1 });
+    }
+  }
+  return out;
+}
+
+/** A share's name: the bundle's, then `_<filter>` and `_<angle>deg` when the bundle is split that way. */
+export function shareName(bundleName: string, share: BundleShare): string {
+  const name = share.byFilter && share.filter ? `${bundleName}_${share.filter}` : bundleName;
+  return share.byAngle && share.angle !== null ? `${name}_${share.angle}deg` : name;
+}
+
 export async function listCalibrationCandidates(normalize: FilterNormalizer = filterNormalizer()): Promise<CandidateWithFiles[]> {
   const out: CandidateWithFiles[] = [];
   for (const group of listCalibrationLibrary()) {
@@ -324,36 +379,19 @@ export async function listCalibrationCandidates(normalize: FilterNormalizer = fi
         capturedAt: set.capturedAt,
         isExpired: set.isExpired,
       };
-      const byFilter = new Map<string, CalibrationFile[]>();
-      for (const f of set.files) {
-        const k = type === 'flat' ? normalize(f.info?.filterLabel) ?? '' : '';
-        const list = byFilter.get(k);
-        if (list) list.push(f); else byFilter.set(k, [f]);
-      }
-      const split = byFilter.size > 1;
-      for (const [filter, filterFiles] of byFilter) {
-        const byAngle = new Map<number | null, CalibrationFile[]>();
-        const angles = type === 'flat' ? angleGroups(filterFiles.map(f => f.info?.cameraAngleDeg ?? null)) : filterFiles.map(() => null);
-        filterFiles.forEach((f, i) => {
-          const list = byAngle.get(angles[i]);
-          if (list) list.push(f); else byAngle.set(angles[i], [f]);
+      for (const share of splitBundleFiles(type, set.files, normalize)) {
+        const header = await bundleHeader(share.files);
+        out.push({
+          ...base,
+          rig: rigFromHeader(header.values),
+          offset: offsetFromHeader(header.values),
+          ...(type === 'flat' ? { cameraAngleDeg: share.angle ?? cameraAngleOf(header.values, header.name) } : {}),
+          name: shareName(base.name, share),
+          filter: share.filter || null,
+          fileCount: share.files.length,
+          bytes: sumBytes(share.files),
+          files: share.files,
         });
-        const splitAngle = byAngle.size > 1;
-        for (const [nameAngle, files] of byAngle) {
-          const header = await bundleHeader(files);
-          const name = split && filter ? `${base.name}_${filter}` : base.name;
-          out.push({
-            ...base,
-            rig: rigFromHeader(header.values),
-            offset: offsetFromHeader(header.values),
-            ...(type === 'flat' ? { cameraAngleDeg: nameAngle ?? cameraAngleOf(header.values, header.name) } : {}),
-            name: splitAngle && nameAngle !== null ? `${name}_${nameAngle}deg` : name,
-            filter: filter || null,
-            fileCount: files.length,
-            bytes: sumBytes(files),
-            files,
-          });
-        }
       }
     }
   }
@@ -392,7 +430,7 @@ type Sensor = { px: [number, number]; pixelUm: number | null };
  *  while a reducer is never within 5 % of native (as in sessionOptics.ts). */
 const RIG_FOCAL_TOLERANCE = 0.05;
 
-const normRigName = (s: string | null) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const normRigName = (s: string | null) => dwarfDeviceName(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const rigWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 /** The same sensor as the calibration matcher sees it (`sameCamera`), the names left out. */
@@ -435,14 +473,15 @@ function trainResolver(objectId: string): (light: LightInfo) => LightTrain {
   const names = new Map(getAllProfiles().map(p => [p.id, p.name]));
   const configs = opticalConfigsByProfile();
   return light => {
-    const camera = light.rig?.camera ?? null;
+    // A DWARF under its current firmware's name, so the set's label and folder read the same for old and new nights.
+    const camera = dwarfDeviceName(light.rig?.camera ?? null);
     const sensor = light.rig?.sensorPx ? { px: light.rig.sensorPx, pixelUm: light.rig.pixelUm ?? null } : null;
     const resolved = resolveFrameOptics(
       objectId, light.night, { telescopeId: light.telescopeId, focalMm: light.rig?.focalLengthMm ?? null }, configs,
     );
     if (!resolved) {
       return {
-        source: 'header', telescopeId: null, name: light.rig?.telescope ?? light.rig?.mount ?? null,
+        source: 'header', telescopeId: null, name: dwarfDeviceName(light.rig?.telescope ?? light.rig?.mount ?? null),
         configId: null, configName: null, focalLengthMm: light.rig?.focalLengthMm ?? null, camera, sensor,
       };
     }
@@ -924,6 +963,8 @@ export interface ExportEntry {
   /** File on disk, or inline text content. */
   abs?: string;
   content?: string;
+  /** For a FITS frame: FILTER and IMAGETYP as the plan names them, in the copy only (fitsHeaderFix.ts). */
+  fits?: FitsHeaderFix;
 }
 
 const safe = (s: string) => s.replace(/[^\w.+-]+/g, '_').replace(/^_+|_+$/g, '') || 'unknown';
@@ -1078,21 +1119,21 @@ function addSetEntries(
       const nightDir = `NIGHT_${g.night}`;
       const filterDir = `FILTER_${safe(g.filter ?? 'none')}`;
       for (const f of lightsByGroup.get(g.id) ?? []) {
-        add(`${root}/Lights/${nightDir}/${filterDir}/${f.fileName}`, { abs: f.abs });
+        add(`${root}/Lights/${nightDir}/${filterDir}/${f.fileName}`, { abs: f.abs, fits: { frameType: 'light', filter: g.filter } });
       }
       for (const [kind, folder, c] of [['dark', 'Darks', g.dark], ['bias', 'Bias', g.bias]] as const) {
         if (!c) continue;
         const id = `${kind}\u0000${candidateId(c)}`;
         if (shared.has(id)) continue;
         shared.add(id);
-        for (const f of filesOf(c)) add(`${root}/${folder}/${safe(c.name)}/${calName(f)}`, { abs: f.path });
+        for (const f of filesOf(c)) add(`${root}/${folder}/${safe(c.name)}/${calName(f)}`, { abs: f.path, fits: { frameType: kind } });
       }
-      for (const [folder, c] of [['Flats', g.flat], ['FlatDarks', g.flatDark]] as const) {
+      for (const [folder, c, frameType] of [['Flats', g.flat, 'flat'], ['FlatDarks', g.flatDark, 'flatDark']] as const) {
         if (!c) continue;
         const id = `${folder}\u0000${g.night}\u0000${candidateId(c)}`;
         if (shared.has(id)) continue;
         shared.add(id);
-        for (const f of filesOf(c)) add(`${root}/${folder}/${nightDir}/${filterDir}/${calName(f)}`, { abs: f.path });
+        for (const f of filesOf(c)) add(`${root}/${folder}/${nightDir}/${filterDir}/${calName(f)}`, { abs: f.path, fits: { frameType, filter: g.filter } });
       }
     }
   } else {
@@ -1104,10 +1145,10 @@ function addSetEntries(
     for (const g of plan.groups) {
       const dir = [g.night, safe(g.filter ?? 'none'), ...((multiExposure.get(`${g.night}|${g.filter ?? ''}`) ?? 0) > 1 ? [fmtExp(g.exposureSec)] : [])].join('_');
       const base = `${root}/${dir}`;
-      for (const f of lightsByGroup.get(g.id) ?? []) add(`${base}/lights/${f.fileName}`, { abs: f.abs });
-      for (const f of filesOf(g.dark)) add(`${base}/darks/${calName(f)}`, { abs: f.path });
-      for (const f of filesOf(g.flat)) add(`${base}/flats/${calName(f)}`, { abs: f.path });
-      for (const f of filesOf(g.flatDark ?? g.bias)) add(`${base}/biases/${calName(f)}`, { abs: f.path });
+      for (const f of lightsByGroup.get(g.id) ?? []) add(`${base}/lights/${f.fileName}`, { abs: f.abs, fits: { frameType: 'light', filter: g.filter } });
+      for (const f of filesOf(g.dark)) add(`${base}/darks/${calName(f)}`, { abs: f.path, fits: { frameType: 'dark' } });
+      for (const f of filesOf(g.flat)) add(`${base}/flats/${calName(f)}`, { abs: f.path, fits: { frameType: 'flat', filter: g.filter } });
+      for (const f of filesOf(g.flatDark ?? g.bias)) add(`${base}/biases/${calName(f)}`, { abs: f.path, fits: { frameType: g.flatDark ? 'flatDark' : 'bias' } });
     }
   }
 

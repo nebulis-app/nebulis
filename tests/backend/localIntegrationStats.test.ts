@@ -52,6 +52,16 @@ beforeEach(() => {
   );
 });
 
+describe('millisecond stacks', () => {
+  it('count as thousandths of a second', async () => {
+    addSub('Stacked_2000_M31_5ms_IRCUT_20260920-230000.fit', []);
+    reconcileLibraryIndex(OBJECT_ID);
+    const [breakdown] = await getIntegrationBreakdownAsync([OBJECT_ID]).then(r => Array.isArray(r) ? r : [r]);
+    expect(JSON.stringify(breakdown)).toContain('"exposureSec":10');
+    expect(JSON.stringify(breakdown)).not.toContain('10000');
+  });
+});
+
 describe('getLocalIntegrationStats', () => {
   it('sums frames and exposure per night, counting a frame with no EXPTIME but no time for it', async () => {
     addSub('Light_M31_10.0s_IRCUT_20260920-230000.fit', [['EXPTIME', 10]]);

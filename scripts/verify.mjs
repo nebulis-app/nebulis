@@ -102,6 +102,57 @@ function bin(name) {
   return full;
 }
 
+// Terminal colors would otherwise land in the report as `[22m[1m[32m` noise.
+// eslint-disable-next-line no-control-regex
+const stripAnsi = text => text.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
+
+/**
+ * The tests that failed, by name, so a red stage says which test to rerun
+ * instead of sending you back through the whole suite to find it.
+ *
+ * Vitest prints ` FAIL  file > describe > test` for each failed test (and for a
+ * file that failed to load), and an "Unhandled Errors" block for an error that
+ * escaped every test. Playwright prints `N failed` / `N flaky` followed by one
+ * `[project] › file:line › title` line each.
+ */
+function findFailures(name, output) {
+  const found = [];
+  const add = line => { if (!found.includes(line)) found.push(line); };
+  if (name === 'test' || name === 'lab:tier3') {
+    for (const m of output.matchAll(/^\s*FAIL\s+(.+?)\s*$/gm)) add(m[1]);
+    if (/Unhandled Errors?/.test(output)) {
+      const err = /Unhandled (?:Rejection|Error)[^\n]*\n+([^\n]+)/.exec(output);
+      add(`Unhandled error outside any test${err ? `: ${err[1].trim()}` : ''}`);
+    }
+  }
+  if (name === 'e2e' || name === 'lab:e2e-real' || name === 'lab:e2e-docker') {
+    for (const kind of ['failed', 'flaky']) {
+      const block = new RegExp(`^\\s*\\d+ ${kind}\\n((?:\\s+\\[[^\\n]+\\n?)+)`, 'm').exec(output);
+      if (!block) continue;
+      for (const line of block[1].split('\n')) {
+        const title = line.trim();
+        if (title) add(kind === 'flaky' ? `(flaky) ${title}` : title);
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * The part of a failed stage's output worth reading. Vitest with coverage ends
+ * on the coverage table, so its last 40 lines never held the failure; take the
+ * "Failed Tests" section instead when there is one.
+ */
+function failureExcerpt(output) {
+  const lines = output.split('\n');
+  const start = lines.findIndex(l => /Failed Tests \d+|Unhandled Errors?/.test(l));
+  if (start >= 0) {
+    const end = lines.findIndex((l, i) => i > start && /^\s*Test Files\s/.test(l));
+    return lines.slice(start, end > start ? end + 3 : start + 120).slice(0, 160).join('\n');
+  }
+  return lines.slice(-40).join('\n');
+}
+
 /**
  * Pull the headline numbers out of a tool's output so the report says what
  * happened, not just whether it exited zero.
@@ -285,8 +336,7 @@ async function runStage(stage) {
   }
 
   const durationMs = Date.now() - startedAt;
-  const lines = output.split('\n');
-  const tail = lines.slice(-40).join('\n');
+  output = stripAnsi(output);
 
   return {
     name: stage.name,
@@ -296,7 +346,9 @@ async function runStage(stage) {
     exitCode: status,
     durationMs,
     summary: summarize(stage.name, output),
-    outputTail: status === 0 ? undefined : tail,
+    // Flaky Playwright tests are listed even on a passing stage.
+    failures: findFailures(stage.name, output),
+    outputTail: status === 0 ? undefined : failureExcerpt(output),
   };
 }
 
@@ -311,13 +363,14 @@ function buildHtml(report) {
   const ranLab = report.stages.some(s => s.name.startsWith('lab:'));
   const ranE2e = report.stages.some(s => s.name === 'e2e');
   const rows = report.stages.map(s => `
-      <details class="row ${s.status}">
+      <details class="row ${s.status}"${s.status === 'fail' ? ' open' : ''}>
         <summary>
           <span class="icon">${s.status === 'pass' ? '&#9989;' : '&#10060;'}</span>
           <span class="name">${escHtml(s.name)}</span>
           <span class="desc">${escHtml(s.description)}</span>
           <span class="meta">${(s.durationMs / 1000).toFixed(1)}s${s.summary ? ` &middot; ${escHtml(s.summary)}` : ''}</span>
         </summary>
+        ${s.failures?.length ? `<ul class="failures">${s.failures.map(f => `<li><code>${escHtml(f)}</code></li>`).join('')}</ul>` : ''}
         <div class="detail">
           <p class="dim"><code>${escHtml(s.command)}</code></p>
           ${s.outputTail ? `<pre>${escHtml(s.outputTail)}</pre>` : '<p class="dim">No output tail (passed).</p>'}
@@ -350,6 +403,8 @@ summary{display:flex;gap:10px;align-items:baseline;padding:8px 12px;cursor:point
 .dim{color:var(--dim);font-size:13px}
 pre{background:var(--redbg);color:var(--red);padding:8px;border-radius:6px;overflow:auto;font-size:12px;white-space:pre-wrap}
 ul{padding-left:20px}
+.failures{margin:0;padding:6px 14px 10px 38px;color:var(--red);font-size:13px;list-style:none}
+.failures li{padding:2px 0}
 </style></head><body><main>
 <h1>Verification Ladder Report</h1>
 <p class="sub">Generated ${escHtml(report.finishedAt)}${report.revision ? ` &middot; revision ${escHtml(report.revision.slice(0, 9))}` : ''}</p>
@@ -409,6 +464,7 @@ for (const stage of selected) {
     const mark = result.status === 'pass' ? 'PASS' : 'FAIL';
     const secs = (result.durationMs / 1000).toFixed(1);
     console.log(`  ${mark} (${secs}s)${result.summary ? ` — ${result.summary}` : ''}`);
+    for (const f of result.failures) console.log(`    ✗ ${f}`);
   }
 }
 
@@ -434,6 +490,7 @@ if (jsonOnly) {
   for (const r of results) {
     const mark = r.status === 'pass' ? 'PASS' : 'FAIL';
     console.log(`${mark}  ${r.name.padEnd(18)} ${(r.durationMs / 1000).toFixed(1)}s  ${r.summary}`);
+    for (const f of r.failures) console.log(`        ✗ ${f}`);
   }
   console.log(`${'─'.repeat(52)}`);
   console.log(ok ? 'Verification ladder passed.' : 'Verification ladder FAILED — see output above.');

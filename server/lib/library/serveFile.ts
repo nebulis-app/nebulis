@@ -12,8 +12,11 @@
  * The caller is responsible for turning a client-supplied path into `abs` via
  * `resolveLibraryFile` (fileResolver.ts), which is the containment check.
  */
+import fs from 'fs';
 import path from 'path';
-import type { Response } from 'express';
+import { pipeline } from 'stream/promises';
+import type { Request, Response } from 'express';
+import { fixedHeaderOf, type FitsHeaderFix } from '../fitsHeaderFix.js';
 import { statLibraryFileForServe, TimeoutError } from '../libraryPath.js';
 import { errnoCode } from '../errors.js';
 
@@ -28,13 +31,18 @@ export interface ServeOptions {
  * Sends `abs`, or answers 404 (missing / not a regular file) or 503 with
  * Retry-After (a network library that is slow right now, which is transient).
  */
-export async function sendLibraryFile(res: Response, abs: string, opts: ServeOptions): Promise<void> {
+export async function sendLibraryFile(res: Response, abs: string, opts: ServeOptions, req?: Request, fix?: FitsHeaderFix | null): Promise<void> {
+  let size = 0;
+  let header: Buffer | null = null;
   try {
     const stat = await statLibraryFileForServe(abs);
+    size = stat.size;
     if (!stat.isFile()) {
       res.status(404).type('text/plain').send('Not found');
       return;
     }
+    // Read before any response header is set, so a wedged share is the same 503 as a slow stat.
+    if (req && fix) header = await fixedHeaderOf(abs, fix);
   } catch (err) {
     if (err instanceof TimeoutError) {
       res.status(503).set('Retry-After', '2').type('text/plain').send('Library is busy, retry shortly');
@@ -47,6 +55,11 @@ export async function sendLibraryFile(res: Response, abs: string, opts: ServeOpt
   res.set('Content-Type', opts.contentType);
   res.set('Cache-Control', opts.cacheControl ?? 'public, max-age=3600');
   if (opts.contentDisposition) res.set('Content-Disposition', opts.contentDisposition);
+
+  if (req && header) {
+    await sendWithHeader(req, res, abs, size, header);
+    return;
+  }
 
   await new Promise<void>(resolve => {
     // dotfiles: 'allow' because `abs` is already contained and vetted by the
@@ -63,4 +76,37 @@ export async function sendLibraryFile(res: Response, abs: string, opts: ServeOpt
       resolve();
     });
   });
+}
+
+/**
+ * `abs` with its first `header.length` bytes replaced by `header` (a FITS header fixed for stacking, the same size:
+ * see fitsHeaderFix.ts), with the single byte range a download resumes with (`bytes=<from>-` or `bytes=<from>-<to>`).
+ * `res.sendFile` cannot send bytes that are not on disk, hence this.
+ */
+async function sendWithHeader(req: Request, res: Response, abs: string, size: number, header: Buffer): Promise<void> {
+  let start = 0;
+  let end = size - 1;
+  const range = req.headers.range;
+  res.set('Accept-Ranges', 'bytes');
+  if (range) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    const from = m?.[1] ? Number(m[1]) : null;
+    const to = m?.[2] ? Number(m[2]) : null;
+    if (m && from !== null) { start = from; if (to !== null) end = Math.min(to, size - 1); }
+    else if (m && to !== null) { start = Math.max(0, size - to); }
+    if (!m || (from === null && to === null) || start > end || start >= size) {
+      res.status(416).set('Content-Range', `bytes */${size}`).end();
+      return;
+    }
+    res.status(206).set('Content-Range', `bytes ${start}-${end}/${size}`);
+  }
+  res.set('Content-Length', String(end - start + 1));
+  if (req.method === 'HEAD') { res.end(); return; }
+  if (start < header.length) res.write(header.subarray(start, Math.min(end + 1, header.length)));
+  if (end < header.length) { res.end(); return; }
+  try {
+    await pipeline(fs.createReadStream(abs, { start: Math.max(start, header.length), end }), res);
+  } catch {
+    // A dropped connection mid-stream is not worth a response or a log line.
+  }
 }

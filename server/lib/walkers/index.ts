@@ -42,6 +42,7 @@ export type { GenericDiscoveredObject } from './genericWalker.js';
 export {
   discoverAsiairObjects,
   listAsiairObjectFiles,
+  asiairMosaicTarget,
   buildAsiairFilePath,
   asiairLocalName,
   resolveAsiairRoot,

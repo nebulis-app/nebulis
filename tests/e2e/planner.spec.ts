@@ -485,10 +485,16 @@ test.describe('Planner Page', () => {
     test("Optimize plan puts a moved comet block at the comet's new position, and Undo puts it back", async ({ page }) => {
       const t0 = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000;
       const at = (hours: number) => new Date(t0 + hours * 3_600_000).toISOString();
-      // The comet block sits late in the night at its position then; M42 leaves a gap before it.
+      // Two comet blocks and M42, all apart. Packed back to back, at most one of the three can stay where it is, so a comet
+      // block always moves. Which one depends on the time of day: with a single comet block, often only M42 moved.
+      const cometBlock = (id: number, hour: number) => ({
+        id, objectId: 'C/2023 A3', objectName: 'C/2023 A3 (Tsuchinshan-ATLAS)', ra: 10 + (hour + 0.5) * 0.1, dec: 20 + (hour + 0.5) * 0.05,
+        startTime: at(hour), endTime: at(hour + 1), notes: '', framingSetup: null, createdAt: at(0), updatedAt: at(0),
+      });
+      const original = [cometBlock(2, 5), cometBlock(3, 8)];
       let sessions = [
         { id: 1, objectId: 'M42', objectName: 'Orion Nebula', ra: 5.59, dec: -5.39, startTime: at(2), endTime: at(3), notes: '', framingSetup: null, createdAt: at(0), updatedAt: at(0) },
-        { id: 2, objectId: 'C/2023 A3', objectName: 'C/2023 A3 (Tsuchinshan-ATLAS)', ra: 10 + 8.5 * 0.1, dec: 20 + 8.5 * 0.05, startTime: at(8), endTime: at(9), notes: '', framingSetup: null, createdAt: at(0), updatedAt: at(0) },
+        ...original,
       ];
       const patches: { id: number; startTime?: string; endTime?: string; ra?: number; dec?: number }[] = [];
       await page.route('**/api/planner/comets**', route => route.fulfill(json(cometData())));
@@ -505,21 +511,26 @@ test.describe('Planner Page', () => {
 
       await page.getByRole('button', { name: 'Optimize plan' }).click();
       await expect(page.getByText(/Packed into/)).toBeVisible();
-      const comet = patches.find(p => p.id === 2 && p.startTime !== at(8));
-      expect(comet).toBeDefined();
-      const hours = ((new Date(comet!.startTime!).getTime() + new Date(comet!.endTime ?? at(9)).getTime()) / 2 - t0) / 3_600_000;
-      expect(comet!.ra).toBeCloseTo(10 + hours * 0.1, 3);
-      expect(comet!.dec).toBeCloseTo(20 + hours * 0.05, 3);
+      const moved = patches.filter(p => p.id !== 1);
+      expect(moved.length).toBeGreaterThan(0);
+      for (const comet of moved) {
+        const hours = ((new Date(comet.startTime!).getTime() + new Date(comet.endTime!).getTime()) / 2 - t0) / 3_600_000;
+        expect(comet.ra).toBeCloseTo(10 + hours * 0.1, 3);
+        expect(comet.dec).toBeCloseTo(20 + hours * 0.05, 3);
+      }
       // A fixed object moves without a position.
       for (const p of patches.filter(q => q.id === 1)) expect(p.ra).toBeUndefined();
 
       const before = patches.length;
       await page.getByRole('button', { name: 'Undo' }).click();
       await expect(page.getByText(/Packed into/)).toBeHidden();
-      const undone = patches.slice(before).find(p => p.id === 2);
-      expect(undone).toMatchObject({ startTime: at(8), endTime: at(9) });
-      expect(undone!.ra).toBeCloseTo(10 + 8.5 * 0.1, 6);
-      expect(undone!.dec).toBeCloseTo(20 + 8.5 * 0.05, 6);
+      for (const comet of moved) {
+        const was = original.find(s => s.id === comet.id)!;
+        const undone = patches.slice(before).find(p => p.id === comet.id);
+        expect(undone).toMatchObject({ startTime: was.startTime, endTime: was.endTime });
+        expect(undone!.ra).toBeCloseTo(was.ra, 6);
+        expect(undone!.dec).toBeCloseTo(was.dec, 6);
+      }
     });
 
     test('shows the comets after turning the setting on in Settings, without waiting for the cache', async ({ page }) => {

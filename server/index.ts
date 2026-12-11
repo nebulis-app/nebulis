@@ -55,6 +55,7 @@ import { plannerRouter } from './routes/planner.js';
 import { skyEventsRouter } from './routes/skyEvents.js';
 import { gearRouter } from './routes/gear.js';
 import { journalRouter } from './routes/journal.js';
+import { stopAllAsiairLive } from './lib/asiair/live.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
 import { clientMetricsRouter } from './routes/clientMetrics.js';
@@ -86,7 +87,9 @@ import { backfillSessionFocals } from './lib/library/sessionOptics.js';
 import { startAppUpdateChecker } from './lib/appUpdate/updater.js';
 import { prewarmThumbnails, repairMilkyWayObjects } from './lib/catalogPrefetch.js';
 import { DATA_DIR, LOGS_DIR } from './lib/paths.js';
-import { startSatelliteCatalogRefresh } from './lib/satelliteCatalog.js';
+import { satelliteCatalog, startSatelliteCatalogRefresh } from './lib/satelliteCatalog.js';
+import { satelliteFileHandler } from './lib/stellariumSatellites.js';
+import { skySources } from './lib/stellariumSearch.js';
 import { satelliteRouter } from './routes/satellite.js';
 import { getInstanceId } from './lib/instanceId.js';
 import { getAdvertisedHost, getAdvertisedPort, isRunningInContainer } from './lib/lanAddress.js';
@@ -516,6 +519,25 @@ app.use('/stellarium', (req: express.Request, res: express.Response, next: expre
   for (const [name, value] of Object.entries(skyPageHeaders(req))) res.setHeader(name, value);
   next();
 });
+// The sky view's search box. Outside /api and with no login, like the rest of /stellarium: it reads the shipped catalog only.
+// The path carries the view's time and place, since the engine only appends ?q= to the address it is given.
+app.get('/stellarium/api/v2{/at/:ms/:lat/:lng}/skysources', apiRateLimiter, (req: express.Request, res: express.Response) => {
+  const q = typeof req.query.q === 'string' ? req.query.q : '';
+  const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
+  const ms = Number(req.params.ms);
+  const latitude = Number(req.params.lat);
+  const longitude = Number(req.params.lng);
+  const time = Number.isFinite(ms) && Math.abs(ms) < 8.6e15 ? new Date(ms) : new Date();
+  const site = Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude, longitude } : null;
+  res.json(skySources(q, limit, { time, site }));
+});
+// The satellites file carries orbits, which age in days. Serve the shipped one with the newer ones from the CelesTrak catalog.
+// The built-in seed is older than the shipped file, so it is not used. The public/ path is for `npm run dev`, which proxies here.
+const SATELLITES_FILE = 'stellarium/cdn/stellarium.sfo2.digitaloceanspaces.com/skysources/v4/tle_satellite.jsonl.gz';
+app.get(`/${SATELLITES_FILE}`, satelliteFileHandler({
+  files: [path.join(distPath, SATELLITES_FILE), path.resolve(__dirname, '..', 'public', SATELLITES_FILE)],
+  records: () => (satelliteCatalog.isUsingSeed() ? null : satelliteCatalog.getCatalog()),
+}));
 app.use('/stellarium/cdn', (req: express.Request, res: express.Response, next: express.NextFunction) => {
   const original = req.originalUrl ?? req.url;
   const match = original.match(/^\/stellarium\/cdn\/([^/]+)\/(.+)$/);
@@ -1005,6 +1027,7 @@ const shutdown = createShutdown({
   requestStop: () => {
     cancelImport();
     if (isArchiveRunning()) cancelArchiveRun();
+    stopAllAsiairLive();
   },
   onStart: requestTracker.markClosing,
   closeDatabase: () => {

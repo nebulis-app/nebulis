@@ -249,12 +249,9 @@ test.describe('Gallery', () => {
     await expect(page.getByRole('link', { name: 'Explore', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Wishlist', exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Catalogs', exact: true })).toBeVisible();
-    // Settings is an icon button in the bar; Help is a row in the profile menu.
+    // Settings and Help are icon buttons in the bar.
     await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Help', exact: true })).toHaveCount(0);
-    await page.getByTitle('Profile & settings').click();
     await expect(page.getByRole('link', { name: 'Help', exact: true })).toBeVisible();
-    await page.keyboard.press('Escape');
     await expect(page.getByRole('link', { name: 'Forecast', exact: true })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Calibrations', exact: true })).toBeHidden();
   });

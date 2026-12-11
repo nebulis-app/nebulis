@@ -227,6 +227,8 @@ export interface ImportHistoryRow {
   objectsTouched: string | null;
   /** JSON-serialized TouchedSession[], same NULL rule as objectsTouched. */
   sessionsTouched: string | null;
+  /** 'telescope' | 'subframe' | 'folder', or NULL on rows written before it was recorded. */
+  source: string | null;
 }
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -363,6 +365,12 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_importHistory_finished ON importHisto
     // JSON-serialized TouchedSession[]: which observation nights this run
     // added files to, and whether the run created the night. Same NULL rule.
     db.prepare('ALTER TABLE importHistory ADD COLUMN sessionsTouched TEXT').run();
+  }
+  if (!ihCols.some(c => c.name === 'source')) {
+    // Which import path wrote the row: 'telescope', 'subframe' or 'folder'.
+    // NULL on rows written before this existed. Without it a sub-frame sync
+    // and a folder import both read as "no telescope" in Sync History.
+    db.prepare('ALTER TABLE importHistory ADD COLUMN source TEXT').run();
   }
 }
 
@@ -1019,6 +1027,8 @@ export const stmts = {
   clearAutoGalleryImage:   db.prepare('UPDATE libraryObjects SET galleryImage = NULL, galleryCrop = NULL WHERE objectId = ? AND galleryImageUserSet = 0'),
   setGalleryCrop:          db.prepare('UPDATE libraryObjects SET galleryCrop = ? WHERE objectId = ?'),
   setGalleryImageUserSet:  db.prepare('UPDATE libraryObjects SET galleryImage = ?, galleryImageUserSet = 1, galleryCrop = NULL WHERE objectId = ?'),
+  // A deleted file stops being any object's picture, chosen or not, so the object goes back to automatic.
+  forgetGalleryImageAt:    db.prepare('UPDATE libraryObjects SET galleryImage = NULL, galleryImageUserSet = 0, galleryCrop = NULL WHERE galleryImage = ?'),
 
   // Session image (designated raw telescope image per session)
   getSessionImage: db.prepare<[string, string], { sessionImage: string | null }>(
@@ -1094,8 +1104,8 @@ export const stmts = {
 
   // Import history
   insertHistory: db.prepare(
-    `INSERT INTO importHistory (startedAt, finishedAt, objectsTotal, filesTotal, newFiles, bytesTotal, bytesNew, error, files, telescopeId, telescopeName, transportKind, skipped, manual, cancelled, objectsTouched, sessionsTouched)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO importHistory (startedAt, finishedAt, objectsTotal, filesTotal, newFiles, bytesTotal, bytesNew, error, files, telescopeId, telescopeName, transportKind, skipped, manual, cancelled, objectsTouched, sessionsTouched, source)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ),
   // A run is worth surfacing when it actually did something (newFiles > 0),
   // failed (error is always actionable regardless of file count), or the

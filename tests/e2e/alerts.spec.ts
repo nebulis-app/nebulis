@@ -391,7 +391,7 @@ test.describe('Settings → Alerts: add, test, pause, delete', () => {
     // A folded group opens, and what is ticked inside it is saved.
     await group('While imaging').click();
     await dialog.getByRole('checkbox', { name: /Low battery/ }).check();
-    await expect(group('While imaging')).toContainText('1 of 6');
+    await expect(group('While imaging')).toContainText('1 of 7');
 
     // The explanation is the box's description, and the (i) shows it.
     await expect(dialog.getByRole('checkbox', { name: /Low battery/ })).toHaveAccessibleDescription(/battery is at 20% or less/);

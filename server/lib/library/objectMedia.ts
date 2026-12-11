@@ -22,9 +22,10 @@ import { getProjectArchivesForObject, type ProjectArchiveRecord } from './projec
 import { getLibraryFilesForObject, sessionDateForRow } from './libraryFiles.js';
 import { getCaptureInfoForObject, summarizeSessionCapture } from './captureInfo.js';
 import { getAllProfiles } from '../telescopes.js';
+import { comparePanels, framePanel } from '../mosaicPanel.js';
 
 export const MEDIA_KINDS = ['processed', 'telescope', 'sub', 'project', 'video'] as const;
-export const MEDIA_GROUP_BYS = ['night', 'observation', 'telescope', 'filter', 'type', 'none'] as const;
+export const MEDIA_GROUP_BYS = ['night', 'observation', 'telescope', 'filter', 'panel', 'type', 'none'] as const;
 export const MEDIA_SORTS = ['newest', 'oldest', 'time'] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 export type MediaGroupBy = (typeof MEDIA_GROUP_BYS)[number];
@@ -54,6 +55,8 @@ export interface MediaItem {
   telescope: MediaTelescope | null;
   exposure: string | null;
   filter: string | null;
+  /** The mosaic panel a sub-frame was shot for (`1-2`), null outside a mosaic (see mosaicPanel.ts). */
+  panel: string | null;
   frameCount: number | null;
   /** Upper-case format label: JPEG, PNG, TIFF, FITS, MP4, ... */
   format: string;
@@ -120,6 +123,11 @@ export interface MediaGroup {
    *  frame count and exposure the telescope wrote into its stacked file's name (`Stacked_120_M31_10.0s_...`), which
    *  is the device's own count of what went into the stack. Null when neither is known. */
   integrationSource: 'subs' | 'stacks' | null;
+  /** The mosaic panels this group's sub-frames were shot for, in reading order; empty outside a mosaic. */
+  panels: string[];
+  /** The objects (this one or its variants) the group's captures sit under. Finished pictures and projects are left
+   *  out: they are often filed under the base object whichever one was shot. */
+  objectIds: string[];
   /** `across` and `projects` are pinned above the dated groups. */
   pinned: boolean;
 }
@@ -129,6 +137,8 @@ export interface MediaFacets {
   filters: Array<{ value: string; count: number }>;
   nights: Array<{ date: string; count: number }>;
   formats: Array<{ value: string; count: number }>;
+  /** Mosaic panels, in reading order, with their sub-frame counts; empty outside a mosaic. */
+  panels: Array<{ value: string; count: number }>;
 }
 
 export interface ObjectMedia {
@@ -215,6 +225,7 @@ export function collectMediaItems(objectIds: string[], favoritePaths: ReadonlySe
         telescope,
         exposure: f.exposure,
         filter: f.filter,
+        panel: kind === 'sub' ? framePanel(objectId, f.name) : null,
         frameCount: f.frameCount,
         format: formatLabel(f.name),
         size: f.size,
@@ -247,6 +258,7 @@ export function collectMediaItems(objectIds: string[], favoritePaths: ReadonlySe
         telescope: null,
         exposure: null,
         filter: null,
+        panel: null,
         frameCount: null,
         format: formatLabel(p.originalName),
         size: p.size,
@@ -279,6 +291,7 @@ export function collectMediaItems(objectIds: string[], favoritePaths: ReadonlySe
         telescope: null,
         exposure: null,
         filter: null,
+        panel: null,
         frameCount: null,
         format: formatLabel(a.originalName),
         size: a.size,
@@ -328,6 +341,7 @@ function groupKeyFor(item: MediaItem, by: MediaGroupBy): string {
       return observationKeyFor(item);
     case 'telescope': return item.telescope?.id ?? GROUP_NONE;
     case 'filter': return item.filter ?? GROUP_NONE;
+    case 'panel': return item.panel ?? GROUP_NONE;
     case 'type': return item.kind;
     case 'none': return 'all';
   }
@@ -491,12 +505,14 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: Night
   const filterCounts = new Map<string, number>();
   const nightCounts = new Map<string, number>();
   const formatCounts = new Map<string, number>();
+  const panelCounts = new Map<string, number>();
   for (const i of inTab) {
     if (i.telescope) {
       const t = telescopeCounts.get(i.telescope.id);
       if (t) t.count += 1; else telescopeCounts.set(i.telescope.id, { ...i.telescope, count: 1 });
     }
     if (i.filter) bump(filterCounts, i.filter);
+    if (i.panel) bump(panelCounts, i.panel);
     if (i.date) bump(nightCounts, i.date);
     bump(formatCounts, i.format);
   }
@@ -505,6 +521,7 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: Night
     filters: [...filterCounts].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)),
     nights: [...nightCounts].map(([date, count]) => ({ date, count })).sort((a, b) => b.date.localeCompare(a.date)),
     formats: [...formatCounts].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)),
+    panels: [...panelCounts].map(([value, count]) => ({ value, count })).sort((a, b) => comparePanels(a.value, b.value)),
   };
 
   const filtered = all.filter(i => matchesFilters(i, q));
@@ -539,6 +556,7 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: Night
     if (a === GROUP_NONE) return 1;
     if (b === GROUP_NONE) return -1;
     if (q.group === 'night' || q.group === 'observation') return byDate(a, b);
+    if (q.group === 'panel') return comparePanels(a, b);
     if (q.group === 'type') {
       // Grouped by type, every key is the item's MediaKind (see groupKeyFor).
       const kindA = MEDIA_KINDS.find(k => k === a);
@@ -579,6 +597,8 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: Night
       exposure,
       integrationSec: integration > 0 ? Math.round(integration) : null,
       integrationSource,
+      panels: [...new Set(subs.flatMap(i => (i.panel ? [i.panel] : [])))].sort(comparePanels),
+      objectIds: [...new Set(bucket.filter(i => i.kind !== 'processed' && i.kind !== 'project').map(i => i.objectId))],
       pinned: key === GROUP_ACROSS || key === GROUP_PROJECTS,
     });
 

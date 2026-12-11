@@ -1289,7 +1289,14 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    this.publishNightsTree.setHeaderText(0, "Nights it was made from");
    this.publishNightsTree.rootDecoration = false;
    this.publishNightsTree.setScaledMinSize(220, 90);
-   this.publishNightsTree.toolTip = "The picture shows under these nights in Nebulis. None ticked: under the object only.";
+   this.publishNightsTree.toolTip = "The picture shows under these nights in Nebulis. None ticked: under the object only. " +
+                                    "Ticked at first: the nights downloaded into the object's folder.";
+   // A tick changed by hand stays, whatever the Library tab or a download does next.
+   this.publishByHand = { objectId: null, ticks: {} };
+   this.publishNightsTree.onNodeUpdated = function(node) {
+      if (self.fillingPublishNights || !node) return;
+      self.publishByHand.ticks[node.text(0)] = node.checked;
+   };
 
    this.markProcessedCheck = new CheckBox(this);
    this.markProcessedCheck.text = "Mark the object as Processed";
@@ -1530,7 +1537,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       if (!this.calChecked) this.calChecked = {};
       for (var c = 0; c < this.allCalTree.numberOfChildren; ++c) {
          var prev = this.allCalTree.child(c);
-         if (prev.calGroup) this.calChecked[calibrationSetId(prev.calGroup)] = prev.checked;
+         if (prev.calGroup) this.calChecked[calibrationRowId(prev.calGroup)] = prev.checked;
       }
       this.allCalTree.clear();
       var query = (this.calSearchEdit.text || "").toLowerCase().trim();
@@ -1559,12 +1566,12 @@ var NebulisDialog = (typeof Dialog !== "undefined")
 
          var groupNode = new TreeBoxNode(this.allCalTree);
          groupNode.checkable = true;
-         groupNode.checked = !!(this.calChecked && this.calChecked[calibrationSetId(grp)]);
+         groupNode.checked = !!(this.calChecked && this.calChecked[calibrationRowId(grp)]);
          groupNode.setText(0, grp.name || grp.typeLabel);
          groupNode.setText(1, grp.typeLabel || grp.frameType);
          groupNode.setText(2, grp.scopeLabel || "Default");
          groupNode.setText(3, linkedDisplay);
-         groupNode.setText(4, grp.exposure + "s | Bin " + grp.binning + " | Gain " + (grp.gain !== null ? grp.gain : "-"));
+         groupNode.setText(4, calibrationExposureText(grp.exposure) + " | Bin " + grp.binning + " | Gain " + (grp.gain !== null ? grp.gain : "-"));
          groupNode.setText(5, (grp.filter ? ("[" + grp.filter + "] ") : "") + (grp.sensorTempC !== null ? (grp.sensorTempC + "°C") : "-"));
 
          var mb = grp.bytes ? (Math.round(grp.bytes / (1024 * 1024)) + " MB") : "";
@@ -1579,7 +1586,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
                fileNode.setText(1, grp.frameType);
                fileNode.setText(2, grp.scopeLabel || "");
                fileNode.setText(3, linkedDisplay);
-               var expStr = (file.info && file.info.exposureSec !== undefined) ? (file.info.exposureSec + "s") : (grp.exposure + "s");
+               var expStr = calibrationExposureText((file.info && file.info.exposureSec !== undefined) ? file.info.exposureSec : grp.exposure);
                var gainStr = (file.info && file.info.gain !== undefined) ? ("Gain " + file.info.gain) : "";
                fileNode.setText(4, expStr + (gainStr ? (" | " + gainStr) : ""));
                var fileFilter = (file.info && file.info.filterLabel) ? file.info.filterLabel : grp.filter;
@@ -1596,7 +1603,7 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       for (var i = 0; i < this.allCalTree.numberOfChildren; ++i) {
          var node = this.allCalTree.child(i);
          node.checked = checked;
-         if (node.calGroup) this.calChecked[calibrationSetId(node.calGroup)] = checked;
+         if (node.calGroup) this.calChecked[calibrationRowId(node.calGroup)] = checked;
       }
    };
 
@@ -1619,12 +1626,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          var match = calibrationBundlesFor(this.client.fetchStackingPlan(objId, pick.dates, !pick.keptOnly),
                                            this.client.planFilters(objId, pick));
          this.calChecked = {};
-         for (var b = 0; b < match.bundles.length; ++b) this.calChecked[calibrationSetId(match.bundles[b])] = true;
+         // A set of flats of several filters is one row per filter: only the plan's share is ticked.
+         for (var b = 0; b < match.bundles.length; ++b) {
+            var rowIds = calibrationRowIdsOf(match.bundles[b]);
+            for (var r = 0; r < rowIds.length; ++r) this.calChecked[rowIds[r]] = true;
+         }
          var ticked = 0;
          for (var i = 0; i < this.allCalTree.numberOfChildren; ++i) {
             var node = this.allCalTree.child(i);
             if (!node.calGroup) continue;
-            node.checked = !!this.calChecked[calibrationSetId(node.calGroup)];
+            node.checked = !!this.calChecked[calibrationRowId(node.calGroup)];
             if (node.checked) ticked++;
          }
          var errors = 0;
@@ -1677,7 +1688,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          var grp = selectedGroups[g];
          var counted = false;
          try {
-            var linkData = this.client.requestCalibrationDownloadLink(grp.scope, grp.folderName, grp.key);
+            // A row of one filter's flats downloads that share only; a whole set, all of it.
+            var linkData = this.client.requestCalibrationDownloadLink(grp.scope, grp.folderName, grp.key, grp.share || null);
             if (linkData && (linkData.url || linkData.downloadUrl)) {
                var dlUrl = linkData.url || linkData.downloadUrl;
                var zipName = linkData.filename || (grp.frameType + "_" + (g + 1) + ".zip");
@@ -1845,11 +1857,16 @@ var NebulisDialog = (typeof Dialog !== "undefined")
                   : ((sess.fileCount !== undefined && sess.fileCount !== null)
                      ? sess.fileCount
                      : (sess.frameCount || "-")));
-            sNode.setText(2, String(subframeCount));
-            sNode.subframeText = String(subframeCount);
+            // Linked without "Include sub-frames", a night has no lights to download: say so on its row.
+            sNode.subframeText = String(subframeCount) + (subframeCount === 0 ? "  · none in the library" : "");
+            sNode.setText(2, sNode.subframeText);
+            if (subframeCount === 0 && typeof sNode.setToolTip === "function") {
+               sNode.setToolTip(2, "This night has no sub-frames in the library: link or import its folder again with sub-frames.");
+            }
 
             // Col 3: Camera / Telescope Rig
-            var rigStr = sess.telescopeName || sess.telescope || (sess.equipment && (sess.equipment.telescope || sess.equipment.camera)) || sess.camera || "Rig";
+            // A linked folder's nights carry no telescope: "-", not a made-up name.
+            var rigStr = sess.telescopeName || sess.telescope || (sess.equipment && (sess.equipment.telescope || sess.equipment.camera)) || sess.camera || "-";
             var camStr = sess.cameraName || sess.camera || "";
             var equipCol = (camStr && camStr !== rigStr) ? (camStr + " / " + rigStr) : rigStr;
             sNode.setText(3, equipCol);
@@ -1983,7 +2000,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
          node.downloaded = done.indexOf(node.session.date) >= 0;
          node.setText(2, (node.subframeText || "") + (node.downloaded ? "  · downloaded" : ""));
          if (typeof node.setToolTip === "function") {
-            node.setToolTip(2, node.downloaded ? "Every sub-frame of this night is in the lights folder already" : "");
+            node.setToolTip(2, node.downloaded ? "Every sub-frame of this night is in the lights folder already"
+                               : (node.session.subFrameCount === 0
+                                  ? "This night has no sub-frames in the library: link or import its folder again with sub-frames." : ""));
          }
          if (retick && node.downloaded && node.checked) {
             node.checked = false;
@@ -2067,7 +2086,8 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       }
       try {
          var est = estimateDownload(this.client, this.selectedObject, pick,
-                                    { calibrations: this.calibrationCheck.checked, asZip: this.zipCheck.checked });
+                                    { calibrations: this.calibrationCheck.checked, asZip: this.zipCheck.checked,
+                                      sessions: this.currentSessions });
          var line = downloadSizeText(est);
          this.downloadSizeLabel.text = line.text;
          this.downloadSizeLabel.styleSheet = line.warn ? "color: red;" : "";
@@ -2302,8 +2322,9 @@ var NebulisDialog = (typeof Dialog !== "undefined")
    };
 
    /**
-    * What Publish works on: the active image window, the object's nights (the ones ticked for
-    * download come ticked), and Processed offered unless the object already is.
+    * What Publish works on: the active image window, the object's nights (the ones downloaded into its
+    * folder come ticked, else the ones ticked for download; a tick changed by hand stays), and Processed
+    * offered unless the object already is.
     */
    this.refreshPublishChoices = function() {
       var win = (typeof ImageWindow !== "undefined") ? ImageWindow.activeWindow : null;
@@ -2323,22 +2344,34 @@ var NebulisDialog = (typeof Dialog !== "undefined")
       this.markProcessedCheck.checked = this.selectedObject.processingStatus !== "processed";
       this.markProcessedCheck.enabled = this.selectedObject.processingStatus !== "processed";
 
+      var objId = this.selectedObject.id || this.selectedObject.name;
+      if (this.publishByHand.objectId !== objId) this.publishByHand = { objectId: objId, ticks: {} };
       var ticked = this.checkedSessions();
       var tickedDates = [];
       for (var t = 0; t < ticked.length; ++t) tickedDates.push(ticked[t].date);
-      var was = {};
-      for (var w = 0; w < this.publishNightsTree.numberOfChildren; ++w) {
-         var old = this.publishNightsTree.child(w);
-         was[old.text(0)] = old.checked;
-      }
-      this.publishNightsTree.clear();
+      var dates = [];
       var sessions = this.currentSessions || [];
       for (var i = 0; i < sessions.length; ++i) {
-         if (!sessions[i].date) continue;
-         var node = new TreeBoxNode(this.publishNightsTree);
-         node.checkable = true;
-         node.setText(0, sessions[i].date);
-         node.checked = was[sessions[i].date] !== undefined ? was[sessions[i].date] : tickedDates.indexOf(sessions[i].date) >= 0;
+         if (sessions[i].date && dates.indexOf(sessions[i].date) < 0) dates.push(sessions[i].date);
+      }
+      var downloaded = [];
+      try {
+         downloaded = manifestNights(readTextFileUtf8(objectFolders(nebulisConfig, this.selectedObject).workspace + "/manifest.json"), objId);
+      } catch (e) {
+         downloaded = [];
+      }
+      var ticks = publishNightTicks(dates, downloaded, tickedDates, this.publishByHand.ticks);
+      this.fillingPublishNights = true;
+      try {
+         this.publishNightsTree.clear();
+         for (var n = 0; n < dates.length; ++n) {
+            var node = new TreeBoxNode(this.publishNightsTree);
+            node.checkable = true;
+            node.setText(0, dates[n]);
+            node.checked = ticks[dates[n]];
+         }
+      } finally {
+         this.fillingPublishNights = false;
       }
    };
 

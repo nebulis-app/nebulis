@@ -3,7 +3,11 @@ import fs from 'fs';
 import path from 'path';
 import type { AddressInfo } from 'net';
 import express from 'express';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const runPostImport = vi.hoisted(() => vi.fn());
+vi.mock('../../server/lib/library/postImport', () => ({ runPostImport }));
+
 import db from '../../server/lib/db';
 import sharp from '../../server/lib/sharp-optional';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
@@ -189,5 +193,58 @@ describe('POST /image-edit and its preview', () => {
 
   it('refuses a preview request without a kind and key', async () => {
     expect((await fetch(`${baseUrl}/image-edit/preview?kind=url&key=x`)).status).toBe(400);
+  });
+});
+
+describe('saving an edit as a new version', () => {
+  const created: string[] = [];
+  const picture = () => sharp({ create: { width: 100, height: 80, channels: 3, background: '#222' } }).jpeg().toBuffer();
+  const rowFor = (filename: string) => db.prepare('SELECT relPath, objectId, captureDate, bytes FROM libraryFiles WHERE fileName = ?').get(filename) as
+    { relPath: string; objectId: string; captureDate: string; bytes: number } | undefined;
+
+  afterEach(() => {
+    for (const filename of created.splice(0)) {
+      const row = rowFor(filename);
+      if (!row) continue;
+      fs.rmSync(path.join(getLibraryDir(), row.relPath), { force: true });
+      db.prepare('DELETE FROM libraryFiles WHERE relPath = ?').run(row.relPath);
+    }
+    runPostImport.mockReset();
+  });
+
+  function expectRecorded(filename: string) {
+    created.push(filename);
+    const row = rowFor(filename);
+    expect(row).toMatchObject({ objectId: 'M31', captureDate: '2026-05-30' });
+    expect(row!.bytes).toBeGreaterThan(0);
+    expect(fs.existsSync(path.join(getLibraryDir(), row!.relPath))).toBe(true);
+    expect(runPostImport).toHaveBeenCalledWith({ reason: 'editor-save', touched: ['M31'] });
+  }
+
+  it('records the picture saved through library-files', async () => {
+    const form = new FormData();
+    form.append('image', new Blob([new Uint8Array(await picture())], { type: 'image/jpeg' }), 'edit.jpg');
+    const res = await fetch(`${baseUrl}/objects/M31/sessions/2026-05-30/library-files`, { method: 'POST', body: form });
+    expect(res.status).toBe(200);
+    expectRecorded(((await res.json()) as { data: { filename: string } }).data.filename);
+  });
+
+  it('records the picture saved through image-edit', async () => {
+    const rel = 'M31/new-version-test/Stacked_60_M 31_10.0s_IRCUT_20260530-211100.jpg';
+    const abs = path.join(getLibraryDir(), rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, await picture());
+    db.prepare(`INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, importedAt) VALUES (?, ?, ?, ?, 'stacked', ?)`)
+      .run('M31', rel, path.basename(rel), path.basename(rel), '2026-10-01T00:00:00Z');
+    try {
+      const form = new FormData();
+      form.append('request', JSON.stringify({ source: { kind: 'telescope', path: rel }, save: { mode: 'new', target: 'library', objectId: 'M31', date: '2026-05-30' } }));
+      const res = await fetch(`${baseUrl}/image-edit`, { method: 'POST', body: form });
+      expect(res.status).toBe(200);
+      expectRecorded(((await res.json()) as { data: { filename: string } }).data.filename);
+    } finally {
+      db.prepare('DELETE FROM libraryFiles WHERE relPath = ?').run(rel);
+      fs.rmSync(path.dirname(abs), { recursive: true, force: true });
+    }
   });
 });

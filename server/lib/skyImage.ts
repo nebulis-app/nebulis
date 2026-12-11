@@ -27,6 +27,7 @@ import {
   markFallbackImage, isFallbackImage, clearFallbackMark,
 } from './skyImageFallback.js';
 import { renderHipsCutout } from './hips/cutout.js';
+import { checkFreeSpace } from './library/importStaging.js';
 
 // Local constants — kept self-contained to avoid a circular dependency with
 // catalogPrefetch.ts (which imports this module). catalogPrefetch exports the
@@ -43,6 +44,12 @@ function masterCacheKey(id: string): string {
 
 function imageCachePath(id: string): string {
   return path.join(SKY_CACHE_DIR, `${masterCacheKey(id)}.jpg`);
+}
+
+/** Whether the data drive can take more cached sky pictures. Anyone who can reach the server can ask for one
+ *  without signing in, so the cache must never be what fills the disk. */
+export function skyCacheHasRoom(): boolean {
+  return checkFreeSpace(DATA_DIR, 0, 'for sky pictures').ok;
 }
 
 /** Thumbnails cut from a DSS2 master are named by id and source, not by the master's content, so a master that is
@@ -296,6 +303,15 @@ async function fetchSkyImageUncoalesced(
   const normalizedId = id.replace(/\s+/g, '').toUpperCase();
   /** The cached picture is a backup one and CDS is worth trying again for it. */
   let upgrading = false;
+
+  // Nothing new is fetched or saved on a nearly full drive. Whatever is already cached stays, and no miss is
+  // remembered, so the object is fetched as soon as there is room.
+  if (!skyCacheHasRoom()) {
+    try {
+      if (fs.statSync(cachePath).size > 0) return cachePath;
+    } catch { /* no cache */ }
+    return null;
+  }
 
   if (opts.force) {
     negativeImageCache.delete(normalizedId);

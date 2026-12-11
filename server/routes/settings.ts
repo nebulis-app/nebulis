@@ -24,7 +24,7 @@ import {
 import { resetLibraryData, getLibraryDbStats, createManualDatabaseBackup } from '../lib/db.js';
 import { DATA_DIR } from '../lib/paths.js';
 import { isRecord } from '../lib/typeGuards.js';
-import { getLibraryDir, isDefaultLocation, getLibraryId, writeMarker, isLibraryAvailable, isNetworkLocation, canRemoveLibraryTree } from '../lib/libraryPath.js';
+import { getLibraryDir, isDefaultLocation, getLibraryId, writeMarker, isLibraryAvailable, isNetworkLocation, canRemoveLibraryTree, getLastLibraryAvailability, getLibraryAvailabilityHistory } from '../lib/libraryPath.js';
 import { startPrefetch, cancelPrefetch } from '../lib/catalogPrefetch.js';
 import { clearPackState } from '../lib/catalogPack/state.js';
 import { runUpdateCheck, stopAppUpdateChecker } from '../lib/appUpdate/updater.js';
@@ -810,11 +810,22 @@ router.post('/debug-logging/enable', requireAdmin, (_req: Request, res: Response
     libraryDir: getLibraryDir(),
     dataDir: DATA_DIR,
     libraryLocationType: isNetworkLocation() ? 'network' : 'local',
+    libraryState: describeLibraryState(),
     settings,
     telescopes,
     dbStats,
   }));
 });
+
+function describeLibraryState(): { current: string; history: readonly { at: string; text: string }[] } {
+  const last = getLastLibraryAvailability();
+  const current = !last
+    ? 'not checked yet'
+    : last.available
+      ? `available (checked ${new Date(last.checkedAt).toISOString()})`
+      : `unavailable: ${last.step}. ${last.detail ?? ''}${last.connectError ? ` Connect: ${last.connectError}` : ''} (checked ${new Date(last.checkedAt).toISOString()})`;
+  return { current, history: getLibraryAvailabilityHistory() };
+}
 
 router.post('/debug-logging/disable', requireAdmin, (_req: Request, res: Response) => {
   res.apiSuccess(disableDebugLogging());

@@ -500,9 +500,35 @@
       }
     },
     "best": {
-      "title": "Best tonight from your site",
+      "title": "Best tonight",
       "seeAll": "See all",
-      "titleOn": "Best on {{date}}"
+      "titleOn": "Best on {{date}}",
+      "anyTelescope": "Any telescope",
+      "showAny": "Show for any telescope",
+      "loading": "Looking for tonight's best targets…",
+      "empty": "Nothing worth imaging is up from your site tonight."
+    },
+    "rig": {
+      "telescope": "Telescope",
+      "config": "Optical configuration",
+      "configOption": "{{name}} · {{focal}} mm",
+      "loading": "Looking for what suits this rig tonight…",
+      "empty": "Nothing suits {{name}} well tonight from your site.",
+      "noOptics": "{{name}} has no optical configuration yet, so what fits its field cannot be judged: these are tonight's best targets, its goals first. Add one in Settings → Telescopes.",
+      "why": {
+        "goal": "In progress: {{filter}} goal, {{left}} left",
+        "goalNoFilter": "In progress: {{left}} left on its goal",
+        "started_one": "Shot {{count}} night with this rig",
+        "started_other": "Shot {{count}} nights with this rig",
+        "up": "Up {{range}}, {{hours}} h",
+        "upFlip": "Up {{range}}, {{hours}} h, flip at {{flip}} ({{pause}} min)",
+        "narrowband": "Narrowband: fine under the {{moon}} % Moon",
+        "narrowbandThrough": "Narrowband through {{filters}}: fine under the {{moon}} % Moon",
+        "dark": "Broadband on a dark night",
+        "darkThrough": "Broadband through {{filters}} on a dark night",
+        "broadbandMoon": "Broadband: {{moon}} % Moon, {{separation}}° away",
+        "broadbandMoonDown": "Broadband: the {{moon}} % Moon is down while it is up"
+      }
     },
     "browse": {
       "title": "Browse by kind",

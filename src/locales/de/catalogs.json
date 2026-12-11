@@ -500,9 +500,35 @@
       }
     },
     "best": {
-      "title": "Die Besten für heute Nacht an deinem Standort",
+      "title": "Die Besten heute Nacht",
       "seeAll": "Alle anzeigen",
-      "titleOn": "Die Besten am {{date}}"
+      "titleOn": "Die Besten am {{date}}",
+      "anyTelescope": "Beliebiges Teleskop",
+      "showAny": "Für jedes Teleskop zeigen",
+      "loading": "Suche die besten Ziele für heute Nacht…",
+      "empty": "Heute Nacht steht von deinem Standort aus nichts Lohnendes am Himmel."
+    },
+    "rig": {
+      "telescope": "Teleskop",
+      "config": "Optische Konfiguration",
+      "configOption": "{{name}} · {{focal}} mm",
+      "loading": "Suche, was heute Nacht zu diesem Setup passt…",
+      "empty": "Heute Nacht passt von deinem Standort aus nichts gut zu {{name}}.",
+      "noOptics": "{{name}} hat noch keine optische Konfiguration, daher lässt sich nicht beurteilen, was in sein Feld passt: Hier stehen die besten Ziele heute Nacht, offene Integrationsziele zuerst. Lege eine unter Einstellungen → Teleskope an.",
+      "why": {
+        "goal": "In Arbeit: Ziel {{filter}}, noch {{left}}",
+        "goalNoFilter": "In Arbeit: noch {{left}} bis zum Ziel",
+        "started_one": "{{count}} Nacht mit diesem Setup aufgenommen",
+        "started_other": "{{count}} Nächte mit diesem Setup aufgenommen",
+        "up": "Sichtbar {{range}}, {{hours}} h",
+        "upFlip": "Sichtbar {{range}}, {{hours}} h, Meridianflip um {{flip}} ({{pause}} min)",
+        "narrowband": "Schmalband: geht beim Mond zu {{moon}} %",
+        "narrowbandThrough": "Schmalband mit {{filters}}: geht beim Mond zu {{moon}} %",
+        "dark": "Breitband in einer dunklen Nacht",
+        "darkThrough": "Breitband mit {{filters}} in einer dunklen Nacht",
+        "broadbandMoon": "Breitband: Mond zu {{moon}} %, {{separation}}° entfernt",
+        "broadbandMoonDown": "Breitband: der Mond zu {{moon}} % ist währenddessen untergegangen"
+      }
     },
     "browse": {
       "title": "Nach Art durchsuchen",

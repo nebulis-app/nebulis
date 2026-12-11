@@ -275,7 +275,7 @@ describe('control center panels', () => {
   });
 
   it('renders in every language without a raw key', async () => {
-    for (const lang of ['de', 'es', 'fr', 'nl']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it']) {
       await loadLanguage(lang);
       const markup = [
         html(<ReadinessBoard isDark verdict={readiness.verdict} checks={readiness.checks} onSetup={() => undefined} />),

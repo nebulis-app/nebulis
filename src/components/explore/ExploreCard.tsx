@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Check, CalendarPlus, Crosshair, Plus, Sparkles, Telescope } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatObjectName } from '../../lib/utils';
@@ -31,6 +31,8 @@ interface Props {
   scheduledLabel?: string;
   /** Compact variant for horizontal rails. */
   compact?: boolean;
+  /** Why the card is suggested (Best tonight with a telescope picked), above the actions. */
+  why?: ReactNode;
 }
 
 /**
@@ -38,7 +40,7 @@ interface Props {
  * of facts, the visibility chip and two actions. Clicking the picture opens
  * the full object sheet; the buttons act without leaving the page.
  */
-export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanTonight, onOpenPlanner, upLabel, planning = false, planNote, scheduledLabel, compact = false }: Props) {
+export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanTonight, onOpenPlanner, upLabel, planning = false, planNote, scheduledLabel, compact = false, why }: Props) {
   const { t, i18n } = useTranslation('catalogs');
   const displayName = formatObjectName(row.id, row.name);
   const title = row.name.trim() && row.name.trim().toLowerCase() !== row.id.toLowerCase()
@@ -162,6 +164,7 @@ export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanToni
             ))}
           </dl>
         )}
+        {why && <div className={`border-t pt-2 text-xs ${isDark ? 'border-slate-800 text-slate-300' : 'border-slate-200 text-slate-600'}`}>{why}</div>}
         {/* The badge on the picture is not read out with the image button's own
             label, so the same news is announced here when a block lands. */}
         {scheduledLabel && (

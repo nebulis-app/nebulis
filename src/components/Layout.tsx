@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon } from 'lucide-react';
-import { isSeestarKind } from '../lib/telescopePresets';
+import { isSeestarKind, isAsiairKind } from '../lib/telescopePresets';
 import { useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import { clearAuthToken, getAuthToken } from '../lib/api/client';
 import { logoutUser } from '../lib/api/auth';
 import { markSignedOut } from '../lib/signOutMark';
 import { flushUiSettings } from '../lib/uiSettings';
+import { helpLinkForPath } from '../lib/helpSection';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useRefreshLibraryOnImport } from '../hooks/useRefreshLibraryOnImport';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -52,8 +53,8 @@ const themeOptions: { id: Theme; labelKey: string; icon: ReactNode }[] = [
  *  logo's side is the strip's own left margin. */
 const NAV_STRIP_CLEARANCE = 24;
 
-/** Settings and Help have fixed places, so they are not in the configurable list: on desktop Settings is the icon
- *  beside the location and Help is a row in the profile menu. The phone/tablet drawer ends with both, because it
+/** Settings and Help have fixed places, so they are not in the configurable list: on desktop both are icons
+ *  beside the location, and Help opens the guide for the current page. The phone/tablet drawer ends with both, because it
  *  is the only way to Settings at that width. */
 type UtilityNavId = 'settings' | 'help';
 const UTILITY_NAV_ITEMS: { id: UtilityNavId; labelKey: string }[] = [
@@ -140,9 +141,10 @@ export function Layout({ children }: LayoutProps) {
     refetchInterval: 30_000,
     staleTime: 25_000,
   });
-  const hasSeestar = allStatus.some(s => isSeestarKind(s.kind));
-  // Control is the Seestar's own page, so it only appears once a Seestar is set up.
-  const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasSeestar));
+  const { isAdmin } = useAuth();
+  const hasControl = allStatus.some(s => isSeestarKind(s.kind) || (isAdmin && isAsiairKind(s.kind)));
+  // Control is for a Seestar (its controls) or an ASIAIR (its night, read-only, admins only), so it only appears once one is set up.
+  const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasControl));
   const drawerNavItems = [...visibleNavItems, ...UTILITY_NAV_ITEMS];
   // Nav strip sizing is a measured decision, not an item count. The strip
   // follows the logo and the right-hand cluster sits at the far edge, so how
@@ -161,7 +163,6 @@ export function Layout({ children }: LayoutProps) {
   const navMeasuredForRef = useRef<string | null>(null);
   const navSignature = `${i18n.language}|${visibleNavItems.map(item => item.id).join(',')}`;
   const { active: tourActive, step: tourStep } = useTour();
-  const { isAdmin } = useAuth();
   const location = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
   // Pairing modals opened from the profile menu. Held here because the menu
@@ -659,8 +660,28 @@ export function Layout({ children }: LayoutProps) {
                 </>
               )}
 
-              {/* Settings — always here, beside the profile menu that holds Help. */}
-              <div className="hidden lg:block">
+              {/* Help and Settings — always here, beside the profile menu. Help opens the guide for the page
+                  you are on (helpLinkForPath), or the Help start page where there is none. */}
+              <div className="hidden lg:flex items-center gap-1">
+                <TourAnchor id="nav-help">
+                  <Link
+                    to={helpLinkForPath(location.pathname)}
+                    aria-label={t('nav.help')}
+                    title={t('nav.help')}
+                    aria-current={NAV_LINK_CONFIG.help.isActive(location.pathname) ? 'page' : undefined}
+                    className={`relative flex items-center justify-center w-9 h-9 rounded-xl transition-colors ${
+                      NAV_LINK_CONFIG.help.isActive(location.pathname)
+                        ? activeNavClass
+                        : isNight
+                          ? 'text-red-700 hover:text-red-500 hover:bg-red-950/20'
+                          : isDark
+                            ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {NAV_LINK_CONFIG.help.icon}
+                  </Link>
+                </TourAnchor>
                 <TourAnchor id="nav-settings">
                   <Link
                     to={NAV_LINK_CONFIG.settings.to}
@@ -791,30 +812,6 @@ export function Layout({ children }: LayoutProps) {
                           </span>
                         )}
                       </div>
-                    </div>
-
-                    {/* Help — always here. */}
-                    <div className={`px-3 py-2 border-b ${
-                      isNight ? 'border-[#2a0808]' : isSpace ? 'border-[#1e1a40]' : isDark ? 'border-slate-800' : 'border-slate-100'
-                    }`}>
-                      <TourAnchor id="nav-help">
-                        <Link
-                          to={NAV_LINK_CONFIG.help.to}
-                          onClick={() => setProfileOpen(false)}
-                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm font-medium transition ${
-                            NAV_LINK_CONFIG.help.isActive(location.pathname)
-                              ? activeNavClass
-                              : isNight
-                                ? 'text-red-600 hover:bg-red-950/30 hover:text-red-400'
-                                : isDark
-                                  ? 'text-slate-300 hover:bg-slate-800'
-                                  : 'text-slate-600 hover:bg-slate-50'
-                          }`}
-                        >
-                          {NAV_LINK_CONFIG.help.icon}
-                          <span>{t('nav.help')}</span>
-                        </Link>
-                      </TourAnchor>
                     </div>
 
                     {/* Theme picker */}

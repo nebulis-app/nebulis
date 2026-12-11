@@ -18,6 +18,7 @@
   "library:calibrations.frameType.flatDark": "Imaging term kept in English by astrophotographers",
   "observations:observationDetail.combineSubframesModal.filterLabels.duoBand": "Filter product term",
   "observations:observationDetail.combineSubframesModal.filterLabels.dualBand": "Filter product term",
+  "observations:asiairControl.camera.wifi": "Wi-Fi is the same word in every language here",
   "onboarding:step2.wifiFtp": "Connection type names",
   "onboarding:step2.wifiSmb": "Connection type names",
   "settings:addTelescopeModal.fileTypes.videos.label": "File extensions with the same word in German",
@@ -66,7 +67,18 @@
   "settings:editUserModal.linkedSignIns": "'Single sign-on' is the standard Dutch term, used untranslated",
   "settings:sso.title": "'Single sign-on' is the standard Dutch term, used untranslated",
   "library:imageEditorModal.adjustPanel.original": "The same word in English, German, Spanish and French",
+  "library:objectMedia.kind.sub": "\"Sub-frame\" is the term Italian imagers use",
+  "library:annotate.solarSystem.jpl": "Name of NASA JPL's service",
+  "observations:observationDetail.combineSubframesModal.subframeCount_one": "A count and \"sub-frame\", the term Italian imagers use",
+  "observations:observationDetail.frameAnalysisModal.nightSkyArcsec": "A value with its unit, no words",
+  "observations:observationDetail.captureLog.event.flip": "Meridian flip is the term Italian imagers use",
+  "settings:archiveDisk.subframe": "\"Sub-frame\" is the term Italian imagers use",
+  "settings:archiveDisk.objectSubframes_one": "A count and \"sub-frame\", the term Italian imagers use",
+  "settings:telescopeControl.mount.solving": "\"Plate solving\" is the term Italian imagers use",
+  "settings:telescopeControl.liveStack.banner.solving": "\"Plate solving\" is the term Italian imagers use",
+  "help:customSmb.introCode": "The telescope type label as the app shows it, written in English in src/lib/telescopePresets.ts",
   "settings:alerts.groups.nebulis": "Product name",
   "onboarding:step3.stackedImagesDescription": "File formats, written the same in every language",
-  "onboarding:chrome.stepName.account": "Account is the same word in Dutch"
+  "onboarding:chrome.stepName.account": "Account is the same word in Dutch",
+  "library:syncHistoryPanel.allFiles_one": "Italian 'file' is the same word as English, and the count carries no other text"
 }

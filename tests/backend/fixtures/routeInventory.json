@@ -687,6 +687,13 @@
   },
   {
     "method": "GET",
+    "path": "/explore/rig-tonight",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/explore/search",
     "guards": [
       "<anonymous>"
@@ -1640,6 +1647,13 @@
     "path": "/library/objects/:objectId/sessions/:date",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/objects/:objectId/sessions/:date/capture-log",
+    "guards": [
       "<anonymous>"
     ]
   },
@@ -3124,6 +3138,22 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/telescopes/:id/asiair/conditions",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/asiair/live",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/telescopes/:id/control/abort",
     "guards": [
@@ -3591,6 +3621,37 @@
   },
   {
     "method": "GET",
+    "path": "/telescopes/:id/maintenance",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/telescopes/:id/maintenance",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/telescopes/:id/maintenance/:mid",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/telescopes/:id/maintenance/:mid",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/telescopes/:id/night-rate",
     "guards": [
       "<anonymous>"
@@ -3920,6 +3981,13 @@
     "path": "/telescopes/:id/transports/:tid/use-drive",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/telescopes/:id/trends",
+    "guards": [
       "<anonymous>"
     ]
   },

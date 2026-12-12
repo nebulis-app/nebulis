@@ -59,7 +59,7 @@ RUN pnpm exec tsc -p server/tsconfig.json --noCheck --sourceMap --outDir /app/ou
 # on a different platform; the glibc prebuilt that ships in the standard
 # @img/sharp-linux-{arch} package "just works" on Debian. Built for the target
 # architecture; only its node_modules goes into the image, so pnpm does not.
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS prod-deps
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS prod-deps
 WORKDIR /app
 ENV npm_config_store_dir=/pnpm/store
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -70,7 +70,7 @@ RUN --mount=type=cache,id=pnpm-store-prod,target=/pnpm/store \
   && pnpm rebuild better-sqlite3 sharp
 
 # ── Stage 5: Production image ───────────────────────────────────────
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 # smbclient → SMB share access, unzip → in-app plate-solver (ASTAP) installer,
 # tini → PID 1: reaps the child processes the server starts (smbclient, ASTAP, unzip)

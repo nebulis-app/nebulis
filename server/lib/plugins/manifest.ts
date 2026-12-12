@@ -1,0 +1,55 @@
+import { z } from 'zod';
+import { PLUGIN_SCOPES } from './scopes.js';
+
+/**
+ * A plugin's manifest: one JSON document served at a URL the admin pastes in Settings → Plugins. Nebulis reads it, shows
+ * what it asks for, and issues a key limited to the scopes the admin approved. `events`, `ui` and `config` are kept for
+ * the later phases (webhooks, panels, settings form) and not used yet.
+ */
+
+export const PLUGIN_API_VERSION = 1;
+
+const text = (max: number) => z.string().trim().min(1).max(max);
+const httpUrl = z.string().trim().max(2000).url().refine(u => /^https?:\/\//i.test(u), 'Must be an http or https URL');
+
+export const pluginManifestSchema = z.object({
+  /** The plugin API this manifest is written for. Only 1 exists. */
+  apiVersion: z.literal(PLUGIN_API_VERSION),
+  /** Reverse-DNS, unique and stable: `dev.example.night-watch`. */
+  id: z.string().trim().min(3).max(120).regex(/^[a-z0-9]+(?:[.-][a-z0-9]+)*\.[a-z0-9]+(?:[.-][a-z0-9]+)*$/, 'Must be a reverse-DNS id such as dev.example.tool'),
+  name: text(80),
+  version: text(40),
+  description: z.string().trim().max(500).nullable().optional(),
+  author: z.string().trim().max(120).nullable().optional(),
+  homepage: httpUrl.nullable().optional(),
+  /** Where Nebulis calls the plugin (health now, events and panels later). */
+  baseUrl: httpUrl,
+  /** Path under baseUrl that answers 2xx when the plugin is up. */
+  health: z.string().trim().max(200).regex(/^\/[^\s]*$/, 'Must be a path starting with /').nullable().optional(),
+  /** The access asked for, each with a one-line reason shown to the admin. */
+  scopes: z.array(z.object({ scope: z.enum(PLUGIN_SCOPES), reason: text(200) })).min(1).max(PLUGIN_SCOPES.length)
+    .refine(list => new Set(list.map(s => s.scope)).size === list.length, 'A scope is listed twice'),
+  events: z.array(z.string().max(80)).max(50).nullable().optional(),
+  ui: z.array(z.unknown()).max(50).nullable().optional(),
+  config: z.record(z.string(), z.unknown()).nullable().optional(),
+});
+export type PluginManifest = z.infer<typeof pluginManifestSchema>;
+
+/** Install request: the manifest's URL, whether calls may reach the local network, and the scopes approved (all by default). */
+export const installPluginSchema = z.object({
+  manifestUrl: httpUrl,
+  allowLocalNetwork: z.boolean().nullable().optional(),
+  scopes: z.array(z.enum(PLUGIN_SCOPES)).max(PLUGIN_SCOPES.length).nullable().optional(),
+});
+
+export const previewPluginSchema = installPluginSchema.pick({ manifestUrl: true, allowLocalNetwork: true });
+
+export const updatePluginSchema = z.object({
+  status: z.enum(['active', 'paused']).nullable().optional(),
+  allowLocalNetwork: z.boolean().nullable().optional(),
+});
+
+/** The host Nebulis calls; a manifest update that moves it needs the admin's approval again. */
+export function hostOf(url: string): string {
+  return new URL(url).host.toLowerCase();
+}

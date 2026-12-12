@@ -49,7 +49,8 @@
     "asiairNight": "Eine ASIAIR-Nacht",
     "rigTrends": "Verlauf der Ausrüstung",
     "rigSetup": "Die Ausrüstung deines Rigs",
-    "reports": "Druckbare Berichte"
+    "reports": "Druckbare Berichte",
+    "plugins": "Erweiterungen"
   },
   "whatIsNebulis": {
     "title": "Was ist Nebulis",
@@ -1151,5 +1152,31 @@
     "step3Body": "Auf der Seite Logbuch druckt Drucken / PDF die Einträge so, wie sie dort gefiltert sind. Wählen Sie im Druckdialog Als PDF speichern für eine Datei.",
     "step3Alt": "Das Logbuch als druckbares Blatt, Nacht für Nacht",
     "step3Caption": "Logbuch → Drucken / PDF"
+  },
+  "plugins": {
+    "title": "Erweiterungen",
+    "lead": "Lassen Sie ein eigenständig laufendes Werkzeug Nebulis lesen: einen Agenten, der Ihre Nächte prüft, eine Überwachung, eine Brücke zu einer anderen App. Es erhält einen eigenen Schlüssel, beschränkt auf das, was Sie freigeben.",
+    "step1Title": "Adresse des Manifests besorgen",
+    "step1Body": "Eine Erweiterung beschreibt sich in einer kleinen JSON-Datei, ihrem Manifest, das unter einer Adresse bereitsteht, die Ihnen der Autor nennt. Starten Sie zuerst die Erweiterung, wie in ihrer Anleitung beschrieben.",
+    "step2Title": "Lesen, was sie verlangt",
+    "step2Body": "Öffnen Sie Einstellungen → Erweiterungen, klicken Sie auf Erweiterung hinzufügen, fügen Sie die Adresse ein und klicken Sie auf Manifest lesen. Nebulis zeigt Name, Autor und Version sowie alles, was sie lesen möchte, mit Begründung. Entfernen Sie den Haken bei allem, was Sie nicht freigeben möchten.",
+    "step3Title": "Installieren und Schlüssel kopieren",
+    "step3Body": "Klicken Sie auf Installieren. Nebulis zeigt den Schlüssel der Erweiterung nur einmal: Kopieren Sie ihn in die Erweiterung. Der Schlüssel liest nur, und nur das, was Sie freigegeben haben.",
+    "step4Title": "Im Blick behalten",
+    "step4Body": "Jede Erweiterung zeigt, ob sie antwortet, wann sie zuletzt aufgerufen hat, und ihre Aktivität: jeden Aufruf der letzten 7 Tage. Sie können sie jederzeit pausieren, ihr einen neuen Schlüssel geben oder sie entfernen. Verlangt eine neue Version mehr, wartet sie auf Ihre Freigabe.",
+    "shotAlt": "Einstellungen → Erweiterungen mit dem gelesenen Manifest einer Erweiterung: Name, Autor und die zwei Dinge, die sie lesen möchte, angehakt, über der Schaltfläche Installieren",
+    "shotCaption": "Einstellungen → Erweiterungen",
+    "scopesLabel": "Was eine Erweiterung lesen darf",
+    "libraryTerm": "Bibliothek",
+    "libraryDef": "Objekte, ihre Nächte, Integrationszeit, bearbeitete Bilder und Notizen. Keine Orte.",
+    "locationTerm": "Orte",
+    "locationDef": "Ihre Beobachtungsorte und wo jede Nacht aufgenommen wurde. Getrennt, damit Sie die Bibliothek ohne sie freigeben können.",
+    "plannerTerm": "Pläne und Wunschliste",
+    "plannerDef": "Geplante Sitzungen und die Wunschliste.",
+    "forecastTerm": "Aufgezeichnetes Wetter",
+    "forecastDef": "Das Wetter, das Nebulis für vergangene Nächte aufgezeichnet hat.",
+    "equipmentTerm": "Ausrüstung",
+    "equipmentDef": "Ihre Kameras, Montierungen, Filter und die übrige Ausrüstung.",
+    "note": "Der Schlüssel einer Erweiterung ändert nie etwas, handelt nie in Ihrem Namen und erreicht nie Benutzer, Schlüssel, Speicher oder Servereinstellungen. Eine Erweiterung auf diesem Rechner oder in Ihrem Heimnetz braucht Lokales Netzwerk erlauben: Lassen Sie es für eine Erweiterung im Internet aus."
   }
 }

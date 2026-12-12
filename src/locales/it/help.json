@@ -49,7 +49,8 @@
     "asiairNight": "Una notte ASIAIR",
     "rigTrends": "Andamento strumentazione",
     "rigSetup": "L'hardware del tuo setup",
-    "reports": "Report stampabili"
+    "reports": "Report stampabili",
+    "plugins": "Estensioni"
   },
   "whatIsNebulis": {
     "title": "Che cos'è Nebulis",
@@ -1151,5 +1152,31 @@
     "step3Body": "Nella pagina Diario, Stampa / PDF stampa le voci così come sono filtrate lì. Nella finestra di stampa, scegli Salva come PDF per ottenere un file.",
     "step3Alt": "Il diario come foglio stampabile, notte per notte",
     "step3Caption": "Diario → Stampa / PDF"
+  },
+  "plugins": {
+    "title": "Estensioni",
+    "lead": "Lascia che uno strumento che funziona per conto proprio legga Nebulis: un agente che rivede le tue notti, una sorveglianza, un ponte verso un'altra app. Riceve una chiave propria, limitata a ciò che approvi.",
+    "step1Title": "Procurati l'indirizzo del manifesto",
+    "step1Body": "Un'estensione si descrive in un piccolo file JSON, il suo manifesto, servito a un indirizzo che ti dà il suo autore. Avvia prima l'estensione, come dicono le sue istruzioni.",
+    "step2Title": "Leggi cosa chiede",
+    "step2Body": "Apri Impostazioni → Estensioni, fai clic su Aggiungi un'estensione, incolla l'indirizzo e fai clic su Leggi il manifesto. Nebulis mostra nome, autore, versione e ogni cosa che chiede di leggere, con il motivo. Togli la spunta a ciò che non vuoi concedere.",
+    "step3Title": "Installa e copia la sua chiave",
+    "step3Body": "Fai clic su Installa. Nebulis mostra la chiave dell'estensione una sola volta: copiala nell'estensione. La chiave legge soltanto, e solo ciò che hai approvato.",
+    "step4Title": "Tienila d'occhio",
+    "step4Body": "Ogni estensione mostra se risponde, quando ha chiamato l'ultima volta e la sua Attività: ogni chiamata degli ultimi 7 giorni. Mettila in pausa, dalle una nuova chiave o rimuovila quando vuoi. Quando una nuova versione chiede di più, attende la tua approvazione.",
+    "shotAlt": "Impostazioni → Estensioni con il manifesto di un'estensione letto: nome, autore e le due cose che chiede di leggere, spuntate, sopra il pulsante Installa",
+    "shotCaption": "Impostazioni → Estensioni",
+    "scopesLabel": "Cosa un'estensione può essere autorizzata a leggere",
+    "libraryTerm": "Libreria",
+    "libraryDef": "Gli oggetti, le loro notti, il tempo di integrazione, le immagini elaborate e le note. Nessun luogo.",
+    "locationTerm": "Luoghi",
+    "locationDef": "I tuoi siti di osservazione e dove è stata ripresa ogni notte. A parte, per poter dare la libreria senza di essi.",
+    "plannerTerm": "Piani e lista dei desideri",
+    "plannerDef": "Le sessioni previste e la lista dei desideri.",
+    "forecastTerm": "Meteo registrato",
+    "forecastDef": "Il meteo che Nebulis ha registrato per le notti passate.",
+    "equipmentTerm": "Attrezzatura",
+    "equipmentDef": "Le tue fotocamere, montature, filtri e il resto dell'attrezzatura.",
+    "note": "La chiave di un'estensione non modifica mai nulla, non agisce mai al tuo posto e non raggiunge mai utenti, chiavi, archiviazione o impostazioni del server. Un'estensione su questo computer o sulla rete di casa ha bisogno di Consenti la rete locale: lascialo disattivato per un'estensione su Internet."
   }
 }

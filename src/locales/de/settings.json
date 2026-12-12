@@ -33,7 +33,8 @@
     "sectionSystem": "System",
     "sectionAdvanced": "Erweitert",
     "sso": "Single Sign-on",
-    "planner": "Planer"
+    "planner": "Planer",
+    "plugins": "Erweiterungen"
   },
   "page": {
     "viewOnlyBanner": "Nur-Lese-Modus. Wende dich an einen Admin, um Änderungen vorzunehmen.",
@@ -3757,6 +3758,61 @@
     "rememberChoices": {
       "label": "Meine Auswahl in „Meine Nacht planen“ merken",
       "description": "„Meine Nacht planen“ öffnet mit der Dauer, dem Schwerpunkt, der Wolkengrenze und den anderen Einstellungen vom letzten Mal statt mit den Standardwerten."
+    }
+  },
+  "plugins": {
+    "title": "Erweiterungen",
+    "description": "Werkzeuge, die eigenständig laufen (ein Agent, der Ihre Nächte prüft, eine Überwachung, eine Brücke zu einer anderen App) und Nebulis mit einem eigenen Schlüssel lesen.",
+    "add": "Erweiterung hinzufügen",
+    "note": "Der Schlüssel einer Erweiterung liest nur, und nur das, was Sie hier freigeben. Er handelt nie als Benutzer und erreicht nie Benutzer, Schlüssel, Speicher oder Servereinstellungen.",
+    "keyTitle": "Schlüssel für {{name}}",
+    "dismiss": "Ausblenden",
+    "keyOnce": "Kopieren Sie diesen Schlüssel jetzt in die Erweiterung: Er wird nicht noch einmal angezeigt.",
+    "keyLabel": "Schlüssel der Erweiterung",
+    "copied": "Kopiert",
+    "copy": "Kopieren",
+    "urlLabel": "Adresse des Manifests der Erweiterung",
+    "urlPlaceholder": "https://beispiel.dev/nebulis-plugin.json",
+    "localLabel": "Lokales Netzwerk erlauben",
+    "localHint": "Erlaubt Nebulis, eine Erweiterung auf diesem Rechner oder in Ihrem Heimnetz aufzurufen. Lassen Sie es für eine Erweiterung im Internet aus.",
+    "read": "Manifest lesen",
+    "cancel": "Abbrechen",
+    "asks": "Sie möchte lesen:",
+    "consentNote": "Entfernen Sie den Haken bei allem, was Sie nicht freigeben möchten. Sie können die Erweiterung jederzeit pausieren, einen neuen Schlüssel erstellen oder sie entfernen.",
+    "install": "Installieren",
+    "loading": "Wird geladen…",
+    "none": "Noch keine Erweiterung",
+    "noneHint": "Fügen Sie die Adresse des Manifests einer Erweiterung ein, um sie hinzuzufügen.",
+    "removeTitle": "{{name}} entfernen?",
+    "removeMessage": "Ihr Schlüssel funktioniert sofort nicht mehr, und ihr Aktivitätsprotokoll wird gelöscht.",
+    "remove": "Entfernen",
+    "rotateTitle": "Neuer Schlüssel für {{name}}?",
+    "rotateMessage": "Der aktuelle Schlüssel funktioniert sofort nicht mehr. Kopieren Sie den neuen in die Erweiterung.",
+    "rotate": "Neuer Schlüssel",
+    "failed": "Etwas ist schiefgelaufen.",
+    "paused": "Pausiert",
+    "up": "Erreichbar, {{ms}} ms",
+    "down": "Antwortet nicht",
+    "noHealth": "Keine Statusprüfung",
+    "lastUsed": "letzter Aufruf {{when}}",
+    "neverUsed": "noch kein Aufruf",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "removeAria": "{{name}} entfernen",
+    "pending": "Version {{version}} wartet auf Ihre Freigabe.",
+    "pendingScopes": "Sie möchte zusätzlich lesen: {{scopes}}.",
+    "pendingHost": "Sie läuft jetzt unter {{host}}.",
+    "approve": "Freigeben",
+    "activity": "Aktivität",
+    "check": "Nach Update suchen",
+    "noActivity": "Kein Aufruf in den letzten 7 Tagen.",
+    "activityKept": "Aufrufe werden 7 Tage aufbewahrt.",
+    "scope": {
+      "library_read": "Bibliothek: Objekte, Nächte, Integration, Notizen",
+      "location_read": "Orte: Beobachtungsorte und wo Nächte aufgenommen wurden",
+      "planner_read": "Pläne und Wunschliste",
+      "forecast_read": "Aufgezeichnetes Wetter",
+      "equipment_read": "Ausrüstung"
     }
   }
 }

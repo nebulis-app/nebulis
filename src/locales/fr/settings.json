@@ -33,7 +33,8 @@
     "sectionSystem": "Système",
     "sectionAdvanced": "Avancé",
     "sso": "Authentification unique",
-    "planner": "Planificateur"
+    "planner": "Planificateur",
+    "plugins": "Extensions"
   },
   "page": {
     "viewOnlyBanner": "Mode lecture seule. Contactez un administrateur pour effectuer des modifications.",
@@ -3757,6 +3758,61 @@
     "rememberChoices": {
       "label": "Retenir mes choix de Planifier ma nuit",
       "description": "Planifier ma nuit s'ouvre avec la durée, le thème, la limite de nuages et les autres choix de la dernière fois, au lieu de ses valeurs par défaut."
+    }
+  },
+  "plugins": {
+    "title": "Extensions",
+    "description": "Des outils qui tournent à part (un agent qui passe vos nuits en revue, une veille, une passerelle vers une autre application) et lisent Nebulis avec leur propre clé.",
+    "add": "Ajouter une extension",
+    "note": "La clé d'une extension ne fait que lire, et seulement ce que vous approuvez ici. Elle n'agit jamais comme un utilisateur et n'atteint jamais les utilisateurs, les clés, le stockage ni les réglages du serveur.",
+    "keyTitle": "Clé de {{name}}",
+    "dismiss": "Masquer",
+    "keyOnce": "Copiez cette clé dans l'extension maintenant : elle ne sera plus affichée.",
+    "keyLabel": "Clé de l'extension",
+    "copied": "Copiée",
+    "copy": "Copier",
+    "urlLabel": "Adresse du manifeste de l'extension",
+    "urlPlaceholder": "https://exemple.dev/nebulis-plugin.json",
+    "localLabel": "Autoriser le réseau local",
+    "localHint": "Permet à Nebulis d'appeler une extension sur cette machine ou votre réseau domestique. Laissez désactivé pour une extension sur Internet.",
+    "read": "Lire le manifeste",
+    "cancel": "Annuler",
+    "asks": "Elle demande à lire :",
+    "consentNote": "Décochez ce que vous ne voulez pas accorder. Vous pouvez mettre l'extension en pause, lui donner une nouvelle clé ou la retirer à tout moment.",
+    "install": "Installer",
+    "loading": "Chargement…",
+    "none": "Aucune extension",
+    "noneHint": "Collez l'adresse du manifeste d'une extension pour l'ajouter.",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeMessage": "Sa clé cesse de fonctionner aussitôt et son journal d'activité est effacé.",
+    "remove": "Retirer",
+    "rotateTitle": "Nouvelle clé pour {{name}} ?",
+    "rotateMessage": "La clé actuelle cesse de fonctionner aussitôt. Copiez la nouvelle dans l'extension.",
+    "rotate": "Nouvelle clé",
+    "failed": "Une erreur s'est produite.",
+    "paused": "En pause",
+    "up": "En ligne, {{ms}} ms",
+    "down": "Ne répond pas",
+    "noHealth": "Pas de vérification d'état",
+    "lastUsed": "dernier appel {{when}}",
+    "neverUsed": "aucun appel",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "removeAria": "Retirer {{name}}",
+    "pending": "La version {{version}} attend votre approbation.",
+    "pendingScopes": "Elle demande aussi à lire : {{scopes}}.",
+    "pendingHost": "Elle tourne maintenant sur {{host}}.",
+    "approve": "Approuver",
+    "activity": "Activité",
+    "check": "Chercher une mise à jour",
+    "noActivity": "Aucun appel ces 7 derniers jours.",
+    "activityKept": "Les appels sont gardés 7 jours.",
+    "scope": {
+      "library_read": "Bibliothèque : objets, nuits, intégration, notes",
+      "location_read": "Lieux : sites d'observation et lieux où les nuits ont été imagées",
+      "planner_read": "Plans et liste de souhaits",
+      "forecast_read": "Météo enregistrée",
+      "equipment_read": "Matériel"
     }
   }
 }

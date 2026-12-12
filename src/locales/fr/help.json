@@ -49,7 +49,8 @@
     "asiairNight": "Une nuit ASIAIR",
     "rigTrends": "Tendances du setup",
     "rigSetup": "Le matériel de ton rig",
-    "reports": "Rapports imprimables"
+    "reports": "Rapports imprimables",
+    "plugins": "Extensions"
   },
   "whatIsNebulis": {
     "title": "Qu'est-ce que Nebulis",
@@ -1151,5 +1152,31 @@
     "step3Body": "Sur la page Journal de bord, Imprimer / PDF imprime les entrées telles qu'elles y sont filtrées. Dans la boîte d'impression, choisissez Enregistrer au format PDF pour un fichier.",
     "step3Alt": "Le journal de bord en feuille imprimable, nuit par nuit",
     "step3Caption": "Journal de bord → Imprimer / PDF"
+  },
+  "plugins": {
+    "title": "Extensions",
+    "lead": "Laissez un outil qui tourne à part lire Nebulis : un agent qui passe vos nuits en revue, une veille, une passerelle vers une autre application. Il reçoit sa propre clé, limitée à ce que vous approuvez.",
+    "step1Title": "Récupérez l'adresse du manifeste",
+    "step1Body": "Une extension se décrit dans un petit fichier JSON, son manifeste, servi à une adresse que son auteur vous donne. Démarrez d'abord l'extension, comme l'indiquent ses instructions.",
+    "step2Title": "Lisez ce qu'elle demande",
+    "step2Body": "Ouvrez Paramètres → Extensions, cliquez sur Ajouter une extension, collez l'adresse puis cliquez sur Lire le manifeste. Nebulis affiche le nom, l'auteur, la version, et chaque chose qu'elle demande à lire avec sa raison. Décochez ce que vous ne voulez pas accorder.",
+    "step3Title": "Installez et copiez sa clé",
+    "step3Body": "Cliquez sur Installer. Nebulis affiche la clé de l'extension une seule fois : copiez-la dans l'extension. La clé ne fait que lire, et seulement ce que vous avez approuvé.",
+    "step4Title": "Gardez un œil dessus",
+    "step4Body": "Chaque extension indique si elle répond, quand elle a appelé pour la dernière fois, et son Activité : chaque appel des 7 derniers jours. Mettez-la en pause, donnez-lui une nouvelle clé ou retirez-la à tout moment. Quand une nouvelle version demande davantage, elle attend votre approbation.",
+    "shotAlt": "Paramètres → Extensions avec le manifeste d'une extension lu : son nom, son auteur et les deux choses qu'elle demande à lire, cochées, au-dessus du bouton Installer",
+    "shotCaption": "Paramètres → Extensions",
+    "scopesLabel": "Ce qu'une extension peut être autorisée à lire",
+    "libraryTerm": "Bibliothèque",
+    "libraryDef": "Les objets, leurs nuits, le temps d'intégration, les images traitées et les notes. Aucun lieu.",
+    "locationTerm": "Lieux",
+    "locationDef": "Vos sites d'observation et l'endroit où chaque nuit a été imagée. À part, pour pouvoir donner la bibliothèque sans eux.",
+    "plannerTerm": "Plans et liste de souhaits",
+    "plannerDef": "Les séances prévues et la liste de souhaits.",
+    "forecastTerm": "Météo enregistrée",
+    "forecastDef": "La météo que Nebulis a enregistrée pour les nuits passées.",
+    "equipmentTerm": "Matériel",
+    "equipmentDef": "Vos caméras, montures, filtres et le reste de votre matériel.",
+    "note": "La clé d'une extension ne modifie jamais rien, n'agit jamais en votre nom et n'atteint jamais les utilisateurs, les clés, le stockage ni les réglages du serveur. Une extension sur cette machine ou votre réseau domestique a besoin d'Autoriser le réseau local : laissez-le désactivé pour une extension sur Internet."
   }
 }

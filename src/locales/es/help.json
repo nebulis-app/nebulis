@@ -49,7 +49,8 @@
     "asiairNight": "Una noche ASIAIR",
     "rigTrends": "Tendencias del equipo",
     "rigSetup": "El equipo de tu rig",
-    "reports": "Informes imprimibles"
+    "reports": "Informes imprimibles",
+    "plugins": "Complementos"
   },
   "whatIsNebulis": {
     "title": "Qué es Nebulis",
@@ -1151,5 +1152,31 @@
     "step3Body": "En la página Bitácora, Imprimir / PDF imprime las entradas tal como están filtradas allí. En el diálogo de impresión, elige Guardar como PDF para obtener un archivo.",
     "step3Alt": "La bitácora como hoja imprimible, noche a noche",
     "step3Caption": "Bitácora → Imprimir / PDF"
+  },
+  "plugins": {
+    "title": "Complementos",
+    "lead": "Deja que una herramienta que funciona por su cuenta lea Nebulis: un agente que revisa tus noches, un vigilante, un puente con otra aplicación. Recibe su propia clave, limitada a lo que apruebes.",
+    "step1Title": "Consigue la dirección del manifiesto",
+    "step1Body": "Un complemento se describe en un pequeño archivo JSON, su manifiesto, servido en una dirección que te da su autor. Inicia primero el complemento, como indican sus instrucciones.",
+    "step2Title": "Lee lo que pide",
+    "step2Body": "Abre Configuración → Complementos, haz clic en Añadir un complemento, pega la dirección y haz clic en Leer el manifiesto. Nebulis muestra el nombre, el autor, la versión y cada cosa que pide leer con su motivo. Desmarca lo que no quieras conceder.",
+    "step3Title": "Instala y copia su clave",
+    "step3Body": "Haz clic en Instalar. Nebulis muestra la clave del complemento una sola vez: cópiala en el complemento. La clave solo lee, y solo lo que aprobaste.",
+    "step4Title": "Vigílalo",
+    "step4Body": "Cada complemento muestra si responde, cuándo llamó por última vez y su Actividad: cada llamada de los últimos 7 días. Puedes pausarlo, darle una clave nueva o quitarlo en cualquier momento. Cuando una versión nueva pide más, espera tu aprobación.",
+    "shotAlt": "Configuración → Complementos con el manifiesto de un complemento leído: su nombre, su autor y las dos cosas que pide leer, marcadas, sobre el botón Instalar",
+    "shotCaption": "Configuración → Complementos",
+    "scopesLabel": "Lo que un complemento puede tener permiso para leer",
+    "libraryTerm": "Biblioteca",
+    "libraryDef": "Los objetos, sus noches, el tiempo de integración, las imágenes procesadas y las notas. Ninguna ubicación.",
+    "locationTerm": "Ubicaciones",
+    "locationDef": "Tus sitios de observación y dónde se tomó cada noche. Aparte, para poder dar la biblioteca sin ellos.",
+    "plannerTerm": "Planes y lista de deseos",
+    "plannerDef": "Las sesiones previstas y la lista de deseos.",
+    "forecastTerm": "Tiempo registrado",
+    "forecastDef": "El tiempo que Nebulis registró en las noches pasadas.",
+    "equipmentTerm": "Equipo",
+    "equipmentDef": "Tus cámaras, monturas, filtros y el resto de tu equipo.",
+    "note": "La clave de un complemento nunca cambia nada, nunca actúa en tu nombre y nunca llega a los usuarios, las claves, el almacenamiento o la configuración del servidor. Un complemento en este equipo o en tu red doméstica necesita Permitir la red local: déjalo desactivado para un complemento en Internet."
   }
 }

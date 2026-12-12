@@ -33,7 +33,8 @@
     "sectionSystem": "Systeem",
     "sectionAdvanced": "Geavanceerd",
     "sso": "Single sign-on",
-    "planner": "Planner"
+    "planner": "Planner",
+    "plugins": "Uitbreidingen"
   },
   "page": {
     "viewOnlyBanner": "Alleen-lezen-modus. Neem contact op met een beheerder om wijzigingen aan te brengen.",
@@ -3757,6 +3758,61 @@
     "rememberChoices": {
       "label": "Mijn keuzes in Plan mijn nacht onthouden",
       "description": "Plan mijn nacht opent met de duur, de focus, de wolkengrens en de andere keuzes van de vorige keer, in plaats van met de standaardwaarden."
+    }
+  },
+  "plugins": {
+    "title": "Uitbreidingen",
+    "description": "Hulpmiddelen die op zichzelf draaien (een agent die je nachten nakijkt, een bewaker, een brug naar een andere app) en Nebulis lezen met hun eigen sleutel.",
+    "add": "Uitbreiding toevoegen",
+    "note": "De sleutel van een uitbreiding leest alleen, en alleen wat je hier goedkeurt. Hij handelt nooit als gebruiker en komt nooit bij gebruikers, sleutels, opslag of serverinstellingen.",
+    "keyTitle": "Sleutel voor {{name}}",
+    "dismiss": "Sluiten",
+    "keyOnce": "Kopieer deze sleutel nu in de uitbreiding: hij wordt niet opnieuw getoond.",
+    "keyLabel": "Sleutel van de uitbreiding",
+    "copied": "Gekopieerd",
+    "copy": "Kopiëren",
+    "urlLabel": "Adres van het manifest van de uitbreiding",
+    "urlPlaceholder": "https://voorbeeld.dev/nebulis-plugin.json",
+    "localLabel": "Lokaal netwerk toestaan",
+    "localHint": "Laat Nebulis een uitbreiding op deze computer of je thuisnetwerk aanroepen. Laat het uit voor een uitbreiding op internet.",
+    "read": "Manifest lezen",
+    "cancel": "Annuleren",
+    "asks": "Hij vraagt om te lezen:",
+    "consentNote": "Vink uit wat je niet wilt geven. Je kunt de uitbreiding op elk moment pauzeren, een nieuwe sleutel geven of verwijderen.",
+    "install": "Installeren",
+    "loading": "Laden…",
+    "none": "Nog geen uitbreiding",
+    "noneHint": "Plak het adres van het manifest van een uitbreiding om er een toe te voegen.",
+    "removeTitle": "{{name}} verwijderen?",
+    "removeMessage": "De sleutel werkt meteen niet meer en het activiteitenlogboek wordt gewist.",
+    "remove": "Verwijderen",
+    "rotateTitle": "Nieuwe sleutel voor {{name}}?",
+    "rotateMessage": "De huidige sleutel werkt meteen niet meer. Kopieer de nieuwe in de uitbreiding.",
+    "rotate": "Nieuwe sleutel",
+    "failed": "Er ging iets mis.",
+    "paused": "Gepauzeerd",
+    "up": "Bereikbaar, {{ms}} ms",
+    "down": "Reageert niet",
+    "noHealth": "Geen statuscontrole",
+    "lastUsed": "laatste aanroep {{when}}",
+    "neverUsed": "nog geen aanroep",
+    "pause": "Pauzeren",
+    "resume": "Hervatten",
+    "removeAria": "{{name}} verwijderen",
+    "pending": "Versie {{version}} wacht op je goedkeuring.",
+    "pendingScopes": "Hij vraagt ook om te lezen: {{scopes}}.",
+    "pendingHost": "Hij draait nu op {{host}}.",
+    "approve": "Goedkeuren",
+    "activity": "Activiteit",
+    "check": "Zoeken naar update",
+    "noActivity": "Geen aanroep in de afgelopen 7 dagen.",
+    "activityKept": "Aanroepen worden 7 dagen bewaard.",
+    "scope": {
+      "library_read": "Bibliotheek: objecten, nachten, integratie, notities",
+      "location_read": "Locaties: waarneemlocaties en waar nachten zijn opgenomen",
+      "planner_read": "Plannen en verlanglijst",
+      "forecast_read": "Vastgelegd weer",
+      "equipment_read": "Uitrusting"
     }
   }
 }

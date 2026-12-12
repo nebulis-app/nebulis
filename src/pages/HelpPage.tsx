@@ -19,6 +19,7 @@ import {
   Server,
   Smartphone,
   Puzzle,
+  Plug,
   HardDrive,
   UserCog,
   Link2,
@@ -128,6 +129,7 @@ import linkedKeepUpdatedShot from '../assets/help/linked-folders/keep-updated.we
 import linkedSettingsShot from '../assets/help/linked-folders/settings.webp';
 import ssoLoginShot from '../assets/help/sso/login.webp';
 import ssoSettingsShot from '../assets/help/sso/settings.webp';
+import pluginsConsentShot from '../assets/help/plugins/consent.webp';
 import ssoLinkShot from '../assets/help/sso/your-sign-in.webp';
 import archiveChooseDiskShot from '../assets/help/archive/choose-disk.webp';
 import archiveWhatToCopyShot from '../assets/help/archive/what-to-copy.webp';
@@ -197,6 +199,7 @@ type SectionId =
   | 'single-sign-on'
   | 'alerts'
   | 'pixinsight'
+  | 'plugins'
   | 'troubleshooting';
 
 /** `groupKey` puts a small group label above the item. */
@@ -236,6 +239,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'single-sign-on', labelKey: 'nav.sso', icon: KeyRound },
   { id: 'alerts', labelKey: 'nav.alerts', icon: Bell },
   { id: 'pixinsight', labelKey: 'nav.pixinsight', icon: Puzzle },
+  { id: 'plugins', labelKey: 'nav.plugins', icon: Plug },
   { id: 'troubleshooting', labelKey: 'nav.troubleshooting', icon: AlertTriangle },
 ];
 
@@ -1538,6 +1542,29 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             />
           </GuideCard>
         </div>
+      );
+
+    case 'plugins':
+      return (
+        <GuideCard icon={Plug} title={t('plugins.title')} lead={t('plugins.lead')} isDark={isDark}>
+          <Steps
+            isDark={isDark}
+            steps={[1, 2, 3, 4].map(n => ({
+              title: t(`plugins.step${n}Title`),
+              body: t(`plugins.step${n}Body`),
+              extra: n === 2 ? <Screenshot src={pluginsConsentShot} alt={t('plugins.shotAlt')} caption={t('plugins.shotCaption')} isDark={isDark} width="max-w-2xl" /> : null,
+            }))}
+          />
+          <Terms
+            isDark={isDark}
+            label={t('plugins.scopesLabel')}
+            items={['library', 'location', 'planner', 'forecast', 'equipment'].map(k => ({
+              t: t(`plugins.${k}Term`),
+              d: <span className="break-words">{t(`plugins.${k}Def`)}</span>,
+            }))}
+          />
+          <Note isDark={isDark}>{t('plugins.note')}</Note>
+        </GuideCard>
       );
 
     case 'pixinsight':

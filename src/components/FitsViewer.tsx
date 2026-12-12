@@ -34,30 +34,24 @@ interface FitsViewerProps {
 /**
  * The server's FITS preview, shown at the size the real frame will have.
  *
- * Every FITS thumbnail the server renders is a square with the frame scaled to fit it and centered on black, whatever
- * the frame's shape. Stretching that square to the frame's own proportions would squeeze the picture, so the whole
- * square is drawn at true proportions and the surrounding black is cropped away, leaving exactly the frame's box:
- * the same size the canvas that replaces it will be.
+ * The preview is the whole frame at its own shape, with no black bars, so it fills the frame's box: the same size the
+ * canvas that replaces it will be. `object-fit: contain` keeps it in proportion even if that size is briefly wrong,
+ * as it can be while the next frame's header is still loading.
  */
 function PreviewPicture({ src, frameW, frameH, zoom }: { src: string | undefined; frameW: number; frameH: number; zoom: number }) {
-  // The frame size comes from the header and may not have arrived yet. The square is drawn with its black bars, which
-  // would flash, so it stays hidden until the size is known.
+  // The frame size comes from the header and may not have arrived yet. The picture stays hidden until it is known, so it
+  // does not appear at one size and then jump to another.
   if (frameW <= 0 || frameH <= 0) {
     return <img src={src} alt="" draggable={false} className="select-none" style={{ display: 'block', maxWidth: '100%', maxHeight: '100%', visibility: 'hidden' }} />;
   }
-  const boxW = Math.round(frameW * zoom);
-  const boxH = Math.round(frameH * zoom);
-  const side = Math.round(Math.max(frameW, frameH) * zoom);
   return (
-    <div className="relative flex-shrink-0 overflow-hidden" style={{ width: boxW, height: boxH }}>
-      <img
-        src={src}
-        alt=""
-        draggable={false}
-        className="absolute select-none"
-        style={{ width: side, height: side, maxWidth: 'none', left: Math.round((boxW - side) / 2), top: Math.round((boxH - side) / 2) }}
-      />
-    </div>
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      className="flex-shrink-0 select-none"
+      style={{ display: 'block', width: Math.round(frameW * zoom), height: Math.round(frameH * zoom), maxWidth: 'none', objectFit: 'contain' }}
+    />
   );
 }
 

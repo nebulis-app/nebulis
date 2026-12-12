@@ -55,6 +55,9 @@ jobs:
       - name: Upload to code scanning
         # A pull request from a fork gets a read-only token: its findings stay in the log.
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        # Code scanning is not available on every repository (a private one without GitHub Code
+        # Security). A failed upload must not skip the critical-finding gate below.
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy.sarif

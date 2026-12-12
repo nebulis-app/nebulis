@@ -79,7 +79,7 @@ import { plantSampleObject, purgeSampleObject } from '../lib/library/sampleLibra
 import sharp from '../lib/sharp-optional.js';
 import { assertSafeRaster } from '../lib/imageSniff.js';
 import { linkedThumbnailPath } from '../lib/linkedDerivatives.js';
-import { generateFitsThumbnail, fitsThumbnailIsStale, fitsThumbnailPath, type FitsThumbnailTier } from '../lib/fitsThumbnail.js';
+import { generateFitsThumbnail, fitsThumbnailIsStale, fitsThumbnailPath, hasFitsRender, type FitsThumbnailTier } from '../lib/fitsThumbnail.js';
 import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibraryFile, setFrameReview, setFrameReviews, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
@@ -2963,7 +2963,7 @@ router.get('/fits-thumbnail', async (req: Request, res: Response) => {
     // never queues. A managed render is out of date when the FITS is newer than it, which is what
     // makes a re-downloaded frame show its own pixels instead of the ones it replaced.
     const needsRender = linkedThumbPath
-      ? !fs.existsSync(linkedThumbPath)
+      ? !hasFitsRender(linkedThumbPath)
       : await fitsThumbnailIsStale(absPath, thumbPath);
     if (needsRender) {
       await runRender(() => generateFitsThumbnail(absPath, tier, linkedThumbPath));

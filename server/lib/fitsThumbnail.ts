@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import sharp from './sharp-optional.js';
@@ -126,6 +127,31 @@ async function writeRenderStamp(thumbPath: string, stat: fs.Stats): Promise<void
   } catch { /* the next request redraws it */ }
 }
 
+/** True when there is a picture at `thumbPath`. An empty file is a render that failed to save, not a picture. */
+export function hasFitsRender(thumbPath: string): boolean {
+  try {
+    return fs.statSync(thumbPath).size > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Encode a render beside its final name and move it into place, so a reader never sees half a picture and a full
+ * disk or a crash never leaves a broken one under the name that is served. The temporary name is short and unrelated
+ * to the frame's, so a long file name cannot push it past the filesystem's limit.
+ */
+async function saveRender(rgb: Buffer, width: number, height: number, thumbPath: string): Promise<void> {
+  const partial = path.join(path.dirname(thumbPath), `.${crypto.randomUUID()}.tmp`);
+  try {
+    await sharp(rgb, { raw: { width, height, channels: 3 } }).jpeg({ quality: 85 }).toFile(partial);
+    await fs.promises.rename(partial, thumbPath);
+  } catch (err) {
+    await fs.promises.rm(partial, { force: true });
+    throw err;
+  }
+}
+
 /**
  * True when the cached render is missing, or was made from a different file than the one on disk now.
  *
@@ -156,6 +182,7 @@ export async function fitsThumbnailIsStale(
   } catch {
     return true;
   }
+  if (thumb.size === 0) return true;
   const recorded = await readRenderStamp(thumbPath);
   if (!recorded) {
     // A render from before stamps existed. Its mtime is right for every normal file; the next write
@@ -187,7 +214,7 @@ export async function generateFitsThumbnail(
   // An override name already carries the source's size and mtime (see
   // linkedDerivativeKey), so its presence is a hit. The managed name carries nothing, so it has to be
   // compared against the source.
-  if (thumbPathOverride ? fs.existsSync(thumbPath) : !(await fitsThumbnailIsStale(fitsPath, thumbPath))) return;
+  if (thumbPathOverride ? hasFitsRender(thumbPath) : !(await fitsThumbnailIsStale(fitsPath, thumbPath))) return;
 
   fs.mkdirSync(path.dirname(thumbPath), { recursive: true });
 
@@ -206,9 +233,7 @@ export async function generateFitsThumbnail(
   // is read sparsely.
   const reduced = renderReducedFits(nodeBuffer, size, !/stack/i.test(path.basename(fitsPath)));
   if (reduced) {
-    await sharp(reduced.rgb, { raw: { width: reduced.width, height: reduced.height, channels: 3 } })
-      .jpeg({ quality: 85 })
-      .toFile(thumbPath);
+    await saveRender(reduced.rgb, reduced.width, reduced.height, thumbPath);
     await writeRenderStamp(thumbPath, sourceStat);
     if (!thumbPathOverride) purgeStaleFitsThumbnails(fitsPath);
     return;
@@ -228,9 +253,7 @@ export async function generateFitsThumbnail(
 
   const { rgb, width, height } = renderToRgbBuffer(parsed, size);
 
-  await sharp(rgb, { raw: { width, height, channels: 3 } })
-    .jpeg({ quality: 85 })
-    .toFile(thumbPath);
+  await saveRender(rgb, width, height, thumbPath);
   await writeRenderStamp(thumbPath, sourceStat);
   if (!thumbPathOverride) purgeStaleFitsThumbnails(fitsPath);
 }
@@ -271,8 +294,8 @@ function parseFitsPixels(buffer: ArrayBuffer): FitsPixels {
     for (let i = 0; i < 36 && !headerDone; i++) {
       const card = new TextDecoder('ascii').decode(new Uint8Array(buffer, offset, 80));
       offset += 80;
-      if (card.startsWith('END')) { headerDone = true; break; }
       const key = card.substring(0, 8).trim();
+      if (key === 'END') { headerDone = true; break; }
       if (card[8] === '=' && key) {
         let val = card.substring(10, 80).trim();
         const sl = val.indexOf('/');

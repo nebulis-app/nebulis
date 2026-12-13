@@ -151,7 +151,7 @@
     "title": "Libreria",
     "lead": "La tua base. Ogni oggetto che hai ripreso appare come una scheda con la sua foto migliore.",
     "step1Title": "Trova quello che cerchi",
-    "step1Body": "Digita un identificativo di catalogo come M51, un nome comune come Vortice o una costellazione. La barra degli strumenti sotto la casella di ricerca ha un pulsante per Filtri (tipo di oggetto, telescopio e stato), Preferiti, Vista (raggruppamento, ordinamento e dimensione della griglia) e Aggiungi (carica file o registra una nuova osservazione). I filtri attivi appaiono come etichette che puoi rimuovere, e la freccia di ripristino in ogni menu riporta i valori predefiniti.",
+    "step1Body": "Digita un identificativo di catalogo come M51, un nome comune come Vortice o una costellazione. La barra degli strumenti sotto la casella di ricerca ha un pulsante per Filtri (tipo di oggetto, telescopio e stato), Preferiti, Vista (raggruppamento, ordinamento e dimensione della griglia) e Aggiungi (carica file o registra una nuova osservazione). I filtri attivi appaiono come etichette che puoi rimuovere, e la freccia di ripristino in ogni menu riporta i valori predefiniti. Un'etichetta Nuovo segnala gli oggetti la cui prima notte è recente (7 giorni di default, regolabile in Impostazioni → Libreria), e il pulsante Nuovi mostra solo quelli.",
     "step1Alt": "La barra degli strumenti della Libreria con il menu Filtri aperto, che elenca tipi di oggetto, telescopi e stati, e le etichette dei filtri sotto la casella di ricerca",
     "step1Caption": "Libreria → Cerca e filtra",
     "step2Title": "Scegli l'aspetto delle schede",

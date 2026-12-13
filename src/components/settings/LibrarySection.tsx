@@ -257,6 +257,28 @@ export function LibrarySection({
             onChange={v => setForm(f => ({ ...f, objectPageLayout: v }))}
           />
         </Row>
+        <Row
+          label={t('librarySection.display.newObjects.label')}
+          description={t('librarySection.display.newObjects.description')}
+          isDark={isDark}
+        >
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={0}
+              max={365}
+              step={1}
+              value={form.libraryNewDays ?? 7}
+              onChange={e => {
+                const n = parseInt(e.target.value, 10);
+                setForm(f => ({ ...f, libraryNewDays: Number.isFinite(n) && n >= 0 ? Math.min(n, 365) : 7 }));
+              }}
+              aria-label={t('librarySection.display.newObjects.label')}
+              className={`w-20 ${getInputClass(isDark)}`}
+            />
+            <span className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('librarySection.display.newObjects.unit')}</span>
+          </div>
+        </Row>
       </Sec>
     </>
   );

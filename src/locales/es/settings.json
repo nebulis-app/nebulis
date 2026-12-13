@@ -315,6 +315,11 @@
         "nights": "Clásica",
         "media": "Combinada"
       },
+      "newObjects": {
+        "label": "Marcar objetos nuevos",
+        "description": "Un objeto lleva la etiqueta Nuevo en la biblioteca durante este número de días tras su primera noche. 0 la desactiva.",
+        "unit": "días"
+      },
       "slideshowShowInfo": {
         "label": "Mostrar información del objeto",
         "description": "Muestra el nombre, tipo y distancia mientras se reproducen las imágenes."

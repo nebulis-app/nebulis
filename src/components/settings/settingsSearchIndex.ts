@@ -42,6 +42,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'library', section: 'gallery', labelKey: 'librarySection.display.galleryProcessedOnly.label', keywords: 'gallery processed finished images filter' },
   { group: 'library', section: 'gallery', labelKey: 'librarySection.display.galleryFavorites.label', keywords: 'gallery favorites favourites starred stars filter' },
   { group: 'library', section: 'display', labelKey: 'librarySection.display.objectPages.label' },
+  { group: 'library', section: 'display', labelKey: 'librarySection.display.newObjects.label', keywords: 'new badge recent first night started fresh days' },
   { group: 'library', section: 'slideshow', labelKey: 'librarySection.slideshow.title', keywords: 'slideshow slideshow screensaver play' },
   { group: 'library', section: 'slideshow', labelKey: 'librarySection.display.slideshowShowInfo.label', keywords: 'slideshow' },
   { group: 'library', section: 'slideshow', labelKey: 'librarySection.display.slideshowProcessedOnly.label', keywords: 'slideshow' },

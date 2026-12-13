@@ -89,7 +89,7 @@ describe('telescope switcher', () => {
   });
 
   it('reads in every language', async () => {
-    for (const lang of ['de', 'es', 'fr', 'nl', 'it']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'pl', 'pt']) {
       await loadLanguage(lang);
       expect(page(<TelescopeSwitcher isDark scopes={list} activeId="seestar-2" search="" />)).not.toMatch(/telescopeControl\./);
     }
@@ -121,7 +121,7 @@ describe('control center page', () => {
     expect(markup).toContain('Ask an admin');
     expect(markup).not.toContain('Add a telescope');
     expect(markup).not.toContain('href="/settings?tab=hardware"');
-    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'en']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'pl', 'pt', 'en']) {
       await loadLanguage(lang);
       expect(page(<ControlCenter />, client)).not.toMatch(/telescopeControl\./);
     }
@@ -194,7 +194,7 @@ describe('side by side', () => {
     );
     const markup = render();
     expect(markup).toContain('href="/control/a?with=b"');
-    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'en']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'pl', 'pt', 'en']) {
       await loadLanguage(lang);
       expect(render()).not.toMatch(/telescopeControl\./);
     }

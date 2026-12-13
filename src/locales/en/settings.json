@@ -33,7 +33,8 @@
     "sectionSystem": "System",
     "sectionAdvanced": "Advanced",
     "sso": "Single sign-on",
-    "planner": "Planner"
+    "planner": "Planner",
+    "plugins": "Plugins"
   },
   "page": {
     "viewOnlyBanner": "View-only mode. Contact an admin to make changes.",
@@ -3757,6 +3758,61 @@
     "rememberChoices": {
       "label": "Remember my Plan My Night choices",
       "description": "Plan My Night opens with the length, focus, cloud limit and other choices you used last time, instead of its defaults."
+    }
+  },
+  "plugins": {
+    "title": "Plugins",
+    "description": "Tools that run on their own (an agent that reviews your nights, a watchdog, a bridge to another app) and read Nebulis with their own key.",
+    "add": "Add a plugin",
+    "note": "A plugin key only reads, and only what you approve here. It never acts as a user, and never reaches users, keys, storage or server settings.",
+    "keyTitle": "Key for {{name}}",
+    "dismiss": "Dismiss",
+    "keyOnce": "Copy this key into the plugin now: it is not shown again.",
+    "keyLabel": "Plugin key",
+    "copied": "Copied",
+    "copy": "Copy",
+    "urlLabel": "Address of the plugin's manifest",
+    "urlPlaceholder": "https://example.dev/nebulis-plugin.json",
+    "localLabel": "Allow the local network",
+    "localHint": "Lets Nebulis call a plugin on this machine or your home network. Leave it off for a plugin on the internet.",
+    "read": "Read the manifest",
+    "cancel": "Cancel",
+    "asks": "It asks to read:",
+    "consentNote": "Untick what you do not want to give. You can pause the plugin, make a new key or remove it at any time.",
+    "install": "Install",
+    "loading": "Loading…",
+    "none": "No plugin yet",
+    "noneHint": "Paste the address of a plugin's manifest to add one.",
+    "removeTitle": "Remove {{name}}?",
+    "removeMessage": "Its key stops working at once, and its activity log is deleted.",
+    "remove": "Remove",
+    "rotateTitle": "New key for {{name}}?",
+    "rotateMessage": "The current key stops working at once. Copy the new one into the plugin.",
+    "rotate": "New key",
+    "failed": "Something went wrong.",
+    "paused": "Paused",
+    "up": "Up, {{ms}} ms",
+    "down": "Not answering",
+    "noHealth": "No health check",
+    "lastUsed": "last call {{when}}",
+    "neverUsed": "no call yet",
+    "pause": "Pause",
+    "resume": "Resume",
+    "removeAria": "Remove {{name}}",
+    "pending": "Version {{version}} is waiting for your approval.",
+    "pendingScopes": "It also asks to read: {{scopes}}.",
+    "pendingHost": "It now runs at {{host}}.",
+    "approve": "Approve",
+    "activity": "Activity",
+    "check": "Check for update",
+    "noActivity": "No call in the last 7 days.",
+    "activityKept": "Calls are kept for 7 days.",
+    "scope": {
+      "library_read": "Library: objects, nights, integration, notes",
+      "location_read": "Locations: observing sites and where nights were imaged",
+      "planner_read": "Plans and wishlist",
+      "forecast_read": "Recorded weather",
+      "equipment_read": "Gear"
     }
   }
 }

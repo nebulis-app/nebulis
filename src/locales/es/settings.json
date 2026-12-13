@@ -33,7 +33,8 @@
     "sectionSystem": "Sistema",
     "sectionAdvanced": "Avanzado",
     "sso": "Inicio de sesión único",
-    "planner": "Planificador"
+    "planner": "Planificador",
+    "plugins": "Complementos"
   },
   "page": {
     "viewOnlyBanner": "Modo de solo lectura. Contacta con un administrador para hacer cambios.",
@@ -3757,6 +3758,61 @@
     "rememberChoices": {
       "label": "Recordar mis opciones de Planificar mi noche",
       "description": "Planificar mi noche se abre con la duración, el enfoque, el límite de nubes y las demás opciones que usaste la última vez, en lugar de sus valores predeterminados."
+    }
+  },
+  "plugins": {
+    "title": "Complementos",
+    "description": "Herramientas que funcionan por su cuenta (un agente que revisa tus noches, un vigilante, un puente con otra aplicación) y leen Nebulis con su propia clave.",
+    "add": "Añadir un complemento",
+    "note": "La clave de un complemento solo lee, y solo lo que apruebes aquí. Nunca actúa como un usuario ni llega a los usuarios, las claves, el almacenamiento o la configuración del servidor.",
+    "keyTitle": "Clave de {{name}}",
+    "dismiss": "Cerrar",
+    "keyOnce": "Copia esta clave en el complemento ahora: no se volverá a mostrar.",
+    "keyLabel": "Clave del complemento",
+    "copied": "Copiada",
+    "copy": "Copiar",
+    "urlLabel": "Dirección del manifiesto del complemento",
+    "urlPlaceholder": "https://ejemplo.dev/nebulis-plugin.json",
+    "localLabel": "Permitir la red local",
+    "localHint": "Permite que Nebulis llame a un complemento en este equipo o en tu red doméstica. Déjalo desactivado para un complemento en Internet.",
+    "read": "Leer el manifiesto",
+    "cancel": "Cancelar",
+    "asks": "Pide leer:",
+    "consentNote": "Desmarca lo que no quieras conceder. Puedes pausar el complemento, crear una clave nueva o quitarlo en cualquier momento.",
+    "install": "Instalar",
+    "loading": "Cargando…",
+    "none": "Ningún complemento",
+    "noneHint": "Pega la dirección del manifiesto de un complemento para añadirlo.",
+    "removeTitle": "¿Quitar {{name}}?",
+    "removeMessage": "Su clave deja de funcionar al instante y se borra su registro de actividad.",
+    "remove": "Quitar",
+    "rotateTitle": "¿Nueva clave para {{name}}?",
+    "rotateMessage": "La clave actual deja de funcionar al instante. Copia la nueva en el complemento.",
+    "rotate": "Nueva clave",
+    "failed": "Algo salió mal.",
+    "paused": "En pausa",
+    "up": "Activo, {{ms}} ms",
+    "down": "No responde",
+    "noHealth": "Sin comprobación de estado",
+    "lastUsed": "última llamada {{when}}",
+    "neverUsed": "ninguna llamada",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "removeAria": "Quitar {{name}}",
+    "pending": "La versión {{version}} espera tu aprobación.",
+    "pendingScopes": "También pide leer: {{scopes}}.",
+    "pendingHost": "Ahora funciona en {{host}}.",
+    "approve": "Aprobar",
+    "activity": "Actividad",
+    "check": "Buscar actualización",
+    "noActivity": "Ninguna llamada en los últimos 7 días.",
+    "activityKept": "Las llamadas se guardan 7 días.",
+    "scope": {
+      "library_read": "Biblioteca: objetos, noches, integración, notas",
+      "location_read": "Ubicaciones: sitios de observación y dónde se tomaron las noches",
+      "planner_read": "Planes y lista de deseos",
+      "forecast_read": "Tiempo registrado",
+      "equipment_read": "Equipo"
     }
   }
 }

@@ -49,7 +49,8 @@
     "asiairNight": "An ASIAIR night",
     "rigTrends": "Rig trends",
     "rigSetup": "Your rig's hardware",
-    "reports": "Printable reports"
+    "reports": "Printable reports",
+    "plugins": "Plugins"
   },
   "whatIsNebulis": {
     "title": "What is Nebulis",
@@ -1151,5 +1152,31 @@
     "step3Body": "On the Logbook page, Print / PDF prints the entries as they are filtered there. In the print dialog, choose Save as PDF for a file.",
     "step3Alt": "The logbook as a printable sheet, night by night",
     "step3Caption": "Logbook → Print / PDF"
+  },
+  "plugins": {
+    "title": "Plugins",
+    "lead": "Let a tool that runs on its own read Nebulis: an agent that reviews your nights, a watchdog, a bridge to another app. It gets its own key, limited to what you approve.",
+    "step1Title": "Get the plugin's manifest address",
+    "step1Body": "A plugin describes itself in a small JSON file, its manifest, served at an address its author gives you. Start the plugin first, as its own instructions say.",
+    "step2Title": "Read what it asks for",
+    "step2Body": "Open Settings → Plugins, click Add a plugin, paste the address and click Read the manifest. Nebulis shows the plugin's name, author, version, and each thing it asks to read with its reason. Untick what you do not want to give.",
+    "step3Title": "Install and copy its key",
+    "step3Body": "Click Install. Nebulis shows the plugin's key once: copy it into the plugin. The key only reads, and only what you approved.",
+    "step4Title": "Keep an eye on it",
+    "step4Body": "Each plugin shows whether it answers, when it last called, and its Activity: every call it made in the last 7 days. Pause it, give it a new key or remove it at any time. When a new version asks for more, it waits for you to approve it.",
+    "shotAlt": "Settings → Plugins with a plugin's manifest read: its name, author and the two things it asks to read, ticked, above the Install button",
+    "shotCaption": "Settings → Plugins",
+    "scopesLabel": "What a plugin can be allowed to read",
+    "libraryTerm": "Library",
+    "libraryDef": "Objects, their nights, integration time, processed pictures and notes. No location.",
+    "locationTerm": "Locations",
+    "locationDef": "Your observing sites and where each night was imaged. Kept apart so you can give the library without them.",
+    "plannerTerm": "Plans and wishlist",
+    "plannerDef": "Planned sessions and the wishlist.",
+    "forecastTerm": "Recorded weather",
+    "forecastDef": "The weather Nebulis recorded for past nights.",
+    "equipmentTerm": "Gear",
+    "equipmentDef": "Your cameras, mounts, filters and the rest of your gear.",
+    "note": "A plugin key never changes anything, never acts as you, and never reaches users, keys, storage or server settings. A plugin on this machine or your home network needs Allow the local network: leave it off for a plugin on the internet."
   }
 }

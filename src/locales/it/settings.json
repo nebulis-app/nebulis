@@ -33,7 +33,8 @@
     "sectionSystem": "Sistema",
     "sectionAdvanced": "Avanzate",
     "sso": "Accesso unico (SSO)",
-    "planner": "Pianificatore"
+    "planner": "Pianificatore",
+    "plugins": "Estensioni"
   },
   "page": {
     "viewOnlyBanner": "Modalità sola lettura. Contatta un amministratore per apportare modifiche.",
@@ -3757,6 +3758,61 @@
     "rememberChoices": {
       "label": "Ricorda le mie scelte di Pianifica la mia notte",
       "description": "Pianifica la mia notte si apre con la durata, la priorità, il limite di nuvolosità e le altre scelte usate l'ultima volta, invece dei valori predefiniti."
+    }
+  },
+  "plugins": {
+    "title": "Estensioni",
+    "description": "Strumenti che funzionano per conto proprio (un agente che rivede le tue notti, una sorveglianza, un ponte verso un'altra app) e leggono Nebulis con una chiave propria.",
+    "add": "Aggiungi un'estensione",
+    "note": "La chiave di un'estensione legge soltanto, e solo ciò che approvi qui. Non agisce mai come un utente e non raggiunge mai utenti, chiavi, archiviazione o impostazioni del server.",
+    "keyTitle": "Chiave di {{name}}",
+    "dismiss": "Chiudi",
+    "keyOnce": "Copia ora questa chiave nell'estensione: non verrà mostrata di nuovo.",
+    "keyLabel": "Chiave dell'estensione",
+    "copied": "Copiata",
+    "copy": "Copia",
+    "urlLabel": "Indirizzo del manifesto dell'estensione",
+    "urlPlaceholder": "https://esempio.dev/nebulis-plugin.json",
+    "localLabel": "Consenti la rete locale",
+    "localHint": "Permette a Nebulis di chiamare un'estensione su questo computer o sulla rete di casa. Lascialo disattivato per un'estensione su Internet.",
+    "read": "Leggi il manifesto",
+    "cancel": "Annulla",
+    "asks": "Chiede di leggere:",
+    "consentNote": "Togli la spunta a ciò che non vuoi concedere. Puoi mettere in pausa l'estensione, crearle una nuova chiave o rimuoverla in qualsiasi momento.",
+    "install": "Installa",
+    "loading": "Caricamento…",
+    "none": "Nessuna estensione",
+    "noneHint": "Incolla l'indirizzo del manifesto di un'estensione per aggiungerla.",
+    "removeTitle": "Rimuovere {{name}}?",
+    "removeMessage": "La sua chiave smette subito di funzionare e il registro delle attività viene cancellato.",
+    "remove": "Rimuovi",
+    "rotateTitle": "Nuova chiave per {{name}}?",
+    "rotateMessage": "La chiave attuale smette subito di funzionare. Copia quella nuova nell'estensione.",
+    "rotate": "Nuova chiave",
+    "failed": "Qualcosa è andato storto.",
+    "paused": "In pausa",
+    "up": "Attiva, {{ms}} ms",
+    "down": "Non risponde",
+    "noHealth": "Nessun controllo di stato",
+    "lastUsed": "ultima chiamata {{when}}",
+    "neverUsed": "nessuna chiamata",
+    "pause": "Pausa",
+    "resume": "Riprendi",
+    "removeAria": "Rimuovi {{name}}",
+    "pending": "La versione {{version}} attende la tua approvazione.",
+    "pendingScopes": "Chiede anche di leggere: {{scopes}}.",
+    "pendingHost": "Ora funziona su {{host}}.",
+    "approve": "Approva",
+    "activity": "Attività",
+    "check": "Cerca aggiornamenti",
+    "noActivity": "Nessuna chiamata negli ultimi 7 giorni.",
+    "activityKept": "Le chiamate sono conservate per 7 giorni.",
+    "scope": {
+      "library_read": "Libreria: oggetti, notti, integrazione, note",
+      "location_read": "Luoghi: siti di osservazione e dove sono state riprese le notti",
+      "planner_read": "Piani e lista dei desideri",
+      "forecast_read": "Meteo registrato",
+      "equipment_read": "Attrezzatura"
     }
   }
 }

@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Plugins:** tools that run on their own (an agent that reviews your nights, a watchdog, a bridge to another app) can now read Nebulis with their own key instead of an admin one. Add one in **Settings -> Plugins** from the address of its manifest: Nebulis shows what it asks to read, and the key it issues reads only what you approve. Locations are their own permission. Pause a plugin, give it a new key, see every call it made in the last 7 days, or remove it at any time. The Help page explains how. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

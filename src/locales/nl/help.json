@@ -49,7 +49,8 @@
     "asiairNight": "Een ASIAIR-nacht",
     "rigTrends": "Verloop van de opstelling",
     "rigSetup": "De apparatuur van je rig",
-    "reports": "Afdrukbare rapporten"
+    "reports": "Afdrukbare rapporten",
+    "plugins": "Uitbreidingen"
   },
   "whatIsNebulis": {
     "title": "Wat is Nebulis",
@@ -1151,5 +1152,31 @@
     "step3Body": "Op de pagina Logboek drukt Afdrukken / PDF de notities af zoals ze daar gefilterd zijn. Kies in het afdrukvenster Opslaan als pdf voor een bestand.",
     "step3Alt": "Het logboek als afdrukbaar vel, nacht na nacht",
     "step3Caption": "Logboek → Afdrukken / PDF"
+  },
+  "plugins": {
+    "title": "Uitbreidingen",
+    "lead": "Laat een hulpmiddel dat op zichzelf draait Nebulis lezen: een agent die je nachten nakijkt, een bewaker, een brug naar een andere app. Het krijgt een eigen sleutel, beperkt tot wat je goedkeurt.",
+    "step1Title": "Haal het adres van het manifest",
+    "step1Body": "Een uitbreiding beschrijft zichzelf in een klein JSON-bestand, het manifest, op een adres dat de maker je geeft. Start eerst de uitbreiding, zoals de eigen instructies zeggen.",
+    "step2Title": "Lees wat hij vraagt",
+    "step2Body": "Open Instellingen → Uitbreidingen, klik op Uitbreiding toevoegen, plak het adres en klik op Manifest lezen. Nebulis toont naam, maker, versie en alles wat hij wil lezen, met de reden. Vink uit wat je niet wilt geven.",
+    "step3Title": "Installeer en kopieer de sleutel",
+    "step3Body": "Klik op Installeren. Nebulis toont de sleutel van de uitbreiding één keer: kopieer hem in de uitbreiding. De sleutel leest alleen, en alleen wat je hebt goedgekeurd.",
+    "step4Title": "Houd hem in de gaten",
+    "step4Body": "Elke uitbreiding toont of hij antwoordt, wanneer hij voor het laatst aanriep, en zijn Activiteit: elke aanroep van de afgelopen 7 dagen. Pauzeer hem, geef hem een nieuwe sleutel of verwijder hem wanneer je wilt. Vraagt een nieuwe versie meer, dan wacht die op je goedkeuring.",
+    "shotAlt": "Instellingen → Uitbreidingen met het gelezen manifest van een uitbreiding: naam, maker en de twee dingen die hij wil lezen, aangevinkt, boven de knop Installeren",
+    "shotCaption": "Instellingen → Uitbreidingen",
+    "scopesLabel": "Wat een uitbreiding mag lezen",
+    "libraryTerm": "Bibliotheek",
+    "libraryDef": "Objecten, hun nachten, integratietijd, bewerkte foto's en notities. Geen locaties.",
+    "locationTerm": "Locaties",
+    "locationDef": "Je waarneemlocaties en waar elke nacht is opgenomen. Apart, zodat je de bibliotheek zonder ze kunt geven.",
+    "plannerTerm": "Plannen en verlanglijst",
+    "plannerDef": "Geplande sessies en de verlanglijst.",
+    "forecastTerm": "Vastgelegd weer",
+    "forecastDef": "Het weer dat Nebulis voor afgelopen nachten heeft vastgelegd.",
+    "equipmentTerm": "Uitrusting",
+    "equipmentDef": "Je camera's, montering, filters en de rest van je uitrusting.",
+    "note": "De sleutel van een uitbreiding verandert nooit iets, handelt nooit namens jou en komt nooit bij gebruikers, sleutels, opslag of serverinstellingen. Een uitbreiding op deze computer of je thuisnetwerk heeft Lokaal netwerk toestaan nodig: laat het uit voor een uitbreiding op internet."
   }
 }

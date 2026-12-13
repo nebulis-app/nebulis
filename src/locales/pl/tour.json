@@ -1,0 +1,65 @@
+{
+  "steps": {
+    "welcome": {
+      "title": "Poznaj Nebulis",
+      "body": "Krótka wycieczka po Twoim obserwatorium: biblioteka, Twój teleskop, planowanie nocy i gotowe zdjęcia. Kilka minut.",
+      "hint": "Rozpocznij wycieczkę, kiedy chcesz. Możesz ją przerwać i wznowić w dowolnej chwili z poziomu Pomocy."
+    },
+    "library": {
+      "title": "Twoja biblioteka na pierwszym planie",
+      "body": "To Twoja baza. Każdy sfotografowany obiekt ma tu swoją kartę z najlepszym zdjęciem, liczbą nocy, w które go uchwycono, i teleskopem, z którego pochodzi.",
+      "hint": "Wyszukiwarka, przyciski Filtry i Widok oraz przełącznik układu (siatka lub Mozaika) pomogą Ci znaleźć wszystko w kilka sekund."
+    },
+    "telescopes": {
+      "title": "Wskaż swój teleskop",
+      "body": "To karta Teleskopy. Kliknij „Dodaj inteligentny teleskop”, wybierz model i wpisz jego adres. Nazwa udziału i ustawienia domyślne uzupełnią się same.",
+      "hint": "Nie musisz od razu importować, ale ten krok odblokowuje automatyczne nocne importy."
+    },
+    "sites": {
+      "title": "Powiedz, gdzie obserwujesz",
+      "body": "To grupa Niebo. Otwórz Miejsca obserwacji, aby dodać swój dom lub miejsce z ciemnym niebem. Prognoza, Dziś w nocy i Planer korzystają z domyślnego miejsca.",
+      "hint": "Pominięte podczas konfiguracji? Dodaj tutaj swoje pierwsze miejsce."
+    },
+    "sync": {
+      "title": "Zsynchronizuj teleskop",
+      "body": "Gdy teleskop jest skonfigurowany, otwórz tę pigułkę na górnym pasku i kliknij Synchronizuj. Nowe sesje zostaną skopiowane przez Wi-Fi (lub USB) i automatycznie dodane do Twojej biblioteki.",
+      "hint": "Automatyczny import jest domyślnie włączony dla każdego dodanego teleskopu, więc nowe sesje zwykle pojawiają się same."
+    },
+    "planner": {
+      "title": "Zaplanuj noc, zanim się zacznie",
+      "body": "Planer odpowiada na pytanie „czy dziś warto wyjść?”, a potem pozwala ustalić, co i kiedy fotografować. Wybierz noc, przeciągnij cele na oś czasu albo pozwól, by Zaplanuj moją noc wypełniło ją na podstawie prognozy godzinowej.",
+      "hint": "Zielony oznacza pełną widoczność, bursztynowy częściową, a czerwony zasłonięcie przez Twój horyzont lub Księżyc."
+    },
+    "processed": {
+      "title": "Twoje gotowe zdjęcia",
+      "body": "Tu trafia Twoja gotowa praca. Otwórz dowolny obiekt, a jego strona zbierze wszystkie jego zdjęcia: przetworzone obrazy duże na górze, a pod nimi karty z klatkami, nocami i projektami.",
+      "hint": "Otwórz noc, aby przesłać przetworzone zdjęcie, i oznacz dowolne gwiazdką, by stało się okładką obiektu w bibliotece."
+    },
+    "explore": {
+      "title": "Odkryj, co fotografować dalej",
+      "body": "Odkrywaj znajduje Twój następny cel. Wyszukaj dowolną nazwę lub numer katalogowy albo przeglądaj według rodzaju. Każdy obiekt pokazuje, czy jest dziś widoczny z Twojego miejsca i czy mieści się w kadrze Twojego teleskopu.",
+      "hint": "Dodaj, co chcesz, do listy życzeń albo zaplanuj to na dziś jednym dotknięciem."
+    },
+    "catalogs": {
+      "title": "Śledź swoje postępy",
+      "body": "Katalogi to atlas obserwacyjny: Messier, NGC, IC, Sharpless i Caldwell, każdy z tablicą postępów pokazującą, co już zostało sfotografowane, a co zostało. Otwórz tablicę, dotknij obiektu, aby zobaczyć szczegóły, albo otwórz Mój katalog, by zobaczyć ścianę własnych zdjęć."
+    },
+    "gallery": {
+      "title": "Pochwal się",
+      "body": "Galeria zamienia Twoje przetworzone zdjęcia w pełnoekranowy pokaz slajdów, który możesz wyświetlić na telewizorze. Otwórz ją i naciśnij odtwarzanie, by zobaczyć czysty, automatyczny pokaz Twoich najlepszych prac."
+    },
+    "observations": {
+      "title": "Każda noc w kalendarzu",
+      "body": "Obserwacje to Twój dziennik. Pokazuje każdą sesję według daty z obiektem, teleskopem i informacją, czy ma gotowe zdjęcie, a także mapę świata z miejscami, w których był rozstawiany sprzęt."
+    },
+    "settings": {
+      "title": "Dostosuj do siebie",
+      "body": "Ustawienia sięgają dalej niż strona teleskopu: miejsca obserwacji, lokalizacja pamięci, opcje biblioteki, alerty, połączone telefony i telewizory oraz pełny dziennik systemowy. Pole wyszukiwania u góry znajdzie każde ustawienie po nazwie."
+    },
+    "done": {
+      "title": "Wszystko gotowe",
+      "body": "To cały cykl: podłącz jeden teleskop, pozwól działać importom, znajdź cel w Odkrywaj, zaplanuj pogodne noce w Planerze i ciesz się gotowymi zdjęciami w Galerii.",
+      "hint": "Zgubisz się później? Pomoc (znak zapytania) i Ustawienia są w prawym górnym rogu, a ta wycieczka jest zawsze o jedno kliknięcie."
+    }
+  }
+}

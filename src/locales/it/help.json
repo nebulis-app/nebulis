@@ -600,7 +600,7 @@
     "step1Alt": "Impostazioni → Avvisi, con un elenco di canali e il modulo Aggiungi un canale",
     "step1Caption": "Impostazioni → Avvisi → Canali",
     "step2Title": "Scegli gli eventi",
-    "step2Body": "Scegli gli eventi per ogni canale: una notte serena in arrivo, un'importazione terminata o non riuscita, o un aggiornamento disponibile. I canali possono essere messi in pausa. Il controllo della notte serena viene eseguito una volta ogni sera, all'ora che scegli. I messaggi arrivano in inglese, francese, tedesco, spagnolo, olandese e italiano. Calibrazione mancante per stanotte elenca, alla stessa ora serale, i dark, i flat e i bias che serviranno ai target pianificati per stanotte e che mancano nella tua Libreria di calibrazione, così puoi riprenderli prima.",
+    "step2Body": "Scegli gli eventi per ogni canale: una notte serena in arrivo, un'importazione terminata o non riuscita, o un aggiornamento disponibile. I canali possono essere messi in pausa. Il controllo della notte serena viene eseguito una volta ogni sera, all'ora che scegli. I messaggi arrivano in inglese, francese, tedesco, spagnolo, olandese, italiano, polacco e portoghese brasiliano. Calibrazione mancante per stanotte elenca, alla stessa ora serale, i dark, i flat e i bias che serviranno ai target pianificati per stanotte e che mancano nella tua Libreria di calibrazione, così puoi riprenderli prima.",
     "step2Alt": "Gli interruttori degli eventi di un canale e l'ora del controllo della notte serena",
     "step2Caption": "Avvisi → Eventi",
     "step3Title": "Notifiche push sugli iPhone",

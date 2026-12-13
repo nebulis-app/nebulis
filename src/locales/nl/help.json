@@ -263,7 +263,7 @@
     "step1Alt": "De Planner met drie objecten in de nachtplanning, geplande opnameblokken en de resterende beschikbare tijd",
     "step1Caption": "Planner → Planning",
     "step2Title": "Zie wanneer elk object gunstig aan de hemel staat",
-    "step2Body": "Verder naar beneden toont de hoogtegrafiek voor elk ingepland object een curve door de nacht. De geplande opnameperiode is gearceerd. Zo controleer je snel of je een object niet te laag boven de horizon hebt ingepland.",
+    "step2Body": "Verder naar beneden toont de hoogtegrafiek voor elk ingepland object een curve door de nacht. De geplande opnameperiode is gearceerd. Zo controleer je snel of je een object niet te laag boven de horizon hebt ingepland. Klik op een object om de kaart te openen: naast de curve van vannacht toont een staafdiagram de maximale hoogte tijdens de duisternis voor elk van de komende 12 maanden en de beste maanden. Zo verwar je een object dat vannacht laag staat niet met een object dat je nooit kunt fotograferen.",
     "step2Alt": "Een hoogtegrafiek met drie ingeplande objecten en gearceerde opnameperioden langs hun hoogtecurven",
     "step2Caption": "Planner → Hoogtecurven",
     "step3Title": "Herken overlappende opnameperioden",

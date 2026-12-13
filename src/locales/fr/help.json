@@ -263,7 +263,7 @@
     "step1Alt": "Page du Planificateur avec trois cibles ajoutées à l'horaire de la nuit, montrant des blocs de temps programmés et le temps libre restant",
     "step1Caption": "Planificateur → Horaire",
     "step2Title": "Voir exactement quand chaque cible est bien placée",
-    "step2Body": "Faites défiler vers le bas et le graphique d'altitude trace une courbe pour chaque cible programmée sur la nuit, ombrée sur la période où elle est réellement réservée. C'est le moyen le plus rapide de vérifier qu'une cible n'est pas programmée alors qu'elle est encore basse sur l'horizon.",
+    "step2Body": "Faites défiler vers le bas et le graphique d'altitude trace une courbe pour chaque cible programmée sur la nuit, ombrée sur la période où elle est réellement réservée. C'est le moyen le plus rapide de vérifier qu'une cible n'est pas programmée alors qu'elle est encore basse sur l'horizon. Cliquez sur une cible pour ouvrir sa fiche : à côté de la courbe de la nuit, un histogramme montre son altitude maximale pendant l'obscurité pour chacun des 12 prochains mois et ses meilleurs mois, pour ne pas confondre une cible basse ce soir avec une cible jamais observable.",
     "step2Alt": "Graphique de courbe d'altitude montrant trois cibles programmées avec leurs courbes ombrées sur leurs fenêtres horaires réservées",
     "step2Caption": "Planificateur → Courbes d'altitude",
     "step3Title": "Repérer les créneaux horaires en double réservation",

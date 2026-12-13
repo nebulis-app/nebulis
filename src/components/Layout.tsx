@@ -133,7 +133,7 @@ export function Layout({ children }: LayoutProps) {
   const { t, i18n } = useTranslation(['common', 'settings']);
   const { theme, setTheme, isDark, isNight, isSpace, showNebulaBackdrop } = useTheme();
   const { isVisible, orderedItems } = useNavVisibility();
-  // Per-telescope status — drives the sync popover, for one scope or several, and says whether there is a Seestar or DWARF 3 for
+  // Per-telescope status — drives the sync popover, for one scope or several, and says whether there is a Seestar, DWARF 3 or ASIAIR for
   // the Control tab to be about. Cheap because the server caches each hostname's TCP probe for 30 s.
   const { data: allStatus = [] } = useQuery({
     queryKey: ['telescope-status-all'],

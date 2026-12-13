@@ -263,7 +263,7 @@
     "step1Alt": "Die Planer-Seite mit drei zum Nachtplan hinzugefügten Zielen, die geplante Zeitblöcke und verbleibende freie Zeit zeigt",
     "step1Caption": "Planer → Zeitplan",
     "step2Title": "Genau sehen, wann jedes Ziel gut platziert ist",
-    "step2Body": "Scrollen Sie nach unten, und das Höhendiagramm zeichnet eine Kurve für jedes geplante Ziel über die Nacht, schattiert über den Zeitraum, für den es tatsächlich gebucht ist. Es ist der schnellste Weg zu prüfen, dass ein Ziel nicht eingeplant ist, während es noch tief am Horizont steht.",
+    "step2Body": "Scrollen Sie nach unten, und das Höhendiagramm zeichnet eine Kurve für jedes geplante Ziel über die Nacht, schattiert über den Zeitraum, für den es tatsächlich gebucht ist. Es ist der schnellste Weg zu prüfen, dass ein Ziel nicht eingeplant ist, während es noch tief am Horizont steht. Klicken Sie auf ein Ziel, um seine Karte zu öffnen: Neben der Kurve für heute Nacht zeigt ein Balkendiagramm seine maximale Höhe während der Dunkelheit für jeden der nächsten 12 Monate und seine besten Monate, damit Sie ein heute tief stehendes Ziel nicht mit einem verwechseln, das nie zu beobachten ist.",
     "step2Alt": "Höhenkurvendiagramm mit drei geplanten Zielen, deren Kurven über ihre gebuchten Zeitfenster schattiert sind",
     "step2Caption": "Planer → Höhenkurven",
     "step3Title": "Doppelt gebuchte Zeitfenster erkennen",

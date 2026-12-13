@@ -263,7 +263,7 @@
     "step1Alt": "La pagina del Pianificatore con tre oggetti aggiunti al programma della notte, che mostra i blocchi orari pianificati e il tempo libero rimanente",
     "step1Caption": "Pianificatore → Programma",
     "step2Title": "Vedi esattamente quando ogni oggetto è ben posizionato",
-    "step2Body": "Scorri verso il basso: il grafico delle altezze traccia una curva per ogni oggetto pianificato lungo la notte, ombreggiata sull'intervallo per cui è effettivamente prenotato. È il modo più rapido per verificare che un oggetto non sia pianificato mentre è ancora basso sull'orizzonte.",
+    "step2Body": "Scorri verso il basso: il grafico delle altezze traccia una curva per ogni oggetto pianificato lungo la notte, ombreggiata sull'intervallo per cui è effettivamente prenotato. È il modo più rapido per verificare che un oggetto non sia pianificato mentre è ancora basso sull'orizzonte. Fai clic su un oggetto per aprirne la scheda: accanto alla curva di stanotte, un grafico a barre mostra la sua altezza massima durante il buio per ciascuno dei prossimi 12 mesi e i mesi migliori, così un oggetto basso stanotte non viene scambiato per uno che non potrai mai riprendere.",
     "step2Alt": "Grafico delle curve di altezza con tre oggetti pianificati e le loro curve ombreggiate sulle finestre orarie prenotate",
     "step2Caption": "Pianificatore → Curve di altezza",
     "step3Title": "Individua le fasce orarie prenotate due volte",

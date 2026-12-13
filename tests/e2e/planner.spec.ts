@@ -67,6 +67,14 @@ test.describe('Planner Page', () => {
     await expect(page.getByRole('button', { name: /close details/i })).toBeVisible();
   });
 
+  // Tonight's curve alone can't tell a target that is low tonight from one
+  // that is never up: the card also carries the catalog's 12-month chart.
+  test('the details modal shows the best months of the year', async ({ page }) => {
+    await page.getByRole('button', { name: 'Show details for Orion Nebula', exact: true }).click();
+    await expect(page.getByRole('img', { name: 'Max altitude during darkness, next 12 months' })).toBeVisible();
+    await expect(page.getByText(/^Best: /)).toBeVisible();
+  });
+
   test('optimizes two blocks into one back-to-back run, and undoes it', async ({ page }) => {
     const now = Date.now();
     const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();

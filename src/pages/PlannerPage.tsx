@@ -42,6 +42,9 @@ import { getCatalogThumbnailUrl, getCatalogFullImageUrl } from '../lib/catalogIm
 import { CatalogImageViewer } from '../components/catalogs/CatalogImageViewer';
 import { LocationPrompt } from '../components/LocationPrompt';
 import { AltitudeChart } from '../components/AltitudeChart';
+import { BestImagingChart } from '../components/ui/BestImagingChart';
+import { computeBestImagingWindow } from '../lib/bestImagingWindow';
+import { useActiveWindowPrefs } from '../hooks/useActiveWindowPrefs';
 import { SkyChart } from '../components/planner/SkyChart';
 import { computeAltitudeCurve, buildObservingWindow } from '../lib/altaz';
 import { LibraryPanel } from '../components/planner/LibraryPanel';
@@ -2147,6 +2150,18 @@ function SessionDetailsModal({
     };
   }, [hasLocation, ra, dec, observerLat, observerLon, observerTimezone, nightStart, nightEnd, minAlt]);
 
+  // The year at a glance: tonight's curve says whether the object is worth it
+  // now, this says when it is worth it at all, so a target that is low tonight
+  // isn't mistaken for one that is never observable. Same chart and same floor
+  // (the site minimum) as the catalog and Wishlist cards.
+  const { isNight, isSpace } = useTheme();
+  const windowPrefs = useActiveWindowPrefs();
+  const yearFloor = minAlt ?? 0;
+  const bestWindow = useMemo(() => {
+    if (observerLat == null || observerLon == null) return null;
+    return computeBestImagingWindow(ra, dec, observerLat, observerLon, yearFloor, observerTimezone, windowPrefs);
+  }, [ra, dec, observerLat, observerLon, yearFloor, observerTimezone, windowPrefs]);
+
   // Scrubbing the altitude chart drives the sky chart's moment. Null = not
   // scrubbing, so we fall back to the best-altitude default.
   const [scrubTime, setScrubTime] = useState<Date | null>(null);
@@ -2499,6 +2514,25 @@ function SessionDetailsModal({
               )}
             </div>
           </div>
+
+          {bestWindow && (
+            <div className={`border-t pt-5 ${isDark ? 'border-slate-700/40' : 'border-slate-200'}`}>
+              <BestImagingChart
+                months={bestWindow.months}
+                windowStart={bestWindow.windowStart}
+                windowEnd={bestWindow.windowEnd}
+                minAlt={yearFloor}
+                isDark={isDark}
+                isNight={isNight}
+                isSpace={isSpace}
+              />
+              {!bestWindow.everVisible && (
+                <p className={`text-xs mt-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {tCatalogs('catalogObjectModal.belowMinimumAltitude', { deg: yearFloor })}
+                </p>
+              )}
+            </div>
+          )}
 
           {hasGoals && <ObjectIntegrationSection key={goalObjectId} objectId={goalObjectId} isAdmin={false} />}
         </div>

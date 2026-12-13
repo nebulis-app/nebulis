@@ -1881,6 +1881,15 @@ db.exec(`
   }
 }
 
+// Settings → Library → "Mark new objects". An object whose first night is less than this many days old shows a
+// New badge in the library; 0 turns the badge off.
+{
+  const newCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  if (!newCols.some(c => c.name === 'libraryNewDays')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN libraryNewDays INTEGER NOT NULL DEFAULT 7').run();
+  }
+}
+
 // Settings → Library → "Analyze frames after import". Off by default: measuring reads every FITS frame, so it is
 // opt-in. Opening a night's frame list still measures that night on demand.
 {

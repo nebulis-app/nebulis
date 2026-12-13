@@ -315,6 +315,11 @@
         "nights": "Classica",
         "media": "Combinata"
       },
+      "newObjects": {
+        "label": "Segna i nuovi oggetti",
+        "description": "Un oggetto mostra un'etichetta Nuovo nella libreria per questo numero di giorni dopo la sua prima notte. 0 la disattiva.",
+        "unit": "giorni"
+      },
       "slideshowShowInfo": {
         "label": "Mostra le informazioni sull'oggetto",
         "description": "Mostra nome, tipo e distanza durante la riproduzione delle immagini."

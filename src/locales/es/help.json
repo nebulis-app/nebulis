@@ -151,7 +151,7 @@
     "title": "Biblioteca",
     "lead": "Tu base de operaciones. Cada objeto que has fotografiado aparece como una tarjeta con su mejor foto.",
     "step1Title": "Encuentra lo que buscas",
-    "step1Body": "Escribe un identificador de catálogo como M51, un nombre común como Remolino o una constelación. La barra de herramientas bajo el cuadro de búsqueda tiene un botón para Filtros (tipo de objeto, telescopio y estado), Favoritos, Vista (agrupar, ordenar y tamaño de la cuadrícula) y Añadir (subir archivos o registrar una nueva observación). Los filtros activos aparecen como etiquetas que puedes quitar, y la flecha de restablecer de cada menú recupera sus valores predeterminados.",
+    "step1Body": "Escribe un identificador de catálogo como M51, un nombre común como Remolino o una constelación. La barra de herramientas bajo el cuadro de búsqueda tiene un botón para Filtros (tipo de objeto, telescopio y estado), Favoritos, Vista (agrupar, ordenar y tamaño de la cuadrícula) y Añadir (subir archivos o registrar una nueva observación). Los filtros activos aparecen como etiquetas que puedes quitar, y la flecha de restablecer de cada menú recupera sus valores predeterminados. Una etiqueta Nuevo marca los objetos cuya primera noche es reciente (7 días por defecto, se ajusta en Configuración → Biblioteca), y el botón Nuevos muestra solo esos.",
     "step1Alt": "La barra de herramientas de la Biblioteca con el menú Filtros abierto, que lista tipos de objeto, telescopios y estado, y etiquetas de filtros bajo el cuadro de búsqueda",
     "step1Caption": "Biblioteca → Búsqueda y filtro",
     "step2Title": "Elegir el aspecto de las tarjetas",

@@ -27,6 +27,7 @@ export async function buildCatalogData() {
   const sharpless = await import('../sharplessCatalog.js');
   const rasc = await import('../rascCatalog.js');
   const abell = await import('../abellCatalog.js');
+  const planetary = await import('../planetaryNebulaCatalog.js');
   const berkeley = await import('../berkeleyCatalog.js');
   const vdb = await import('../vdbCatalog.js');
   const barnard = await import('../barnardCatalog.js');
@@ -82,6 +83,7 @@ export async function buildCatalogData() {
   for (const id of herschel.HERSCHEL400_IDS) add(id);
   for (const id of rasc.RASC_FINEST_IDS) add(id);
   for (const id of abell.ABELL_IDS) add(id);
+  for (const id of planetary.PLANETARY_NEBULA_IDS) add(id);
   for (const id of berkeley.BERKELEY_IDS) add(id);
   for (const id of vdb.VDB_IDS) add(id);
   for (const id of barnard.BARNARD_IDS) add(id);
@@ -158,6 +160,7 @@ export async function buildCatalogData() {
     sharpless: { label: 'Sharpless', ids: sharpless.SHARPLESS_CATALOG.map(e => e.id) },
     rasc: { label: 'RASC Finest NGC', ids: [...rasc.RASC_FINEST_IDS] },
     abell: { label: 'Abell Planetary Nebulas', ids: [...abell.ABELL_IDS] },
+    planetary: { label: 'Planetary Nebulas', ids: [...planetary.PLANETARY_NEBULA_IDS] },
     berkeley: { label: 'Berkeley Open Clusters', ids: [...berkeley.BERKELEY_IDS] },
     vdb: { label: 'van den Bergh Reflection Nebulas', ids: [...vdb.VDB_IDS] },
     barnard: { label: 'Barnard Dark Nebulas', ids: [...barnard.BARNARD_IDS] },

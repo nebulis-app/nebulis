@@ -52,6 +52,11 @@
       "tagline": "80 faint, ancient planetary nebulas from George Abell's Palomar survey.",
       "blurb": "George Abell found these 80 planetaries on Palomar Sky Survey plates, mostly large and very faint. They reward OIII filters, dark skies and long exposures; the Medusa, Abell 31 and Abell 39 are the showpieces."
     },
+    "planetary": {
+      "label": "Planetary Nebulas",
+      "tagline": "130 planetaries from the Messier, NGC and IC catalogs, from the Helix to tiny stellar disks.",
+      "blurb": "Every planetary nebula with a Messier, NGC or IC number: the Dumbbell, the Ring, the Helix, the Cat's Eye, the Saturn and the Eskimo, and many small, bright ones that Abell's list leaves out. Most are compact and high in surface brightness, so they suit a longer focal length, short subs and OIII and Ha filters, even under a bright Moon."
+    },
     "berkeley": {
       "label": "Berkeley Open Clusters",
       "tagline": "89 old, sparse open clusters from the Berkeley catalog.",

@@ -52,6 +52,11 @@
       "tagline": "80 nébuleuses planétaires faibles et anciennes du relevé Palomar de George Abell.",
       "blurb": "George Abell a trouvé ces 80 nébuleuses planétaires sur les plaques du Palomar Sky Survey ; elles sont souvent grandes et très faibles. Elles récompensent les filtres OIII, un ciel sombre et de longues poses ; la Méduse, Abell 31 et Abell 39 sont les vedettes."
     },
+    "planetary": {
+      "label": "Nébuleuses planétaires",
+      "tagline": "130 nébuleuses planétaires des catalogues Messier, NGC et IC, de l'Hélice aux minuscules disques stellaires.",
+      "blurb": "Toutes les nébuleuses planétaires qui ont un numéro Messier, NGC ou IC : la Dumbbell, l'Anneau, l'Hélice, l'Œil de chat, la Saturne et l'Esquimau, et beaucoup de petites planétaires brillantes que la liste d'Abell laisse de côté. La plupart sont compactes et à forte brillance de surface : elles conviennent à une longue focale, des poses courtes et des filtres OIII et Ha, même sous une Lune brillante."
+    },
     "berkeley": {
       "label": "Amas ouverts Berkeley",
       "tagline": "89 amas ouverts anciens et dispersés du catalogue Berkeley.",

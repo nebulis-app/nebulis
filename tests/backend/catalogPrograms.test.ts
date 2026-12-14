@@ -9,6 +9,8 @@ import { getById as getDsoById, getPlannerCatalog, getSearchable, search } from 
 import { resolveCanonicalId } from '../../server/lib/catalogAliases';
 import { RASC_FINEST_IDS } from '../../server/lib/rascCatalog';
 import { ABELL_IDS } from '../../server/lib/abellCatalog';
+import { PLANETARY_NEBULA_IDS } from '../../server/lib/planetaryNebulaCatalog';
+import { getCuratedRecord } from '../../server/lib/catalogStore';
 import { BERKELEY_IDS } from '../../server/lib/berkeleyCatalog';
 import { VDB_IDS } from '../../server/lib/vdbCatalog';
 import { BARNARD_IDS } from '../../server/lib/barnardCatalog';
@@ -89,6 +91,50 @@ describe('Abell planetary nebulas', () => {
     expect(a1?.ra).toBeGreaterThan(0);
     expect(a1?.dec).toBeCloseTo(69.178, 2);
     expect(getDsoById('Abell 1')?.id).toBe('ABELL1');
+  });
+});
+
+describe('Planetary nebulas', () => {
+  it('has 130 distinct ids, each a planetary nebula in the catalog', () => {
+    expect(PLANETARY_NEBULA_IDS).toHaveLength(130);
+    expect(new Set(PLANETARY_NEBULA_IDS).size).toBe(130);
+    for (const id of PLANETARY_NEBULA_IDS) {
+      expect(id, id).toMatch(/^(?:M|NGC|IC)\d+$/);
+      expect(getBaseCatalogEntry(id)?.type, id).toBe('Planetary Nebula');
+    }
+  });
+
+  it('carries the bright showpieces, under their Messier number when they have one', () => {
+    for (const id of ['M27', 'M57', 'M76', 'M97', 'NGC7293', 'NGC6543', 'NGC7009', 'NGC2392', 'NGC3242', 'NGC7662', 'IC418']) {
+      expect(PLANETARY_NEBULA_IDS, id).toContain(id);
+    }
+    // The NGC number of a Messier planetary is an alias, not a second entry.
+    expect(PLANETARY_NEBULA_IDS).not.toContain('NGC6853');
+    expect(PLANETARY_NEBULA_IDS).not.toContain('NGC6720');
+  });
+
+  it('is in catalog order: Messier, then NGC, then IC, each by number', () => {
+    const rank = (id: string) => {
+      const m = /^(M|NGC|IC)(\d+)$/.exec(id)!;
+      return ({ M: 0, NGC: 1, IC: 2 } as Record<string, number>)[m[1]] * 1e5 + Number(m[2]);
+    };
+    const ranks = PLANETARY_NEBULA_IDS.map(rank);
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+  });
+
+  it('serves the board with a position for every object', async () => {
+    const { data } = await progressFor('planetary');
+    expect(data.total).toBe(130);
+    expect(data.objects).toHaveLength(130);
+    expect(data.objects.filter(o => o.ra == null || o.dec == null)).toEqual([]);
+    expect(data.objects.map(o => o.id).slice(0, 4)).toEqual(['M27', 'M57', 'M76', 'M97']);
+  });
+
+  it('lists the program on an object it holds, next to its other boards', () => {
+    expect(getCuratedRecord('M57')?.programs).toEqual(expect.arrayContaining(['messier', 'planetary']));
+    expect(getCuratedRecord('NGC7293')?.programs).toEqual(expect.arrayContaining(['caldwell', 'planetary']));
+    // An Abell planetary with an IC number sits on both planetary boards.
+    expect(getCuratedRecord('IC972')?.programs).toEqual(expect.arrayContaining(['abell', 'planetary']));
   });
 });
 

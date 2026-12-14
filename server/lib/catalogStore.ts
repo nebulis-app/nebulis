@@ -21,6 +21,7 @@ import { HERSCHEL400_IDS } from './herschel400Catalog.js';
 import { CALDWELL_TO_NGC, ngcToCaldwell } from './caldwellCatalog.js';
 import { RASC_FINEST_IDS } from './rascCatalog.js';
 import { ABELL_IDS } from './abellCatalog.js';
+import { PLANETARY_NEBULA_IDS } from './planetaryNebulaCatalog.js';
 import { BERKELEY_IDS } from './berkeleyCatalog.js';
 import { VDB_IDS } from './vdbCatalog.js';
 import { BARNARD_IDS } from './barnardCatalog.js';
@@ -40,6 +41,7 @@ export type CatalogProgram =
   | 'sharpless'
   | 'rasc'
   | 'abell'
+  | 'planetary'
   | 'berkeley'
   | 'vdb'
   | 'barnard'
@@ -221,6 +223,7 @@ const programsByCanonical = (() => {
   for (const e of SHARPLESS_CATALOG) add(e.id, 'sharpless');
   for (const id of RASC_FINEST_IDS) add(id, 'rasc');
   for (const id of ABELL_IDS) add(id, 'abell');
+  for (const id of PLANETARY_NEBULA_IDS) add(id, 'planetary');
   for (const id of BERKELEY_IDS) add(id, 'berkeley');
   for (const id of VDB_IDS) add(id, 'vdb');
   for (const id of BARNARD_IDS) add(id, 'barnard');
@@ -233,7 +236,7 @@ const programsByCanonical = (() => {
 function programsFor(canonicalId: string): CatalogProgram[] {
   const set = programsByCanonical.get(norm(canonicalId));
   if (!set) return [];
-  return (['messier', 'caldwell', 'herschel400', 'sharpless', 'rasc', 'abell', 'berkeley', 'vdb', 'barnard', 'arp', 'ldn', 'lbn'] as const)
+  return (['messier', 'caldwell', 'herschel400', 'sharpless', 'rasc', 'abell', 'planetary', 'berkeley', 'vdb', 'barnard', 'arp', 'ldn', 'lbn'] as const)
     .filter(p => set.has(p));
 }
 

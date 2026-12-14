@@ -151,7 +151,7 @@
     "title": "Library",
     "lead": "Your home base. Every object you have imaged shows as a card with its best photo.",
     "step1Title": "Find what you're looking for",
-    "step1Body": "Type a catalog ID like M51, a common name like Whirlpool, or a constellation. The toolbar under the search box has a button each for Filters (object type, telescope and status), Favorites, View (group, sort and grid size) and Add (upload files or log a new observation). Active filters show as chips you can remove, and the reset arrow in each menu restores its defaults.",
+    "step1Body": "Type a catalog ID like M51, a common name like Whirlpool, or a constellation. The toolbar under the search box has a button each for Filters (object type, telescope and status), Favorites, View (group, sort and grid size) and Add (upload files or log a new observation). Active filters show as chips you can remove, and the reset arrow in each menu restores its defaults. A New badge marks an object whose first night is recent (7 days by default, set in Settings → Library), and the New button shows only those.",
     "step1Alt": "The Library toolbar with the Filters menu open, listing object types, telescopes and status, and filter chips under the search box",
     "step1Caption": "Library → Search and filter",
     "step2Title": "Choose how the cards look",

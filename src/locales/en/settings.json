@@ -315,6 +315,11 @@
         "nights": "Classic",
         "media": "Combined"
       },
+      "newObjects": {
+        "label": "Mark new objects",
+        "description": "An object shows a New badge in the library for this many days after its first night. 0 turns it off.",
+        "unit": "days"
+      },
       "slideshowShowInfo": {
         "label": "Show object information",
         "description": "Shows the name, type, and distance while images play."

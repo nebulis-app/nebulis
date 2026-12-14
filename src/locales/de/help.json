@@ -151,7 +151,7 @@
     "title": "Bibliothek",
     "lead": "Ihre Basisstation. Jedes fotografierte Objekt erscheint als Karte mit seinem besten Foto.",
     "step1Title": "Finden Sie, wonach Sie suchen",
-    "step1Body": "Geben Sie eine Katalog-ID wie M51, einen gebräuchlichen Namen wie Whirlpool oder ein Sternbild ein. Die Werkzeugleiste unter dem Suchfeld hat je eine Schaltfläche für Filter (Objektart, Teleskop und Status), Favoriten, Ansicht (Gruppierung, Sortierung und Rastergröße) und Hinzufügen (Dateien hochladen oder eine neue Beobachtung erfassen). Aktive Filter erscheinen als Chips, die Sie entfernen können, und der Zurücksetzen-Pfeil in jedem Menü stellt dessen Standardwerte wieder her.",
+    "step1Body": "Geben Sie eine Katalog-ID wie M51, einen gebräuchlichen Namen wie Whirlpool oder ein Sternbild ein. Die Werkzeugleiste unter dem Suchfeld hat je eine Schaltfläche für Filter (Objektart, Teleskop und Status), Favoriten, Ansicht (Gruppierung, Sortierung und Rastergröße) und Hinzufügen (Dateien hochladen oder eine neue Beobachtung erfassen). Aktive Filter erscheinen als Chips, die Sie entfernen können, und der Zurücksetzen-Pfeil in jedem Menü stellt dessen Standardwerte wieder her. Ein Neu-Abzeichen markiert Objekte, deren erste Nacht kurz zurückliegt (standardmäßig 7 Tage, einstellbar unter Einstellungen → Bibliothek), und die Schaltfläche Neu zeigt nur diese.",
     "step1Alt": "Die Werkzeugleiste der Bibliothek mit geöffnetem Filtermenü, das Objektarten, Teleskope und Status auflistet, und Filter-Chips unter dem Suchfeld",
     "step1Caption": "Bibliothek → Suche und Filter",
     "step2Title": "Das Aussehen der Karten wählen",

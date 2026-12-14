@@ -204,7 +204,8 @@ const appSettingsStmts = {
     scheduleTimeZone = ?,
     annotateSolarSystem = ?,
     cometEphemerides = ?,
-    snrGoal = ?
+    snrGoal = ?,
+    libraryNewDays = ?
     WHERE id = 1`),
   setApiKey: db.prepare('UPDATE appSettings SET apiKey = ? WHERE id = 1'),
 };
@@ -348,6 +349,7 @@ interface AppSettingsRow {
   annotateSolarSystem: number;
   cometEphemerides: number;
   snrGoal: number;
+  libraryNewDays: number;
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -427,6 +429,7 @@ function rowToSettings(row: AppSettingsRow): Record<string, unknown> {
     annotateSolarSystem: Boolean(row.annotateSolarSystem ?? 0),
     cometEphemerides: Boolean(row.cometEphemerides ?? 0),
     snrGoal: typeof row.snrGoal === 'number' && row.snrGoal > 0 ? row.snrGoal : 100,
+    libraryNewDays: typeof row.libraryNewDays === 'number' && row.libraryNewDays >= 0 ? row.libraryNewDays : 7,
   };
 }
 
@@ -492,6 +495,7 @@ function saveSettingsRow(data: Record<string, unknown>): void {
     boolToInt(data.annotateSolarSystem, 0),
     boolToInt(data.cometEphemerides, 0),
     num(data.snrGoal, 100),
+    num(data.libraryNewDays, 7),
   );
   settingsCache = null;
 }

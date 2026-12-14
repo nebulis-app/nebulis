@@ -151,7 +151,7 @@
     "title": "Bibliothèque",
     "lead": "Votre base. Chaque objet que vous avez photographié apparaît sous forme de carte avec sa meilleure photo.",
     "step1Title": "Trouvez ce que vous cherchez",
-    "step1Body": "Saisissez un identifiant de catalogue comme M51, un nom courant comme Tourbillon ou une constellation. La barre d'outils sous la zone de recherche comporte un bouton pour Filtres (type d'objet, télescope et statut), Favoris, Vue (groupement, tri et taille de la grille) et Ajouter (téléverser des fichiers ou consigner une nouvelle observation). Les filtres actifs s'affichent sous forme de pastilles que vous pouvez retirer, et la flèche de réinitialisation de chaque menu rétablit ses valeurs par défaut.",
+    "step1Body": "Saisissez un identifiant de catalogue comme M51, un nom courant comme Tourbillon ou une constellation. La barre d'outils sous la zone de recherche comporte un bouton pour Filtres (type d'objet, télescope et statut), Favoris, Vue (groupement, tri et taille de la grille) et Ajouter (téléverser des fichiers ou consigner une nouvelle observation). Les filtres actifs s'affichent sous forme de pastilles que vous pouvez retirer, et la flèche de réinitialisation de chaque menu rétablit ses valeurs par défaut. Un badge Nouveau signale un objet dont la première nuit est récente (7 jours par défaut, réglable dans Paramètres → Bibliothèque), et le bouton Nouveaux n'affiche que ceux-là.",
     "step1Alt": "La barre d'outils de la Bibliothèque avec le menu Filtres ouvert, listant les types d'objets, les télescopes et le statut, et des pastilles de filtres sous la zone de recherche",
     "step1Caption": "Bibliothèque → Recherche et filtre",
     "step2Title": "Choisir l'apparence des cartes",

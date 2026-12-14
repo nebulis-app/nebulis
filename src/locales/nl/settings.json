@@ -315,6 +315,11 @@
         "nights": "Klassiek",
         "media": "Gecombineerd"
       },
+      "newObjects": {
+        "label": "Nieuwe objecten markeren",
+        "description": "Een object krijgt in de bibliotheek een Nieuw-label tot dit aantal dagen na zijn eerste nacht. 0 zet het uit.",
+        "unit": "dagen"
+      },
       "slideshowShowInfo": {
         "label": "Objectinformatie weergeven",
         "description": "Toont de naam, het type en de afstand terwijl de afbeeldingen worden afgespeeld."

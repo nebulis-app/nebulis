@@ -151,7 +151,7 @@
     "title": "Bibliotheek",
     "lead": "Jouw thuisbasis. Elk object dat je hebt gefotografeerd wordt weergegeven als een kaart met de beste foto.",
     "step1Title": "Vind wat je zoekt",
-    "step1Body": "Typ een catalogus-ID zoals M51, een gewone naam zoals Draaikolk of een sterrenbeeld. De werkbalk onder het zoekvak heeft een knop voor Filters (objectsoort, telescoop en status), Favorieten, Weergave (groeperen, sorteren en rastergrootte) en Toevoegen (bestanden uploaden of een nieuwe waarneming vastleggen). Actieve filters verschijnen als chips die je kunt verwijderen, en de resetpijl in elk menu herstelt de standaardwaarden.",
+    "step1Body": "Typ een catalogus-ID zoals M51, een gewone naam zoals Draaikolk of een sterrenbeeld. De werkbalk onder het zoekvak heeft een knop voor Filters (objectsoort, telescoop en status), Favorieten, Weergave (groeperen, sorteren en rastergrootte) en Toevoegen (bestanden uploaden of een nieuwe waarneming vastleggen). Actieve filters verschijnen als chips die je kunt verwijderen, en de resetpijl in elk menu herstelt de standaardwaarden. Een Nieuw-label markeert objecten waarvan de eerste nacht recent is (standaard 7 dagen, in te stellen onder Instellingen → Bibliotheek), en de knop Nieuw toont alleen die.",
     "step1Alt": "De werkbalk van de Bibliotheek met het menu Filters open, met objectsoorten, telescopen en status, en filterchips onder het zoekvak",
     "step1Caption": "Bibliotheek → Zoeken en filteren",
     "step2Title": "Kiezen hoe de kaarten eruitzien",

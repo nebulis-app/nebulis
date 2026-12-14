@@ -2181,7 +2181,7 @@ export const spec = {
       },
       LibraryObject: {
         type: 'object',
-        required: ['id', 'catalogId', 'folderName', 'name', 'type', 'filterTags', 'constellation', 'description', 'magnitude', 'ra', 'dec', 'distanceLy', 'wikiUrl', 'sizeArcmin', 'hasSubFrames', 'thumbnailUrl', 'hasThumbnail', 'sessionsUrl', 'filesUrl', 'subFramesUrl', 'sessionCount', 'projectArchiveCount', 'lastSessionDate', 'lastImport', 'source', 'isFavorite', 'galleryImage', 'galleryImageUserSet', 'galleryImageVersion', 'galleryCrop', 'primaryTelescopeId', 'telescopeIds', 'aliases', 'nicknames', 'processingStatus', 'variants'],
+        required: ['id', 'catalogId', 'folderName', 'name', 'type', 'filterTags', 'constellation', 'description', 'magnitude', 'ra', 'dec', 'distanceLy', 'wikiUrl', 'sizeArcmin', 'hasSubFrames', 'thumbnailUrl', 'hasThumbnail', 'sessionsUrl', 'filesUrl', 'subFramesUrl', 'sessionCount', 'projectArchiveCount', 'firstSessionDate', 'lastSessionDate', 'lastImport', 'source', 'isFavorite', 'galleryImage', 'galleryImageUserSet', 'galleryImageVersion', 'galleryCrop', 'primaryTelescopeId', 'telescopeIds', 'aliases', 'nicknames', 'processingStatus', 'variants'],
         properties: {
           id:            { type: 'string' },
           catalogId:     { type: 'string' },
@@ -2205,6 +2205,7 @@ export const spec = {
           subFramesUrl:  nullable({ type: 'string' }),
           sessionCount:  { type: 'integer' },
           projectArchiveCount: { type: 'integer' },
+          firstSessionDate: nullable({ type: 'string', description: 'The night (YYYY-MM-DD) of the object\u2019s first session. The library marks it New while this is less than `libraryNewDays` (Settings) old.' }),
           lastSessionDate: nullable({ type: 'string' }),
           lastImport:    { type: 'string' },
           source:        { type: 'string', const: 'local' },
@@ -4352,6 +4353,7 @@ export const spec = {
           importVideos:     { type: 'boolean', description: 'Legacy global default; superseded by TelescopeProfile.importVideos for newer installs' },
           archiveAllFiles:  { type: 'boolean', description: 'Legacy global default; superseded by TelescopeProfile.archiveAllFiles for newer installs' },
           galleryProcessedOnlyDefault: { type: 'boolean', description: 'Gallery opens showing processed images. With galleryFavoritesDefault also on, it shows images that are either; with both off, every image' },
+          libraryNewDays: { type: 'integer', minimum: 0, maximum: 365, description: 'Days an object stays marked New in the library after its first night; 0 turns the badge off. Default 7.' },
           galleryFavoritesDefault: { type: 'boolean', description: 'Gallery opens showing favorite images. With galleryProcessedOnlyDefault also on, it shows images that are either' },
           planetariumProcessedOnlyDefault: { type: 'boolean', description: 'Slideshow opens with the processed-only filter on' },
           autofocusAfterGoto: { type: 'boolean', default: true, description: 'Focus the telescope after it goes to a target, for every start and every plan sent from any app. When on, a request that asks for no autofocus still gets one. Moon, Sun and planet views are not affected.' },

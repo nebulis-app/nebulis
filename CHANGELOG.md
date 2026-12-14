@@ -2,6 +2,7 @@
 ## Unreleased
 ### New
 - **Polish and Brazilian Portuguese:** Nebulis now speaks Polski and Português (Brasil). Pick one in the language menu; alerts can be sent in either too. (thanks [@jjmartres](https://github.com/jjmartres))
+- **New objects in the library:** an object whose first night is recent shows a New badge on its card, and a New button lists only those. "Newest first night" joins the sort options. How long an object stays new is set in **Settings → Library** (7 days by default, 0 turns it off). (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed

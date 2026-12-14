@@ -1,0 +1,214 @@
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import http from 'http';
+import type { AddressInfo } from 'net';
+import express from 'express';
+
+const TEST_DATA_DIR = vi.hoisted(() => {
+  const _fs = require('fs') as typeof import('fs');
+  const _path = require('path') as typeof import('path');
+  const _process = require('process') as typeof import('process');
+  const _root = _path.join(_process.cwd(), '.test-tmp');
+  _fs.mkdirSync(_root, { recursive: true });
+  const dir = _fs.mkdtempSync(_path.join(_root, 'nebulis-season-test-'));
+  process.env.DATA_DIR = dir;
+  return dir;
+});
+
+// The hours of each object come from the object pages' breakdown, which is tested on its own; here it is given.
+const breakdowns = vi.hoisted(() => new Map<string, { filter: string | null; nights: { date: string; frames: number; exposureSec: number }[] }[]>());
+vi.mock('../../server/lib/library/integration', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../server/lib/library/integration')>()),
+  getIntegrationBreakdownAsync: async (objectId: string) => ({
+    objectId, totalFrames: 0, totalExposureSec: 0, unreadableFrames: 0,
+    filters: (breakdowns.get(objectId) ?? []).map(f => ({ ...f, frames: 0, exposureSec: 0, goalSec: null })),
+  }),
+}));
+vi.mock('../../server/lib/observingSites', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../server/lib/observingSites')>()),
+  getActiveSite: () => ({ id: 's', name: 'Test', latitude: 45, longitude: 5, timezone: 'Europe/Paris' }),
+}));
+vi.mock('../../server/lib/telescopes', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../server/lib/telescopes')>()),
+  getAllProfiles: () => [{ id: 'scope-a', name: 'Refractor' }, { id: 'scope-b', name: 'Seestar' }],
+}));
+const archive = vi.hoisted(() => ({ calls: [] as { startDate?: string; endDate?: string }[], cloud: new Map<string, number>(), empty: false }));
+vi.mock('../../server/lib/openMeteo', () => ({
+  openMeteoHourly: async (_lat: number, _lon: number, opts: { startDate?: string; endDate?: string; vars: string[] }) => {
+    archive.calls.push({ startDate: opts.startDate, endDate: opts.endDate });
+    if (archive.empty) return { time: [], series: {}, timezone: 'GMT' };
+    const time: string[] = [];
+    const series: Record<string, (number | null)[]> = Object.fromEntries(opts.vars.map(v => [v, []]));
+    for (let d = new Date(`${opts.startDate}T00:00:00Z`); d <= new Date(`${opts.endDate}T23:00:00Z`); d = new Date(d.getTime() + 3600_000)) {
+      const local = d.toISOString().slice(0, 16);
+      time.push(local);
+      // A night's cloud is set on the evening's date and holds until the next noon.
+      const hour = d.getUTCHours();
+      const night = hour >= 12 ? local.slice(0, 10) : new Date(d.getTime() - 86_400_000).toISOString().slice(0, 10);
+      for (const v of opts.vars) series[v].push(v.startsWith('cloud') ? archive.cloud.get(night) ?? 50 : v === 'relative_humidity_2m' ? 60 : 5);
+    }
+    return { time, series, timezone: 'GMT' };
+  },
+}));
+
+import fs from 'fs';
+import db from '../../server/lib/db';
+import { apiEnvelope } from '../../server/middleware/apiEnvelope';
+import { seasonRouter } from '../../server/routes/season';
+import { monthsBetween, resolveRange, skyOf, invalidateSeasonMemo, backfillSeasonWeather, buildSeason, resetArchiveAttempts } from '../../server/lib/season';
+import { forecastSiteKey } from '../../server/lib/forecastCache';
+import { listNightConditions } from '../../server/lib/nightConditions';
+import '../../server/lib/library/objects';
+
+let server: http.Server;
+let baseUrl: string;
+
+function addObject(objectId: string, name: string) {
+  db.prepare(`INSERT INTO libraryObjects (objectId, folderName, lastImport, objectName, catalogId, objectType) VALUES (?, ?, ?, ?, ?, ?)`)
+    .run(objectId, objectId, '2026-01-01T00:00:00Z', name, objectId, 'Galaxy');
+}
+function addSession(objectId: string, date: string, telescopeId: string | null) {
+  db.prepare('INSERT INTO librarySessions (objectId, date, telescopeId) VALUES (?, ?, ?)').run(objectId, date, telescopeId);
+}
+
+beforeAll(async () => {
+  addObject('M31', 'Andromeda Galaxy');
+  addObject('M42', 'Orion Nebula');
+  addObject('NGC891', 'NGC 891');
+  // M31: imaged in 2025 already, so not new in 2026.
+  breakdowns.set('M31', [
+    { filter: null, nights: [{ date: '2025-09-10', frames: 10, exposureSec: 3600 }, { date: '2026-08-20', frames: 20, exposureSec: 7200 }] },
+    { filter: 'Ha', nights: [{ date: '2026-08-21', frames: 10, exposureSec: 3600 }] },
+  ]);
+  breakdowns.set('M42', [{ filter: 'Ha', nights: [{ date: '2026-01-05', frames: 30, exposureSec: 5400 }, { date: '2026-08-21', frames: 5, exposureSec: 1800 }] }]);
+  // Out of range only: not part of the 2026 season.
+  breakdowns.set('NGC891', [{ filter: null, nights: [{ date: '2025-11-07', frames: 96, exposureSec: 17280 }] }]);
+  addSession('M31', '2025-09-10', 'scope-a');
+  addSession('M31', '2026-08-20', 'scope-a');
+  addSession('M31', '2026-08-21', 'scope-a');
+  addSession('M42', '2026-01-05', 'scope-b');
+  addSession('M42', '2026-08-21', null);
+  db.prepare(`INSERT INTO sessionProcessedImages (id, objectId, date, filename, originalName, title, uploadedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .run('img-1', 'M42', '2026-01-05', 'a.jpg', 'orion.jpg', '', '2026-02-01T10:00:00.000Z');
+  db.prepare(`INSERT INTO sessionProcessedImages (id, objectId, date, filename, originalName, title, uploadedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .run('img-old', 'NGC891', '2025-11-07', 'b.jpg', 'ngc891.jpg', 'Edge-on', '2025-12-01T10:00:00.000Z');
+
+  const app = express();
+  app.use(express.json());
+  app.use(apiEnvelope);
+  app.use('/season', seasonRouter);
+  server = http.createServer(app);
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+  await new Promise<void>(resolve => server.close(() => resolve()));
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+});
+
+describe('the season range', () => {
+  it('takes two dates in order, up to ten years apart', () => {
+    expect(resolveRange('2026-01-01', '2026-12-31')).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    expect(() => resolveRange('2026-12-31', '2026-01-01')).toThrow();
+    expect(() => resolveRange('2026-1-1', '2026-12-31')).toThrow();
+    expect(() => resolveRange(undefined, '2026-12-31')).toThrow();
+    expect(() => resolveRange('2000-01-01', '2026-12-31')).toThrow();
+  });
+
+  it('lists every month, empty ones included, across a new year', () => {
+    expect(monthsBetween('2025-11-20', '2026-02-03')).toEqual(['2025-11', '2025-12', '2026-01', '2026-02']);
+  });
+
+  it('calls a night clear, partly cloudy or cloudy by its average cloud', () => {
+    expect(skyOf(0)).toBe('clear');
+    expect(skyOf(30)).toBe('clear');
+    expect(skyOf(50)).toBe('mixed');
+    expect(skyOf(70)).toBe('cloudy');
+  });
+});
+
+describe('the season weather', () => {
+  it('fills in the nights it has no record of from the archive, once, and counts clear nights against imaged ones', async () => {
+    archive.calls.length = 0;
+    archive.cloud.set('2026-08-20', 5);
+    archive.cloud.set('2026-08-21', 90);
+    archive.cloud.set('2026-08-22', 10);
+    const recorded = await backfillSeasonWeather('2026-08-19', '2026-08-23', '2026-12-04');
+    expect(recorded).toBe(5);
+    expect(archive.calls).toEqual([{ startDate: '2026-08-19', endDate: '2026-08-24' }]);
+    expect(listNightConditions(forecastSiteKey(45, 5), '2026-08-19', '2026-08-23').every(n => n.source === 'archive')).toBe(true);
+
+    // Every night is now on record: no second request.
+    expect(await backfillSeasonWeather('2026-08-19', '2026-08-23', '2026-12-04')).toBe(0);
+    expect(archive.calls).toHaveLength(1);
+
+    invalidateSeasonMemo();
+    const s = await buildSeason('2026-08-19', '2026-08-23', '2026-12-04');
+    expect(s.weather).toEqual({
+      known: 5, nights: 5,
+      clearImaged: 1, clearMissed: 1, mixedImaged: 0, mixedMissed: 2, cloudyImaged: 1, cloudy: 0, imagedUnknown: 0,
+    });
+    // The clear night with imaging comes first.
+    expect(s.bestNights[0].night).toBe('2026-08-20');
+    expect(s.bestNights[0].avgCloud).toBeLessThanOrEqual(30);
+  });
+
+  it('does not ask the archive again for nights it had nothing for, until a while has passed', async () => {
+    archive.calls.length = 0;
+    resetArchiveAttempts();
+    archive.empty = true;
+    expect(await backfillSeasonWeather('2026-11-01', '2026-11-03', '2026-12-04')).toBe(0);
+    expect(await backfillSeasonWeather('2026-11-01', '2026-11-03', '2026-12-04')).toBe(0);
+    expect(archive.calls).toHaveLength(1);
+    // A restart (or six hours) and the archive is asked again.
+    archive.empty = false;
+    resetArchiveAttempts();
+    expect(await backfillSeasonWeather('2026-11-01', '2026-11-03', '2026-12-04')).toBe(3);
+    expect(archive.calls).toHaveLength(2);
+  });
+
+  it('leaves the last few nights to the forecast snapshots, as the archive lags', async () => {
+    archive.calls.length = 0;
+    expect(await backfillSeasonWeather('2026-12-01', '2026-12-31', '2026-12-04')).toBe(0);
+    expect(archive.calls).toHaveLength(0);
+  });
+});
+
+describe('GET /season', () => {
+  it('adds up the hours by month, telescope and filter, and only within the range', async () => {
+    invalidateSeasonMemo();
+    const res = await fetch(`${baseUrl}/season?from=2026-01-01&to=2026-12-31`);
+    expect(res.status).toBe(200);
+    const s = (await res.json()).data;
+    expect(s.totals).toMatchObject({ exposureSec: 18000, frames: 65, nights: 3, objects: 2, newObjects: 1, finishedObjects: 1, images: 1 });
+    expect(s.months).toHaveLength(12);
+    expect(s.months.find((m: { month: string }) => m.month === '2026-08')).toEqual({ month: '2026-08', exposureSec: 12600, nights: 2 });
+    expect(s.months.find((m: { month: string }) => m.month === '2026-03')).toEqual({ month: '2026-03', exposureSec: 0, nights: 0 });
+    expect(s.byTelescope).toEqual([
+      { telescopeId: 'scope-a', name: 'Refractor', exposureSec: 10800, nights: 2 },
+      { telescopeId: 'scope-b', name: 'Seestar', exposureSec: 5400, nights: 1 },
+      { telescopeId: null, name: null, exposureSec: 1800, nights: 1 },
+    ]);
+    expect(s.byFilter).toEqual([
+      { filter: 'Ha', exposureSec: 10800, frames: 45 },
+      { filter: null, exposureSec: 7200, frames: 20 },
+    ]);
+    const m31 = s.objects.find((o: { objectId: string }) => o.objectId === 'M31');
+    expect(m31).toMatchObject({ isNew: false, finished: false, nights: 2, firstNight: '2026-08-20', exposureSec: 10800 });
+    expect(s.objects.find((o: { objectId: string }) => o.objectId === 'M42')).toMatchObject({ isNew: true, finished: true });
+    expect(s.objects.map((o: { objectId: string }) => o.objectId)).not.toContain('NGC891');
+    expect(s.images.map((i: { id: string }) => i.id)).toEqual(['img-1']);
+    expect(s.images[0]).toMatchObject({ objectName: 'Orion Nebula', title: 'orion.jpg', url: '/api/v1/library/processed-images/img-1' });
+  });
+
+  it('says nothing about where the site is', async () => {
+    invalidateSeasonMemo();
+    const body = await (await fetch(`${baseUrl}/season?from=2026-01-01&to=2026-12-31`)).text();
+    expect(body).not.toMatch(/latitude|longitude|"lat"|"lon"|siteKey|45\.00\|5\.00/);
+  });
+
+  it('refuses a range it cannot read', async () => {
+    const res = await fetch(`${baseUrl}/season?from=2026-12-31&to=2026-01-01`);
+    expect(res.status).toBe(400);
+  });
+});

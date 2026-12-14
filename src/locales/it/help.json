@@ -46,6 +46,7 @@
     "control": "Centro di controllo",
     "controlSetup": "Configurazione del controllo",
     "logbook": "Diario",
+    "season": "Retrospettiva",
     "asiairNight": "Una notte ASIAIR",
     "rigTrends": "Andamento strumentazione",
     "rigSetup": "L'hardware del tuo setup",
@@ -491,6 +492,22 @@
     "step3Body": "La pagina Diario elenca le voci di ogni notte con gli oggetti ripresi quella notte. Filtra per tipo, cerca nel testo o scrivi qualcosa per una notte qualsiasi. La sua voce di menu è nascosta all'inizio: attivala in Impostazioni → Generale → Barra di navigazione.",
     "step3Alt": "La pagina Diario con le voci di una notte raggruppate sotto la sua data",
     "step3Caption": "Diario"
+  },
+  "season": {
+    "title": "Retrospettiva",
+    "lead": "Ripercorri un anno, o un periodo qualsiasi delle tue riprese: le ore, le notti a confronto con il meteo, gli oggetti e le immagini. Tutto viene dalla tua libreria; non c'è niente da digitare.",
+    "step1Title": "Scegli il periodo",
+    "step1Body": "Apri Retrospettiva dalla pagina Osservazioni, accanto ai totali, oppure attiva la sua voce di menu in Impostazioni → Generale → Barra di navigazione. Scegli quest'anno, l'anno scorso o gli ultimi 12 mesi, oppure imposta le tue date: va bene anche una stagione che va dall'autunno alla primavera. Le notti contano secondo la data della sera.",
+    "step1Alt": "La pagina Retrospettiva con i suoi totali e le ore per mese",
+    "step1Caption": "Osservazioni → Retrospettiva",
+    "step2Title": "Leggi le ore e il meteo",
+    "step2Body": "Le ore sono le stesse delle pagine degli oggetti, sommate per mese, telescopio e filtro. Notti e meteo mette ogni notte a confronto con la sua nuvolosità nel tuo sito attivo: sereno, parzialmente nuvoloso o nuvoloso, ripresa o no. Le notti precedenti al momento in cui Nebulis ha iniziato a conservare le previsioni vengono completate dall'archivio meteo di Open-Meteo la prima volta che apri un periodo; le ultime sei notti attendono che l'archivio si aggiorni. Notti migliori ordina le notti riprese con lo stesso punteggio della notte delle Previsioni.",
+    "step2Alt": "Ore per telescopio e per filtro, poi le notti a confronto con il meteo",
+    "step2Caption": "Retrospettiva → Notti e meteo",
+    "step3Title": "Guarda cosa ne è uscito",
+    "step3Body": "Ogni oggetto ripreso nell'intervallo è elencato per ore, segnato come Nuovo quando non aveva notti prima del periodo e Completato quando gli è stata aggiunta un'immagine elaborata. Seguono le immagini aggiunte durante il periodo. Stampa conserva la pagina così com'è, su carta o in PDF; non mostra né il nome né la posizione del sito.",
+    "step3Alt": "Gli oggetti del periodo con le loro ore, poi le immagini aggiunte",
+    "step3Caption": "Retrospettiva → Oggetti"
   },
   "asiairNight": {
     "title": "Una notte ASIAIR",

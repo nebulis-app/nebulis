@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Retrospective:** look back on a year, the last 12 months or any dates: hours by month, telescope and filter, the objects imaged (new ones and finished ones), the pictures added, the best nights, and clear nights against nights lost to clouds at your site. Open **Retrospective** from the **Observations** page, or add it to the navigation bar from **Settings -> General -> Navigation bar**. Nights from before Nebulis kept the forecast are looked up once in the Open-Meteo weather archive. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

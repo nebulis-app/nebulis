@@ -35,6 +35,7 @@ import {
   Printer,
   ScrollText,
   LineChart,
+  CalendarRange,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -149,6 +150,9 @@ import rigTrendsDiagnosisShot from '../assets/help/rig-trends/diagnosis.webp';
 import rigTrendsMaintenanceShot from '../assets/help/rig-trends/maintenance.webp';
 import rigTrendsNightShot from '../assets/help/rig-trends/night-maintenance.webp';
 import asiairNightAlertShot from '../assets/help/asiair-night/alert-choice.webp';
+import seasonPageShot from '../assets/help/season/season-page.webp';
+import seasonWeatherShot from '../assets/help/season/season-weather.webp';
+import seasonObjectsShot from '../assets/help/season/season-objects.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -183,6 +187,7 @@ type SectionId =
   | 'sky-map'
   | 'asiair-night'
   | 'rig-trends'
+  | 'season'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -224,6 +229,7 @@ const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boole
   { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
   { id: 'asiair-night', labelKey: 'nav.asiairNight', icon: ScrollText },
   { id: 'rig-trends', labelKey: 'nav.rigTrends', icon: LineChart },
+  { id: 'season', labelKey: 'nav.season', icon: CalendarRange },
   { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
   { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
   { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
@@ -987,6 +993,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={LineChart} title={t('rigTrends.title')} lead={t('rigTrends.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('rigTrends', 4, t, [rigTrendsPageShot, rigTrendsDiagnosisShot, rigTrendsMaintenanceShot, rigTrendsNightShot])} />
+        </GuideCard>
+      );
+
+    case 'season':
+      return (
+        <GuideCard icon={CalendarRange} title={t('season.title')} lead={t('season.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('season', 3, t, [seasonPageShot, seasonWeatherShot, seasonObjectsShot])} />
         </GuideCard>
       );
 

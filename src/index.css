@@ -1334,3 +1334,16 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
   [data-print-document] { position: absolute; inset: 0 auto auto 0; width: 100%; }
   [data-print-document] * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* The Season page on paper (pages/SeasonPage.tsx): only the page, without the nav, banners or backdrop, and in ink on
+   white whatever the theme. The cards already turn white for print; text and rules are forced dark here, so a dark
+   theme's light text never prints white on white. The bars and badges keep their colours. */
+@media print {
+  @page { margin: 12mm; }
+  html:has([data-season-print]), body:has([data-season-print]) { background: #fff !important; }
+  body:has([data-season-print]) * { visibility: hidden; }
+  /* As specific as the hiding rule above (body:has() *), or it would hide the page too. */
+  body:has([data-season-print]) [data-season-print], body:has([data-season-print]) [data-season-print] * { visibility: visible; }
+  [data-season-print] { position: absolute; inset: 0 auto auto 0; width: 100%; background: #fff !important; }
+  [data-season-print] * { color: #0f172a !important; border-color: #cbd5e1 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

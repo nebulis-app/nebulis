@@ -8323,6 +8323,21 @@ export const spec = {
         },
       },
     },
+    '/dso/planets': {
+      get: {
+        summary: 'Planets for the planner',
+        tags: ['DSO Catalog'],
+        description: 'The same handler as GET /planner/planets.',
+        parameters: [
+          { name: 'date', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'siteId', in: 'query', schema: { type: 'string' } },
+          { name: 'lat', in: 'query', schema: { type: 'number' } },
+          { name: 'lon', in: 'query', schema: { type: 'number' } },
+          { name: 'minAlt', in: 'query', schema: { type: 'number' } },
+        ],
+        responses: { 200: { description: 'See GET /planner/planets' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
     '/dso/comets': {
       get: {
         summary: 'Comets and asteroids for the planner',
@@ -9283,6 +9298,58 @@ export const spec = {
         description: 'Admin only. `input` is a comet designation (C/2023 A3, 12P), an asteroid number (4) or name (Vesta). At most 30.',
         requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['input'], properties: { input: { type: 'string', maxLength: 80 } } } } } },
         responses: { 200: { description: 'The body as stored' }, 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND. JPL Horizons knows no such body; nothing is saved.' }, 409: { description: 'COMETS_OFF. `cometEphemerides` is off.' }, 422: { description: 'VALIDATION_ERROR' }, 503: { description: 'JPL_UNAVAILABLE. JPL could not be asked; nothing is saved.' } },
+      },
+    },
+    '/planner/planets': {
+      get: {
+        summary: 'Planets for the planner',
+        tags: ['Planner'],
+        description: [
+          'The seven planets (Mercury to Neptune) for the same site and night as /planner/tonight, worked out on the server',
+          '(astronomy-engine; no other service is asked, so there is no setting). Each has its nights over the next 14',
+          '(highest elevation in the imaging window, when, magnitude; moonVerdict is always null), its apparent diameter,',
+          'and, when it clears the floor tonight, a planner target (type Planet) placed where it is at its best time, plus',
+          "tonight's hourly positions for blocks placed at other times. Same entry shape as /planner/comets.",
+        ].join('\n'),
+        parameters: [
+          { name: 'date', in: 'query', schema: { type: 'string', format: 'date' }, description: 'Local date of the first night (defaults to tonight)' },
+          { name: 'siteId', in: 'query', schema: { type: 'string' } },
+          { name: 'lat', in: 'query', schema: { type: 'number' } },
+          { name: 'lon', in: 'query', schema: { type: 'number' } },
+          { name: 'minAlt', in: 'query', schema: { type: 'number' }, description: 'Override the site floor (degrees)' },
+        ],
+        responses: {
+          200: {
+            description: 'The planets',
+            content: { 'application/json': { schema: { type: 'object', properties: { ok: { type: 'boolean' }, data: {
+              type: 'object',
+              required: ['locationSet', 'bodies'],
+              properties: {
+                locationSet: { type: 'boolean', description: 'False, with no bodies, when the site has no coordinates' },
+                bodies: { type: 'array', items: {
+                  type: 'object',
+                  required: ['body', 'status', 'message', 'target', 'nights', 'tonight', 'diameterArcsec'],
+                  properties: {
+                    body: { type: 'object', required: ['designation', 'id', 'label', 'kind', 'libraryObjectId'], properties: {
+                      designation: { type: 'string', description: 'Planner target id and block objectId, e.g. Jupiter' },
+                      id: { type: 'string', enum: ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'] },
+                      label: { type: 'string' },
+                      kind: { type: 'string', enum: ['planet'] },
+                      libraryObjectId: nullable({ type: 'string' }),
+                    } },
+                    status: { type: 'string', enum: ['ok'] },
+                    message: nullable({ type: 'string' }),
+                    target: nullable({ type: 'object', description: 'Same shape as a /planner/tonight target, type Planet, majorAxisArcmin the apparent diameter' }),
+                    nights: { type: 'array', description: 'Same items as /planner/comets nights', items: { type: 'object' } },
+                    tonight: { type: 'array', description: 'Hourly positions over tonight, as /planner/comets', items: { type: 'object' } },
+                    diameterArcsec: { type: 'number', description: "Apparent equatorial diameter at tonight's best time" },
+                  },
+                } },
+              },
+            } } } } },
+          },
+          422: { description: 'VALIDATION_ERROR' },
+        },
       },
     },
     '/planner/comets/{kind}/{designation}': {

@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Planets in the Planner:** a **Planets** tab lists the seven planets with how high each gets tonight, its magnitude and size, and the next good night. Add one to the schedule like any target. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

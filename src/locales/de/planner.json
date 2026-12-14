@@ -205,6 +205,7 @@
     "orderConditionsTitle": "Nach „Beste Bedingungen“ sortiert: wie gut ein Ziel heute Nacht steht",
     "openExploreTitle": "Mehr Ziele für diese Nacht in Entdecken finden",
     "findMoreInExplore": "Mehr in Entdecken finden",
+    "filterPlanets": "Planeten",
     "filterComets": "Kometen"
   },
   "nightStrip": {
@@ -616,6 +617,26 @@
     "monitorFocusWarning": "Werden die Sterne weicher, stoppt Nebulis den Plan, fokussiert neu und sendet den Rest erneut. Das Teleskop startet einen Plan von vorn, deshalb kann ein Ziel als mehr als ein Bild enden. Der Verlauf zeigt alles von einem Ziel als einen Lauf.",
     "dewHeater": "Automatische Taupunkt-Heizung",
     "dewHeaterHelp": "Schaltet die Taupunkt-Heizung bis zum Ende des Plans anhand der Wettervorhersage selbst ein und aus. Eine Heizung, die schon an war, bleibt unberührt."
+  },
+  "planets": {
+    "loading": "Positionen der Planeten werden berechnet…",
+    "noLocation": "Legen Sie Ihren Beobachtungsort unter Einstellungen → Himmel fest, um zu sehen, wo die Planeten stehen.",
+    "note": "Der Block eines Planeten folgt dem Planeten durch die Nacht. Planeten sind hell: Der Mond stört nicht.",
+    "kind": "Planet",
+    "name": {
+      "mercury": "Merkur",
+      "venus": "Venus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn",
+      "uranus": "Uranus",
+      "neptune": "Neptun"
+    },
+    "tonight": "Heute Nacht: bis {{alt}}° um {{time}}, Helligkeit {{mag}}, {{size}} Durchmesser",
+    "nextUp": "Heute Nacht nicht hoch genug. Nächstes Mal: {{date}}, bis {{alt}}°",
+    "notUp": "In den nächsten zwei Wochen bei Dunkelheit nicht hoch genug.",
+    "bestNights": "Nächte, in denen er hoch genug steht",
+    "nightTitle": "Am höchsten um {{time}}"
   },
   "comets": {
     "disabled": "Schalten Sie Kometen und Asteroiden unter Einstellungen → Bibliothek ein, um zu sehen, wo sie stehen.",

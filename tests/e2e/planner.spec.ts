@@ -321,6 +321,82 @@ test.describe('Planner Page', () => {
     });
   });
 
+  test.describe('planets tab', () => {
+    // Jupiter clears the floor tonight; Saturn does not, but will in two nights; Mercury not for two weeks.
+    function planetData() {
+      const t0 = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000;
+      const tonight = Array.from({ length: 12 }, (_, i) => ({
+        t: new Date(t0 + i * 3_600_000).toISOString(), ra: 6.9 + i * 0.001, dec: 22.5, az: 100 + i * 15, alt: 30 + i * 3, mag: -2.6,
+      }));
+      const best = new Date(t0 + 6 * 3_600_000).toISOString();
+      const night = (dayOffset: number, alt: number, observable: boolean) => ({
+        start: new Date(t0 + dayOffset * 86_400_000).toISOString(), end: new Date(t0 + dayOffset * 86_400_000 + 8 * 3_600_000).toISOString(),
+        maxAlt: alt, bestTime: best, magnitude: -2.6, ra: 6.9, dec: 22.5, moonIllumination: 30, moonVerdict: null, observable,
+      });
+      const body = (id: string, label: string, libraryObjectId: string | null = null) => ({ designation: label, id, label, kind: 'planet', libraryObjectId });
+      return ok({
+        locationSet: true,
+        bodies: [
+          { body: body('mercury', 'Mercury'), status: 'ok', message: null, target: null, nights: [night(0, 2, false)], tonight: [], diameterArcsec: 5.1 },
+          {
+            body: body('jupiter', 'Jupiter', 'Jupiter'), status: 'ok', message: null,
+            target: {
+              id: 'Jupiter', ngcName: 'Jupiter', name: 'Jupiter', type: 'Planet', typeCode: 'Planet', constellation: null,
+              magnitude: -2.6, majorAxisArcmin: 0.78, ra: 6.9, dec: 22.5, commonNames: [], aliases: [],
+              altNow: 33, azNow: 110, maxAlt: 63, maxAltTime: best, risesAt: tonight[0].t, setsAt: tonight[11].t,
+              isInWishlist: false, isAlreadyImaged: true, libraryObjectId: 'Jupiter',
+            },
+            nights: [night(0, 63, true), night(1, 63, true)],
+            tonight,
+            diameterArcsec: 46.6,
+          },
+          { body: body('saturn', 'Saturn'), status: 'ok', message: null, target: null, nights: [night(0, 20, false), night(2, 32, true)], tonight: [], diameterArcsec: 17.2 },
+        ],
+      });
+    }
+
+    async function openPlanets(page: import('@playwright/test').Page) {
+      const posted: Record<string, unknown>[] = [];
+      await page.route('**/api/planner/planets**', route => route.fulfill(json(planetData())));
+      await page.route('**/api/planned-sessions**', route => {
+        if (route.request().method() === 'POST') {
+          posted.push(route.request().postDataJSON());
+          return route.fulfill(json(ok({ id: 78, ...route.request().postDataJSON() })));
+        }
+        return route.fulfill(json(ok([])));
+      });
+      await page.reload();
+      await page.getByRole('button', { name: 'Planets', exact: true }).click();
+      return posted;
+    }
+
+    test('lists every planet with tonight, its size, and when the low ones are next up', async ({ page }) => {
+      await openPlanets(page);
+      const panel = page.locator('[data-planets-panel]');
+      await expect(panel.locator('[data-planet="jupiter"]')).toContainText(/Tonight: up to 63° at \d{1,2}:\d{2}( [AP]M)?, magnitude -2\.6, 47″ across/);
+      await expect(panel.locator('[data-planet="jupiter"]').getByRole('link', { name: 'In your library' })).toHaveAttribute('href', '/object/Jupiter');
+      await expect(panel.locator('[data-planet="saturn"]')).toContainText('Not high enough tonight. Next:');
+      await expect(panel.locator('[data-planet="mercury"]')).toContainText('Not high enough in the dark over the next two weeks.');
+      // Only planets in the list on this tab.
+      await expect(page.locator('button[aria-label="Add Orion Nebula to the schedule"]')).toHaveCount(0);
+    });
+
+    test('a planet up tonight is added from its card; one that is not has no add button', async ({ page }) => {
+      const posted = await openPlanets(page);
+      await expect(page.locator('[data-planet="saturn"]').getByRole('button', { name: /to the schedule/ })).toHaveCount(0);
+      await page.locator('[data-planet="jupiter"]').getByRole('button', { name: 'Add Jupiter to the schedule' }).click();
+      await expect.poll(() => posted.length).toBe(1);
+      expect(posted[0]).toMatchObject({ objectId: 'Jupiter', objectName: 'Jupiter' });
+    });
+
+    test('the search box narrows the planets', async ({ page }) => {
+      await openPlanets(page);
+      await page.getByRole('searchbox').or(page.getByPlaceholder(/search/i)).first().fill('sat');
+      await expect(page.locator('[data-planet]')).toHaveCount(1);
+      await expect(page.locator('[data-planet="saturn"]')).toBeVisible();
+    });
+  });
+
   test.describe('comets tab', () => {
     // Tonight's hourly positions: the comet drifts 0.1 h of RA an hour, so a block's position depends on its time.
     function cometData(enabled = true) {

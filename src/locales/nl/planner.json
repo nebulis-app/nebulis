@@ -205,6 +205,7 @@
     "orderConditionsTitle": "Gesorteerd op Beste omstandigheden: hoe goed een doel vannacht staat",
     "openExploreTitle": "Meer doelen voor deze nacht vinden in Verkennen",
     "findMoreInExplore": "Meer vinden in Verkennen",
+    "filterPlanets": "Planeten",
     "filterComets": "Kometen"
   },
   "nightStrip": {
@@ -616,6 +617,26 @@
     "monitorFocusWarning": "Worden de sterren zachter, dan stopt Nebulis het plan, stelt opnieuw scherp en stuurt de rest opnieuw. De telescoop begint een plan van voren af aan, dus een doel kan als meer dan één beeld eindigen. De geschiedenis toont alles van één doel als één sessie.",
     "dewHeater": "Automatische dauwverwarming",
     "dewHeaterHelp": "Zet de dauwverwarming tot het plan eindigt zelf aan en uit op basis van de weersverwachting. Een verwarming die al aan stond, blijft met rust."
+  },
+  "planets": {
+    "loading": "Posities van de planeten worden berekend…",
+    "noLocation": "Stel je waarneemlocatie in via Instellingen → Hemel om te zien waar de planeten staan.",
+    "note": "Het blok van een planeet volgt de planeet door de nacht. Planeten zijn helder: de maan stoort niet.",
+    "kind": "Planeet",
+    "name": {
+      "mercury": "Mercurius",
+      "venus": "Venus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturnus",
+      "uranus": "Uranus",
+      "neptune": "Neptunus"
+    },
+    "tonight": "Vannacht: tot {{alt}}° om {{time}}, magnitude {{mag}}, {{size}} doorsnede",
+    "nextUp": "Vannacht niet hoog genoeg. Volgende keer: {{date}}, tot {{alt}}°",
+    "notUp": "De komende twee weken in het donker niet hoog genoeg.",
+    "bestNights": "Nachten waarin hij hoog genoeg staat",
+    "nightTitle": "Het hoogst om {{time}}"
   },
   "comets": {
     "disabled": "Zet Kometen en planetoïden aan bij Instellingen → Bibliotheek om te zien waar ze staan.",

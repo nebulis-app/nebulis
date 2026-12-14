@@ -645,6 +645,13 @@
   },
   {
     "method": "GET",
+    "path": "/dso/planets",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/dso/tonight",
     "guards": [
       "<anonymous>"
@@ -2328,6 +2335,13 @@
   {
     "method": "POST",
     "path": "/planner/plan",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/planner/planets",
     "guards": [
       "<anonymous>"
     ]

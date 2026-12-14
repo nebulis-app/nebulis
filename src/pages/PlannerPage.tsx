@@ -32,7 +32,7 @@ import { CalendarRange, CalendarPlus, Check, Copy, Loader2, ListTree, Frame, Moo
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../hooks/useTheme';
-import { getPlannerTargets, getPlannerComets, getForecastForSite, getBlockVerdicts, type EphemerisRow, type ForecastHour, type PlannerTarget } from '../lib/api/planner';
+import { getPlannerTargets, getPlannerComets, getPlannerPlanets, getForecastForSite, getBlockVerdicts, type EphemerisRow, type ForecastHour, type PlannerTarget } from '../lib/api/planner';
 import { useActiveSite } from '../hooks/useActiveSite';
 import { windowPrefsOf } from '../lib/imagingWindow';
 import { listPlannedSessions, createPlannedSession, updatePlannedSession, deletePlannedSession, type PlannedSession, type PlannedSessionCreate } from '../lib/api/plannedSessions';
@@ -65,6 +65,8 @@ import { flipInBlock, flipSettingsFor, type BlockFlip } from '../lib/meridianFli
 import { listTelescopes } from '../lib/api/telescopes';
 import { bodyPositionFor, placeMovingBody, cometMatches } from '../lib/cometPosition';
 import { CometsPanel } from '../components/planner/CometsPanel';
+import { PlanetsPanel } from '../components/planner/PlanetsPanel';
+import { planetMatches } from '../lib/planetStatus';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin, TELESCOPE_PROFILE_PREFIX } from '../lib/telescopeFov';
 import { FitBadge } from '../components/FitBadge';
 import { filterRecommendations } from '../lib/filterRecommendations';
@@ -219,16 +221,30 @@ export function PlannerPage() {
     placeholderData: keepPreviousData,
   });
   const comets = cometsQuery.data;
+  // The planets, worked out by the server (no third party, no setting). Tonight's ones join the targets like comets.
+  const planetsQuery = useQuery({
+    queryKey: ['planner-planets', effectiveSiteId, isToday ? 'today' : selectedDateKey],
+    queryFn: () => getPlannerPlanets({
+      ...(isToday ? {} : { date: selectedDateKey }),
+      ...(effectiveSiteId ? { siteId: effectiveSiteId } : {}),
+    }),
+    enabled: sitesReady,
+    staleTime: 10 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+  const planets = planetsQuery.data;
   const plannerTargets = useMemo(() => {
     const base = planner?.targets ?? [];
-    const moving = (comets?.bodies ?? []).flatMap(b => (b.target ? [b.target] : []));
+    const moving = [...(planets?.bodies ?? []), ...(comets?.bodies ?? [])].flatMap(b => (b.target ? [b.target] : []));
     return moving.length > 0 ? [...base, ...moving] : base;
-  }, [planner?.targets, comets]);
-  // A comet moves through the night: a block takes the position at its middle, from tonight's hourly rows.
+  }, [planner?.targets, comets, planets]);
+  // A comet or a planet moves through the night: a block takes the position at its middle, from tonight's hourly rows.
   const bodyRowsRef = useRef(new Map<string, EphemerisRow[]>());
   useEffect(() => {
-    bodyRowsRef.current = new Map((comets?.bodies ?? []).filter(b => b.tonight.length > 0).map(b => [b.body.designation, b.tonight]));
-  }, [comets]);
+    bodyRowsRef.current = new Map([...(planets?.bodies ?? []), ...(comets?.bodies ?? [])]
+      .filter(b => b.tonight.length > 0)
+      .map(b => [b.body.designation, b.tonight]));
+  }, [comets, planets]);
   const placeBody = useCallback(<T extends PlannedSessionCreate>(block: T): T => placeMovingBody(block, bodyRowsRef.current), []);
   // The same for a block moved to other times (drag, resize, Optimize plan, its Undo): the position to save with the
   // new times, or nothing for a fixed object.
@@ -1541,6 +1557,19 @@ export function PlannerPage() {
         />
       )}
       cometCount={query => comets?.bodies.filter(b => cometMatches(b, query)).length ?? 0}
+      planetsPanel={({ query }) => (
+        <PlanetsPanel
+          data={planets}
+          loading={planetsQuery.isLoading}
+          isDark={isDark}
+          observerTimezone={observerTimezone}
+          query={query}
+          scheduledIds={scheduledIds}
+          onQuickAdd={hasWindow ? handleQuickAdd : undefined}
+          onShowDetails={handleShowTargetDetails}
+        />
+      )}
+      planetCount={query => planets?.bodies.filter(b => planetMatches(b, query)).length ?? 0}
     />
   );
 

@@ -56,6 +56,7 @@ import { getSettingsData } from '../lib/telescopes.js';
 import { mapLimit } from '../lib/deadline.js';
 import { EPHEMERIS_DAYS, HorizonsError, ephemerisFor, positionAt } from '../lib/horizons.js';
 import { SmallBodyInputError, aboveFloor, addToWatchlist, bodyNights, listSmallBodies, parseSmallBodyInput, removeFromWatchlist } from '../lib/cometPlanner.js';
+import { planetsForNight } from '../lib/planetPlanner.js';
 import { hasNarrowbandCapableFilter } from '../lib/gear.js';
 import { narrowbandCapableFor } from '../lib/trainRate.js';
 import { getProfileById } from '../lib/telescopes.js';
@@ -287,6 +288,43 @@ router.post('/comets', requireAdmin, async (req: Request, res: Response) => {
     }
     throw err;
   }
+});
+
+/**
+ * GET /api/v1/planner/planets
+ *   The seven planets for the same site and night as /tonight: each one's nights over the next EPHEMERIS_DAYS, its
+ *   apparent size, and, when it clears the site's floor tonight, a planner target placed where it is at its best time,
+ *   with tonight's hourly positions for blocks placed at other times (the same shape as /planner/comets). Worked out
+ *   here with astronomy-engine: nothing is asked of any other service, so there is no setting to turn on.
+ */
+router.get('/planets', async (req: Request, res: Response) => {
+  const parsed = PlannerTonightQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
+    return;
+  }
+  const site = resolveSite({ siteId: parsed.data.siteId, lat: parsed.data.lat, lon: parsed.data.lon });
+  if (site.latitude === null || site.longitude === null) {
+    res.apiSuccess({ locationSet: false, bodies: [] });
+    return;
+  }
+  const lat = site.latitude;
+  const lon = site.longitude;
+  const observerTimezone = await observerTimezoneForCoordinates(lat, lon, site.timezone || null);
+  const anchor = parsed.data.date ? parseLocalNoon(parsed.data.date, observerTimezone) : observingNightAnchor(new Date(), observerTimezone);
+  const windowPrefs = windowPrefsOf(site);
+  const minAlt = parsed.data.minAlt ?? site.minAlt;
+  const windows: { start: Date; end: Date }[] = [];
+  for (let n = 0; n < EPHEMERIS_DAYS - 1; n++) {
+    const night = getNightWindow(new Date(anchor.getTime() + n * 86_400_000), lat, lon, windowPrefs);
+    const w = resolvePlannerDarkWindow(night) ?? resolvePlannerTimelineWindow(night);
+    if (w) windows.push(w);
+  }
+  const tonightTimeline = resolvePlannerTimelineWindow(getNightWindow(anchor, lat, lon, windowPrefs));
+  const bodies = planetsForNight({
+    site: { latitude: lat, longitude: lon }, anchor, windows, tonightTimeline, minAlt, wishlistIds: new Set(loadWishlist()),
+  });
+  res.apiSuccess({ locationSet: true, bodies });
 });
 
 /** DELETE /api/v1/planner/comets/:kind/:designation — remove one the user added (library comets stay). */

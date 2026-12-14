@@ -259,7 +259,7 @@
     "title": "Planner",
     "lead": "Build tonight's schedule target by target, and watch conflicts and free time update as you go.",
     "step1Title": "Add targets to build your schedule",
-    "step1Body": "Search or browse the Targets list on the left, each one shows its magnitude, constellation, and when it peaks tonight, and tap + to drop it onto the Night schedule on the right. Nebulis picks a sensible time window automatically; drag a block's handle to nudge it, or use the day picker up top to plan any of the next two weeks. The Order menu above the list sorts targets by Best tonight or Best conditions, and the compass button opens Explore on the night you are planning. A target with time left toward its goals shows it, such as \"4h left · Ha\".",
+    "step1Body": "Search or browse the Targets list on the left, each one shows its magnitude, constellation, and when it peaks tonight, and tap + to drop it onto the Night schedule on the right. Nebulis picks a sensible time window automatically; drag a block's handle to nudge it, or use the day picker up top to plan any of the next two weeks. The Order menu above the list sorts targets by Best tonight or Best conditions, and the compass button opens Explore on the night you are planning. A target with time left toward its goals shows it, such as \"4h left · Ha\". The Planets tab lists the seven planets: how high each one gets tonight, its magnitude and size, and the next night it clears your altitude floor.",
     "step1Alt": "Planner page with three targets added to the night schedule, showing scheduled time blocks and remaining free time",
     "step1Caption": "Planner → Schedule",
     "step2Title": "See exactly when each target is well placed",

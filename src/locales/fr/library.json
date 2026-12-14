@@ -1292,7 +1292,8 @@
       "back": "Retour aux images",
       "export": "Exporter pour l'empilement",
       "stay": "Continuer à regarder"
-    }
+    },
+    "addToAlbum": "Ajouter à une série du blog…"
   },
   "galleryImageModal": {
     "title": "Choisir l'image de la galerie",
@@ -1985,5 +1986,57 @@
         "51peg": "Une étoile semblable au Soleil à environ 50 années-lumière. En 1995, elle est devenue la première étoile de ce type connue pour avoir une planète : une géante gazeuse qui en fait le tour en 4,2 jours. La découverte a valu une part du prix Nobel de physique 2019. La planète elle-même n’est pas visible ici."
       }
     }
+  },
+  "album": {
+    "addTitle": "Ajouter à une série du blog",
+    "addIntro": "« {{title}} » s'ajoute à la fin de la série du blog choisie.",
+    "added": "Ajoutée à {{album}}",
+    "toAlbums": "Voir vos séries du blog",
+    "already": "Déjà dedans",
+    "newPlaceholder": "Nom de la nouvelle série du blog",
+    "create": "Créer",
+    "none": "Aucune série du blog pour l'instant.",
+    "failed": "La série du blog n'a pas pu être enregistrée.",
+    "close": "Fermer",
+    "section": "Séries du blog",
+    "sectionIntro": "Des séries d’images de n’importe quels objets, avec leurs articles. Modifiez une série pour la mettre sur le blog, listée ou non.",
+    "newAlbum": "Nouvelle série du blog",
+    "empty": "Aucune série du blog pour l'instant. Nommez-en une ci-dessus, ou ouvrez une image traitée et choisissez Ajouter à une série du blog… dans son menu.",
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "edit": "Modifier",
+    "delete": "Supprimer la série du blog",
+    "confirmDelete": "Supprimer",
+    "editTitle": "Modifier la série du blog",
+    "titleLabel": "Titre",
+    "descriptionLabel": "Description",
+    "imagesLabel": "Images, dans l'ordre",
+    "noImages": "Aucune image : ouvrez une image traitée et choisissez Ajouter à une série du blog… dans son menu.",
+    "up": "Monter",
+    "down": "Descendre",
+    "cover": "Utiliser comme couverture",
+    "isCover": "Couverture",
+    "remove": "Retirer de la série du blog",
+    "missing": "Image disparue",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "postCount_one": "{{count}} article",
+    "postCount_other": "{{count}} articles",
+    "blogChip": {
+      "listed": "Série listée sur le blog",
+      "unlisted": "Série non listée sur le blog"
+    },
+    "blog": {
+      "off": "Pas sur le blog",
+      "listed": "Série listée : sur la page Séries et pour les moteurs de recherche",
+      "unlisted": "Série non listée : seulement pour qui a son adresse"
+    },
+    "blogLabel": "Sur le blog",
+    "blogHint": "Sur le blog, une série montre sa description, ses articles, puis ses images. Une série non listée a une adresse impossible à deviner et n’est liée nulle part sur le blog.",
+    "postsLabel": "Articles du blog, dans l’ordre",
+    "noPosts": "Aucun article dans cette série pour l’instant.",
+    "postDraft": "brouillon, non affiché",
+    "removePost": "Retirer l’article de la série",
+    "addPost": "Ajouter un article…"
   }
 }

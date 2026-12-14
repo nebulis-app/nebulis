@@ -17,6 +17,7 @@ const KEPT = new Set([
   'catalogOverrides',            // the user's corrections to catalog data, independent of what is imported
   'objectDesignationRedirects',  // "Remember this" reclassify choices
   'journalEntries',              // the user's own text; the links are cleared instead
+  'blogPosts',                   // the user's own text too; the links are cleared instead
   'appSettings',                 // a setting
 ]);
 

@@ -263,7 +263,7 @@
     "step1Alt": "La página del Planificador con tres objetivos añadidos al horario nocturno, mostrando bloques de tiempo programados y el tiempo libre restante",
     "step1Caption": "Planificador → Horario",
     "step2Title": "Ve exactamente cuándo está bien posicionado cada objetivo",
-    "step2Body": "Desplázate hacia abajo y el gráfico de altitud traza una curva para cada objetivo programado a lo largo de la noche, sombreada sobre el tramo en que realmente está reservado. Es la forma más rápida de comprobar que un objetivo no esté programado mientras aún está bajo en el horizonte.",
+    "step2Body": "Desplázate hacia abajo y el gráfico de altitud traza una curva para cada objetivo programado a lo largo de la noche, sombreada sobre el tramo en que realmente está reservado. Es la forma más rápida de comprobar que un objetivo no esté programado mientras aún está bajo en el horizonte. Haz clic en un objetivo para abrir su ficha: junto a la curva de esta noche, un gráfico de barras muestra su altitud máxima durante la oscuridad en cada uno de los próximos 12 meses y sus mejores meses, para no confundir un objetivo bajo esta noche con uno que nunca podrás fotografiar.",
     "step2Alt": "Gráfico de curva de altitud mostrando tres objetivos programados con sus curvas sombreadas sobre sus ventanas de tiempo reservadas",
     "step2Caption": "Planificador → Curvas de altitud",
     "step3Title": "Detecta franjas horarias con doble reserva",

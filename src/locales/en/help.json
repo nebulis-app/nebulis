@@ -263,7 +263,7 @@
     "step1Alt": "Planner page with three targets added to the night schedule, showing scheduled time blocks and remaining free time",
     "step1Caption": "Planner → Schedule",
     "step2Title": "See exactly when each target is well placed",
-    "step2Body": "Scroll down and the altitude chart plots a curve for every scheduled target across the night, shaded over the span it's actually booked for. It's the fastest way to check a target isn't scheduled while it's still low on the horizon.",
+    "step2Body": "Scroll down and the altitude chart plots a curve for every scheduled target across the night, shaded over the span it's actually booked for. It's the fastest way to check a target isn't scheduled while it's still low on the horizon. Click a target to open its card: next to tonight's curve, a bar chart shows its highest altitude during darkness for each of the next 12 months and its best months, so a target that is low tonight is not mistaken for one you can never shoot.",
     "step2Alt": "Altitude curve chart showing three scheduled targets with their curves shaded over their booked time windows",
     "step2Caption": "Planner → Altitude curves",
     "step3Title": "Spot double-booked time slots",

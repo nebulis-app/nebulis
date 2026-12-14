@@ -1129,6 +1129,68 @@
     },
     "hardware": "Equipo"
   },
+  "objectStory": {
+    "menu": "Imprimir como página",
+    "menuTitle": "Este objeto en una página para guardar: su foto, qué es y las noches dedicadas",
+    "options": {
+      "picture": "Foto",
+      "paper": "Tamaño de página",
+      "tone": "Colores",
+      "parts": "Qué muestra la página"
+    },
+    "paper": {
+      "a4": "Página A4",
+      "a5": "Página A5",
+      "letter": "Página carta (EE. UU.)",
+      "square": "Página cuadrada"
+    },
+    "tone": {
+      "light": "Página clara",
+      "dark": "Página oscura"
+    },
+    "parts": {
+      "picture": "Foto",
+      "about": "Sobre el objeto",
+      "work": "Noches e integración",
+      "conditions": "Luna y tiempo",
+      "notes": "Notas de las noches"
+    },
+    "noPicture": "Todavía no hay ninguna foto procesada de este objeto.",
+    "about": "Sobre el objeto",
+    "work": "El trabajo",
+    "notes": "Notas",
+    "facts": {
+      "type": "Tipo",
+      "constellation": "Constelación",
+      "magnitude": "Magnitud",
+      "size": "Tamaño aparente",
+      "distance": "Distancia",
+      "ra": "Ascensión recta",
+      "dec": "Declinación",
+      "alsoKnownAs": "Otros nombres",
+      "nights": "Noches",
+      "integration": "Integración",
+      "frames": "Tomas",
+      "span": "De la primera a la última noche",
+      "rig": "Telescopios",
+      "filters": "Por filtro"
+    },
+    "lightYears": "{{value}} años luz",
+    "noFilter": "Sin filtro",
+    "table": {
+      "night": "Noche",
+      "rig": "Telescopio",
+      "integration": "Integración",
+      "moon": "Luna iluminada",
+      "weather": "Tiempo",
+      "year": "Año",
+      "nights": "Noches",
+      "moonMean": "Luna iluminada (media)",
+      "cloudsMean": "Nubes (media)"
+    },
+    "clouds": "{{percent}} % de nubes",
+    "humidity": "{{percent}} % de humedad"
+  },
   "rigTrends": {
     "pageTitle": "{{name}} a lo largo de las noches",
     "pageTitleBare": "El equipo a lo largo de las noches",

@@ -629,5 +629,86 @@
       "summaryPending_one": "{{total}} objetivo",
       "summaryPending_other": "{{total}} objetivos"
     }
+  },
+  "books": {
+    "title": "Libros",
+    "backToCatalogs": "Catálogos",
+    "count_one": "libro",
+    "count_other": "libros",
+    "new": "Nuevo libro",
+    "empty": "Todavía no hay libros. Un libro reúne objetos: una portada, el índice con los números de página, una introducción, un capítulo por objeto y un índice final.",
+    "objects_one": "{{count}} objeto",
+    "objects_other": "{{count}} objetos",
+    "changed": "modificado el {{date}}",
+    "print": "Imprimir",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteConfirm": "¿Eliminar el libro «{{title}}»? Los objetos siguen en tu biblioteca.",
+    "notFound": "Este libro ya no existe.",
+    "defaultTitle": "Mi libro",
+    "save": "Guardar",
+    "saveFailed": "No se pudo guardar el libro.",
+    "fields": {
+      "title": "Título",
+      "subtitle": "Subtítulo",
+      "cover": "Portada",
+      "coverNone": "Sin imagen",
+      "coverPicture": "Imagen de portada",
+      "coverDefault": "La imagen de portada del objeto",
+      "introduction": "Introducción",
+      "introductionHint": "Opcional. Texto simple: una línea en blanco empieza un nuevo párrafo.",
+      "order": "Orden",
+      "index": "Índice final",
+      "parts": "Cada capítulo muestra",
+      "objects_one": "{{count}} objeto en el libro",
+      "objects_other": "{{count}} objetos en el libro"
+    },
+    "order": {
+      "manual": "Como en la lista",
+      "catalog": "Número de catálogo",
+      "date": "Primera noche",
+      "constellation": "Constelación"
+    },
+    "indexBy": {
+      "none": "Sin índice",
+      "constellation": "Por constelación",
+      "catalog": "Por catálogo"
+    },
+    "search": "Buscar un objeto para añadir",
+    "addOne": "Añadir {{name}}",
+    "addFrom": "Añadir de una vez:",
+    "addAll": "Todo lo fotografiado",
+    "catalog": "Catálogo",
+    "year": "Año",
+    "add": "Añadir",
+    "clear": "Quitar todo",
+    "sortedOnPrint": "Se imprime en el orden elegido, no como aparece en esta lista.",
+    "noObjects": "Aún no hay objetos: busca uno arriba o añade un catálogo o un año entero.",
+    "missing": "ya no está en la biblioteca",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "remove": "Quitar del libro",
+    "contents": "Contenido",
+    "introduction": "Introducción",
+    "index": "Índice",
+    "indexOther": "Otros",
+    "measuring": "Contando las páginas…",
+    "shop": {
+      "title": "Para una imprenta",
+      "bleed": "Sangrado",
+      "noBleed": "Ninguno",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Marcas de corte",
+      "even": "Número de páginas par",
+      "part": "Imprimir",
+      "parts": {
+        "all": "Todo el libro",
+        "cover": "Solo la portada",
+        "inside": "Solo las páginas interiores"
+      },
+      "pages_one": "{{count}} página",
+      "pages_other": "{{count}} páginas",
+      "lowRes": "Por debajo de {{dpi}} ppp a su tamaño impreso: {{list}}."
+    }
   }
 }

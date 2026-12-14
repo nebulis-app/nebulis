@@ -1,0 +1,116 @@
+import { describe, it, expect } from 'vitest';
+import type { ProcessedImage } from '../../src/types';
+import type { ObservationSummary } from '../../src/lib/api/observations';
+import type { IntegrationBreakdown } from '../../src/lib/api/library';
+import {
+  DEFAULT_STORY_OPTIONS, nightMoonPercent, storyYears, parseStoryOptions, pickStoryPicture, printableImages, printableUrl,
+  storyNights, storyOptionsToParams,
+} from '../../src/lib/objectStory';
+
+const image = (id: string, over: Partial<ProcessedImage> = {}): ProcessedImage => ({
+  id, objectId: 'M31', date: '2026-10-01', filename: `${id}.jpg`, originalName: `${id}.jpg`, title: '', notes: '',
+  size: 1, mimeType: 'image/jpeg', uploadedAt: '2026-10-02T10:00:00Z', url: `/api/v1/img/${id}`, path: `M31/processed/${id}.jpg`,
+  thumbUrl: null, previewUrl: `/api/v1/preview/${id}`, runId: null,
+  ...over,
+} as ProcessedImage);
+
+describe('the options of an object\'s page', () => {
+  it('reads defaults from a plain address, and round-trips every option', () => {
+    expect(parseStoryOptions(new URLSearchParams())).toEqual(DEFAULT_STORY_OPTIONS);
+    const o = { parts: ['picture', 'work'] as const, paper: 'square' as const, tone: 'dark' as const, picture: 'p2' };
+    const back = parseStoryOptions(storyOptionsToParams({ ...o, parts: [...o.parts] }));
+    expect(back).toEqual({ ...o, parts: ['picture', 'work'] });
+  });
+
+  it('leaves defaults out of the address and ignores what it does not know', () => {
+    expect(storyOptionsToParams(DEFAULT_STORY_OPTIONS).toString()).toBe('');
+    const o = parseStoryOptions(new URLSearchParams('paper=a0&tone=neon&parts=picture,secret'));
+    expect(o).toEqual({ ...DEFAULT_STORY_OPTIONS, parts: ['picture'] });
+  });
+
+  it('can show no part at all', () => {
+    expect(parseStoryOptions(new URLSearchParams('parts=')).parts).toEqual([]);
+  });
+});
+
+describe('the picture on the page', () => {
+  const older = image('a', { uploadedAt: '2026-09-01T00:00:00Z' });
+  const newer = image('b', { uploadedAt: '2026-11-01T00:00:00Z' });
+  const xisf = image('x', { mimeType: 'application/octet-stream', previewUrl: null, uploadedAt: '2026-12-01T00:00:00Z' });
+
+  it('takes the one picked, else the cover, else the newest a browser can draw', () => {
+    expect(pickStoryPicture([older, newer], null, 'a')?.id).toBe('a');
+    expect(pickStoryPicture([older, newer], older.path, null)?.id).toBe('a');
+    expect(pickStoryPicture([older, newer, xisf], null, null)?.id).toBe('b');
+    expect(pickStoryPicture([older, newer], null, 'gone')?.id).toBe('b');
+    expect(pickStoryPicture([xisf], null, null)).toBeNull();
+  });
+
+  it('prints the original when the browser draws it, else the server\'s rendering', () => {
+    const fits = image('f', { mimeType: 'image/fits', previewUrl: '/api/v1/preview/f' });
+    expect(printableUrl(newer)).toBe(newer.url);
+    expect(printableUrl(fits)).toBe('/api/v1/preview/f');
+    expect(printableImages([newer, fits, xisf]).map(i => i.id)).toEqual(['b', 'f']);
+  });
+});
+
+describe('the nights on the page', () => {
+  const obs = (date: string, objectId = 'M31', subFrameCount = 10): ObservationSummary => ({
+    id: `${objectId}-${date}`, objectId, objectName: objectId, catalogId: objectId, type: 'Galaxy', constellation: 'Andromeda', date,
+    startTime: null, endTime: null, fileCount: 1, stackedCount: 0, fitsCount: 1, subFrameCount, processedCount: 0, thumbnailUrl: '',
+    ra: null, dec: null, hasNotes: false, telescopeId: 'scope-1',
+  });
+  const integration = {
+    objectId: 'M31', totalFrames: 30, totalExposureSec: 1800, unreadableFrames: 0,
+    filters: [
+      { filter: 'Ha', nights: [{ date: '2026-10-02', frames: 20, exposureSec: 1200 }] },
+      { filter: 'OIII', nights: [{ date: '2026-10-02', frames: 10, exposureSec: 600 }] },
+    ],
+  } as unknown as IntegrationBreakdown;
+
+  it('lists this object\'s nights oldest first, each once, with its integration by filter', () => {
+    const nights = storyNights([obs('2026-10-02'), obs('2026-09-01', 'M31', 5), obs('2026-10-02'), obs('2026-10-02', 'M33')], 'M31', integration);
+    expect(nights.map(n => n.date)).toEqual(['2026-09-01', '2026-10-02']);
+    expect(nights[1]).toMatchObject({ frames: 30, exposureSec: 1800, filters: [{ filter: 'Ha', exposureSec: 1200 }, { filter: 'OIII', exposureSec: 600 }] });
+    // A night the breakdown does not know keeps the frames the library counted.
+    expect(nights[0]).toMatchObject({ frames: 5, exposureSec: 0, filters: [] });
+  });
+});
+
+describe('the Moon of a night', () => {
+  it('is full around a full Moon and dark around a new Moon, with or without the imaging times', () => {
+    // Full Moon 2026-10-26, new Moon 2026-11-09.
+    expect(nightMoonPercent('2026-10-25', null, null)).toBeGreaterThan(90);
+    expect(nightMoonPercent('2026-11-08', null, null)).toBeLessThan(10);
+    expect(nightMoonPercent('2026-11-08', '2026-11-08T21:00:00Z', '2026-11-09T03:00:00Z')).toBeLessThan(10);
+    // The telescope's own wall clock, as the library stores it.
+    expect(nightMoonPercent('2026-11-08', '20261108-210000', '20261109-030000')).toBeLessThan(10);
+    expect(nightMoonPercent('2026-11-08', '20261108-210000', '20261109-030000'))
+      .toBe(nightMoonPercent('2026-11-08', new Date(2026, 10, 9, 0, 0).toISOString(), null));
+  });
+
+  it('says nothing for a date it cannot read', () => {
+    expect(nightMoonPercent('someday', null, null)).toBeNull();
+  });
+});
+
+describe('the nights by year', () => {
+  const n = (date: string, exposureSec: number, filter: string | null, telescopeId: string | null = 's1') =>
+    ({ date, telescopeId, frames: 1, exposureSec, filters: [{ filter, exposureSec }] });
+
+  it('adds up each year oldest first, with its filters, telescopes and mean Moon and clouds', () => {
+    const conditions: Record<string, { moonPercent: number | null; cloudPercent: number | null }> = {
+      '2021-01-01': { moonPercent: 10, cloudPercent: 20 },
+      '2021-02-01': { moonPercent: 30, cloudPercent: null },
+    };
+    const years = storyYears([n('2022-03-01', 600, 'Ha', 's2'), n('2021-01-01', 1200, 'Ha'), n('2021-02-01', 600, 'OIII')], d => conditions[d]);
+    expect(years.map(y => y.year)).toEqual(['2021', '2022']);
+    expect(years[0]).toEqual({
+      year: '2021', nights: 2, exposureSec: 1800,
+      filters: [{ filter: 'Ha', exposureSec: 1200 }, { filter: 'OIII', exposureSec: 600 }],
+      telescopeIds: ['s1'], moonPercent: 20, cloudPercent: 20,
+    });
+    // No night of 2022 has its conditions read: the means are unknown, not zero.
+    expect(years[1]).toMatchObject({ nights: 1, telescopeIds: ['s2'], moonPercent: null, cloudPercent: null });
+  });
+});

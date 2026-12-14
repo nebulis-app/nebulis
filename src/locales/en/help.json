@@ -1150,6 +1150,14 @@
     "step3Title": "Print the logbook",
     "step3Body": "On the Logbook page, Print / PDF prints the entries as they are filtered there. In the print dialog, choose Save as PDF for a file.",
     "step3Alt": "The logbook as a printable sheet, night by night",
-    "step3Caption": "Logbook → Print / PDF"
+    "step3Caption": "Logbook → Print / PDF",
+    "step4Title": "An object as a page to keep",
+    "step4Body": "On an object's page, the … menu also has Print as a page: the picture as large as the page allows, what the object is, and the nights spent on it with the Moon and the weather. Above the page, pick the picture, the page size (A4, A5, US Letter or square), a light or dark page, and what it shows. Nothing on it says where you imaged from.",
+    "step4Alt": "An object printed as a page, with its picture, its details and its nights",
+    "step4Caption": "Object page → … → Print as a page",
+    "step5Title": "A book of objects",
+    "step5Body": "In Catalogs, Books puts several objects together as a book: a cover with a picture, the contents with page numbers, an optional introduction, a chapter per object and an index by constellation or catalog. Add objects one by one, or a whole catalog, year or everything imaged at once, then keep your order or sort them by catalog number, first night or constellation. A book is saved, so you can print it again after new nights. For a print shop or a photo-book service, the options above the printed book add a bleed and crop marks, make the page count even, or print the cover apart, and list the pictures that would print under 300 dpi.",
+    "step5Alt": "A book of objects: its cover, contents and a chapter",
+    "step5Caption": "Catalogs → Books"
   }
 }

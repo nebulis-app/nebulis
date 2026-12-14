@@ -40,6 +40,7 @@ import { satelliteRouter } from '../../server/routes/satellite';
 import { liveStackRouter } from '../../server/routes/liveStack';
 import { planRunRouter } from '../../server/routes/planRun';
 import { wishlistRouter } from '../../server/routes/wishlist';
+import { booksRouter } from '../../server/routes/books';
 import { clientMetricsRouter } from '../../server/routes/clientMetrics';
 
 /**
@@ -96,6 +97,7 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/journal', 'journalRouter'],
   ['/dso', 'plannerRouter'], // alias mounted alongside /planner
   ['/wishlist', 'wishlistRouter'],
+  ['/books', 'booksRouter'],
   ['/planned-sessions', 'plannedSessionsRouter'],
   ['/reports', 'reportsRouter'],
   ['/preferences', 'preferencesRouter'],
@@ -147,6 +149,7 @@ const ROUTERS: Record<string, Router> = {
   telescopesRouter,
   uploadsRouter,
   wishlistRouter,
+  booksRouter,
   clientMetricsRouter,
 };
 

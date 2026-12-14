@@ -629,5 +629,86 @@
       "summaryPending_one": "{{total}} Ziel",
       "summaryPending_other": "{{total}} Ziele"
     }
+  },
+  "books": {
+    "title": "Bücher",
+    "backToCatalogs": "Kataloge",
+    "count_one": "Buch",
+    "count_other": "Bücher",
+    "new": "Neues Buch",
+    "empty": "Noch kein Buch. Ein Buch fasst Objekte zusammen: ein Umschlag, das Inhaltsverzeichnis mit Seitenzahlen, eine Einleitung, ein Kapitel pro Objekt und ein Register.",
+    "objects_one": "{{count}} Objekt",
+    "objects_other": "{{count}} Objekte",
+    "changed": "geändert am {{date}}",
+    "print": "Drucken",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleteConfirm": "Das Buch „{{title}}“ löschen? Die Objekte bleiben in Ihrer Bibliothek.",
+    "notFound": "Dieses Buch gibt es nicht mehr.",
+    "defaultTitle": "Mein Buch",
+    "save": "Speichern",
+    "saveFailed": "Das Buch konnte nicht gespeichert werden.",
+    "fields": {
+      "title": "Titel",
+      "subtitle": "Untertitel",
+      "cover": "Umschlag",
+      "coverNone": "Ohne Bild",
+      "coverPicture": "Umschlagbild",
+      "coverDefault": "Das Titelbild des Objekts",
+      "introduction": "Einleitung",
+      "introductionHint": "Optional. Einfacher Text: Eine Leerzeile beginnt einen neuen Absatz.",
+      "order": "Reihenfolge",
+      "index": "Register am Ende",
+      "parts": "Jedes Kapitel zeigt",
+      "objects_one": "{{count}} Objekt im Buch",
+      "objects_other": "{{count}} Objekte im Buch"
+    },
+    "order": {
+      "manual": "Wie in der Liste",
+      "catalog": "Katalognummer",
+      "date": "Erste Nacht",
+      "constellation": "Sternbild"
+    },
+    "indexBy": {
+      "none": "Kein Register",
+      "constellation": "Nach Sternbild",
+      "catalog": "Nach Katalog"
+    },
+    "search": "Objekt zum Hinzufügen suchen",
+    "addOne": "{{name}} hinzufügen",
+    "addFrom": "Auf einmal hinzufügen:",
+    "addAll": "Alles Fotografierte",
+    "catalog": "Katalog",
+    "year": "Jahr",
+    "add": "Hinzufügen",
+    "clear": "Alle entfernen",
+    "sortedOnPrint": "Gedruckt in der gewählten Reihenfolge, nicht wie in dieser Liste.",
+    "noObjects": "Noch kein Objekt: Suchen Sie oben eines, oder fügen Sie einen ganzen Katalog oder ein Jahr hinzu.",
+    "missing": "nicht mehr in der Bibliothek",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "remove": "Aus dem Buch entfernen",
+    "contents": "Inhalt",
+    "introduction": "Einleitung",
+    "index": "Register",
+    "indexOther": "Sonstige",
+    "measuring": "Seiten werden gezählt…",
+    "shop": {
+      "title": "Für eine Druckerei",
+      "bleed": "Beschnittzugabe",
+      "noBleed": "Keine",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Schnittmarken",
+      "even": "Gerade Seitenzahl",
+      "part": "Drucken",
+      "parts": {
+        "all": "Ganzes Buch",
+        "cover": "Nur Umschlag",
+        "inside": "Nur Innenseiten"
+      },
+      "pages_one": "{{count}} Seite",
+      "pages_other": "{{count}} Seiten",
+      "lowRes": "Unter {{dpi}} dpi in ihrer Druckgröße: {{list}}."
+    }
   }
 }

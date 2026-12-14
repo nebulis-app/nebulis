@@ -1150,6 +1150,14 @@
     "step3Title": "Het logboek afdrukken",
     "step3Body": "Op de pagina Logboek drukt Afdrukken / PDF de notities af zoals ze daar gefilterd zijn. Kies in het afdrukvenster Opslaan als pdf voor een bestand.",
     "step3Alt": "Het logboek als afdrukbaar vel, nacht na nacht",
-    "step3Caption": "Logboek → Afdrukken / PDF"
+    "step3Caption": "Logboek → Afdrukken / PDF",
+    "step4Title": "Een object als pagina om te bewaren",
+    "step4Body": "Op de pagina van een object heeft het menu … ook Afdrukken als pagina: de foto zo groot als de pagina toelaat, wat het object is, en de nachten eraan besteed met de maan en het weer. Boven de pagina kiest u de foto, het formaat (A4, A5, US Letter of vierkant), een lichte of donkere pagina, en wat ze toont. Niets erop zegt vanwaar u fotografeerde.",
+    "step4Alt": "Een object afgedrukt als pagina, met de foto, de gegevens en de nachten",
+    "step4Caption": "Objectpagina → … → Afdrukken als pagina",
+    "step5Title": "Een boek met objecten",
+    "step5Body": "Onder Catalogi bundelt Boeken meerdere objecten tot een boek: een omslag met een afbeelding, de inhoudsopgave met paginanummers, een optionele inleiding, een hoofdstuk per object en een register per sterrenbeeld of catalogus. Voeg objecten een voor een toe, of een hele catalogus, een jaar of alles wat gefotografeerd is in één keer, en houd je eigen volgorde of sorteer op catalogusnummer, eerste nacht of sterrenbeeld. Het boek wordt bewaard, zodat je het na nieuwe nachten opnieuw kunt afdrukken.",
+    "step5Alt": "Een boek met objecten: omslag, inhoudsopgave en een hoofdstuk",
+    "step5Caption": "Catalogi → Boeken"
   }
 }

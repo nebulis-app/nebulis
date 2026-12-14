@@ -60,7 +60,7 @@ interface UnobservableEntry {
   reason: string;
 }
 
-type LibraryFilter = 'all' | 'galaxies' | 'nebulae' | 'clusters' | 'comets';
+type LibraryFilter = 'all' | 'galaxies' | 'nebulae' | 'clusters' | 'planets' | 'comets';
 
 /** Default-view size. With no search/filter, only this many popular targets
  *  render. Picked so the DOM stays light on first paint; anything beyond is
@@ -76,15 +76,20 @@ const FILTER_LABEL_KEY: Record<LibraryFilter, string> = {
   galaxies: 'libraryPanel.filterGalaxies',
   nebulae: 'libraryPanel.filterNebulae',
   clusters: 'libraryPanel.filterClusters',
+  planets: 'libraryPanel.filterPlanets',
   comets: 'libraryPanel.filterComets',
 };
 
 /** Chip render order. Object.keys() returns string[], so listing the filters
  *  explicitly keeps the array typed without asserting over Object.keys. */
-const FILTER_ORDER: readonly LibraryFilter[] = ['all', 'galaxies', 'nebulae', 'clusters', 'comets'];
+const FILTER_ORDER: readonly LibraryFilter[] = ['all', 'galaxies', 'nebulae', 'clusters', 'planets', 'comets'];
 
 /** Comets and asteroids: their own tab, never under the deep-sky ones. */
 const isMovingTarget = (t: Pick<PlannerTarget, 'type'>) => t.type === 'Comet' || t.type === 'Asteroid';
+/** Planets: their own tab too, and never under the deep-sky ones. */
+const isPlanetTarget = (t: Pick<PlannerTarget, 'type'>) => t.type === 'Planet';
+/** The tabs whose cards are the list: comets and planets. */
+const isCardTab = (f: LibraryFilter) => f === 'comets' || f === 'planets';
 
 interface LibraryPanelProps {
   targets: PlannerTarget[];
@@ -111,6 +116,10 @@ interface LibraryPanelProps {
   cometsPanel?: (search: { query: string; formId: string; clear: () => void }) => ReactNode;
   /** How many comets the search box leaves on the Comets tab, for the count at the top. */
   cometCount?: (query: string) => number;
+  /** The Planets tab's panel. Omitted hides the tab. */
+  planetsPanel?: (search: { query: string }) => ReactNode;
+  /** How many planets the search box leaves on the Planets tab. */
+  planetCount?: (query: string) => number;
 }
 
 /** How the list is ordered. "Best tonight" is the order Explore uses too (conditions blended with how rewarding the
@@ -144,6 +153,8 @@ export function LibraryPanel({
   onOpenExplore,
   cometsPanel,
   cometCount,
+  planetsPanel,
+  planetCount,
 }: LibraryPanelProps) {
   const { t } = useTranslation('planner');
   const { isDark } = useTheme();
@@ -230,7 +241,8 @@ export function LibraryPanel({
     if (isNarrowing) {
       const matched = sortedTargets.filter(t => {
         if (filter === 'comets' && !isMovingTarget(t)) return false;
-        if (filter !== 'comets' && filter !== 'all' && isMovingTarget(t)) return false;
+        if (filter === 'planets' && !isPlanetTarget(t)) return false;
+        if (!isCardTab(filter) && filter !== 'all' && (isMovingTarget(t) || isPlanetTarget(t))) return false;
         if (filter === 'galaxies' && !typeInClass(t.type, 'galaxy')) return false;
         if (filter === 'nebulae' && !typeInClass(t.type, 'nebula')) return false;
         if (filter === 'clusters' && !typeInClass(t.type, 'cluster')) return false;
@@ -341,6 +353,8 @@ export function LibraryPanel({
             <span className={`truncate text-[0.6875rem] tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {filter === 'comets'
                 ? t('libraryPanel.matches', { count: cometCount?.(deferredQuery.trim()) ?? 0 })
+                : filter === 'planets'
+                ? t('libraryPanel.matches', { count: planetCount?.(deferredQuery.trim()) ?? 0 })
                 : isNarrowing
                 ? (hiddenCount > 0
                     ? t('libraryPanel.matchesOf', { count: afterHide.length, shown: visibleRows.length })
@@ -396,7 +410,7 @@ export function LibraryPanel({
         />
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {FILTER_ORDER.filter(f => f !== 'comets' || cometsPanel).map(f => (
+          {FILTER_ORDER.filter(f => (f !== 'comets' || cometsPanel) && (f !== 'planets' || planetsPanel)).map(f => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -417,7 +431,8 @@ export function LibraryPanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {filter === 'comets' && cometsPanel?.({ query: query.trim(), formId: cometFormId, clear: () => setQuery('') })}
-        {visibleRows.length === 0 && unobservable.length === 0 && filter !== 'comets' && (
+        {filter === 'planets' && planetsPanel?.({ query: query.trim() })}
+        {visibleRows.length === 0 && unobservable.length === 0 && !isCardTab(filter) && (
           <div className={`p-6 text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {t('libraryPanel.noTargetsMatch')}
             {onOpenExplore && (
@@ -427,8 +442,8 @@ export function LibraryPanel({
             )}
           </div>
         )}
-        {/* On the Comets tab the cards are the list: a row as well would show each comet twice. */}
-        {filter !== 'comets' && visibleRows.map(target => (
+        {/* On the Comets and Planets tabs the cards are the list: a row as well would show each one twice. */}
+        {!isCardTab(filter) && visibleRows.map(target => (
           <LibraryRow
             key={target.id}
             target={target}
@@ -451,7 +466,7 @@ export function LibraryPanel({
             onToggleExpand={handleToggleExpand}
           />
         ))}
-        {filter !== 'comets' && hiddenCount > 0 && (
+        {!isCardTab(filter) && hiddenCount > 0 && (
           <div className={`px-3 py-3 text-center text-xs ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
             {t('libraryPanel.moreMatches', { count: hiddenCount })}
           </div>

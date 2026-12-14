@@ -205,6 +205,7 @@
     "orderConditionsTitle": "Ordinati per Condizioni migliori: quanto è ben posizionato un oggetto stanotte",
     "openExploreTitle": "Trova altri oggetti per questa notte in Esplora",
     "findMoreInExplore": "Trova altri in Esplora",
+    "filterPlanets": "Pianeti",
     "filterComets": "Comete"
   },
   "nightStrip": {
@@ -616,6 +617,26 @@
     "monitorFocusWarning": "Se le stelle diventano sfocate, Nebulis interrompe il piano, rifà la messa a fuoco e invia di nuovo il resto. Il telescopio avvia un piano dall'inizio, quindi un oggetto può finire in più di un'immagine. La cronologia mostra tutto ciò che riguarda un oggetto come un'unica esecuzione.",
     "dewHeater": "Fascia anticondensa automatica",
     "dewHeaterHelp": "Accende e spegne da sola la fascia anticondensa in base alle previsioni del sito fino alla fine del piano. Non tocca una fascia già accesa."
+  },
+  "planets": {
+    "loading": "Calcolo della posizione dei pianeti…",
+    "noLocation": "Imposta il tuo sito di osservazione in Impostazioni → Cielo per vedere dove sono i pianeti.",
+    "note": "Il blocco di un pianeta segue il pianeta durante la notte. I pianeti sono luminosi: la Luna non disturba.",
+    "kind": "Pianeta",
+    "name": {
+      "mercury": "Mercurio",
+      "venus": "Venere",
+      "mars": "Marte",
+      "jupiter": "Giove",
+      "saturn": "Saturno",
+      "uranus": "Urano",
+      "neptune": "Nettuno"
+    },
+    "tonight": "Stanotte: fino a {{alt}}° alle {{time}}, magnitudine {{mag}}, {{size}} di diametro",
+    "nextUp": "Non abbastanza alto stanotte. Prossima volta: {{date}}, fino a {{alt}}°",
+    "notUp": "Non abbastanza alto al buio nelle prossime due settimane.",
+    "bestNights": "Notti in cui è abbastanza alto",
+    "nightTitle": "Più alto alle {{time}}"
   },
   "comets": {
     "disabled": "Attiva Comete e asteroidi in Impostazioni → Libreria per vedere dove si trovano.",

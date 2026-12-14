@@ -275,6 +275,46 @@ export const addPlannerComet = (input: string) =>
 export const removePlannerComet = (kind: SmallBodyKind, designation: string) =>
   fetchJSON<{ removed: boolean }>(`/planner/comets/${kind}/${encodeURIComponent(designation)}`, { method: 'DELETE' });
 
+// ── Planets ──
+// Mirrors server/lib/planetPlanner.ts: the same entry shape as a comet's, worked out on the server with no setting.
+
+export type PlanetId = 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune';
+
+export interface Planet {
+  /** Planner target id and block objectId ("Jupiter"). */
+  designation: string;
+  id: PlanetId;
+  label: string;
+  kind: 'planet';
+  libraryObjectId: string | null;
+}
+
+export interface PlanetEntry {
+  body: Planet;
+  status: 'ok';
+  message: null;
+  /** Tonight's planner target, when the planet clears the floor tonight. */
+  target: PlannerTarget | null;
+  nights: BodyNight[];
+  /** Hourly positions over tonight, for a block placed away from the best time. */
+  tonight: EphemerisRow[];
+  /** Apparent diameter tonight, arcseconds. */
+  diameterArcsec: number;
+}
+
+export interface PlanetsResponse {
+  locationSet: boolean;
+  bodies: PlanetEntry[];
+}
+
+export const getPlannerPlanets = (opts?: { date?: string; siteId?: string }) => {
+  const params = new URLSearchParams();
+  if (opts?.date) params.set('date', opts.date);
+  if (opts?.siteId) params.set('siteId', opts.siteId);
+  const qs = params.toString();
+  return fetchJSON<PlanetsResponse>(`/planner/planets${qs ? `?${qs}` : ''}`);
+};
+
 // the same inputs. See server/lib/autoPlan.ts for the canonical algorithm.
 
 export interface AutoPlanRequest {

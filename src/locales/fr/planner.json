@@ -205,6 +205,7 @@
     "orderConditionsTitle": "Trié par Meilleures conditions : la position de la cible cette nuit",
     "openExploreTitle": "Trouver d'autres cibles pour cette nuit dans Explorer",
     "findMoreInExplore": "En trouver d'autres dans Explorer",
+    "filterPlanets": "Planètes",
     "filterComets": "Comètes"
   },
   "nightStrip": {
@@ -616,6 +617,26 @@
     "monitorFocusWarning": "Si les étoiles s'adoucissent, Nebulis arrête le plan, refait la mise au point et renvoie le reste. Le télescope relance un plan depuis le début, donc une cible peut donner plus d'une image. L'historique regroupe tout ce qui vient d'une cible en une seule session.",
     "dewHeater": "Chauffage anti-buée automatique",
     "dewHeaterHelp": "Allume et éteint tout seul le chauffage anti-buée selon les prévisions du site jusqu’à la fin du plan. Un chauffage déjà allumé n’est pas touché."
+  },
+  "planets": {
+    "loading": "Calcul de la position des planètes…",
+    "noLocation": "Indiquez votre site d'observation dans Paramètres → Ciel pour voir où sont les planètes.",
+    "note": "Le bloc d'une planète suit la planète pendant la nuit. Les planètes sont brillantes : la Lune ne les gêne pas.",
+    "kind": "Planète",
+    "name": {
+      "mercury": "Mercure",
+      "venus": "Vénus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturne",
+      "uranus": "Uranus",
+      "neptune": "Neptune"
+    },
+    "tonight": "Cette nuit : jusqu'à {{alt}}° à {{time}}, magnitude {{mag}}, {{size}} de diamètre",
+    "nextUp": "Pas assez haute cette nuit. Prochaine fois : {{date}}, jusqu'à {{alt}}°",
+    "notUp": "Pas assez haute dans l'obscurité au cours des deux prochaines semaines.",
+    "bestNights": "Nuits où elle est assez haute",
+    "nightTitle": "Au plus haut à {{time}}"
   },
   "comets": {
     "disabled": "Activez Comètes et astéroïdes dans Réglages → Bibliothèque pour voir où ils se trouvent.",

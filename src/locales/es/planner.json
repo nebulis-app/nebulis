@@ -205,6 +205,7 @@
     "orderConditionsTitle": "Ordenado por Mejores condiciones: lo bien situado que está un objetivo esta noche",
     "openExploreTitle": "Encontrar más objetivos para esta noche en Explorar",
     "findMoreInExplore": "Encontrar más en Explorar",
+    "filterPlanets": "Planetas",
     "filterComets": "Cometas"
   },
   "nightStrip": {
@@ -616,6 +617,26 @@
     "monitorFocusWarning": "Si las estrellas se ablandan, Nebulis detiene el plan, vuelve a enfocar y envía el resto de nuevo. El telescopio empieza un plan desde el principio, así que un objetivo puede acabar en más de una imagen. El historial muestra todo lo de un objetivo como una sola sesión.",
     "dewHeater": "Calefactor anti-rocío automático",
     "dewHeaterHelp": "Enciende y apaga solo el calefactor anti-rocío según la previsión del sitio hasta que termine el plan. Un calefactor que ya estaba encendido no se toca."
+  },
+  "planets": {
+    "loading": "Calculando dónde están los planetas…",
+    "noLocation": "Indica tu lugar de observación en Configuración → Cielo para ver dónde están los planetas.",
+    "note": "El bloque de un planeta sigue al planeta durante la noche. Los planetas son brillantes: la Luna no les afecta.",
+    "kind": "Planeta",
+    "name": {
+      "mercury": "Mercurio",
+      "venus": "Venus",
+      "mars": "Marte",
+      "jupiter": "Júpiter",
+      "saturn": "Saturno",
+      "uranus": "Urano",
+      "neptune": "Neptuno"
+    },
+    "tonight": "Esta noche: hasta {{alt}}° a las {{time}}, magnitud {{mag}}, {{size}} de diámetro",
+    "nextUp": "No sube lo suficiente esta noche. Próxima: {{date}}, hasta {{alt}}°",
+    "notUp": "No sube lo suficiente en la oscuridad en las próximas dos semanas.",
+    "bestNights": "Noches en que sube lo suficiente",
+    "nightTitle": "Más alto a las {{time}}"
   },
   "comets": {
     "disabled": "Active Cometas y asteroides en Ajustes → Biblioteca para ver dónde están.",

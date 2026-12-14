@@ -1129,6 +1129,70 @@
     },
     "hardware": "Attrezzatura"
   },
+  "objectStory": {
+    "menu": "Stampa come pagina",
+    "menuTitle": "Questo oggetto in una pagina da conservare: la foto, cos'è e le notti dedicate",
+    "makeBook": "Crea un libro…",
+    "makeBookTitle": "Inizia un nuovo libro con questo oggetto in copertina",
+    "options": {
+      "picture": "Foto",
+      "paper": "Formato pagina",
+      "tone": "Colori",
+      "parts": "Cosa mostra la pagina"
+    },
+    "paper": {
+      "a4": "Pagina A4",
+      "a5": "Pagina A5",
+      "letter": "Pagina Letter (USA)",
+      "square": "Pagina quadrata"
+    },
+    "tone": {
+      "light": "Pagina chiara",
+      "dark": "Pagina scura"
+    },
+    "parts": {
+      "picture": "Foto",
+      "about": "L'oggetto",
+      "work": "Notti e integrazione",
+      "conditions": "Luna e meteo",
+      "notes": "Note delle notti"
+    },
+    "noPicture": "Ancora nessuna foto elaborata di questo oggetto.",
+    "about": "L'oggetto",
+    "work": "Il lavoro",
+    "notes": "Note",
+    "facts": {
+      "type": "Tipo",
+      "constellation": "Costellazione",
+      "magnitude": "Magnitudine",
+      "size": "Dimensione apparente",
+      "distance": "Distanza",
+      "ra": "Ascensione retta",
+      "dec": "Declinazione",
+      "alsoKnownAs": "Altri nomi",
+      "nights": "Notti",
+      "integration": "Integrazione",
+      "frames": "Pose",
+      "span": "Dalla prima all'ultima notte",
+      "rig": "Telescopi",
+      "filters": "Per filtro"
+    },
+    "lightYears": "{{value}} anni luce",
+    "noFilter": "Senza filtro",
+    "table": {
+      "night": "Notte",
+      "rig": "Telescopio",
+      "integration": "Integrazione",
+      "moon": "Luna illuminata",
+      "weather": "Meteo",
+      "year": "Anno",
+      "nights": "Notti",
+      "moonMean": "Luna illuminata (media)",
+      "cloudsMean": "Nuvole (media)"
+    },
+    "clouds": "{{percent}} % di nuvole",
+    "humidity": "{{percent}} % di umidità"
+  },
   "rigTrends": {
     "pageTitle": "{{name}} notte dopo notte",
     "pageTitleBare": "La strumentazione notte dopo notte",

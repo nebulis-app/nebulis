@@ -77,6 +77,7 @@ import type { ObservationCardModel } from '../components/objectDetail/Observatio
 import type { AstroObject, ProcessingStatus } from '../types';
 import { opticsLabel } from '../lib/rigLabel';
 import { formatAliases, HERO_ALIAS_LIMIT } from '../lib/formatDesignation';
+import { newBookHref } from '../lib/book';
 
 /**
  * Requested size for the hero's fallback catalog image, when the object has no
@@ -834,6 +835,8 @@ export function ObjectDetail() {
       <TourAnchor id="object-processed" className="block">
       <ObjectHero
         onPrint={() => navigate(`/print/object/${encodeURIComponent(activeObjectId)}`)}
+        onPrintStory={() => navigate(`/print/story/${encodeURIComponent(activeObjectId)}`)}
+        onMakeBook={isAdmin ? () => navigate(newBookHref({ title: displayName, objectIds: [activeObjectId], coverObjectId: activeObjectId })) : null}
         displayName={displayName}
         eyebrow={eyebrow}
         imageSrc={headerImgSrc}

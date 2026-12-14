@@ -325,6 +325,11 @@
         "nights": "Klasyczna",
         "media": "Połączona"
       },
+      "newObjects": {
+        "label": "Oznaczaj nowe obiekty",
+        "description": "Obiekt ma w bibliotece plakietkę Nowy przez tyle dni po swojej pierwszej nocy. 0 wyłącza tę funkcję.",
+        "unit": "dni"
+      },
       "slideshowShowInfo": {
         "label": "Pokazuj informacje o obiekcie",
         "description": "Pokazuje nazwę, typ i odległość podczas wyświetlania zdjęć."

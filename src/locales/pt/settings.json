@@ -320,6 +320,11 @@
         "nights": "Clássica",
         "media": "Combinada"
       },
+      "newObjects": {
+        "label": "Marcar objetos novos",
+        "description": "Um objeto mostra o selo Novo na biblioteca durante este número de dias após sua primeira noite. 0 desativa.",
+        "unit": "dias"
+      },
       "slideshowShowInfo": {
         "label": "Mostrar informações do objeto",
         "description": "Mostra o nome, o tipo e a distância enquanto as imagens passam."

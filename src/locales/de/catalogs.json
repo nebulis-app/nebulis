@@ -52,6 +52,11 @@
       "tagline": "80 schwache, alte planetarische Nebel aus George Abells Palomar-Durchmusterung.",
       "blurb": "George Abell fand diese 80 planetarischen Nebel auf den Palomar-Sky-Survey-Platten; die meisten sind groß und sehr schwach. Sie belohnen OIII-Filter, dunklen Himmel und lange Belichtungen; die Medusa, Abell 31 und Abell 39 sind die Paradestücke."
     },
+    "planetary": {
+      "label": "Planetarische Nebel",
+      "tagline": "130 planetarische Nebel aus den Messier-, NGC- und IC-Katalogen, vom Helixnebel bis zu winzigen sternartigen Scheibchen.",
+      "blurb": "Alle planetarischen Nebel mit einer Messier-, NGC- oder IC-Nummer: der Hantelnebel, der Ringnebel, der Helixnebel, der Katzenaugennebel, der Saturnnebel und der Eskimonebel, dazu viele kleine, helle Objekte, die Abells Liste auslässt. Die meisten sind kompakt und flächenhell; sie eignen sich für lange Brennweiten, kurze Einzelbelichtungen und OIII- und Ha-Filter, auch bei hellem Mond."
+    },
     "berkeley": {
       "label": "Berkeley-Sternhaufen",
       "tagline": "89 alte, lockere offene Sternhaufen aus dem Berkeley-Katalog.",

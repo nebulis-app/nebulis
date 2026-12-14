@@ -52,6 +52,9 @@ test.describe('Catalogs hub', () => {
     // Every program is always shown, counted from the list so a new catalog does not break this test.
     const boards = page.getByRole('link', { name: / catalog, \d[\d,]* of \d[\d,]* objects imaged$/ });
     await expect(boards).toHaveCount(CATALOG_LIST.length);
+    // The NGC, IC and Messier planetaries have their own board next to Abell's.
+    await expect(page.getByRole('link', { name: /^Planetary Nebulas catalog, / })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Abell Planetary Nebulas catalog, / })).toBeVisible();
 
     const view = page.getByRole('group', { name: 'View' });
     await expect(view.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true');

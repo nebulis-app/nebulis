@@ -52,6 +52,11 @@
       "tagline": "80 nebulose planetarie deboli e antiche dalla survey di Palomar di George Abell.",
       "blurb": "George Abell trovò queste 80 planetarie sulle lastre della Palomar Sky Survey, per lo più grandi e molto deboli. Premiano i filtri OIII, i cieli bui e le lunghe esposizioni; la Nebulosa Medusa, Abell 31 e Abell 39 sono le più spettacolari."
     },
+    "planetary": {
+      "label": "Nebulose planetarie",
+      "tagline": "130 nebulose planetarie dai cataloghi Messier, NGC e IC, dalla Elica a minuscoli dischi stellari.",
+      "blurb": "Tutte le nebulose planetarie con un numero Messier, NGC o IC: la Manubrio, l'Anello, l'Elica, l'Occhio di Gatto, la Saturno e l'Eschimese, e molte piccole e luminose che la lista di Abell lascia fuori. Quasi tutte sono compatte e ad alta luminosità superficiale: si adattano a focali lunghe, pose brevi e filtri OIII e Ha, anche con una Luna luminosa."
+    },
     "berkeley": {
       "label": "Ammassi aperti di Berkeley",
       "tagline": "89 ammassi aperti vecchi e radi dal catalogo Berkeley.",

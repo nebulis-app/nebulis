@@ -52,6 +52,11 @@
       "tagline": "80 nebulosas planetarias débiles y antiguas del relevamiento Palomar de George Abell.",
       "blurb": "George Abell encontró estas 80 nebulosas planetarias en las placas del Palomar Sky Survey; muchas son grandes y muy débiles. Recompensan los filtros OIII, cielos oscuros y exposiciones largas; la Medusa, Abell 31 y Abell 39 son las más vistosas."
     },
+    "planetary": {
+      "label": "Nebulosas planetarias",
+      "tagline": "130 nebulosas planetarias de los catálogos Messier, NGC e IC, de la Hélice a diminutos discos estelares.",
+      "blurb": "Todas las nebulosas planetarias con número Messier, NGC o IC: la Dumbbell, el Anillo, la Hélice, el Ojo de Gato, la Saturno y la Esquimal, y muchas pequeñas y brillantes que la lista de Abell deja fuera. La mayoría son compactas y de alto brillo superficial, así que van bien con focales largas, subexposiciones cortas y filtros OIII y Ha, incluso con una Luna brillante."
+    },
     "berkeley": {
       "label": "Cúmulos abiertos Berkeley",
       "tagline": "89 cúmulos abiertos antiguos y dispersos del catálogo Berkeley.",

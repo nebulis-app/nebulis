@@ -86,6 +86,15 @@ export const CATALOG_LIST: CatalogMeta[] = [
     heroIds: ['Abell39', 'Abell21', 'Abell31', 'Abell35'],
   },
   {
+    id: 'planetary',
+    labelKey: 'catalogMeta.planetary.label',
+    credit: '1888 · J. L. E. Dreyer',
+    total: 130,
+    taglineKey: 'catalogMeta.planetary.tagline',
+    blurbKey: 'catalogMeta.planetary.blurb',
+    heroIds: ['NGC7293', 'M27', 'NGC6543', 'M57'],
+  },
+  {
     id: 'berkeley',
     labelKey: 'catalogMeta.berkeley.label',
     credit: '1958 · Lynga & Alter',

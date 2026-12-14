@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Planetary nebulas catalog:** a new board in **Catalogs** lists the 130 planetary nebulas with a Messier, NGC or IC number, from the Helix and the Dumbbell to tiny bright disks, with your progress like every other catalog. It sits next to Abell, whose 80 planetaries are mostly large and faint. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

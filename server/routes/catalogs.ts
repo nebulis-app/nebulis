@@ -17,6 +17,7 @@ import { HERSCHEL400_IDS } from '../lib/herschel400Catalog.js';
 import { SHARPLESS_CATALOG } from '../lib/sharplessCatalog.js';
 import { RASC_FINEST_IDS } from '../lib/rascCatalog.js';
 import { ABELL_IDS } from '../lib/abellCatalog.js';
+import { PLANETARY_NEBULA_IDS } from '../lib/planetaryNebulaCatalog.js';
 import { BERKELEY_IDS } from '../lib/berkeleyCatalog.js';
 import { VDB_IDS } from '../lib/vdbCatalog.js';
 import { BARNARD_IDS } from '../lib/barnardCatalog.js';
@@ -86,6 +87,13 @@ const CATALOG_CONFIGS: Record<string, CatalogDef> = {
     label: 'Abell Planetary Nebulas',
     buildIds(): string[] {
       return [...ABELL_IDS];
+    },
+  },
+  planetary: {
+    label: 'Planetary Nebulas',
+    buildIds(): string[] {
+      // Catalog order: Messier, then NGC, then IC.
+      return [...PLANETARY_NEBULA_IDS];
     },
   },
   berkeley: {

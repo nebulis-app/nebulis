@@ -52,6 +52,11 @@
       "tagline": "80 zwakke, oude planetaire nevels uit George Abells Palomar-survey.",
       "blurb": "George Abell vond deze 80 planetaire nevels op Palomar Sky Survey-platen; ze zijn vaak groot en zeer zwak. Ze belonen OIII-filters, een donkere hemel en lange belichtingen; de Medusa, Abell 31 en Abell 39 zijn de pronkstukken."
     },
+    "planetary": {
+      "label": "Planetaire nevels",
+      "tagline": "130 planetaire nevels uit de Messier-, NGC- en IC-catalogi, van de Helixnevel tot piepkleine stervormige schijfjes.",
+      "blurb": "Alle planetaire nevels met een Messier-, NGC- of IC-nummer: de Halternevel, de Ringnevel, de Helixnevel, de Kattenoognevel, de Saturnusnevel en de Eskimonevel, en veel kleine, heldere die de lijst van Abell overslaat. De meeste zijn compact en hebben een hoge oppervlaktehelderheid, dus ze passen bij een lange brandpuntsafstand, korte opnames en OIII- en Ha-filters, zelfs bij een heldere maan."
+    },
     "berkeley": {
       "label": "Berkeley open clusters",
       "tagline": "89 oude, losse open clusters uit de Berkeley-catalogus.",

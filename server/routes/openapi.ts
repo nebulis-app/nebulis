@@ -5246,7 +5246,7 @@ export const spec = {
       get: {
         summary: 'Catalog progress',
         tags: ['Catalog'],
-        description: 'Every object in the named catalog with whether it has been imaged, including objects credited only because they sat in another object\u2019s frame. Catalogs: messier, caldwell, herschel400, sharpless, rasc, abell, berkeley, vdb, barnard, arp, ldn, lbn.',
+        description: 'Every object in the named catalog with whether it has been imaged, including objects credited only because they sat in another object\u2019s frame. Catalogs: messier, caldwell, herschel400, sharpless, rasc, abell, planetary, berkeley, vdb, barnard, arp, ldn, lbn.',
         parameters: [subIdParam('catalog')],
         responses: {
           200: jsonResponse('Progress and per-object rows', 'CatalogProgress'),

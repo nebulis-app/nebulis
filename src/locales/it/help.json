@@ -1150,6 +1150,10 @@
     "step3Title": "Stampa il diario",
     "step3Body": "Nella pagina Diario, Stampa / PDF stampa le voci così come sono filtrate lì. Nella finestra di stampa, scegli Salva come PDF per ottenere un file.",
     "step3Alt": "Il diario come foglio stampabile, notte per notte",
-    "step3Caption": "Diario → Stampa / PDF"
+    "step3Caption": "Diario → Stampa / PDF",
+    "step4Title": "Un oggetto in una pagina da conservare",
+    "step4Body": "Nella pagina di un oggetto, il menu … ha anche Stampa come pagina: la foto grande quanto la pagina permette, cos'è l'oggetto e le notti dedicate, con la Luna e il meteo. Sopra la pagina scegli la foto, il formato (A4, A5, Letter USA o quadrato), una pagina chiara o scura e cosa mostra. Niente indica da dove hai fotografato.",
+    "step4Alt": "Un oggetto stampato come pagina, con la foto, i dati e le notti",
+    "step4Caption": "Pagina dell'oggetto → … → Stampa come pagina"
   }
 }

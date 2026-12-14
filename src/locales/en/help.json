@@ -1150,6 +1150,10 @@
     "step3Title": "Print the logbook",
     "step3Body": "On the Logbook page, Print / PDF prints the entries as they are filtered there. In the print dialog, choose Save as PDF for a file.",
     "step3Alt": "The logbook as a printable sheet, night by night",
-    "step3Caption": "Logbook → Print / PDF"
+    "step3Caption": "Logbook → Print / PDF",
+    "step4Title": "An object as a page to keep",
+    "step4Body": "On an object's page, the … menu also has Print as a page: the picture as large as the page allows, what the object is, and the nights spent on it with the Moon and the weather. Above the page, pick the picture, the page size (A4, A5, US Letter or square), a light or dark page, and what it shows. Nothing on it says where you imaged from.",
+    "step4Alt": "An object printed as a page, with its picture, its details and its nights",
+    "step4Caption": "Object page → … → Print as a page"
   }
 }

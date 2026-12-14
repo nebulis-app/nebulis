@@ -125,6 +125,11 @@
     "export": "ObjectReport"
   },
   {
+    "path": "/print/story/:objectId",
+    "module": "./pages/print/ObjectStory",
+    "export": "ObjectStory"
+  },
+  {
     "path": "/settings",
     "module": "./pages/Settings",
     "export": "SettingsPage"

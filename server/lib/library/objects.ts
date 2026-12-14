@@ -2220,6 +2220,7 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
       subFramesUrl: null,
       sessionCount: sessions.length,
       projectArchiveCount: projectArchiveCountByObject.get(obj.objectId) ?? 0,
+      firstSessionDate: sessions.filter(d => d && d !== 'unknown').sort().at(0) ?? null,
       lastSessionDate: sessions.filter(d => d && d !== 'unknown').sort().at(-1) ?? null,
       lastImport: obj.lastImport,
       source: 'local' as const, // `as const` is a type-preserving literal widening — not a type assertion.

@@ -107,6 +107,8 @@ export interface Settings {
   cometEphemerides: boolean;
   /** Settings → Library: the stacked signal-to-noise that counts as a clean result. */
   snrGoal: number;
+  /** Days an object stays marked New in the library after its first night; 0 = no badge. */
+  libraryNewDays: number;
   /** Admin opt-in: serve the PixInsight update repository at /plugins/pixinsight/. Default off. */
   pixinsightEnabled: boolean;
   /** Object page layout: 'nights' (grid of observations) or 'media' (every picture on one page). Default 'nights'. */
@@ -163,6 +165,8 @@ export interface AstroObject {
    *  0/absent for an object with none. Batched server-side the same way
    *  sessionCount is, not a per-object query. */
   projectArchiveCount?: number;
+  /** The night (YYYY-MM-DD) of the object's first session. */
+  firstSessionDate?: string | null;
   lastSessionDate?: string | null;
   lastImport?: string;
   source?: 'local' | 'smb';

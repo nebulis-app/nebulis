@@ -1,4 +1,10 @@
 # Changelog
+## Unreleased
+### New
+- **Polish and Brazilian Portuguese:** Nebulis now speaks Polski and Português (Brasil). Pick one in the language menu; alerts can be sent in either too. (thanks [@jjmartres](https://github.com/jjmartres))
+- **New objects in the library:** an object whose first night is recent shows a New badge on its card, and a New button lists only those. "Newest first night" joins the sort options. How long an object stays new is set in **Settings → Library** (7 days by default, 0 turns it off). (thanks [@jjmartres](https://github.com/jjmartres))
+- **Best months in the Planner:** a target's card in the Planner now shows the same 12-month chart as the catalog, with its highest altitude during darkness each month and its best months, so you can tell a target that is low tonight from one you can never shoot. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

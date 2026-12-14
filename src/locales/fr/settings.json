@@ -315,6 +315,11 @@
         "nights": "Classique",
         "media": "Combinée"
       },
+      "newObjects": {
+        "label": "Marquer les nouveaux objets",
+        "description": "Un objet porte un badge Nouveau dans la bibliothèque pendant ce nombre de jours après sa première nuit. 0 le désactive.",
+        "unit": "jours"
+      },
       "slideshowShowInfo": {
         "label": "Afficher les informations de l'objet",
         "description": "Affiche le nom, le type et la distance pendant la lecture des images."

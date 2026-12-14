@@ -7,6 +7,7 @@ import { toggleFavorite, getLibraryObjectThumbnailUrl } from '../lib/api/library
 import type { TelescopeProfile } from '../lib/api/telescopes';
 import type { AstroObject } from '../types';
 import { processingStatusLabel } from '../lib/processingStatus';
+import { formatDate } from '../lib/formatLocale';
 import { useTheme } from '../hooks/useTheme';
 import { nightSafeColor } from '../lib/nightSafeColor';
 import { LibraryIntegrationRemainingChips } from './planner/IntegrationRemainingChips';
@@ -22,6 +23,8 @@ interface ObjectCardProps {
   telescopes: TelescopeProfile[];
   /** Dense grid: square-ish preview, name only, no type/session chips. */
   compact?: boolean;
+  /** First night within Settings → Library → "Mark new objects": shows the New pill. Worked out by the page. */
+  isNew?: boolean;
 }
 
 /** The type is a quiet label with one small class dot, not a filled badge in
@@ -46,7 +49,13 @@ function getTypeDot(type: string, isDark: boolean): string {
   return isDark ? TYPE_DOT[cls].dark : TYPE_DOT[cls].light;
 }
 
-export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes, compact = false }: ObjectCardProps) {
+/** A night (YYYY-MM-DD) as a local date in the reader's language; the raw text when it is not a date. */
+function formatNight(night: string): string {
+  const [y, m, d] = night.split('-').map(Number);
+  return y && m && d ? formatDate(new Date(y, m - 1, d), { day: 'numeric', month: 'short', year: 'numeric' }) : night;
+}
+
+export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes, compact = false, isNew = false }: ObjectCardProps) {
   const { isNight } = useTheme();
   const { t } = useTranslation('library');
   // Other names for the same object, so a card called "NGC188" can still be
@@ -195,6 +204,16 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
               pure noise, same reasoning the session-count line already
               follows. Always visible (not hover-gated like the heart above):
               this is a status to be seen at a glance, not an action to keep quiet. */}
+          {/* New: the first night is recent (see lib/newObjects.ts). Same glass pill as the status, in the accent
+              color, so a fresh target stands out without a second visual language on the card. */}
+          {isNew && (
+            <span
+              className="px-2 py-1 rounded-full text-[0.6875rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset bg-accent-500/20 text-accent-300 ring-accent-400/30"
+              title={object.firstSessionDate ? t('objectCard.newSince', { date: formatNight(object.firstSessionDate) }) : undefined}
+            >
+              {t('objectCard.new')}
+            </span>
+          )}
           {object.processingStatus && object.processingStatus !== 'unprocessed' && (
             <span
               className={`px-2 py-1 rounded-full text-[0.6875rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset ${

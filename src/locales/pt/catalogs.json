@@ -1,0 +1,645 @@
+{
+  "catalogBoard": {
+    "loadFailed": "Não foi possível carregar o catálogo. Tente atualizar.",
+    "noSearchMatch": "Nenhum objeto deste catálogo corresponde a essa busca.",
+    "noneImaged": "Você ainda não fotografou nenhum destes objetos.",
+    "allImaged": "Todos os objetos desta seleção já foram fotografados.",
+    "nothingToShow": "Nada a mostrar com os filtros atuais.",
+    "clearFilters": "Limpar filtros",
+    "noneObservable": "Nenhum objeto deste catálogo é observável do seu local na altitude mínima atual.",
+    "catalogs": "Catálogos",
+    "imaged": "Fotografados",
+    "planTonightTitle": "Planejar esta noite com objetos {{label}} ainda não fotografados",
+    "planTonight": "Planejar esta noite",
+    "inFrameNote_one": "Inclui {{count}} fotografado no quadro de outro objeto",
+    "inFrameNote_many": "Inclui {{count}} fotografados nos quadros de outros objetos",
+    "inFrameNote_other": "Inclui {{count}} fotografados nos quadros de outros objetos",
+    "myCatalog": "Meu catálogo {{label}}"
+  },
+  "catalogsHero": {
+    "closest": "Mais perto de concluir",
+    "imaged": "Fotografados",
+    "catalogObjects": "Objetos do catálogo",
+    "title": "Catálogos"
+  },
+  "catalogMeta": {
+    "messier": {
+      "label": "Messier",
+      "tagline": "110 objetos brilhantes registrados por um caçador de cometas que vivia os confundindo com cometas.",
+      "blurb": "Messier registrou estas 110 manchas difusas enquanto caçava cometas, para parar de confundi-las com cometas novos. Todos os objetos são brilhantes o bastante para um telescópio pequeno, o que faz desta a lista que a maioria dos astrofotógrafos termina primeiro."
+    },
+    "caldwell": {
+      "label": "Caldwell",
+      "tagline": "109 objetos de destaque que Messier deixou de fora, ordenados por declinação e indo até o extremo sul.",
+      "blurb": "Patrick Moore escolheu 109 objetos brilhantes que Messier deixou de fora, ordenados por declinação e avançando bem no céu austral. Espere alvos que a lista Messier não tem, como o Véu, a Hélice e o Aglomerado Duplo."
+    },
+    "herschel400": {
+      "label": "Herschel 400",
+      "tagline": "400 objetos mais fracos das próprias varreduras de William Herschel. O passo natural depois do Messier.",
+      "blurb": "400 objetos tirados das próprias varreduras do céu de William Herschel, escolhidos como o desafio natural depois do Messier. Mais fracos, menores e em sua maioria galáxias, recompensam longas integrações e céus escuros."
+    },
+    "sharpless": {
+      "label": "Sharpless",
+      "tagline": "313 nuvens de hidrogênio brilhante, as nebulosas de emissão por trás de muitos nomes conhecidos do céu.",
+      "blurb": "Stewart Sharpless catalogou 313 regiões HII a partir das placas do levantamento do céu da National Geographic. São as nuvens de hidrogênio-alfa que quem fotografa em banda estreita persegue: grandes, fracas e cheias de estrutura. Algumas têm nomes conhecidos, como a Caverna, o Mago e o Pacman, mas muitas são campos sem nome esperando uma longa exposição."
+    },
+    "rasc": {
+      "label": "RASC Finest NGC",
+      "tagline": "110 tesouros NGC escolhidos pela Royal Astronomical Society of Canada, sem sobreposição com o Messier.",
+      "blurb": "A lista RASC Finest NGC é a resposta da sociedade canadense ao Messier: 110 dos melhores objetos NGC fora do Messier, do Aglomerado Duplo à Galáxia do Escultor. É antes de tudo uma lista visual, mas todo objeto também é um ótimo alvo fotográfico, e um telescópio de 200 mm é a recomendação tradicional."
+    },
+    "abell": {
+      "label": "Nebulosas planetárias de Abell",
+      "tagline": "80 nebulosas planetárias fracas e antigas do levantamento de Palomar de George Abell.",
+      "blurb": "George Abell encontrou estas 80 planetárias nas placas do Palomar Sky Survey, em sua maioria grandes e muito fracas. Elas recompensam filtros OIII, céus escuros e longas exposições; a Medusa, Abell 31 e Abell 39 são as mais vistosas."
+    },
+    "berkeley": {
+      "label": "Aglomerados abertos de Berkeley",
+      "tagline": "89 aglomerados abertos velhos e esparsos do catálogo Berkeley.",
+      "blurb": "O catálogo Berkeley reúne aglomerados abertos velhos encontrados nas placas de Palomar, muitas vezes soltos e fracos. São alvos visuais sutis e projetos fotográficos incomuns, com Berkeley 17 entre os aglomerados abertos mais antigos conhecidos."
+    },
+    "vdb": {
+      "label": "Nebulosas de reflexão de van den Bergh",
+      "tagline": "158 nebulosas de reflexão: poeira iluminada de azul por uma estrela próxima.",
+      "blurb": "Sidney van den Bergh listou cada estrela que encontrou iluminando uma nuvem de poeira nas placas do Palomar Sky Survey. Estas nebulosas azuis combinam com fotografia em banda larga e céus escuros; a Nebulosa Íris (vdB 139), M78 (vdB 59) e a Nebulosa Fantasma (vdB 141) são as mais vistosas."
+    },
+    "barnard": {
+      "label": "Nebulosas escuras de Barnard",
+      "tagline": "349 nuvens escuras de poeira que encobrem a Via Láctea atrás delas.",
+      "blurb": "E. E. Barnard catalogou estes objetos escuros a partir de suas fotografias de campo amplo da Via Láctea. A maioria é grande e precisa de uma distância focal curta, um campo rico em estrelas e um céu escuro; a Cabeça de Cavalo (B33), a Serpente (B72) e o E de Barnard (B142 e B143) são os clássicos."
+    },
+    "arp": {
+      "label": "Galáxias peculiares de Arp",
+      "tagline": "338 galáxias deformadas, rasgadas ou fundidas por suas vizinhas.",
+      "blurb": "Halton Arp reuniu galáxias de formas estranhas, a maioria flagrada em interações, para estudar como as galáxias se formam. Muitas são pequenas e pedem uma distância focal longa; o Rodamoinho (Arp 85), as Antenas (Arp 244) e o Quinteto de Stephan (Arp 319) são as famosas."
+    },
+    "ldn": {
+      "label": "Nebulosas escuras de Lynds",
+      "tagline": "1.787 nuvens escuras mapeadas em todo o Palomar Sky Survey.",
+      "blurb": "Beverly Lynds mediu cada nuvem escura que conseguiu ver nas placas de Palomar e classificou sua opacidade de 1 a 6. A maioria é fraca e grande, melhor em banda larga com campo amplo sob céu escuro; LDN 1622 em Órion e LDN 1251 em Cefeu são as favoritas."
+    },
+    "lbn": {
+      "label": "Nebulosas brilhantes de Lynds",
+      "tagline": "1.125 nuvens de gás e poeira que brilham ou refletem luz.",
+      "blurb": "O catálogo complementar de Beverly Lynds lista as nebulosas brilhantes das placas de Palomar, classificadas de 1 (mais brilhante) a 6. Muitas são bem conhecidas por outros números; as demais são manchas fracas que recompensam longas exposições, como LBN 437 em Lacerta."
+    }
+  },
+  "objectClass": {
+    "galaxy": "Galáxias",
+    "nebula": "Nebulosas",
+    "cluster": "Aglomerados",
+    "other": "Outros"
+  },
+  "catalogRow": {
+    "objects": "Objetos",
+    "imaged": "Fotografados",
+    "toGo": "Faltam",
+    "sessions": "Sessões",
+    "view": "Exibição",
+    "grid": "Grade",
+    "list": "Lista"
+  },
+  "catalogPanel": {
+    "nothingImaged": "Nada fotografado ainda",
+    "ariaLabel": "Catálogo {{label}}, {{imaged}} de {{total}} objetos fotografados",
+    "objectsCount_one": "{{count}} objeto",
+    "objectsCount_many": "{{count}} objetos",
+    "objectsCount_other": "{{count}} objetos",
+    "loadingProgress": "Carregando progresso",
+    "imagedOfTotal": "{{imaged}} de {{total}} fotografados",
+    "complete": "Completo",
+    "toGo_one": "Falta {{count}}",
+    "toGo_many": "Faltam {{count}}",
+    "toGo_other": "Faltam {{count}}",
+    "openBoard": "Abrir quadro",
+    "myCatalog": "Meu {{label}}",
+    "myCatalogAria_one": "Meu catálogo {{label}}, {{count}} imagem",
+    "myCatalogAria_many": "Meu catálogo {{label}}, {{count}} imagens",
+    "myCatalogAria_other": "Meu catálogo {{label}}, {{count}} imagens",
+    "myCatalogShort": "Meu catálogo"
+  },
+  "catalogTile": {
+    "imagedAriaLabel": "{{id}}, {{name}}, fotografado",
+    "notImagedAriaLabel": "{{id}}, {{name}}, ainda não fotografado",
+    "magnitude": "mag {{value}}",
+    "sessionCount_one": "{{count}} sessão",
+    "sessionCount_many": "{{count}} sessões",
+    "sessionCount_other": "{{count}} sessões",
+    "addToWishlist": "Adicionar à lista de desejos",
+    "removeFromWishlist": "Remover da lista de desejos",
+    "addToWishlistAriaLabel": "Adicionar {{name}} à lista de desejos",
+    "removeFromWishlistAriaLabel": "Remover {{name}} da lista de desejos",
+    "inFrame": "Em {{host}}",
+    "inFrameAriaLabel": "{{id}}, {{name}}, fotografado no mesmo quadro que {{host}}"
+  },
+  "catalogToolbar": {
+    "filterAll": "Todos",
+    "filterImaged": "Fotografados",
+    "filterRemaining": "Restantes",
+    "sortCatalogOrder": "Ordem do catálogo",
+    "sortName": "Nome",
+    "sortBrightestFirst": "Mais brilhantes primeiro",
+    "sortConstellation": "Constelação",
+    "sortFrameFit": "Melhor encaixe no quadro",
+    "filterByStatus": "Filtrar por status de fotografia",
+    "objectsCount_one": "{{count}} objeto",
+    "objectsCount_many": "{{count}} objetos",
+    "objectsCount_other": "{{count}} objetos",
+    "shownOfTotal": "{{shown}} de {{total}} exibidos",
+    "searchPlaceholder": "Buscar nome, id, constelação",
+    "searchAriaLabel": "Buscar neste catálogo",
+    "clearSearch": "Limpar busca",
+    "sortObjects": "Ordenar objetos",
+    "observableOnly": "Sobe acima de {{deg}}°",
+    "observableOnlyHelp": "Ocultar objetos que nunca sobem acima de {{deg}}° no seu local",
+    "observableOnlyNoLocation": "Defina a localização de um local para filtrar por visibilidade",
+    "filters": "Filtros",
+    "filterType": "Tipo",
+    "allTypes": "Todos os tipos"
+  },
+  "catalogObjectModal": {
+    "minAltLabel": "mín. {{deg}}°",
+    "maxAltitudeHeading": "Altitude máxima durante a escuridão, próximos 12 meses",
+    "bestSingle": "Melhor: {{date}}",
+    "bestRange": "Melhor: {{start}} – {{end}}",
+    "monthAltitude": "{{label}}: {{deg}}°",
+    "monthBelowHorizon": "{{label}}: abaixo do horizonte",
+    "previousObject": "Objeto anterior",
+    "nextObject": "Próximo objeto",
+    "imagedSessions_one": "Fotografado ({{count}} sessão)",
+    "imagedSessions_many": "Fotografado ({{count}} sessões)",
+    "imagedSessions_other": "Fotografado ({{count}} sessões)",
+    "mag": "Mag {{value}}",
+    "raDec": "AR {{ra}}h · Dec {{dec}}°",
+    "close": "Fechar",
+    "viewLargerImage": "Ver imagem maior",
+    "referenceImageAlt": "Imagem de referência de {{id}}",
+    "noDescription": "Nenhuma descrição disponível.",
+    "wikipedia": "Wikipédia",
+    "belowMinimumAltitude": "Este objeto fica abaixo da sua altitude mínima ({{deg}}°) durante a escuridão o ano todo na sua localização.",
+    "setLocationForWindow": "Defina sua localização em Configurações para ver a melhor janela de captura para o seu céu.",
+    "notVisibleTonight": "Este objeto fica abaixo do horizonte a noite toda na sua localização, então você não pode vê-lo esta noite.",
+    "viewObservations": "Ver observações",
+    "notVisibleTitle": "Este objeto não está visível da sua localização esta noite.",
+    "openInPlanner": "Abrir no Planejador",
+    "framingButton": "Enquadramento e mosaico",
+    "framingButtonTitle": "Veja como este objeto fica enquadrado no seu telescópio e planeje um mosaico",
+    "addToWishlist": "Adicionar à lista de desejos",
+    "removeFromWishlist": "Remover da lista de desejos",
+    "imagedInFrame": "Fotografado no quadro de {{host}}"
+  },
+  "filterRecommendations": {
+    "heading": "Filtros recomendados",
+    "colorRig": "Colorida",
+    "monoRig": "Mono",
+    "unknown": {
+      "label": "LRGB de banda larga",
+      "short": "LRGB",
+      "rationale": "Não há orientação de filtro para este tipo de objeto, então LRGB de banda larga é a escolha segura."
+    },
+    "keys": {
+      "no-filter": {
+        "label": "Sem filtro",
+        "short": "Nenhum",
+        "rationale": "A luz aqui se espalha por todo o espectro, então um filtro só custaria sinal."
+      },
+      "no-filter-lrgb": {
+        "label": "Sem filtro (banda larga)",
+        "short": "Sem filtro",
+        "rationale": "Uma câmera colorida já registra cor em banda larga, então fotografe sem filtro (no máximo um UV/IR cut). Um filtro de banda estreita rejeitaria a maior parte da luz deste objeto."
+      },
+      "lrgb": {
+        "label": "LRGB de banda larga",
+        "short": "LRGB",
+        "rationale": "LRGB padrão: luminância para os detalhes, RGB para a cor. A banda estreita acrescenta pouco para este tipo de objeto."
+      },
+      "luminance": {
+        "label": "Filtro de luminância ou clear",
+        "short": "Lum",
+        "rationale": "Comece com luminância para os detalhes e só acrescente Ha ou OIII se o seu céu tiver muita poluição luminosa ou se você quiser mais contraste."
+      },
+      "ha-dual": {
+        "label": "Ha ou banda estreita dupla",
+        "short": "Ha/NB duplo",
+        "rationale": "O Ha realça os detalhes de emissão, e um filtro de dupla passagem como o L-Extreme ou o Duo-Band também reduz a poluição luminosa em um equipamento com câmera colorida."
+      },
+      "ha-oiii": {
+        "label": "Ha e OIII",
+        "short": "Ha+OIII",
+        "rationale": "Tanto o Ha quanto o OIII trazem sinal real neste objeto, então fotografar os dois revela toda a estrutura em duas cores."
+      },
+      "oiii-ha": {
+        "label": "OIII primeiro, depois Ha",
+        "short": "OIII+Ha",
+        "rationale": "O OIII é a linha dominante aqui, e o Ha completa o envelope externo e os filamentos."
+      },
+      "sho": {
+        "label": "SHO (paleta Hubble)",
+        "short": "SHO",
+        "rationale": "SII, Ha e OIII mostram estruturas diferentes neste objeto, e a paleta Hubble aproveita ao máximo os três."
+      }
+    }
+  },
+  "catalogPlanModal": {
+    "tonight": "esta noite",
+    "close": "Fechar",
+    "title": "Planejar esta noite · {{catalogLabel}}",
+    "subtitle": "Os objetos {{catalogLabel}} que você ainda não fotografou e que sobem mais alto na noite de {{nightLabel}}, escolhidos para ficar longe da Lua ({{moonPct}}% iluminada). Escolha quantos incluir e nós os distribuímos ao longo da janela escura.",
+    "noDarkWindow": "Nenhuma janela escura disponível para sua localização agora.",
+    "allImagedNiceWork": "Você já fotografou todos os objetos deste catálogo. Muito bem.",
+    "noPlannableCoords": "Nenhum dos objetos restantes deste catálogo tem coordenadas que possamos usar para planejar.",
+    "howManyObjects": "Quantos objetos?",
+    "leftCount": "{{count}} de {{total}} restantes",
+    "buildingPlan": "Montando o plano…",
+    "buildFailed": "Não foi possível montar um plano. Verifique sua conexão e tente abrir de novo.",
+    "nothingClears": "Nada neste catálogo fica longe da Lua e sobe o bastante nesta noite.",
+    "moonDown": "Lua abaixo do horizonte",
+    "awayDeg": "a {{deg}}°",
+    "cancel": "Cancelar",
+    "creating": "Criando…",
+    "createPlan": "Criar plano ({{count}})"
+  },
+  "framingModal": {
+    "angularSizeUnknown": "Tamanho angular desconhecido",
+    "fitsInSingleFrame": "Cabe em um único quadro",
+    "needsMosaic": "Precisa de um mosaico {{cols}} × {{rows}} para ser capturado por inteiro",
+    "fitFits": "Cabe",
+    "fitFitsLabel": "Cabe com folga em um único quadro",
+    "fitTight": "Corte justo",
+    "fitTightLabel": "Cabe, mas ocupa a maior parte do quadro. Pouco espaço para girar ou recortar.",
+    "fitTiny": "Pequeno",
+    "fitTinyLabel": "Cabe com sobra. Vai parecer pequeno no quadro.",
+    "customLabel": "Personalizado",
+    "decreaseLabel": "Diminuir {{label}}",
+    "increaseLabel": "Aumentar {{label}}",
+    "title": "Enquadramento e mosaico",
+    "close": "Fechar",
+    "skyFieldAlt": "Campo do céu ao redor de {{objectName}}",
+    "skyImageUnavailable": "Imagem do céu indisponível",
+    "fetchingImage": "Buscando imagem",
+    "frameRotation": "Rotação do quadro",
+    "reset": "Redefinir",
+    "telescope": "Telescópio",
+    "customOption": "Personalizado (focal + sensor)…",
+    "opticsMm": "Óptica (mm)",
+    "focal": "Distância focal",
+    "sensorW": "Largura do sensor",
+    "sensorH": "Altura do sensor",
+    "yourTelescopes": "Seus telescópios",
+    "builtInModels": "Modelos incluídos",
+    "savedRigs": "Seus equipamentos salvos",
+    "noOpticsWarning": "{{name}} não tem configuração óptica salva, então este é um quadro genérico provisório. Adicione uma (distância focal + tamanho do sensor) em Configurações → Telescópios → Editar para um quadro preciso.",
+    "pixelSize": "Tamanho do pixel (µm)",
+    "optionalPlaceholder": "opcional",
+    "customOpticsHint": "Salve como uma predefinição com nome abaixo para reutilizá-la aqui depois. Para um equipamento que você também vai usar em outras partes do Nebulis, adicione-o uma vez em Configurações → Telescópios → Editar e escolha-o na lista acima. O tamanho do pixel é opcional: ele só alimenta a escala de placa mostrada abaixo.",
+    "rigNamePlaceholder": "Nome do equipamento",
+    "confirmSaveRig": "Salvar predefinição",
+    "cancel": "Cancelar",
+    "updateRig": "Atualizar \"{{name}}\"",
+    "rigUpdated": "Atualizado",
+    "rigSaved": "Salvo",
+    "saveRigAsNew": "Salvar como nova",
+    "saveRigAs": "Salvar como predefinição…",
+    "deleteRig": "Excluir predefinição",
+    "deleteRigConfirm": "Excluir a predefinição salva \"{{name}}\"? Isso não pode ser desfeito.",
+    "plateScale": "Escala de placa",
+    "plateScaleValue": "{{value}}″/px",
+    "verdict": "Veredito",
+    "mosaic": "Mosaico",
+    "nativeMosaic": "Mosaico do telescópio",
+    "nativeMosaicOff": "Desligado",
+    "nativeMosaicHint": "O próprio telescópio distribui os painéis. O quadro na prévia mostra a área que ele vai cobrir.",
+    "autoFitTitle": "Definir o menor mosaico que cobre este objeto",
+    "autoFit": "Ajuste automático",
+    "columns": "Colunas",
+    "rows": "Linhas",
+    "overlap": "Sobreposição",
+    "frameFov": "Campo do quadro",
+    "coverage": "Cobertura",
+    "tiles": "Painéis",
+    "objectSize": "Tamanho do objeto",
+    "saveFraming": "Salvar enquadramento nesta sessão",
+    "framingSaved": "Salvo",
+    "fovDisclaimer": "Os valores de campo de visão são aproximados. Telescópios inteligentes são altazimutais, então o ângulo real do quadro gira durante uma sessão.",
+    "imageNow": "Fotografar agora",
+    "imageMosaic": "Fotografar agora em {{scale}}",
+    "skyOrientation": "Orientação do céu",
+    "skyAsItSits": "Como está agora",
+    "northUp": "Norte para cima",
+    "zoomIn": "Aumentar zoom",
+    "zoomOut": "Diminuir zoom",
+    "dragHint": "Arraste a imagem para girar o quadro. O norte fica para cima.",
+    "dragHintSits": "Arraste a imagem para girar o quadro. O céu está orientado como está acima de você agora, como no app Seestar."
+  },
+  "wall": {
+    "layoutAria": "Layout do mural",
+    "title": "Meu catálogo {{label}}",
+    "backToBoard": "Quadro {{label}}",
+    "imaged": "Fotografados",
+    "complete": "Completo",
+    "filterAria": "Mostrar imagens",
+    "filter": {
+      "all": "Todas",
+      "processed": "Processadas",
+      "telescope": "Telescópio"
+    },
+    "mosaic": "Mosaico",
+    "uniform": "Uniforme",
+    "layoutMosaic": "Mudar para layout em mosaico",
+    "layoutUniform": "Mudar para layout de tamanhos iguais",
+    "processed": "Processada",
+    "telescope": "Telescópio",
+    "inFrame": "No quadro",
+    "openObject": "Abrir {{name}}",
+    "emptyAria": "{{label}}, ainda não fotografado",
+    "notImaged": "Ainda não fotografado",
+    "addWishlist": "Adicionar à lista de desejos",
+    "removeWishlist": "Remover da lista de desejos",
+    "planIt": "Planejar",
+    "statsTile": "{{imaged}} / {{total}}",
+    "loadFailed": "Não foi possível carregar seu catálogo. Tente atualizar.",
+    "empty": "Você ainda não fotografou nada do catálogo {{label}}. Suas imagens vão preencher este mural conforme você as adicionar.",
+    "edit": {
+      "start": "Editar layout",
+      "done": "Concluir",
+      "cancel": "Cancelar",
+      "resetWall": "Redefinir mural",
+      "resetTile": "Redefinir este bloco",
+      "hint": "Arraste um canto ou use o botão de tamanho para redimensionar. As alterações são salvas quando você clica em Concluir.",
+      "chooseImage": "Escolher imagem",
+      "size": "Tamanho do bloco",
+      "sizeAria": "Redimensionar {{id}}",
+      "auto": "Automático",
+      "dragAria": "Arraste para redimensionar {{id}}",
+      "close": "Fechar",
+      "focusHint": "Arraste a caixa para movê-la, arraste um canto ou use o controle deslizante para dar zoom. A caixa é a parte mostrada no bloco.",
+      "frameHint": "Tudo dentro da caixa é mostrado no bloco. Aumente o zoom para destacar só uma parte da imagem.",
+      "cropPreview": "Prévia do bloco ({{cols}} × {{rows}})",
+      "yourImages": "Suas imagens deste objeto",
+      "noImages": "Nenhuma imagem para mostrar.",
+      "saveFailed": "Não foi possível salvar seu layout. Tente novamente."
+    },
+    "poster": {
+      "printSize": "{{w}} × {{h}} cm a 300 dpi",
+      "fileType": "Tipo de arquivo",
+      "open": "Exportar pôster",
+      "title": "Exportar pôster",
+      "previewAlt": "Prévia do pôster",
+      "format": "Formato",
+      "formats": {
+        "wide": "4K panorâmico",
+        "story": "Story",
+        "square": "Quadrado",
+        "print": "Impressão A2"
+      },
+      "imagedOnly": "Só objetos que fotografei",
+      "labels": "Mostrar números de catálogo",
+      "titleField": "Título",
+      "subtitleField": "Subtítulo",
+      "subtitlePlaceholder": "Seu nome, localização ou ano",
+      "download": "Baixar",
+      "rendering": "Renderizando…",
+      "copy": "Copiar imagem",
+      "share": "Compartilhar…",
+      "downloaded": "Pôster salvo.",
+      "copied": "Copiado para a área de transferência.",
+      "shareFallback": "Compartilhar arquivos não está disponível aqui, então o pôster foi baixado.",
+      "failed": "Não foi possível criar o pôster. Tente um formato menor.",
+      "brand": "Adicionar o logotipo e o nome do Nebulis",
+      "brandSide": {
+        "left": "Esquerda",
+        "right": "Direita",
+        "bottomRight": "Inferior direito"
+      }
+    }
+  },
+  "explore": {
+    "hero": {
+      "title": "Explorar"
+    },
+    "search": {
+      "label": "Buscar no céu",
+      "placeholder": "Busque um nome ou número: Pelicano, M42, NGC 7000, C14, Sh2-155",
+      "clear": "Limpar busca",
+      "results": "Resultados da busca",
+      "bestOfConstellation": "Melhores objetos em {{name}}",
+      "constellationCount_one": "{{count}} objeto",
+      "constellationCount_many": "{{count}} objetos",
+      "constellationCount_other": "{{count}} objetos",
+      "noResults": "Nada encontrado para \"{{query}}\"",
+      "seeAll": "Ver todos os {{count}} resultados",
+      "addNamed": "Adicionar {{name}} à lista de desejos",
+      "addHint": "Adicionar à lista de desejos (Ctrl+Enter)"
+    },
+    "visibility": {
+      "tonight": "Visível esta noite",
+      "bestMonth": "Melhor em {{month}}",
+      "bestRange": "Melhor de {{from}} a {{to}}",
+      "inSeason": "Na temporada",
+      "low": "Baixo daqui",
+      "never": "Nunca nasce aqui",
+      "upOn": "Visível em {{date}}"
+    },
+    "card": {
+      "mag": "mag {{value}}",
+      "maxAlt": "Alt. máx.",
+      "best": "Melhor",
+      "magLabel": "Mag",
+      "open": "Abrir {{name}}",
+      "imaged": "Você já fotografou este",
+      "onWishlist": "Na sua lista de desejos",
+      "added": "Adicionado",
+      "add": "Lista de desejos",
+      "planTonight": "Planejar esta noite",
+      "addAnother": "Adicionar outro",
+      "addAnotherTitle": "Adicionar outro bloco no ponto livre mais alto esta noite",
+      "scheduledAt": "Esta noite: {{range}}",
+      "notUpTonight": "Não visível esta noite do seu local",
+      "noRoom": "Nenhum horário livre esta noite",
+      "planFailed": "Não foi possível planejar",
+      "openPlanner": "Abrir no Planejador",
+      "openPlannerNamed": "Mostrar {{name}} no Planejador"
+    },
+    "tile": {
+      "total": "{{formatted}} objetos",
+      "visibleHere": "{{formatted}} visíveis aqui",
+      "upTonight": "{{formatted}} visíveis esta noite"
+    },
+    "categories": {
+      "showpieces": {
+        "label": "Destaques",
+        "blurb": "Favoritos escolhidos a dedo",
+        "intro": "Uma lista curta dos objetos mais fotografados, escolhidos porque recompensam um telescópio pequeno."
+      },
+      "galaxies": {
+        "label": "Galáxias",
+        "blurb": "Espirais, elípticas e discos de perfil",
+        "intro": "Outras cidades de estrelas. As grandes e brilhantes vêm primeiro. Galáxias fracas precisam de muitas horas, então confira o tamanho e o brilho antes de dedicar uma noite."
+      },
+      "galaxy-groups": {
+        "label": "Grupos de galáxias",
+        "blurb": "Pares, trios e grupos compactos",
+        "intro": "Galáxias próximas umas das outras no céu. Formam campos pequenos que combinam com uma distância focal curta."
+      },
+      "emission-nebulae": {
+        "label": "Nebulosas de emissão",
+        "blurb": "Nuvens de hidrogênio brilhante e berçários de estrelas",
+        "intro": "Nuvens de gás iluminadas por estrelas jovens. Brilham em vermelho no hidrogênio-alfa, então um filtro de banda dupla ajuda muito sob um céu claro."
+      },
+      "planetary-nebulae": {
+        "label": "Nebulosas planetárias",
+        "blurb": "Cascas de gás ao redor de estrelas moribundas",
+        "intro": "Pequenas, brilhantes e muitas vezes coloridas. Muitas são minúsculas, então uma distância focal mais longa mostra mais detalhes."
+      },
+      "supernova-remnants": {
+        "label": "Remanescentes de supernova",
+        "blurb": "Destroços de estrelas que explodiram",
+        "intro": "Filamentos finos e delicados de estrelas que explodiram. São fracos, então recompensam longas exposições sob céus escuros."
+      },
+      "dark-reflection": {
+        "label": "Nebulosas escuras e de reflexão",
+        "blurb": "Nuvens de poeira, iluminadas ou não",
+        "intro": "Poeira que bloqueia ou espalha a luz das estrelas. As nebulosas de reflexão azuis aparecem em quase qualquer céu. As escuras precisam de um fundo brilhante atrás delas."
+      },
+      "clusters": {
+        "label": "Aglomerados estelares",
+        "blurb": "Aglomerados abertos e globulares",
+        "intro": "Aglomerados abertos são famílias soltas de estrelas jovens. Os globulares são bolas densas de estrelas velhas. Exposições curtas funcionam bem."
+      }
+    },
+    "best": {
+      "title": "Melhores esta noite",
+      "seeAll": "Ver todos",
+      "titleOn": "Melhores em {{date}}",
+      "anyTelescope": "Qualquer telescópio",
+      "showAny": "Mostrar para qualquer telescópio",
+      "loading": "Procurando os melhores alvos desta noite…",
+      "empty": "Nada que valha a pena fotografar está visível do seu local esta noite."
+    },
+    "rig": {
+      "telescope": "Telescópio",
+      "config": "Configuração óptica",
+      "configOption": "{{name}} · {{focal}} mm",
+      "loading": "Procurando o que combina com este equipamento esta noite…",
+      "empty": "Nada combina bem com {{name}} esta noite do seu local.",
+      "noOptics": "{{name}} ainda não tem configuração óptica, então não dá para avaliar o que cabe no seu campo: estes são os melhores alvos desta noite, com suas metas primeiro. Adicione uma em Configurações → Telescópios.",
+      "why": {
+        "goal": "Em andamento: meta de {{filter}}, faltam {{left}}",
+        "goalNoFilter": "Em andamento: faltam {{left}} para a meta",
+        "started_one": "Fotografado em {{count}} noite com este equipamento",
+        "started_many": "Fotografado em {{count}} noites com este equipamento",
+        "started_other": "Fotografado em {{count}} noites com este equipamento",
+        "up": "Visível {{range}}, {{hours}} h",
+        "upFlip": "Visível {{range}}, {{hours}} h, flip às {{flip}} ({{pause}} min)",
+        "narrowband": "Banda estreita: tudo bem sob a Lua a {{moon}} %",
+        "narrowbandThrough": "Banda estreita com {{filters}}: tudo bem sob a Lua a {{moon}} %",
+        "dark": "Banda larga em uma noite escura",
+        "darkThrough": "Banda larga com {{filters}} em uma noite escura",
+        "broadbandMoon": "Banda larga: Lua a {{moon}} %, a {{separation}}°",
+        "broadbandMoonDown": "Banda larga: a Lua a {{moon}} % está abaixo do horizonte enquanto o objeto está visível"
+      }
+    },
+    "browse": {
+      "title": "Navegar por tipo",
+      "byCatalog": "Navegar por catálogo"
+    },
+    "results": {
+      "forQuery": "Resultados para \"{{query}}\"",
+      "inConstellation": "Melhores em {{name}}",
+      "all": "Tudo",
+      "count": "{{formatted}} objetos",
+      "loading": "Carregando",
+      "empty": "Nada corresponde a estes filtros.",
+      "showEverything": "Mostrar tudo, até o que nunca nasce aqui",
+      "loadMore": "Carregar mais",
+      "bestTonight": "Melhores esta noite",
+      "bestOn": "Melhores em {{date}}",
+      "breadcrumb": "Onde você está",
+      "categories": "Categorias",
+      "loadError": "Não foi possível carregar estes objetos. Verifique se o servidor do Nebulis está rodando e atualize.",
+      "inCatalog": "Objetos {{catalog}}"
+    },
+    "catalogs": {
+      "messier": "Messier",
+      "ngc": "NGC",
+      "ic": "IC",
+      "caldwell": "Caldwell",
+      "sharpless": "Sharpless"
+    },
+    "catalogBlurb": {
+      "messier": "Os 110 objetos brilhantes de Messier",
+      "ngc": "O New General Catalogue",
+      "ic": "Suplemento do NGC",
+      "caldwell": "Os 109 favoritos de Patrick Moore",
+      "sharpless": "Levantamento de nebulosas de emissão"
+    },
+    "filters": {
+      "visibility": "Mostrar",
+      "tonight": "Visíveis esta noite",
+      "here": "Visíveis daqui",
+      "all": "Tudo",
+      "notImaged": "Ainda não fotografados",
+      "sort": "Ordenar",
+      "fitsScope": "Cabe no meu telescópio",
+      "fitsScopeHint": "Objetos que cabem em um quadro de {{scope}}",
+      "upOn": "Visíveis em {{date}}",
+      "catalog": "Catálogo",
+      "catalogAll": "Todos os catálogos"
+    },
+    "sort": {
+      "best": "Melhores",
+      "tonight": "Melhores esta noite",
+      "bright": "Mais brilhantes",
+      "large": "Maiores",
+      "number": "Número",
+      "name": "Nome"
+    },
+    "planNight": {
+      "lengthAuto": "Automático",
+      "length": "Duração do bloco",
+      "plannedAt": "Planejado {{start}}–{{end}}",
+      "title": "Planejar {{name}}",
+      "subtitle": "As próximas 30 noites no seu local. As estrelas marcam as três melhores.",
+      "loading": "Verificando as próximas 30 noites",
+      "noLocation": "Defina seu local de observação para planejar uma noite.",
+      "never": "Este objeto não sobe o bastante no seu local.",
+      "best": "Melhor noite",
+      "altHours": "Até {{alt}}° por {{hours}} h",
+      "moon": {
+        "ok": "Lua {{illum}}%, sem problema",
+        "caution": "Lua {{illum}}%, um pouco perto",
+        "warning": "Lua {{illum}}%, perto demais"
+      },
+      "plan": "Planejar",
+      "planned": "Planejado",
+      "noRoom": "Nenhum horário livre",
+      "noWindow": "Nenhuma janela escura",
+      "failed": "Não foi possível planejar",
+      "geometryNote": "Baseado só na altitude e na Lua. Confira a previsão para as nuvens.",
+      "openPlanner": "Abrir Planejador",
+      "close": "Fechar",
+      "bestNights": "Melhores noites",
+      "allNights": "Próximas 30 noites"
+    },
+    "night": {
+      "showing": "Mostrando {{date}}, a noite escolhida no Planejador.",
+      "backToTonight": "Voltar para esta noite"
+    },
+    "tabs": {
+      "label": "Seções de Explorar",
+      "discover": "Descobrir",
+      "wishlist": "Lista de desejos"
+    },
+    "wishlist": {
+      "summary_one": "{{total}} alvo, {{visible}} visíveis esta noite",
+      "summary_many": "{{total}} alvos, {{visible}} visíveis esta noite",
+      "summary_other": "{{total}} alvos, {{visible}} visíveis esta noite",
+      "highPriority_one": "{{formatted}} de alta prioridade",
+      "highPriority_many": "{{formatted}} de alta prioridade",
+      "highPriority_other": "{{formatted}} de alta prioridade",
+      "summaryPending_one": "{{total}} alvo",
+      "summaryPending_many": "{{total}} alvos",
+      "summaryPending_other": "{{total}} alvos"
+    }
+  }
+}

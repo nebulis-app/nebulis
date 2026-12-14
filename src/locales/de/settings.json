@@ -315,6 +315,11 @@
         "nights": "Klassisch",
         "media": "Kombiniert"
       },
+      "newObjects": {
+        "label": "Neue Objekte markieren",
+        "description": "Ein Objekt trägt in der Bibliothek so viele Tage nach seiner ersten Nacht ein Neu-Abzeichen. 0 schaltet es aus.",
+        "unit": "Tage"
+      },
       "slideshowShowInfo": {
         "label": "Objektinformationen anzeigen",
         "description": "Zeigt Name, Typ und Entfernung während der Wiedergabe."

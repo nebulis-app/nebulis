@@ -3,7 +3,7 @@ import { DriveMismatchAction } from '../components/DriveMismatchAction';
 import { useQuery, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Search, Telescope, AlertCircle, Filter, Download, RotateCw, Upload, PlusCircle, Star, ChevronDown, LayoutGrid, LayoutDashboard, Grid3x3, SlidersHorizontal, X } from 'lucide-react';
+import { Search, Telescope, AlertCircle, Filter, Download, RotateCw, Upload, PlusCircle, Star, Sparkles, ChevronDown, LayoutGrid, LayoutDashboard, Grid3x3, SlidersHorizontal, X } from 'lucide-react';
 import {
   getLibraryObjects, getLibraryObjectFilters, getLibraryCluster, triggerImport, getImportStatus,
   getLibraryFileThumbnailUrl, getLibraryObjectThumbnailUrl,
@@ -36,8 +36,10 @@ import { isObjectFavoriteVars, type ObjectFavoriteVars } from '../lib/favoriteMu
 import { compareDesignations, catalogFamilyOf, CATALOG_FAMILY_ORDER, type CatalogFamily } from '../lib/designationSort';
 import { FILTER_ON, toolbarIdle } from '../components/filters/selection';
 import { setUiSetting } from '../lib/uiSettings';
+import { getSettings } from '../lib/api/settings';
+import { DEFAULT_LIBRARY_NEW_DAYS, isNewObject } from '../lib/newObjects';
 
-type SortKey = 'catalog-asc' | 'name-asc' | 'name-desc' | 'session-date-desc' | 'session-date-asc' | 'session-count-desc' | 'import-desc';
+type SortKey = 'catalog-asc' | 'name-asc' | 'name-desc' | 'session-date-desc' | 'session-date-asc' | 'first-night-desc' | 'session-count-desc' | 'import-desc';
 
 // labelKey rather than literal text: this array is built at module load,
 // before any component's useTranslation() hook exists.
@@ -47,6 +49,7 @@ const SORT_OPTIONS: { value: SortKey; labelKey: string }[] = [
   { value: 'name-desc',          labelKey: 'gallery.sortOptions.nameDesc' },
   { value: 'session-date-desc',  labelKey: 'gallery.sortOptions.latestObservation' },
   { value: 'session-date-asc',   labelKey: 'gallery.sortOptions.oldestObservation' },
+  { value: 'first-night-desc',   labelKey: 'gallery.sortOptions.newestFirstNight' },
   { value: 'session-count-desc', labelKey: 'gallery.sortOptions.mostSessions' },
   { value: 'import-desc',        labelKey: 'gallery.sortOptions.recentlyImported' },
 ];
@@ -148,6 +151,10 @@ export function Gallery() {
   const [activeFilterId, setActiveFilterId] = useState<string>(ALL_FILTER_ID);
   // Its own switch, not a type: it narrows whatever Type, Scope and Status already picked.
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  // Same kind of switch: objects whose first night is recent (Settings → Library → "Mark new objects").
+  const [newOnly, setNewOnly] = useState(false);
+  const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: getSettings });
+  const newDays = settings?.libraryNewDays ?? DEFAULT_LIBRARY_NEW_DAYS;
   const [telescopeFilter, setTelescopeFilter] = useState<string>(ALL_TELESCOPES_FILTER);
   const [processingFilter, setProcessingFilter] = useState<ProcessingStatus | typeof ALL_PROCESSING_FILTER>(ALL_PROCESSING_FILTER);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -380,8 +387,9 @@ export function Gallery() {
         (obj.processingStatus ?? 'unprocessed') === processingFilter;
 
       const matchesFavorites = !favoritesOnly || Boolean(obj.isFavorite);
+      const matchesNew = !newOnly || isNewObject(obj.firstSessionDate, newDays);
 
-      return matchesSearch && matchesType && matchesFavorites && matchesTelescope && matchesProcessing;
+      return matchesSearch && matchesType && matchesFavorites && matchesNew && matchesTelescope && matchesProcessing;
     });
 
     if (!list) return list;
@@ -398,6 +406,8 @@ export function Gallery() {
           return (b.lastSessionDate ?? '').localeCompare(a.lastSessionDate ?? '');
         case 'session-date-asc':
           return (a.lastSessionDate ?? '').localeCompare(b.lastSessionDate ?? '');
+        case 'first-night-desc':
+          return (b.firstSessionDate ?? '').localeCompare(a.firstSessionDate ?? '');
         case 'session-count-desc':
           return (b.sessionCount ?? 0) - (a.sessionCount ?? 0);
         case 'import-desc':
@@ -411,7 +421,7 @@ export function Gallery() {
         }
       }
     });
-  }, [objectsWithPendingFavorites, deferredSearch, effectiveFilterId, favoritesOnly, effectiveTelescopeFilter, processingFilter, objectFilters, sortKey]);
+  }, [objectsWithPendingFavorites, deferredSearch, effectiveFilterId, favoritesOnly, newOnly, newDays, effectiveTelescopeFilter, processingFilter, objectFilters, sortKey]);
 
   // Sections for Group-by. Applied after filter + sort, so each section keeps
   // the active sort order. Every object lands in exactly one section (M31 is
@@ -527,6 +537,11 @@ export function Gallery() {
 
   // Totals for the header and the Favorites chip.
   const summary = useMemo(() => summarizeLibrary(heroObjects), [heroObjects]);
+  // How many objects are New right now. The chip only shows while there is at least one (or while it is on).
+  const newCount = useMemo(
+    () => heroObjects.filter(o => isNewObject(o.firstSessionDate, newDays)).length,
+    [heroObjects, newDays],
+  );
 
   const isImporting = importStatus?.running ?? false;
 
@@ -547,12 +562,13 @@ export function Gallery() {
     setTelescopeFilter(ALL_TELESCOPES_FILTER);
     setProcessingFilter(ALL_PROCESSING_FILTER);
     setFavoritesOnly(false);
+    setNewOnly(false);
   }
 
   // "No favorites yet" is only true when nothing is starred; a starred object hidden by another filter is a plain miss.
   const noFavoritesAtAll = favoritesOnly && !(objectsWithPendingFavorites ?? []).some(o => o.isFavorite);
   const isNarrowed =
-    Boolean(search) || favoritesOnly || effectiveFilterId !== ALL_FILTER_ID || processingFilter !== ALL_PROCESSING_FILTER;
+    Boolean(search) || favoritesOnly || newOnly || effectiveFilterId !== ALL_FILTER_ID || processingFilter !== ALL_PROCESSING_FILTER;
 
   return (
     <div className="space-y-6">
@@ -627,7 +643,7 @@ export function Gallery() {
             </button>
             {filtersOpen && (
               <div className={`${POPOVER} w-[22rem] max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto p-4 space-y-4 ${popoverSurface(isDark)}`}>
-                <PopoverResetButton isDark={isDark} label={t('gallery.reset')} disabled={activeFilterCount === 0 && !favoritesOnly} onReset={clearAllActive} />
+                <PopoverResetButton isDark={isDark} label={t('gallery.reset')} disabled={activeFilterCount === 0 && !favoritesOnly && !newOnly} onReset={clearAllActive} />
                 <TypeFilterSection
                   isDark={isDark}
                   activeId={effectiveFilterId}
@@ -691,6 +707,23 @@ export function Gallery() {
             <span className="hidden lg:inline">{t('gallery.favorites')}</span>
             {!isLoading && !error && summary.favorites > 0 && <span className="text-xs tabular-nums opacity-60" aria-hidden="true">{formatNumber(summary.favorites)}</span>}
           </button>
+
+          {/* New: the same kind of toggle chip, for objects whose first night is recent. Hidden when the setting is
+              off or nothing is new, unless it is on (so it can always be turned back off). */}
+          {(newOnly || (newDays > 0 && newCount > 0)) && (
+            <button
+              type="button"
+              onClick={() => setNewOnly(on => !on)}
+              aria-pressed={newOnly}
+              aria-label={t('gallery.newOnly')}
+              title={t('gallery.newOnlyHint', { count: newDays })}
+              className={`${TOOLBAR_BTN} h-10 ${newOnly ? FILTER_ON : toolbarIdle(isDark)}`}
+            >
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden lg:inline">{t('gallery.newOnly')}</span>
+              {!isLoading && !error && newCount > 0 && <span className="text-xs tabular-nums opacity-60" aria-hidden="true">{formatNumber(newCount)}</span>}
+            </button>
+          )}
 
           {/* View: layout (Grid or Mosaic), grouping, sort, grid size. Hovering or focusing the button preloads the work
               totals the Mosaic wall is sized by, so switching usually has them ready. */}
@@ -890,7 +923,7 @@ export function Gallery() {
                     {!collapsed && (
                       <div className={`${GRID_CLASS} mt-2`} style={gridStyle}>
                         {g.items.map(obj => (
-                          <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} />
+                          <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} isNew={isNewObject(obj.firstSessionDate, newDays)} />
                         ))}
                       </div>
                     )}
@@ -902,7 +935,7 @@ export function Gallery() {
             <>
               <div className={GRID_CLASS} style={gridStyle}>
                 {gridObjects.map(obj => (
-                  <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} />
+                  <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} isNew={isNewObject(obj.firstSessionDate, newDays)} />
                 ))}
               </div>
               {gridHasMore && <div ref={setGridSentinel} aria-hidden="true" className="h-px" />}

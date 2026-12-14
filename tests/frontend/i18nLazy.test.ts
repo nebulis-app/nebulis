@@ -51,7 +51,9 @@ describe('on-demand translations', () => {
     expect(normalizeLanguage('de-DE')).toBe('de');
     expect(normalizeLanguage('fr-CA')).toBe('fr');
     expect(normalizeLanguage('en-GB')).toBe('en');
-    expect(normalizeLanguage('pt-BR')).toBe('en');
+    expect(normalizeLanguage('pt-BR')).toBe('pt');
+    expect(normalizeLanguage('pl-PL')).toBe('pl');
+    expect(normalizeLanguage('ja-JP')).toBe('en');
     expect(normalizeLanguage(undefined)).toBe('en');
   });
 });

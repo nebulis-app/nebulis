@@ -27,7 +27,7 @@ import {
   decodeSyncReply, encodeSetTime, encodeShootingSchedule, ScheduleErrorCode,
 } from '../../server/lib/dwarfSchedule/messages';
 import { DWARF_MODELS, exposureFor, filterFor, gainIsValid, gainsOf } from '../../server/lib/dwarfSchedule/models';
-import { buildSchedule, scheduleIdFor, toScheduleMsg, START_AHEAD_MAX_SEC } from '../../server/lib/dwarfSchedule/build';
+import { buildSchedule, framesThatFit, scheduleIdFor, toScheduleMsg, START_AHEAD_MAX_SEC } from '../../server/lib/dwarfSchedule/build';
 import {
   exportToDwarf, previewExport, listDeviceSchedules, deleteDeviceSchedule, listDwarfTelescopes, loadDeviceSchedule,
   timezoneOffsetHours, DwarfExportError,
@@ -47,7 +47,7 @@ function block(over: Partial<PlannedSessions.PlannedSession> = {}): PlannedSessi
     id: 1, objectId: 'M31', objectName: 'M31', ra: 0.712, dec: 41.27,
     startTime: '2026-12-01T20:00:00.000Z', endTime: '2026-12-01T22:00:00.000Z',
     notes: '', framingSetup: null, filterBand: null, filter: 'Astro', skipped: 0,
-    telescopeId: 'p1', exposureSec: 60, gain: 60, frameCount: null,
+    telescopeId: 'p1', exposureSec: 60, gain: 60,
     dwarfScheduleId: null, dwarfExportedAt: null, dwarfExportHash: null,
     createdAt: '', updatedAt: '',
     ...over,
@@ -196,9 +196,13 @@ describe('buildSchedule', () => {
     expect(build([block({ dec: -60 })]).warnings.map(w => w.code)).toContain('low-altitude');
   });
 
-  it('uses the frame count when one is set', () => {
-    expect(JSON.parse(build([block({ frameCount: 50 })]).tasks[0].params).count).toBe(50);
-    expect(build([block({ frameCount: 0 })]).errors.map(e => e.code)).toContain('invalid-frame-count');
+  it('sends the most frames that fit, since the device shoots until the block ends', () => {
+    const t0 = 1_797_376_762;
+    expect(framesThatFit(t0, t0 + 348, 10)).toBe(34);
+    expect(framesThatFit(t0, t0 + 5, 10)).toBe(1);
+    const task = build([block({})]).tasks[0];
+    expect(task.count).toBe(framesThatFit(task.startSec, task.endSec, task.exposure.sec));
+    expect(JSON.parse(task.params).count).toBe(task.count);
   });
 
   it('keeps the schedule id stable per night and telescope', () => {
@@ -508,7 +512,7 @@ describe('exportToDwarf', () => {
     const [b] = PlannedSessions.getAll();
     expect(b).toMatchObject({
       objectId: 'IC1805', objectName: 'Heart Nebula', telescopeId: profileId, filter: 'HO', filterBand: 'narrowband',
-      exposureSec: 60, gain: 80, frameCount: 90, startTime: '2026-12-01T19:00:00.000Z', dwarfScheduleId: null,
+      exposureSec: 60, gain: 80, startTime: '2026-12-01T19:00:00.000Z', dwarfScheduleId: null,
     });
   });
 

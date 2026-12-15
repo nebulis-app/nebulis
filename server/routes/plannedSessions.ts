@@ -114,7 +114,6 @@ const UpdateBodySchema = z.object({
   telescopeId: z.string().min(1).max(128).nullable().optional(),
   exposureSec: z.number().positive().max(3600).nullable().optional(),
   gain: z.number().int().min(0).max(1000).nullable().optional(),
-  frameCount: z.number().int().min(1).max(100_000).nullable().optional(),
 });
 
 const DwarfExportBodySchema = z.object({

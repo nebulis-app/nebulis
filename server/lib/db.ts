@@ -2589,7 +2589,7 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_imageFavorites_user ON imageFavorites
 
 // ─── plannedSessions: capture settings and DWARF schedule export ────────────
 // What a telescope needs to shoot the block on its own (server/lib/
-// dwarfSchedule/): which profile, sub exposure, gain and optional frame count.
+// dwarfSchedule/): which profile, sub exposure and gain.
 // The dwarf* columns record the on-device shooting schedule the block was last
 // sent in and a hash of the task as sent, so an edit since then reads as unsent.
 // No foreign key on telescopeId, like librarySessions: deleting a profile must
@@ -2602,7 +2602,6 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_imageFavorites_user ON imageFavorites
   add('telescopeId', 'TEXT');
   add('exposureSec', 'REAL');
   add('gain', 'INTEGER');
-  add('frameCount', 'INTEGER');
   add('dwarfScheduleId', 'TEXT');
   add('dwarfExportedAt', 'TEXT');
   add('dwarfExportHash', 'TEXT');

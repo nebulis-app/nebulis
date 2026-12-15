@@ -33,8 +33,6 @@ export interface PlannedSession {
   exposureSec: number | null;
   /** Camera gain, for sending the block to a telescope. */
   gain: number | null;
-  /** Frames to shoot; null lets the telescope shoot until the block ends. */
-  frameCount: number | null;
   /** The DWARF shooting schedule this block was last sent in, or null. */
   dwarfScheduleId: string | null;
   /** When it was last sent (ISO). */
@@ -50,7 +48,6 @@ export interface CaptureSettingsPatch {
   telescopeId?: string | null;
   exposureSec?: number | null;
   gain?: number | null;
-  frameCount?: number | null;
 }
 
 export interface PlannedSessionInput {
@@ -98,7 +95,6 @@ const stmts = {
   setTelescope: db.prepare(`UPDATE plannedSessions SET telescopeId = ?, updatedAt = datetime('now') WHERE id = ?`),
   setExposure: db.prepare(`UPDATE plannedSessions SET exposureSec = ?, updatedAt = datetime('now') WHERE id = ?`),
   setGain: db.prepare(`UPDATE plannedSessions SET gain = ?, updatedAt = datetime('now') WHERE id = ?`),
-  setFrameCount: db.prepare(`UPDATE plannedSessions SET frameCount = ?, updatedAt = datetime('now') WHERE id = ?`),
   // Not touching updatedAt: recording a send is not an edit of the block.
   markExported: db.prepare(
     'UPDATE plannedSessions SET telescopeId = ?, dwarfScheduleId = ?, dwarfExportedAt = ?, dwarfExportHash = ? WHERE id = ?',
@@ -174,7 +170,6 @@ export function update(
   if (patch.telescopeId !== undefined) stmts.setTelescope.run(patch.telescopeId || null, id);
   if (patch.exposureSec !== undefined) stmts.setExposure.run(patch.exposureSec, id);
   if (patch.gain !== undefined) stmts.setGain.run(patch.gain, id);
-  if (patch.frameCount !== undefined) stmts.setFrameCount.run(patch.frameCount, id);
   return stmts.getById.get(id) ?? null;
 }
 

@@ -21,7 +21,7 @@ import { ScheduleState, type ShootingScheduleMsg, type ShootingTaskMsg } from '.
 export type IssueCode =
   // errors
   | 'no-blocks' | 'site-no-coords' | 'missing-exposure' | 'invalid-exposure' | 'missing-gain'
-  | 'invalid-gain' | 'unknown-filter' | 'too-short' | 'overlap' | 'in-past' | 'too-far-ahead' | 'invalid-frame-count'
+  | 'invalid-gain' | 'unknown-filter' | 'too-short' | 'overlap' | 'in-past' | 'too-far-ahead'
   // warnings
   | 'filter-guessed' | 'trimmed' | 'skipped' | 'low-altitude' | 'mosaic-ignored' | 'already-started';
 
@@ -41,6 +41,7 @@ export interface BuiltTask {
   endSec: number;
   exposure: DwarfExposure;
   gain: number;
+  /** The most frames that fit in the block (framesThatFit). */
   count: number;
   /** The built-in filter set for the task; null on a model with none. */
   filter: DwarfFilter | null;
@@ -48,6 +49,16 @@ export interface BuiltTask {
   params: string;
   /** Hash of `params`, stored on the block to tell later edits apart. */
   hash: string;
+}
+
+/**
+ * The most frames that fit between two times. The DWARF ignores the count it is
+ * sent and shoots until the block ends (field-observed, DWARF 3 V1.5.5.1: 5 asked,
+ * 34 announced). It shoots fewer than this, since calibrating, slewing and
+ * preparing come out of the block: about 3 minutes before the first frame.
+ */
+export function framesThatFit(startSec: number, endSec: number, exposureSec: number): number {
+  return Math.max(1, Math.floor((endSec - startSec) / exposureSec));
 }
 
 export interface SiteInput {
@@ -191,11 +202,6 @@ export function buildSchedule(input: BuildInput): BuildResult {
       if (pick.guessed && filter) warnings.push({ ...who, code: 'filter-guessed', data: { filter: filter.label } });
     }
 
-    if (block.frameCount !== null && block.frameCount !== undefined && (!Number.isInteger(block.frameCount) || block.frameCount < 1)) {
-      errors.push({ ...who, code: 'invalid-frame-count', data: { value: block.frameCount } });
-      ok = false;
-    }
-
     if (hasMosaic(block.framingSetup)) warnings.push({ ...who, code: 'mosaic-ignored' });
 
     const lowest = minAltitude(block, site, startSec, endSec);
@@ -205,9 +211,7 @@ export function buildSchedule(input: BuildInput): BuildResult {
 
     if (!ok || !exposure || block.gain === null) continue;
 
-    // The device stops at endTime anyway; a count that fills the block keeps
-    // it from stopping early on a default.
-    const count = block.frameCount ?? Math.max(1, Math.floor((endSec - startSec) / exposure.sec));
+    const count = framesThatFit(startSec, endSec, exposure.sec);
     const params = JSON.stringify({
       name: block.objectName,
       wellknownName: block.objectId || block.objectName,

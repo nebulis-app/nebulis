@@ -4192,12 +4192,11 @@ export const spec = {
       // Planned sessions and their plan-vs-actual outcomes.
       PlannedSession: {
         type: 'object',
-        required: ['id', 'objectId', 'objectName', 'ra', 'dec', 'startTime', 'endTime', 'notes', 'framingSetup', 'filterBand', 'filter', 'skipped', 'telescopeId', 'exposureSec', 'gain', 'frameCount', 'dwarfScheduleId', 'dwarfExportedAt', 'dwarfExportHash', 'createdAt', 'updatedAt'],
+        required: ['id', 'objectId', 'objectName', 'ra', 'dec', 'startTime', 'endTime', 'notes', 'framingSetup', 'filterBand', 'filter', 'skipped', 'telescopeId', 'exposureSec', 'gain', 'dwarfScheduleId', 'dwarfExportedAt', 'dwarfExportHash', 'createdAt', 'updatedAt'],
         properties: {
           telescopeId:     nullable({ type: 'string' }),
           exposureSec:     nullable({ type: 'number' }),
           gain:            nullable({ type: 'integer' }),
-          frameCount:      nullable({ type: 'integer' }),
           dwarfScheduleId: nullable({ type: 'string', description: 'DWARF shooting schedule the block was last sent in' }),
           dwarfExportedAt: nullable({ type: 'string' }),
           dwarfExportHash: nullable({ type: 'string', description: 'Hash of the task as sent; differs from a fresh preview after an edit' }),
@@ -4281,7 +4280,6 @@ export const spec = {
           telescopeId:  nullable({ type: 'string' }),
           exposureSec:  nullable({ type: 'number', description: 'Sub exposure in seconds' }),
           gain:         nullable({ type: 'integer' }),
-          frameCount:   nullable({ type: 'integer', minimum: 1 }),
         },
       },
       DwarfExportInput: {

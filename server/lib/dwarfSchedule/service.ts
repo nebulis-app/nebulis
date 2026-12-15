@@ -20,7 +20,7 @@ import { getActiveSite } from '../observingSites.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { log } from '../logger.js';
 import { dwarfModelFor, gainsOf, type DwarfModel } from './models.js';
-import { buildSchedule, scheduleIdFor, toScheduleMsg, type BuildResult } from './build.js';
+import { buildSchedule, framesThatFit, scheduleIdFor, toScheduleMsg, type BuildResult } from './build.js';
 import { getCatalogEntry, findCatalogEntryByExactName } from '../catalogLookup.js';
 import { resolveCanonicalId } from '../catalogAliases.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from '../timezone.js';
@@ -291,6 +291,7 @@ export interface DeviceScheduleTask {
   filter: string | null;
   exposureSec: number | null;
   gain: number | null;
+  /** The most frames that fit in the task's time; the count stored with it is ignored by the device. */
   count: number | null;
 }
 
@@ -315,7 +316,7 @@ export async function listDeviceSchedules(telescopeId: string, deps: ServiceDeps
       tasks: s.shootingTasks.map(t => {
         let p: {
           name?: string; startTime?: number; endTime?: number; shutterIndex?: number; shutterName?: string;
-          gainIndex?: number; count?: number; filterModeIndex?: number; filterModeName?: string;
+          gainIndex?: number; filterModeIndex?: number; filterModeName?: string;
         } = {};
         try { p = JSON.parse(t.params) as typeof p; } catch { /* keep empty */ }
         // By name; a schedule made elsewhere may give the index only.
@@ -323,15 +324,16 @@ export async function listDeviceSchedules(telescopeId: string, deps: ServiceDeps
           ? model.filters.find(f => f.name === p.filterModeName)
           : model.filters.find(f => f.index === p.filterModeIndex);
         const exposure = model.exposures.find(e => e.index === p.shutterIndex);
+        const exposureSec = exposure?.sec ?? num(p.shutterName);
         return {
           name: p.name ?? '',
           startTime: iso(p.startTime),
           endTime: iso(p.endTime),
           state: t.state ?? 0,
           filter: builtIn?.label ?? (p.filterModeName || null),
-          exposureSec: exposure?.sec ?? num(p.shutterName),
+          exposureSec,
           gain: num(p.gainIndex),
-          count: num(p.count),
+          count: p.startTime && p.endTime && exposureSec ? framesThatFit(p.startTime, p.endTime, exposureSec) : null,
         };
       }),
     }));
@@ -437,7 +439,6 @@ export async function loadDeviceSchedule(telescopeId: string, scheduleId: string
       telescopeId: profile.id,
       exposureSec: exposure?.sec ?? null,
       gain: typeof p.gainIndex === 'number' ? p.gainIndex : null,
-      frameCount: typeof p.count === 'number' && p.count >= 1 ? p.count : null,
     };
     const source = taskId.startsWith(ownPrefix) ? byId.get(Number(taskId.slice(ownPrefix.length))) : undefined;
     const filter = builtIn

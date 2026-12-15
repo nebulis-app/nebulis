@@ -31,7 +31,6 @@ export interface PlannedSession {
   telescopeId?: string | null;
   exposureSec?: number | null;
   gain?: number | null;
-  frameCount?: number | null;
   /** The DWARF shooting schedule the block was last sent in, and when. */
   dwarfScheduleId?: string | null;
   dwarfExportedAt?: string | null;
@@ -77,7 +76,6 @@ interface PlannedSessionPatch {
   telescopeId?: string | null;
   exposureSec?: number | null;
   gain?: number | null;
-  frameCount?: number | null;
 }
 
 export const listPlannedSessions = (range?: { from: string; to: string }) => {
@@ -131,7 +129,7 @@ export interface DwarfTelescope {
 
 export type DwarfIssueCode =
   | 'no-blocks' | 'site-no-coords' | 'missing-exposure' | 'invalid-exposure' | 'missing-gain'
-  | 'invalid-gain' | 'unknown-filter' | 'too-short' | 'overlap' | 'in-past' | 'too-far-ahead' | 'invalid-frame-count'
+  | 'invalid-gain' | 'unknown-filter' | 'too-short' | 'overlap' | 'in-past' | 'too-far-ahead'
   | 'filter-guessed' | 'trimmed' | 'skipped' | 'low-altitude' | 'mosaic-ignored' | 'already-started';
 
 export interface DwarfIssue {

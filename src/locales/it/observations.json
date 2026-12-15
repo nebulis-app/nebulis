@@ -801,7 +801,9 @@
         "file": "Ordina per nome del file"
       },
       "timelineHint": "Fai clic per andare a quell'ora",
-      "targetEmpty": "Vuoto: l'oggetto non ha potuto essere localizzato in questo frame. Serve una soluzione astrometrica, o un oggetto centrato presente nel catalogo."
+      "targetEmpty": "Vuoto: l'oggetto non ha potuto essere localizzato in questo frame. Serve una soluzione astrometrica, o un oggetto centrato presente nel catalogo.",
+      "hfr": "HFR {{px}} px (raggio a metà flusso, misurato come in NINA, in pixel della fotocamera)",
+      "hfrArcsec": "HFR {{px}} px, {{arcsec}}″ (raggio a metà flusso, misurato come in NINA, in pixel della fotocamera)"
     }
   },
   "calendarShare": {

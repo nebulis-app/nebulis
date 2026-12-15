@@ -9,6 +9,14 @@ export interface FrameMetrics {
   height: number;
   starCount: number;
   fwhm: number | null;
+  /** Half flux radius, NINA's way, in the same grid pixels as `fwhm`. Absent on results measured before it existed. */
+  hfr?: number | null;
+  /** Spread of the stars' HFR within the frame (MAD × 1.4826). Absent on old results. */
+  hfrSpread?: number | null;
+  /** Arcseconds per grid pixel, when known. */
+  rig?: { scale: number | null } | null;
+  /** File pixels per grid pixel along a side (2 for a color or large frame). */
+  sensor?: { binning: number } | null;
   elongation: number | null;
   orientation: number | null;
   background: number;

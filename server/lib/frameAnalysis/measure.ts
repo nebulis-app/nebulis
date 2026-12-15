@@ -67,6 +67,15 @@ export interface FrameMetrics {
   starCount: number;
   /** Full width at half maximum of the stars, in pixels of the analyzed grid. */
   fwhm: number | null;
+  /**
+   * Half flux radius of the same stars, NINA's way: each star's flux-weighted mean distance from its centre, within
+   * 1.5 × its FWHM (3 pixels at least), above the local sky; the median over the stars. In pixels of the analyzed grid,
+   * like `fwhm` (times `sensor.binning` for the camera's own pixels). For a Gaussian star it is about 0.53 × FWHM; wings
+   * (a dew halo, defocus, scattered light) raise it while the FWHM barely moves. Absent on older results.
+   */
+  hfr?: number | null;
+  /** How much the stars' HFR varies within the frame: the median absolute deviation × 1.4826. Absent on older results. */
+  hfrSpread?: number | null;
   /** Major over minor axis of the stars, 1 for round. */
   elongation: number | null;
   /** Direction the stars are stretched in, degrees. */
@@ -127,7 +136,7 @@ export interface FrameOptics {
 }
 
 /** Bump when a change here makes the same file measure differently, so stored results are dropped on upgrade. */
-export const FRAME_METRICS_VERSION = 10;
+export const FRAME_METRICS_VERSION = 11;
 
 const BAYER_PATTERNS = new Set(['RGGB', 'BGGR', 'GRBG', 'GBRG']);
 const SUPPORTED_BITPIX = new Set([8, 16, 32, -32, -64]);
@@ -466,6 +475,8 @@ interface Star {
   /** The core reaches the level where the picture clips: its shape and flux are not to be trusted. */
   saturated: boolean;
   fwhm: number;
+  /** Half flux radius, grid pixels (see FrameMetrics.hfr). */
+  hfr: number;
   elongation: number;
   /** Degrees, 0 to 180. */
   angle: number;
@@ -526,9 +537,11 @@ function profile(g: Grid, map: BackgroundMap, x: number, y: number, peak: number
   if (!(l2 > 0.1)) return null;
   let angle = 0.5 * Math.atan2(2 * cxy, cxx - cyy) * 180 / Math.PI;
   if (angle < 0) angle += 180;
+  const fwhm = 2.3548 * Math.sqrt(Math.sqrt(l1 * l2));
   return {
     x, y, peak,
-    fwhm: 2.3548 * Math.sqrt(Math.sqrt(l1 * l2)),
+    fwhm,
+    hfr: halfFluxRadius(g, bg, m.x, m.y, Math.max(3, 1.5 * fwhm)),
     elongation: Math.sqrt(l1 / l2),
     angle,
     flux: m.flux,
@@ -545,7 +558,7 @@ function profile(g: Grid, map: BackgroundMap, x: number, y: number, peak: number
  * covariance, pixel width included, and its flux. Null when it does not settle: a blend, a galaxy, noise.
  */
 function adaptiveMoments(g: Grid, bg: number, x0: number, y0: number, start: number):
-  { cxx: number; cyy: number; cxy: number; flux: number } | null {
+  { cxx: number; cyy: number; cxy: number; flux: number; x: number; y: number } | null {
   const floor = 0.8;
   let wxx = Math.max(start, floor), wyy = wxx, wxy = 0;
   let mx = x0, my = y0;
@@ -591,11 +604,34 @@ function adaptiveMoments(g: Grid, bg: number, x0: number, y0: number, start: num
       // Flux: the weighted sum over the integral of star × window, ∫G_C·w = √(det W / det(C + W)).
       const cxx = pc / pdet, cyy = pa / pdet, cxy = -pb / pdet;
       const sumDet = (cxx + wxx) * (cyy + wyy) - (cxy + wxy) ** 2;
-      return { cxx, cyy, cxy, flux: s0 * Math.sqrt(sumDet / det) };
+      return { cxx, cyy, cxy, flux: s0 * Math.sqrt(sumDet / det), x: mx, y: my };
     }
     wxx = nxx; wyy = nyy; wxy = nxy;
   }
   return null;
+}
+
+/**
+ * Half flux radius as NINA computes it (NINA.Image StarDetection): the flux-weighted mean distance of the pixels from
+ * the star's centre, Σ vᵢ·rᵢ / Σ vᵢ with vᵢ = max(0, Iᵢ − sky), over the pixels whose centre lies within `radius`.
+ * Not the radius that holds half the flux, despite the name. NINA rounds vᵢ to whole ADU; the grid here may be
+ * floating point or binned, so it does not.
+ */
+function halfFluxRadius(g: Grid, bg: number, cx: number, cy: number, radius: number): number {
+  const r2 = radius * radius;
+  let sv = 0, svr = 0;
+  for (let y = Math.max(0, Math.ceil(cy - radius)); y <= Math.min(g.height - 1, Math.floor(cy + radius)); y++) {
+    const dy = y - cy;
+    for (let x = Math.max(0, Math.ceil(cx - radius)); x <= Math.min(g.width - 1, Math.floor(cx + radius)); x++) {
+      const dx = x - cx;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > r2) continue;
+      const v = g.data[y * g.width + x] - bg;
+      if (v <= 0) continue;
+      sv += v; svr += v * Math.sqrt(d2);
+    }
+  }
+  return sv > 0 ? svr / sv : 0;
 }
 
 /**
@@ -853,7 +889,7 @@ function measureGrid(g: Grid, target?: TargetSpec | null): FrameMetrics {
   const pointing = { ra: g.ra, dec: g.dec };
   if (w < 8 || h < 8 || g.data.length === 0) {
     return {
-      width: w, height: h, starCount: 0, fwhm: null, elongation: null, orientation: null, background: 0, noise: 0,
+      width: w, height: h, starCount: 0, fwhm: null, hfr: null, hfrSpread: null, elongation: null, orientation: null, background: 0, noise: 0,
       gradient: 0, peakSNR: null, signal: null, streak: null, saturatedFraction: 0, target: null, spots: [], rig: g.rig, ...pointing,
     };
   }
@@ -871,6 +907,8 @@ function measureGrid(g: Grid, target?: TargetSpec | null): FrameMetrics {
   // Shapes from stars that are clear of the noise and not clipped; the brightest of those first.
   const measured = stars.filter(s => !s.saturated && s.snr >= 10).slice(0, MAX_MEASURED);
   const elongations = measured.map(s => s.elongation);
+  const hfrs = measured.map(s => s.hfr);
+  const hfr = median(hfrs);
   const snrs = stars.slice(0, MAX_MEASURED).map(s => s.snr);
 
   let orientation: number | null = null;
@@ -897,6 +935,8 @@ function measureGrid(g: Grid, target?: TargetSpec | null): FrameMetrics {
   return {
     width: w, height: h, starCount: total,
     fwhm: median(measured.map(s => s.fwhm)),
+    hfr,
+    hfrSpread: hfr === null ? null : (median(hfrs.map(v => Math.abs(v - hfr))) ?? 0) * 1.4826,
     elongation: median(elongations),
     orientation,
     background: map.level, noise, gradient: map.gradient,

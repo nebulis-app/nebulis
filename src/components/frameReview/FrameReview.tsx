@@ -39,7 +39,7 @@ import { FrameMoreMenu, type FrameMoreItem } from './FrameMoreMenu';
 import { ConfirmModal } from '../ConfirmModal';
 import { formatNumber } from '../../lib/formatLocale';
 import {
-  FLAG_ICONS, VERDICT_BASE, gradeBar, gradeColor, n0, n1, reasonText, targetLevelText,
+  FLAG_ICONS, VERDICT_BASE, gradeBar, gradeColor, n0, n1, reasonText, targetLevelText, hfrText,
 } from '../../lib/frameReview/verdict';
 import {
   FRAME_FILTERS, SORT_KEYS, captureTime, clickSelection, countByFilter, filterRows, longestGap, orderRows,
@@ -1169,7 +1169,10 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
         </span>
 
         <span className={`text-right tabular-nums ${body}`}>{m ? n0(m.starCount) : '–'}</span>
-        <span className={`text-right tabular-nums ${body}`}>{m?.fwhm != null ? formatNumber(m.fwhm, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'}</span>
+        {/* NINA's half flux radius is a hover away: the table has no room for another column beside the object page's sidebar. */}
+        <Tip text={m ? hfrText(t, m) : null} className={`flex justify-end tabular-nums ${body}`}>
+          {m?.fwhm != null ? formatNumber(m.fwhm, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'}
+        </Tip>
         <span className={`text-right tabular-nums ${trailing ? `font-semibold ${tint}` : body}`}>
           {m?.elongation != null ? formatNumber(m.elongation, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–'}
         </span>

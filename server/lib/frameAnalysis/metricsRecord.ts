@@ -70,6 +70,8 @@ export function coerceMetrics(value: unknown): FrameMetrics | null {
     sensor, sky,
     width, height, starCount,
     fwhm: numberOrNull(value.fwhm),
+    hfr: numberOrNull(value.hfr),
+    hfrSpread: numberOrNull(value.hfrSpread),
     elongation: numberOrNull(value.elongation),
     orientation: numberOrNull(value.orientation),
     background, noise, gradient,

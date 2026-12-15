@@ -1,6 +1,6 @@
 import { Cloud, Spline, Aperture, Plane, MoonStar, AudioWaveform, EyeOff, Droplets } from 'lucide-react';
 import { formatNumber } from '../formatLocale';
-import type { FrameFlag, FrameGrade, FrameReason } from '../api/frameAnalysis';
+import type { FrameFlag, FrameGrade, FrameMetrics, FrameReason } from '../api/frameAnalysis';
 
 /**
  * How a frame's verdict is drawn and worded: the flag icons in a stable order, the grade colors, and
@@ -97,4 +97,17 @@ export function targetLevelText(t: TFunc, snr: number): string {
   if (snr < 3) return t(`${base}.barely`, { value });
   if (snr <= 10) return t(`${base}.clear`, { value });
   return t(`${base}.plain`, { value });
+}
+
+/**
+ * The frame's half flux radius as NINA would show it: in the camera's own pixels (the grid's times its binning), with
+ * arcseconds when the plate scale is known. Null for a frame measured before HFR was.
+ */
+export function hfrText(t: TFunc, m: Pick<FrameMetrics, 'hfr' | 'sensor' | 'rig'>): string | null {
+  if (m.hfr == null) return null;
+  const px = formatNumber(m.hfr * (m.sensor?.binning ?? 1), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const scale = m.rig?.scale;
+  return scale
+    ? t(`observationDetail.frameList.hfrArcsec`, { px, arcsec: formatNumber(m.hfr * scale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
+    : t(`observationDetail.frameList.hfr`, { px });
 }

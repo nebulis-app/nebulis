@@ -60,8 +60,8 @@ export interface SiteInput {
 export interface BuildInput {
   /** Observing night, YYYY-MM-DD, used for the schedule id and name. */
   night: string;
-  /** The telescope profile receiving the schedule. Every block must be
-   *  assigned to it. */
+  /** The telescope profile receiving the schedule. Only blocks assigned to it,
+   *  or to no telescope, go into the schedule. */
   profileId: string;
   model: DwarfModel;
   site: SiteInput;
@@ -131,7 +131,10 @@ export function buildSchedule(input: BuildInput): BuildResult {
 
   if (site.latitude === null || site.longitude === null) errors.push({ code: 'site-no-coords' });
 
-  const blocks = [...input.blocks].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  // A block planned for another telescope is left out: sending would take it over.
+  const blocks = input.blocks
+    .filter(b => !b.telescopeId || b.telescopeId === input.profileId)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
   for (const block of blocks) {
     const who = { blockId: block.id, objectName: block.objectName };
     if (block.skipped) {
@@ -257,7 +260,7 @@ export function buildSchedule(input: BuildInput): BuildResult {
     });
   }
 
-  if (input.blocks.length === 0 || (tasks.length === 0 && errors.length === 0)) errors.push({ code: 'no-blocks' });
+  if (blocks.length === 0 || (tasks.length === 0 && errors.length === 0)) errors.push({ code: 'no-blocks' });
 
   const params = JSON.stringify({
     longitude: site.longitude,

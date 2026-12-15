@@ -227,7 +227,7 @@ export function DwarfSchedulePanel({ isDark, isAdmin, telescopeId, timeZone }: P
           {confirming === 'load' && toLoad && (
             <p className="flex items-start gap-1 text-sm text-amber-500">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              {t('dwarfSchedule.confirmLoad', { day: toLoad.startTime ? fmtDay(toLoad.startTime) : '' })}
+              {t('dwarfSchedule.confirmLoad', { name, day: toLoad.startTime ? fmtDay(toLoad.startTime) : '' })}
             </p>
           )}
           {loadMut.isError && (

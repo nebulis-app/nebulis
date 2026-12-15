@@ -94,13 +94,16 @@ function writeLastSettings(v: { exposureSec?: number; gain?: number }): void {
   try { setUiSetting(LAST_SETTINGS_KEY, JSON.stringify(v)); } catch { /* private mode */ }
 }
 
-export function DwarfRunPanel({ isDark, isAdmin, telescopeId, blocks, night, timeZone, onClose, onOpenControl }: Props) {
+export function DwarfRunPanel({ isDark, isAdmin, telescopeId, blocks: nightBlocks, night, timeZone, onClose, onOpenControl }: Props) {
   const { t } = useTranslation('planner');
   const queryClient = useQueryClient();
 
   const telescopesQuery = useQuery({ queryKey: ['dwarf-telescopes'], queryFn: listDwarfTelescopes });
   const telescope = (telescopesQuery.data ?? []).find(s => s.id === telescopeId) ?? null;
   const name = telescope?.name ?? '';
+  // A block planned for another telescope is not sent, so it is neither listed nor given capture settings.
+  const blocks = useMemo(() => nightBlocks.filter(b => !b.telescopeId || b.telescopeId === telescopeId), [nightBlocks, telescopeId]);
+  const otherCount = nightBlocks.length - blocks.length;
   const sessionIds = useMemo(() => blocks.map(b => b.id), [blocks]);
 
   const [result, setResult] = useState<DwarfExportResult | null>(null);
@@ -229,7 +232,7 @@ export function DwarfRunPanel({ isDark, isAdmin, telescopeId, blocks, night, tim
             <section aria-label={t('planRun.blocks')}>
               <h3 className={`mb-2 text-xs font-semibold ${faint}`}>{t('planRun.blocks')}</h3>
               {blocks.length === 0 ? (
-                <p className="text-sm">{t('planRun.noBlocks')}</p>
+                otherCount === 0 && <p className="text-sm">{t('planRun.noBlocks')}</p>
               ) : (
                 <div className={`overflow-hidden rounded-xl border ${border}`}>
                   {blocks.map(b => {
@@ -281,6 +284,7 @@ export function DwarfRunPanel({ isDark, isAdmin, telescopeId, blocks, night, tim
                   })}
                 </div>
               )}
+              {otherCount > 0 && <p className={`mt-2 text-xs ${faint}`}>{t('dwarfExport.otherTelescope', { count: otherCount, name })}</p>}
               {telescope.filters.length > 0 && (
                 <p className={`mt-2 text-xs ${faint}`}>{t('dwarfExport.builtInOnly', { name, filters: telescope.filters.join(', ') })}</p>
               )}

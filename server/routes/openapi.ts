@@ -5649,7 +5649,7 @@ export const spec = {
       post: {
         summary: 'Preview a DWARF shooting schedule',
         tags: ['Planner'],
-        description: 'Admin only. Builds the on-device schedule for the given blocks and checks it (exposure and gain the model accepts, filter, whole minutes, overlaps, altitude). Does not contact the telescope.',
+        description: 'Admin only. Builds the on-device schedule for the given blocks, leaving out those assigned to another telescope, and checks it (exposure and gain the model accepts, filter, whole minutes, overlaps, altitude). Does not contact the telescope.',
         requestBody: jsonBody('DwarfExportInput'),
         responses: {
           200: jsonResponse('The schedule as it would be sent', 'DwarfSchedulePreview'),
@@ -5663,7 +5663,7 @@ export const spec = {
       post: {
         summary: 'Send a shooting schedule to a DWARF',
         tags: ['Planner'],
-        description: 'Admin only. Sets the DWARF’s clock, time zone and location from the active site, then syncs the schedule (DWARF command 16100). A time conflict with another schedule returns `status: conflict`; send again with `replace: true` to replace it. Blocks that were sent record the schedule id and a hash of their task.',
+        description: 'Admin only. Sets the DWARF’s clock, time zone and location from the active site, then syncs the schedule (DWARF command 16100). A time conflict with another schedule returns `status: conflict`; send again with `replace: true` to replace it. Blocks assigned to another telescope are not sent. Blocks that were sent record the schedule id and a hash of their task.',
         requestBody: jsonBody('DwarfExportInput'),
         responses: {
           200: jsonResponse('sent, conflict, invalid (see preview.errors) or refused (deviceCode)', 'DwarfExportResult'),
@@ -5710,7 +5710,7 @@ export const spec = {
       post: {
         summary: 'Load a shooting schedule from a DWARF into the planner',
         tags: ['Planner'],
-        description: 'Admin only. Reads the schedule from the telescope and makes it that telescope\u2019s plan for the schedule\u2019s night: blocks it came from are updated, the other tasks become new blocks, and the telescope\u2019s other blocks of that night are removed. Blocks of other telescopes are left alone.',
+        description: 'Admin only. Reads the schedule from the telescope and makes it that telescope\u2019s plan for the schedule\u2019s night: blocks it came from are updated, the other tasks become new blocks, and the other blocks assigned to the telescope that night are removed. Blocks of other telescopes, or with none set, are never removed.',
         parameters: [
           { name: 'scheduleId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },

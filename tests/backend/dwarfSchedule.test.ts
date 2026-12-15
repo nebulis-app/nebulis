@@ -230,14 +230,20 @@ describe('task ids', () => {
 });
 
 describe('telescope per block', () => {
-  it('takes every block of the night, whichever telescope it was last sent to', () => {
+  it('takes blocks of the telescope and unassigned ones, not those of another telescope', () => {
     const r = build([
       block({ id: 1 }),
       block({ id: 2, telescopeId: null, startTime: '2026-12-01T22:00:00.000Z', endTime: '2026-12-01T23:00:00.000Z' }),
       block({ id: 3, telescopeId: 'seestar', startTime: '2026-12-01T23:00:00.000Z', endTime: '2026-12-02T00:00:00.000Z' }),
     ]);
-    expect(r.tasks.map(t => t.blockId)).toEqual([1, 2, 3]);
+    expect(r.tasks.map(t => t.blockId)).toEqual([1, 2]);
     expect(r.errors).toEqual([]);
+  });
+
+  it('has nothing to send when every block is another telescope\'s', () => {
+    const r = build([block({ telescopeId: 'seestar' })]);
+    expect(r.tasks).toEqual([]);
+    expect(r.errors).toEqual([{ code: 'no-blocks' }]);
   });
 });
 
@@ -369,6 +375,21 @@ describe('exportToDwarf', () => {
     expect(row.dwarfExportHash).toBe(r.status === 'sent' ? r.preview.tasks[0].hash : null);
   });
 
+  it('leaves a block planned for another telescope alone, and takes an unassigned one', async () => {
+    const seestar = createProfile({ name: 'Seestar', model: 'SeeStar S50', kind: 'seestar-s50', hostname: '192.0.2.12', autoImportEnabled: false }).id;
+    const later = { startTime: '2026-12-01T22:00:00Z', endTime: '2026-12-01T23:00:00Z' };
+    const other = PlannedSessions.create({ objectId: 'M1', objectName: 'M1', ra: 5.57, dec: 22.01, ...later, filter: 'Astro', telescopeId: seestar });
+    const free = PlannedSessions.create({ objectId: 'M33', objectName: 'M33', ra: 1.56, dec: 30.66, ...later, filter: 'Astro' });
+    for (const id of [other.id, free.id]) PlannedSessions.update(id, { exposureSec: 60, gain: 60 });
+    const dwarf = fakeDwarf(cmd => (cmd === Cmd.SYNC_SHOOTING_SCHEDULE ? syncReply(0) : ok()));
+    const r = await exportToDwarf({ ...input(), sessionIds: [...blockIds, other.id, free.id] }, { WebSocketImpl: dwarf.WebSocketImpl, now: () => NOW });
+    expect(r.status).toBe('sent');
+    const sched = decodeShootingSchedule(new ProtoReader(dwarf.sent.at(-1)!.data).repeated(1)[0]);
+    expect(sched.shootingTasks).toHaveLength(2);
+    expect(PlannedSessions.getById(other.id)).toMatchObject({ telescopeId: seestar, dwarfScheduleId: null, dwarfExportHash: null });
+    expect(PlannedSessions.getById(free.id)).toMatchObject({ telescopeId: profileId, dwarfScheduleId: sched.scheduleId });
+  });
+
   it('tries the other device id when the DWARF answers -16300', async () => {
     const ids: number[] = [];
     const dwarf = fakeDwarf((cmd, data) => {
@@ -457,11 +478,14 @@ describe('exportToDwarf', () => {
     const otherScope = createProfile({ name: 'Other', model: 'Dwarf 3', kind: 'dwarf-3', hostname: '192.0.2.11', autoImportEnabled: false }).id;
     const other = PlannedSessions.create({ objectId: 'M1', objectName: 'M1', ra: 5.57, dec: 22.01, startTime: '2026-12-01T23:00:00Z', endTime: '2026-12-02T01:00:00Z', telescopeId: otherScope });
 
+    const unassigned = PlannedSessions.create({ objectId: 'M42', objectName: 'M42', ra: 5.59, dec: -5.39, startTime: '2026-12-02T01:00:00Z', endTime: '2026-12-02T02:00:00Z' });
+
     const r = await loadDeviceSchedule(profileId, msg.scheduleId, { WebSocketImpl: fakeDwarf(() => all).WebSocketImpl, now: () => NOW });
     expect(r).toEqual({ night: '2026-12-01', created: 0, updated: 1, removed: 1 });
     expect(PlannedSessions.getById(blockIds[0])).toMatchObject({ gain: 60, filter: 'Astro', exposureSec: 60, dwarfScheduleId: msg.scheduleId });
     expect(PlannedSessions.getById(extra.id)).toBeUndefined();
     expect(PlannedSessions.getById(other.id)).toBeDefined();
+    expect(PlannedSessions.getById(unassigned.id)).toMatchObject({ telescopeId: null, dwarfScheduleId: null });
     // Back as it was sent: the preview sees no change.
     expect(PlannedSessions.getById(blockIds[0])!.dwarfExportHash).toBe(preview.tasks[0].hash);
   });

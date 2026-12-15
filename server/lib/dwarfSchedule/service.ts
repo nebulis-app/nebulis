@@ -377,11 +377,12 @@ function objectForTask(wellknownName: string, name: string): { id: string; name:
 
 /**
  * Puts a schedule stored on the DWARF back into the planner, as that
- * telescope's plan for the schedule's night: its blocks there become the
- * schedule's tasks. A block a task came from (Nebulis task ids end in
+ * telescope's plan for the schedule's night: the blocks assigned to it there
+ * become the schedule's tasks. A block a task came from (Nebulis task ids end in
  * `_b<blockId>`) is updated in place, keeping its notes and framing; other
- * tasks become new blocks; the telescope's other blocks of that night are
- * removed. Blocks of other telescopes are not touched. When the schedule is
+ * tasks become new blocks; the other blocks assigned to the telescope that
+ * night are removed. Blocks of other telescopes, or of none (they may be meant
+ * for any telescope), are never removed. When the schedule is
  * the one Nebulis sends for that night, the blocks come back marked as sent.
  */
 export async function loadDeviceSchedule(telescopeId: string, scheduleId: string, deps: ServiceDeps = {}): Promise<LoadResult> {
@@ -417,7 +418,7 @@ export async function loadDeviceSchedule(telescopeId: string, scheduleId: string
   const night = /^Nebulis (\d{4}-\d{2}-\d{2})$/.exec(schedule.scheduleName)?.[1] ?? nightOf(tasks[0].p.startTime!);
   const from = zonedDateTimeToUtc(night, { hour: NIGHT_START_HOUR }, timeZone).toISOString();
   const to = zonedDateTimeToUtc(addDaysToDateKey(night, 1), { hour: NIGHT_START_HOUR }, timeZone).toISOString();
-  // The night's plan, less blocks recorded as sent to another telescope.
+  // Blocks a task can have come from: the telescope's own, and unassigned ones.
   const existing = PlannedSessions.getInRange(from, to).filter(b => !b.telescopeId || b.telescopeId === profile.id);
   const byId = new Map(existing.map(b => [b.id, b]));
   const ownPrefix = scheduleId.replace(/\.Nebulis$/, '') + '_b';
@@ -455,7 +456,7 @@ export async function loadDeviceSchedule(telescopeId: string, scheduleId: string
   }
   let removed = 0;
   for (const b of existing) {
-    if (!kept.has(b.id) && PlannedSessions.remove(b.id)) removed++;
+    if (b.telescopeId === profile.id && !kept.has(b.id) && PlannedSessions.remove(b.id)) removed++;
   }
 
   // The planner now matches what the device holds: mark the blocks sent when

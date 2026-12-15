@@ -809,7 +809,7 @@
     "loadConfirm": "Sì, carica",
     "loadTitle": "Riporta questa pianificazione nel planner come piano della sua notte",
     "loadOne": "Spunta solo la pianificazione da caricare",
-    "confirmLoad": "I blocchi del planner per la notte del {{day}} saranno sostituiti da questa pianificazione.",
+    "confirmLoad": "I blocchi di {{name}} nel planner per la notte del {{day}} saranno sostituiti da questa pianificazione. Quelli di un altro telescopio o senza telescopio restano.",
     "refresh": "Rileggi"
   },
   "dwarfExport": {
@@ -864,6 +864,8 @@
     "connectionError": "Impossibile connettersi a {{name}}. Controlla che sia acceso e in rete, e chiudi l'app DWARFLAB: serve un solo client alla volta.",
     "occupied": "{{name}} è usato da un altro client: l'app DWARFLAB (su qualsiasi telefono o tablet, anche in background), dwarfAlp o N.I.N.A. Chiudilo lì e riprova.",
     "runHelp": "{{name}} memorizza il piano, si risveglia e lo esegue senza Nebulis. Chiudi prima l'app DWARFLAB: {{name}} accetta comandi da un solo client alla volta. Orologio, fuso orario e posizione vengono presi dal sito di osservazione attivo.",
+    "otherTelescope_one": "{{count}} blocco pianificato per un altro telescopio: non viene inviato a {{name}}.",
+    "otherTelescope_other": "{{count}} blocchi pianificati per un altro telescopio: non vengono inviati a {{name}}.",
     "builtInOnly": "Si possono scegliere solo i filtri interni di {{name}} ({{filters}}): non può cambiare un filtro esterno tra un blocco e l'altro."
   }
 }

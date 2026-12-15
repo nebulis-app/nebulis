@@ -183,6 +183,30 @@ test.describe('Planner: run the plan on a telescope', () => {
     expect(sent[0]).toMatchObject({ telescopeId: 'dwarf-1', sessionIds: [1, 2] });
   });
 
+  test('a block planned for another telescope is not offered to the DWARF 3, nor changed', async ({ page }) => {
+    const own = { ...session(1, 'Orion Nebula', 'M42', 1, 'Astro'), telescopeId: null, exposureSec: null, gain: null };
+    const other = { ...session(2, 'Whirlpool Galaxy', 'M51', 3), telescopeId: 'seestar-1', exposureSec: null, gain: null };
+    await setup(page, { telescopes: [dwarf], sessions: [own, other] });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([dwarfTelescope]))));
+    const previewed: Array<Record<string, unknown>> = [];
+    await page.route('**/api/planned-sessions/dwarf-export/preview', r => {
+      previewed.push(r.request().postDataJSON());
+      return r.fulfill(json(ok({ scheduleId: 's1', scheduleName: 'Nebulis', startSec: null, endSec: null, tasks: [], errors: [], warnings: [], telescope: dwarfTelescope, siteName: 'Home' })));
+    });
+    const changed: string[] = [];
+    page.on('request', r => { if (['PATCH', 'PUT'].includes(r.method()) && r.url().includes('/planned-sessions/')) changed.push(new URL(r.url()).pathname.split('/').pop()!); });
+    await page.goto('/planner');
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Run this plan on a telescope' });
+    await expect(dialog.getByText('Orion Nebula')).toBeVisible();
+    await expect(dialog.getByText('1 block planned for another telescope: not sent to Dwarf.')).toBeVisible();
+    await expect(dialog.getByText('Whirlpool Galaxy')).toHaveCount(0);
+    // The DWARF's default exposure and gain are filled in on its own block only.
+    await expect.poll(() => changed).toContain('1');
+    expect(changed).not.toContain('2');
+    expect(previewed.every(b => JSON.stringify(b.sessionIds) === '[1]')).toBe(true);
+  });
+
 
 
 });

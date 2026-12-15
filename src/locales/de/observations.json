@@ -801,7 +801,9 @@
         "file": "Nach Dateiname sortieren"
       },
       "timelineHint": "Klicken, um zu dieser Zeit zu springen",
-      "targetEmpty": "Leer: Das Objekt konnte in diesem Bild nicht verortet werden. Dafür braucht es eine Plate-Solve-Lösung oder ein zentriertes Ziel aus dem Katalog."
+      "targetEmpty": "Leer: Das Objekt konnte in diesem Bild nicht verortet werden. Dafür braucht es eine Plate-Solve-Lösung oder ein zentriertes Ziel aus dem Katalog.",
+      "hfr": "HFR {{px}} px (Halbflussradius, gemessen wie in NINA, in Kamerapixeln)",
+      "hfrArcsec": "HFR {{px}} px, {{arcsec}}″ (Halbflussradius, gemessen wie in NINA, in Kamerapixeln)"
     }
   },
   "calendarShare": {

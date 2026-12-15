@@ -19,6 +19,8 @@ interface FieldOptions {
   sigmaY?: number;
   /** A straight bright line across the frame. */
   streak?: boolean;
+  /** Moffat stars of this β (wings a Gaussian lacks: a halo), with core width `sigmaX`. */
+  moffatBeta?: number;
 }
 
 function field(w: number, h: number, o: FieldOptions = {}): Float32Array {
@@ -33,7 +35,9 @@ function field(w: number, h: number, o: FieldOptions = {}): Float32Array {
     for (let y = Math.floor(cy - 8); y <= Math.ceil(cy + 8); y++) {
       for (let x = Math.floor(cx - 8); x <= Math.ceil(cx + 8); x++) {
         const dx = x - cx, dy = y - cy;
-        data[y * w + x] += amp * Math.exp(-(dx * dx) / (2 * sx * sx) - (dy * dy) / (2 * sy * sy));
+        data[y * w + x] += o.moffatBeta
+          ? amp * (1 + (dx * dx + dy * dy) / (sx * sx)) ** -o.moffatBeta
+          : amp * Math.exp(-(dx * dx) / (2 * sx * sx) - (dy * dy) / (2 * sy * sy));
       }
     }
   }
@@ -109,6 +113,33 @@ describe('frame measurement', () => {
     expect(m.streak).not.toBeNull();
     // Falling 0.3 px per pixel: 180° − atan(0.3) ≈ 163°.
     expect(Math.abs(m.streak!.angle - 163.3)).toBeLessThanOrEqual(2);
+  });
+
+  it('gives a half flux radius about 0.53 × the FWHM for Gaussian stars, as NINA would', () => {
+    for (const sigma of [1.2, 1.6, 2.2]) {
+      const m = measureSyntheticGrid(field(W, H, { sigmaX: sigma, sigmaY: sigma, seed: 7 }), W, H);
+      expect(m.hfr).not.toBeNull();
+      // Σv·r/Σv of a Gaussian is σ·√(π/2) = 0.532 × FWHM; the aperture and the pixels move it a little.
+      expect(m.hfr! / m.fwhm!).toBeGreaterThan(0.47);
+      expect(m.hfr! / m.fwhm!).toBeLessThan(0.58);
+      expect(m.hfrSpread).not.toBeNull();
+      expect(m.hfrSpread!).toBeLessThan(0.25 * m.hfr!);
+    }
+  });
+
+  it('reads a halo in the HFR that the FWHM does not show', () => {
+    const plain = measureSyntheticGrid(field(W, H, { sigmaX: 1.6, sigmaY: 1.6, seed: 3 }), W, H);
+    // Moffat β = 2.5 with its core width matched to the same FWHM: the same core, with wings.
+    const alpha = 1.6 * 2.3548 / (2 * Math.sqrt(2 ** (1 / 2.5) - 1));
+    const halo = measureSyntheticGrid(field(W, H, { sigmaX: alpha, sigmaY: alpha, moffatBeta: 2.5, seed: 3 }), W, H);
+    expect(halo.fwhm! / plain.fwhm!).toBeLessThan(1.25);
+    expect(halo.hfr! / halo.fwhm!).toBeGreaterThan(plain.hfr! / plain.fwhm! * 1.1);
+  });
+
+  it('has no HFR without stars', () => {
+    const m = measureSyntheticGrid(field(W, H, { stars: 0 }), W, H);
+    expect(m.hfr).toBeNull();
+    expect(m.hfrSpread).toBeNull();
   });
 
   it('counts far fewer stars through cloud', () => {

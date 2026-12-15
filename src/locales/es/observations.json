@@ -801,7 +801,9 @@
         "file": "Ordenar por nombre de archivo"
       },
       "timelineHint": "Haz clic para ir a esa hora",
-      "targetEmpty": "Vacío: no se pudo situar el objeto en esta imagen. Hace falta una resolución astrométrica o un objetivo centrado que esté en el catálogo."
+      "targetEmpty": "Vacío: no se pudo situar el objeto en esta imagen. Hace falta una resolución astrométrica o un objetivo centrado que esté en el catálogo.",
+      "hfr": "HFR {{px}} px (radio de medio flujo, medido como en NINA, en píxeles de la cámara)",
+      "hfrArcsec": "HFR {{px}} px, {{arcsec}}″ (radio de medio flujo, medido como en NINA, en píxeles de la cámara)"
     }
   },
   "calendarShare": {

@@ -801,7 +801,9 @@
         "file": "Trier par nom de fichier"
       },
       "timelineHint": "Cliquer pour aller à cette heure",
-      "targetEmpty": "Vide : l’objet n’a pas pu être situé dans cette image. Il faut une résolution astrométrique, ou une cible centrée présente dans le catalogue."
+      "targetEmpty": "Vide : l’objet n’a pas pu être situé dans cette image. Il faut une résolution astrométrique, ou une cible centrée présente dans le catalogue.",
+      "hfr": "HFR {{px}} px (rayon de demi-flux, mesuré comme NINA, en pixels de la caméra)",
+      "hfrArcsec": "HFR {{px}} px, {{arcsec}}″ (rayon de demi-flux, mesuré comme NINA, en pixels de la caméra)"
     }
   },
   "calendarShare": {

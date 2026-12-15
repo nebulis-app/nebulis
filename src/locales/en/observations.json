@@ -801,7 +801,9 @@
         "file": "Sort by file name"
       },
       "timelineHint": "Click to jump to that time",
-      "targetEmpty": "Empty: the object could not be placed in this frame. It needs a plate solution, or a centered target that is in the catalog."
+      "targetEmpty": "Empty: the object could not be placed in this frame. It needs a plate solution, or a centered target that is in the catalog.",
+      "hfr": "HFR {{px}} px (half flux radius, as NINA measures it, in camera pixels)",
+      "hfrArcsec": "HFR {{px}} px, {{arcsec}}″ (half flux radius, as NINA measures it, in camera pixels)"
     }
   },
   "calendarShare": {

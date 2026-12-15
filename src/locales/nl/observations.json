@@ -801,7 +801,9 @@
         "file": "Sorteren op bestandsnaam"
       },
       "timelineHint": "Klik om naar dat tijdstip te gaan",
-      "targetEmpty": "Leeg: het object kon in deze opname niet worden geplaatst. Daarvoor is een plate solve nodig, of een gecentreerd doel dat in de catalogus staat."
+      "targetEmpty": "Leeg: het object kon in deze opname niet worden geplaatst. Daarvoor is een plate solve nodig, of een gecentreerd doel dat in de catalogus staat.",
+      "hfr": "HFR {{px}} px (halve-fluxstraal, gemeten zoals NINA, in camerapixels)",
+      "hfrArcsec": "HFR {{px}} px, {{arcsec}}″ (halve-fluxstraal, gemeten zoals NINA, in camerapixels)"
     }
   },
   "calendarShare": {

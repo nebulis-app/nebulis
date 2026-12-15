@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **HFR in frame review:** resting on a frame's star width shows its HFR (half flux radius), measured the way NINA does, in camera pixels and arcseconds. A dew halo or defocus raises it more than the width. Frames are measured again once to add it. (thanks [@tomansi](https://github.com/tomansi) for the proposal, [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

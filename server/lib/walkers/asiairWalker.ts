@@ -191,6 +191,8 @@ export async function resolveAsiairRoot(profile: TelescopeProfile): Promise<stri
     }
   } catch (err) {
     log.warn({ err: err instanceof Error ? err.message : String(err) }, '[asiair-walker] root probe failed; assuming share root');
+    // Not cached: a share that did not answer says nothing about where the folders are, and the next try should look again.
+    return root;
   }
 
   debugLog('walker:asiair', `Root resolved to "${root || '<share root>'}"`);
@@ -236,7 +238,16 @@ async function listDirSafe(dir: string, profile: TelescopeProfile, context: stri
  */
 export async function discoverAsiairObjects(profile: TelescopeProfile): Promise<AsiairDiscoveredObject[]> {
   const root = await resolveAsiairRoot(profile);
-  const rootEntries = await listDirSafe(root, profile, 'discover');
+  // The top level is not read "safely": when it can't be listed nothing can be found, and an empty list here used to end
+  // the import as a success with no objects (#180). Throwing lets the import report the failure. The folders below it are
+  // still read one by one, so one unreadable folder does not hide the others.
+  let rootEntries: SmbEntry[];
+  try {
+    rootEntries = await smbListDir(root, profile);
+  } catch (err) {
+    debugLog('walker:asiair', `discover: listing "${root}" failed — ${err instanceof Error ? err.message : String(err)}`);
+    throw err;
+  }
 
   /** normalized target key -> object being assembled */
   const byTarget = new Map<string, AsiairDiscoveredObject>();

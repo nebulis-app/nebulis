@@ -15,6 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { smbCopyFileTo } from '../smb.js';
 import type { TelescopeProfile } from '../telescopes.js';
+import { debugLog } from '../debugLogger.js';
 
 const FITS_RE = /\.f(?:it|its|ts)$/i;
 
@@ -37,6 +38,65 @@ export async function copyTransportFile(
 ): Promise<number> {
   await smbCopyFileTo(source, destPath, profile, expectedSize);
   return (await fs.promises.stat(destPath)).size;
+}
+
+/**
+ * Failures a second try can get past: the device stopped answering for a moment (an ASIAIR busy writing a frame, weak
+ * Wi-Fi at night). A refused login, a missing share or file, or a full disk fails the same way every time, so it is not
+ * retried.
+ */
+const TRANSIENT_TRANSPORT_RE =
+  /NT_STATUS_(?:IO_TIMEOUT|CONNECTION_RESET|CONNECTION_DISCONNECTED|CONNECTION_ABORTED)|Connection timed out|\bETIMEDOUT\b|\bECONNRESET\b|\bEPIPE\b/i;
+
+export function isTransientTransportError(err: unknown): boolean {
+  return TRANSIENT_TRANSPORT_RE.test(err instanceof Error ? err.message : String(err));
+}
+
+/** Waits before each retry of one file. Two retries: a short hiccup clears in seconds, a device that is really gone does not. */
+export const TRANSPORT_RETRY_DELAYS_MS: readonly number[] = [2_000, 8_000];
+
+/** Files of one device that failed in a row even after their retries, by telescope id. */
+const failedInARow = new Map<string, number>();
+const GIVE_UP_AFTER_FILES = 3;
+
+let sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Tests replace the wait so they don't spend ten seconds per file. */
+export function setTransportRetrySleepForTests(fn: ((ms: number) => Promise<void>) | null): void {
+  sleep = fn ?? ((ms: number) => new Promise(resolve => setTimeout(resolve, ms)));
+  failedInARow.clear();
+}
+
+/**
+ * Copy one file over the transport, trying again after a transient failure. The run used to count such a file as
+ * failed at once and leave it for the next scheduled import, so a night of short timeouts read as a stream of errors
+ * for files that arrived later anyway (#179).
+ */
+async function copyTransportFileWithRetries(
+  source: string,
+  destPath: string,
+  profile: TelescopeProfile,
+  expectedSize?: number,
+): Promise<number> {
+  // A device that is really gone would cost every remaining file the full wait. After a few files in a row failed even
+  // with their retries, the rest get one try each, until a file gets through again.
+  const retries = (failedInARow.get(profile.id) ?? 0) >= GIVE_UP_AFTER_FILES ? 0 : TRANSPORT_RETRY_DELAYS_MS.length;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const bytes = await copyTransportFile(source, destPath, profile, expectedSize);
+      failedInARow.delete(profile.id);
+      return bytes;
+    } catch (err) {
+      const delay = attempt < retries ? TRANSPORT_RETRY_DELAYS_MS[attempt] : undefined;
+      if (delay === undefined || !isTransientTransportError(err)) {
+        if (isTransientTransportError(err)) failedInARow.set(profile.id, (failedInARow.get(profile.id) ?? 0) + 1);
+        throw err;
+      }
+      try { fs.unlinkSync(destPath); } catch { /* nothing was written */ }
+      debugLog('import:file', `Retrying ${source} in ${delay / 1000}s after: ${err instanceof Error ? err.message : String(err)}`);
+      await sleep(delay);
+    }
+  }
 }
 
 export interface LibraryWriteCandidate {
@@ -124,7 +184,7 @@ export async function writeFileIntoLibrary(
       bytes = (await fs.promises.stat(tmpPath)).size;
     } else {
       if (!ctx.profile) throw new Error('writeFileIntoLibrary: a transport candidate needs ctx.profile');
-      bytes = await copyTransportFile(candidate.source, tmpPath, ctx.profile, candidate.expectedSize);
+      bytes = await copyTransportFileWithRetries(candidate.source, tmpPath, ctx.profile, candidate.expectedSize);
       if (candidate.expectedSize != null && bytes !== candidate.expectedSize) {
         throw new Error(`Size mismatch: expected ${candidate.expectedSize}, got ${bytes} bytes`);
       }

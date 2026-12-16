@@ -375,6 +375,13 @@ interface ManagedRow {
   missingSince: string | null;
 }
 
+interface ManagedRows {
+  /** Rows that live under the object's current folder, keyed object-relative. */
+  current: Map<string, ManagedRow>;
+  /** Rows left under an old folder name after a rename/reclassification. */
+  misplaced: ManagedRow[];
+}
+
 interface ObjectPlan {
   adds: RecordFileInput[];
   missing: string[];
@@ -411,9 +418,10 @@ async function planObject(
   object: ObjectRow,
   libraryDir: string,
   full: boolean,
-  managed: Map<string, ManagedRow>,
+  managedRows: ManagedRows,
 ): Promise<ObjectPlan> {
   const folderName = object.folderName || object.objectId;
+  const managed = managedRows.current;
   const objDir = path.join(libraryDir, folderName);
   const nested = object.layout === 'nested';
   const useMtimes = !full && object.indexedAt !== null;
@@ -423,7 +431,17 @@ async function planObject(
     'SELECT dirRel, parentRel, mtimeMs FROM libraryDirScan WHERE objectId = ?',
   ).all(object.objectId)) storedDirs.set(r.dirRel, { parentRel: r.parentRel, mtimeMs: r.mtimeMs });
 
-  const plan: ObjectPlan = { adds: [], missing: [], restored: [], scanned: [], vanishedDirs: [] };
+  // A row outside the object's current folder can never be found by this walk. This happens when a merge moves the
+  // bytes but an old relPath row survives. Keep it separate from the object-relative map: folding both paths through
+  // objectRelativePath() used to make the stale row and its live replacement collide, so the full pass saw neither as
+  // missing and every indexed read listed the frame twice.
+  const plan: ObjectPlan = {
+    adds: [],
+    missing: managedRows.misplaced.filter(r => !r.missingSince).map(r => r.relPath),
+    restored: [],
+    scanned: [],
+    vanishedDirs: [],
+  };
   // Directory (object-relative) -> the file names found in it, for the dirs listed this pass.
   const listed = new Map<string, Set<string>>();
 
@@ -553,12 +571,18 @@ const deleteDirTreeStmt = db.prepare(
 const deleteAllDirsStmt = db.prepare('DELETE FROM libraryDirScan WHERE objectId = ?');
 const setIndexedStmt = db.prepare('UPDATE libraryObjects SET indexedAt = ? WHERE objectId = ?');
 
-function managedRows(objectId: string): Map<string, ManagedRow> {
-  const out = new Map<string, ManagedRow>();
+function managedRows(object: ObjectRow): ManagedRows {
+  const current = new Map<string, ManagedRow>();
+  const misplaced: ManagedRow[] = [];
+  const folderName = object.folderName || object.objectId;
+  const prefix = `${folderName}/`;
   for (const r of db.prepare<[string], { relPath: string; missingSince: string | null }>(
     'SELECT relPath, missingSince FROM libraryFiles WHERE objectId = ? AND sourceId IS NULL',
-  ).all(objectId)) out.set(objectRelativePath(r.relPath), r);
-  return out;
+  ).all(object.objectId)) {
+    if (r.relPath.startsWith(prefix)) current.set(r.relPath.slice(prefix.length), r);
+    else misplaced.push(r);
+  }
+  return { current, misplaced };
 }
 
 const applyPlan = db.transaction((object: ObjectRow, plan: ObjectPlan, folderGone: boolean) => {
@@ -683,8 +707,8 @@ async function runPass(opts: LibraryIndexOptions): Promise<LibraryIndexSummary> 
 
   for (const object of objects) {
     if (isLibraryBusy()) { summary.result = 'busy'; break; }
-    const managed = managedRows(object.objectId);
-    const hasLiveRows = [...managed.values()].some(r => !r.missingSince);
+    const managed = managedRows(object);
+    const hasLiveRows = [...managed.current.values(), ...managed.misplaced].some(r => !r.missingSince);
     if (hasLiveRows) withRows++;
     try {
       const plan = await planObject(object, libraryDir, full, managed);
@@ -697,7 +721,7 @@ async function runPass(opts: LibraryIndexOptions): Promise<LibraryIndexSummary> 
       if (isNotFound(err)) {
         // The object's own folder is not there. Held until the end: if every folder with files
         // is missing, that is the share, not the user.
-        gone.push({ object, plan: { adds: [], missing: [...managed.values()].filter(r => !r.missingSince).map(r => r.relPath), restored: [], scanned: [], vanishedDirs: [] } });
+        gone.push({ object, plan: { adds: [], missing: [...managed.current.values(), ...managed.misplaced].filter(r => !r.missingSince).map(r => r.relPath), restored: [], scanned: [], vanishedDirs: [] } });
         if (!hasLiveRows) { applyPlan(object, { adds: [], missing: [], restored: [], scanned: [], vanishedDirs: [] }, true); summary.objectsIndexed++; }
       } else {
         summary.result = 'unreachable';

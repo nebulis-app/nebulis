@@ -1220,8 +1220,10 @@ export async function rescanSource(
     retireEmptyObjects(new Set(removedRows.map(r => r.objectId)));
   }
 
+  // Only the files still there: a row marked missing waits out its grace period, and counting it would add a moved or
+  // renamed file twice (old row and new one), so the source could look larger than its folder (#180).
   const totals = db.prepare<[string], { files: number; objects: number; bytes: number }>(
-    'SELECT COUNT(*) AS files, COUNT(DISTINCT objectId) AS objects, COALESCE(SUM(bytes), 0) AS bytes FROM libraryFiles WHERE sourceId = ?',
+    'SELECT COUNT(*) AS files, COUNT(DISTINCT objectId) AS objects, COALESCE(SUM(bytes), 0) AS bytes FROM libraryFiles WHERE sourceId = ? AND missingSince IS NULL',
   ).get(id) ?? { files: 0, objects: 0, bytes: 0 };
   result.objects = totals.objects;
   // Refreshed on every clean scan, so a top level that is reorganized bit by bit
@@ -1295,8 +1297,11 @@ export interface LinkedSourceSummary extends LibrarySourceRow {
 
 export function summarizeSources(): LinkedSourceSummary[] {
   const counts = db.prepare<[], { sourceId: string; files: number; objects: number; bytes: number; missing: number }>(
-    `SELECT sourceId, COUNT(*) AS files, COUNT(DISTINCT objectId) AS objects,
-            COALESCE(SUM(bytes), 0) AS bytes,
+    // Files, objects and bytes count what is still there; the missing rows are counted on their own (see rescanSource).
+    `SELECT sourceId,
+            SUM(CASE WHEN missingSince IS NULL THEN 1 ELSE 0 END) AS files,
+            COUNT(DISTINCT CASE WHEN missingSince IS NULL THEN objectId END) AS objects,
+            COALESCE(SUM(CASE WHEN missingSince IS NULL THEN bytes ELSE 0 END), 0) AS bytes,
             SUM(CASE WHEN missingSince IS NOT NULL THEN 1 ELSE 0 END) AS missing
        FROM libraryFiles WHERE sourceId IS NOT NULL GROUP BY sourceId`,
   ).all();

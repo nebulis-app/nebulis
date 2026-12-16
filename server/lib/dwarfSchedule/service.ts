@@ -340,7 +340,21 @@ export async function listDeviceSchedules(telescopeId: string, deps: ServiceDeps
   });
 }
 
-export async function deleteDeviceSchedule(telescopeId: string, scheduleId: string, deps: ServiceDeps = {}): Promise<void> {
+export interface DeleteOptions {
+  /** Also remove from the planner the blocks sent in this schedule that have not started yet. */
+  removeBlocks?: boolean;
+}
+
+/**
+ * Deletes a schedule from the DWARF. With `removeBlocks`, its blocks that have
+ * not started leave the planner too: they will not be shot, and would end up as
+ * "missed" nights. A block that has started stays, since it may have frames, and
+ * so does one moved to another night after it was sent: it is a new plan. Blocks
+ * are touched only once the device has deleted the schedule.
+ */
+export async function deleteDeviceSchedule(
+  telescopeId: string, scheduleId: string, options: DeleteOptions = {}, deps: ServiceDeps = {},
+): Promise<{ blocksRemoved: number }> {
   const { profile } = profileAndModel(telescopeId);
   const host = hostFor(profile);
   if (!host) throw new DwarfExportError('no-host', `${profile.name} has no IP address or hostname`);
@@ -348,7 +362,18 @@ export async function deleteDeviceSchedule(telescopeId: string, scheduleId: stri
     const r = decodeIdCode(await client.request(Module.SHOOTING_SCHEDULE, Cmd.DELETE_SHOOTING_SCHEDULE, encodeIdPassword(scheduleId)));
     if (r.code !== 0) throw new DwarfExportError('device-error', `The DWARF refused to delete the schedule (${r.code})`, r.code);
   });
+  let blocksRemoved = 0;
+  if (options.removeBlocks) {
+    const now = (deps.now ?? Date.now)();
+    const timeZone = activeSiteTimeZone();
+    for (const b of PlannedSessions.getExportedIn(profile.id, scheduleId)) {
+      const start = Date.parse(b.startTime);
+      if (start <= now || scheduleIdFor(nightOfInstant(start, timeZone), profile.id) !== scheduleId) continue;
+      if (PlannedSessions.remove(b.id)) blocksRemoved++;
+    }
+  }
   PlannedSessions.clearExport(scheduleId);
+  return { blocksRemoved };
 }
 
 // ─── Load a device schedule back into the planner ───────────────────────────
@@ -356,6 +381,13 @@ export async function deleteDeviceSchedule(telescopeId: string, scheduleId: stri
 /** Local hour a night starts at for loading: noon to noon, so a whole night
  *  (evening and the small hours) falls in one. */
 const NIGHT_START_HOUR = 12;
+
+/** The night (YYYY-MM-DD) an instant belongs to, noon to noon in `timeZone`. */
+function nightOfInstant(ms: number, timeZone: string): string {
+  const at = new Date(ms);
+  const day = localDateKey(at, timeZone);
+  return localParts(at, timeZone).hour >= NIGHT_START_HOUR ? day : addDaysToDateKey(day, -1);
+}
 
 export interface LoadResult {
   /** Observing night the blocks were put on, YYYY-MM-DD. */
@@ -399,11 +431,6 @@ export async function loadDeviceSchedule(telescopeId: string, scheduleId: string
   if (!schedule) throw new DwarfExportError('not-found', `${profile.name} has no schedule ${scheduleId}`);
 
   const timeZone = activeSiteTimeZone();
-  const nightOf = (sec: number) => {
-    const at = new Date(sec * 1000);
-    const day = localDateKey(at, timeZone);
-    return localParts(at, timeZone).hour >= NIGHT_START_HOUR ? day : addDaysToDateKey(day, -1);
-  };
   const tasks = schedule.shootingTasks
     .map(t => {
       let p: {
@@ -417,7 +444,7 @@ export async function loadDeviceSchedule(telescopeId: string, scheduleId: string
     .sort((a, b) => a.p.startTime! - b.p.startTime!);
   if (tasks.length === 0) throw new DwarfExportError('device-error', `The schedule ${scheduleId} has no task Nebulis can read`);
 
-  const night = /^Nebulis (\d{4}-\d{2}-\d{2})$/.exec(schedule.scheduleName)?.[1] ?? nightOf(tasks[0].p.startTime!);
+  const night = /^Nebulis (\d{4}-\d{2}-\d{2})$/.exec(schedule.scheduleName)?.[1] ?? nightOfInstant(tasks[0].p.startTime! * 1000, timeZone);
   const from = zonedDateTimeToUtc(night, { hour: NIGHT_START_HOUR }, timeZone).toISOString();
   const to = zonedDateTimeToUtc(addDaysToDateKey(night, 1), { hour: NIGHT_START_HOUR }, timeZone).toISOString();
   // Blocks a task can have come from: the telescope's own, and unassigned ones.

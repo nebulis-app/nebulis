@@ -466,9 +466,43 @@ describe('exportToDwarf', () => {
 
     PlannedSessions.markExported([{ id: blockIds[0], hash: 'h' }], profileId, msg.scheduleId);
     const del = fakeDwarf(() => new ProtoWriter().string(1, msg.scheduleId).finish());
-    await deleteDeviceSchedule(profileId, msg.scheduleId, { WebSocketImpl: del.WebSocketImpl });
+    const r = await deleteDeviceSchedule(profileId, msg.scheduleId, {}, { WebSocketImpl: del.WebSocketImpl });
+    expect(r.blocksRemoved).toBe(0);
     expect(del.sent[0].cmd).toBe(Cmd.DELETE_SHOOTING_SCHEDULE);
     expect(PlannedSessions.getById(blockIds[0])!.dwarfScheduleId).toBeNull();
+  });
+
+  describe('removing the blocks of a deleted schedule', () => {
+    const scheduleId = () => scheduleIdFor('2026-12-01', profileId);
+    const blockAt = (startTime: string, endTime: string, telescopeId: string, sentIn: string | null) => {
+      const b = PlannedSessions.create({ objectId: 'M33', objectName: 'M33', ra: 1.56, dec: 30.66, startTime, endTime, telescopeId });
+      if (sentIn) PlannedSessions.markExported([{ id: b.id, hash: 'h' }], telescopeId, sentIn);
+      return b.id;
+    };
+    const remove = (code = 0) => deleteDeviceSchedule(profileId, scheduleId(), { removeBlocks: true }, {
+      WebSocketImpl: fakeDwarf(() => new ProtoWriter().string(1, scheduleId()).int(2, code).finish()).WebSocketImpl, now: () => NOW,
+    });
+
+    it('removes those that have not started, past midnight included, and keeps the rest', async () => {
+      PlannedSessions.markExported([{ id: blockIds[0], hash: 'h' }], profileId, scheduleId());
+      const afterMidnight = blockAt('2026-12-02T01:00:00Z', '2026-12-02T02:00:00Z', profileId, scheduleId());
+      const started = blockAt('2026-12-01T17:30:00Z', '2026-12-01T19:00:00Z', profileId, scheduleId());
+      const movedToNextNight = blockAt('2026-12-02T20:00:00Z', '2026-12-02T21:00:00Z', profileId, scheduleId());
+      const neverSent = blockAt('2026-12-01T23:00:00Z', '2026-12-02T00:00:00Z', profileId, null);
+
+      expect(await remove()).toEqual({ blocksRemoved: 2 });
+      expect(PlannedSessions.getById(blockIds[0])).toBeUndefined();
+      expect(PlannedSessions.getById(afterMidnight)).toBeUndefined();
+      for (const id of [started, movedToNextNight, neverSent]) {
+        expect(PlannedSessions.getById(id)).toMatchObject({ dwarfScheduleId: null });
+      }
+    });
+
+    it('keeps them all when the DWARF refuses to delete', async () => {
+      PlannedSessions.markExported([{ id: blockIds[0], hash: 'h' }], profileId, scheduleId());
+      await expect(remove(-1)).rejects.toMatchObject({ code: 'device-error' });
+      expect(PlannedSessions.getById(blockIds[0])).toMatchObject({ dwarfScheduleId: scheduleId() });
+    });
   });
 
   it('loads a schedule it sent back into the planner, as that night\'s blocks', async () => {

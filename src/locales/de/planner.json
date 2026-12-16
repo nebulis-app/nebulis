@@ -797,6 +797,10 @@
     "deleted_one": "Gelöscht: {{name}} hat diesen Plan nicht mehr.",
     "deleted_other": "Gelöscht: {{name}} hat diese {{count}} Pläne nicht mehr.",
     "deleteRefused": "{{name}} hat das Löschen abgelehnt (Code {{code}}).",
+    "removeBlocks": "Auch seine Blöcke aus dem Planer entfernen",
+    "removeBlocksHint": "Nur Blöcke, die noch nicht begonnen haben. Bereits begonnene bleiben mit ihren Aufnahmen erhalten.",
+    "blocksRemoved_one": "{{count}} Block aus dem Planer entfernt.",
+    "blocksRemoved_other": "{{count}} Blöcke aus dem Planer entfernt.",
     "state": {
       "0": "Neu",
       "1": "Ausstehend",

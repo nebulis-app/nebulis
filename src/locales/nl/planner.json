@@ -797,6 +797,10 @@
     "deleted_one": "Verwijderd: {{name}} heeft dat plan niet meer.",
     "deleted_other": "Verwijderd: {{name}} heeft die {{count}} plannen niet meer.",
     "deleteRefused": "{{name}} weigerde het te verwijderen (code {{code}}).",
+    "removeBlocks": "Ook de blokken uit de planner verwijderen",
+    "removeBlocksHint": "Alleen blokken die nog niet begonnen zijn. Begonnen blokken blijven staan, met hun opnamen.",
+    "blocksRemoved_one": "{{count}} blok uit de planner verwijderd.",
+    "blocksRemoved_other": "{{count}} blokken uit de planner verwijderd.",
     "state": {
       "0": "Nieuw",
       "1": "Gepland",

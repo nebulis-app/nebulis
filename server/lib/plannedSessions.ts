@@ -186,6 +186,13 @@ export function markExported(
   tx();
 }
 
+/** The blocks last sent to a telescope in this schedule. */
+export function getExportedIn(telescopeId: string, scheduleId: string): PlannedSession[] {
+  return db.prepare<[string, string], PlannedSession>(
+    'SELECT * FROM plannedSessions WHERE telescopeId = ? AND dwarfScheduleId = ? ORDER BY startTime ASC',
+  ).all(telescopeId, scheduleId);
+}
+
 /** Forget a schedule that was deleted from the telescope. */
 export function clearExport(scheduleId: string): number {
   return db.prepare(

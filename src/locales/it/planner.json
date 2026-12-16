@@ -797,6 +797,10 @@
     "deleted_one": "Eliminata: {{name}} non ha più quella pianificazione.",
     "deleted_other": "Eliminate: {{name}} non ha più quelle {{count}} pianificazioni.",
     "deleteRefused": "{{name}} non l'ha eliminata (codice {{code}}).",
+    "removeBlocks": "Rimuovi anche i suoi blocchi dal planner",
+    "removeBlocksHint": "Solo quelli non ancora iniziati. Quelli già iniziati restano, con ciò che hanno ripreso.",
+    "blocksRemoved_one": "{{count}} blocco rimosso dal planner.",
+    "blocksRemoved_other": "{{count}} blocchi rimossi dal planner.",
     "state": {
       "0": "Nuova",
       "1": "In attesa",

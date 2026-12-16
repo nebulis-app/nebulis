@@ -797,6 +797,10 @@
     "deleted_one": "Deleted: {{name}} no longer has that plan.",
     "deleted_other": "Deleted: {{name}} no longer has those {{count}} plans.",
     "deleteRefused": "{{name}} refused to delete it (code {{code}}).",
+    "removeBlocks": "Also remove its blocks from the planner",
+    "removeBlocksHint": "Only blocks that have not started. Those that have started stay, with what they captured.",
+    "blocksRemoved_one": "{{count}} block removed from the planner.",
+    "blocksRemoved_other": "{{count}} blocks removed from the planner.",
     "state": {
       "0": "New",
       "1": "Pending",

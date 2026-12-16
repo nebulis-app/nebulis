@@ -797,6 +797,10 @@
     "deleted_one": "Supprimé : {{name}} n'a plus ce plan.",
     "deleted_other": "Supprimés : {{name}} n'a plus ces {{count}} plans.",
     "deleteRefused": "{{name}} a refusé de le supprimer (code {{code}}).",
+    "removeBlocks": "Retirer aussi ses blocs du planificateur",
+    "removeBlocksHint": "Seulement ceux qui n'ont pas commencé. Les blocs déjà commencés restent, avec leurs images.",
+    "blocksRemoved_one": "{{count}} bloc retiré du planificateur.",
+    "blocksRemoved_other": "{{count}} blocs retirés du planificateur.",
     "state": {
       "0": "Nouveau",
       "1": "En attente",

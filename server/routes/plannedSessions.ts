@@ -14,7 +14,8 @@
  * POST   /api/v1/planned-sessions/dwarf-export/preview          Build + validate, no network.
  * POST   /api/v1/planned-sessions/dwarf-export                  Send it to the DWARF.
  * GET    /api/v1/planned-sessions/dwarf-schedules?telescopeId=  Schedules stored on the device.
- * DELETE /api/v1/planned-sessions/dwarf-schedules/:scheduleId?telescopeId=
+ * DELETE /api/v1/planned-sessions/dwarf-schedules/:scheduleId?telescopeId=[&removeBlocks=1]
+ *        removeBlocks also removes its blocks that have not started from the planner.
  * POST   /api/v1/planned-sessions/dwarf-schedules/:scheduleId/load?telescopeId=
  *        Put it back into the planner as that telescope's blocks for its night.
  *
@@ -264,8 +265,10 @@ router.delete('/dwarf-schedules/:scheduleId', requireAdmin, async (req: Request,
     return;
   }
   try {
-    await DwarfSchedule.deleteDeviceSchedule(telescopeId, scheduleId);
-    res.apiSuccess({ deleted: true });
+    const { blocksRemoved } = await DwarfSchedule.deleteDeviceSchedule(telescopeId, scheduleId, {
+      removeBlocks: req.query.removeBlocks === '1',
+    });
+    res.apiSuccess({ deleted: true, blocksRemoved });
   } catch (err) {
     sendDwarfError(res, err);
   }

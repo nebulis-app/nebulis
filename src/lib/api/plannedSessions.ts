@@ -210,9 +210,10 @@ export const loadDwarfDeviceSchedule = (telescopeId: string, scheduleId: string)
     { method: 'POST' },
   );
 
-export const deleteDwarfDeviceSchedule = (telescopeId: string, scheduleId: string) =>
-  fetchJSON<{ deleted: boolean }>(
-    `/planned-sessions/dwarf-schedules/${encodeURIComponent(scheduleId)}?telescopeId=${encodeURIComponent(telescopeId)}`,
+/** `removeBlocks` also removes the blocks sent in it that have not started from the planner. */
+export const deleteDwarfDeviceSchedule = (telescopeId: string, scheduleId: string, removeBlocks: boolean) =>
+  fetchJSON<{ deleted: boolean; blocksRemoved: number }>(
+    `/planned-sessions/dwarf-schedules/${encodeURIComponent(scheduleId)}?telescopeId=${encodeURIComponent(telescopeId)}${removeBlocks ? '&removeBlocks=1' : ''}`,
     { method: 'DELETE' },
   );
 

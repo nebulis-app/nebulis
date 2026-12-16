@@ -2,7 +2,8 @@
  * "Plan set on the telescope", on a DWARF's Control page: the shooting schedules stored on the DWARF right now, read from the device
  * (GET dwarf-schedules), with each task's filter, exposure, gain and frame count. One can be loaded back into the planner (Load: it
  * becomes the plan of its night, then the planner opens on that night), and schedules can be deleted, whether Nebulis or the DWARFLAB
- * app made them; one being shot cannot. Both ask first.
+ * app made them; one being shot cannot. Both ask first. Deleting one Nebulis sent also removes its blocks that have not started from the
+ * planner, unless the user unticks it: left there, they would show as missed nights.
  * The send side is DwarfRunPanel, in Run on telescope. Server side: server/lib/dwarfSchedule/.
  */
 import { useMemo, useState } from 'react';
@@ -63,7 +64,10 @@ export function DwarfSchedulePanel({ isDark, isAdmin, telescopeId, timeZone }: P
   });
 
   const [confirming, setConfirming] = useState<'delete' | 'load' | null>(null);
-  const [deletedCount, setDeletedCount] = useState<number | null>(null);
+  const [deleted, setDeleted] = useState<{ count: number; blocks: number } | null>(null);
+  const [removeBlocks, setRemoveBlocks] = useState(true);
+  // Only a schedule sent from Nebulis has blocks in the planner.
+  const offerRemoveBlocks = selected.some(s => s.fromNebulis);
 
   const errorText = (err: unknown): string => {
     if (err instanceof ApiRequestError) {
@@ -78,17 +82,19 @@ export function DwarfSchedulePanel({ isDark, isAdmin, telescopeId, timeZone }: P
   const deleteMut = useMutation({
     // One at a time: the DWARF takes one request per connection.
     mutationFn: async (ids: string[]) => {
-      for (const id of ids) await deleteDwarfDeviceSchedule(telescopeId, id);
-      return ids.length;
+      let blocks = 0;
+      for (const id of ids) blocks += (await deleteDwarfDeviceSchedule(telescopeId, id, removeBlocks)).blocksRemoved;
+      return { count: ids.length, blocks };
     },
-    onMutate: () => setDeletedCount(null),
-    onSuccess: n => setDeletedCount(n),
+    onMutate: () => setDeleted(null),
+    onSuccess: r => setDeleted(r),
     onSettled: () => {
       setConfirming(null);
       setUnticked(new Set());
       void queryClient.invalidateQueries({ queryKey: ['dwarf-device-schedules', telescopeId] });
-      // Deleting clears the blocks' "sent" mark.
+      // Deleting removes the blocks, or clears their "sent" mark.
       void queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['plan-nights'] });
     },
   });
 
@@ -102,13 +108,13 @@ export function DwarfSchedulePanel({ isDark, isAdmin, telescopeId, timeZone }: P
   });
 
   const onDelete = () => {
-    if (confirming !== 'delete') { setConfirming('delete'); setDeletedCount(null); loadMut.reset(); return; }
+    if (confirming !== 'delete') { setConfirming('delete'); setRemoveBlocks(true); setDeleted(null); loadMut.reset(); return; }
     deleteMut.mutate(selected.map(s => s.scheduleId));
   };
   // Loading replaces the night's blocks, so it asks first too.
   const onLoad = () => {
     if (!toLoad) return;
-    if (confirming !== 'load') { setConfirming('load'); setDeletedCount(null); deleteMut.reset(); return; }
+    if (confirming !== 'load') { setConfirming('load'); setDeleted(null); deleteMut.reset(); return; }
     loadMut.mutate(toLoad.scheduleId);
   };
 
@@ -219,10 +225,27 @@ export function DwarfSchedulePanel({ isDark, isAdmin, telescopeId, timeZone }: P
           <p className={`text-xs ${muted}`}>{t('dwarfSchedule.closeAppHint', { name })}</p>
 
           {confirming === 'delete' && selected.length > 0 && (
-            <p className="flex items-start gap-1 text-sm text-red-500">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              {t('dwarfSchedule.confirmDelete', { count: selected.length, name })}
-            </p>
+            <div className="space-y-2">
+              <p className="flex items-start gap-1 text-sm text-red-500">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                {t('dwarfSchedule.confirmDelete', { count: selected.length, name })}
+              </p>
+              {offerRemoveBlocks && (
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={removeBlocks}
+                    disabled={busy}
+                    onChange={e => setRemoveBlocks(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-red-600"
+                  />
+                  <span>
+                    {t('dwarfSchedule.removeBlocks')}
+                    <span className={`block text-xs ${muted}`}>{t('dwarfSchedule.removeBlocksHint')}</span>
+                  </span>
+                </label>
+              )}
+            </div>
           )}
           {confirming === 'load' && toLoad && (
             <p className="flex items-start gap-1 text-sm text-amber-500">
@@ -236,10 +259,13 @@ export function DwarfSchedulePanel({ isDark, isAdmin, telescopeId, timeZone }: P
           {deleteMut.isError && (
             <p role="alert" className="flex items-start gap-1 text-sm text-red-500"><XCircle className="mt-0.5 h-4 w-4 shrink-0" />{errorText(deleteMut.error)}</p>
           )}
-          {deletedCount != null && (
+          {deleted && (
             <p role="status" className="flex items-start gap-1 text-sm text-emerald-500">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-              {t('dwarfSchedule.deleted', { count: deletedCount, name })}
+              <span>
+                {t('dwarfSchedule.deleted', { count: deleted.count, name })}
+                {deleted.blocks > 0 && <> {t('dwarfSchedule.blocksRemoved', { count: deleted.blocks })}</>}
+              </span>
             </p>
           )}
 

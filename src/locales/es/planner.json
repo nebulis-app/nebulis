@@ -797,6 +797,10 @@
     "deleted_one": "Borrada: {{name}} ya no tiene esa planificación.",
     "deleted_other": "Borradas: {{name}} ya no tiene esas {{count}} planificaciones.",
     "deleteRefused": "{{name}} no la ha borrado (código {{code}}).",
+    "removeBlocks": "Quitar también sus bloques del planificador",
+    "removeBlocksHint": "Solo los que aún no han empezado. Los ya empezados se quedan, con lo que hayan capturado.",
+    "blocksRemoved_one": "{{count}} bloque quitado del planificador.",
+    "blocksRemoved_other": "{{count}} bloques quitados del planificador.",
     "state": {
       "0": "Nueva",
       "1": "Pendiente",

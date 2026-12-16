@@ -4382,6 +4382,14 @@ export const spec = {
           },
         },
       },
+      DwarfScheduleDeleted: {
+        type: 'object',
+        required: ['deleted', 'blocksRemoved'],
+        properties: {
+          deleted: { type: 'boolean', const: true },
+          blocksRemoved: { type: 'integer', description: 'Blocks removed from the planner. 0 without removeBlocks.' },
+        },
+      },
       PlannedSessionDeleted: {
         type: 'object',
         required: ['deleted'],
@@ -5690,13 +5698,14 @@ export const spec = {
       delete: {
         summary: 'Delete a shooting schedule from a DWARF',
         tags: ['Planner'],
-        description: 'Admin only. Deletes it on the telescope (DWARF command 16108) and clears the sent mark of the blocks that were in it.',
+        description: 'Admin only. Deletes it on the telescope (DWARF command 16108) and clears the sent mark of the blocks that were in it. With removeBlocks=1, the blocks sent in it that have not started are removed from the planner too.',
         parameters: [
           { name: 'scheduleId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'removeBlocks', in: 'query', required: false, schema: { type: 'string', enum: ['1'] } },
         ],
         responses: {
-          200: jsonResponse('Deleted', 'PlannedSessionDeleted'),
+          200: jsonResponse('Deleted', 'DwarfScheduleDeleted'),
           403: { description: 'FORBIDDEN. Admin only.' },
           422: { description: 'VALIDATION_ERROR' },
           502: { description: 'DWARF_DEVICE_ERROR. The telescope refused.' },

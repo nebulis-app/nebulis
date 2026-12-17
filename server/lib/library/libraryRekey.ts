@@ -59,6 +59,8 @@ export const OBJECT_ID_TABLES = [
   'libraryDeletedSessions',
   'libraryDeletedFiles',
   'libraryFiles',
+  // The kept measurements of deleted frames follow their object, or its nights would be judged without them.
+  'frameMetricsDeleted',
   // The library index's per-folder modification times follow the object, so a quick pass can still skip them.
   'libraryDirScan',
   'captureInfo',

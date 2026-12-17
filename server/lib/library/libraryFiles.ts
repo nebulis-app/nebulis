@@ -49,7 +49,7 @@ import {
 import { isDwarfMasterStack } from './importFilter.js';
 import { isReservedLibraryDir } from './archiveFolders.js';
 import { isRecord, parseJsonRecord } from '../typeGuards.js';
-import { forgetFrameRows, bumpFrameAnalysisCache } from '../frameAnalysis/cache.js';
+import { forgetDeletedFrames, forgetFrameRows, bumpFrameAnalysisCache } from '../frameAnalysis/cache.js';
 
 /** What a file *is*, decided once at import instead of re-guessed per read.
  *
@@ -490,6 +490,7 @@ export function deleteLibraryFileRow(relPath: string): void {
 export function deleteLibraryFileRowsForObject(objectId: string): void {
   // The paths have to be read before the rows go, so each file's frame analysis can be dropped with it.
   for (const row of getLibraryFilesForObject(objectId)) forgetFrameRows(row.relPath);
+  forgetDeletedFrames(objectId);
   deleteByObjectStmt.run(objectId);
 }
 
@@ -501,6 +502,7 @@ export function deleteLibraryFileRowsForSession(objectId: string, date: string):
     for (const r of victims) deleteLibraryFileRow(r.relPath);
   });
   tx(rows);
+  forgetDeletedFrames(objectId, date);
   return rows.length;
 }
 

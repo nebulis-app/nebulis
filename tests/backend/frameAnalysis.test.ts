@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { measureFrame, measureSyntheticGrid } from '../../server/lib/frameAnalysis/measure';
-import { rankFrames, verdictFor, referenceFor, isFrameKept, focalGroups } from '../../server/lib/frameAnalysis/ranking';
+import { rankFrames, rankNight, verdictFor, referenceFor, isFrameKept, focalGroups } from '../../server/lib/frameAnalysis/ranking';
 
 /** Deterministic noise so the suite is stable. */
 function rng(seed: number): () => number {
@@ -211,6 +211,42 @@ describe('frame ranking', () => {
   it('does not call a thin set cloudy: too few frames to compare', () => {
     const { verdicts } = rankFrames(night([100, 100, 40]));
     expect(verdicts[2].flags).not.toContain('clouds');
+  });
+
+  // nebulis-app/nebulis#186: deleting the flagged frames raised the night's yardsticks and flagged new ones.
+  describe('frames deleted from the night', () => {
+    // Ten good frames, one just above the clouds line (65 % of the better frames' signal), four under clouds.
+    const signals = [4600, 4700, 4800, 4900, 5000, 5100, 5200, 5300, 5400, 5500, 3500, 1500, 1500, 1500, 1500];
+    const frames = night(signals.map(() => 100)).map((m, i) => ({ ...m, signal: signals[i] }));
+    const kept = frames.slice(0, 11);
+    const cloudy = frames.slice(11);
+
+    it('flags only the cloudy frames at first', () => {
+      const { verdicts } = rankFrames(frames);
+      expect(verdicts.slice(11).every(v => v.flags.includes('clouds'))).toBe(true);
+      expect(verdicts[10].flags).not.toContain('clouds');
+    });
+
+    it('without them, the frame on the line would turn cloudy', () => {
+      expect(rankFrames(kept).verdicts[10].flags).toContain('clouds');
+    });
+
+    it('keeps every grade of the frames left when they still count', () => {
+      const before = rankFrames(frames).verdicts.slice(0, 11);
+      const after = rankFrames(kept, [], cloudy);
+      expect(after.verdicts).toEqual(before);
+      expect(after.verdicts).toHaveLength(11);
+    });
+
+    it('gives the deleted frames no verdict in a night of several sets', () => {
+      const asNight = (ms: typeof frames, filter: string) => ms.map(metrics => ({ filter, exposure: '10s', metrics }));
+      const other = asNight(night([100, 100, 100, 100, 100]), 'Ha');
+      const ranked = rankNight([...asNight(kept, 'L'), ...other], [], asNight(cloudy, 'L'));
+      expect(ranked.verdicts).toHaveLength(16);
+      expect(ranked.verdicts[10].flags).not.toContain('clouds');
+      // The deleted frames weigh only on their own set.
+      expect(ranked.verdicts.slice(11)).toEqual(rankFrames(night([100, 100, 100, 100, 100])).verdicts);
+    });
   });
 
   it('flags a plainly trailed frame as bad and a slight smear as only fair', () => {

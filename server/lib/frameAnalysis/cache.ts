@@ -39,6 +39,16 @@ export function forgetBorrowedScaleMetrics(objectId?: string): void {
  * it, rows keyed by a path nothing can name again accumulate, and a later re-import of the same
  * filename silently inherits the old keep or reject.
  */
+/**
+ * Drops the kept measurements of an object's deleted frames, of one night or of all its nights: once the night or the
+ * object itself is gone there is nothing left for them to steady.
+ */
+export function forgetDeletedFrames(objectId: string, night?: string): void {
+  if (night === undefined) db.prepare('DELETE FROM frameMetricsDeleted WHERE objectId = ?').run(objectId);
+  else db.prepare('DELETE FROM frameMetricsDeleted WHERE objectId = ? AND night = ?').run(objectId, night);
+  bumpFrameAnalysisCache();
+}
+
 export function forgetFrameRows(relPath: string): void {
   db.prepare('DELETE FROM frameMetrics WHERE relPath = ?').run(relPath);
   db.prepare('DELETE FROM frameReview WHERE relPath = ?').run(relPath);

@@ -103,7 +103,7 @@ test.describe('Forecast Page', () => {
 
   test('shows the rating legend and data source', async ({ page }) => {
     await expect(page.getByText(/85\+ ideal/i)).toBeVisible();
-    await expect(page.getByText(/open-meteo/i)).toBeVisible();
+    await expect(page.getByText(/source: open-meteo/i)).toBeVisible();
   });
 
   test('shows no-location warning when the site has no coordinates', async ({ page }) => {

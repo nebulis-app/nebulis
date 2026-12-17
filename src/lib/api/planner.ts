@@ -107,6 +107,72 @@ export interface ForecastOutlook {
 export const getForecastOutlook = (siteId: string) =>
   fetchJSON<ForecastOutlook>(`/forecast/outlook?siteId=${encodeURIComponent(siteId)}`);
 
+/** One week of the year in GET /forecast/climate. */
+export interface ClimateWeek {
+  week: number;
+  /** First day of the week, `MM-DD`. */
+  start: string;
+  nights: number;
+  clearProbability: number | null;
+  clearHoursMean: number | null;
+  darkHoursMean: number | null;
+  humidityMean: number | null;
+  /** Share of clear nights per year of `SiteClimate.years`. */
+  byYear: (number | null)[];
+  objectHoursMean?: number | null;
+  objectHoursByYear?: (number | null)[];
+}
+
+/** One calendar month in GET /forecast/climate: clear nights in a mean month, and the worst and best year. */
+export interface ClimateMonth {
+  /** 1-12. */
+  month: number;
+  clearNightsMean: number | null;
+  clearNightsMin: number | null;
+  clearNightsMax: number | null;
+  minYear: number | null;
+  maxYear: number | null;
+  byYear: (number | null)[];
+}
+
+/** One day of the year: the share of clear nights from three days before to three days after, over every year. */
+export interface ClimateDay {
+  /** "MM-DD" in a non-leap year. */
+  day: string;
+  nights: number;
+  clearProbability: number | null;
+}
+
+/** Ten years of clear nights at a site (GET /forecast/climate), and an object's best weeks when one is asked. */
+export interface SiteClimate {
+  years: number[];
+  thresholds: { maxCloudCover: number; minClearHours: number };
+  minAlt: number;
+  weeks: ClimateWeek[];
+  /** Missing from a server older than the month view. */
+  months?: ClimateMonth[];
+  /** The 365 days of a non-leap year, 1 January first. Absent from a server older than the day view. */
+  days?: ClimateDay[];
+  clearNightsPerYear: number | null;
+  object: { hoursPerYear: number; bestStartWeek: number | null; bestEndWeek: number | null; bestHours: number; peakWeek: number | null } | null;
+  yearsWithData: number;
+  loading: { done: number; total: number } | null;
+  source: 'open-meteo-archive';
+}
+
+export const getSiteClimate = (
+  siteId: string,
+  opts: { maxCloudCover?: number; ra?: number; dec?: number } = {},
+) => {
+  const params = new URLSearchParams({ siteId });
+  if (opts.maxCloudCover !== undefined) params.set('maxCloudCover', String(opts.maxCloudCover));
+  if (opts.ra !== undefined && opts.dec !== undefined) {
+    params.set('ra', String(opts.ra));
+    params.set('dec', String(opts.dec));
+  }
+  return fetchJSON<SiteClimate>(`/forecast/climate?${params.toString()}`);
+};
+
 // Planner
 export interface PlannerTarget {
   id: string;

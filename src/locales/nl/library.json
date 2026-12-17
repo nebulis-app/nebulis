@@ -716,6 +716,21 @@
       "skipped_one": "{{count}} bestand met een onveilige naam is weggelaten.",
       "skipped_other": "{{count}} bestanden met onveilige namen zijn weggelaten.",
       "truncated": "Het archief bevat meer bestanden dan er getoond kunnen worden."
+    },
+    "climate": {
+      "title": "Het seizoen, met het weer",
+      "bestWeeks": "Beste weken, met het weer",
+      "bestWeeksHint": "De weken waarin het het vaakst hoog stond onder een heldere hemel, uit tien jaar weer op de locatie.",
+      "hoursPerYear": "Heldere uren per jaar",
+      "hoursValue": "{{hours}} u per jaar",
+      "hoursHint": "Heldere uren boven de minimale hoogte in een gemiddeld jaar.",
+      "bestHours": "Ongeveer {{hours}} heldere uren in die periode.",
+      "basis": "Uit {{years}} jaar weer op deze locatie, bewolking tot {{cloud}}%, boven {{minAlt}}°.",
+      "never": "Geen heldere uren boven",
+      "loading": "Bezig met berekenen…",
+      "fetching": "Weerarchief ophalen: {{done}} van {{total}} jaar.",
+      "barsTitle": "Heldere uren per nacht boven de minimale hoogte, week per week (gemiddelde over tien jaar)",
+      "barLabel": "Week van {{date}}: {{hours}} heldere u per nacht"
     }
   },
   "galleryPage": {

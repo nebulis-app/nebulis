@@ -21,6 +21,7 @@ import {
   ENSEMBLE_MODELS,
 } from '../lib/ensembleOutlook.js';
 import { windowPrefsOf } from '../lib/imagingWindow.js';
+import { getSiteClimate, DEFAULT_CLIMATE_THRESHOLDS } from '../lib/siteClimate.js';
 import { timeZoneOrLocal } from '../lib/timezone.js';
 
 const router = Router();
@@ -187,6 +188,54 @@ router.get('/outlook', burstyRateLimiter, async (req: Request, res: Response) =>
   } catch (err: unknown) {
     res.apiError(502, 'OUTLOOK_UNAVAILABLE', err instanceof Error ? err.message : 'Ensemble forecast unavailable');
   }
+});
+
+// ─── Climate: ten years of clear nights ────────────────────────
+/**
+ * GET /forecast/climate: how often the sky was clear at the site, week by week, over the last ten complete years
+ * (lib/siteClimate.ts), with the same definition of a clear night as /forecast/outlook. With `ra` (hours) and `dec`
+ * (degrees), also the clear hours an object spent above the site's minimum altitude, and its best weeks.
+ * The first call for a site starts fetching the archive in the background: `loading` says how far it got.
+ */
+router.get('/climate', burstyRateLimiter, (req: Request, res: Response) => {
+  const siteId = typeof req.query.siteId === 'string' ? req.query.siteId : undefined;
+  const lat = req.query.lat !== undefined ? Number(req.query.lat) : undefined;
+  const lon = req.query.lon !== undefined ? Number(req.query.lon) : undefined;
+  if ((lat !== undefined || lon !== undefined)
+    && !(Number.isFinite(lat) && Number.isFinite(lon) && lat! >= -90 && lat! <= 90 && lon! >= -180 && lon! <= 180)) {
+    res.apiError(400, 'INVALID_COORDS', 'Valid latitude (-90 to 90) and longitude (-180 to 180) required');
+    return;
+  }
+  const num = (v: unknown, min: number, max: number, fallback: number) => {
+    const n = Number(v);
+    return v !== undefined && Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+  };
+  const thresholds = {
+    maxCloudCover: num(req.query.maxCloudCover, 0, 100, DEFAULT_CLIMATE_THRESHOLDS.maxCloudCover),
+    minClearHours: num(req.query.minClearHours, 0.5, 12, DEFAULT_CLIMATE_THRESHOLDS.minClearHours),
+  };
+  let object: { ra: number; dec: number } | null = null;
+  if (req.query.ra !== undefined || req.query.dec !== undefined) {
+    const ra = Number(req.query.ra);
+    const dec = Number(req.query.dec);
+    if (!(Number.isFinite(ra) && Number.isFinite(dec) && ra >= 0 && ra < 24 && dec >= -90 && dec <= 90)) {
+      res.apiError(400, 'INVALID_OBJECT', 'ra (0 to 24 hours) and dec (-90 to 90 degrees) required together');
+      return;
+    }
+    object = { ra, dec };
+  }
+
+  const site = resolveSite({ siteId, lat, lon });
+  if (site.latitude === null || site.longitude === null) {
+    res.apiError(400, 'INVALID_COORDS', 'Valid latitude (-90 to 90) and longitude (-180 to 180) required');
+    return;
+  }
+  const minAlt = num(req.query.minAlt, 0, 90, site.minAlt);
+  res.apiSuccess(getSiteClimate(
+    { lat: site.latitude, lon: site.longitude, window: windowPrefsOf(site), minAlt },
+    thresholds,
+    object,
+  ));
 });
 
 export { router as forecastRouter };

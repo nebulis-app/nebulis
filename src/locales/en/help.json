@@ -179,7 +179,7 @@
     "step1Alt": "An object page banner with the name, status line, other names, a row of figures, and the Tonight panel beside it",
     "step1Caption": "Object Details → Banner",
     "step2Title": "Check tonight's visibility",
-    "step2Body": "The Tonight panel says whether the object is visible from your observing site and when it is best to image. It shows the current altitude, the peak altitude and when it happens, an altitude curve for the night, and the best months of the year to shoot it. The filter recommendations below it suggest which filters suit this object and tonight's Moon.",
+    "step2Body": "The Tonight panel says whether the object is visible from your observing site and when it is best to image. It shows the current altitude, the peak altitude and when it happens, an altitude curve for the night, and the best months of the year to shoot it. The filter recommendations below it suggest which filters suit this object and tonight's Moon. Lower down, \"Season, with the weather\" gives its best weeks under a clear sky and its clear hours in a mean year, from ten years of your site's weather.",
     "step2Alt": "The Tonight panel with an altitude curve, current altitude, best months and filter recommendations",
     "step2Caption": "Object Details → Tonight",
     "step3Title": "See every picture in one place",
@@ -253,6 +253,10 @@
     "step3Body": "If you've set up more than one site under Settings → Sky, the location picker in the top right switches the whole forecast between them instantly. Handy for comparing home against a dark-sky spot before deciding where to drive.",
     "step3Alt": "Location picker open showing Franklin Tennessee, Nashville - West, and Russia as selectable observing sites",
     "step3Caption": "Forecast → Observing sites",
+    "step4Title": "Learn when your sky is clear",
+    "step4Body": "\"Ten years of clear nights\" shows how often the night was clear at the site over the last ten years, month by month. The box on the left says how many clear nights the next four weeks usually bring; the bars give the clear nights of a mean month, with a line from the worst to the best year, and the best three months in orange. A clear night has at least 3 hours of the imaging window with clouds up to the limit you pick (30% unless you change it). Hover a month for its figures. The first time, Nebulis fetches the weather archive in the background, which takes a minute. Below the summary, each of the next 30 nights has a bar for how often that date was clear and the Moon that evening; the best five-night stretch, clear and dark, is in orange. On an object's page, \"Season, with the weather\" turns the same archive into its best weeks and the clear hours it gets in a mean year.",
+    "step4Alt": "Ten years of clear nights: the next four weeks, the next 30 nights with the Moon, and one bar per month with the spread between years",
+    "step4Caption": "Forecast → Ten years of clear nights",
     "note": "Forecast data comes from open-meteo and 7Timer, combined into one score tuned for imaging rather than general weather."
   },
   "tourPlanner": {

@@ -12,7 +12,7 @@ const darkEnd = new Date('2026-09-06T04:00:00Z'); // 8 h
 const at = (h: number) => darkStart.getTime() + h * 3_600_000;
 const advice = (moonIllumination: number, intervals: [number, number][]) => {
   up.intervals = intervals.map(([a, b]) => ({ start: at(a), end: at(b) }));
-  return nightFilterAdvice({ darkStart, darkEnd, lat: 45.6, lon: 6.1, moonIllumination });
+  return nightFilterAdvice({ darkStart, darkEnd, lat: 45.5, lon: 1.5, moonIllumination });
 };
 
 describe('nightFilterAdvice', () => {

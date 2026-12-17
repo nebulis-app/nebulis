@@ -2115,6 +2115,30 @@ for (const table of ['alertChannels', 'alertDevices']) {
   }
 }
 
+// ─── Once more, for linked DWARF folders scanned with JPG import off ─────────
+// Their `stacked.jpg` is not indexed, so the recheck above skipped them and
+// their nights stayed cached as "no coordinates". The resolver now reads the file
+// from the session folder itself. Linked DWARF sessions only. One-shot.
+{
+  const lmCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryMeta)').all();
+  if (!lmCols.some(c => c.name === 'linkedDwarfCoordsRechecked')) {
+    db.prepare('ALTER TABLE libraryMeta ADD COLUMN linkedDwarfCoordsRechecked INTEGER NOT NULL DEFAULT 0').run();
+    const cleared = db
+      .prepare(
+        `UPDATE librarySessions SET coordsResolved = 0
+          WHERE coordsResolved = 1 AND lat IS NULL
+            AND objectId IN (SELECT DISTINCT objectId FROM libraryFiles
+                              WHERE sourceId IS NOT NULL
+                                AND (relPath LIKE '%DWARF!_RAW!_%' ESCAPE '!' OR relPath LIKE '%DWARF3!_RAW!_%' ESCAPE '!'))`,
+      )
+      .run();
+    if (cleared.changes > 0) {
+      console.log(`[library] Cleared ${cleared.changes} linked DWARF session coordinate cache entr(ies) for GPS re-resolution`);
+    }
+    db.prepare('UPDATE libraryMeta SET linkedDwarfCoordsRechecked = 1 WHERE id = 1').run();
+  }
+}
+
 // ─── DWARF 3 filter renamed "Duo-Band" → "HO" ────────────────────────────────
 // Newer DWARF 3 firmware names its Hα + OIII filter "HO" where older firmware
 // wrote "Duo-Band"; frames from a DWARF are now read under the current name

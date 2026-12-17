@@ -241,6 +241,40 @@ describe('linked DWARF folder: location from stacked.jpg', () => {
   });
 });
 
+describe('linked DWARF folder with JPG import off', () => {
+  const NO_JPG = { ...SETTINGS, importJpg: false };
+  const indexedJpegs = () => db.prepare<[], { n: number }>("SELECT COUNT(*) AS n FROM libraryFiles WHERE fileName = 'stacked.jpg'").get()!.n;
+
+  it('still reads the GPS, and does not index the JPEG', async () => {
+    await commitSource(makeDwarfRoot(), NO_JPG, { label: 'dwarf' });
+    expect(sessionLocation(OBJECT_ID, NIGHT)).toMatchObject({ lat: GPS.lat, lon: GPS.lon, source: 'exif', fileElevationM: 900 });
+    expect(indexedJpegs()).toBe(0);
+  });
+
+  it('a night with no stacked.jpg is settled, not retried', async () => {
+    await commitSource(makeDwarfRoot({ jpeg: null }), NO_JPG, { label: 'dwarf' });
+    expect(sessionLocation(OBJECT_ID, NIGHT).source).toBe('site');
+    expect(cached()).toMatchObject({ lat: null, coordsResolved: 1 });
+    expect(objectsWithUnresolvedDwarfCoords()).toEqual([]);
+  });
+
+  it('does not cache "no location" while the drive is unreachable, and the boot sweep picks it up', async () => {
+    const root = makeDwarfRoot();
+    await commitSource(root, NO_JPG, { label: 'dwarf' });
+    db.prepare('UPDATE librarySessions SET coordsResolved = 0, lat = NULL, lon = NULL').run();
+    const parked = `${root}-offline`;
+    fs.renameSync(root, parked);
+    try {
+      expect(sessionLocation(OBJECT_ID, NIGHT).source).toBe('site');
+      expect(cached()).toMatchObject({ coordsResolved: 0 });
+    } finally {
+      fs.renameSync(parked, root);
+    }
+    expect(objectsWithUnresolvedDwarfCoords()).toEqual([OBJECT_ID]);
+    expect(resolveObjectSessionCoords(OBJECT_ID, { recheckUnresolved: false })).toBe(1);
+  });
+});
+
 describe('matching a saved observing site within 50 m', () => {
   it('measures distances sensibly', () => {
     expect(distanceMeters({ lat: 41.5, lon: -2.25 }, { lat: northOf(41.5, 30), lon: -2.25 })).toBeCloseTo(30, 0);

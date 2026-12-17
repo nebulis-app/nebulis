@@ -221,5 +221,27 @@
     "legendBand": "Franja desde la que se ve",
     "openPoint": "Abrir el punto más cercano en OpenStreetMap",
     "close": "Cerrar"
+  },
+  "climate": {
+    "title": "Diez años de noches despejadas",
+    "cloudLimit": "Hora despejada",
+    "explain": "Proporción de noches despejadas cada semana en los últimos diez años: al menos {{hours}} h de la ventana de imagen del sitio con nubes hasta el {{cloud}} %. Del archivo de Open-Meteo: una guía para la temporada, no una promesa para una noche.",
+    "unavailable": "El archivo meteorológico no está disponible ahora mismo.",
+    "fetching": "Descargando el archivo meteorológico: {{done}} de {{total}} años por ahora.",
+    "summary": "Unas {{nights}} noches despejadas al año aquí.",
+    "clearest": "Periodo más despejado: {{period}} ({{pct}} de noches despejadas).",
+    "weekOf": "Semana del {{date}}",
+    "yearShare": "{{pct}} de noches despejadas",
+    "meanShare": "{{pct}} de noches despejadas en {{years}} años",
+    "hours": "{{clear}} h despejadas de {{dark}} h de oscuridad",
+    "humidity": "humedad {{pct}} %",
+    "noData": "sin datos",
+    "allYears": "Todos",
+    "legendLow": "Nublado",
+    "legendHigh": "Despejado",
+    "source": "Reanálisis ERA5 a través de Open-Meteo, celdas de unos 25 km: la niebla local o el clima propio de un valle pueden ser distintos. La Luna no se tiene en cuenta: en diez años cae por igual en todas las semanas.",
+    "colWeek": "Semana del",
+    "colClear": "Noches despejadas",
+    "colHours": "Horas despejadas por noche"
   }
 }

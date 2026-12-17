@@ -22,6 +22,42 @@ export function ok<T>(data: T) {
  * Fifteen nights of the ensemble outlook (GET /forecast/outlook), from
  * tonight, with a clear spell on nights 2 to 4 and a cloudy one on night 6.
  */
+/**
+ * Ten years of clear nights (GET /forecast/climate): clearest in late summer, cloudiest in November, one year with a
+ * gap in March. With `object`, an object up from October to February.
+ */
+export function buildClimateMock(object = false) {
+  const years = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
+  const weeks = Array.from({ length: 52 }, (_, week) => {
+    const d = new Date(Date.UTC(2025, 0, 1 + week * 7));
+    const p = Math.round((0.45 + 0.3 * Math.cos(((week - 33) / 52) * 2 * Math.PI)) * 100) / 100;
+    const byYear = years.map((_, yi) => (yi === 3 && week >= 9 && week <= 11 ? null : Math.max(0, Math.min(1, Math.round((p + ((yi * 7 + week) % 5 - 2) * 0.08) * 100) / 100))));
+    const up = Math.max(0, Math.cos(((week - 2) / 52) * 2 * Math.PI));
+    return {
+      week,
+      start: `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`,
+      nights: 67,
+      clearProbability: p,
+      clearHoursMean: Math.round(p * 8 * 10) / 10,
+      darkHoursMean: Math.round((8 + 4 * Math.cos((week / 52) * 2 * Math.PI)) * 10) / 10,
+      humidityMean: 82,
+      byYear,
+      ...(object ? { objectHoursMean: Math.round(up * p * 6 * 10) / 10, objectHoursByYear: years.map(() => Math.round(up * p * 6 * 10) / 10) } : {}),
+    };
+  });
+  return {
+    years,
+    thresholds: { maxCloudCover: 30, minClearHours: 3 },
+    minAlt: 30,
+    weeks,
+    clearNightsPerYear: 164,
+    object: object ? { hoursPerYear: 412, bestStartWeek: 46, bestEndWeek: 7, bestHours: 268, peakWeek: 1 } : null,
+    yearsWithData: 10,
+    loading: null,
+    source: 'open-meteo-archive' as const,
+  };
+}
+
 function buildOutlookMock() {
   const day = new Date();
   day.setHours(12, 0, 0, 0);
@@ -1147,6 +1183,8 @@ export async function mockAllRoutes(page: Page) {
   // After the catch-all above, so it wins (the last matching handler runs):
   // the two-week outlook is its own endpoint with its own shape.
   await page.route('**/api/forecast/outlook**', r => r.fulfill(json(ok(MOCK.outlook))));
+  await page.route('**/api/forecast/climate**', r =>
+    r.fulfill(json(ok(buildClimateMock(new URL(r.request().url()).searchParams.has('ra'))))));
 
   // Observing sites. Without these the Forecast and Planner pages resolve no
   // coordinates and render the "Location not set" prompt instead of any

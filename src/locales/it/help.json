@@ -179,7 +179,7 @@
     "step1Alt": "L'intestazione della pagina di un oggetto con il nome, la riga di stato, gli altri nomi, una riga di cifre e il pannello Stanotte accanto",
     "step1Caption": "Dettagli dell'oggetto → Intestazione",
     "step2Title": "Controlla la visibilità di stanotte",
-    "step2Body": "Il pannello Stanotte indica se l'oggetto è visibile dal tuo sito di osservazione e qual è il momento migliore per riprenderlo. Mostra l'altezza attuale, l'altezza massima e quando viene raggiunta, una curva di altezza per la notte e i mesi migliori dell'anno per fotografarlo. I filtri consigliati sotto suggeriscono quali filtri si adattano a questo oggetto e alla Luna di stanotte.",
+    "step2Body": "Il pannello Stanotte indica se l'oggetto è visibile dal tuo sito di osservazione e qual è il momento migliore per riprenderlo. Mostra l'altezza attuale, l'altezza massima e quando viene raggiunta, una curva di altezza per la notte e i mesi migliori dell'anno per fotografarlo. I filtri consigliati sotto suggeriscono quali filtri si adattano a questo oggetto e alla Luna di stanotte. Più in basso, \"La stagione, meteo compreso\" indica le settimane migliori con cielo sereno e le ore serene in un anno medio, da dieci anni di meteo del tuo sito.",
     "step2Alt": "Il pannello Stanotte con una curva di altezza, l'altezza attuale, i mesi migliori e i filtri consigliati",
     "step2Caption": "Dettagli dell'oggetto → Stanotte",
     "step3Title": "Vedi tutte le immagini in un unico posto",
@@ -253,6 +253,10 @@
     "step3Body": "Se hai configurato più di un sito in Impostazioni → Cielo, il selettore della posizione in alto a destra fa passare all'istante tutte le previsioni da un sito all'altro. Comodo per confrontare casa con un luogo dal cielo buio prima di decidere dove andare.",
     "step3Alt": "Il selettore della posizione aperto con Franklin Tennessee, Nashville - West e Russia come siti di osservazione selezionabili",
     "step3Caption": "Previsioni → Siti di osservazione",
+    "step4Title": "Scopri quando il tuo cielo è sereno",
+    "step4Body": "\"Dieci anni di notti serene\" mostra, settimana per settimana, quanto spesso la notte è stata serena nel sito negli ultimi dieci anni, una riga per anno e un'ultima per tutti. Una notte serena ha almeno 3 ore della finestra di ripresa con nuvole fino al limite scelto (30% salvo modifiche). Passa sopra una cella per vederne i numeri. La prima volta Nebulis scarica l'archivio meteo in background, il che richiede un minuto. Nella pagina di un oggetto, \"La stagione, meteo compreso\" ricava dallo stesso archivio le settimane migliori e le ore serene in un anno medio.",
+    "step4Alt": "Dieci anni di notti serene: una griglia di settimane per anno, più scura dove più notti sono state serene",
+    "step4Caption": "Previsioni → Dieci anni di notti serene",
     "note": "I dati delle previsioni provengono da open-meteo e 7Timer, combinati in un unico punteggio pensato per la ripresa astronomica e non per il meteo in generale."
   },
   "tourPlanner": {

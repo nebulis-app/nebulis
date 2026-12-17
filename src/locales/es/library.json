@@ -723,6 +723,21 @@
       "skipped_one": "Se ha omitido {{count}} fichero con un nombre no seguro.",
       "skipped_other": "Se han omitido {{count}} ficheros con nombres no seguros.",
       "truncated": "El archivo tiene más ficheros de los que se pueden listar."
+    },
+    "climate": {
+      "title": "La temporada, con el tiempo",
+      "bestWeeks": "Mejores semanas, con el tiempo",
+      "bestWeeksHint": "Las semanas en que estuvo alto con cielo despejado más a menudo, según diez años de tiempo en el sitio.",
+      "hoursPerYear": "Horas despejadas al año",
+      "hoursValue": "{{hours}} h al año",
+      "hoursHint": "Horas despejadas por encima de la altitud mínima en un año medio.",
+      "bestHours": "Unas {{hours}} horas despejadas en ese periodo.",
+      "basis": "Según {{years}} años de tiempo en este sitio, nubes hasta el {{cloud}} %, por encima de {{minAlt}}°.",
+      "never": "Sin horas despejadas arriba",
+      "loading": "Calculando…",
+      "fetching": "Descargando el archivo meteorológico: {{done}} de {{total}} años.",
+      "barsTitle": "Horas despejadas por noche por encima de la altitud mínima, semana a semana (media de diez años)",
+      "barLabel": "Semana del {{date}}: {{hours}} h despejadas por noche"
     }
   },
   "galleryPage": {

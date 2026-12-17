@@ -221,5 +221,27 @@
     "legendBand": "Band where you can see it",
     "openPoint": "Open the nearest point in OpenStreetMap",
     "close": "Close"
+  },
+  "climate": {
+    "title": "Ten years of clear nights",
+    "cloudLimit": "Clear hour",
+    "explain": "Share of clear nights each week over the last ten years: at least {{hours}} h of the site's imaging window with clouds up to {{cloud}}%. From the Open-Meteo archive, so a guide to the season, not a promise for a night.",
+    "unavailable": "The weather archive is not available right now.",
+    "fetching": "Fetching the weather archive: {{done}} of {{total}} years so far.",
+    "summary": "About {{nights}} clear nights a year here.",
+    "clearest": "Clearest stretch: {{period}} ({{pct}} of nights clear).",
+    "weekOf": "Week of {{date}}",
+    "yearShare": "{{pct}} of nights clear",
+    "meanShare": "{{pct}} of nights clear over {{years}} years",
+    "hours": "{{clear}} clear h of {{dark}} h of darkness",
+    "humidity": "humidity {{pct}}%",
+    "noData": "no data",
+    "allYears": "All",
+    "legendLow": "Cloudy",
+    "legendHigh": "Clear",
+    "source": "ERA5 reanalysis through Open-Meteo, about 25 km cells: local fog or a valley's own weather may differ. The Moon is left out: over ten years it falls on every week alike.",
+    "colWeek": "Week of",
+    "colClear": "Clear nights",
+    "colHours": "Clear hours a night"
   }
 }

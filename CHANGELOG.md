@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Ten years of clear nights:** the Forecast page shows, week by week, how often the night was clear at your site over the last ten years, from the Open-Meteo weather archive, with the clearest stretch of the year and a cloud limit you can change. On an object's page, "Season, with the weather" turns it into the object's best weeks under a clear sky and its clear hours in a mean year. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

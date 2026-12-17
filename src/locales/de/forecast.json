@@ -221,5 +221,27 @@
     "legendBand": "Streifen, in dem der Transit zu sehen ist",
     "openPoint": "Nächsten Punkt in OpenStreetMap öffnen",
     "close": "Schließen"
+  },
+  "climate": {
+    "title": "Zehn Jahre klare Nächte",
+    "cloudLimit": "Klare Stunde",
+    "explain": "Anteil klarer Nächte pro Woche in den letzten zehn Jahren: mindestens {{hours}} h des Aufnahmefensters des Standorts mit höchstens {{cloud}} % Bewölkung. Aus dem Open-Meteo-Archiv: ein Anhaltspunkt für die Saison, kein Versprechen für eine Nacht.",
+    "unavailable": "Das Wetterarchiv ist im Moment nicht verfügbar.",
+    "fetching": "Das Wetterarchiv wird geladen: bisher {{done}} von {{total}} Jahren.",
+    "summary": "Hier gibt es etwa {{nights}} klare Nächte im Jahr.",
+    "clearest": "Klarster Zeitraum: {{period}} ({{pct}} klare Nächte).",
+    "weekOf": "Woche ab {{date}}",
+    "yearShare": "{{pct}} klare Nächte",
+    "meanShare": "{{pct}} klare Nächte in {{years}} Jahren",
+    "hours": "{{clear}} klare h von {{dark}} h Dunkelheit",
+    "humidity": "Luftfeuchte {{pct}} %",
+    "noData": "keine Daten",
+    "allYears": "Alle",
+    "legendLow": "Bewölkt",
+    "legendHigh": "Klar",
+    "source": "ERA5-Reanalyse über Open-Meteo, Zellen von etwa 25 km: Nebel vor Ort oder das eigene Wetter eines Tals können abweichen. Der Mond bleibt außen vor: Über zehn Jahre fällt er auf jede Woche gleich oft.",
+    "colWeek": "Woche ab",
+    "colClear": "Klare Nächte",
+    "colHours": "Klare Stunden pro Nacht"
   }
 }

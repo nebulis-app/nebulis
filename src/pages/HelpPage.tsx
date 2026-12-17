@@ -74,6 +74,7 @@ import tourObservationsMapShot from '../assets/help/tour/observations/map.webp';
 import tourForecastTonightShot from '../assets/help/tour/forecast/tonight.webp';
 import tourForecastWeekShot from '../assets/help/tour/forecast/week.webp';
 import tourForecastLocationShot from '../assets/help/tour/forecast/location.webp';
+import tourForecastClimateShot from '../assets/help/tour/forecast/climate.webp';
 import tourPlannerScheduleShot from '../assets/help/tour/planner/schedule.webp';
 import tourPlannerCurvesShot from '../assets/help/tour/planner/curves.webp';
 import tourPlannerConflictsShot from '../assets/help/tour/planner/conflicts.webp';
@@ -724,6 +725,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                 img: tourForecastLocationShot,
                 alt: t('tourForecast.step3Alt'),
                 caption: t('tourForecast.step3Caption'),
+              },
+              {
+                title: t('tourForecast.step4Title'),
+                body: t('tourForecast.step4Body'),
+                img: tourForecastClimateShot,
+                alt: t('tourForecast.step4Alt'),
+                caption: t('tourForecast.step4Caption'),
               },
             ]}
           />

@@ -3534,6 +3534,60 @@ export const spec = {
           fetchedAt: { type: 'string', format: 'date-time' },
         },
       },
+      SiteClimate: {
+        type: 'object',
+        required: ['years', 'thresholds', 'minAlt', 'weeks', 'clearNightsPerYear', 'object', 'yearsWithData', 'loading', 'source'],
+        properties: {
+          years: { type: 'array', items: { type: 'integer' }, description: 'The ten complete years covered, oldest first' },
+          thresholds: {
+            type: 'object',
+            required: ['maxCloudCover', 'minClearHours'],
+            properties: { maxCloudCover: { type: 'number' }, minClearHours: { type: 'number' } },
+          },
+          minAlt: { type: 'number', description: 'Minimum altitude used for the object, degrees' },
+          weeks: {
+            type: 'array',
+            description: '52 weeks from 1 January; the last one or two days of the year are in week 51',
+            items: {
+              type: 'object',
+              required: ['week', 'start', 'nights', 'clearProbability', 'clearHoursMean', 'darkHoursMean', 'humidityMean', 'byYear'],
+              properties: {
+                week: { type: 'integer', minimum: 0, maximum: 51 },
+                start: { type: 'string', description: 'First day of the week, MM-DD' },
+                nights: { type: 'integer', minimum: 0, description: 'Nights with enough archive data, all years together' },
+                clearProbability: { type: 'number', nullable: true, minimum: 0, maximum: 1 },
+                clearHoursMean: { type: 'number', nullable: true },
+                darkHoursMean: { type: 'number', nullable: true },
+                humidityMean: { type: 'number', nullable: true },
+                byYear: { type: 'array', items: { type: 'number', nullable: true }, description: 'Share of clear nights per year of `years`' },
+                objectHoursMean: { type: 'number', nullable: true, description: 'With an object: clear hours per night with it above minAlt' },
+                objectHoursByYear: { type: 'array', items: { type: 'number', nullable: true } },
+              },
+            },
+          },
+          clearNightsPerYear: { type: 'integer', nullable: true },
+          object: {
+            type: 'object',
+            nullable: true,
+            required: ['hoursPerYear', 'bestStartWeek', 'bestEndWeek', 'bestHours', 'peakWeek'],
+            properties: {
+              hoursPerYear: { type: 'integer' },
+              bestStartWeek: { type: 'integer', nullable: true },
+              bestEndWeek: { type: 'integer', nullable: true, description: 'May be before bestStartWeek: the period wraps past the end of the year' },
+              bestHours: { type: 'integer' },
+              peakWeek: { type: 'integer', nullable: true },
+            },
+          },
+          yearsWithData: { type: 'integer', minimum: 0 },
+          loading: {
+            type: 'object',
+            nullable: true,
+            required: ['done', 'total'],
+            properties: { done: { type: 'integer' }, total: { type: 'integer' } },
+          },
+          source: { type: 'string', enum: ['open-meteo-archive'] },
+        },
+      },
       // Gear and journal, generated from the same Zod schemas the routes validate with.
       GearItem: jsonSchemaOf(GearItemResponseSchema),
       GearItemInput: jsonSchemaOf(ItemCreateSchema, 'input'),
@@ -5357,6 +5411,32 @@ export const spec = {
           200: jsonResponse('The outlook', 'ForecastOutlook'),
           400: { description: 'INVALID_COORDS' },
           502: { description: 'OUTLOOK_UNAVAILABLE' },
+        },
+      },
+    },
+
+    '/forecast/climate': {
+      get: {
+        summary: 'Ten years of clear nights at a site, and an object\u2019s best weeks',
+        tags: ['Forecast'],
+        description: [
+          'For each week of the year, how often the night was clear at the site over the last ten complete years: the share of nights with at least `minClearHours` hours of the site\u2019s imaging window at or under `maxCloudCover` (the definition /forecast/outlook uses), per year and over all of them, with clear hours, window length and humidity.',
+          'With `ra` and `dec`, also the clear hours per night the object spent above `minAlt` (the site\u2019s by default), its hours in a mean year and its best weeks.',
+          'The weather is Open-Meteo\u2019s archive (ERA5 reanalysis), fetched once per site and year and kept. The first call for a site starts the fetch in the background and answers with what is there: `loading` says how far it got.',
+        ].join('\n'),
+        parameters: [
+          { name: 'siteId', in: 'query', schema: { type: 'string' } },
+          { name: 'lat', in: 'query', schema: { type: 'number' }, description: 'Use with lon instead of a site' },
+          { name: 'lon', in: 'query', schema: { type: 'number' } },
+          { name: 'maxCloudCover', in: 'query', schema: { type: 'number', minimum: 0, maximum: 100, default: 30 }, description: 'A clear hour has cloud cover at or under this (%)' },
+          { name: 'minClearHours', in: 'query', schema: { type: 'number', minimum: 0.5, maximum: 12, default: 3 }, description: 'A clear night has at least this many clear hours' },
+          { name: 'ra', in: 'query', schema: { type: 'number', minimum: 0, maximum: 24 }, description: 'Object right ascension, hours; with dec' },
+          { name: 'dec', in: 'query', schema: { type: 'number', minimum: -90, maximum: 90 }, description: 'Object declination, degrees; with ra' },
+          { name: 'minAlt', in: 'query', schema: { type: 'number', minimum: 0, maximum: 90 }, description: 'Defaults to the site\u2019s minimum altitude' },
+        ],
+        responses: {
+          200: jsonResponse('The climatology', 'SiteClimate'),
+          400: { description: 'INVALID_COORDS or INVALID_OBJECT' },
         },
       },
     },

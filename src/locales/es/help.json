@@ -179,7 +179,7 @@
     "step1Alt": "El banner de una página de objeto con el nombre, la línea de estado, otros nombres, una fila de cifras y el panel Esta noche al lado",
     "step1Caption": "Detalles del objeto → Banner",
     "step2Title": "Comprobar la visibilidad de esta noche",
-    "step2Body": "El panel Esta noche indica si el objeto es visible desde tu sitio de observación y cuándo es mejor fotografiarlo. Muestra la altura actual, la altura máxima y cuándo ocurre, una curva de altura para la noche y los mejores meses del año para fotografiarlo. Las recomendaciones de filtros de debajo sugieren qué filtros convienen a este objeto y a la Luna de esta noche.",
+    "step2Body": "El panel Esta noche indica si el objeto es visible desde tu sitio de observación y cuándo es mejor fotografiarlo. Muestra la altura actual, la altura máxima y cuándo ocurre, una curva de altura para la noche y los mejores meses del año para fotografiarlo. Las recomendaciones de filtros de debajo sugieren qué filtros convienen a este objeto y a la Luna de esta noche. Más abajo, \"La temporada, con el tiempo\" da sus mejores semanas con cielo despejado y sus horas despejadas en un año medio, según diez años de tiempo en su sitio.",
     "step2Alt": "El panel Esta noche con una curva de altura, la altura actual, los mejores meses y las recomendaciones de filtros",
     "step2Caption": "Detalles del objeto → Esta noche",
     "step3Title": "Ver todas las imágenes en un solo lugar",
@@ -253,6 +253,10 @@
     "step3Body": "Si has configurado más de un sitio en Configuración → Cielo, el selector de ubicación arriba a la derecha cambia todo el pronóstico entre ellos al instante. Útil para comparar tu casa con un lugar de cielo oscuro antes de decidir a dónde conducir.",
     "step3Alt": "Selector de ubicación abierto mostrando Franklin Tennessee, Nashville - West y Rusia como sitios de observación seleccionables",
     "step3Caption": "Pronóstico → Sitios de observación",
+    "step4Title": "Sepa cuándo está despejado su cielo",
+    "step4Body": "\"Diez años de noches despejadas\" muestra, semana a semana, con qué frecuencia la noche estuvo despejada en el sitio en los últimos diez años, una fila por año y una última para todos. Una noche despejada tiene al menos 3 horas de la ventana de imagen con nubes hasta el límite que elija (30 % salvo que lo cambie). Pase el puntero por una celda para ver sus cifras. La primera vez, Nebulis descarga el archivo meteorológico en segundo plano, lo que tarda un minuto. En la página de un objeto, \"La temporada, con el tiempo\" convierte el mismo archivo en sus mejores semanas y sus horas despejadas en un año medio.",
+    "step4Alt": "Diez años de noches despejadas: una cuadrícula de semanas por año, más oscura donde más noches estuvieron despejadas",
+    "step4Caption": "Pronóstico → Diez años de noches despejadas",
     "note": "Los datos del pronóstico provienen de open-meteo y 7Timer, combinados en una puntuación ajustada para fotografiar en lugar de para el clima general."
   },
   "tourPlanner": {

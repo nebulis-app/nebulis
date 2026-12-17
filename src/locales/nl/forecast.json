@@ -221,5 +221,27 @@
     "legendBand": "Strook waar het te zien is",
     "openPoint": "Dichtstbijzijnde punt openen in OpenStreetMap",
     "close": "Sluiten"
+  },
+  "climate": {
+    "title": "Tien jaar heldere nachten",
+    "cloudLimit": "Heldere uur",
+    "explain": "Aandeel heldere nachten per week over de laatste tien jaar: minstens {{hours}} u van het opnamevenster van de locatie met bewolking tot {{cloud}}%. Uit het Open-Meteo-archief: een richtlijn voor het seizoen, geen belofte voor één nacht.",
+    "unavailable": "Het weerarchief is nu niet beschikbaar.",
+    "fetching": "Weerarchief ophalen: tot nu toe {{done}} van {{total}} jaar.",
+    "summary": "Hier zijn er ongeveer {{nights}} heldere nachten per jaar.",
+    "clearest": "Helderste periode: {{period}} ({{pct}} heldere nachten).",
+    "weekOf": "Week van {{date}}",
+    "yearShare": "{{pct}} heldere nachten",
+    "meanShare": "{{pct}} heldere nachten over {{years}} jaar",
+    "hours": "{{clear}} heldere u van {{dark}} u duisternis",
+    "humidity": "luchtvochtigheid {{pct}}%",
+    "noData": "geen gegevens",
+    "allYears": "Alle",
+    "legendLow": "Bewolkt",
+    "legendHigh": "Helder",
+    "source": "ERA5-heranalyse via Open-Meteo, cellen van ongeveer 25 km: lokale mist of het eigen weer van een dal kan afwijken. De maan telt niet mee: over tien jaar valt ze op elke week even vaak.",
+    "colWeek": "Week van",
+    "colClear": "Heldere nachten",
+    "colHours": "Heldere uren per nacht"
   }
 }

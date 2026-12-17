@@ -13,6 +13,8 @@ import { useTranslation } from 'react-i18next';
 import { useSunWording } from '../objectMedia/solarObjectContext';
 import { Cloud, Moon } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
+import { useWindUnit } from '../../hooks/useWindUnit';
+import { formatWind } from '../../lib/forecastScore';
 import { MoonDisk } from '../ui/MoonDisk';
 import { Fact, FactGrid, PanelEmpty, SessionPanel } from '../ui/Panel';
 import { cloudVerdict } from '../../lib/cloudVerdict';
@@ -34,6 +36,7 @@ export function ConditionsPanel({ weather, sky, tempUnit }: {
   const sun = useSunWording();
   const { isDark, isNight } = useTheme();
   const { t } = useTranslation('observations');
+  const windUnit = useWindUnit();
 
   const temp = (c: number) =>
     tempUnit === 'fahrenheit' ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`;
@@ -48,7 +51,7 @@ export function ConditionsPanel({ weather, sky, tempUnit }: {
   const weatherFacts: { label: string; value: string }[] = [];
   if (weather?.temperature != null) weatherFacts.push({ label: t('observationDetail.conditionsPanel.airTemp'), value: temp(weather.temperature) });
   if (weather?.humidity != null) weatherFacts.push({ label: t('observationDetail.conditionsPanel.humidity'), value: `${Math.round(weather.humidity)}%` });
-  if (weather?.windSpeed != null) weatherFacts.push({ label: t('observationDetail.conditionsPanel.wind'), value: `${Math.round(weather.windSpeed * 0.621371)} mph` });
+  if (weather?.windSpeed != null) weatherFacts.push({ label: t('observationDetail.conditionsPanel.wind'), value: formatWind(weather.windSpeed, windUnit) });
   if (weather?.dewPoint != null) weatherFacts.push({ label: t('observationDetail.conditionsPanel.dewPoint'), value: temp(weather.dewPoint) });
   if (weather?.precipProb != null && weather.precipProb > 0) {
     weatherFacts.push({ label: t('observationDetail.conditionsPanel.precipitation'), value: `${Math.round(weather.precipProb)}%` });

@@ -1828,7 +1828,7 @@ export function PlannerPage() {
       )}
 
       {runOpen && (
-        <RunPlanModal isDark={isDark} isAdmin={isAdmin} sessions={sessions} timeZone={observerTimezone} onClose={() => setRunOpen(false)} />
+        <RunPlanModal isDark={isDark} isAdmin={isAdmin} sessions={sessions} timeZone={observerTimezone} night={selectedDateKey} onClose={() => setRunOpen(false)} />
       )}
 
       {shareOpen && timelineStart && timelineEnd && (

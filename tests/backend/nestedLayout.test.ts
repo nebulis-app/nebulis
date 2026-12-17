@@ -200,6 +200,44 @@ describe('nested deletes and moves', () => {
     expect(getLibraryFilesForObject(OBJECT_ID)).toHaveLength(0);
   });
 
+  it.each([false, true])('deleting a session removes the whole session folder, Dwarf working files included (archive %s)', async (archiveAllFiles) => {
+    // The Dwarf leaves files beside the capture that the import keeps or not
+    // depending on archive mode (img_reference, img_stacked_counter, Thumbnail/).
+    // Deleting the night must take the folder, not leave those behind.
+    for (const session of [SESSION_A, SESSION_B]) {
+      const dir = path.join(devicePath, 'Astronomy', session);
+      fs.writeFileSync(path.join(dir, 'img_reference.png'), 'reference-frame');
+      fs.writeFileSync(path.join(dir, 'img_stacked_counter.png'), 'counter-map');
+      fs.mkdirSync(path.join(dir, 'Thumbnail'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'Thumbnail', 'C 5_60s60_Astro_20260226-215500123_31C.jpg'), 'frame-preview');
+    }
+    await importDevice({ archiveAllFiles });
+    // Something the import never brings in, as a library copied by hand would have.
+    fs.writeFileSync(path.join(objDir(), SESSION_A, 'telemetry.dat'), 'device log');
+
+    const { failed } = deleteLocalSession(OBJECT_ID, '2026-02-26');
+
+    expect(failed).toEqual([]);
+    expect(fs.readdirSync(objDir()).filter(d => !d.startsWith('.'))).toEqual([]);
+    expect(getLibraryFilesForObject(OBJECT_ID)).toHaveLength(0);
+  });
+
+  it('keeps a session folder that still holds another night of the same object', async () => {
+    await importDevice();
+    // A file of another night, filed (by hand) in SESSION_A.
+    const other = 'C 5_60s60_Astro_20260310-215500123_31C.jpg';
+    fs.copyFileSync(path.join(objDir(), SESSION_A, 'stacked.jpg'), path.join(objDir(), SESSION_A, other));
+    db.prepare(
+      `INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, captureDate, captureTime, importedAt)
+       VALUES (?, ?, ?, ?, 'stacked', '2026-03-10', '215500', ?)`,
+    ).run(OBJECT_ID, `${OBJECT_ID}/${SESSION_A}/${other}`, other, other, new Date().toISOString());
+
+    deleteLocalSession(OBJECT_ID, '2026-02-26');
+
+    expect(fs.readdirSync(path.join(objDir(), SESSION_A))).toEqual([other]);
+    expect(fs.existsSync(path.join(objDir(), SESSION_B))).toBe(false);
+  });
+
   it('moving an observation carries the session directories to the target', async () => {
     await importDevice();
     const moved = moveObservation(OBJECT_ID, '2026-02-26', 'M42');

@@ -405,11 +405,54 @@ test.describe('Seestar control page', () => {
     await expect(page.locator('[data-placeholder]')).toHaveCount(0);
   });
 
-  test('is not offered for a telescope that is not a Seestar', async ({ page }) => {
-    await setup(page, connected, { ...scope, kind: 'dwarf-3' });
+  test('is not offered for a telescope it has nothing for', async ({ page }) => {
+    await setup(page, connected, { ...scope, kind: 'dwarf-2' });
     await page.goto('/control/seestar-1');
     await expect(page.getByText('Add a telescope to use Control')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open Settings' })).toBeVisible();
+  });
+
+  test('shows a DWARF 3 with the shooting schedule it holds', async ({ page }) => {
+    await setup(page, connected, { ...scope, name: 'Dwarf', kind: 'dwarf-3' });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([{
+      id: 'seestar-1', name: 'Dwarf', kind: 'dwarf-3', modelLabel: 'DWARF 3', host: '192.168.1.221', exposures: [60], gainMin: 0, gainMax: 300,
+      gainStep: 1, gains: [60], filters: ['VIS', 'Astro', 'HO'], fieldTested: true,
+    }]))));
+    await page.route('**/api/planned-sessions/dwarf-schedules?**', r => r.fulfill(json(ok([]))));
+    await page.goto('/control/seestar-1');
+    await expect(page.getByText('Dwarf has no plan stored.')).toBeVisible();
+    await expect(page.getByText('Add a telescope to use Control')).toHaveCount(0);
+  });
+
+  test('deleting a DWARF 3 plan also removes its blocks from the planner, unless unticked', async ({ page }) => {
+    await setup(page, connected, { ...scope, name: 'Dwarf', kind: 'dwarf-3' });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([{
+      id: 'seestar-1', name: 'Dwarf', kind: 'dwarf-3', modelLabel: 'DWARF 3', host: '192.168.1.221', exposures: [60], gainMin: 0, gainMax: 300,
+      gainStep: 1, gains: [60], filters: ['VIS', 'Astro', 'HO'], fieldTested: true,
+    }]))));
+    await page.route('**/api/planned-sessions/dwarf-schedules?**', r => r.fulfill(json(ok([{
+      scheduleId: 's1.Nebulis', name: 'Nebulis 2026-12-17', state: 1, result: 0, startTime: '2026-12-17T20:00:00.000Z',
+      endTime: '2026-12-17T21:00:00.000Z', locked: false, fromNebulis: true, tasks: [],
+    }]))));
+    const deletes: string[] = [];
+    await page.route('**/api/planned-sessions/dwarf-schedules/**', r => {
+      const url = new URL(r.request().url());
+      deletes.push(`${r.request().method()} ${url.searchParams.get('removeBlocks')}`);
+      return r.fulfill(json(ok({ deleted: true, blocksRemoved: url.searchParams.get('removeBlocks') === '1' ? 2 : 0 })));
+    });
+    await page.goto('/control/seestar-1');
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    const box = page.getByRole('checkbox', { name: /Also remove its blocks from the planner/ });
+    await expect(box).toBeChecked();
+    await page.getByRole('button', { name: 'Yes, delete' }).click();
+    await expect(page.getByText('2 blocks removed from the planner.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await box.uncheck();
+    await page.getByRole('button', { name: 'Yes, delete' }).click();
+    await expect.poll(() => deletes).toEqual(['DELETE 1', 'DELETE null']);
+    await expect(page.getByText(/removed from the planner/)).toHaveCount(0);
   });
 
   test('the old address opens the same telescope at its new one', async ({ page }) => {

@@ -31,8 +31,8 @@ import { createSite, setActiveSite } from '../../server/lib/observingSites';
 import { create as createPlanned } from '../../server/lib/plannedSessions';
 import db from '../../server/lib/db';
 
-const LAT = 45.66;
-const LON = 6.3;
+const LAT = 45.5;
+const LON = 1.5;
 const TZ = 'Europe/Paris';
 const NIGHT = '2026-10-15';
 

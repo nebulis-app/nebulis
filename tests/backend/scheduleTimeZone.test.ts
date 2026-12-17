@@ -59,12 +59,12 @@ describe('the value an existing install starts with', () => {
   const none = { siteTimeZone: '', latitude: null, longitude: null, envTimeZone: undefined };
 
   it("keeps the zone the schedules already used: the default site's saved one", () => {
-    expect(initialScheduleTimeZone({ ...none, siteTimeZone: 'America/Denver', latitude: 45.65, longitude: 6.32 })).toBe('America/Denver');
+    expect(initialScheduleTimeZone({ ...none, siteTimeZone: 'America/Denver', latitude: 45.5, longitude: 1.5 })).toBe('America/Denver');
   });
 
   it("finds it from the default site's coordinates when the site has none", () => {
-    // A site made from typed-in coordinates, in Savoie.
-    expect(initialScheduleTimeZone({ ...none, latitude: 45.654532, longitude: 6.324476 })).toBe('Europe/Paris');
+    // A site made from typed-in coordinates, in central France.
+    expect(initialScheduleTimeZone({ ...none, latitude: 45.512345, longitude: 1.508765 })).toBe('Europe/Paris');
   });
 
   it("then takes the container's TZ, else stays empty", () => {

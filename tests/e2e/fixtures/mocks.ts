@@ -50,6 +50,16 @@ export function buildClimateMock(object = false) {
     thresholds: { maxCloudCover: 30, minClearHours: 3 },
     minAlt: 30,
     weeks,
+    // Clear nights in a mean month: July to September the best, May the weakest.
+    months: [12, 12, 13, 13, 9, 11, 15, 18, 15, 14, 10, 14].map((mean, i) => ({
+      month: i + 1,
+      clearNightsMean: mean,
+      clearNightsMin: mean - 5,
+      clearNightsMax: mean + 5,
+      minYear: 2016 + (i % 10),
+      maxYear: 2025 - (i % 10),
+      byYear: years.map((_, yi) => mean + ((yi * 3 + i) % 11) - 5),
+    })),
     clearNightsPerYear: 164,
     object: object ? { hoursPerYear: 412, bestStartWeek: 46, bestEndWeek: 7, bestHours: 268, peakWeek: 1 } : null,
     yearsWithData: 10,

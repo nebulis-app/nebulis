@@ -2,7 +2,7 @@
  * Helpers for the site climatology (GET /forecast/climate): week labels, the clearest stretch of the year, and the
  * cloud limit a person picked for a site.
  */
-import type { ClimateWeek } from './api/planner';
+import type { ClimateMonth, ClimateWeek } from './api/planner';
 import { formatDate } from './formatLocale';
 import { setUiSetting, uiSettingsStore } from './uiSettings';
 
@@ -62,24 +62,59 @@ export function periodLabel(weeks: ClimateWeek[], startWeek: number, endWeek: nu
   return `${weekLabel(weeks[startWeek].start)} – ${weekLabel(end.start, end.week === weeks.length - 1 ? 7 : 6)}`;
 }
 
+/** A month's name ("Aug" or "August") in the reader's language. */
+export function monthName(month: number, style: 'short' | 'long' = 'short'): string {
+  return formatDate(new Date(Date.UTC(2025, month - 1, 15, 12)), { month: style, timeZone: 'UTC' });
+}
+
 /**
- * The `length` consecutive weeks (wrapping) with the most clear nights on average, or null without data. For the site
- * summary: "clearest from 3 Aug to 30 Aug".
+ * The `length` consecutive months (wrapping past December) with the most clear nights, and their mean; null when a
+ * month in every such run has no data. For "Best months here: July to September".
  */
-export function clearestStretch(weeks: ClimateWeek[], length = 4): { start: number; end: number; probability: number } | null {
-  const n = weeks.length;
-  if (n === 0 || weeks.every(w => w.clearProbability === null)) return null;
-  let best: { start: number; end: number; probability: number } | null = null;
+export function bestMonths(months: ClimateMonth[], length = 3): { start: number; end: number; mean: number } | null {
+  const n = months.length;
+  let best: { start: number; end: number; mean: number } | null = null;
   for (let s = 0; s < n; s++) {
-    let sum = 0;
-    let count = 0;
-    for (let k = 0; k < length; k++) {
-      const p = weeks[(s + k) % n].clearProbability;
-      if (p !== null) { sum += p; count++; }
-    }
-    if (count < length) continue;
-    const mean = sum / count;
-    if (!best || mean > best.probability) best = { start: s, end: (s + length - 1) % n, probability: mean };
+    const run = Array.from({ length }, (_, k) => months[(s + k) % n].clearNightsMean);
+    if (run.some(v => v === null)) continue;
+    const mean = (run as number[]).reduce((a, b) => a + b, 0) / length;
+    if (!best || mean > best.mean) best = { start: s, end: (s + length - 1) % n, mean };
   }
   return best;
+}
+
+/** The month with the fewest clear nights, or null without data. */
+export function weakestMonth(months: ClimateMonth[]): ClimateMonth | null {
+  return months.reduce<ClimateMonth | null>(
+    (lo, m) => (m.clearNightsMean !== null && (lo === null || m.clearNightsMean < lo.clearNightsMean!) ? m : lo),
+    null,
+  );
+}
+
+/**
+ * Clear nights in the `days` days from `today` in a usual year, from the weekly shares, and how that compares with
+ * the year as a whole: within 15% of the yearly rate is "average". Null when most of those weeks have no data.
+ */
+export function nextWeeks(
+  weeks: ClimateWeek[],
+  clearNightsPerYear: number | null,
+  today: Date,
+  days = 28,
+): { nights: number; days: number; compared: 'better' | 'average' | 'worse' } | null {
+  if (weeks.length === 0 || clearNightsPerYear === null) return null;
+  let sum = 0;
+  let known = 0;
+  for (let d = 0; d < days; d++) {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
+    const dayOfYear = Math.round((date.getTime() - new Date(date.getFullYear(), 0, 1).getTime()) / 86_400_000);
+    const p = weeks[Math.min(weeks.length - 1, Math.floor(dayOfYear / 7))]?.clearProbability;
+    if (p === null || p === undefined) continue;
+    sum += p;
+    known++;
+  }
+  if (known < days * 0.75) return null;
+  const nights = Math.round((sum / known) * days);
+  const usual = (clearNightsPerYear / 365) * days;
+  const ratio = usual > 0 ? nights / usual : 1;
+  return { nights, days, compared: ratio >= 1.15 ? 'better' : ratio <= 0.85 ? 'worse' : 'average' };
 }

@@ -65,6 +65,20 @@ export interface ClimateWeek {
   objectHoursByYear?: (number | null)[];
 }
 
+/** One calendar month: clear nights in a mean month, and the worst and best year for it. */
+export interface ClimateMonth {
+  /** 1-12. */
+  month: number;
+  /** Mean clear nights in that month over the years with data. */
+  clearNightsMean: number | null;
+  clearNightsMin: number | null;
+  clearNightsMax: number | null;
+  minYear: number | null;
+  maxYear: number | null;
+  /** Clear nights in that month year by year, in the order of `years`; null for a year without enough data. */
+  byYear: (number | null)[];
+}
+
 export interface ClimateObjectSummary {
   /** Clear hours with the object high enough, in a mean year. */
   hoursPerYear: number;
@@ -82,6 +96,8 @@ export interface SiteClimate {
   thresholds: ClimateThresholds;
   minAlt: number;
   weeks: ClimateWeek[];
+  /** The twelve calendar months, January first. */
+  months: ClimateMonth[];
   /** Clear nights in a mean year. */
   clearNightsPerYear: number | null;
   object: ClimateObjectSummary | null;
@@ -209,6 +225,8 @@ export function ensureClimateYears(lat: number, lon: number, now: Date = new Dat
 interface NightHours {
   year: number;
   week: number;
+  /** 0-11. */
+  month: number;
   /** Hour starts (ms, UTC) in the imaging window, with their values. */
   hours: { t: number; cloud: number | null; humidity: number | null }[];
   darkHours: number;
@@ -247,7 +265,7 @@ function nightsOf(y: ClimateYear, site: { lat: number; lon: number; window: Imag
     }
     // `day` is the calendar day itself (00:00 UTC stands for the date, not an instant at the site).
     const week = Math.min(CLIMATE_WEEKS - 1, Math.floor((day - Date.UTC(y.year, 0, 1)) / (7 * 86_400_000)));
-    out.push({ year: y.year, week, hours, darkHours: (end - start) / HOUR_MS });
+    out.push({ year: y.year, week, month: new Date(day).getUTCMonth(), hours, darkHours: (end - start) / HOUR_MS });
   }
   return out;
 }
@@ -272,6 +290,9 @@ export function computeSiteClimate(
     perYear: years.map(() => ({ nights: 0, clear: 0, object: 0 })),
   }));
 
+  // Nights counted, and clear ones, per calendar month and year.
+  const monthAcc = Array.from({ length: 12 }, () => years.map(() => ({ nights: 0, clear: 0 })));
+
   for (const y of data) {
     const yi = yearIndex.get(y.year);
     if (yi === undefined) continue;
@@ -284,6 +305,8 @@ export function computeSiteClimate(
       a.nights++;
       a.perYear[yi].nights++;
       if (isClear) { a.clear++; a.perYear[yi].clear++; }
+      monthAcc[n.month][yi].nights++;
+      if (isClear) monthAcc[n.month][yi].clear++;
       a.clearHours.push(clearHours.length);
       a.dark.push(n.darkHours);
       const hum = known.map(h => h.humidity).filter((v): v is number => v !== null);
@@ -320,11 +343,34 @@ export function computeSiteClimate(
     ? null
     : Math.round(weeks.reduce((s, w) => s + (w.clearProbability ?? 0) * 7, 0) + (weeks[CLIMATE_WEEKS - 1].clearProbability ?? 0) * 1.25);
 
+  const months: ClimateMonth[] = monthAcc.map((perYear, m) => {
+    // A month counts for a year when most of its nights could be judged; its clear nights are scaled to the whole
+    // month, so a few nights without data do not read as cloudy ones.
+    const days = new Date(Date.UTC(2025, m + 1, 0)).getUTCDate();
+    const byYear = perYear.map(p => (p.nights >= days * MIN_COVERAGE ? round1((p.clear / p.nights) * days) : null));
+    const known = byYear.map((v, i) => ({ v, year: years[i] })).filter((x): x is { v: number; year: number } => x.v !== null);
+    if (known.length === 0) {
+      return { month: m + 1, clearNightsMean: null, clearNightsMin: null, clearNightsMax: null, minYear: null, maxYear: null, byYear };
+    }
+    const lo = known.reduce((a, b) => (b.v < a.v ? b : a));
+    const hi = known.reduce((a, b) => (b.v > a.v ? b : a));
+    return {
+      month: m + 1,
+      clearNightsMean: round1(mean(known.map(x => x.v))),
+      clearNightsMin: lo.v,
+      clearNightsMax: hi.v,
+      minYear: lo.year,
+      maxYear: hi.year,
+      byYear,
+    };
+  });
+
   return {
     years,
     thresholds,
     minAlt: site.minAlt,
     weeks,
+    months,
     clearNightsPerYear,
     object: object ? summarizeObject(weeks) : null,
   };

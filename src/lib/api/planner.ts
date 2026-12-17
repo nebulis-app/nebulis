@@ -123,12 +123,26 @@ export interface ClimateWeek {
   objectHoursByYear?: (number | null)[];
 }
 
+/** One calendar month in GET /forecast/climate: clear nights in a mean month, and the worst and best year. */
+export interface ClimateMonth {
+  /** 1-12. */
+  month: number;
+  clearNightsMean: number | null;
+  clearNightsMin: number | null;
+  clearNightsMax: number | null;
+  minYear: number | null;
+  maxYear: number | null;
+  byYear: (number | null)[];
+}
+
 /** Ten years of clear nights at a site (GET /forecast/climate), and an object's best weeks when one is asked. */
 export interface SiteClimate {
   years: number[];
   thresholds: { maxCloudCover: number; minClearHours: number };
   minAlt: number;
   weeks: ClimateWeek[];
+  /** Missing from a server older than the month view. */
+  months?: ClimateMonth[];
   clearNightsPerYear: number | null;
   object: { hoursPerYear: number; bestStartWeek: number | null; bestEndWeek: number | null; bestHours: number; peakWeek: number | null } | null;
   yearsWithData: number;

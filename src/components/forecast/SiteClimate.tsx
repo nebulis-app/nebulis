@@ -1,23 +1,24 @@
 /**
- * Ten years of clear nights at the site (GET /forecast/climate).
+ * Ten years of clear nights at the site (GET /forecast/climate), month by month.
  *
- * A heatmap: one row per year, one column per week, and a last row for all years together. The share of clear nights
- * is a magnitude, so it is one hue from pale to deep; a week with no data is left empty rather than shaded as cloudy.
- * Hover or focus a cell for its figures, and the same numbers are in a table for screen readers. The first visit to a
- * site fetches the archive in the background, so the card says how far that got and fills in as years arrive.
+ * First what the coming four weeks usually bring, then the best and weakest months, then one bar per month with the
+ * clear nights of a mean month written in it and a line from the worst to the best year, so a month that varies a lot
+ * shows it. The best three months wear the accent and the current month is ringed. Hover or focus a month for its
+ * figures; the same numbers are in a table for screen readers. The first visit to a site fetches the archive in the
+ * background, so the card says how far that got and fills in as years arrive.
  */
 import { useState } from 'react';
 import { useQuery, skipToken } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { getSiteClimate, type ClimateWeek, type SiteClimate as Climate } from '../../lib/api/planner';
+import { Trans, useTranslation } from 'react-i18next';
+import { getSiteClimate, type ClimateMonth, type SiteClimate as Climate } from '../../lib/api/planner';
 import {
   CLIMATE_CLOUD_CHOICES,
-  clearestStretch,
-  monthTicks,
-  periodLabel,
+  bestMonths,
+  monthName,
+  nextWeeks,
   storeClimateCloud,
   storedClimateCloud,
-  weekLabel,
+  weakestMonth,
 } from '../../lib/climate';
 import { Select } from '../ui/Select';
 
@@ -26,18 +27,10 @@ interface Props {
   isDark: boolean;
 }
 
-/** Sequential ramp, one hue: the share of clear nights sets how far a cell goes from the track to the deep end. */
-function cellColor(p: number, isDark: boolean): string {
-  // Light: slate-100 to blue-800. Dark: slate-800 to blue-300, so "more clear nights" is always "more contrast".
-  const from = isDark ? [30, 41, 59] : [241, 245, 249];
-  const to = isDark ? [147, 197, 253] : [30, 64, 175];
-  const c = from.map((f, i) => Math.round(f + (to[i] - f) * Math.min(1, Math.max(0, p))));
-  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-}
+/** Height of the tallest whisker, px. */
+const CHART_PX = 200;
 
-const pct = (p: number) => `${Math.round(p * 100)}%`;
-
-type Focus = { week: number; year: number | null };
+const round = (v: number | null) => (v === null ? 0 : Math.round(v));
 
 export function SiteClimate({ siteId, isDark }: Props) {
   const { t } = useTranslation('forecast');
@@ -48,7 +41,7 @@ export function SiteClimate({ siteId, isDark }: Props) {
     setCloudSite(siteId);
     setCloud(storedClimateCloud(siteId));
   }
-  const [focus, setFocus] = useState<Focus | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['forecast-climate', siteId, cloud],
@@ -60,59 +53,38 @@ export function SiteClimate({ siteId, isDark }: Props) {
   });
 
   const surface = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
+  const inset = isDark ? 'bg-slate-800/50 border-slate-800' : 'bg-slate-50 border-slate-200';
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
+  const body = isDark ? 'text-slate-300' : 'text-slate-600';
   const primary = isDark ? 'text-slate-100' : 'text-slate-800';
   const track = isDark ? 'bg-slate-800/60' : 'bg-slate-100';
 
   if (!siteId) return null;
 
-  const usable = !!data && Array.isArray(data.weeks) && Array.isArray(data.years);
-  const weeks = usable ? data.weeks : [];
-  const years = usable ? data.years : [];
-  const hasData = usable && data.yearsWithData > 0 && weeks.some(w => w.clearProbability !== null);
-  const stretch = hasData ? clearestStretch(weeks) : null;
+  const usable = !!data && Array.isArray(data.weeks) && Array.isArray(data.months);
+  const months: ClimateMonth[] = usable ? data.months! : [];
+  const hasData = usable && data.yearsWithData > 0 && months.some(m => m.clearNightsMean !== null);
+  const best = hasData ? bestMonths(months) : null;
+  const weakest = hasData ? weakestMonth(months) : null;
+  const next = hasData ? nextWeeks(data.weeks, data.clearNightsPerYear, new Date()) : null;
+  const thisMonth = new Date().getMonth() + 1;
+  const inBest = (i: number) => best !== null && (best.start <= best.end ? i >= best.start && i <= best.end : i >= best.start || i <= best.end);
+  const top = Math.max(1, ...months.map(m => m.clearNightsMax ?? m.clearNightsMean ?? 0));
+  const px = (v: number | null) => Math.round(((v ?? 0) / top) * CHART_PX);
+  const peak = months.reduce<ClimateMonth | null>((a, m) => (m.clearNightsMean !== null && (!a || m.clearNightsMean > a.clearNightsMean!) ? m : a), null);
+  const shown = months.find(m => m.month === (focus ?? peak?.month)) ?? null;
 
-  const describeWeek = (w: ClimateWeek, yearIndex: number | null): string => {
-    const when = t('climate.weekOf', { date: weekLabel(w.start) });
-    if (yearIndex !== null) {
-      const p = w.byYear[yearIndex];
-      return `${when} ${years[yearIndex]} · ${p === null ? t('climate.noData') : t('climate.yearShare', { pct: pct(p) })}`;
-    }
-    if (w.clearProbability === null) return `${when} · ${t('climate.noData')}`;
-    const parts = [
-      `${when} · ${t('climate.meanShare', { pct: pct(w.clearProbability), years: data?.yearsWithData ?? 0 })}`,
-    ];
-    if (w.clearHoursMean !== null && w.darkHoursMean !== null) {
-      parts.push(t('climate.hours', { clear: w.clearHoursMean, dark: w.darkHoursMean }));
-    }
-    if (w.humidityMean !== null) parts.push(t('climate.humidity', { pct: Math.round(w.humidityMean) }));
-    return parts.join(' · ');
-  };
-
-  const shown = focus ? weeks[focus.week] : stretch ? weeks[stretch.start] : null;
-  const shownText = focus && shown
-    ? describeWeek(shown, focus.year === null ? null : years.indexOf(focus.year))
-    : null;
-
-  const grid = { gridTemplateColumns: `3.25rem repeat(${weeks.length || 52}, minmax(0, 1fr))` };
-  const ticks = monthTicks(weeks);
-
-  const cell = (w: ClimateWeek, p: number | null, year: number | null) => {
-    const active = focus?.week === w.week && focus.year === year;
-    return (
-      <button
-        key={`${year ?? 'all'}-${w.week}`}
-        type="button"
-        onMouseEnter={() => setFocus({ week: w.week, year })}
-        onFocus={() => setFocus({ week: w.week, year })}
-        onBlur={() => setFocus(null)}
-        aria-label={describeWeek(w, year === null ? null : years.indexOf(year))}
-        className={`block h-4 w-full outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${
-          active ? (isDark ? 'ring-1 ring-slate-100' : 'ring-1 ring-slate-900') : ''
-        } ${p === null ? `border border-dashed ${isDark ? 'border-slate-700' : 'border-slate-300'}` : ''}`}
-        style={p === null ? undefined : { backgroundColor: cellColor(p, isDark) }}
-      />
-    );
+  const describe = (m: ClimateMonth): string => {
+    const month = monthName(m.month, 'long');
+    if (m.clearNightsMean === null) return t('climate.monthNoData', { month });
+    return t('climate.monthLine', {
+      month,
+      mean: round(m.clearNightsMean),
+      min: round(m.clearNightsMin),
+      minYear: m.minYear,
+      max: round(m.clearNightsMax),
+      maxYear: m.maxYear,
+    });
   };
 
   return (
@@ -140,12 +112,9 @@ export function SiteClimate({ siteId, isDark }: Props) {
           </Select>
         </label>
       </div>
-      <p className={`mt-1 text-sm ${muted}`}>
-        {t('climate.explain', { hours: data?.thresholds?.minClearHours ?? 3, cloud })}
-      </p>
 
       {isLoading ? (
-        <div className={`mt-4 h-48 animate-pulse rounded-xl ${track}`} />
+        <div className={`mt-4 h-64 animate-pulse rounded-xl ${track}`} />
       ) : isError || !usable ? (
         <p className={`mt-4 text-sm ${muted}`}>{t('climate.unavailable')}</p>
       ) : !hasData ? (
@@ -154,74 +123,147 @@ export function SiteClimate({ siteId, isDark }: Props) {
         </p>
       ) : (
         <>
-          <p className={`mt-3 text-sm ${primary}`}>
-            {t('climate.summary', { nights: data.clearNightsPerYear ?? 0 })}
-            {stretch && (
-              <>
-                {' '}
-                {t('climate.clearest', { period: periodLabel(weeks, stretch.start, stretch.end), pct: pct(stretch.probability) })}
-              </>
+          <div className="mt-4 flex flex-wrap items-stretch gap-x-8 gap-y-3">
+            {next && (
+              <div className={`flex min-w-[16rem] flex-col gap-0.5 rounded-xl border px-4 py-3 ${inset}`}>
+                <span className={`text-xs ${muted}`}>{t('climate.nextTitle')}</span>
+                <span className={`font-display text-3xl font-semibold tabular-nums ${primary}`}>
+                  {next.nights} <span className="text-2xl">{t('climate.nextUnit')}</span>
+                </span>
+                <span className={`text-xs ${body}`}>
+                  {t(next.compared === 'better' ? 'climate.nextBetter' : next.compared === 'worse' ? 'climate.nextWorse' : 'climate.nextAverage', { days: next.days })}
+                </span>
+              </div>
             )}
-          </p>
+            <div className="flex flex-col justify-center gap-1.5">
+              {best && (
+                <p className={`text-sm sm:text-base ${primary}`}>
+                  <Trans
+                    t={t}
+                    i18nKey="climate.best"
+                    values={{
+                      from: monthName(months[best.start].month, 'long'),
+                      to: monthName(months[best.end].month, 'long'),
+                      nights: Math.round(best.mean),
+                    }}
+                    components={{ 1: <strong className="font-semibold text-accent-500" /> }}
+                  />
+                </p>
+              )}
+              {weakest && (
+                <p className={`text-sm sm:text-base ${primary}`}>
+                  {t('climate.weakest', { month: monthName(weakest.month, 'long'), nights: round(weakest.clearNightsMean) })}
+                </p>
+              )}
+              <p className={`text-xs ${muted}`}>
+                {t('climate.perYear', { nights: data.clearNightsPerYear ?? 0 })}
+              </p>
+            </div>
+          </div>
           {data.loading && (
-            <p className={`mt-1 text-xs ${muted}`} aria-live="polite">
+            <p className={`mt-2 text-xs ${muted}`} aria-live="polite">
               {t('climate.fetching', { done: data.loading.done, total: data.loading.total })}
             </p>
           )}
 
-          <div className="mt-4 overflow-x-auto" onMouseLeave={() => setFocus(null)}>
-            <div className="grid min-w-[44rem] gap-[2px]" style={grid}>
-              <span />
-              {weeks.map(w => {
-                const tick = ticks.find(x => x.week === w.week);
-                return (
-                  <span key={w.week} className={`h-4 overflow-visible whitespace-nowrap text-[0.6875rem] ${muted}`} aria-hidden="true">
-                    {tick?.label ?? ''}
+          <ul
+            className="mt-5 flex gap-1.5"
+            aria-label={t('climate.barsLabel')}
+            onMouseLeave={() => setFocus(null)}
+          >
+            {months.map((m, i) => {
+              const now = m.month === thisMonth;
+              const h = px(m.clearNightsMean);
+              const lo = px(m.clearNightsMin);
+              const hi = px(m.clearNightsMax);
+              const whisker = isDark ? 'bg-slate-400/60' : 'bg-slate-500/60';
+              return (
+                <li key={m.month} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-label={describe(m)}
+                    onMouseEnter={() => setFocus(m.month)}
+                    onFocus={() => setFocus(m.month)}
+                    onBlur={() => setFocus(null)}
+                    className="relative block w-full outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60"
+                    style={{ height: CHART_PX }}
+                  >
+                    {m.clearNightsMin !== null && m.clearNightsMax !== null && (
+                      <>
+                        <span aria-hidden="true" className={`absolute left-1/2 w-0.5 -translate-x-1/2 ${whisker}`} style={{ bottom: lo, height: Math.max(hi - lo, 1) }} />
+                        <span aria-hidden="true" className={`absolute left-1/2 h-0.5 w-2.5 -translate-x-1/2 ${whisker}`} style={{ bottom: hi }} />
+                        <span aria-hidden="true" className={`absolute left-1/2 h-0.5 w-2.5 -translate-x-1/2 ${whisker}`} style={{ bottom: lo }} />
+                      </>
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-x-[18%] bottom-0 rounded-t-md ${
+                        inBest(i) ? 'bg-accent-500' : isDark ? 'bg-slate-600' : 'bg-slate-300'
+                      } ${now ? `ring-2 ring-offset-2 ${isDark ? 'ring-slate-100 ring-offset-slate-900' : 'ring-slate-800 ring-offset-white'}` : ''} ${
+                        focus === m.month ? 'brightness-110' : ''
+                      }`}
+                      style={{ height: Math.max(h, 2) }}
+                    />
+                    {m.clearNightsMean !== null && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 text-center text-xs font-semibold tabular-nums ${
+                          h >= 26 ? (inBest(i) ? 'text-slate-950' : isDark ? 'text-white' : 'text-slate-800') : primary
+                        }`}
+                        style={{ bottom: h >= 26 ? h - 22 : h + 4 }}
+                      >
+                        {round(m.clearNightsMean)}
+                      </span>
+                    )}
+                  </button>
+                  <span aria-hidden="true" className={`whitespace-nowrap text-[0.6875rem] ${now ? `font-semibold ${primary}` : muted}`}>
+                    {monthName(m.month)}
+                    {now && ` · ${t('climate.now')}`}
                   </span>
-                );
-              })}
-              {years.map((y, yi) => (
-                <div key={y} className="contents">
-                  <span className={`pr-2 text-right text-[0.6875rem] leading-4 tabular-nums ${muted}`}>{y}</span>
-                  {weeks.map(w => cell(w, w.byYear[yi], y))}
-                </div>
-              ))}
-              <span className={`mt-1 pr-2 text-right text-[0.6875rem] font-semibold leading-4 ${primary}`}>{t('climate.allYears')}</span>
-              {weeks.map(w => <div key={`all-${w.week}`} className="mt-1">{cell(w, w.clearProbability, null)}</div>)}
-            </div>
-          </div>
+                </li>
+              );
+            })}
+          </ul>
 
           <div className={`mt-3 flex flex-wrap items-center justify-between gap-3 text-xs ${muted}`}>
-            <p className="min-h-[1.25rem] text-sm" aria-live="polite">
-              {shownText && <span className={primary}>{shownText}</span>}
+            <p className={`min-h-[1.25rem] text-sm ${body}`} aria-live="polite">
+              {shown && describe(shown)}
             </p>
-            <div className="flex items-center gap-2" aria-hidden="true">
-              <span>{t('climate.legendLow')}</span>
-              <span
-                className="h-2.5 w-24 rounded-full"
-                style={{ background: `linear-gradient(to right, ${cellColor(0, isDark)}, ${cellColor(1, isDark)})` }}
-              />
-              <span>{t('climate.legendHigh')}</span>
+            <div className="flex items-center gap-4" aria-hidden="true">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-accent-500" />
+                {t('climate.legendBest')}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className={`h-3 w-0.5 ${isDark ? 'bg-slate-400' : 'bg-slate-500'}`} />
+                {t('climate.legendRange')}
+              </span>
             </div>
           </div>
-          <p className={`mt-2 text-xs ${muted}`}>{t('climate.source')}</p>
+          <p className={`mt-2 text-xs ${muted}`}>
+            {t('climate.rule', { hours: data.thresholds?.minClearHours ?? 3, cloud })} {t('climate.source')}
+          </p>
 
           <div className="sr-only">
             <table>
               <caption>{t('climate.title')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{t('climate.colWeek')}</th>
-                  <th scope="col">{t('climate.colClear')}</th>
-                  <th scope="col">{t('climate.colHours')}</th>
+                  <th scope="col">{t('climate.colMonth')}</th>
+                  <th scope="col">{t('climate.colMean')}</th>
+                  <th scope="col">{t('climate.colRange')}</th>
                 </tr>
               </thead>
               <tbody>
-                {weeks.map(w => (
-                  <tr key={w.week}>
-                    <th scope="row">{weekLabel(w.start)}</th>
-                    <td>{w.clearProbability === null ? t('climate.noData') : pct(w.clearProbability)}</td>
-                    <td>{w.clearHoursMean === null ? t('climate.noData') : String(w.clearHoursMean)}</td>
+                {months.map(m => (
+                  <tr key={m.month}>
+                    <th scope="row">{monthName(m.month, 'long')}</th>
+                    <td>{m.clearNightsMean === null ? t('climate.noData') : String(round(m.clearNightsMean))}</td>
+                    <td>
+                      {m.clearNightsMin === null || m.clearNightsMax === null
+                        ? t('climate.noData')
+                        : `${round(m.clearNightsMin)} (${m.minYear}) – ${round(m.clearNightsMax)} (${m.maxYear})`}
+                    </td>
                   </tr>
                 ))}
               </tbody>

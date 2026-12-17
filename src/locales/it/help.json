@@ -254,8 +254,8 @@
     "step3Alt": "Il selettore della posizione aperto con Franklin Tennessee, Nashville - West e Russia come siti di osservazione selezionabili",
     "step3Caption": "Previsioni → Siti di osservazione",
     "step4Title": "Scopri quando il tuo cielo è sereno",
-    "step4Body": "\"Dieci anni di notti serene\" mostra, settimana per settimana, quanto spesso la notte è stata serena nel sito negli ultimi dieci anni, una riga per anno e un'ultima per tutti. Una notte serena ha almeno 3 ore della finestra di ripresa con nuvole fino al limite scelto (30% salvo modifiche). Passa sopra una cella per vederne i numeri. La prima volta Nebulis scarica l'archivio meteo in background, il che richiede un minuto. Nella pagina di un oggetto, \"La stagione, meteo compreso\" ricava dallo stesso archivio le settimane migliori e le ore serene in un anno medio.",
-    "step4Alt": "Dieci anni di notti serene: una griglia di settimane per anno, più scura dove più notti sono state serene",
+    "step4Body": "\"Dieci anni di notti serene\" mostra, mese per mese, quanto spesso la notte è stata serena sul sito negli ultimi dieci anni. Il riquadro a sinistra dice quante notti serene portano di solito le prossime quattro settimane; le barre danno le notti serene di un mese medio, con una linea dall'anno peggiore al migliore, e i tre mesi migliori in arancione. Una notte serena ha almeno 3 ore della finestra di ripresa con nuvole sotto il limite scelto (30% se non lo cambi). Passa il mouse su un mese per vederne i numeri. La prima volta Nebulis scarica l'archivio meteo in background, il che richiede circa un minuto. Nella pagina di un oggetto, \"La stagione, meteo compreso\" ricava dallo stesso archivio le sue settimane migliori e le ore serene di un anno medio.",
+    "step4Alt": "Dieci anni di notti serene: le prossime quattro settimane, i mesi migliori e una barra per mese con lo scarto tra gli anni",
     "step4Caption": "Previsioni → Dieci anni di notti serene",
     "note": "I dati delle previsioni provengono da open-meteo e 7Timer, combinati in un unico punteggio pensato per la ripresa astronomica e non per il meteo in generale."
   },

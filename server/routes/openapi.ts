@@ -3536,7 +3536,7 @@ export const spec = {
       },
       SiteClimate: {
         type: 'object',
-        required: ['years', 'thresholds', 'minAlt', 'weeks', 'clearNightsPerYear', 'object', 'yearsWithData', 'loading', 'source'],
+        required: ['years', 'thresholds', 'minAlt', 'weeks', 'months', 'clearNightsPerYear', 'object', 'yearsWithData', 'loading', 'source'],
         properties: {
           years: { type: 'array', items: { type: 'integer' }, description: 'The ten complete years covered, oldest first' },
           thresholds: {
@@ -3562,6 +3562,23 @@ export const spec = {
                 byYear: { type: 'array', items: { type: 'number', nullable: true }, description: 'Share of clear nights per year of `years`' },
                 objectHoursMean: { type: 'number', nullable: true, description: 'With an object: clear hours per night with it above minAlt' },
                 objectHoursByYear: { type: 'array', items: { type: 'number', nullable: true } },
+              },
+            },
+          },
+          months: {
+            type: 'array',
+            description: 'The twelve calendar months, January first: clear nights in a mean month and in the worst and best year',
+            items: {
+              type: 'object',
+              required: ['month', 'clearNightsMean', 'clearNightsMin', 'clearNightsMax', 'minYear', 'maxYear', 'byYear'],
+              properties: {
+                month: { type: 'integer', minimum: 1, maximum: 12 },
+                clearNightsMean: { type: 'number', nullable: true },
+                clearNightsMin: { type: 'number', nullable: true },
+                clearNightsMax: { type: 'number', nullable: true },
+                minYear: { type: 'integer', nullable: true },
+                maxYear: { type: 'integer', nullable: true },
+                byYear: { type: 'array', items: { type: 'number', nullable: true }, description: 'Clear nights in that month per year of `years`' },
               },
             },
           },

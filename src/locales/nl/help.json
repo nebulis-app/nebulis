@@ -254,8 +254,8 @@
     "step3Alt": "De geopende locatiekeuze met Franklin Tennessee, Nashville - West en Russia als waarneemlocaties",
     "step3Caption": "Weersverwachting → Waarneemlocaties",
     "step4Title": "Weet wanneer uw hemel helder is",
-    "step4Body": "\"Tien jaar heldere nachten\" toont week per week hoe vaak de nacht op de locatie helder was in de laatste tien jaar, één rij per jaar en een laatste voor alle jaren samen. Een heldere nacht heeft minstens 3 uur van het opnamevenster met bewolking tot de grens die u kiest (30% tenzij u die wijzigt). Beweeg over een vakje voor de cijfers. De eerste keer haalt Nebulis het weerarchief op de achtergrond op, wat een minuut duurt. Op de pagina van een object maakt \"Het seizoen, met het weer\" uit hetzelfde archief de beste weken en de heldere uren in een gemiddeld jaar.",
-    "step4Alt": "Tien jaar heldere nachten: een raster van weken per jaar, donkerder waar meer nachten helder waren",
+    "step4Body": "\"Tien jaar heldere nachten\" laat per maand zien hoe vaak de nacht op de locatie de afgelopen tien jaar helder was. Het vak links zegt hoeveel heldere nachten de komende vier weken meestal brengen; de balken geven de heldere nachten van een gemiddelde maand, met een lijn van het slechtste naar het beste jaar, en de beste drie maanden in oranje. Een heldere nacht heeft minstens 3 uur van het opnamevenster met bewolking onder de grens die je kiest (30% tenzij je die wijzigt). Ga met de muis over een maand voor de cijfers. De eerste keer haalt Nebulis het weerarchief op de achtergrond op, wat ongeveer een minuut duurt. Op de pagina van een object maakt \"Het seizoen, met het weer\" uit hetzelfde archief de beste weken en de heldere uren in een gemiddeld jaar.",
+    "step4Alt": "Tien jaar heldere nachten: de komende vier weken, de beste maanden en een balk per maand met de spreiding tussen de jaren",
     "step4Caption": "Weersverwachting → Tien jaar heldere nachten",
     "note": "Weergegevens van Open-Meteo en 7Timer worden gecombineerd tot één score die op astrofotografie is afgestemd, niet op het weer in het algemeen."
   },

@@ -81,6 +81,29 @@ describe('computeSiteClimate', () => {
     expect(r.object).toBeNull();
   });
 
+  it('counts clear nights per calendar month, with the worst and the best year', () => {
+    const r = computeSiteClimate([year(2024, () => 5), year(2025, () => 95)], SITE, [2024, 2025]);
+    expect(r.months).toHaveLength(12);
+    expect(r.months.map(m => m.month)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    const jan = r.months[0];
+    expect(jan.byYear).toEqual([31, 0]);
+    expect(jan.clearNightsMean).toBe(15.5);
+    expect(jan).toMatchObject({ clearNightsMin: 0, minYear: 2025, clearNightsMax: 31, maxYear: 2024 });
+    // February of a leap year is scaled to the 28 days the card shows, so 29 clear nights read as every night.
+    expect(r.months[1].byYear).toEqual([28, 0]);
+    // Clear only in July: one month stands out, the others are none.
+    const july = computeSiteClimate([year(2025, t => (new Date(t).getUTCMonth() === 6 ? 5 : 95))], SITE, [2025]);
+    expect(july.months[6].clearNightsMean).toBe(31);
+    expect(july.months.filter(m => m.month !== 7).every(m => m.clearNightsMean === 0)).toBe(true);
+  });
+
+  it('leaves a month without enough data out of its year', () => {
+    const holes = computeSiteClimate([year(2025, t => (new Date(t).getUTCMonth() === 2 ? null : 5))], SITE, [2024, 2025]);
+    expect(holes.months[2]).toMatchObject({ clearNightsMean: null, clearNightsMin: null, minYear: null, byYear: [null, null] });
+    expect(holes.months[3].byYear).toEqual([null, 30]);
+    expect(holes.months[3].clearNightsMean).toBe(30);
+  });
+
   it('uses the thresholds: cloud at or under the limit is clear, and a night needs the hours', () => {
     const at30 = computeSiteClimate([year(2025, () => 30)], SITE, [2025]);
     expect(at30.weeks[0].clearProbability).toBe(1);

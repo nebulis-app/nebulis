@@ -2,25 +2,21 @@ import { test, expect } from '@playwright/test';
 import { mockAllRoutes, ok, buildClimateMock } from './fixtures/mocks';
 
 test.describe('Ten years of clear nights', () => {
-  test('the forecast page shows the site\'s clear nights by year and week', async ({ page }) => {
+  test('the forecast page gives the coming weeks, the best months and a bar per month', async ({ page }) => {
     await mockAllRoutes(page);
     await page.goto('/forecast');
     const card = page.getByRole('region', { name: /ten years of clear nights/i });
     await expect(card).toBeVisible();
-    await expect(card.getByText(/about 164 clear nights a year here/i)).toBeVisible();
-    await expect(card.getByText(/clearest stretch:/i)).toBeVisible();
-    // Ten years plus the row for all of them, 52 weeks each.
-    await expect(card.getByRole('button')).toHaveCount(11 * 52);
-    await expect(card.getByText('2016', { exact: true })).toBeVisible();
-    // A cell tells its week and year; a gap says so rather than reading as cloudy.
-    await card.getByRole('button', { name: /2019 · no data/ }).first().hover();
-    await expect(card.getByText(/2019 · no data/).first()).toBeVisible();
-    // The row for all years is drawn too, not collapsed to nothing.
-    const allRow = card.getByRole('button').last();
-    await expect(allRow).toBeVisible();
-    expect((await allRow.boundingBox())?.width ?? 0).toBeGreaterThan(4);
-    await allRow.hover();
-    await expect(card.getByText(/over 10 years/).first()).toBeVisible();
+    await expect(card.getByText(/next four weeks, in a usual year/i)).toBeVisible();
+    await expect(card.getByText(/best months here: july to september, about 16 clear nights a month/i)).toBeVisible();
+    await expect(card.getByText(/weakest: may, about 9/i)).toBeVisible();
+    await expect(card.getByText(/about 164 clear nights a year/i)).toBeVisible();
+    // One bar per month, each drawn with a width, each naming its month and its spread.
+    const bars = card.getByRole('list', { name: /clear nights by month/i }).getByRole('button');
+    await expect(bars).toHaveCount(12);
+    for (let i = 0; i < 12; i++) expect((await bars.nth(i).boundingBox())?.width ?? 0).toBeGreaterThan(20);
+    await card.getByRole('button', { name: /^August ·/ }).hover();
+    await expect(card.getByText('August · 18 clear nights on average · 13 in 2023, 23 in 2018')).toBeVisible();
   });
 
   test('a stricter or looser cloud limit asks the server again and is remembered', async ({ page }) => {
@@ -33,10 +29,10 @@ test.describe('Ten years of clear nights', () => {
     await page.goto('/forecast');
     const card = page.getByRole('region', { name: /ten years of clear nights/i });
     await expect(card.getByText(/clear nights a year/i)).toBeVisible();
-    await card.getByLabel(/clear hour/i).selectOption('40');
+    await card.getByLabel(/clouds that count as clear/i).selectOption('40');
     await expect.poll(() => asked).toContain('40');
     await page.reload();
-    await expect(page.getByRole('region', { name: /ten years of clear nights/i }).getByLabel(/clear hour/i)).toHaveValue('40');
+    await expect(page.getByRole('region', { name: /ten years of clear nights/i }).getByLabel(/clouds that count as clear/i)).toHaveValue('40');
   });
 
   test('says how far the archive got while it is still being fetched', async ({ page }) => {
@@ -44,7 +40,7 @@ test.describe('Ten years of clear nights', () => {
     await page.route('**/api/forecast/climate**', r => r.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify(ok({ ...buildClimateMock(), yearsWithData: 0, weeks: buildClimateMock().weeks.map(w => ({ ...w, clearProbability: null })), loading: { done: 3, total: 10 } })),
+      body: JSON.stringify(ok({ ...buildClimateMock(), yearsWithData: 0, weeks: buildClimateMock().weeks.map(w => ({ ...w, clearProbability: null })), months: buildClimateMock().months.map(m => ({ ...m, clearNightsMean: null })), loading: { done: 3, total: 10 } })),
     }));
     await page.goto('/forecast');
     await expect(page.getByText(/fetching the weather archive: 3 of 10 years/i)).toBeVisible();

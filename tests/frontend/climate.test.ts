@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import type { ClimateWeek } from '../../src/lib/api/planner';
-import { clearestStretch, monthTicks, periodLabel, storeClimateCloud, storedClimateCloud, weekLabel } from '../../src/lib/climate';
+import type { ClimateMonth, ClimateWeek } from '../../src/lib/api/planner';
+import { bestMonths, monthName, monthTicks, nextWeeks, periodLabel, storeClimateCloud, storedClimateCloud, weakestMonth, weekLabel } from '../../src/lib/climate';
 import { __resetUiSettingsForTests } from '../../src/lib/uiSettings';
 
 const weeks = (probs: (number | null)[]): ClimateWeek[] => probs.map((p, week) => {
@@ -13,23 +13,40 @@ const weeks = (probs: (number | null)[]): ClimateWeek[] => probs.map((p, week) =
   };
 });
 
-describe('clearestStretch', () => {
-  it('finds the four clearest weeks in a row, wrapping past the end of the year', () => {
-    const p = Array(52).fill(0.2);
-    p[50] = 0.7; p[51] = 0.8; p[0] = 0.9; p[1] = 0.6;
-    const s = clearestStretch(weeks(p))!;
-    expect(s).toMatchObject({ start: 50, end: 1 });
-    expect(s.probability).toBeCloseTo(0.75);
+const months = (means: (number | null)[]): ClimateMonth[] => means.map((v, i) => ({
+  month: i + 1, clearNightsMean: v, clearNightsMin: v, clearNightsMax: v, minYear: v === null ? null : 2016, maxYear: v === null ? null : 2025, byYear: [],
+}));
+
+describe('bestMonths and weakestMonth', () => {
+  it('finds the three clearest months in a row, wrapping past December', () => {
+    const m = months([16, 15, 9, 10, 10, 10, 10, 10, 10, 10, 10, 14]);
+    expect(bestMonths(m)).toMatchObject({ start: 11, end: 1, mean: 15 });
+    expect(weakestMonth(m)?.month).toBe(3);
   });
 
-  it('skips stretches with a week missing, and gives nothing without data', () => {
-    const p: (number | null)[] = Array(52).fill(0.3);
-    p[10] = 0.9; p[11] = null;
-    // The stretch ending on the clear week, since every one holding week 11 is incomplete.
-    const s = clearestStretch(weeks(p))!;
-    expect(s).toMatchObject({ start: 7, end: 10 });
-    expect(s.probability).toBeCloseTo(0.45);
-    expect(clearestStretch(weeks(Array(52).fill(null)))).toBeNull();
+  it('skips runs with a month missing, and gives nothing without data', () => {
+    const m = months([10, 10, 10, 10, 10, 10, 18, null, 18, 12, 12, 12]);
+    expect(bestMonths(m)).toMatchObject({ start: 8, end: 10 });
+    expect(bestMonths(months(Array(12).fill(null)))).toBeNull();
+    expect(weakestMonth(months(Array(12).fill(null)))).toBeNull();
+  });
+});
+
+describe('nextWeeks', () => {
+  it('adds up the weekly shares of the next 28 days and compares them with the year', () => {
+    const p = Array(52).fill(0.25);
+    p[0] = 0.75; p[1] = 0.75; p[2] = 0.75; p[3] = 0.75;
+    // From 1 January: 28 days in weeks 0-3, three clear nights in four.
+    expect(nextWeeks(weeks(p), 120, new Date(2027, 0, 1))).toEqual({ nights: 21, days: 28, compared: 'better' });
+    expect(nextWeeks(weeks(Array(52).fill(0.25)), 91, new Date(2027, 5, 1))).toMatchObject({ nights: 7, compared: 'average' });
+    expect(nextWeeks(weeks(Array(52).fill(0.1)), 200, new Date(2027, 5, 1))).toMatchObject({ compared: 'worse' });
+  });
+
+  it('says nothing when most of those weeks have no data', () => {
+    const p: (number | null)[] = Array(52).fill(0.5);
+    p[0] = null; p[1] = null;
+    expect(nextWeeks(weeks(p), 180, new Date(2027, 0, 1))).toBeNull();
+    expect(nextWeeks(weeks(p), null, new Date(2027, 5, 1))).toBeNull();
   });
 });
 
@@ -40,6 +57,11 @@ describe('labels', () => {
     expect(periodLabel(w, 0, 3)).toMatch(/1.*–.*28/);
     // Week 51 runs to 31 December.
     expect(periodLabel(w, 50, 51)).toMatch(/–.*31/);
+  });
+
+  it('names a month in the reader\'s language', () => {
+    expect(monthName(8)).toMatch(/Aug/);
+    expect(monthName(8, 'long')).toMatch(/August/);
   });
 
   it('puts one month name where each month starts', () => {

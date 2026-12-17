@@ -135,6 +135,14 @@ export interface ClimateMonth {
   byYear: (number | null)[];
 }
 
+/** One day of the year: the share of clear nights from three days before to three days after, over every year. */
+export interface ClimateDay {
+  /** "MM-DD" in a non-leap year. */
+  day: string;
+  nights: number;
+  clearProbability: number | null;
+}
+
 /** Ten years of clear nights at a site (GET /forecast/climate), and an object's best weeks when one is asked. */
 export interface SiteClimate {
   years: number[];
@@ -143,6 +151,8 @@ export interface SiteClimate {
   weeks: ClimateWeek[];
   /** Missing from a server older than the month view. */
   months?: ClimateMonth[];
+  /** The 365 days of a non-leap year, 1 January first. Absent from a server older than the day view. */
+  days?: ClimateDay[];
   clearNightsPerYear: number | null;
   object: { hoursPerYear: number; bestStartWeek: number | null; bestEndWeek: number | null; bestHours: number; peakWeek: number | null } | null;
   yearsWithData: number;

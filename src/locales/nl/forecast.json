@@ -246,6 +246,15 @@
     "unavailable": "Het weerarchief is nu niet beschikbaar.",
     "fetching": "Weerarchief ophalen: tot nu toe {{done}} van {{total}} jaar.",
     "noData": "geen gegevens",
-    "source": "ERA5-heranalyse via Open-Meteo, cellen van ongeveer 25 km: lokale mist of het eigen weer van een dal kan afwijken. De maan telt niet mee: over tien jaar valt ze op elke week even vaak."
+    "source": "ERA5-heranalyse via Open-Meteo, cellen van ongeveer 25 km: lokale mist of het eigen weer van een dal kan afwijken. De komende nachten tellen de maan mee zoals die zal staan; de maanden laten hem weg, want over tien jaar valt hij op elke week gelijk.",
+    "comingTitle": "De komende 30 nachten, op basis van tien jaar weer",
+    "comingBest": "Beste periode: {{from}} tot {{to}}. {{percent}}% van die nachten was helder in voorgaande jaren, en de maan is hooguit {{moon}}% verlicht.",
+    "comingNone": "Nog niet genoeg gegevens om een periode aan te wijzen.",
+    "comingLine": "{{date}} · helder in {{percent}}% van de jaren · maan {{moon}}%, {{phase}}",
+    "comingNoData": "{{date}} · geen gegevens · maan {{moon}}%, {{phase}}",
+    "comingLabel": "Kans op een heldere nacht voor elk van de komende 30 nachten",
+    "comingLegendBest": "Beste periode, helder en donker",
+    "comingLegendBar": "Balk: heldere nachten op die datum over tien jaar, vager bij een felle maan",
+    "monthsTitle": "Maand per maand"
   }
 }

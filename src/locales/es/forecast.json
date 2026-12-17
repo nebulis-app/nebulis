@@ -246,6 +246,15 @@
     "unavailable": "El archivo meteorológico no está disponible ahora mismo.",
     "fetching": "Descargando el archivo meteorológico: {{done}} de {{total}} años por ahora.",
     "noData": "sin datos",
-    "source": "Reanálisis ERA5 a través de Open-Meteo, celdas de unos 25 km: la niebla local o el clima propio de un valle pueden ser distintos. La Luna no se tiene en cuenta: en diez años cae por igual en todas las semanas."
+    "source": "Reanálisis ERA5 a través de Open-Meteo, celdas de unos 25 km: la niebla local o el tiempo propio de un valle pueden diferir. Las próximas noches añaden la Luna tal como estará; los meses la dejan fuera, porque en diez años cae por igual en cada semana.",
+    "comingTitle": "Las próximas 30 noches, según diez años de tiempo",
+    "comingBest": "Mejor periodo: del {{from}} al {{to}}. El {{percent}} % de esas noches estuvieron despejadas en años anteriores, y la Luna está iluminada como mucho al {{moon}} %.",
+    "comingNone": "Aún no hay datos suficientes para señalar un periodo.",
+    "comingLine": "{{date}} · despejada el {{percent}} % de los años · Luna {{moon}} %, {{phase}}",
+    "comingNoData": "{{date}} · sin datos · Luna {{moon}} %, {{phase}}",
+    "comingLabel": "Probabilidad de noche despejada para cada una de las próximas 30 noches",
+    "comingLegendBest": "Mejor periodo, despejado y oscuro",
+    "comingLegendBar": "Barra: noches despejadas en esa fecha durante diez años, atenuada bajo una Luna brillante",
+    "monthsTitle": "Mes a mes"
   }
 }

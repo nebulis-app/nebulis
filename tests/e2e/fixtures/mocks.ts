@@ -60,6 +60,15 @@ export function buildClimateMock(object = false) {
       maxYear: 2025 - (i % 10),
       byYear: years.map((_, yi) => mean + ((yi * 3 + i) % 11) - 5),
     })),
+    // Every day half clear, apart from a clear spell over the whole season around the mocked date's month.
+    days: Array.from({ length: 365 }, (_, i) => {
+      const d = new Date(Date.UTC(2025, 0, 1 + i));
+      return {
+        day: `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`,
+        nights: 70,
+        clearProbability: i % 7 === 3 ? 0.9 : 0.45,
+      };
+    }),
     clearNightsPerYear: 164,
     object: object ? { hoursPerYear: 412, bestStartWeek: 46, bestEndWeek: 7, bestHours: 268, peakWeek: 1 } : null,
     yearsWithData: 10,

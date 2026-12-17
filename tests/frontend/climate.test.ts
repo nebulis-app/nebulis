@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import type { ClimateMonth, ClimateWeek } from '../../src/lib/api/planner';
-import { bestMonths, monthName, monthTicks, nextWeeks, periodLabel, storeClimateCloud, storedClimateCloud, weakestMonth, weekLabel } from '../../src/lib/climate';
+import type { ClimateDay, ClimateMonth, ClimateWeek } from '../../src/lib/api/planner';
+import { bestMonths, bestStretch, comingNights, moonOfEvening, monthName, monthTicks, nextWeeks, periodLabel, storeClimateCloud, storedClimateCloud, weakestMonth, weekLabel } from '../../src/lib/climate';
 import { __resetUiSettingsForTests } from '../../src/lib/uiSettings';
 
 const weeks = (probs: (number | null)[]): ClimateWeek[] => probs.map((p, week) => {
@@ -86,5 +86,57 @@ describe('the cloud limit per site', () => {
     expect(storedClimateCloud('a')).toBe(30);
     localStorage.setItem('nebulis-climate-max-cloud', 'not json');
     expect(storedClimateCloud('a')).toBe(30);
+  });
+});
+
+describe('the coming nights', () => {
+  // A non-leap year of days, clear half the time, and fully clear from 10 to 20 January.
+  const days: ClimateDay[] = Array.from({ length: 365 }, (_, i) => {
+    const d = new Date(Date.UTC(2025, 0, 1 + i));
+    const day = `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+    return { day, nights: 70, clearProbability: d.getUTCMonth() === 0 && d.getUTCDate() >= 10 && d.getUTCDate() <= 20 ? 1 : 0.5 };
+  });
+  const noMoon = () => ({ fraction: 0, phase: 0 });
+
+  it('lists the next thirty evenings with their date\'s share of clear nights', () => {
+    const nights = comingNights(days, new Date(2026, 0, 1, 15), 30, noMoon);
+    expect(nights).toHaveLength(30);
+    expect(nights[0].date).toEqual(new Date(2026, 0, 1));
+    expect(nights[29].date).toEqual(new Date(2026, 0, 30));
+    expect(nights[0].probability).toBe(0.5);
+    expect(nights[9].probability).toBe(1);
+    expect(nights[0].phase).toBe('New Moon');
+    expect(comingNights(undefined, new Date())).toEqual([]);
+  });
+
+  it('reads 29 February as the 28th and crosses the year\'s end', () => {
+    const leap = days.map(d => (d.day === '02-28' ? { ...d, clearProbability: 0.9 } : d));
+    expect(comingNights(leap, new Date(2028, 1, 29), 1, noMoon)[0].probability).toBe(0.9);
+    const across = comingNights(days, new Date(2026, 11, 30), 4, noMoon);
+    expect(across.map(n => n.date.getDate())).toEqual([30, 31, 1, 2]);
+    expect(across.every(n => n.probability === 0.5)).toBe(true);
+  });
+
+  it('scales a night down by the moonlight', () => {
+    const full = () => ({ fraction: 1, phase: 0.5 });
+    const [n] = comingNights(days, new Date(2026, 0, 12), 1, full);
+    expect(n).toMatchObject({ probability: 1, moon: 1, phase: 'Full Moon', score: 0 });
+  });
+
+  it('finds the clearest dark stretch, and weighs the Moon in', () => {
+    const nights = comingNights(days, new Date(2026, 0, 1), 30, noMoon);
+    expect(bestStretch(nights)).toEqual({ start: 9, end: 13, probability: 1, moonMax: 0 });
+    // A full Moon over the clear days moves the best stretch to dark nights.
+    const moonOver = (d: Date) => ({ fraction: d.getDate() >= 8 && d.getDate() <= 22 ? 1 : 0, phase: 0.5 });
+    const dark = comingNights(days, new Date(2026, 0, 1), 30, moonOver);
+    const best = bestStretch(dark)!;
+    expect(best.moonMax).toBe(0);
+    expect(best.probability).toBe(0.5);
+    expect(bestStretch(comingNights(days.map(d => ({ ...d, clearProbability: null })), new Date(), 30, noMoon))).toBeNull();
+  });
+
+  it('takes the Moon at eleven in the evening', () => {
+    const m = moonOfEvening(new Date(2026, 0, 3));
+    expect(m.fraction).toBeGreaterThan(0.95); // full Moon on 3 January 2026
   });
 });

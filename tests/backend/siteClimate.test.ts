@@ -34,7 +34,7 @@ import { forecastRouter } from '../../server/routes/forecast';
 afterAll(() => fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true }));
 
 const HOUR = 3_600_000;
-const SITE = { lat: 45.66, lon: 6.3, minAlt: 30 };
+const SITE = { lat: 45.5, lon: 1.5, minAlt: 30 };
 
 /** One year of hourly values from 00:00 UTC on 1 January to 00:00 UTC on 2 January after. */
 function year(y: number, cloud: (t: number) => number | null, humidity = 80): ClimateYear {
@@ -91,10 +91,30 @@ describe('computeSiteClimate', () => {
     expect(jan).toMatchObject({ clearNightsMin: 0, minYear: 2025, clearNightsMax: 31, maxYear: 2024 });
     // February of a leap year is scaled to the 28 days the card shows, so 29 clear nights read as every night.
     expect(r.months[1].byYear).toEqual([28, 0]);
-    // Clear only in July: one month stands out, the others are none.
-    const july = computeSiteClimate([year(2025, t => (new Date(t).getUTCMonth() === 6 ? 5 : 95))], SITE, [2025]);
+    // Clear only on July nights (an hour belongs to the evening it follows): one month stands out, the others are none.
+    const july = computeSiteClimate([year(2025, t => (new Date(t - 12 * HOUR).getUTCMonth() === 6 ? 5 : 95))], SITE, [2025]);
     expect(july.months[6].clearNightsMean).toBe(31);
     expect(july.months.filter(m => m.month !== 7).every(m => m.clearNightsMean === 0)).toBe(true);
+  });
+
+  it('gives each day of the year the share of clear nights from three days before to three days after', () => {
+    const july = computeSiteClimate([year(2025, t => (new Date(t - 12 * HOUR).getUTCMonth() === 6 ? 5 : 95))], SITE, [2025]);
+    expect(july.days).toHaveLength(365);
+    expect(july.days[0].day).toBe('01-01');
+    expect(july.days[364].day).toBe('12-31');
+    const at = (day: string) => july.days.find(d => d.day === day)!;
+    expect(at('07-15')).toMatchObject({ nights: 7, clearProbability: 1 });
+    expect(at('06-15').clearProbability).toBe(0);
+    // 1 July pools 28-30 June (cloudy) and 1-4 July (clear).
+    expect(at('07-01').clearProbability).toBe(0.57);
+    // The window wraps past the year's end: 1 January pools 29-31 December too.
+    expect(at('01-01').nights).toBe(7);
+  });
+
+  it('counts 29 February with the 28th', () => {
+    const leap = computeSiteClimate([year(2024, () => 5)], SITE, [2024]);
+    expect(leap.days.find(d => d.day === '02-28')!.nights).toBe(8);
+    expect(leap.days.find(d => d.day === '03-10')!.nights).toBe(7);
   });
 
   it('leaves a month without enough data out of its year', () => {
@@ -191,7 +211,7 @@ describe('fetchClimateYear', () => {
       hourly: { time: ['2025-01-01T00:00', '2025-01-01T01:00', '2025-03-01T21:00', '2026-01-01T23:00'], cloud_cover: [10, 20.4, 55, 77], relative_humidity_2m: [90, 91, 60, null] },
     }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    const y = await fetchClimateYear(45.66, 6.3, 2025);
+    const y = await fetchClimateYear(45.5, 1.5, 2025);
     const url = new URL(String(fetchMock.mock.calls[0][0]));
     expect(url.origin + url.pathname).toBe('https://archive-api.open-meteo.com/v1/archive');
     expect(url.searchParams.get('timezone')).toBe('GMT');
@@ -209,7 +229,7 @@ describe('fetchClimateYear', () => {
 
   it('fails when the archive has nothing', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('busy', { status: 503 })));
-    await expect(fetchClimateYear(45.66, 6.3, 2025)).rejects.toThrow('No archive data');
+    await expect(fetchClimateYear(45.5, 1.5, 2025)).rejects.toThrow('No archive data');
     vi.unstubAllGlobals();
   });
 });
@@ -277,12 +297,12 @@ describe('GET /forecast/climate', () => {
     let release!: () => void;
     const gate = new Promise<void>(r => { release = r; });
     setClimateFetcherForTests(async (_lat, _lon, y) => { await gate; return year(y, () => 5); });
-    const first = await get('/forecast/climate?lat=45.66&lon=6.3');
+    const first = await get('/forecast/climate?lat=45.5&lon=1.5');
     expect(first.status).toBe(200);
     expect(first.body.data).toMatchObject({ yearsWithData: 0, loading: { done: 0, total: 10 }, source: 'open-meteo-archive', object: null });
     release();
-    await ensureClimateYears(45.66, 6.3);
-    const done = await get('/forecast/climate?lat=45.66&lon=6.3&maxCloudCover=40&minClearHours=2&ra=5.59&dec=-5.39&minAlt=25');
+    await ensureClimateYears(45.5, 1.5);
+    const done = await get('/forecast/climate?lat=45.5&lon=1.5&maxCloudCover=40&minClearHours=2&ra=5.59&dec=-5.39&minAlt=25');
     const data = done.body.data as { yearsWithData: number; loading: unknown; thresholds: unknown; minAlt: number; weeks: { clearProbability: number }[]; object: { hoursPerYear: number } };
     expect(data.yearsWithData).toBe(10);
     expect(data.loading).toBeNull();
@@ -295,8 +315,8 @@ describe('GET /forecast/climate', () => {
 
   it('checks the coordinates and the object', async () => {
     setClimateFetcherForTests(async (_lat, _lon, y) => year(y, () => 5));
-    expect((await get('/forecast/climate?lat=95&lon=6.3')).status).toBe(400);
-    expect((await get('/forecast/climate?lat=45&lon=6.3&ra=25&dec=0')).status).toBe(400);
-    expect((await get('/forecast/climate?lat=45&lon=6.3&ra=5')).status).toBe(400);
+    expect((await get('/forecast/climate?lat=95&lon=1.5')).status).toBe(400);
+    expect((await get('/forecast/climate?lat=45&lon=1.5&ra=25&dec=0')).status).toBe(400);
+    expect((await get('/forecast/climate?lat=45&lon=1.5&ra=5')).status).toBe(400);
   });
 });

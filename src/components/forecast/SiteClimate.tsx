@@ -14,6 +14,9 @@ import { getSiteClimate, type ClimateMonth, type SiteClimate as Climate } from '
 import {
   CLIMATE_CLOUD_CHOICES,
   bestMonths,
+  bestStretch,
+  comingNights,
+  type ComingNight,
   monthName,
   nextWeeks,
   storeClimateCloud,
@@ -21,6 +24,9 @@ import {
   weakestMonth,
 } from '../../lib/climate';
 import { Select } from '../ui/Select';
+import { MoonDisk } from '../ui/MoonDisk';
+import { translateMoonPhase } from '../../lib/moonPhaseLabel';
+import { formatDate } from '../../lib/formatLocale';
 
 interface Props {
   siteId: string | null;
@@ -29,6 +35,11 @@ interface Props {
 
 /** Height of the tallest whisker, px. */
 const CHART_PX = 200;
+/** Height of a coming night's bar at a 100 % chance, px. */
+const NIGHT_PX = 96;
+/** Nights in the coming view, and in its best stretch. */
+const COMING_NIGHTS = 30;
+const STRETCH_NIGHTS = 5;
 
 const round = (v: number | null) => (v === null ? 0 : Math.round(v));
 
@@ -42,6 +53,7 @@ export function SiteClimate({ siteId, isDark }: Props) {
     setCloud(storedClimateCloud(siteId));
   }
   const [focus, setFocus] = useState<number | null>(null);
+  const [nightFocus, setNightFocus] = useState<number | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['forecast-climate', siteId, cloud],
@@ -73,6 +85,18 @@ export function SiteClimate({ siteId, isDark }: Props) {
   const px = (v: number | null) => Math.round(((v ?? 0) / top) * CHART_PX);
   const peak = months.reduce<ClimateMonth | null>((a, m) => (m.clearNightsMean !== null && (!a || m.clearNightsMean > a.clearNightsMean!) ? m : a), null);
   const shown = months.find(m => m.month === (focus ?? peak?.month)) ?? null;
+  const coming = hasData ? comingNights(data.days, new Date(), COMING_NIGHTS) : [];
+  const stretch = coming.length > 0 ? bestStretch(coming, STRETCH_NIGHTS) : null;
+  const inStretch = (i: number) => stretch !== null && i >= stretch.start && i <= stretch.end;
+  const dayLabel = (d: Date) => formatDate(d, { weekday: 'short', day: 'numeric', month: 'short' });
+  const describeNight = (n: ComingNight): string =>
+    t(n.probability === null ? 'climate.comingNoData' : 'climate.comingLine', {
+      date: dayLabel(n.date),
+      percent: Math.round((n.probability ?? 0) * 100),
+      moon: Math.round(n.moon * 100),
+      phase: translateMoonPhase(t, n.phase),
+    });
+  const nightShown = nightFocus !== null ? coming[nightFocus] : stretch ? coming[stretch.start] : null;
 
   const describe = (m: ClimateMonth): string => {
     const month = monthName(m.month, 'long');
@@ -166,8 +190,71 @@ export function SiteClimate({ siteId, isDark }: Props) {
             </p>
           )}
 
+          {coming.length > 0 && (
+            <div className="mt-5">
+              <h3 className={`text-sm font-semibold ${primary}`}>{t('climate.comingTitle')}</h3>
+              <p className={`mt-1 text-sm ${body}`}>
+                {stretch
+                  ? t('climate.comingBest', {
+                    from: dayLabel(coming[stretch.start].date),
+                    to: dayLabel(coming[stretch.end].date),
+                    percent: Math.round(stretch.probability * 100),
+                    moon: Math.round(stretch.moonMax * 100),
+                  })
+                  : t('climate.comingNone')}
+              </p>
+              <ul className="mt-3 flex gap-0.5" aria-label={t('climate.comingLabel')} onMouseLeave={() => setNightFocus(null)}>
+                {coming.map((n, i) => {
+                  const h = Math.round((n.probability ?? 0) * NIGHT_PX);
+                  const newMonth = i === 0 || n.date.getDate() === 1;
+                  return (
+                    <li key={n.date.getTime()} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                      <span aria-hidden="true" className={`h-4 whitespace-nowrap text-[0.6875rem] ${muted}`}>
+                        {newMonth ? monthName(n.date.getMonth() + 1) : ''}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={describeNight(n)}
+                        onMouseEnter={() => setNightFocus(i)}
+                        onFocus={() => setNightFocus(i)}
+                        onBlur={() => setNightFocus(null)}
+                        className={`relative block w-full rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${track}`}
+                        style={{ height: NIGHT_PX }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute inset-x-0 bottom-0 rounded-lg ${
+                            inStretch(i) ? 'bg-accent-500' : isDark ? 'bg-slate-500' : 'bg-slate-400'
+                          } ${nightFocus === i ? 'brightness-110' : ''}`}
+                          style={{ height: Math.max(h, n.probability === null ? 0 : 2), opacity: 0.35 + 0.65 * (1 - n.moon) }}
+                        />
+                      </button>
+                      <MoonDisk illumination={n.moon * 100} phase={n.phase} size={12} />
+                      <span aria-hidden="true" className={`text-[0.6875rem] tabular-nums ${i === 0 ? `font-semibold ${primary}` : muted}`}>
+                        {n.date.getDate()}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className={`mt-2 flex flex-wrap items-center justify-between gap-3 text-xs ${muted}`}>
+                <p className={`min-h-[1.25rem] text-sm ${body}`} aria-live="polite">
+                  {nightShown && describeNight(nightShown)}
+                </p>
+                <div className="flex items-center gap-4" aria-hidden="true">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-accent-500" />
+                    {t('climate.comingLegendBest')}
+                  </span>
+                  <span>{t('climate.comingLegendBar')}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <h3 className={`mt-6 text-sm font-semibold ${primary}`}>{t('climate.monthsTitle')}</h3>
           <ul
-            className="mt-5 flex gap-1.5"
+            className="mt-3 flex gap-1.5"
             aria-label={t('climate.barsLabel')}
             onMouseLeave={() => setFocus(null)}
           >

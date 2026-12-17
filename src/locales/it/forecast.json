@@ -246,6 +246,15 @@
     "unavailable": "L'archivio meteo non è disponibile in questo momento.",
     "fetching": "Scaricamento dell'archivio meteo: {{done}} anni su {{total}} finora.",
     "noData": "nessun dato",
-    "source": "Rianalisi ERA5 tramite Open-Meteo, celle di circa 25 km: la nebbia locale o il clima proprio di una valle possono essere diversi. La Luna non è considerata: in dieci anni cade allo stesso modo su ogni settimana."
+    "source": "Rianalisi ERA5 tramite Open-Meteo, celle di circa 25 km: la nebbia locale o il meteo proprio di una valle possono differire. Le prossime notti aggiungono la Luna così come sarà; i mesi la lasciano fuori, perché in dieci anni cade allo stesso modo su ogni settimana.",
+    "comingTitle": "Le prossime 30 notti, da dieci anni di meteo",
+    "comingBest": "Periodo migliore: dal {{from}} al {{to}}. Il {{percent}}% di quelle notti è stato sereno negli anni passati, e la Luna è illuminata al massimo al {{moon}}%.",
+    "comingNone": "Non ci sono ancora dati sufficienti per indicare un periodo.",
+    "comingLine": "{{date}} · serena nel {{percent}}% degli anni · Luna {{moon}}%, {{phase}}",
+    "comingNoData": "{{date}} · nessun dato · Luna {{moon}}%, {{phase}}",
+    "comingLabel": "Probabilità di una notte serena per ciascuna delle prossime 30 notti",
+    "comingLegendBest": "Periodo migliore, sereno e buio",
+    "comingLegendBar": "Barra: notti serene in quella data in dieci anni, attenuata sotto una Luna luminosa",
+    "monthsTitle": "Mese per mese"
   }
 }

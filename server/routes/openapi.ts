@@ -3536,7 +3536,7 @@ export const spec = {
       },
       SiteClimate: {
         type: 'object',
-        required: ['years', 'thresholds', 'minAlt', 'weeks', 'months', 'clearNightsPerYear', 'object', 'yearsWithData', 'loading', 'source'],
+        required: ['years', 'thresholds', 'minAlt', 'weeks', 'months', 'days', 'clearNightsPerYear', 'object', 'yearsWithData', 'loading', 'source'],
         properties: {
           years: { type: 'array', items: { type: 'integer' }, description: 'The ten complete years covered, oldest first' },
           thresholds: {
@@ -3579,6 +3579,19 @@ export const spec = {
                 minYear: { type: 'integer', nullable: true },
                 maxYear: { type: 'integer', nullable: true },
                 byYear: { type: 'array', items: { type: 'number', nullable: true }, description: 'Clear nights in that month per year of `years`' },
+              },
+            },
+          },
+          days: {
+            type: 'array',
+            description: 'The 365 days of a non-leap year, 1 January first: the share of clear nights from three days before to three days after, over every year (29 February counts with the 28th)',
+            items: {
+              type: 'object',
+              required: ['day', 'nights', 'clearProbability'],
+              properties: {
+                day: { type: 'string', pattern: '^\\d{2}-\\d{2}$' },
+                nights: { type: 'integer' },
+                clearProbability: { type: 'number', minimum: 0, maximum: 1, nullable: true },
               },
             },
           },

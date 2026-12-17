@@ -79,6 +79,23 @@ export interface ClimateMonth {
   byYear: (number | null)[];
 }
 
+/**
+ * One day of the year: the share of clear nights around it, over every year. Each day pools the nights from three days
+ * before to three days after (wrapping past the year's end), so ten years give about seventy nights a day and the curve
+ * follows the season instead of one year's storm.
+ */
+export interface ClimateDay {
+  /** "MM-DD" in a non-leap year; 29 February counts with the 28th. */
+  day: string;
+  /** Nights the share is taken from. */
+  nights: number;
+  /** 0-1, or null with no night judged. */
+  clearProbability: number | null;
+}
+
+/** Days on each side of a day that count with it. */
+const DAY_SPREAD = 3;
+
 export interface ClimateObjectSummary {
   /** Clear hours with the object high enough, in a mean year. */
   hoursPerYear: number;
@@ -98,6 +115,8 @@ export interface SiteClimate {
   weeks: ClimateWeek[];
   /** The twelve calendar months, January first. */
   months: ClimateMonth[];
+  /** The 365 days of a non-leap year, 1 January first. */
+  days: ClimateDay[];
   /** Clear nights in a mean year. */
   clearNightsPerYear: number | null;
   object: ClimateObjectSummary | null;
@@ -227,6 +246,8 @@ interface NightHours {
   week: number;
   /** 0-11. */
   month: number;
+  /** Day of a non-leap year, 0-364; 29 February counts as the 28th. */
+  doy: number;
   /** Hour starts (ms, UTC) in the imaging window, with their values. */
   hours: { t: number; cloud: number | null; humidity: number | null }[];
   darkHours: number;
@@ -243,6 +264,11 @@ function weekStartLabel(week: number): string {
   // A non-leap year, so the label is the same every year.
   const d = new Date(Date.UTC(2025, 0, 1 + week * 7));
   return `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** Day of a non-leap year (0-364) for a month (0-11) and day of the month; 29 February is the 28th. */
+function dayOfYear(month: number, date: number): number {
+  return Math.round((Date.UTC(2025, month, Math.min(date, month === 1 ? 28 : 31)) - Date.UTC(2025, 0, 1)) / 86_400_000);
 }
 
 function nightsOf(y: ClimateYear, site: { lat: number; lon: number; window: ImagingWindowPrefs }): NightHours[] {
@@ -265,7 +291,8 @@ function nightsOf(y: ClimateYear, site: { lat: number; lon: number; window: Imag
     }
     // `day` is the calendar day itself (00:00 UTC stands for the date, not an instant at the site).
     const week = Math.min(CLIMATE_WEEKS - 1, Math.floor((day - Date.UTC(y.year, 0, 1)) / (7 * 86_400_000)));
-    out.push({ year: y.year, week, month: new Date(day).getUTCMonth(), hours, darkHours: (end - start) / HOUR_MS });
+    const date = new Date(day);
+    out.push({ year: y.year, week, month: date.getUTCMonth(), doy: dayOfYear(date.getUTCMonth(), date.getUTCDate()), hours, darkHours: (end - start) / HOUR_MS });
   }
   return out;
 }
@@ -292,6 +319,8 @@ export function computeSiteClimate(
 
   // Nights counted, and clear ones, per calendar month and year.
   const monthAcc = Array.from({ length: 12 }, () => years.map(() => ({ nights: 0, clear: 0 })));
+  // Nights counted, and clear ones, per day of the year.
+  const dayAcc = Array.from({ length: 365 }, () => ({ nights: 0, clear: 0 }));
 
   for (const y of data) {
     const yi = yearIndex.get(y.year);
@@ -307,6 +336,8 @@ export function computeSiteClimate(
       if (isClear) { a.clear++; a.perYear[yi].clear++; }
       monthAcc[n.month][yi].nights++;
       if (isClear) monthAcc[n.month][yi].clear++;
+      dayAcc[n.doy].nights++;
+      if (isClear) dayAcc[n.doy].clear++;
       a.clearHours.push(clearHours.length);
       a.dark.push(n.darkHours);
       const hum = known.map(h => h.humidity).filter((v): v is number => v !== null);
@@ -365,12 +396,29 @@ export function computeSiteClimate(
     };
   });
 
+  const days: ClimateDay[] = dayAcc.map((_, d) => {
+    let nights = 0;
+    let clear = 0;
+    for (let k = -DAY_SPREAD; k <= DAY_SPREAD; k++) {
+      const a = dayAcc[(d + k + 365) % 365];
+      nights += a.nights;
+      clear += a.clear;
+    }
+    const date = new Date(Date.UTC(2025, 0, 1 + d));
+    return {
+      day: `${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`,
+      nights,
+      clearProbability: nights > 0 ? round2(clear / nights) : null,
+    };
+  });
+
   return {
     years,
     thresholds,
     minAlt: site.minAlt,
     weeks,
     months,
+    days,
     clearNightsPerYear,
     object: object ? summarizeObject(weeks) : null,
   };

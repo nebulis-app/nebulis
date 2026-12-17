@@ -246,6 +246,15 @@
     "unavailable": "Das Wetterarchiv ist im Moment nicht verfügbar.",
     "fetching": "Das Wetterarchiv wird geladen: bisher {{done}} von {{total}} Jahren.",
     "noData": "keine Daten",
-    "source": "ERA5-Reanalyse über Open-Meteo, Zellen von etwa 25 km: Nebel vor Ort oder das eigene Wetter eines Tals können abweichen. Der Mond bleibt außen vor: Über zehn Jahre fällt er auf jede Woche gleich oft."
+    "source": "ERA5-Reanalyse über Open-Meteo, Zellen von etwa 25 km: Lokaler Nebel oder das eigene Wetter eines Tals können abweichen. Die nächsten Nächte berücksichtigen den Mond, wie er stehen wird; die Monate lassen ihn weg, da er über zehn Jahre auf jede Woche gleich fällt.",
+    "comingTitle": "Die nächsten 30 Nächte, nach zehn Jahren Wetter",
+    "comingBest": "Bester Zeitraum: {{from}} bis {{to}}. {{percent}} % dieser Nächte waren in den vergangenen Jahren klar, und der Mond ist höchstens zu {{moon}} % beleuchtet.",
+    "comingNone": "Noch nicht genug Daten, um einen Zeitraum zu nennen.",
+    "comingLine": "{{date}} · klar in {{percent}} % der Jahre · Mond {{moon}} %, {{phase}}",
+    "comingNoData": "{{date}} · keine Daten · Mond {{moon}} %, {{phase}}",
+    "comingLabel": "Chance auf eine klare Nacht für jede der nächsten 30 Nächte",
+    "comingLegendBest": "Bester Zeitraum, klar und dunkel",
+    "comingLegendBar": "Balken: klare Nächte an diesem Datum über zehn Jahre, blasser bei hellem Mond",
+    "monthsTitle": "Monat für Monat"
   }
 }

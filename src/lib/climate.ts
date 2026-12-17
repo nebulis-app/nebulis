@@ -2,7 +2,9 @@
  * Helpers for the site climatology (GET /forecast/climate): week labels, the clearest stretch of the year, and the
  * cloud limit a person picked for a site.
  */
-import type { ClimateMonth, ClimateWeek } from './api/planner';
+import SunCalc from 'suncalc';
+import type { ClimateDay, ClimateMonth, ClimateWeek } from './api/planner';
+import { moonPhaseNameFor } from './plannerNight';
 import { formatDate } from './formatLocale';
 import { setUiSetting, uiSettingsStore } from './uiSettings';
 
@@ -117,4 +119,75 @@ export function nextWeeks(
   const usual = (clearNightsPerYear / 365) * days;
   const ratio = usual > 0 ? nights / usual : 1;
   return { nights, days, compared: ratio >= 1.15 ? 'better' : ratio <= 0.85 ? 'worse' : 'average' };
+}
+
+/** One of the coming nights: how often that date was clear here, and the Moon that evening. */
+export interface ComingNight {
+  /** The evening, local midnight of that day. */
+  date: Date;
+  /** 0-1 from the day climatology, or null without data. */
+  probability: number | null;
+  /** Lit fraction of the Moon at 23:00 local, 0-1. */
+  moon: number;
+  /** Phase name, as `moonPhaseNameFor` gives it ("Waxing Crescent"). */
+  phase: string;
+  /** Chance of a clear night, scaled down by the moonlight: what a deep-sky night is worth. Null without data. */
+  score: number | null;
+}
+
+/** The Moon of an evening: lit fraction and phase at 23:00 local. */
+export function moonOfEvening(date: Date): { fraction: number; phase: number } {
+  const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23);
+  const m = SunCalc.getMoonIllumination(at);
+  return { fraction: m.fraction, phase: m.phase };
+}
+
+/**
+ * The `count` nights from `today`, each with its date's share of clear nights over the years (29 February reads as the
+ * 28th) and the Moon that evening. Empty when the server sent no day climatology.
+ */
+export function comingNights(days: ClimateDay[] | undefined, today: Date, count = 30, moonOf = moonOfEvening): ComingNight[] {
+  if (!days || days.length === 0) return [];
+  const byDay = new Map(days.map(d => [d.day, d.clearProbability]));
+  return Array.from({ length: count }, (_, k) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + k);
+    const month = date.getMonth() + 1;
+    const day = month === 2 && date.getDate() === 29 ? 28 : date.getDate();
+    const probability = byDay.get(`${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`) ?? null;
+    const moon = moonOf(date);
+    return {
+      date,
+      probability,
+      moon: moon.fraction,
+      phase: moonPhaseNameFor(moon.phase),
+      score: probability === null ? null : probability * (1 - moon.fraction),
+    };
+  });
+}
+
+/**
+ * The `length` consecutive nights with the best score (clear and dark), with their mean chance of a clear night and the
+ * brightest Moon among them. Null when no run of that length has data for every night.
+ */
+export function bestStretch(
+  nights: ComingNight[],
+  length = 5,
+): { start: number; end: number; probability: number; moonMax: number } | null {
+  let best: { start: number; end: number; probability: number; moonMax: number } | null = null;
+  let bestScore = -1;
+  for (let s = 0; s + length <= nights.length; s++) {
+    const run = nights.slice(s, s + length);
+    if (run.some(n => n.score === null)) continue;
+    const score = run.reduce((a, n) => a + n.score!, 0) / length;
+    if (score > bestScore) {
+      bestScore = score;
+      best = {
+        start: s,
+        end: s + length - 1,
+        probability: run.reduce((a, n) => a + n.probability!, 0) / length,
+        moonMax: Math.max(...run.map(n => n.moon)),
+      };
+    }
+  }
+  return best;
 }

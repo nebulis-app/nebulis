@@ -19,6 +19,20 @@ test.describe('Ten years of clear nights', () => {
     await expect(card.getByText('August · 18 clear nights on average · 13 in 2023, 23 in 2018')).toBeVisible();
   });
 
+  test('the forecast page lays out the next 30 nights with the Moon and the best stretch', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/forecast');
+    const card = page.getByRole('region', { name: /ten years of clear nights/i });
+    await expect(card.getByRole('heading', { name: /the next 30 nights/i })).toBeVisible();
+    await expect(card.getByText(/^Best stretch: .+ to .+\. \d+% of those nights were clear in past years, and the Moon is at most \d+% lit\.$/)).toBeVisible();
+    const nights = card.getByRole('list', { name: /chance of a clear night for each of the next 30 nights/i }).getByRole('button');
+    await expect(nights).toHaveCount(30);
+    for (let i = 0; i < 30; i += 7) expect((await nights.nth(i).boundingBox())?.width ?? 0).toBeGreaterThan(8);
+    await nights.nth(3).hover();
+    await expect(card.getByText(/ · clear \d+% of years · Moon \d+%, /)).toBeVisible();
+    await expect(card.getByRole('heading', { name: /month by month/i })).toBeVisible();
+  });
+
   test('a stricter or looser cloud limit asks the server again and is remembered', async ({ page }) => {
     await mockAllRoutes(page);
     const asked: string[] = [];

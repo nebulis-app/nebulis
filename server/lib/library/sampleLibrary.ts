@@ -450,6 +450,7 @@ const OBJECT_SCOPED_TABLES = [
   'libraryDeletedSessions',
   'libraryDeletedFiles',
   'libraryFiles',
+  'frameMetricsDeleted',
   'captureInfo',
   'favorites',
   'notes',

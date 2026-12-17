@@ -259,11 +259,20 @@ const MIN_HISTORY = 10;
  * enough of them the score is against the better of this night and those, so a night that was poor all through
  * (a full Moon, dew from the start) no longer scores as if it were a good one; and a spot is only reported when
  * those nights did not have it, so dust that stays put and dark patches of the field are left alone.
+ *
+ * `deleted` is the night's frames of the same set that the user deleted. They get no verdict, but they still count in
+ * the night's yardsticks (the typical stars, sharpness and signal, the neighbors, the spots), so deleting the flagged
+ * frames does not move the grades of the frames left (nebulis-app/nebulis#186).
  */
-export function rankFrames(metrics: FrameMetrics[], history: FrameMetrics[] = []): { verdicts: FrameVerdict[]; reference: FrameReference | null } {
+export function rankFrames(
+  metrics: FrameMetrics[],
+  history: FrameMetrics[] = [],
+  deleted: FrameMetrics[] = [],
+): { verdicts: FrameVerdict[]; reference: FrameReference | null } {
   if (metrics.length === 0) return { verdicts: [], reference: null };
+  const night = deleted.length > 0 ? [...metrics, ...deleted] : metrics;
   const withHistory = history.length >= MIN_HISTORY;
-  const all = withHistory ? [...metrics, ...history] : metrics;
+  const all = withHistory ? [...night, ...history] : night;
   const bestSnr = withHistory ? quantile(all.map(pointSNR).filter((v): v is number => v !== null), 0.9) : null;
   const bestTarget = withHistory ? quantile(all.flatMap(m => (m.target ? [m.target.snr] : [])), 0.9) : null;
   const otherNoise = withHistory ? median(history.map(m => m.noise)) : null;
@@ -274,10 +283,10 @@ export function rankFrames(metrics: FrameMetrics[], history: FrameMetrics[] = []
   // frames have it.
   const spotContext: SpotContext | null = withHistory
     ? { persistent: persistentSpots(history, 0.3), otherNights: true }
-    : metrics.length >= MIN_HISTORY ? { persistent: persistentSpots(metrics, 0.5), otherNights: false } : null;
+    : night.length >= MIN_HISTORY ? { persistent: persistentSpots(night, 0.5), otherNights: false } : null;
 
-  const global = extend(referenceFor(metrics));
-  const located = metrics.filter(m => m.ra !== null && m.dec !== null);
+  const global = extend(referenceFor(night));
+  const located = night.filter(m => m.ra !== null && m.dec !== null);
   const verdicts = metrics.map(m => {
     if (m.ra === null || m.dec === null || located.length < MIN_NEIGHBORS) return verdictFor(m, global, spotContext);
     const ra = m.ra, dec = m.dec;
@@ -369,9 +378,10 @@ function setKey(f: NightFrame, focalOf: (focal: number) => number): string {
  * The verdicts for a night's measured frames, one per frame in the order given. Frames are only comparable through the
  * same filter for the same time: a D2 frame brings far less light than a D1 one, a 60 s frame less than a 180 s one,
  * and judged together the weaker set would read as clouded. `other` is the object's measured frames from other nights.
- * The reference is that of the night's largest set.
+ * The reference is that of the night's largest set. `deleted` is the night's frames the user deleted: they get no
+ * verdict and are in no set's count, but each still counts in its set's yardsticks (see `rankFrames`).
  */
-export function rankNight(frames: NightFrame[], other: NightFrame[]): {
+export function rankNight(frames: NightFrame[], other: NightFrame[], deleted: NightFrame[] = []): {
   verdicts: FrameVerdict[];
   reference: FrameReference | null;
   /** The night's largest set: its frames and the other nights' frames it was compared with, as indices into the
@@ -380,7 +390,7 @@ export function rankNight(frames: NightFrame[], other: NightFrame[]): {
   /** The set each frame was judged in, in the order given: the comparison key (see `comparisonKey`). */
   keys: string[];
 } {
-  const focalOf = focalGroups([...frames.map(f => f.metrics.rig.focal), ...other.map(o => o.metrics.rig.focal)].filter((f): f is number => f !== null));
+  const focalOf = focalGroups([...frames, ...other, ...deleted].map(f => f.metrics.rig.focal).filter((f): f is number => f !== null));
   const history = new Map<string, FrameMetrics[]>();
   const historyIndices = new Map<string, number[]>();
   other.forEach((o, i) => {
@@ -390,6 +400,12 @@ export function rankNight(frames: NightFrame[], other: NightFrame[]): {
     const indices = historyIndices.get(key);
     if (indices) indices.push(i); else historyIndices.set(key, [i]);
   });
+  const gone = new Map<string, FrameMetrics[]>();
+  for (const d of deleted) {
+    const key = setKey(d, focalOf);
+    const list = gone.get(key);
+    if (list) list.push(d.metrics); else gone.set(key, [d.metrics]);
+  }
   const groups = new Map<string, number[]>();
   const keys = frames.map(f => setKey(f, focalOf));
   frames.forEach((_, i) => {
@@ -402,7 +418,7 @@ export function rankNight(frames: NightFrame[], other: NightFrame[]): {
   let mainSet: { frames: number[]; other: number[] } | null = null;
   let largest = 0;
   for (const [key, indices] of groups) {
-    const ranked = rankFrames(indices.map(i => frames[i].metrics), history.get(key) ?? []);
+    const ranked = rankFrames(indices.map(i => frames[i].metrics), history.get(key) ?? [], gone.get(key) ?? []);
     indices.forEach((frameIndex, k) => { verdicts[frameIndex] = ranked.verdicts[k]; });
     // The summary line describes the night's main set.
     if (indices.length > largest) {

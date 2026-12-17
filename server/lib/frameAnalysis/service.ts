@@ -73,6 +73,8 @@ function writeStored(relPath: string, size: number, mtimeMs: number, metrics: Fr
     ON CONFLICT(relPath) DO UPDATE SET size = excluded.size, mtimeMs = excluded.mtimeMs,
       version = excluded.version, metricsJson = excluded.metricsJson, measuredAt = excluded.measuredAt
   `).run(relPath, size, Math.round(mtimeMs), FRAME_METRICS_VERSION, JSON.stringify(metrics), new Date().toISOString());
+  // A file back at a deleted frame's path is a frame of its own now: the deleted one's kept measurement goes.
+  db.prepare('DELETE FROM frameMetricsDeleted WHERE relPath = ?').run(relPath);
   // A frame the worker just measured must show up on the next read, not in ten seconds.
   bumpFrameAnalysisCache();
 }
@@ -456,6 +458,73 @@ function filterNamer(): (raw: string | null | undefined) => string | null {
   return raw => normalizeFilterName(raw, aliases) || null;
 }
 
+/** What a deleted frame leaves behind for its night: read before the file goes, kept after (`keepDeletedFrame`). */
+export interface DeletedFrame {
+  relPath: string;
+  objectId: string;
+  night: string;
+  telescopeId: string | null;
+  metricsJson: string;
+}
+
+/**
+ * The measurement of a raw frame about to be deleted, with its object and night, or null when there is nothing worth
+ * keeping (not a sub-frame, not measured, measured by an older analyzer, or not in the library index).
+ */
+export function deletedFrameOf(relPath: string): DeletedFrame | null {
+  if (parseFilename(relPath.split('/').pop() ?? '').type !== 'sub') return null;
+  const row = db.prepare('SELECT version, metricsJson FROM frameMetrics WHERE relPath = ?').get(relPath);
+  if (!isRecord(row) || row.version !== FRAME_METRICS_VERSION || typeof row.metricsJson !== 'string') return null;
+  const fileRow = getLibraryFileRow(relPath);
+  const night = fileRow ? sessionDateForRow(fileRow) : null;
+  if (!fileRow || !night) return null;
+  return { relPath, objectId: fileRow.objectId, night, telescopeId: fileRow.telescopeId ?? null, metricsJson: row.metricsJson };
+}
+
+/**
+ * Keeps a deleted frame's measurement, so the frames left in its night are still judged against the set they were
+ * judged in: deleting the flagged frames must not flag new ones (nebulis-app/nebulis#186).
+ */
+export function keepDeletedFrame(frame: DeletedFrame): void {
+  db.prepare(`
+    INSERT OR REPLACE INTO frameMetricsDeleted (relPath, objectId, night, telescopeId, version, metricsJson, deletedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(frame.relPath, frame.objectId, frame.night, frame.telescopeId, FRAME_METRICS_VERSION, frame.metricsJson, new Date().toISOString());
+  bumpFrameAnalysisCache();
+}
+
+/** The kept measurements of the objects' deleted frames, of one night or of all, as frames to rank against. */
+function readDeletedFrames(objectIds: string[], night?: string): OtherNightFrame[] {
+  if (objectIds.length === 0) return [];
+  const trainOf = trainLookup();
+  const filterOf = filterNamer();
+  const marks = objectIds.map(() => '?').join(', ');
+  const rows = db.prepare(`
+    SELECT relPath, objectId, night, telescopeId, metricsJson FROM frameMetricsDeleted
+    WHERE version = ? AND objectId IN (${marks})${night === undefined ? '' : ' AND night = ?'}
+  `).all(FRAME_METRICS_VERSION, ...objectIds, ...(night === undefined ? [] : [night]));
+  const out: OtherNightFrame[] = [];
+  for (const row of rows) {
+    if (!isRecord(row) || typeof row.relPath !== 'string' || typeof row.objectId !== 'string' || typeof row.night !== 'string' || typeof row.metricsJson !== 'string') continue;
+    let metrics: FrameMetrics | null = null;
+    try { metrics = coerceMetrics(JSON.parse(row.metricsJson)); } catch { metrics = null; }
+    if (!metrics) continue;
+    const name = row.relPath.split('/').pop() ?? '';
+    const parsed = parseFilename(name);
+    const telescopeId = typeof row.telescopeId === 'string' ? row.telescopeId : null;
+    out.push({
+      filter: filterOf(parsed.filter),
+      exposure: parsed.exposure || null,
+      metrics,
+      train: trainOf(row.objectId, row.night, { telescopeId, focalMm: metrics.rig.focal }),
+      panel: framePanel(row.objectId, name),
+      night: row.night,
+      path: row.relPath,
+    });
+  }
+  return out;
+}
+
 /** The uncached read behind `otherNightsMetrics`. */
 function readOtherNights(objectIds: string[]): OtherNightFrame[] {
   const trainOf = trainLookup();
@@ -484,6 +553,8 @@ function readOtherNights(objectIds: string[]): OtherNightFrame[] {
       out.push({ filter: filterOf(parsed.filter), exposure: parsed.exposure || null, metrics, train, panel, night, path: row.relPath });
     }
   }
+  // Frames deleted from those nights still count there, so deleting frames of one night does not move another's grades.
+  out.push(...readDeletedFrames(objectIds));
   return out;
 }
 
@@ -598,7 +669,11 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
   const measuredRows = frames.filter(r => r.metrics !== null);
   const withoutSky = measuredRows.filter(r => !r.metrics!.sky && r.metrics!.sensor?.exposureSec).map(r => r.path);
   if (withoutSky.length > 0) void fillMissingSky(withoutSky);
-  const otherNights = otherNightsMetrics(objectIds, new Set(frames.map(f => f.path)));
+  // The night's deleted frames are ranked against, never graded. A file back at the same path takes over once it is
+  // measured (measuring it drops the kept row); until then the deleted frame still counts.
+  const measuredPaths = new Set(measuredRows.map(r => r.path));
+  const deleted = graded ? readDeletedFrames(holding.length > 0 ? holding : objectIds, date).filter(d => !measuredPaths.has(d.path)) : [];
+  const otherNights = otherNightsMetrics(objectIds, new Set([...paths, ...deleted.map(d => d.path)]));
   const trainOf = trainLookup();
   const filterOf = filterNamer();
   const objectOfPath = new Map(perObject.flatMap(o => o.files.map(f => [f.path, o.id] as const)));
@@ -609,7 +684,7 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
     metrics: r.metrics!,
     train: trainOf(objectOfPath.get(r.path) ?? objectIds[0] ?? '', date, { telescopeId: telescopeOfPath.get(r.path), focalMm: r.metrics!.rig.focal }),
     panel: r.panel,
-  })), otherNights);
+  })), otherNights, deleted);
   measuredRows.forEach((row, i) => { row.verdict = ranked.verdicts[i]; row.comparisonSet = ranked.keys[i]; });
   const reference: FrameReference | null = ranked.reference;
   // The sky line describes the night's main set, against the other nights of that same set.
